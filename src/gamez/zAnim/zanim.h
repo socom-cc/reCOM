@@ -1032,13 +1032,15 @@ struct _zanim_cmd_loop        /* LOOP (zAnimLoadLoop 0x1b18d0, zAnimLoopTick 0x1
 	};
 };
 
-class C2DAnimCmdHdr           /* DWARF (8 bytes): UI_COMMAND / UI_APP_COMMAND, and the 2D objects' own commands */
+class C2DAnimCmdHdr           /* DWARF (8 bytes): UI_COMMAND / UI_APP_COMMAND, and the 2D objects' own commands. SOCOM 2: 16 bytes */
 {
 public:
 	_zanim_cmd_hdr header;
 	u16 node_ref_index;       /* +0x4: 0, or the node whose 2D object handles the command */
-	u8 m_command_type;        /* +0x6: UICommandTable id (or the object's command type) */
-	u8 m_argument_index;      /* +0x7: the anim's local name index of the argument */
+	u8 m_command_type;        /* +0x6: an object's own command: its command type. SOCOM 2, a UI command: the anim's name index of the command's name */
+	u16 m_argument_index;     /* SOCOM 2: +0x8, was +0x7 and a byte: the anim's local name index of the argument */
+	u8 m_command_id;          /* SOCOM 2: new; +0xa: the command's UICommandTable id, 0 until its first tick (zAnimUIMenuTick 0x1f0480 (s2)). guess: the name */
+	u16 m_text_number;        /* SOCOM 2: new; +0xc: the argument's number in the locale's texts, 0 without one (CRenderableString::TickZAnimCmd 0x3f3030 (s2)). guess: the name */
 };
 
 struct _zanim_cmd_set
@@ -2052,16 +2054,12 @@ public:
 	/* @socom-skeleton end 9CSequence */
 };
 
-/* the readers of the text scripts (zAnimLoad...) are gone in SOCOM 2: the archives hold finished records. Three of the menus' are left (zanim_menu.cpp) */
+/* the readers of the text scripts (zAnimLoad...) are gone in SOCOM 2: the archives hold finished records */
 _zanim_cmd_hdr* zAnimCmdAddData(_zanim_cmd_hdr*, void*, int); /* zanim_cmd_parse.cpp 0x1b7af0 (zdb::CCamera::CmdParseParams too) */
 char* ZAnimWildcardInit(char*);           /* anim_main.cpp 0x1c2700 */
 char* ZAnimWildcardNext();                /* anim_main.cpp 0x1c2600 */
 char* ZAnimWildcardApply(const char*);    /* anim_main.cpp 0x1c24c0 */
 void ZAnimFreeWildcardBuffer();           /* anim_main.cpp 0x1e4e80 (s2) */
-
-_zanim_cmd_hdr* zAnimLoadUIMenu(_zrdr*);
-_zanim_cmd_hdr* zAnimUIAppMenu(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadUIAppMenu(_zrdr*);
 
 /* new in SOCOM 2 */
 void zAnimForChildrenBegin(_zanim_cmd_hdr*);
@@ -2420,6 +2418,7 @@ public:
 	s32 m_top;                   /* +0x414; release: moved, +0x824 (HandleCommand 0x1d6e2c (release)): the current command (pushes pre-increment) */
 	CMenuHistory m_history;      /* +0x418; release: moved, +0x828 (AddToHistory 0x1d6dc4 (release)) */
 	CPopUpDialog* m_popup;       /* +0xa30; release: moved, +0xe40 (GetPopUp 0x1d681c (release)): made by GetPopUp */
+	CMenuStack(); /* SOCOM 2, 0x1fa7d0 (s2): out of line */
 	~CMenuStack();
 	void HandleCommand(const char *);
 	void AddToHistory(const char *);

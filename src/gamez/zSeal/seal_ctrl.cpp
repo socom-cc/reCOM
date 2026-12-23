@@ -272,6 +272,20 @@ void CSealCtrl::TickMPBomb(float dT)
 /* @socom-skeleton stub InitMPBomb__9CSealCtrlFv */
 /* release: removed; inlined into CSealCtrl::PreTick (0x2915c0 .. 0x291654 (release)), which now engages the bomb timer itself */
 
+/* s2_proto 0x2cd830: new; the buttons of the functions 3 and 12 change places (the menus' option FIREMODESWAP_CONTROLLER) */
+void SwapControllerMappings()
+{
+	signed char first = CCtrlrConfigs::GetMappedButton((PadBtnFunc::_)3);
+	signed char second = CCtrlrConfigs::GetMappedButton((PadBtnFunc::_)12);
+#ifdef SOCOM_PORT
+	/* our configurations have no function 12 yet (GetMappedButton's -1) */
+	if (second < 0)
+		return;
+#endif
+	CCtrlrConfigs::SetMappedButton((PadBtnFunc::_)3, second);
+	CCtrlrConfigs::SetMappedButton((PadBtnFunc::_)12, first);
+}
+
 /* @socom-skeleton stub MPBomb_TimerAvailable__9CSealCtrlFb */
 /* release 0x28f140: deviating; source unchanged; the flag word at +0x170 (was +0x168) */
 void CSealCtrl::MPBomb_TimerAvailable(bool available)

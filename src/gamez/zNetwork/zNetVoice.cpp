@@ -438,3 +438,16 @@ void CZNetVoice::HandleNewIPBuf(int client, unsigned int *buf)
 	if (theNetwork.m_bSessionMaster && theVoice.m_do_voice && PTTServer_PermitWANAddress(buf[0], buf[1]) >= 0)
 		PTTServer_Sync(NULL, 0, 1);
 }
+
+/* s2_proto 0x393490: new; talk or stop talking; never on channel 11 */
+void CZNetVoice::SetPushed(bool on)
+{
+	m_isPushed = m_channel == 11 ? false : on;
+}
+
+/* s2_proto 0x393540: new; whether somebody else talks on this channel */
+bool CZNetVoice::IsChannelBusy()
+{
+	s32 client = ChannelClient();
+	return client != 256 && client != theNetwork.zNetGetMyGameClientIndex(); /* 256: nobody */
+}

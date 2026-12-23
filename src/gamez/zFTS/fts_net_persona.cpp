@@ -1062,6 +1062,18 @@ bool CZPersonaState::IsSpectator(CZSealBody *seal)
 	return false;
 }
 
+/* s2_proto 0x239dd0: new; this player: whether he joined as a spectator */
+bool CZPersonaState::IsSpectator()
+{
+	return theLobby.IsJoiningAsSpectator();
+}
+
+/* s2_proto 0x239eb0: new; this player on the terrorists' side. SOCOM 2 compares his team with 0x40000001, or 0x80000100 while the sides are swapped; here it is OnSealTeam's test turned round, as our teams still are SOCOM 1's */
+bool CZNetGame::OnTerrTeam()
+{
+	return m_net_team != 0 && !OnSealTeam();
+}
+
 /* release 0x20adc0: new; name: the user's decision (sheet 2 row 303) */
 void CZPersonaState::PermitAllVoice()
 {

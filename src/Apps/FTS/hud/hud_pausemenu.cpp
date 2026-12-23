@@ -67,6 +67,8 @@ namespace {
 bool g_bAborted;
 }
 
+bool bFireModeSwapped; /* SOCOM 2, 0x5596d4 (s2): the option FIREMODESWAP_CONTROLLER is on (UIStoreOptions; this unit's own uses are not written yet). name: guess */
+
 extern float hackPitchFactor; /* seal_control.cpp */
 extern unsigned char _AutoAim; /* seal_env.cpp */
 

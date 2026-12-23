@@ -104,6 +104,8 @@ void ftsNetworkGameUninit();
 void ftsNetworkPlayerInit();
 void ftsNetworkSealInit();
 void DMEDisconnectFromGameServer(); /* fts_network_dme.cpp (0x201800) */
+void NetSendSwapSides(); /* SOCOM 2, 0x2328d0 (s2): the clan game's sides turned round; not written yet (port/compat/lobby_offline.cpp) */
+bool DMEHostGameServer(); /* SOCOM 2, fts_network_dme.cpp (0x230530 (s2)): a LAN game */
 void NetSendE3Index(int, unsigned int, int, bool); /* fts_remote.cpp (0x203400) */
 void SendBombStateRequest(int, unsigned char, const CPnt3D *); /* fts_remote.cpp (0x202370) */
 void SendGameSignalMessage(int, unsigned char, unsigned char, unsigned char, int, bool); /* fts_remote.cpp (0x2022c0) */
@@ -225,6 +227,60 @@ class CSpectatorCamList : public std::vector<CSpectatorCam>
 public:
 	s32 GetCam(s32 index, s32 step, CPnt3D * pos, CPnt3D * angles, const char ** name); /* 0x223eb0 (s2) */
 };
+
+/* the single player missions' results so far (SOCOM 2: 13 words at +0xdc0 (s2) of CMission; the mission's end adds
+ * to them, AccumulateMissionStats 0x4b5f20 (s2), Apps/FTS's part). guess: the names */
+struct CSPCareerStats
+{
+	s32 m_num_missions;
+	s32 m_hit_pct;       /* the average over the missions; so the next four */
+	s32 m_accuracy_pct;
+	s32 m_stealth_pct;
+	s32 m_teamwork_pct;
+	s32 m_objective_pct;
+	s32 m_stat_5d4;      /* sums of the player's counters, by their place in his CSealStats (s2) */
+	s32 m_stat_5b8;
+	s32 m_stat_5c2;
+	s32 m_stat_5ce;
+	s32 m_stat_5d8;
+	s32 m_stat_5b4;
+	s32 m_stat_5ac;
+};
+
+/* s2_proto 0x21d660: the results in the UI variable SPCareerStats; 0x21d870: all of them 0 */
+void ftsWriteSPCareerStats(const CSPCareerStats* stats);
+void ftsResetSPCareerStats(CSPCareerStats* stats);
+
+/* SOCOM 2's mission list, missionlist.rdr (fts_mpmission.cpp) */
+class CMissionEntry
+{
+public:
+	CMissionEntry(_zrdr* reader);
+
+	std::string m_name; /* +0x0 (s2) NAME */
+	bool m_multiplayer; /* +0xc (s2) MULTIPLAYER */
+	int m_number;       /* +0x10 (s2) NUMBER */
+	s8 m_type;          /* +0x14 (s2) TYPE: 1 BREACH, 2 DEMOLITION, 3 ESCORT, 4 EXTRACTION, 5 SUPPRESSION, 0 another */
+};
+
+class CMissionList : public std::vector<CMissionEntry*>
+{
+public:
+	~CMissionList();
+	void DeleteEntries();
+	void Load(_zrdr* reader);
+	const char* GetName(int number, bool multiplayer);
+	s8 GetType(int number);
+	s8 GetType(const char* database);
+	CMissionEntry* NextMission(int number, bool multiplayer);
+	CMissionEntry* RandomMission(bool multiplayer);
+
+private:
+	std::vector<u32> m_multiplayer;  /* +0xc (s2): the multiplayer missions' places in the list */
+	std::vector<u32> m_singleplayer; /* +0x18 (s2) */
+};
+
+extern CMissionList theMissionList;
 
 class CMission : CSaveModule
 {
@@ -356,6 +412,7 @@ public:
 	CPnt3D m_freefly_min;
 	CPnt3D m_freefly_max;
 	CSpectatorCamList m_spectator_cams;
+	CSPCareerStats m_career_stats; /* SOCOM 2, +0xdc0 (s2) */
 	/* @socom-skeleton decl 8CMission */
 public:
 	virtual ~CMission();
@@ -476,6 +533,8 @@ public:
 	static float GetBtnPressure(PadBtnFunc::_, const CPad &); /* release 0x20e060, new; name: the user's decision, row 56 */
 	static const u8 *GetButtonSlot(const u8 *, PadBtnFunc::_); /* release 0x20de90, new; name: the user's decision, row 55 */
 	static u8 ReadButtonSlot(const u8 *); /* release 0x20de80, new; name: the user's decision, row 54 */
+	static signed char GetMappedButton(PadBtnFunc::_); /* SOCOM 2, 0x23d5d0 (s2) */
+	static bool SetMappedButton(PadBtnFunc::_, signed char); /* SOCOM 2, 0x23d5f0 (s2): false without a configuration */
 };
 /* @socom-skeleton end 13CCtrlrConfigs */
 /* DWARF CLadderData (40 bytes): one ladder DI (application flags 2) of a world node, in
@@ -681,6 +740,9 @@ public:
 	/* NumActiveTerrorists (0x2088c0) and NumActiveSeals (0x208810) are removed in the release
 	 * (release: removed; their loops are inline in IsVotedOut) */
 	static bool IsSpectator(CZSealBody *); /* 0x239e00 (s2), new in SOCOM 2 */
+	static bool IsSpectator(); /* 0x239dd0 (s2), new in SOCOM 2: this player */
+	static int SetRadioChannel(int channel); /* 0x239a70 (s2), new in SOCOM 2; not written yet (port/compat/lobby_offline.cpp) */
+	static void SetJoinRound(int round); /* 0x239b90 (s2); the same */
 	static void PermitAllVoice(); /* release 0x20adc0, new; name: the user's decision (sheet 2 row 303) */
 	static bool IsVotedOut(); /* release 0x20ae80, new; name: the user's decision (sheet 2 row 304) */
 	static int NumVotesAgainst(); /* release 0x20b090, new; name: the user's decision (sheet 2 row 305) */

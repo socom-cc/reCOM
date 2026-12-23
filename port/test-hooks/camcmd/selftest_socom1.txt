@@ -1,0 +1,78 @@
+/* The self-test of hook_camcmd.cpp for SOCOM 1's text parsers, included there under SOCOM_HOOK_TEXT_PARSERS only.
+ * It fits trees that still have CZAnimMain::GetCmdEntry and AnimParseCmd; SOCOM 2 has neither. */
+void run_cmd(const char *name, _zanim_cmd_hdr *cmd, f32 dT)
+{
+    zanim_cmd *entry = ZAnim.GetCmdEntry(name, false);
+
+    if (entry == NULL || cmd == NULL)
+        return;
+
+    if (entry->begin != NULL)
+        reinterpret_cast<BeginFn>(entry->begin)(cmd);
+
+    f32 t = dT;
+    bool done = entry->tick != NULL ? reinterpret_cast<TickFn>(entry->tick)(cmd, &t) : true;
+    char when[96];
+    snprintf(when, sizeof(when), "after %s%s tick(dT %.2f -> %.2f) = %d", name, entry->begin != NULL ? " begin +" : "", dT, t,
+             (int)done);
+    cam_state(when);
+}
+
+void selftest()
+{
+    SOCOM_PORT_TRACE("HOOK CAMCMD: self-test start");
+    CRdrFile *rdr = zrdr_read("camcmd.rdr", "ztest", 1);
+
+    if (rdr == NULL || !rdr->IsArray())
+    {
+        SOCOM_PORT_TRACE("HOOK CAMCMD: camcmd.rdr not parsed");
+        return;
+    }
+
+    _zrdr *list = zrdr_findtag(rdr, "camcmd");
+
+    if (list == NULL || !list->IsArray())
+    {
+        SOCOM_PORT_TRACE("HOOK CAMCMD: no camcmd list");
+        return;
+    }
+
+    bool dyn = zdb::CCamera::m_dynamics_controlled;
+    bool region = zdb::CCamera::m_do_region_test;
+    _zsequence fake;
+    memset(&fake, 0, sizeof(fake));
+    _zsequence *seq = ZAnim.m_CurSeq;
+
+    if (ZAnim.m_CurSeq == NULL)
+        ZAnim.m_CurSeq = &fake; /* CmdTickParams reads the current sequence's cmd_timer (0 here) */
+
+    cam_state("before");
+    u32 n = list->GetArraySize();
+
+    for (u32 i = 0; i + 1 < n; i++)
+    {
+        _zrdr *key = &list->array[i];
+
+        if (key->type != ZRDR_STRING)
+            continue;
+
+        _zanim_cmd_hdr *cmd = ZAnim.AnimParseCmd(key->string, &list->array[i + 1]);
+        dump(key->string, cmd);
+        run_cmd(key->string, cmd, 1.0f);
+
+        if (cmd != NULL)
+            _free(cmd, "hook_camcmd.cpp", __LINE__);
+
+        i++;
+    }
+
+    _zanim_cmd_hdr *null_cmd = ZAnim.AnimParseCmd("DYNAMICS_RELEASE_CAMERA", NULL);
+    SOCOM_PORT_TRACE("HOOK CAMCMD: parse DYNAMICS_RELEASE_CAMERA with a NULL reader -> %p", (void *)null_cmd);
+
+    ZAnim.m_CurSeq = seq;
+    zdb::CCamera::m_dynamics_controlled = dyn;
+    zdb::CCamera::m_do_region_test = region;
+    cam_state("end (switches put back)");
+    zrdr_free(rdr);
+    SOCOM_PORT_TRACE("HOOK CAMCMD: self-test end");
+}

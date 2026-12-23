@@ -151,6 +151,7 @@ public:
 	virtual void OnPush(int);
 	virtual void OnPop(int);
 	unsigned char RunEventAnim(const char *, const char *);
+	void SuspendMenuInput(f32 seconds); /* SOCOM 2, 0x4b79b0 (s2) */
 	bool HaltBackgroundMPEG(); /* port: bool - the menu's answer passed on (tail call 0x3788b0; UISetMission reads it in the release) */
 	void RestartBackgroundMPEG(const char *name); /* the menu's movie name passed on (tail call 0x395000 (release); zanim_menu.cpp's UIBackgroundMPEG passes one) */
 	/* @socom-skeleton end 10CMenuState */
@@ -198,7 +199,17 @@ public:
 	virtual bool Tick(float);
 
 
-	void SetMovie(const char* moviename, bool fadeOnSkip); /* port: the release's second parameter (0x17d1d0 (release)) */
+	void SetMovie(const char* moviename, bool fadeOnSkip, bool index); /* port: the release's second parameter (0x17d1d0 (release)); SOCOM 2's third (0x4b3120 (s2)): the name is an entry of the movie list, with its file and subtitles. Apps/FTS's part, not written yet: ours takes it for a file */
+
+	/* SOCOM 2: how UIPlayMPEG (zAnim) wants the movie shown; this class does not read them yet (Apps/FTS's
+	 * part). guess: the names, from the command's tags */
+	bool m_interlace;     /* +0x29 (s2) */
+	bool m_in_game;       /* +0x2a (s2) */
+	s32 m_audio_stream;   /* +0x2c (s2) */
+	bool m_has_dest_rect; /* +0x3c (s2) */
+	bool m_bilinear;      /* +0x3d (s2) */
+	IRECT m_source_rect;  /* +0x40 (s2) */
+	IRECT m_dest_rect;    /* +0x50 (s2) */
 private:
 	bool m_movierunning;
 	char* m_moviename;

@@ -114,7 +114,7 @@ CCinematicState::~CCinematicState()
 
 /* @socom-skeleton stub SetMovie__15CCinematicStateFPCc */
 /* release 0x17d1d0: deviating; a second parameter, stored in the new member m_fadeOnSkip (+0x20) */
-void CCinematicState::SetMovie(const char *moviename, bool fadeOnSkip)
+void CCinematicState::SetMovie(const char *moviename, bool fadeOnSkip, bool)
 {
 	/* 0x17dc60; release callers: UIPlayMPEG passes true, the new zanim_menu.cpp command
 	 * 0x1d32d0 (release) false */

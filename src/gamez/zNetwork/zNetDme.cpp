@@ -354,6 +354,24 @@ void CZNetwork::zNetClose()
 	}
 }
 
+/* s2_proto 0x392450: new; the library, its heap and the interface go down. Ours has no heap for the library: SOCOM 2's zNetInitialize (not worked yet) makes it */
+void CZNetwork::zNetShutdown()
+{
+	if (m_bNetwork)
+	{
+		NetClose(); /* 0x463ed8 (s2), the library's own function for it */
+		m_network_init = false;
+		m_bConnected = false;
+		CNetCnf::CloseInterface();
+	}
+}
+
+/* s2_proto 0x393170: new; the network flag, and the voice object made or deleted with it. Ours is still the object theVoice, which stays */
+void CZNetwork::zNetEnableVoice(bool on)
+{
+	m_bNetwork = on;
+}
+
 /* @socom-skeleton stub zNetCreateObject__9CZNetworkFPi18NetOwnershipStatus17NetObjectLifespanUiiUiiPvPci */
 int CZNetwork::zNetCreateObject(int *index, NetOwnershipStatus ownership, NetObjectLifespan lifespan, unsigned int a, int b, unsigned int c, int d, void *data, char *name, int e)
 {

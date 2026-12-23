@@ -107,6 +107,7 @@ public:
 class CCharacterWeap
 {
 public:
+	CCharacterWeap(); /* SOCOM 2, 0x2856b0 (s2): out of line */
 	EQUIP_ITEM m_wepId;
 	EQUIP_AMMO m_ammoId;
 	s32 m_ammoCount;
@@ -134,6 +135,9 @@ class CCharacterWeapList : public std::vector<CCharacterWeap>
 public:
 	void AddWeapon(EQUIP_ITEM);
 	bool RemoveWeapon(EQUIP_ITEM); /* bool: 0x247720 returns whether any entry was removed */
+	/* new in SOCOM 2 */
+	void FillSlots(); /* 0x281810 (s2) */
+	void InsertWeapon(int, EQUIP_ITEM); /* 0x2818e0 (s2) */
 };
 /* @socom-skeleton end 18CCharacterWeapList */
 /* @socom-skeleton decl 20CCharacterModelCache */
@@ -156,6 +160,29 @@ struct MultiplayerMsg
  * The element type is from the code that fills it (InitMultiplayerMessages). */
 class CMultiplayerMsgVec : public std::vector<MultiplayerMsg*>
 {
+};
+
+/* SOCOM 2: how a player's voice is changed on the net (CCharacterType +0x338, 24 bytes; CZNetVoice keeps a
+ * copy). The members' names are the getters'. Below 0: not set (UIChangeCharacterType 0x1f4ae0 (s2)) */
+class CVoiceFont
+{
+public:
+	/* inline in CCharacterType's constructor (0x283f6c .. 0x283f90 (s2)) */
+	CVoiceFont() : m_pitch_offset(0.0f), m_spectral_factor(0.0f), m_spectral_ledge(0.0f), m_robo_offset(-1.0f),
+		m_robo_squash(-1.0f), m_whisper_factor(-1.0f) {}
+	f32 GetWhisperFactor() const;  /* 0x2817b0 (s2) */
+	f32 GetRoboSquash() const;     /* 0x2817c0 (s2) */
+	f32 GetRoboOffset() const;     /* 0x2817d0 (s2) */
+	f32 GetSpectralLedge() const;  /* 0x2817e0 (s2) */
+	f32 GetSpectralFactor() const; /* 0x2817f0 (s2) */
+	f32 GetPitchOffset() const;    /* 0x281800 (s2) */
+
+	f32 m_pitch_offset;
+	f32 m_spectral_factor;
+	f32 m_spectral_ledge;
+	f32 m_robo_offset;
+	f32 m_robo_squash;
+	f32 m_whisper_factor;
 };
 
 class CCharacterType
@@ -203,6 +230,7 @@ public:
 	AI_PARAMS m_aiParams;
 	HEALTH_PARAMS m_healthParams;
 	CMultiplayerMsgVec MultiplayerMessages;
+	CVoiceFont m_voiceFont; /* SOCOM 2: new; +0x338 (s2). Parse does not read it yet (zCharacter's part). guess: the name */
 	/* @socom-skeleton decl 14CCharacterType */
 public:
 	static void KorusGetPackedWeapons(CCharacterWeapPacked *); /* static: 0x24aea0 a0 is the output (m_char_list) */

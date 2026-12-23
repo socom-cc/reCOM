@@ -213,6 +213,13 @@ bool DMERegister()
 	return true;
 }
 
+/* s2_proto 0x230530: new; a LAN game on this console; whether it runs */
+bool DMEHostGameServer()
+{
+	theNetwork.m_bSessionMaster = false;
+	return theNetwork.zNetHost(zRemoteClientConnectsCallback, zRemoteClientDisconnectsCallback) == 0;
+}
+
 /* @socom-skeleton stub DMEConnectToGameServer__Fv */
 bool DMEConnectToGameServer()
 {

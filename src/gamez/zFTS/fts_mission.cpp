@@ -355,6 +355,35 @@ int ftsGetNumVisibleMaps(unsigned int map)
 	return g_arrMapVisCounts[map];
 }
 
+/* s2_proto 0x21d660: new; the results as texts in the UI variable SPCareerStats. ELF: the two counters 0x1c and 0x18 change places, here and in ftsResetSPCareerStats */
+void ftsWriteSPCareerStats(const CSPCareerStats* stats)
+{
+	const s32 values[13] =
+	{
+		stats->m_num_missions, stats->m_hit_pct, stats->m_accuracy_pct, stats->m_stealth_pct,
+		stats->m_teamwork_pct, stats->m_objective_pct, stats->m_stat_5b8, stats->m_stat_5d4,
+		stats->m_stat_5c2, stats->m_stat_5ce, stats->m_stat_5d8, stats->m_stat_5b4, stats->m_stat_5ac
+	};
+	CRdrEditor rdr;
+	rdr.push(NULL);
+
+	for (s32 i = 0; i < 13; i++)
+	{
+		char text[16];
+		sprintf(text, "%d", values[i]);
+		rdr.addstringnode(text);
+	}
+
+	rdr.pop();
+	theUIVarManager.Add("SPCareerStats", NULL, UIVL_TEMPORARY)->Set(&rdr);
+}
+
+/* s2_proto 0x21d870: new */
+void ftsResetSPCareerStats(CSPCareerStats* stats)
+{
+	memset(stats, 0, sizeof(*stats)); /* ELF: thirteen stores */
+}
+
 /* @socom-skeleton stub ftsGetTacMapZoom__Fv */
 float ftsGetTacMapZoom()
 {
@@ -1056,6 +1085,15 @@ bool CMission::Init()
 	/* release 0x466068: new; the string "mpconfig.rdr": the network game's config, kept for
 	 * CLoadState::Init (0x1fb88c (release)) */
 	m_mpconfigRdr = zrdr_read("mpconfig.rdr", NULL, 0);
+
+	/* SOCOM 2 (0x226454 (s2)): the mission list zAnim's menus show; SOCOM 1 does not know the file */
+	CRdrFile* missions = zrdr_read("missionlist.rdr", NULL, 4);
+
+	if (missions != NULL)
+	{
+		theMissionList.Load(missions);
+		zrdr_free(missions);
+	}
 
 	Particle::Init();
 	SealInitCharacterDynamics();

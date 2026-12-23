@@ -196,6 +196,7 @@ public:
 	   pointer at +0x88c (was +0x884); the two members below are new, and +0x246 above */
 	bool m_memCardInit; /* release: new member; +0x884, whether LoadFromDesign called CMemCard::Init for a design with USES_MEMCARD (0x39e3bc .. 0x39e40c (release): the next design without it calls Uninit); the ctor clears it (0x3a03ec (release)); name: the user's decision, row M122 */
 	s32 m_switchDelay;  /* release: new member; +0x888, -1 (the ctor, 0x3a03f4 (release)) or the frames left before a SwitchMenu goes through (3 .. 0): meanwhile Tick only calls SwitchMenu again, the backplane is hidden and the fader opaque (SwitchMenu 0x39c8bc, Tick 0x39c48c, DrawForeplane 0x39f7fc (release)); name: the user's decision, row M123 */
+	f32 m_input_suspend_time; /* SOCOM 2, +0x8f0 (s2): UISuspendMenuInput sets it; the menu that waits for it is not written yet (zUI). name: guess */
 	/* @socom-skeleton decl 9CGameMenu */
 public:
 	virtual ~CGameMenu();

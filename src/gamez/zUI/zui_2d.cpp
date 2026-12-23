@@ -984,9 +984,9 @@ C2DAnimCmdHdr * C2DCounter::ParseZAnimCmd(_zrdr *reader)
 		line = 3760;
 	}
 
-	C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", line);
+	C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, sizeof(C2DAnimCmdHdr), "zui_2d.cpp", line);
 	cmd->header.timeless = 1;
-	cmd->header.data_size = 8;
+	cmd->header.data_size = sizeof(C2DAnimCmdHdr);
 	cmd->m_command_type = GetZAnimCmdType(type);
 	cmd->m_argument_index = caption != NULL ? ZAnim.m_CurAnim->AddName(caption) : 0;
 	return cmd;
@@ -1448,18 +1448,18 @@ C2DAnimCmdHdr * CWrappedText::ParseZAnimCmd(_zrdr *reader)
 	/* release 0x478358: new; "SCROLL_DOWN" */
 	if (zrdr_findtag(reader, "SCROLL_UP") != NULL)
 	{
-		C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", 952); /* release line */
+		C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, sizeof(C2DAnimCmdHdr), "zui_2d.cpp", 952); /* release line */
 		cmd->header.timeless = 1;
-		cmd->header.data_size = 8;
+		cmd->header.data_size = sizeof(C2DAnimCmdHdr);
 		cmd->m_command_type = GetZAnimCmdType("SCROLL_UP");
 		return cmd;
 	}
 
 	if (zrdr_findtag(reader, "SCROLL_DOWN") != NULL)
 	{
-		C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", 959); /* release line */
+		C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, sizeof(C2DAnimCmdHdr), "zui_2d.cpp", 959); /* release line */
 		cmd->header.timeless = 1;
-		cmd->header.data_size = 8;
+		cmd->header.data_size = sizeof(C2DAnimCmdHdr);
 		cmd->m_command_type = GetZAnimCmdType("SCROLL_DOWN");
 		return cmd;
 	}
@@ -1925,9 +1925,9 @@ C2DAnimCmdHdr * CTeleType::ParseZAnimCmd(_zrdr *reader)
 	 * (the text in the current anim's name table) as an 8-byte timeless command */
 	if (zrdr_findtag(reader, "CONTINUE") != NULL)
 	{
-		C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", 1339); /* release line; the prototype's 1179 */
+		C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, sizeof(C2DAnimCmdHdr), "zui_2d.cpp", 1339); /* release line; the prototype's 1179 */
 		cmd->header.timeless = 1;
-		cmd->header.data_size = 8;
+		cmd->header.data_size = sizeof(C2DAnimCmdHdr);
 		cmd->m_command_type = GetZAnimCmdType("CONTINUE");
 		return cmd;
 	}
@@ -1937,9 +1937,9 @@ C2DAnimCmdHdr * CTeleType::ParseZAnimCmd(_zrdr *reader)
 	if (caption == NULL)
 		return NULL;
 
-	C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", 3760); /* release line; the prototype's 3258 */
+	C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, sizeof(C2DAnimCmdHdr), "zui_2d.cpp", 3760); /* release line; the prototype's 3258 */
 	cmd->header.timeless = 1;
-	cmd->header.data_size = 8;
+	cmd->header.data_size = sizeof(C2DAnimCmdHdr);
 	cmd->m_command_type = GetZAnimCmdType("CAPTION");
 	cmd->m_argument_index = ZAnim.m_CurAnim->AddName(caption);
 	return cmd;
@@ -2318,9 +2318,9 @@ C2DAnimCmdHdr * C2DButton::ParseZAnimCmd(_zrdr *reader)
 	if (caption == NULL)
 		return NULL;
 
-	C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", 1745); /* release line; the prototype's 1562 */
+	C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, sizeof(C2DAnimCmdHdr), "zui_2d.cpp", 1745); /* release line; the prototype's 1562 */
 	cmd->header.timeless = 1;
-	cmd->header.data_size = 8;
+	cmd->header.data_size = sizeof(C2DAnimCmdHdr);
 	cmd->m_command_type = GetZAnimCmdType("CAPTION");
 	cmd->m_argument_index = ZAnim.m_CurAnim->AddName(caption);
 	return cmd;
@@ -3181,9 +3181,9 @@ C2DAnimCmdHdr * CUIListBox::ParseZAnimCmd(_zrdr *reader)
 		if (zrdr_findtag(reader, names[i]) == NULL)
 			continue;
 
-		C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", lines[i]);
+		C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, sizeof(C2DAnimCmdHdr), "zui_2d.cpp", lines[i]);
 		cmd->header.timeless = 1;
-		cmd->header.data_size = 8;
+		cmd->header.data_size = sizeof(C2DAnimCmdHdr);
 		cmd->m_command_type = GetZAnimCmdType(names[i]);
 		cmd->m_argument_index = 0;
 		return cmd;
@@ -3201,9 +3201,9 @@ C2DAnimCmdHdr * CUIListBox::ParseZAnimCmd(_zrdr *reader)
 			continue;
 
 		char* valve = zrdr_findstring(reader, "VALVE");
-		C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", valveLines[i]);
+		C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, sizeof(C2DAnimCmdHdr), "zui_2d.cpp", valveLines[i]);
 		cmd->header.timeless = 1;
-		cmd->header.data_size = 8;
+		cmd->header.data_size = sizeof(C2DAnimCmdHdr);
 		cmd->m_command_type = GetZAnimCmdType(valveNames[i]);
 		cmd->m_argument_index = ZAnim.m_CurAnim->AddName(valve);
 		return cmd;
@@ -3311,9 +3311,9 @@ C2DAnimCmdHdr * CSliderBar::ParseZAnimCmd(_zrdr *reader)
 	{
 		s32 value = 0;
 		zrdr_findint(reader, "SETVALUE", &value, 1);
-		C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", 2703); /* release line; the prototype's 2294 */
+		C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, sizeof(C2DAnimCmdHdr), "zui_2d.cpp", 2703); /* release line; the prototype's 2294 */
 		cmd->header.timeless = 1;
-		cmd->header.data_size = 8;
+		cmd->header.data_size = sizeof(C2DAnimCmdHdr);
 		cmd->m_command_type = GetZAnimCmdType("SETVALUE");
 		cmd->m_argument_index = (s8)value;
 		return cmd;
@@ -3782,9 +3782,9 @@ C2DAnimCmdHdr * CRadioStrip::ParseZAnimCmd(_zrdr *reader)
 	{
 		s32 index = 0;
 		zrdr_findint(selection, "INDEX", &index, 1);
-		C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", 3146); /* release line; the prototype's 2658 */
+		C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, sizeof(C2DAnimCmdHdr), "zui_2d.cpp", 3146); /* release line; the prototype's 2658 */
 		cmd->header.timeless = 1;
-		cmd->header.data_size = 8;
+		cmd->header.data_size = sizeof(C2DAnimCmdHdr);
 		cmd->m_command_type = GetZAnimCmdType("SELECTION");
 		cmd->m_argument_index = (s8)index;
 		return cmd;
@@ -4411,9 +4411,9 @@ C2DAnimCmdHdr * CRenderableString::ParseZAnimCmd(_zrdr *reader)
 	if (caption == NULL)
 		return NULL;
 
-	C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", 3760); /* release line; the prototype's 3258 */
+	C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, sizeof(C2DAnimCmdHdr), "zui_2d.cpp", 3760); /* release line; the prototype's 3258 */
 	cmd->header.timeless = 1;
-	cmd->header.data_size = 8;
+	cmd->header.data_size = sizeof(C2DAnimCmdHdr);
 	cmd->m_command_type = GetZAnimCmdType("CAPTION");
 	cmd->m_argument_index = ZAnim.m_CurAnim->AddName(caption);
 	return cmd;
@@ -5096,9 +5096,9 @@ C2DAnimCmdHdr * CUIMapCtrl::ParseZAnimCmd(_zrdr *reader)
 	 * ZOOM_OUT (8 bytes); all timeless */
 	if (_zrdr* pan = zrdr_findtag(reader, "PAN"))
 	{
-		CUIMapCtrlAnimCmdHdr* cmd = (CUIMapCtrlAnimCmdHdr*)_calloc(1, 24, "zui_2d.cpp", 4823); /* release line; the prototype's 4316 */
+		CUIMapCtrlAnimCmdHdr* cmd = (CUIMapCtrlAnimCmdHdr*)_calloc(1, sizeof(CUIMapCtrlAnimCmdHdr), "zui_2d.cpp", 4823); /* release line; the prototype's 4316 */
 		cmd->header.timeless = 1;
-		cmd->header.data_size = 24;
+		cmd->header.data_size = sizeof(CUIMapCtrlAnimCmdHdr);
 		cmd->m_command_type = GetZAnimCmdType("PAN");
 		char* direction = zrdr_findstring(pan, "DIRECTION");
 		cmd->m_direction = 0;
@@ -5140,9 +5140,9 @@ C2DAnimCmdHdr * CUIMapCtrl::ParseZAnimCmd(_zrdr *reader)
 		return NULL;
 	}
 
-	C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, 8, "zui_2d.cpp", line);
+	C2DAnimCmdHdr* cmd = (C2DAnimCmdHdr*)_calloc(1, sizeof(C2DAnimCmdHdr), "zui_2d.cpp", line);
 	cmd->header.timeless = 1;
-	cmd->header.data_size = 8;
+	cmd->header.data_size = sizeof(C2DAnimCmdHdr);
 	cmd->m_command_type = GetZAnimCmdType(type);
 	return cmd;
 }

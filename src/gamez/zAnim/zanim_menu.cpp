@@ -249,10 +249,13 @@
 /* @socom-skeleton end include */
 #include "gamez/zFTS/zfts.h" /* theMission (FetchMissionFontsRdr) */
 #include "gamez/zGame/zgame.h" /* theGame (UISwitchMenu) */
+#include "gamez/zLobby/zlobby.h"
 #include "gamez/zUI/zui.h" /* C2DVisual (zAnimUIMenuTick) */
 #include "gamez/zSound/zsnd.h" /* CSnd, CSndInstance (UISysPostInit, UIStopAllSounds) */
 #include "gamez/zSystem/zsys.h" /* zSysPostInit (UISysPostInit) */
 #include "gamez/zUtil/util_systemio.h" /* CFileCD (UISysPostInit) */
+#include "gamez/zUtil/zutil.h" /* GetMissionFolders (Unload_MissionReader), theMemCard */
+#include "gamez/zUtil/util_localization.h" /* CLocale (UISelectLocale) */
 
 void UiSetTtySpeedFactor(float); /* zui_2d.cpp (0x393260) */
 void UiSetCounterSpeedFactor(float); /* zui_2d.cpp (0x393270; OnSetCounterSpeedFactor) */
@@ -278,12 +281,18 @@ unsigned char IsRumbleOn(); /* seal_control.cpp (0x284350) */
 void SetPlayAutoMessages(bool); /* seal_unit.cpp (0x2cf720) */
 unsigned char GetPlayAutoMessages(); /* seal_unit.cpp (UIToggleAutoMessages) */
 void SendChatMsg(const char *); /* fts_remote.cpp (0x202e70; UISendChatText) */
+void AuxSendChatMsg(const char *, void *); /* fts_remote.cpp (SendChat on a LAN) */
 void NetSendRequestTeamSwitch(int); /* fts_remote.cpp (UISwitchSides) */
 bool DMEJoinGameServer(); /* fts_network_dme.cpp (0x201830; UIJoinGameServer) */
 bool DMEConnectToGameServer(); /* fts_network_dme.cpp (UIConnectToGameServer) */
 void DMEinit(); /* fts_network_dme.cpp (UIInitNetwork) */
 unsigned char UiGetTextFromUser(C2DAnimCmdHdr*, float*); /* zui_skb.cpp (0x3a71c0) */
-unsigned char UiSetSkbPurpose(C2DAnimCmdHdr*, float*); /* zui_skb.cpp (0x3a7150) */
+unsigned char UIDeletePatch(C2DAnimCmdHdr*, float*); /* fts_patch.cpp (0x240810 (s2)) */
+unsigned char UIDownloadPatch(C2DAnimCmdHdr*, float*); /* fts_patch.cpp (0x240850 (s2)) */
+unsigned char UIGetServerList(C2DAnimCmdHdr*, float*); /* gamez/zLobby (0x449680 (s2)); not written yet (port/compat/lobby_offline.cpp) */
+extern bool bFireModeSwapped; /* hud_pausemenu.cpp (0x5596d4 (s2); UIStoreOptions) */
+bool DMERegister(); /* fts_network_dme.cpp (UIDMEInit) */
+int GetUICommandType(const char* name); /* below */
 namespace {
 /* port: no symbol - each equipment command reads the UiCharSet valve inline (the selected
  * UI characters, one bit each; 0 when the valve is missing) */
@@ -293,7 +302,8 @@ u32 UiCharSetMask()
 	return valve != NULL ? valve->m_value : 0;
 }
 
-/* port: no symbol - the commands' inline argument read: the anim's name of the command's
+/* port: no symbol - the commands' inline argument read (SOCOM 2: many of the functions below differ from
+ * SOCOM 1's only in this: the index is the halfword at +0x8 of the command, was the byte at +0x7): the anim's name of the command's
  * argument, and for INPUT_STRING the anim's first argument instead */
 char* UiArgument(C2DAnimCmdHdr* cmd)
 {
@@ -341,9 +351,12 @@ void UiSetValve(CValve* valve, u32 value)
 
 /* port: no symbol - the inline real UI variable set (DeleteChildren, type REAL, value,
  * UpdateDependents) */
-void UiSetRealVar(const char* name, f32 value)
+void UiSetRealVar(CUIVariable* var, f32 value)
 {
-	CUIVariable* var = theUIVarManager.Add(name, NULL, (UIVAR_LONGEVITY)1);
+	/* SOCOM 2: only when it changes */
+	if (var->type == ZRDR_REAL && var->real == value)
+		return;
+
 	var->DeleteChildren();
 	var->type = ZRDR_REAL;
 	var->real = value;
@@ -365,12 +378,12 @@ void UiApplyStickPreset(CPad* pad)
 
 	pad->SetPreset(1, preset->m_value);
 	/* the ELF adds the three variables first, then sets them */
-	theUIVarManager.Add("STICK_SENSITIVITY", NULL, (UIVAR_LONGEVITY)1);
-	theUIVarManager.Add("STICK_INERTIA", NULL, (UIVAR_LONGEVITY)1);
-	theUIVarManager.Add("STICK_DEADZONE", NULL, (UIVAR_LONGEVITY)1);
-	UiSetRealVar("STICK_SENSITIVITY", pad->GetSensitivity(1));
-	UiSetRealVar("STICK_INERTIA", 1.0f - pad->m_stickType[1].m_inertia);
-	UiSetRealVar("STICK_DEADZONE", pad->GetDeadZone(1) - 0.02f);
+	CUIVariable* sensitivity = theUIVarManager.Add("STICK_SENSITIVITY", NULL, UIVL_TEMPORARY);
+	CUIVariable* inertia = theUIVarManager.Add("STICK_INERTIA", NULL, UIVL_TEMPORARY);
+	CUIVariable* deadZone = theUIVarManager.Add("STICK_DEADZONE", NULL, UIVL_TEMPORARY);
+	UiSetRealVar(sensitivity, pad->GetSensitivity(1));
+	UiSetRealVar(inertia, 1.0f - pad->m_stickType[1].m_inertia);
+	UiSetRealVar(deadZone, pad->GetDeadZone(1) - 0.02f);
 }
 }
 /* @socom-skeleton decl forward */
@@ -396,16 +409,21 @@ public:
 /* @socom-skeleton end Q224@unnamed@zanim_menu_cpp@17CSelectedCharsItr */
 
 /* @socom-skeleton stub database */
+/* s2_proto 0x562380: deviating; compiler only; in .bss now (zeroes either way) */
 static char database[64] = {0}; /* string buffer (strcpy target in SetDatabase) */
 
 /* @socom-skeleton stub DEFAULT_ARGNAME */
 static const char *DEFAULT_ARGNAME = "NO_ARG";
 
 /* @socom-skeleton stub MENUHISTORY_STRPOOL */
+/* s2_proto 0x557d0c: deviating; compiler only; the address of "POOL" */
 static const char *MENUHISTORY_STRPOOL = "POOL";
 
 /* @socom-skeleton stub bDialogIsOn__24@unnamed@zanim_menu_cpp@ */
+/* s2_proto: removed; (0x48c82c (release)) not paired in the data map, but the same object: below */
+
 namespace {
+/* s2_proto 0x557d1c: new; the same object */
 unsigned char bDialogIsOn = 1;
 }
 
@@ -413,7 +431,10 @@ unsigned char bDialogIsOn = 1;
 static zdb::CNode *g_menuRootNode;
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
-static unsigned char MultiplayerMsgStrings[28];
+/* s2_proto: removed; (0x4b33e0 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x562360: new; the same object: this unit's copy of the string table, for 1024 strings */
+static CSTable MultiplayerMsgStrings(0, 0x400);
 
 /* The one-byte weapon-id vector of OnDoAllSelCharsHaveWeapon (std::vector<EQUIP_ITEM>; guess: the
  * element type) brings its template instances into this unit; compiler-made, no source of their
@@ -423,17 +444,306 @@ static unsigned char MultiplayerMsgStrings[28];
 /* release 0x1d95b0: new; compressed_pair_imp<allocator<EQUIP_ITEM>, unsigned int>::swap, compiler-made (byte copy of 0x1d91c0 (release); type: the user's decision, sheet 2 row 284) */
 /* release 0x1d91e0: new; __vector_imp<EQUIP_ITEM>::insert(pos, n, value) (MSL vector, "vector::insert length error"), compiler-made, OnDoAllSelCharsHaveWeapon's push (type: the user's decision, sheet 2 row 283) */
 
+/* The equipment items the linked slots replaced: taking a weapon that needs launched grenades, or an item
+ * of two slots, fills a further slot (SetSlotWeapon, ChoosePrimaryWeapon), and RestoreLinkedEquipment gives
+ * that slot its old item back when the weapon goes. guess: the names */
+/* 0x557d10 (s2): the first linked slot's old item (none at first) */
+static EQUIP_ITEM g_ReplacedEquip1 = EQUIP_ITEM::EQUIP_NONE;
+/* s2_proto 0x557d11: new; the second one's (the weapon with an M203 links two slots) */
+static EQUIP_ITEM g_ReplacedEquip2 = EQUIP_ITEM::EQUIP_NONE;
+
+/* the items that are linked, by number: they have no name in SOCOM 1's list */
+#define UI_LAUNCHER_145 ((EQUIP_ITEM)145) /* the launchers of two slots, and their missiles */
+#define UI_LAUNCHER_146 ((EQUIP_ITEM)146)
+#define UI_MISSILE_185 ((EQUIP_ITEM)185)
+#define UI_MISSILE_186 ((EQUIP_ITEM)186)
+#define UI_RIFLE_63 ((EQUIP_ITEM)63) /* an assault rifle with its own launched grenade */
+#define UI_GRENADE_183 ((EQUIP_ITEM)183)
+
+namespace {
+bool ChooseEquipment(const CSelectedCharsItr &it, EQUIP_ITEM item, s32 slot);
+void RestoreLinkedEquipment(const CSelectedCharsItr &it, s32 slot);
+bool UpdateSelItemValves();
+
+/* port: no symbol - what the second slot of a two-slot item holds (inline in SetSlotWeapon and
+ * RestoreLinkedEquipment): the two launchers' missiles, else 254 */
+EQUIP_ITEM UiSecondSlotItem(EQUIP_ITEM item)
+{
+	if (item == UI_LAUNCHER_145)
+		return UI_MISSILE_185;
+
+	if (item == UI_LAUNCHER_146)
+		return UI_MISSILE_186;
+
+	return EQUIP_ITEM::EQUIP_END;
+}
+
+/* port: no symbol - the search inline in SetSlotWeapon and RestoreLinkedEquipment: the first slot that holds
+ * the item, the given one left out; -1 for none */
+s32 UiFindItemSlot(CCharacterWeapList* list, EQUIP_ITEM item, s32 except)
+{
+	s32 found = -1;
+	s32 slot = 0;
+
+	for (CCharacterWeapList::iterator weap = list->begin(); weap != list->end() && found == -1; weap++, slot++)
+	{
+		if (weap->m_wepId == item && slot != except)
+			found = slot;
+	}
+
+	return found;
+}
+
+/* s2_proto 0x1fdd10: new; a primary weapon goes into slot 0, and the grenades it launches into slot 2 (and 3) */
+bool ChoosePrimaryWeapon(const CSelectedCharsItr &it, EQUIP_ITEM item)
+{
+	CCharacterWeapList* list = it.m_list;
+
+	if ((*list)[0].m_wepId == item)
+		return true;
+
+	RestoreLinkedEquipment(it, 0);
+	(*list)[0].SetupCharacterWeapon(item);
+	CZWeapon* weapon = CZWeapon::m_listWeapons.GetWeapon(item);
+
+	if (weapon != NULL && static_cast<CZFTSWeapon*>(weapon)->IsM203Weapon())
+	{
+		if (list->size() >= 3)
+			g_ReplacedEquip1 = (*list)[2].m_wepId;
+
+		ChooseEquipment(it, EQUIP_ITEM::M203, 2);
+
+		if (list->size() >= 4)
+			g_ReplacedEquip2 = (*list)[3].m_wepId;
+
+		ChooseEquipment(it, EQUIP_ITEM::M203_FRAG, 3);
+	}
+	else if (item == EQUIP_ITEM::M79)
+	{
+		if (list->size() >= 3)
+			g_ReplacedEquip1 = (*list)[2].m_wepId;
+
+		ChooseEquipment(it, EQUIP_ITEM::GL_FRAG, 2);
+	}
+	else if (item == EQUIP_ITEM::MULTI_GRENADE_LAUNCHER)
+	{
+		if (list->size() >= 3)
+			g_ReplacedEquip1 = (*list)[2].m_wepId;
+
+		ChooseEquipment(it, EQUIP_ITEM::M203_FRAG, 2);
+	}
+	else if (item == UI_RIFLE_63)
+	{
+		if (list->size() >= 3)
+			g_ReplacedEquip1 = (*list)[2].m_wepId;
+
+		ChooseEquipment(it, UI_GRENADE_183, 2);
+	}
+
+	UpdateCharWeaponUiVars(it.m_index);
+	UpdateSelItemValves();
+	return true;
+}
+
+/* s2_proto 0x1fd870: new; the slot's weapon goes: the slots linked to it get the items back they held before */
+void RestoreLinkedEquipment(const CSelectedCharsItr &it, s32 slot)
+{
+	CCharacterWeapList* list = it.m_list;
+
+	if ((u32)slot >= list->size())
+		return;
+
+	EQUIP_ITEM item = (*list)[slot].m_wepId;
+
+	if (item == EQUIP_ITEM::EQUIP_NONE)
+		return;
+
+	/* the ELF sets two (or one) CCharacterWeap up with the old items and uses only their m_wepId */
+	EQUIP_ITEM old1 = g_ReplacedEquip1;
+	EQUIP_ITEM old2 = g_ReplacedEquip2;
+
+	if (CZWeapon::GetSlotCost(item) == 1)
+	{
+		EQUIP_ITEM linked = EQUIP_ITEM::EQUIP_NONE;
+
+		if (CZFTSWeapon::IsM203Weapon(item))
+		{
+			s32 linkedSlot = UiFindItemSlot(list, EQUIP_ITEM::M203, 1);
+
+			if (linkedSlot != -1)
+			{
+				g_ReplacedEquip1 = EQUIP_ITEM::EQUIP_NONE;
+				ChooseEquipment(it, old1, linkedSlot);
+			}
+
+			linkedSlot = UiFindItemSlot(list, EQUIP_ITEM::M203_FRAG, 1);
+
+			if (linkedSlot != -1)
+			{
+				g_ReplacedEquip1 = EQUIP_ITEM::EQUIP_NONE; /* ELF quirk kept: the first one again, not the second */
+				ChooseEquipment(it, old2, linkedSlot);
+			}
+
+			return;
+		}
+
+		if (item == EQUIP_ITEM::M79)
+			linked = EQUIP_ITEM::GL_FRAG;
+		else if (item == EQUIP_ITEM::MULTI_GRENADE_LAUNCHER)
+			linked = EQUIP_ITEM::M203_FRAG;
+		else if (item == UI_RIFLE_63)
+			linked = UI_GRENADE_183;
+		else
+			return;
+
+		s32 linkedSlot = UiFindItemSlot(list, linked, 1);
+
+		if (linkedSlot != -1)
+		{
+			g_ReplacedEquip1 = EQUIP_ITEM::EQUIP_NONE;
+			ChooseEquipment(it, old1, linkedSlot);
+		}
+	}
+	else if (CZWeapon::GetSlotCost(item) == 2)
+	{
+		s32 linkedSlot = UiFindItemSlot(list, UiSecondSlotItem(item), slot);
+
+		if (linkedSlot != -1)
+		{
+			g_ReplacedEquip1 = EQUIP_ITEM::EQUIP_NONE;
+			ChooseEquipment(it, old1, linkedSlot);
+		}
+	}
+}
+
+/* s2_proto 0x1fd640: new; writes a slot of the list; an item of two slots takes a second one: a free one, else the next (after the last: the first) */
+void SetSlotWeapon(const CSelectedCharsItr &it, const CCharacterWeap &weap, s32 slot)
+{
+	CCharacterWeapList* list = it.m_list;
+
+	if (CZWeapon::GetSlotCost(weap.m_wepId) == 2)
+	{
+		s32 linkedSlot = UiFindItemSlot(list, EQUIP_ITEM::EQUIP_NONE, slot);
+
+		if (linkedSlot == -1)
+		{
+			linkedSlot = slot + 1;
+
+			if (linkedSlot >= 5)
+				linkedSlot = 2;
+		}
+
+		EQUIP_ITEM linked = UiSecondSlotItem(weap.m_wepId);
+
+		if ((u32)linkedSlot < list->size())
+		{
+			RestoreLinkedEquipment(it, linkedSlot);
+			g_ReplacedEquip1 = (*list)[linkedSlot].m_wepId;
+			CCharacterWeap second;
+			second.SetupCharacterWeapon(linked);
+			(*list)[linkedSlot] = second;
+		}
+		else
+		{
+			g_ReplacedEquip1 = EQUIP_ITEM::EQUIP_NONE;
+			CCharacterWeap second;
+			second.SetupCharacterWeapon(linked);
+			list->insert(list->end(), 1, second);
+		}
+	}
+
+	(*list)[slot] = weap;
+	UpdateCharWeaponUiVars(it.m_index);
+	UpdateSelItemValves();
+}
+
+/* s2_proto 0x1fd3d0: new; puts an equipment item into a slot; slot -1: the next free one (the slots' costs from slot 2 on), false when all are taken */
+bool ChooseEquipment(const CSelectedCharsItr &it, EQUIP_ITEM item, s32 slot)
+{
+	CCharacterWeapList* list = it.m_list;
+
+#ifdef SOCOM_PORT
+	/* the ELF reads the slot untested, also slot -1 (the 12 bytes before the list) and one past the end */
+	if ((u32)slot < list->size() && (*list)[slot].m_wepId == item)
+#else
+	if ((*list)[slot].m_wepId == item)
+#endif
+		return true;
+
+	if (slot == -1)
+	{
+		slot = 2;
+
+		while ((u32)slot < list->size())
+			slot += CZWeapon::GetSlotCost((*list)[slot].m_wepId);
+
+		if (slot >= 5)
+			return false;
+	}
+
+	CCharacterWeap weap;
+	weap.SetupCharacterWeapon(item);
+	EQUIP_ITEM old = EQUIP_ITEM::EQUIP_NONE;
+
+	if ((u32)slot < list->size())
+		old = (*list)[slot].m_wepId;
+
+	if (old == item)
+	{
+		UpdateCharWeaponUiVars(it.m_index);
+		return true;
+	}
+
+	RestoreLinkedEquipment(it, slot);
+
+	if (old == EQUIP_ITEM::EQUIP_NONE)
+	{
+		while ((u32)slot >= list->size())
+		{
+			CCharacterWeap none;
+			none.SetupCharacterWeapon(EQUIP_ITEM::EQUIP_NONE);
+			list->insert(list->end(), 1, none);
+		}
+
+		SetSlotWeapon(it, weap, slot);
+	}
+	else if (CZWeapon::GetSlotCost(old) == 1)
+	{
+		SetSlotWeapon(it, weap, slot);
+	}
+	else if (CZWeapon::GetSlotCost(old) == 2)
+	{
+		SetSlotWeapon(it, weap, slot);
+	}
+
+	UpdateCharWeaponUiVars(it.m_index);
+	return true;
+}
+
+/* port: no symbol - the secondary weapon's part, inline in UIChooseSecondary and ChooseEquipmentForCharacter:
+ * slot 1 with a full load */
+void ChooseSecondaryWeapon(const CSelectedCharsItr &it, EQUIP_ITEM item)
+{
+	CCharacterWeap* weap = &(*it.m_list)[1];
+
+	if (weap->m_wepId == item)
+		return;
+
+	weap->SetupCharacterWeapon(item);
+	UpdateCharWeaponUiVars(it.m_index);
+	UpdateSelItemValves();
+}
+}
+
 /* @socom-skeleton stub ChooseEquipmentForCharacter__24@unnamed@zanim_menu_cpp@FRCQ224@unnamed@zanim_menu_cpp@17CSelectedCharsItr10EQUIP_ITEM */
 /* release 0x1d87d0: deviating; returns whether the item was taken (1 after each change, 0 when left alone); every equipment item counts as one slot (the double ammo load's and the satchel's two are gone) */
+/* s2_proto 0x1fd290: deviating; a primary goes through ChoosePrimaryWeapon and an equipment item through ChooseEquipment (by its slot cost, with the slots it links); true for every item the character does not have yet, also when no slot was free; the slots' valves are set */
 namespace {
 bool ChooseEquipmentForCharacter(const CSelectedCharsItr &it, EQUIP_ITEM item)
 {
-	/* 0x1d74b0: a primary or secondary replaces slot 0 or 1 (with a full load); any other
-	 * item is appended while the equipment slots stay under 4. An item the character already
-	 * has, or a list without both weapon slots, is left alone. release: true when the item was
-	 * taken (0x1d897c (release)), false when left alone; each item past the two weapons is one
-	 * slot (0x1d88bc .. 0x1d88e8 (release): no test of DOUBLE_AMMO_LOAD 0xbc / SATCHEL_CHARGE
-	 * 0x98, the prototype's 0x1d75a8 / 0x1d75b8, 0x1d75f0 / 0x1d75fc) */
+	/* 0x1d74b0: a primary or secondary replaces slot 0 or 1 (with a full load); any other item takes
+	 * the next free slot. An item the character already has, or a list without both weapon slots, is
+	 * left alone (false) */
 	CCharacterWeapList* list = it.m_list;
 	CCharacterWeapList::iterator weap;
 
@@ -450,34 +760,12 @@ bool ChooseEquipmentForCharacter(const CSelectedCharsItr &it, EQUIP_ITEM item)
 		return false;
 
 	if (CZWeapon::IsPrimary(item))
-	{
-		(*list)[0].SetupCharacterWeapon(item);
-		UpdateCharWeaponUiVars(it.m_index);
-		return true;
-	}
+		ChoosePrimaryWeapon(it, item);
+	else if (CZWeapon::IsSecondary(item))
+		ChooseSecondaryWeapon(it, item);
+	else
+		ChooseEquipment(it, item, -1);
 
-	if (CZWeapon::IsSecondary(item))
-	{
-		(*list)[1].SetupCharacterWeapon(item);
-		UpdateCharWeaponUiVars(it.m_index);
-		return true;
-	}
-
-	s32 used = 0;
-
-	for (u32 i = 2; i < list->size(); i++)
-		used++;
-
-	if (used + 1 >= 4)
-		return false;
-
-	CCharacterWeap weap2;
-	weap2.m_wepId = EQUIP_ITEM::EQUIP_NONE;
-	weap2.m_ammoId = (EQUIP_AMMO)0xff;
-	weap2.m_ammoCount = 0;
-	weap2.m_magCount = 0;
-	weap2.SetupCharacterWeapon(item);
-	list->insert(list->end(), 1, weap2);
 	UpdateCharWeaponUiVars(it.m_index);
 	return true;
 }
@@ -485,6 +773,7 @@ bool ChooseEquipmentForCharacter(const CSelectedCharsItr &it, EQUIP_ITEM item)
 
 /* @socom-skeleton stub ExecuteChooseDefaultEquipment__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf */
 /* release 0x1d8630: deviating; source unchanged; CCharacterType's m_weapons at +600 (was +592; zCharacter's layout, 0x1d86a4 / 0x1d8764 (release)) */
+/* s2_proto 0x1fd180: deviating; the list copied from the character type gets a filler after every item of more than one slot (CCharacterWeapList::FillSlots) */
 namespace {
 unsigned char ExecuteChooseDefaultEquipment(C2DAnimCmdHdr *, float *)
 {
@@ -499,6 +788,8 @@ unsigned char ExecuteChooseDefaultEquipment(C2DAnimCmdHdr *, float *)
 		{
 			if (it.m_list != src)
 				it.m_list->assign(src->begin(), src->end());
+
+			it.m_list->FillSlots();
 		}
 		else
 		{
@@ -514,6 +805,7 @@ unsigned char ExecuteChooseDefaultEquipment(C2DAnimCmdHdr *, float *)
 
 /* @socom-skeleton stub ExecuteChooseEquipment__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf */
 /* release 0x1d84e0: deviating; answers whether any selected character took the item (was always 1) */
+/* s2_proto 0x1fd0b0: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 namespace {
 unsigned char ExecuteChooseEquipment(C2DAnimCmdHdr *cmd, float *)
 {
@@ -532,8 +824,209 @@ unsigned char ExecuteChooseEquipment(C2DAnimCmdHdr *cmd, float *)
 }
 }
 
+/* s2_proto 0x1fc9b0: new; the items of the first selected character's five slots go to the valves primsel, secsel and equip1sel to equip3sel, by their numbers in the menus */
+namespace {
+bool UpdateSelItemValves()
+{
+	CSelectedCharsItr it(UiCharSetMask());
+
+	if (it.m_index >= 32)
+		return false;
+
+	static const char* const names[5] = { "primsel", "secsel", "equip1sel", "equip2sel", "equip3sel" };
+	s32 slot = 0;
+
+	for (CCharacterWeapList::iterator weap = it.m_list->begin(); weap != it.m_list->end(); weap++, slot++)
+	{
+		CValve* valve = NULL;
+
+		if (slot < 5)
+		{
+			valve = CValve::GetByName(names[slot]);
+
+			if (valve == NULL)
+				valve = CValve::Create(names[slot], VALVE_TYPE::VTYPE_TEMP);
+		}
+
+		int index = CZWeapon::GetWeaponUIIndex(weap->m_wepId);
+#ifdef SOCOM_PORT
+		/* the ELF writes a sixth item through a NULL valve (into address 4) */
+		if (valve == NULL)
+			continue;
+#endif
+		UiSetValve(valve, index);
+	}
+
+	return true;
+}
+}
+
+/* s2_proto 0x1fcc10: new; "UpdateSelItemValves" */
+unsigned char UIUpdateSelItemValves(C2DAnimCmdHdr *, float *)
+{
+	return UpdateSelItemValves();
+}
+
+namespace {
+/* port: no symbol - UIChooseEquip1 to 3, the same but for the slot: every selected character takes the named
+ * item into the slot; true when one of them did */
+bool UiChooseEquipSlot(C2DAnimCmdHdr* cmd, s32 slot)
+{
+	EQUIP_ITEM item = CZWeapon::GetWeaponId(ZAnim.m_CurAnim->GetName(cmd->m_argument_index));
+	bool taken = false;
+
+	for (CSelectedCharsItr it(UiCharSetMask()); it.m_index < 32; it.Advance())
+	{
+		if (ChooseEquipment(it, item, slot))
+			taken = true;
+	}
+
+	return taken;
+}
+}
+
+/* s2_proto 0x1fcc20: new; "ChooseEquip3": slot 4 */
+unsigned char UIChooseEquip3(C2DAnimCmdHdr *cmd, float *)
+{
+	return UiChooseEquipSlot(cmd, 4);
+}
+
+/* s2_proto 0x1fcd00: new; "ChooseEquip2": slot 3 */
+unsigned char UIChooseEquip2(C2DAnimCmdHdr *cmd, float *)
+{
+	return UiChooseEquipSlot(cmd, 3);
+}
+
+/* s2_proto 0x1fcde0: new; "ChooseEquip1": slot 2 */
+unsigned char UIChooseEquip1(C2DAnimCmdHdr *cmd, float *)
+{
+	return UiChooseEquipSlot(cmd, 2);
+}
+
+/* s2_proto 0x1fcec0: new; "ChooseSecondary": the named weapon into slot 1 of every selected character */
+unsigned char UIChooseSecondary(C2DAnimCmdHdr *cmd, float *)
+{
+	EQUIP_ITEM item = CZWeapon::GetWeaponId(ZAnim.m_CurAnim->GetName(cmd->m_argument_index));
+	bool taken = false;
+
+	for (CSelectedCharsItr it(UiCharSetMask()); it.m_index < 32; it.Advance())
+	{
+		ChooseSecondaryWeapon(it, item);
+		taken = true;
+	}
+
+	return taken;
+}
+
+/* s2_proto 0x1fcfe0: new; "ChoosePrimary": the named weapon into slot 0 of every selected character, with its grenades */
+unsigned char UIChoosePrimary(C2DAnimCmdHdr *cmd, float *)
+{
+	EQUIP_ITEM item = CZWeapon::GetWeaponId(ZAnim.m_CurAnim->GetName(cmd->m_argument_index));
+	bool taken = false;
+
+	for (CSelectedCharsItr it(UiCharSetMask()); it.m_index < 32; it.Advance())
+	{
+		if (ChoosePrimaryWeapon(it, item))
+			taken = true;
+	}
+
+	return taken;
+}
+
+/* SendChatText's and SendMediusChat's record: the UI variable with the player the text is for, "" for none */
+struct _zui_cmd_send_chat
+{
+	C2DAnimCmdHdr hdr;
+	char recip_uivar[32]; /* +0x10 (s2) */
+};
+
+/* s2_proto 0x1fc630: new; what SendChatText and SendMediusChat share: the text and the player it is for */
+namespace {
+void SendChat(C2DAnimCmdHdr *cmd, void (*send)(const char *, const char *), bool notOnLan)
+{
+	/* the text: the string UI variable of the argument's name, or the argument itself */
+	const char* text = ZAnim.m_CurAnim->GetName(cmd->m_argument_index);
+	CUIVariable* var = theUIVarManager.Find(text);
+
+	if (var != NULL && var->type == ZRDR_STRING)
+		text = var->string;
+
+	const char* recipVar = reinterpret_cast<_zui_cmd_send_chat*>(cmd)->recip_uivar;
+	const char* recipient = NULL;
+	var = recipVar[0] != '\0' ? theUIVarManager.Find(recipVar) : NULL;
+
+	if (var != NULL && var->type == ZRDR_STRING)
+		recipient = var->string;
+
+	if (recipient != NULL && recipient[0] == '\0')
+		recipient = NULL;
+
+	/* "/w name text" (or "/w \"name\" text") whispers to a player */
+	const char* name = NULL;
+
+	if (recipient == NULL && text != NULL && text[0] == '/' && (text[1] == 'w' || text[1] == 'W') && text[2] == ' ')
+	{
+		name = text + 3;
+
+		while (isspace((u8)*name))
+			name++;
+	}
+
+	std::string player;
+
+	if (name != NULL && *name != '\0')
+	{
+		char end = ' ';
+
+		if (*name == '"')
+		{
+			end = '"';
+			name++;
+		}
+
+		while (*name != '\0' && *name != end)
+			player.append(1, *name++); /* push_back 0x1fe300 (s2) */
+
+		/* without an end (no text behind the name) the whole line goes out as it is */
+		if (*name != '\0')
+		{
+			text = name + 1;
+
+			while (isspace((u8)*text))
+				text++;
+
+			recipient = player.c_str();
+		}
+	}
+
+	/* "$~..." and a text of nothing but white space are not sent */
+	if (text == NULL || (text[0] == '$' && text[1] == '~'))
+		return;
+
+	bool blank = true;
+
+	for (const char* c = text; *c != '\0'; c++)
+	{
+		if (!isspace((u8)*c))
+		{
+			blank = false;
+			break;
+		}
+	}
+
+	if (blank)
+		return;
+
+	if (!ComeFromLan())
+		send(text, recipient);
+	else if (!notOnLan)
+		AuxSendChatMsg(text, NULL);
+}
+}
+
 /* release 0x1d82d0: new; name OnChooseDefaultEquipmentOnly: the user's decision (new-function-names-2.md row 282) */
 namespace {
+/* 0x1fc4d0 (s2), changed: compiler only; CCharacterType is another size (its weapons at +0x298) */
 unsigned char OnChooseDefaultEquipmentOnly(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d82d0 (release), "ChooseDefaultEquipmentOnly": each selected UI character with both
@@ -581,6 +1074,7 @@ unsigned char OnCleanupMissionMemory(C2DAnimCmdHdr *, float *)
 
 /* @socom-skeleton stub OnCloseAndSwitch__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf */
 /* release 0x1d8180: deviating; source unchanged; theMission's m_pNetGame and CZNetGame's m_game_over 16 bytes further (zFTS's layouts, 0x1d8218 / 0x1d821c (release)) */
+/* s2_proto 0x1fc360: deviating; after a single player game the loading picture shows (RestoreImage, zVid_KickFinalPacket) */
 namespace {
 unsigned char OnCloseAndSwitch(C2DAnimCmdHdr *cmd, float *)
 {
@@ -601,6 +1095,8 @@ unsigned char OnCloseAndSwitch(C2DAnimCmdHdr *cmd, float *)
 	{
 		theGame.Pop(0);
 		theGame.Switch(&theGame.m_menuState, 0);
+		CVideo::RestoreImage("RUN\\LOADING.RAW");
+		zVid_KickFinalPacket(true);
 	}
 	else if (theNetwork.m_bSessionMaster)
 	{
@@ -635,34 +1131,29 @@ struct CWeaponListReader
 	std::string m_word;  /* +0x8 */
 
 	CWeaponListReader(const char* text) : m_text(text), m_pos(0) {}
-	void Next();
+
+	/* SOCOM 2: no copy of its own: inline in OnDoAllSelCharsHaveWeapon and DoAllSelCharsHaveEquip */
+	void Next()
+	{
+		/* 0x1d80b0 (release): past the spaces and commas, then the word is the characters up to
+		 * the next comma or the end (m_pos stays at its start; the caller moves on) */
+		while (m_text[m_pos] == ' ' || m_text[m_pos] == ',')
+			m_pos++;
+
+		m_word.erase();
+
+		for (s32 i = m_pos; m_text[i] != ',' && m_text[i] != '\0'; i++)
+			m_word.append(1, m_text[i]);
+	}
 };
 
 /* release 0x1d80b0: new; name Next: the user's decision (new-function-names-2.md row 280; the class is not named anywhere) */
-void CWeaponListReader::Next()
+
+/* port: no symbol - the list read, inline in OnDoAllSelCharsHaveWeapon and SOCOM 2's DoAllSelCharsHaveEquip.
+ * ELF: the argument is not NULL-tested */
+void UiReadWeaponList(C2DAnimCmdHdr* cmd, std::vector<EQUIP_ITEM>& items)
 {
-	/* 0x1d80b0 (release): past the spaces and commas, then the word is the characters up to
-	 * the next comma or the end (m_pos stays at its start; the caller moves on) */
-	while (m_text[m_pos] == ' ' || m_text[m_pos] == ',')
-		m_pos++;
-
-	m_word.erase();
-
-	for (s32 i = m_pos; m_text[i] != ',' && m_text[i] != '\0'; i++)
-		m_word.append(1, m_text[i]);
-}
-}
-
-/* release 0x1d7db0: new; name OnDoAllSelCharsHaveWeapon: the user's decision (new-function-names-2.md row 279) */
-namespace {
-unsigned char OnDoAllSelCharsHaveWeapon(C2DAnimCmdHdr *cmd, float *)
-{
-	/* 0x1d7db0 (release), "DoAllSelCharsHaveWeapon": the argument (INPUT_STRING: the anim's
-	 * first argument) is a comma list of weapons or items; true when every selected UI
-	 * character carries at least one of them (no selected character: true). ELF: the argument
-	 * is not NULL-tested */
 	const char* name = UiArgument(cmd);
-	std::vector<EQUIP_ITEM> items;
 	CWeaponListReader reader(name);
 	reader.Next();
 
@@ -676,6 +1167,98 @@ unsigned char OnDoAllSelCharsHaveWeapon(C2DAnimCmdHdr *cmd, float *)
 
 		reader.Next();
 	}
+}
+}
+
+/* s2_proto 0x1fbef0: new; whether every selected character's equipment slot (0 the first) holds one of the listed items; an absent slot counts as empty (255) */
+namespace {
+bool DoAllSelCharsHaveEquip(s32 equip, C2DAnimCmdHdr *cmd)
+{
+	std::vector<EQUIP_ITEM> items;
+	UiReadWeaponList(cmd, items);
+	u32 slot = (u32)(equip + 2);
+
+	for (CSelectedCharsItr it(UiCharSetMask()); it.m_index < 32; it.Advance())
+	{
+		EQUIP_ITEM held = EQUIP_ITEM::EQUIP_NONE;
+
+		if (slot < it.m_list->size())
+			held = (*it.m_list)[slot].m_wepId;
+
+		bool found = false;
+
+		for (u32 i = 0; i < items.size(); i++)
+		{
+			if (items[i] == held)
+			{
+				found = true;
+				break;
+			}
+		}
+
+		if (!found)
+			return false;
+	}
+
+	return true;
+}
+}
+
+/* CopyUIVar's record: the two variables' names, -1 for a missing one */
+struct _zui_cmd_copy_uivar
+{
+	C2DAnimCmdHdr hdr;
+	s32 from; /* +0x10 (s2) From */
+	s32 to;   /* +0x14 (s2) To */
+};
+
+/* s2_proto 0x1fbe20: new; "CopyUIVar": the variable To (made when it is not there) gets the value of the variable From */
+unsigned char UICopyUIVar(C2DAnimCmdHdr *header, float *)
+{
+	_zui_cmd_copy_uivar* cmd = reinterpret_cast<_zui_cmd_copy_uivar*>(header);
+	CZAnim* anim = ZAnim.m_CurAnim;
+	const char* name = cmd->from >= 0 ? anim->GetName(cmd->from) : NULL;
+	CUIVariable* from = name != NULL ? theUIVarManager.Find(name) : NULL;
+
+	if (from == NULL)
+		return true;
+
+	name = cmd->to >= 0 ? anim->GetName(cmd->to) : NULL;
+
+	if (name != NULL)
+		theUIVarManager.Add(name, NULL, (UIVAR_LONGEVITY)1)->Set(from);
+
+	return true;
+}
+
+/* s2_proto 0x1fbe10: new; "DoAllSelCharsHaveEquip1" */
+unsigned char UIDoAllSelCharsHaveEquip1(C2DAnimCmdHdr *cmd, float *)
+{
+	return DoAllSelCharsHaveEquip(0, cmd);
+}
+
+/* s2_proto 0x1fbe00: new; "DoAllSelCharsHaveEquip2" */
+unsigned char UIDoAllSelCharsHaveEquip2(C2DAnimCmdHdr *cmd, float *)
+{
+	return DoAllSelCharsHaveEquip(1, cmd);
+}
+
+/* s2_proto 0x1fbdf0: new; "DoAllSelCharsHaveEquip3" */
+unsigned char UIDoAllSelCharsHaveEquip3(C2DAnimCmdHdr *cmd, float *)
+{
+	return DoAllSelCharsHaveEquip(2, cmd);
+}
+
+/* release 0x1d7db0: new; name OnDoAllSelCharsHaveWeapon: the user's decision (new-function-names-2.md row 279) */
+namespace {
+/* 0x1fb970 (s2), changed: compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7); the list reader is inline */
+unsigned char OnDoAllSelCharsHaveWeapon(C2DAnimCmdHdr *cmd, float *)
+{
+	/* 0x1d7db0 (release), "DoAllSelCharsHaveWeapon": the argument (INPUT_STRING: the anim's
+	 * first argument) is a comma list of weapons or items; true when every selected UI
+	 * character carries at least one of them (no selected character: true) */
+	std::vector<EQUIP_ITEM> items;
+	UiReadWeaponList(cmd, items);
 
 	for (CSelectedCharsItr it(UiCharSetMask()); it.m_index < 32; it.Advance())
 	{
@@ -715,6 +1298,7 @@ unsigned char OnGetTextFromUser(C2DAnimCmdHdr *cmd, float *dT)
 
 /* @socom-skeleton stub OnIsEquipmentSelected__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf */
 /* release 0x1d7c30: deviating; source unchanged; CCharacterType's m_weapons at +600 (was +592; zCharacter's layout, 0x1d7d34 (release)) */
+/* s2_proto 0x1fb820: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 namespace {
 unsigned char OnIsEquipmentSelected(C2DAnimCmdHdr *cmd, float *)
 {
@@ -746,25 +1330,26 @@ unsigned char OnIsMissionSuccessful(C2DAnimCmdHdr *, float *)
 
 /* release 0x1d7a30: new; name GetMissionNumber: the user's decision (new-function-names.md row 28); its strings 0x464110, 0x464118, 0x464120, 0x464128, 0x464130, 0x464138, 0x464140, 0x464148, 0x464150, 0x464158, 0x464160, 0x464168, 0x464170, 0x464178, 0x464180, 0x464188, 0x464190, 0x464198, 0x4641a0, 0x4641a8, 0x4641b0, 0x4641b8, 0x4641c0, 0x4641c8, 0x4641d0 (release) */
 namespace {
+/* 0x1fb5f0 (s2), changed: the twelve missions of SOCOM 2, with their titles */
 const char* GetMissionNumber(const char *description)
 {
-	/* 0x1d7a30 (release): the saved game's mission prefix (the description's first three
-	 * characters, the database padded by "%-3s", compared case-insensitively) as the
-	 * campaign's two-digit number; any other prefix gives "UU" */
+	/* 0x1d7a30 (release): the saved game's mission prefix (the description's first three characters, the
+	 * database padded by "%-3s", compared case-insensitively) as the number and title the list shows; any
+	 * other prefix gives "UU" */
 	static const char* const missions[12][2] =
 	{
-		{ "m6 ", "01" }, /* 0x464110, 0x464118 (release) */
-		{ "m8 ", "02" }, /* 0x464120, 0x464128 */
-		{ "m5 ", "03" }, /* 0x464130, 0x464138 */
-		{ "m9 ", "04" }, /* 0x464140, 0x464148 */
-		{ "m11", "05" }, /* 0x464150, 0x464158 */
-		{ "m12", "06" }, /* 0x464160, 0x464168 */
-		{ "m17", "07" }, /* 0x464170, 0x464178 */
-		{ "m19", "08" }, /* 0x464180, 0x464188 */
-		{ "m21", "09" }, /* 0x464190, 0x464198 */
-		{ "m13", "10" }, /* 0x4641a0, 0x4641a8 */
-		{ "m15", "11" }, /* 0x4641b0, 0x4641b8 */
-		{ "m16", "12" }, /* 0x4641c0, 0x4641d0; "UU" 0x4641c8 */
+		{ "m51 ", "51_Seeding Chaos" },
+		{ "m52 ", "52_Terminal Transaction" },
+		{ "m53 ", "53_Upland Assault" },
+		{ "m61 ", "61_Urban Sweep" },
+		{ "m62", "62_Stranglehold" },
+		{ "m63", "63_Hydroelectric" },
+		{ "m71", "71_Guardian Angels" },
+		{ "m72", "72_Protect and serve" },
+		{ "m73", "73_Against the Tide" },
+		{ "m81", "81_Lockdown" },
+		{ "m82", "82_Guided Tour" },
+		{ "m83", "83_Doomsday Delivery" },
 	};
 
 	/* the ELF tests the twelve prefixes one after another with strncasecmp(.., 3) */
@@ -780,6 +1365,7 @@ const char* GetMissionNumber(const char *description)
 
 /* @socom-skeleton stub OnListSavedGames__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf */
 /* release 0x1d77d0: deviating; a saved slot shows its date and time, the player's rank (the description's fourth character, ranks 0x464030, 0x464040, 0x464050, 0x464060, 0x464070, 0x464080, 0x464088, 0x464098, 0x4640a8 by the jump table 0x4640f0) and the mission's number (GetMissionNumber, from "00" 0x48c828 / 0x48c82a); an empty one "--/--/---- --:--:--" 0x4640b0, "X" 0x4640c8, "XX" 0x4640d0 (release); "Saved Game" @6467 0x44c5f0 and "Empty Slot" @6468 0x44c600 gone */
+/* s2_proto 0x1fb230: deviating; header version 10 (was 2); a slot has five texts (the date and the time apart); a file with another description than a saved game's is listed as corrupted, the placeholder UISaveConfig writes as empty; other ranks, missions with their titles */
 namespace {
 /* @socom-skeleton stub filename$2674 */
 /* 0x49b580: the card file name ("SaveGame<n>"). port: at file scope - every memory-card
@@ -788,18 +1374,13 @@ unsigned char filename[64];
 
 unsigned char OnListSavedGames(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d6d70: the SavedGames UI variable = a list of 7 slots. The header (theMemCard's
-	 * saved-game manager, version 2) is read without testing the result (ELF).
-	 * release (0x1d77d0 (release)): a slot is (number, date and time, rank, mission number):
-	 * a saved game's description (_SaveSavedGame: the database padded to three, the rank
-	 * digit, the date) gives the text after the rank digit, the rank's title by that digit
-	 * (0 Ensign .. 7 Vice Admiral, any other Admiral) and the mission's two-digit number; an
-	 * empty slot "--/--/---- --:--:--", "X", "XX". The prototype's were "Saved Game", the
-	 * date, the database prefix and "Empty Slot", "--/--/----", "XXX" */
+	/* 0x1d6d70: the SavedGames UI variable = a list of 7 slots: number, date, time, rank, mission. A saved
+	 * game's description (_SaveSavedGame) is the database padded to three characters, the rank digit, the
+	 * date, a space and the time. ELF quirk kept: the header is read without testing the result, so a file
+	 * GetHeader refuses counts as corrupted (no text) */
 	static const char* const ranks[8] =
 	{
-		"Ensign", "Lt Junior Grade", "Lieutenant", "Lt. Commander", "Commander", "Captain",
-		"Rear Admiral", "Vice Admiral"
+		"Ensign", "Lieutenant", "Lieutenant", "Commander", "Commander", "Captain", "Captain", "Admiral"
 	};
 	CRdrEditor rdr;
 	char number[256];
@@ -810,27 +1391,57 @@ unsigned char OnListSavedGames(C2DAnimCmdHdr *, float *)
 		rdr.push(NULL);
 		sprintf(number, "%d", i);
 		rdr.addstringnode(number);
+		bool used = false;
+		CSaveManager::CSaveHeader header;
+		/* the ELF clears 268 bytes from the description on, 8 past the header's end into number, which is
+		 * done with by then */
+		memset(&header, 0, sizeof(header));
 		sprintf((char*)filename, "SaveGame%d", i);
 
 		if (theMemCard.Exists((char*)filename))
 		{
-			CSaveManager::CSaveHeader header;
-			/* release 0x48c828: new; the 3 bytes "00" this array is initialised from */
-			char mission[3] = "00";
-			memset(&header, 0, sizeof(header)); /* port: the ELF leaves it as it was when the read fails */
 			sprintf((char*)filename, "SaveGame%d", i);
-			theMemCard.m_game->GetHeader((char*)filename, 2, &header);
-			rdr.addstringnode(header.m_description + 4);
-			u32 rank = (u32)(header.m_description[3] - '0'); /* signed char less '0', unsigned compare with 8 (0x1d7890 (release)) */
+			theMemCard.m_game->GetHeader((char*)filename, 10, &header);
+
+			if (strcmp(header.m_description, "This game is a dummy game.") != 0)
+				used = true;
+		}
+
+		if (!used)
+		{
+			rdr.addstringnode("--/--/----");
+			rdr.addstringnode("--:--:--");
+			rdr.addstringnode("X");
+			rdr.addstringnode("XX");
+		}
+		else if (header.m_description[0] == 'm')
+		{
+			for (u32 c = 4; c < strlen(header.m_description); c++)
+			{
+				if (header.m_description[c] == ' ')
+				{
+					header.m_description[c] = '\0';
+					rdr.addstringnode(header.m_description + 4);
+					rdr.addstringnode(header.m_description + c + 1);
+					break;
+				}
+			}
+
+			u32 rank = (u32)(header.m_description[3] - '0');
 			rdr.addstringnode(rank < 8 ? ranks[rank] : "Admiral");
-			strncpy(mission, GetMissionNumber(header.m_description), 3);
+			/* release 0x48c828: new; the 3 bytes "00" this array is initialised from */
+			/* s2_proto 0x5097b0: new; the 32 bytes this array is initialised from, "00" */
+			char mission[32] = "00";
+			strncpy(mission, GetMissionNumber(header.m_description), 32);
 			rdr.addstringnode(mission);
 		}
 		else
 		{
-			rdr.addstringnode("--/--/---- --:--:--");
-			rdr.addstringnode("X");
-			rdr.addstringnode("XX");
+			const char* corrupted = C2DString::Localize("Corrupted Save Game");
+			rdr.addstringnode(" ");
+			rdr.addstringnode(" ");
+			rdr.addstringnode(corrupted);
+			rdr.addstringnode(" ");
 		}
 
 		rdr.pop();
@@ -848,6 +1459,7 @@ CMenuStack g_MenuStack; /* 0x49b5d0 (2612 bytes) */
 
 /* @socom-skeleton stub OnRemoveEquipment__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf */
 /* release 0x1d7670: deviating; source unchanged; CCharacterType's m_weapons at +600 (was +592; zCharacter's layout, 0x1d776c (release)) */
+/* s2_proto 0x1fb130: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 namespace {
 unsigned char OnRemoveEquipment(C2DAnimCmdHdr *cmd, float *)
 {
@@ -869,6 +1481,7 @@ unsigned char OnRemoveEquipment(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub OnReplayMission__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1fb0b0: deviating; compiler only; CZNetGame is another size */
 namespace {
 unsigned char OnReplayMission(C2DAnimCmdHdr *, float *)
 {
@@ -891,6 +1504,7 @@ unsigned char OnReplayMission(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub OnSetCounterSpeedFactor__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1fb020: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 namespace {
 unsigned char OnSetCounterSpeedFactor(C2DAnimCmdHdr *cmd, float *)
 {
@@ -907,15 +1521,10 @@ unsigned char OnSetCounterSpeedFactor(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub OnSetSkbPurpose__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf */
-namespace {
-unsigned char OnSetSkbPurpose(C2DAnimCmdHdr *cmd, float *dT)
-{
-	/* 0x1d6af0: tail call */
-	return UiSetSkbPurpose(cmd, dT);
-}
-}
+/* s2_proto: removed; "SetSkbPurpose" is no command any more */
 
 /* @socom-skeleton stub OnSetTtySpeedFactor__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1faf90: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 namespace {
 unsigned char OnSetTtySpeedFactor(C2DAnimCmdHdr *cmd, float *)
 {
@@ -943,7 +1552,63 @@ unsigned char OnUpdateMpFinalStatsUiVars(C2DAnimCmdHdr *, float *)
 }
 }
 
+/* CopyUIVar's and SendChatText's parsers: UICommandTable names one for some commands. Nothing calls them in
+ * SOCOM 2 (the archives hold finished records); they keep SOCOM 1's meaning of m_command_type, the table's
+ * id, where zAnimUIMenuTick reads the index of the command's name */
+namespace {
+/* port: no symbol - the parsers' inline start: a cleared record of the given size */
+void* UiNewCommand(u32 size, s32 line)
+{
+	C2DAnimCmdHdr* cmd = static_cast<C2DAnimCmdHdr*>(_calloc(1, size, "zanim_menu.cpp", line));
+	cmd->header.timeless = 1;
+	cmd->header.data_size = size;
+	return cmd;
+}
+
+/* port: no symbol - the parsers' inline name: its index among the anim's names */
+void UiSetArgument(C2DAnimCmdHdr* cmd, const char* name)
+{
+	cmd->m_argument_index = ZAnim.m_CurAnim->AddName(name);
+	cmd->m_text_number = 0;
+}
+}
+
+/* s2_proto 0x1fadd0: new; CopyUIVar's parser */
+C2DAnimCmdHdr* zAnimLoadUICopyUIVar(const char *type, _zrdr *reader)
+{
+	_zui_cmd_copy_uivar* cmd = static_cast<_zui_cmd_copy_uivar*>(UiNewCommand(sizeof(_zui_cmd_copy_uivar), 1565));
+	cmd->hdr.node_ref_index = 0;
+	cmd->hdr.m_command_type = GetUICommandType(type);
+	const char* name = zrdr_findstring(reader, "From");
+	cmd->from = name != NULL ? ZAnim.m_CurAnim->AddName(name) : -1;
+	name = zrdr_findstring(reader, "To");
+	cmd->to = name != NULL ? ZAnim.m_CurAnim->AddName(name) : -1;
+	return &cmd->hdr;
+}
+
+/* s2_proto 0x1fac20: new; SendChatText's and SendMediusChat's parser */
+C2DAnimCmdHdr* zAnimLoadUISendChatText(const char *type, _zrdr *reader)
+{
+	_zui_cmd_send_chat* cmd = static_cast<_zui_cmd_send_chat*>(UiNewCommand(sizeof(_zui_cmd_send_chat), 1597));
+	cmd->hdr.node_ref_index = 0;
+	cmd->hdr.m_command_type = GetUICommandType(type);
+	const char* name = zrdr_findstring(reader, "ARGUMENT");
+
+	if (name != NULL)
+		UiSetArgument(&cmd->hdr, name);
+
+	name = zrdr_findstring(reader, "RECIP_UIVAR");
+
+	if (name != NULL && strlen(name) < sizeof(cmd->recip_uivar))
+		strcpy(cmd->recip_uivar, name);
+	else
+		cmd->recip_uivar[0] = '\0';
+
+	return &cmd->hdr;
+}
+
 /* @socom-skeleton stub UISetControllerConfig__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1faba0: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 namespace {
 unsigned char UISetControllerConfig(C2DAnimCmdHdr *cmd, float *)
 {
@@ -954,6 +1619,7 @@ unsigned char UISetControllerConfig(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub _LoadSavedGame__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1faaa0: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 namespace {
 unsigned char _LoadSavedGame(C2DAnimCmdHdr *cmd, float *)
 {
@@ -974,6 +1640,7 @@ unsigned char _LoadSavedGame(C2DAnimCmdHdr *cmd, float *)
 
 /* @socom-skeleton stub _SaveSavedGame__24@unnamed@zanim_menu_cpp@FP13C2DAnimCmdHdrPf */
 /* release 0x1d70f0: deviating; the clock in local time (sceScfGetLocalTimefromRTC), its BCD bytes decoded; the description adds the rank (the permanent valve "GameComplete" 0x463fd0 (release), at most 9) and the time: "%-3s%d%d/%d/20%.2d %.2d:%.2d:%.2d" 0x463fe0 (release) for "%-3s%d/%d/%d" @6329 0x44c5c0 */
+/* s2_proto 0x1fa890: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 namespace {
 /* port: no symbol - a clock byte from BCD (the release's inline shifts and masks, 0x1d71d8 ..
  * 0x1d7288 (release)) */
@@ -1018,12 +1685,14 @@ unsigned char _SaveSavedGame(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton body SetDatabase__FPCc */
+/* s2_proto 0x1fa880: deviating; compiler only; the return value is not used */
 extern char* SetDatabase(const char* db)
 {
 	return strcpy(database, db);
 }
 
 /* @socom-skeleton body GetDatabase__Fv */
+/* s2_proto 0x1fa870: deviating; compiler only; an address */
 extern char* GetDatabase()
 {
 	return database;
@@ -1050,8 +1719,23 @@ zdb::CNode * GetMenuNode()
 	return g_menuRootNode;
 }
 
+/* s2_proto 0x1fa7d0: new; CMenuStack's constructor, out of line and with every command's type -1 (SOCOM 1's was inline in the unit's static initialiser) */
+CMenuStack::CMenuStack()
+{
+	for (u32 i = 0; i < 40; i++)
+	{
+		m_cmds[i].type = -1;
+		strcpy(m_cmds[i].arg, DEFAULT_ARGNAME);
+	}
+
+	m_top = 0;
+	m_count = 0;
+	m_popup = NULL;
+}
+
 /* @socom-skeleton stub __dt__10CMenuStackFv */
 /* release 0x1d6f30: deviating; source unchanged; the inlined FlushHistory resets 40 commands (was 20) and every member after them is 0x410 further (zanim.h) */
+/* s2_proto 0x1fa610: deviating; compiler only; std::vector */
 CMenuStack::~CMenuStack()
 {
 	/* 0x1d65d0: FlushHistory(true) inlined (arguments reset, history names back to the pool,
@@ -1067,6 +1751,7 @@ CMenuStack::~CMenuStack()
 
 /* @socom-skeleton stub HandleCommand__10CMenuStackFPCc */
 /* release 0x1d6e20: deviating; source unchanged; m_count / m_top 0x410 further (40 commands, zanim.h) */
+/* s2_proto 0x1fa4f0: deviating; compiler only; the same cases */
 void CMenuStack::HandleCommand(const char *)
 {
 	/* 0x1d64c0: the current command is done - clear its argument and pop it */
@@ -1098,6 +1783,7 @@ void CMenuStack::HandleCommand(const char *)
 
 /* @socom-skeleton stub AddToHistory__10CMenuStackFPCc */
 /* release 0x1d6da0: deviating; source unchanged; the history 0x410 further (40 commands, zanim.h) */
+/* s2_proto 0x1fa480: deviating; compiler only; std::vector */
 void CMenuStack::AddToHistory(const char *name)
 {
 	/* 0x1d6440: take a free name buffer for the history */
@@ -1111,6 +1797,7 @@ void CMenuStack::AddToHistory(const char *name)
 
 /* @socom-skeleton stub GetPopUp__10CMenuStackFv */
 /* release 0x1d6810: deviating; source unchanged; a 2928-byte CPopUpDialog (was 2544; zUI's layout, its table __vt__12CPopUpDialog 0x48af00 (release)) whose CWrappedText the out-of-line constructor 0x1d69c0 (release) makes; SetString one slot further, given the file's one "" 0x4639a0 (release); m_popup 0x410 further */
+/* s2_proto 0x1f9ff0: deviating; compiler only; CPopUpDialog is 3008 bytes (zUI's layout) */
 CPopUpDialog * CMenuStack::GetPopUp()
 {
 	/* 0x1d6080: the pop-up dialog, made on first use (its ctor inline: a CPlainBmp, the
@@ -1133,6 +1820,7 @@ CPopUpDialog * CMenuStack::GetPopUp()
 
 /* port: no skeleton fence - __dt__12CPopUpDialogFv 0x1d4090 is emitted in this unit */
 /* release 0x1d4810: deviating; source unchanged; CPopUpDialog's layout (zUI's): the CWrappedText at +0xb0 (was +0xa4), the C2D and m_child 388 bytes further (+0x2f4, +0x310), the buttons 384 (+0x320, +0x740); its table __vt__12CPopUpDialog 0x48af00 (release; was 0x4734a0) */
+/* s2_proto 0x1f7b10: deviating; compiler only; CPopUpDialog's layout: its parts at other offsets (zTwoD's and zUI's classes) */
 CPopUpDialog::~CPopUpDialog()
 {
 	/* 0x1d4090: the shown-instead dialog; the buttons, the C2D, the text and the CPlainBmp
@@ -1146,6 +1834,7 @@ CPopUpDialog::~CPopUpDialog()
 
 /* @socom-skeleton stub PopUpDialog__10CMenuStackFPCc */
 /* release 0x1d66b0: deviating; source unchanged; m_count / m_top 0x410 further (40 commands, zanim.h) */
+/* s2_proto 0x1f9e90: deviating; compiler only; CNode's SetActive is one slot further */
 void CMenuStack::PopUpDialog(const char *name)
 {
 	/* 0x1d5f20: queue menu command 3 with the dialog name (INPUT_STRING: the anim's first
@@ -1169,10 +1858,11 @@ void CMenuStack::PopUpDialog(const char *name)
 }
 
 /* @socom-skeleton stub Unload_MissionReader__Fv */
+/* s2_proto 0x1f9e10: deviating; the mission's folder is asked for (GetMissionFolders) but not put into the path, which nothing uses */
 void Unload_MissionReader()
 {
-	/* 0x1d5e50: drops the mission's readerm.zar. ELF quirk kept: the "run/{mp,sp}/<mission>"
-	 * path is built (from a 1024-byte "run/" copy) but RemoveArchive gets the mission name */
+	/* 0x1d5e50: drops the mission's readerm.zar. ELF quirk kept: the "run/<mission>" path is built (from a
+	 * 1024-byte "run/" copy) but RemoveArchive gets the mission name */
 	const char* mission = theMission.m_database;
 
 	if (mission == NULL)
@@ -1180,11 +1870,7 @@ void Unload_MissionReader()
 
 	char path[1024] = "run/";
 
-	if (strncmp(mission, "mp", 2) == 0)
-		strcat(path, "mp/");
-	else if (strncmp(mission, "m", 1) == 0)
-		strcat(path, "sp/");
-
+	GetMissionFolders(); /* the ELF drops the answer */
 	strcat(path, mission);
 	CRdrArchive::RemoveArchive("readerm.zar", mission);
 }
@@ -1198,6 +1884,7 @@ CRdrFile * FetchMissionFontsRdr()
 
 /* @socom-skeleton stub CleanPopup__10CMenuStackFv */
 /* release 0x1d6580: deviating; source unchanged; m_popup 0x410 further (40 commands, zanim.h) */
+/* s2_proto 0x1f9db0: deviating; compiler only; the same member */
 void CMenuStack::CleanPopup()
 {
 	/* 0x1d5df0 */
@@ -1210,6 +1897,7 @@ void CMenuStack::CleanPopup()
 
 /* @socom-skeleton stub FlushHistory__10CMenuStackFb */
 /* release 0x1d6470: deviating; 40 command arguments reset (was 20); the members after them 0x410 further (zanim.h) */
+/* s2_proto 0x1f9ca0: deviating; compiler only; std::vector */
 void CMenuStack::FlushHistory(bool deletePopup)
 {
 	/* 0x1d5ce0: reset the command arguments, return every history name to the free pool,
@@ -1235,6 +1923,7 @@ void CMenuStack::FlushHistory(bool deletePopup)
 
 /* @socom-skeleton stub KillPopUp__10CMenuStackFv */
 /* release 0x1d6410: deviating; source unchanged; m_popup 0x410 further (40 commands, zanim.h) */
+/* s2_proto 0x1f9c40: deviating; compiler only; CNode's SetActive is one slot further */
 void CMenuStack::KillPopUp()
 {
 	/* 0x1d5c80: with a pop-up made, the menu's POPUP node is switched off */
@@ -1248,6 +1937,7 @@ void CMenuStack::KillPopUp()
 }
 
 /* @socom-skeleton stub __ct__12CMenuHistoryFv */
+/* s2_proto 0x1f9b10: deviating; compiler only; std::vector */
 CMenuHistory::CMenuHistory()
 {
 	/* 0x1d5b10: 32 name buffers, all free */
@@ -1263,6 +1953,7 @@ CMenuHistory::CMenuHistory()
 
 /* @socom-skeleton stub UISetMission__FP13C2DAnimCmdHdrPf */
 /* release 0x1d61a0: deviating; a string UI variable of the argument's name gives the database instead; the background movie restarts (with NULL: the same one) only when HaltBackgroundMPEG stopped one */
+/* s2_proto 0x1f9a00: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UISetMission(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d5a60: the database name (INPUT_STRING: the anim's first argument); the mission
@@ -1290,6 +1981,7 @@ unsigned char UISetMission(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub UIPopUpDialog__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f99c0: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIPopUpDialog(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d5a20 */
@@ -1299,6 +1991,7 @@ unsigned char UIPopUpDialog(C2DAnimCmdHdr *cmd, float *)
 
 /* @socom-skeleton stub UISwitchMenu__FP13C2DAnimCmdHdrPf */
 /* release 0x1d5db0: deviating; LOAD_SCREEN @5851 0x44c508 and MENU_SCREEN @5853 0x44c530 no longer switch game states here (CGameMenu::SwitchMenu does, zUI); the history 0x410 further */
+/* s2_proto 0x1f95e0: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7); std::vector */
 unsigned char UISwitchMenu(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d5620: SwitchMenu <dialog>: queue a switch for CGameMenu::Tick. PREVIOUS_SCREEN (or
@@ -1364,6 +2057,7 @@ unsigned char UISwitchMenu(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub UIIsSessionMaster__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f95a0: deviating; compiler only; registers */
 unsigned char UIIsSessionMaster(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d55e0: the network session's master */
@@ -1389,51 +2083,77 @@ unsigned char UILobbyEventHandler(const char *anim, const char *arg)
 }
 
 /* @socom-skeleton stub UIInitNetwork__FP13C2DAnimCmdHdrPf */
-unsigned char UIInitNetwork(C2DAnimCmdHdr *, float *)
+/* s2_proto 0x1f2930: deviating; starts the network in a thread of its own: the lobby is UILobbyConnect's, the DME UIDMEInit's; the result valve is set when the thread is done */
+unsigned char UIInitNetwork(C2DAnimCmdHdr *cmd, float *)
 {
-	/* 0x1d5530: with Medius on, the lobby opens and takes UILobbyEventHandler (the result is
-	 * the lobby's); else a direct (DME) network game: networked, the net game, DME up, the game
-	 * server connected and joined (results unused), the network game started. Written,
-	 * untested (online only) */
-	if (theNetwork.m_bMediusEnabled)
+	/* the argument names a temporary valve: the first call starts the thread that loads the network's
+	 * modules, later ones wait for it (0: the command goes on); then the valve is 1 */
+	/* s2_proto 0x5590fc: new; 0 not started, 1 waiting */
+	static s32 g_nInitNetworkState;
+	CValve* valve = CValve::Create(ZAnim.m_CurAnim->GetName(cmd->m_argument_index), VALVE_TYPE::VTYPE_TEMP);
+
+	if (g_nInitNetworkState == 0)
 	{
-		bool opened = theLobby.Open();
-		theLobby.m_event_handler = UILobbyEventHandler;
-		return opened;
+		theNetwork.zNetStartThread();
+		g_nInitNetworkState = 1;
+	}
+	else if (g_nInitNetworkState == 1 && theNetwork.zNetIsThreadDone())
+	{
+		UiSetValve(valve, 1);
+		theNetwork.zNetStopThread();
+		g_nInitNetworkState = 0;
+		return true;
 	}
 
-	theNetwork.m_bNetwork = true;
-	theMission.CreateNetGame();
-	DMEinit();
-	DMEConnectToGameServer();
-	DMEJoinGameServer();
-	ftsNetworkGameInit();
-	return true;
+	return false;
 }
 
 /* @socom-skeleton stub UIUnInitNetwork__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f9520: deviating; always closes the lobby and shuts the network and the voice down (which clears m_bNetwork) */
 unsigned char UIUnInitNetwork(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d54e0: with Medius on, the lobby loses its event handler and closes; the game is no
-	 * longer networked. Written, untested (online only) */
-	if (theNetwork.m_bMediusEnabled)
+	/* 0x1d54e0: the lobby loses its event handler and closes, the network and the voice shut down.
+	 * Written, untested (online only) */
+	theLobby.m_event_handler = NULL;
+	theLobby.Close();
+	theNetwork.zNetShutdown();
+	theNetwork.zNetEnableVoice(false);
+	return true;
+}
+
+/* s2_proto 0x1f94a0: new; the command "HostLANGame": a net game on this console's own server */
+unsigned char UIHostLANGame(C2DAnimCmdHdr *, float *)
+{
+	/* ELF quirk kept: off a LAN the answer is 0, so the command makes a net game every frame */
+	theMission.CreateNetGame();
+
+	if (!ComeFromLan())
+		return false;
+
+	if (!DMEHostGameServer())
 	{
-		theLobby.m_event_handler = NULL;
-		theLobby.Close();
+		theMission.DestroyNetGame();
+		return false;
 	}
 
-	theNetwork.m_bNetwork = false;
+	theLobby.ReleaseUIResources();
 	return true;
 }
 
 /* @socom-skeleton stub UIConnectToGameServer__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f9420: deviating; on a LAN the lobby's lists are released once connected */
 unsigned char UIConnectToGameServer(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d5490: a net game, then the game server; failing that, back to the room */
 	theMission.CreateNetGame();
 
 	if (DMEConnectToGameServer())
+	{
+		if (ComeFromLan())
+			theLobby.ReleaseUIResources();
+
 		return true;
+	}
 
 	theLobby.RejoinRoom();
 	theMission.DestroyNetGame();
@@ -1441,22 +2161,28 @@ unsigned char UIConnectToGameServer(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UIDisconnectFromGameServer__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f9390: deviating; a LAN game has no end-game report; back on the LAN the lobby's UI variables are registered again */
 unsigned char UIDisconnectFromGameServer(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d5420: the last client (the session master) sends the end-game report; the network
 	 * game ends, the server is left, the lobby room joined again, the net game destroyed */
-	if (theNetwork.m_bSessionMaster && theNetwork.zNetGetValidGameClientCount() == 1)
+	if (!ComeFromLan() && theNetwork.m_bSessionMaster && theNetwork.zNetGetValidGameClientCount() == 1)
 		theLobby.SendEndGameReport();
 
 	ftsNetworkGameUninit();
 	DMEDisconnectFromGameServer();
 	theLobby.RejoinRoom();
 	theMission.DestroyNetGame();
+
+	if (ComeFromLan())
+		theLobby.RegisterUIVariables();
+
 	return true;
 }
 
 /* @socom-skeleton stub UIJoinGameServer__FP13C2DAnimCmdHdrPf */
 /* release 0x1d5b30: deviating; source unchanged; theMission's m_pNetGame and CZNetGame's m_late_joiner 16 bytes further (zFTS's layouts, 0x1d5b3c / 0x1d5b40 (release)) */
+/* s2_proto 0x1f9310: deviating; compiler only; CZNetGame's m_late_joiner 32 bytes further (zFTS's layout) */
 unsigned char UIJoinGameServer(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d53a0: a player who is not a late joiner joins the game server (failure: 0) and the
@@ -1477,27 +2203,50 @@ unsigned char UIJoinGameServer(C2DAnimCmdHdr *, float *)
 
 /* @socom-skeleton stub UICheckJoinMP__FP13C2DAnimCmdHdrPf */
 /* release 0x1d5a90: deviating; with no DME client joined the net game's new m_join_checked (+0xb0) is set after the join valve (0x1d5b14 (release)) */
+/* s2_proto 0x1f9240: deviating; everybody has joined when the one client in the game is the one that has joined (was: the lobby counts none that joined) */
 unsigned char UICheckJoinMP(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d5310: the DME joined count is kept (from -1); none joined sets the game's join
-	 * valve to 10 */
+	/* 0x1d5310: the game's clients and those that have joined are kept (both from -1); when both counts
+	 * are 1, the game's join valve is 10 */
+	/* s2_proto 0x557d14: new; name: guess, after SOCOM 1's b */
+	static int a = -1;
 	/* @socom-skeleton stub b$2972 */
-	static int b = -1; /* ELF: set on first use (init$2973) */
-	int count = theLobby.GetDMEJoinedCount();
+	/* s2_proto: removed; (0x48d42c (release)) not paired in the data map, but the same object: next line; its guard init$2973 (0x48d430 (release)) is gone: it starts from -1 */
 
-	if (count != b)
-		b = count;
+	/* s2_proto 0x557d18: new; the same object */
+	static int b = -1;
+	int count = theNetwork.zNetGetValidGameClientCount();
 
-	if (count == 0)
+	if (count != a)
+		a = count;
+
+	CZNetwork::NetCheckJoinInfo info;
+	theNetwork.zNetCheckJoin(&info);
+
+	if (info.m_joined != b)
+		b = info.m_joined;
+
+	if (a == b && a == 1)
 	{
-		CValve* valve = theMission.m_pNetGame->m_pJoinGameValve;
-		u32 change = valve->m_value != 10 ? 1 : 0;
-		valve->m_value = 10;
-
-		if (change != 0)
-			valve->MakeCallbacks((VALVE_STATE)change);
-
+		UiSetValve(theMission.m_pNetGame->m_pJoinGameValve, 10);
 		theMission.m_pNetGame->m_join_checked = true; /* release: 0x1d5b14 (release) */
+	}
+
+	return true;
+}
+
+/* s2_proto 0x1f9160: new; the command "VCButton": the menus' push-to-talk, "1" pressed, "0" let go */
+unsigned char UIVCButton(C2DAnimCmdHdr *cmd, float *)
+{
+	if (theMission.m_pNetGame != NULL && !theMission.m_pNetGame->m_late_joiner)
+	{
+		const char* arg = UiArgument(cmd);
+		char button = arg != NULL ? arg[0] : '\0'; /* port: the ELF reads through NULL, undefined for GCC */
+
+		if (button == '1' && !theVoice.IsPushed())
+			theVoice.SetPushed(true);
+		else if (button == '0')
+			theVoice.SetPushed(false);
 	}
 
 	return true;
@@ -1535,15 +2284,29 @@ unsigned char UIFormatMemCard(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UIDoesSlotHaveGame__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f9000: deviating; the file must hold a saved game (its description begins with the mission's "m"), not the placeholder UISaveConfig writes */
 unsigned char UIDoesSlotHaveGame(C2DAnimCmdHdr *cmd, float *)
 {
-	/* 0x1d5230: whether the card has "SaveGame<n>" for the slot argument (INPUT_STRING: the
-	 * anim's first argument): CMemCard::Exists (0x306cf0) */
-	sprintf((char*)filename, "SaveGame%d", atoi(UiArgument(cmd)));
-	return theMemCard.Exists((char*)filename);
+	/* 0x1d5230: whether the card has a game in "SaveGame<n>" for the slot argument (INPUT_STRING: the
+	 * anim's first argument): CMemCard::Exists (0x306cf0) and the header's description */
+	s32 slot = atoi(UiArgument(cmd));
+	sprintf((char*)filename, "SaveGame%d", slot);
+
+	if (!theMemCard.Exists((char*)filename))
+		return false;
+
+	CSaveManager::CSaveHeader header;
+	sprintf((char*)filename, "SaveGame%d", slot);
+#ifdef SOCOM_PORT
+	/* the ELF tests neither the answer nor the header it may have left unwritten */
+	header.m_description[0] = '\0';
+#endif
+	theMemCard.m_game->GetHeader((char*)filename, 10, &header);
+	return header.m_description[0] == 'm' && strcmp(header.m_description, "This game is a dummy game.") != 0;
 }
 
 /* @socom-skeleton stub UIGetNumSavedGames__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f8f20: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIGetNumSavedGames(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d5160: the argument names a temporary valve set to the number of "SaveGame0".."9" on
@@ -1564,6 +2327,7 @@ unsigned char UIGetNumSavedGames(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub UILobbyRegister__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f8e60: deviating; compiler only; an address */
 unsigned char UILobbyRegister(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d5090: as UILobbyLogin, registering */
@@ -1579,6 +2343,7 @@ unsigned char UILobbyRegister(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UILobbyLogin__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f8da0: deviating; compiler only; an address */
 unsigned char UILobbyLogin(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d4fc0: log in with the PLAYERNAMEVAR / PLAYERPASSWORD strings, both non-empty */
@@ -1594,6 +2359,7 @@ unsigned char UILobbyLogin(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UILobbyLogout__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f8d40: deviating; compiler only; an address */
 unsigned char UILobbyLogout(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d4f70: a lobby in no state yet is done at once (1); else it logs out (0), unless
@@ -1626,14 +2392,19 @@ unsigned char UIGetAcctInfo(C2DAnimCmdHdr *, float *)
 
 /* @socom-skeleton stub UIRefreshGameList__FP13C2DAnimCmdHdrPf */
 /* release 0x1d5610: deviating; source unchanged; zdb::CVisual's Get2DVisual one slot earlier (+0x1c, was +0x20: zVisual's table, 0x1d566c (release)) */
+/* s2_proto 0x1f8bd0: deviating; on a LAN the LAN's own list */
 unsigned char UIRefreshGameList(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d4e90 */
+	if (ComeFromLan())
+		return LanRefreshGameList(UiCommandObject(cmd));
+
 	return theLobby.RefreshGameList(UiCommandObject(cmd));
 }
 
 /* @socom-skeleton stub UIRefreshRoomList__FP13C2DAnimCmdHdrPf */
 /* release 0x1d5570: deviating; source unchanged; zdb::CVisual's Get2DVisual one slot earlier (+0x1c, was +0x20: zVisual's table, 0x1d55cc (release)) */
+/* s2_proto 0x1f8b30: deviating; compiler only; the node's index loaded and masked again */
 unsigned char UIRefreshRoomList(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d4df0 */
@@ -1642,6 +2413,7 @@ unsigned char UIRefreshRoomList(C2DAnimCmdHdr *cmd, float *)
 
 /* @socom-skeleton stub UIRefreshRoomPlayerList__FP13C2DAnimCmdHdrPf */
 /* release 0x1d54d0: deviating; source unchanged; zdb::CVisual's Get2DVisual one slot earlier (+0x1c, was +0x20: zVisual's table, 0x1d552c (release)) */
+/* s2_proto 0x1f8a90: deviating; compiler only; the node's index loaded and masked again */
 unsigned char UIRefreshRoomPlayerList(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d4d50 */
@@ -1650,6 +2422,7 @@ unsigned char UIRefreshRoomPlayerList(C2DAnimCmdHdr *cmd, float *)
 
 /* @socom-skeleton stub UIRefreshGamePlayerList__FP13C2DAnimCmdHdrPf */
 /* release 0x1d5430: deviating; source unchanged; zdb::CVisual's Get2DVisual one slot earlier (+0x1c, was +0x20: zVisual's table, 0x1d548c (release)) */
+/* s2_proto 0x1f89f0: deviating; compiler only; the node's index loaded and masked again */
 unsigned char UIRefreshGamePlayerList(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d4cb0: the list box is the command node's 2D object */
@@ -1657,13 +2430,21 @@ unsigned char UIRefreshGamePlayerList(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub UICreateMPGame__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f89a0: deviating; on a LAN the LAN's own game */
 unsigned char UICreateMPGame(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d4ca0 (tail call) */
+	/* 0x1d4ca0 */
+	if (ComeFromLan())
+	{
+		LanCreateGame();
+		return true;
+	}
+
 	return theLobby.CreateGame();
 }
 
 /* @socom-skeleton stub UIJoinMPGame__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f8900: deviating; on a LAN the LAN's own game; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIJoinMPGame(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d4c20: ELF: strcmp of the name unchecked */
@@ -1673,35 +2454,79 @@ unsigned char UIJoinMPGame(C2DAnimCmdHdr *cmd, float *)
 	if (strcmp(name, "INPUT_STRING") == 0)
 		name = anim->m_arg_list->GetCharP(0);
 
+	if (ComeFromLan())
+		return LanJoinGame(name);
+
 	return theLobby.JoinGame(name);
 }
 
-/* @socom-skeleton stub UIGameHasPassword__FP13C2DAnimCmdHdrPf */
-unsigned char UIGameHasPassword(C2DAnimCmdHdr *cmd, float *)
+/* s2_proto 0x1f8860: new; the command "CanJoinRoom" */
+unsigned char UICanJoinRoom(C2DAnimCmdHdr *cmd, float *)
 {
-	/* 0x1d4b90 */
-	return theLobby.GameIsPasswordProtected(UiArgument(cmd));
+	const char* name = UiArgument(cmd);
+	return name != NULL ? theLobby.CanJoinRoom(name) : false;
 }
 
-/* @socom-skeleton stub UIStoreSOP__FP13C2DAnimCmdHdrPf */
-unsigned char UIStoreSOP(C2DAnimCmdHdr *, float *)
+/* s2_proto 0x1f8710: new; the command "ClanGameSwapSides": "START" locks a clan game of type 4 and reports it, "FINISH" lets the clans change sides */
+unsigned char UIClanGameSwapSides(C2DAnimCmdHdr *cmd, float *)
 {
-	/* 0x1d48d0: the five MPLOCALSOP string UI variables become the player's first five SOP
-	 * lines (a non-string variable clears its line). ELF quirk kept: the variables are not
-	 * checked for NULL. */
-	static const char* const names[5] = { "MPLOCALSOP1", "MPLOCALSOP2", "MPLOCALSOP3", "MPLOCALSOP4", "MPLOCALSOP5" };
-	CUIVariable* vars[5];
+	const char* step = UiArgument(cmd);
 
-	for (s32 i = 0; i < 5; i++)
-		vars[i] = theUIVarManager.Find(names[i]);
+	if (step == NULL)
+		return true;
 
-	for (s32 i = 0; i < 5; i++)
-		ftsGetPlayer()->m_SOPList[i] = vars[i]->type == ZRDR_STRING ? vars[i]->string : NULL;
+	if (strcasecmp(step, "START") == 0)
+	{
+		if (GetTeamGameType() != 4)
+			return false;
+
+		UiSetValve(CValve::Create("mp_locked_game", VALVE_TYPE::VTYPE_PERM), 1);
+		theLobby.ForceStatusReport();
+	}
+	else if (strcasecmp(step, "FINISH") == 0)
+	{
+		NetSendSwapSides();
+	}
 
 	return true;
 }
 
+/* s2_proto 0x1f8690: new; the command "ClanGameClosed" */
+unsigned char UIClanGameClosed(C2DAnimCmdHdr *cmd, float *)
+{
+	return theLobby.ClanGameClosed(UiArgument(cmd));
+}
+
+/* s2_proto 0x1f8610: new; the command "GameRejectsRank" */
+unsigned char UIGameRejectsRank(C2DAnimCmdHdr *cmd, float *)
+{
+	return theLobby.GameRejectsRank(UiArgument(cmd));
+}
+
+/* @socom-skeleton stub UIGameHasPassword__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f8560: deviating; on a LAN the LAN's own game; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
+unsigned char UIGameHasPassword(C2DAnimCmdHdr *cmd, float *)
+{
+	/* 0x1d4b90 */
+	const char* name = UiArgument(cmd);
+
+	if (ComeFromLan())
+		return LanGameHasPassword(name);
+
+	return theLobby.GameIsPasswordProtected(name);
+}
+
+/* s2_proto 0x1f84e0: new; the command "GameHasSpectatorPassword" */
+unsigned char UIGameHasSpectatorPassword(C2DAnimCmdHdr *cmd, float *)
+{
+	return theLobby.HasSpectatorPassword(UiArgument(cmd));
+}
+
+/* @socom-skeleton stub UIStoreSOP__FP13C2DAnimCmdHdrPf */
+/* s2_proto: removed; "StoreSOP" is no command any more */
+
 /* @socom-skeleton stub UIJoinMPRoom__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f8440: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIJoinMPRoom(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d4830: the room named by the argument (INPUT_STRING: the anim's first argument; the
@@ -1718,13 +2543,20 @@ unsigned char UIJoinMPRoom(C2DAnimCmdHdr *cmd, float *)
 	return theLobby.JoinRoom(name);
 }
 
+/* s2_proto 0x1f8420: new; SendMediusChat's sender */
+namespace {
+void OnSendMediusChat(const char *text, const char *)
+{
+	theLobby.SendChat(text); /* SOCOM 2 hands the player it is for on as well (zNetwork's, not written yet) */
+}
+}
+
 /* @socom-skeleton stub UISendMediusChat__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f83f0: deviating; SendChat, also on a LAN not */
 unsigned char UISendMediusChat(C2DAnimCmdHdr *cmd, float *)
 {
-	/* 0x1d47b0: the string UI variable named by the argument goes to the lobby chat (no
-	 * such string variable: NULL) */
-	CUIVariable* var = theUIVarManager.Find(ZAnim.m_CurAnim->GetName(cmd->m_argument_index));
-	theLobby.SendChat(var != NULL && var->type == ZRDR_STRING ? var->string : NULL);
+	/* 0x1d47b0: the text goes to the lobby chat; on a LAN there is none (SendChat's last argument) */
+	SendChat(cmd, OnSendMediusChat, true);
 	return true;
 }
 
@@ -1737,6 +2569,7 @@ unsigned char UIGetMediusAnnouncements(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UIKillPopUp__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f8360: deviating; compiler only; CNode's SetActive is one slot further */
 unsigned char UIKillPopUp(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d4720: CMenuStack::KillPopUp inline - with a pop-up made, the POPUP node goes off */
@@ -1753,14 +2586,16 @@ unsigned char UIKillPopUp(C2DAnimCmdHdr *, float *)
 
 /* @socom-skeleton stub UIIsTerrorist__FP13C2DAnimCmdHdrPf */
 /* release 0x1d4e80: deviating; source unchanged; theMission's m_pNetGame and CZNetGame's m_net_team 16 bytes further (zFTS's layouts, 0x1d4e84 / 0x1d4e88 (release)) */
+/* s2_proto 0x1f8330: deviating; CZNetGame::OnSealTeam */
 unsigned char UIIsTerrorist(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d4700: the network team's low bit clear */
-	return (theMission.m_pNetGame->m_net_team & 1) == 0;
+	/* 0x1d4700: not on the SEALs' team */
+	return !theMission.m_pNetGame->OnSealTeam();
 }
 
 /* @socom-skeleton stub UISwitchSides__FP13C2DAnimCmdHdrPf */
 /* release 0x1d4e20: deviating; source unchanged; theMission's m_pNetGame and CZNetGame's m_persona_object_index 16 bytes further (zFTS's layouts, 0x1d4e44 / 0x1d4e4c (release)) */
+/* s2_proto 0x1f82d0: deviating; compiler only; CZNetGame's m_persona_object_index 36 bytes further (zFTS's layout) */
 unsigned char UISwitchSides(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d46a0: at most every 5 s, ask for a team switch */
@@ -1775,6 +2610,7 @@ unsigned char UISwitchSides(C2DAnimCmdHdr *, float *)
 
 /* @socom-skeleton stub UIForceMPLaunch__FP13C2DAnimCmdHdrPf */
 /* release 0x1d4da0: deviating; source unchanged; theMission's m_pNetGame and CZNetGame's m_ten_second_launch / m_clock 16 bytes further (zFTS's layouts, 0x1d4db0 .. 0x1d4de8 (release)) */
+/* s2_proto 0x1f8240: deviating; compiler only; CZNetGame's members 33 and 36 bytes further (zFTS's layout); the flag tested again in the second branch */
 unsigned char UIForceMPLaunch(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d4620: starts the ten-second launch, or stops it while more than 5 s are left;
@@ -1797,12 +2633,31 @@ unsigned char UIForceMPLaunch(C2DAnimCmdHdr *, float *)
 
 /* @socom-skeleton stub UICheckForcedLaunch__FP13C2DAnimCmdHdrPf */
 /* release 0x1d4b70: deviating; source unchanged; theMission's m_pNetGame and CZNetGame's m_countdown, m_ten_second_launch and m_clock 16 bytes further (zFTS's layouts, 0x1d4b94 .. 0x1d4c78 (release)) */
+/* s2_proto 0x1f7e20: deviating; nothing without a net game or for a late joiner; keeps the talking valve and PLAYERTACOVAR, the name of who talks */
 unsigned char UICheckForcedLaunch(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d43f0: the 45-second clock valve gets the seconds left of the countdown; during a
 	 * ten-second launch the X-second clock valve those of the launch, and the session master
 	 * sends its persona once it has run out */
 	CZNetGame* game = theMission.m_pNetGame;
+
+	if (game == NULL || game->m_late_joiner)
+		return true;
+
+	theVoice.UpdateTalkingValve();
+
+	if (theVoice.IsChannelBusy())
+	{
+		const char* name = CZPersonaState::GetPersonaName(theVoice.ChannelClient());
+
+		if (name != NULL)
+			*theUIVarManager.Add("PLAYERTACOVAR", NULL, UIVL_TEMPORARY) = name;
+	}
+	else
+	{
+		*theUIVarManager.Add("PLAYERTACOVAR", NULL, UIVL_TEMPORARY) = "";
+	}
+
 	s32 left = (s32)(game->m_countdown - theNetwork.zNetGetTime());
 	UiSetValve(game->m_p45SecondClockValve, left > 0 ? (u32)(0.00100000005f /* 0x3a83126f */ * (f32)left) : 0);
 
@@ -1818,21 +2673,29 @@ unsigned char UICheckForcedLaunch(C2DAnimCmdHdr *, float *)
 	return true;
 }
 
+/* s2_proto 0x1f7de0: new; SendChatText's sender: to the game, or through the lobby to one player */
+namespace {
+void OnSendChatText(const char *text, const char *recipient)
+{
+	if (recipient == NULL)
+		SendChatMsg(text);
+	else
+		theLobby.SendChat(text); /* SOCOM 2 hands the recipient on (zNetwork's, not written yet) */
+}
+}
+
 /* @socom-skeleton stub UISendChatText__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f7db0: deviating; SendChat */
 unsigned char UISendChatText(C2DAnimCmdHdr *cmd, float *)
 {
-	/* 0x1d4370: the string UI variable named by the argument, when not empty, is sent as
-	 * chat. ELF quirk kept: a string variable with no text is strlen'd as NULL. */
-	CUIVariable* var = theUIVarManager.Find(ZAnim.m_CurAnim->GetName(cmd->m_argument_index));
-
-	if (var != NULL && var->type == ZRDR_STRING && strlen(var->string) != 0)
-		SendChatMsg(var->string);
-
+	/* 0x1d4370: chat in the game, on a LAN too */
+	SendChat(cmd, OnSendChatText, false);
 	return true;
 }
 
 /* @socom-skeleton stub UIReadyToLoad__FP13C2DAnimCmdHdrPf */
 /* release 0x1d4a70: deviating; source unchanged; theMission's m_pNetGame and CZNetGame's m_late_joiner 16 bytes further (zFTS's layouts, 0x1d4a94 / 0x1d4a98 (release)) */
+/* s2_proto 0x1f7d20: deviating; compiler only; CZNetGame's m_late_joiner 32 bytes further (zFTS's layout) */
 unsigned char UIReadyToLoad(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d42f0: at most every 5 s: a late joiner goes loading (not ready), anyone else
@@ -1858,11 +2721,17 @@ unsigned char UIReadyToLoad(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UISetMenuState__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f7c30: deviating; the radio channel, the round to join and the voice font go back to their defaults; the signal goes to the 24 players whose late-joiner entry has the value 1 (ours has SOCOM 1's 16 entries: zFTS's, not written yet) */
 unsigned char UISetMenuState(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d4230: back in the menus, not ready; the session master also sets the game's state,
 	 * sends it and signals each late joiner (signal 13); then the local persona is sent */
 	CZNetGame* game = theMission.m_pNetGame;
+	CZPersonaState::SetRadioChannel(9);
+	CZPersonaState::SetJoinRound(-1);
+	theVoice.DisableVoiceFont(true);
+	theVoice.m_whisper_off = false;
+	theVoice.m_robo_off = false;
 	game->MyMajorGameState(CZNetGame::MP_MAJOR_MENUS);
 	game->MyMinorGameState(CZNetGame::MP_MINOR_NOTREADY);
 
@@ -1871,6 +2740,8 @@ unsigned char UISetMenuState(C2DAnimCmdHdr *, float *)
 		game->MPMajorGameState(CZNetGame::MP_MAJOR_MENUS);
 		CZGameState::UpdateLocalGame(game);
 
+		/* SOCOM 2: 24 entries, a late joiner's has 1 in the two highest bits, and the signal has no last
+		 * argument; CZPersonaState's array and the messages are still SOCOM 1's */
 		for (s32 i = 0; i < 16; i++)
 		{
 			if ((CZPersonaState::m_LJArray[i] >> 4) & 1)
@@ -1884,6 +2755,7 @@ unsigned char UISetMenuState(C2DAnimCmdHdr *, float *)
 
 /* @socom-skeleton stub UIFlushMenuHistory__FP13C2DAnimCmdHdrPf */
 /* release 0x1d4750: deviating; 40 command arguments reset (was 20); the history 0x410 further (zanim.h) */
+/* s2_proto 0x1f7a30: deviating; compiler only; std::vector */
 unsigned char UIFlushMenuHistory(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d3fd0: reset the command arguments and empty the history into the free pool.
@@ -1909,6 +2781,7 @@ unsigned char UIClearGameState(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UIToggleAutoMessages__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f7990: deviating; compiler only; the addresses of two strings */
 unsigned char UIToggleAutoMessages(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d3f40: the automatic radio messages flip; AUTOMESSAGES shows the new setting */
@@ -1929,6 +2802,7 @@ unsigned char UIToggleAutoMessages(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UISetFilters__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f76a0: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UISetFilters(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d3c70: the game-list filter named by the argument gets its display title */
@@ -1963,6 +2837,7 @@ unsigned char UISetFilters(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub UIActivateButton__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f75a0: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIActivateButton(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d3b70: queue menu command 6 (make active) for the named control (INPUT_STRING: the first argument) */
@@ -1979,6 +2854,7 @@ unsigned char UIActivateButton(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub UIEnableButton__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f74a0: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIEnableButton(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d3a70: queue menu command 7 (input on) for the named control (INPUT_STRING: the first argument) */
@@ -1995,6 +2871,7 @@ unsigned char UIEnableButton(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub UIDisableButton__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f73a0: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIDisableButton(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d3970: queue menu command 8 (input off) for the named control (INPUT_STRING: the first argument) */
@@ -2011,6 +2888,7 @@ unsigned char UIDisableButton(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub UICheckVideoMode__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f72b0: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UICheckVideoMode(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d38a0: NTSC / DTV (case-insensitive; INPUT_STRING: the anim's first argument): whether
@@ -2031,6 +2909,7 @@ unsigned char UICheckVideoMode(C2DAnimCmdHdr *cmd, float *)
 
 /* @socom-skeleton stub UISwitchProgressiveVideo__FP13C2DAnimCmdHdrPf */
 /* release 0x1d3f50: deviating; NTSC and DTV set the requested mode without testing the current one (the prototype's vidMode / videoMode tests 0x1d3848, 0x1d3874 are gone) */
+/* s2_proto 0x1f71d0: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UISwitchProgressiveVideo(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d37c0: NTSC / DTV (case-insensitive; INPUT_STRING: the anim's first argument) asks
@@ -2052,6 +2931,7 @@ unsigned char UISwitchProgressiveVideo(C2DAnimCmdHdr *cmd, float *)
 
 /* @socom-skeleton stub UIStoreOptions__FP13C2DAnimCmdHdrPf */
 /* release 0x1d3ba0: deviating; the video_mode valve is made but no longer read (no zVid change); the stick preset writes STICK_INERTIA (0x463c18 (release)); then the button configuration by the SelectedControllerConfig valve 0x463c90 (1 "Default" 0x463cb0, 2 "Reverse" 0x463cb8, 3 "Config4" 0x463cc0, 4 "Goldeneye" 0x463cc8, else "Default") and UpdateSystemTuners (0x1d3f0c (release)) */
+/* s2_proto 0x1f6d10: deviating; the new valve FIREMODESWAP_CONTROLLER 0x518fe0 swaps two controller functions; the STICK_ variables are set only when they change */
 unsigned char UIStoreOptions(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d3470 (the main menu's start, the options screens): the options valves (all
@@ -2066,6 +2946,7 @@ unsigned char UIStoreOptions(C2DAnimCmdHdr *, float *)
 	 * update their UI variables (UpdateSystemTuners, 0x1d3f0c (release)) */
 	CValve* stereo = CValve::Create("STEREO_CONTROLLER", VALVE_TYPE::VTYPE_TEMP);
 	CValve* invert = CValve::Create("INVERT_PITCH_CONTROLLER", VALVE_TYPE::VTYPE_TEMP);
+	CValve* fireModeSwap = CValve::Create("FIREMODESWAP_CONTROLLER", VALVE_TYPE::VTYPE_TEMP);
 	CValve* vibration = CValve::Create("VIBRATION_CONTROLLER", VALVE_TYPE::VTYPE_TEMP);
 	CValve* subtitle = CValve::Create("SUBTITLE_CONTROLLER", VALVE_TYPE::VTYPE_TEMP);
 	CValve* dialog = CValve::Create("DIALOG_CONTROLLER", VALVE_TYPE::VTYPE_TEMP);
@@ -2079,6 +2960,23 @@ unsigned char UIStoreOptions(C2DAnimCmdHdr *, float *)
 	CSealCtrl::m_bobbing1stperson_enabled = bobbing->m_value != 0;
 	snd_SetPlaybackMode(stereo->m_value != 0 ? 0 : 1);
 	hackPitchFactor = invert->m_value != 0 ? -1.0f : 1.0f;
+
+	/* SOCOM 2: once for every change of the option */
+	if (fireModeSwap->m_value != 0)
+	{
+		if (!bFireModeSwapped)
+			SwapControllerMappings();
+
+		bFireModeSwapped = true;
+	}
+	else
+	{
+		if (bFireModeSwapped)
+			SwapControllerMappings();
+
+		bFireModeSwapped = false;
+	}
+
 	SetRumbleOn(vibration->m_value != 0);
 	CSnd::SetSubtitles(subtitle->m_value != 0);
 	bDialogIsOn = dialog->m_value != 0;
@@ -2112,6 +3010,7 @@ unsigned char UIStoreOptions(C2DAnimCmdHdr *, float *)
 
 /* @socom-skeleton stub UISetStickPreset__FP13C2DAnimCmdHdrPf */
 /* release 0x1d3a40: deviating; STICK_INERTIA (0x463c18 (release); was STICK_ACCELERATION @5004 0x44c230) = 1 - stick 1's inertia (pad +0x1ec read inline, 0x1d3b18 (release)) for CPad::GetAcceleration(1) */
+/* s2_proto 0x1f6b40: deviating; the STICK_ variables are set only when they change */
 unsigned char UISetStickPreset(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d3310: pad 0's right stick takes the "stick_preset" valve's preset (0-2) and the
@@ -2126,6 +3025,7 @@ unsigned char UISetStickPreset(C2DAnimCmdHdr *, float *)
 
 /* @socom-skeleton stub UIInitializeOptions__FP13C2DAnimCmdHdrPf */
 /* release 0x1d3730: deviating; INVERT_PITCH_CONTROLLER is set when hackPitchFactor <= 0 (was == 1.0) */
+/* s2_proto 0x1f67e0: deviating; compiler only; the invert test turned round (not above 0); GetConfirmVoiceCommands and SetConfirmVoiceCommands (UIStoreOptions) built in place */
 unsigned char UIInitializeOptions(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d2fd0: the options valves (temporary) from the game's settings, each with its
@@ -2141,7 +3041,7 @@ unsigned char UIInitializeOptions(C2DAnimCmdHdr *, float *)
 	CValve* order = CValve::Create("ORDER_RESPONSE_CONTROLLER", VALVE_TYPE::VTYPE_TEMP);
 
 	UiSetValve(subtitle, CSnd::GetSubtitles() ? 1 : 0);
-	UiSetValve(invert, hackPitchFactor <= 0.0f ? 1 : 0);
+	UiSetValve(invert, 0.0f < hackPitchFactor ? 0 : 1);
 	UiSetValve(vibration, IsRumbleOn() ? 1 : 0);
 	UiSetValve(order, CSealUnit::GetConfirmVoiceCommands() ? 1 : 0);
 	UiSetValve(dialog, bDialogIsOn ? 1 : 0);
@@ -2151,28 +3051,24 @@ unsigned char UIInitializeOptions(C2DAnimCmdHdr *, float *)
 
 /* @socom-skeleton stub UIIsSpaceForSaveGameFile__FP13C2DAnimCmdHdrPf */
 /* release 0x1d3700: deviating; more than 170 free (was 300) */
+/* s2_proto 0x1f6790: deviating; 180 or more free (was above 170), a saved game that would be overwritten counted as free */
 unsigned char UIIsSpaceForSaveGameFile(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d2fa0: CMemCard::GetFreeSpace (0x307260) above 300. release: above 170 (`slti 171`,
 	 * 0x1d3718 (release)) */
-	return theMemCard.GetFreeSpace() > 170;
+	s32 space = theMemCard.GetFreeSpace();
+
+	if (space < 180)
+		space += theMemCard.GetSaveFileSize(); /* the target hands the slot 0 on, which its callee does not read */
+
+	return space >= 180;
 }
 
 /* @socom-skeleton stub UIMC_Init__FP13C2DAnimCmdHdrPf */
-unsigned char UIMC_Init(C2DAnimCmdHdr *, float *)
-{
-	/* 0x1d2f80: CMemCard::Init */
-	theMemCard.Init();
-	return true;
-}
+/* s2_proto: removed; "MC_Init" is no command any more */
 
 /* @socom-skeleton stub UIMC_Uninit__FP13C2DAnimCmdHdrPf */
-unsigned char UIMC_Uninit(C2DAnimCmdHdr *, float *)
-{
-	/* 0x1d2f60: CMemCard::Uninit */
-	CMemCard::Uninit();
-	return true;
-}
+/* s2_proto: removed; "MC_Uninit" is no command any more */
 
 /* release 0x1d36b0: new; name UIMC_Changed: the user's decision (new-function-names-2.md row 277) */
 unsigned char UIMC_Changed(C2DAnimCmdHdr *, float *)
@@ -2183,6 +3079,7 @@ unsigned char UIMC_Changed(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UIMC_ChDir__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f6740: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIMC_ChDir(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d2f20: CMemCard::chdir (0x306c40) to the argument's directory, its result returned:
@@ -2192,6 +3089,7 @@ unsigned char UIMC_ChDir(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub UIMC_MkDir__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f6700: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIMC_MkDir(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d2ee0: CMemCard::mkdir (0x306ca0) of the argument's directory, its result returned
@@ -2201,6 +3099,7 @@ unsigned char UIMC_MkDir(C2DAnimCmdHdr *cmd, float *)
 
 /* @socom-skeleton stub UIMC_ChPort__FP13C2DAnimCmdHdrPf */
 /* release 0x1d35d0: deviating; then the card I/O's port and slot (+0x8 / +0xc) take the chosen ones (+0x20 / +0x24), also for a negative argument */
+/* s2_proto 0x1f66a0: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIMC_ChPort(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d2ea0: a port number of 0 or more becomes the card port (theMemCard+0x20). release:
@@ -2218,6 +3117,7 @@ unsigned char UIMC_ChPort(C2DAnimCmdHdr *cmd, float *)
 
 /* @socom-skeleton stub UIMC_ChSlot__FP13C2DAnimCmdHdrPf */
 /* release 0x1d3570: deviating; then the card I/O's port and slot (+0x8 / +0xc) take the chosen ones (+0x20 / +0x24), also for a negative argument */
+/* s2_proto 0x1f6640: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIMC_ChSlot(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d2e60: a slot number of 0 or more becomes the card slot (theMemCard+0x24). release:
@@ -2234,6 +3134,7 @@ unsigned char UIMC_ChSlot(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub UIMC_Exists__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f6600: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIMC_Exists(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d2e20: CMemCard::Exists (0x306cf0) of the argument's file */
@@ -2249,6 +3150,7 @@ unsigned char UIMC_CreateIconFiles(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UILoadConfig__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f6520: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UILoadConfig(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d2d40: CMemCard::LoadConfig (0x307450) of the argument's file, then the AUTOMESSAGES
@@ -2264,19 +3166,31 @@ unsigned char UILoadConfig(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub UISaveConfig__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f6450: deviating; the seven saved games' files that are not there yet are made, with a placeholder for the description */
 unsigned char UISaveConfig(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d2d00: CMemCard::SaveConfig (0x3074a0) to the argument's file */
+	/* SOCOM 2: also makes the missing files "SaveGame0" to "SaveGame6", so that a later save needs no more
+	 * space; OnListSavedGames shows them as empty. (The target hands 9214 to SaveConfig as well; its
+	 * CMemCard functions here are bare returns.) */
 	theMemCard.SaveConfig(ZAnim.m_CurAnim->GetName(cmd->m_argument_index));
+
+	for (s32 i = 0; i < 7; i++)
+	{
+		sprintf((char*)filename, "SaveGame%d", i);
+
+		if (!theMemCard.Exists((char*)filename))
+		{
+			sprintf((char*)filename, "SaveGame%d", i);
+			theMemCard.SaveGame((char*)filename, const_cast<char*>("This game is a dummy game."));
+		}
+	}
+
 	return true;
 }
 
 /* @socom-skeleton stub UICoopMissionExists__FP13C2DAnimCmdHdrPf */
-unsigned char UICoopMissionExists(C2DAnimCmdHdr *, float *)
-{
-	/* 0x1d2cf0 */
-	return false;
-}
+/* s2_proto: removed; "CoopMissionExists" is no command any more */
 
 /* @socom-skeleton stub UIMediusEnabled__FP13C2DAnimCmdHdrPf */
 unsigned char UIMediusEnabled(C2DAnimCmdHdr *, float *)
@@ -2285,23 +3199,133 @@ unsigned char UIMediusEnabled(C2DAnimCmdHdr *, float *)
 	return theNetwork.m_bMediusEnabled;
 }
 
+/* PlayMPEG's record (68 bytes (s2)). guess: the members' names, from the parser's tags */
+struct _zui_cmd_play_mpeg
+{
+	C2DAnimCmdHdr hdr;
+	bool fade_on_skip; /* +0x10 (s2) FADE */
+	bool in_game;      /* +0x11 (s2) INGAME */
+	bool interlace;    /* +0x12 (s2) INTERLACE */
+	s32 audio_source;  /* +0x14 (s2) AUDIOSTREAM: 0 a number, 1 a valve, 2 a UI variable */
+	s32 audio_stream;  /* +0x18 (s2) the number, or the index of the valve's or variable's name */
+	bool has_dest_rect; /* +0x1c (s2) */
+	bool bilinear;     /* +0x1d (s2) BILINEAR */
+	IRECT source_rect; /* +0x20 (s2) SOURCE_RECT */
+	IRECT dest_rect;   /* +0x30 (s2) DEST_RECT */
+	bool index;        /* +0x40 (s2) the argument is an entry of the movie list (INDEX), not a file */
+};
+
+/* s2_proto 0x1f61a0: new; PlayMPEG's parser */
+C2DAnimCmdHdr* zAnimLoadUIPlayMPEG(const char *, _zrdr *reader)
+{
+	_zui_cmd_play_mpeg* cmd = static_cast<_zui_cmd_play_mpeg*>(UiNewCommand(sizeof(_zui_cmd_play_mpeg), 4094));
+	const char* movie = zrdr_findstring(reader, "ARGUMENT");
+
+	if (movie == NULL)
+		movie = zrdr_findstring(reader, "FILE");
+
+	cmd->index = false;
+
+	if (movie == NULL)
+	{
+		movie = zrdr_findstring(reader, "INDEX");
+
+		if (movie != NULL)
+			cmd->index = true;
+	}
+
+	if (movie != NULL && *movie != '\0')
+		UiSetArgument(&cmd->hdr, movie);
+
+	cmd->fade_on_skip = true;
+	zrdr_findbool(reader, "FADE", &cmd->fade_on_skip);
+	cmd->in_game = true;
+	zrdr_findbool(reader, "INGAME", &cmd->in_game);
+	cmd->interlace = true;
+	zrdr_findbool(reader, "INTERLACE", &cmd->interlace);
+	cmd->audio_source = 0;
+	cmd->audio_stream = 0;
+	_zrdr* audio = zrdr_findtag(reader, "AUDIOSTREAM");
+
+	if (audio != NULL)
+	{
+		const char* name = NULL;
+
+		if (audio->type == ZRDR_INTEGER)
+		{
+			cmd->audio_source = 0;
+			cmd->audio_stream = audio->GetInt();
+		}
+		else if (zrdr_findSTRING(audio, "VALVE", &name))
+		{
+			cmd->audio_source = 1;
+			cmd->audio_stream = ZAnim.m_CurAnim->AddName(name);
+		}
+		else if (zrdr_findSTRING(audio, "UIVAR", &name))
+		{
+			cmd->audio_source = 2;
+			cmd->audio_stream = ZAnim.m_CurAnim->AddName(name);
+		}
+	}
+
+	cmd->has_dest_rect = zrdr_findIRECT(reader, "DEST_RECT", &cmd->dest_rect);
+	zrdr_findIRECT(reader, "SOURCE_RECT", &cmd->source_rect);
+	cmd->bilinear = false;
+	zrdr_findbool(reader, "BILINEAR", &cmd->bilinear);
+	return &cmd->hdr;
+}
+
 /* @socom-skeleton stub UIPlayMPEG__FP13C2DAnimCmdHdrPf */
 /* release 0x1d3360: deviating; SetMovie's new second argument 1 (fade on skip); theGame's cinematic state 16 bytes further (Apps/FTS/state's layout, 0x48f0b0 (release)) */
-unsigned char UIPlayMPEG(C2DAnimCmdHdr *cmd, float *)
+/* s2_proto 0x1f5fa0: deviating; the command's record says how the movie is shown: fade, in the game, interlaced, the audio stream (a number, a valve or a UI variable), the picture's part and place, filtered; the movie may be an entry of the movie list */
+unsigned char UIPlayMPEG(C2DAnimCmdHdr *header, float *)
 {
 	/* @socom-skeleton stub alt$3357 */
-	static unsigned char alt;
+	/* s2_proto: removed; (0x48d43c (release)) not paired in the data map, but the same object: alternate; its guard init$3358 (0x48d440 (release)) is gone */
+
+	/* 0x5590f4 (s2): SOCOM 1's alt; the data map has no row for it */
+	static unsigned char alternate;
 
 	/* 0x1d2c50: every other call (the first one) hands the argument's movie to the
 	 * cinematic state and pushes it onto the game, and the command waits; the next call
 	 * finishes it. (Reached at mission start: m8's objectives anim plays
 	 * run/movies/0122.pss while ReplayMissionMusic is 0.) */
-	unsigned char was = alt;
-	alt = was == 0 ? 1 : 0;
+	unsigned char was = alternate;
+	alternate = was == 0 ? 1 : 0;
 
 	if (!was)
 	{
-		theGame.m_cinematicSubState.SetMovie(ZAnim.m_CurAnim->GetName(cmd->m_argument_index), true); /* release: SetMovie's new second argument 1, the movie fades out when skipped (0x1d33b8 (release)) */
+		_zui_cmd_play_mpeg* cmd = reinterpret_cast<_zui_cmd_play_mpeg*>(header);
+		CCinematicState* cinematic = &theGame.m_cinematicSubState;
+		CZAnim* anim = ZAnim.m_CurAnim;
+		cinematic->SetMovie(anim->GetName(cmd->hdr.m_argument_index), cmd->fade_on_skip, cmd->index); /* release: SetMovie's second argument, the movie fades out when skipped (0x1d33b8 (release)) */
+		cinematic->m_interlace = cmd->interlace;
+		cinematic->m_has_dest_rect = cmd->has_dest_rect;
+		cinematic->m_bilinear = cmd->bilinear;
+		cinematic->m_source_rect = cmd->source_rect;
+		cinematic->m_dest_rect = cmd->dest_rect;
+		cinematic->m_in_game = cmd->in_game;
+
+		if (cmd->audio_source == 0)
+		{
+			cinematic->m_audio_stream = cmd->audio_stream;
+		}
+		else if (cmd->audio_source == 1)
+		{
+			CValve* valve = CValve::GetByName(anim->GetName(cmd->audio_stream));
+
+			if (valve != NULL)
+				cinematic->m_audio_stream = valve->m_value;
+		}
+		else if (cmd->audio_source == 2)
+		{
+			CUIVariable* var = theUIVarManager.Find(anim->GetName(cmd->audio_stream));
+
+			/* ELF: only an integer */
+			if (var != NULL && var->type == ZRDR_INTEGER)
+				cinematic->m_audio_stream = var->GetInt();
+		}
+
 		theGame.Push(&theGame.m_cinematicSubState, 0);
 	}
 
@@ -2309,17 +3333,19 @@ unsigned char UIPlayMPEG(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* release 0x1d32d0: new; name UIPlayMPEGNoFade: the user's decision (new-function-names-2.md row 276); its alternating flag 0x48d444 and that flag's guard 0x48d448 (release) */
+/* s2_proto 0x1f5f20: deviating; PlayMPEG's old meaning: no record, no fade; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIPlayMPEGNoFade(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d32d0 (release), "PlayMPEGNoFade": UIPlayMPEG with SetMovie(name, false) (0x1d3328
 	 * (release)): a skipped movie ends at once; its own alternating flag */
-	static unsigned char alt;
-	unsigned char was = alt;
-	alt = was == 0 ? 1 : 0;
+	/* s2_proto 0x5590f8: new */
+	static unsigned char alternate;
+	unsigned char was = alternate;
+	alternate = was == 0 ? 1 : 0;
 
 	if (!was)
 	{
-		theGame.m_cinematicSubState.SetMovie(ZAnim.m_CurAnim->GetName(cmd->m_argument_index), false);
+		theGame.m_cinematicSubState.SetMovie(ZAnim.m_CurAnim->GetName(cmd->m_argument_index), false, false);
 		theGame.Push(&theGame.m_cinematicSubState, 0);
 	}
 
@@ -2336,7 +3362,22 @@ unsigned char UIGetClan(C2DAnimCmdHdr *, float *)
 	return theLobby.GetClan();
 }
 
+/* s2_proto 0x1f5ee0: new; the command "ClearCareerStats" */
+unsigned char UIClearCareerStats(C2DAnimCmdHdr *, float *)
+{
+	ftsResetSPCareerStats(&theMission.m_career_stats);
+	return true;
+}
+
+/* s2_proto 0x1f5eb0: new; the command "SetCareerStatsUIVars" */
+unsigned char UISetCareerStatsUIVars(C2DAnimCmdHdr *, float *)
+{
+	ftsWriteSPCareerStats(&theMission.m_career_stats);
+	return true;
+}
+
 /* @socom-skeleton stub UICreateClan__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f5e00: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UICreateClan(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d2b90: the clan name from a string CLANNAMEVAR UI variable, else the command's
@@ -2368,6 +3409,7 @@ unsigned char UIIsMemberOfClan(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UIIsLeaderOfClan__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f5d40: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIIsLeaderOfClan(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d2ac0 */
@@ -2383,7 +3425,14 @@ unsigned char UIRemovePlayerFromClan(C2DAnimCmdHdr *, float *)
 	return true;
 }
 
+/* s2_proto 0x1f5ce0: new; the command "CanInviteMorePlayersToClan" */
+unsigned char UICanInviteMorePlayersToClan(C2DAnimCmdHdr *, float *)
+{
+	return CanInviteMorePlayersToClan();
+}
+
 /* @socom-skeleton stub UIInvitePlayerToClan__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f5bf0: deviating; compiler only; std::string */
 unsigned char UIInvitePlayerToClan(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d2980: a string PLAYER_INVITE_NAME UI variable is invited (through a std::string
@@ -2398,6 +3447,7 @@ unsigned char UIInvitePlayerToClan(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UIInvitePlayerToClanWithArg__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f5b70: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIInvitePlayerToClanWithArg(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d28f0 */
@@ -2406,6 +3456,7 @@ unsigned char UIInvitePlayerToClanWithArg(C2DAnimCmdHdr *cmd, float *)
 
 /* @socom-skeleton stub UIVagStreaming__FP13C2DAnimCmdHdrPf */
 /* release 0x1d2eb0: deviating; OFF also closes the sound streams (CSnd::Close, 0x1d2f4c (release)) */
+/* s2_proto 0x1f5aa0: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIVagStreaming(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d2830: ON enables VAG streaming in the front end (CSnd::UIOpen starts it), OFF
@@ -2430,6 +3481,7 @@ unsigned char UIVagStreaming(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* release 0x1d2e00: new; name UIAutoAim: the user's decision (new-function-names-2.md row 275) */
+/* s2_proto 0x1f59e0: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIAutoAim(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d2e00 (release), "AutoAim": ON / OFF (INPUT_STRING: the anim's first argument) turn
@@ -2446,6 +3498,7 @@ unsigned char UIAutoAim(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* release 0x1d2d20: new; name UIBackgroundMPEG: the user's decision (new-function-names-2.md row 274) */
+/* s2_proto 0x1f58f0: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIBackgroundMPEG(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d2d20 (release), "BackgroundMPEG": ON restarts the menu's background movie (the same
@@ -2488,13 +3541,210 @@ unsigned char UIGetClanRoster(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UIRevokeInvite__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f57e0: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIRevokeInvite(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d2710 */
 	return theLobby.RevokeInvite(UiArgument(cmd));
 }
 
+/* s2_proto 0x1f57b0: new; the command "GetFriendsList" */
+unsigned char UIGetFriendsList(C2DAnimCmdHdr *, float *)
+{
+	theLobby.GetBuddyList();
+	return true;
+}
+
+/* s2_proto 0x1f5780: new; the command "GetIgnoreList" */
+unsigned char UIGetIgnoreList(C2DAnimCmdHdr *, float *)
+{
+	theLobby.GetIgnoreList();
+	return true;
+}
+
+/* s2_proto 0x1f5750: new; the command "GetClanRanking" */
+unsigned char UIGetClanRanking(C2DAnimCmdHdr *, float *)
+{
+	theLobby.GetClanRanking(false);
+	return true;
+}
+
+/* s2_proto 0x1f56c0: new; the command "DeleteClanMessage" */
+unsigned char UIDeleteClanMessage(C2DAnimCmdHdr *cmd, float *)
+{
+	theLobby.DeleteClanMessage(atoi(UiArgument(cmd)));
+	return true;
+}
+
+/* s2_proto 0x1f55e0: new; the command "ModifyClanMessage"; the text is SEND_CLAN_MESSAGE's */
+unsigned char UIModifyClanMessage(C2DAnimCmdHdr *cmd, float *)
+{
+	s32 index = atoi(UiArgument(cmd));
+	CUIVariable* var = theUIVarManager.Add("SEND_CLAN_MESSAGE", NULL, UIVL_TEMPORARY);
+
+	if (var != NULL && var->type == ZRDR_STRING)
+		theLobby.ModifyClanMessage(index, var->string);
+
+	return true;
+}
+
+/* s2_proto 0x1f55b0: new; the command "GetLeaderMessages" */
+unsigned char UIGetLeaderMessages(C2DAnimCmdHdr *, float *)
+{
+	theLobby.GetLeaderMessages();
+	return true;
+}
+
+/* s2_proto 0x1f5550: new; the command "AddFriend"; by the name in PLAYER_FRIEND_NAME */
+unsigned char UIAddFriend(C2DAnimCmdHdr *, float *)
+{
+	theLobby.InviteBuddy(theUIVarManager.Add("PLAYER_FRIEND_NAME", NULL, UIVL_TEMPORARY)->GetString());
+	return true;
+}
+
+/* s2_proto 0x1f54b0: new; the command "AddFriendDirectly" */
+unsigned char UIAddFriendDirectly(C2DAnimCmdHdr *cmd, float *)
+{
+	const char* index = UiArgument(cmd);
+
+	if (index != NULL)
+		theLobby.AddToBuddyList(atoi(index));
+
+	return true;
+}
+
+/* s2_proto 0x1f5450: new; the command "AddToIgnore"; by the name in PLAYER_IGNORE_NAME */
+unsigned char UIAddToIgnore(C2DAnimCmdHdr *, float *)
+{
+	theLobby.AddToIgnoreList(theUIVarManager.Add("PLAYER_IGNORE_NAME", NULL, UIVL_TEMPORARY)->GetString());
+	return true;
+}
+
+/* s2_proto 0x1f53b0: new; the command "ConfirmFriend" */
+unsigned char UIConfirmFriend(C2DAnimCmdHdr *cmd, float *)
+{
+	const char* index = UiArgument(cmd);
+
+	if (index != NULL)
+		theLobby.ConfirmBuddy(atoi(index));
+
+	return true;
+}
+
+/* s2_proto 0x1f5310: new; the command "RejectFriend" */
+unsigned char UIRejectFriend(C2DAnimCmdHdr *cmd, float *)
+{
+	const char* index = UiArgument(cmd);
+
+	if (index != NULL)
+		theLobby.DeclineBuddy(atoi(index));
+
+	return true;
+}
+
+/* s2_proto 0x1f5250: new; the command "GetGameInfo"; of the named game, or of the one this player is in */
+unsigned char UIGetGameInfo(C2DAnimCmdHdr *cmd, float *)
+{
+	const char* name = UiArgument(cmd);
+
+	if (name != NULL)
+	{
+		if (strcasecmp(name, "CurrentGame") == 0)
+			UpdateLocalGameInfoDetails(&theLobby);
+		else
+			UpdateGameInfoDetails(&theLobby, name);
+	}
+
+	return true;
+}
+
+/* GetPlayerInfo's record (20 bytes (s2)) */
+struct _zui_cmd_get_player_info
+{
+	C2DAnimCmdHdr hdr;
+	s32 list; /* +0x10 (s2) where the player is shown: 0 BRIEFING, 1 CLAN, 2 FRIEND, 3 LADDER */
+};
+
+/* s2_proto 0x1f50f0: new; GetPlayerInfo's parser */
+C2DAnimCmdHdr* zAnimLoadUIGetPlayerInfo(const char *, _zrdr *reader)
+{
+	_zui_cmd_get_player_info* cmd = static_cast<_zui_cmd_get_player_info*>(UiNewCommand(sizeof(_zui_cmd_get_player_info), 4772));
+	const char* name = zrdr_findstring(reader, "ARGUMENT");
+
+	if (name != NULL && *name != '\0')
+		UiSetArgument(&cmd->hdr, name);
+
+	if (zrdr_findtag(reader, "BRIEFING") != NULL)
+		cmd->list = 0;
+	else if (zrdr_findtag(reader, "CLAN") != NULL)
+		cmd->list = 1;
+	else if (zrdr_findtag(reader, "FRIEND") != NULL)
+		cmd->list = 2;
+	else if (zrdr_findtag(reader, "LADDER") != NULL)
+		cmd->list = 3;
+	else
+		cmd->list = 0;
+
+	return &cmd->hdr;
+}
+
+/* s2_proto 0x1f5050: new; the command "GetPlayerInfo" */
+unsigned char UIGetPlayerInfo(C2DAnimCmdHdr *cmd, float *)
+{
+	const char* name = UiArgument(cmd);
+
+	if (name != NULL)
+		theLobby.GetPlayerInfo(name, reinterpret_cast<_zui_cmd_get_player_info*>(cmd)->list);
+
+	return true;
+}
+
+/* s2_proto 0x1f4fb0: new; the command "GetFriendInfo" */
+unsigned char UIGetFriendInfo(C2DAnimCmdHdr *cmd, float *)
+{
+	const char* index = UiArgument(cmd);
+
+	if (index != NULL)
+		theLobby.SetFriendInfo(atoi(index));
+
+	return true;
+}
+
+/* s2_proto 0x1f4f20: new; the command "GetClanMemberInfo" */
+unsigned char UIGetClanMemberInfo(C2DAnimCmdHdr *cmd, float *)
+{
+	const char* name = UiArgument(cmd);
+
+	if (name != NULL)
+		theLobby.FindClanMember(name);
+
+	return true;
+}
+
+/* s2_proto 0x1f4e80: new; the command "RemoveFriend" */
+unsigned char UIRemoveFriend(C2DAnimCmdHdr *cmd, float *)
+{
+	const char* index = UiArgument(cmd);
+
+	if (index != NULL)
+		theLobby.RemoveFromBuddyList(atoi(index));
+
+	return true;
+}
+
+/* s2_proto 0x1f4de0: new; the command "RemoveFromIgnore" */
+unsigned char UIRemoveFromIgnore(C2DAnimCmdHdr *cmd, float *)
+{
+	const char* index = UiArgument(cmd);
+
+	if (index != NULL)
+		theLobby.RemoveFromIgnoreList(atoi(index));
+
+	return true;
+}
+
 /* @socom-skeleton stub UISendClanMessage__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f4cf0: deviating; compiler only; std::string */
 unsigned char UISendClanMessage(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d2620: a string SEND_CLAN_MESSAGE UI variable goes to the clan (through a
@@ -2518,6 +3768,7 @@ unsigned char UIGetUsagePolicy(C2DAnimCmdHdr *, float *)
 }
 
 /* release 0x1d2ab0: new; name UIGetClanMessages: the user's decision (new-function-names-2.md row 272) */
+/* s2_proto 0x1f4c90: deviating; compiler only; GetClanMessages has no argument any more (zNetwork's; ours is still the release's, called with the release's true) */
 unsigned char UIGetClanMessages(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d2ab0 (release), "GetClanMessages": the lobby asks for the clan's messages, showing
@@ -2527,12 +3778,37 @@ unsigned char UIGetClanMessages(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UIChangeCharacterType__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f4ae0: deviating; the name goes into the net game (ours keeps it in theNetwork: zFTS's and zNetwork's layouts); the type's voice font becomes this player's voice */
 unsigned char UIChangeCharacterType(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d2570: the argument (INPUT_STRING: the anim's first) is a 1-based custom character
 	 * type; its name becomes the network character type (30 characters) */
-	strncpy(theNetwork.m_charType, GetCustomCharTypeName(atoi(UiArgument(cmd)) - 1), 31);
+	const char* name = GetCustomCharTypeName(atoi(UiArgument(cmd)) - 1);
+	strncpy(theNetwork.m_charType, name, 31);
 	theNetwork.m_charType[30] = '\0';
+	CCharacterType* type = CCharacterType::GetByNameMod(name);
+
+	if (type != NULL)
+	{
+		/* a factor below 0 is not set: no robot voice, half a whisper, and the menus say so */
+		CVoiceFont font = type->m_voiceFont;
+
+		if (font.m_robo_offset < 0.0f || font.m_robo_squash < 0.0f)
+		{
+			font.m_robo_offset = 0.0f;
+			font.m_robo_squash = 0.0f;
+			theVoice.m_robo_off = true;
+		}
+
+		if (font.m_whisper_factor < 0.0f)
+		{
+			font.m_whisper_factor = 0.5f;
+			theVoice.m_whisper_off = true;
+		}
+
+		theVoice.SetVoiceFont(&font);
+	}
+
 	return true;
 }
 
@@ -2547,10 +3823,11 @@ unsigned char UIIsClanChallengeGame(C2DAnimCmdHdr *, float *)
  * (40 bytes, .data, before UICommandTable; its last entry 0x44a2a4
  * (release) holds the last pick). name: the user's decision, row M79; guess: the table may be UIAdvanceMPMission's own
  * static */
-static s32 s_mpMissions[10] = { 1, 2, 5, 6, 7, 8, 9, 10, 11, 12 };
+/* SOCOM 2: gone; the mission list (theMissionList) picks the random mission */
 
 /* @socom-skeleton stub UIAdvanceMPMission__FP13C2DAnimCmdHdrPf */
 /* release 0x1d2860: deviating; a sequence answer of 255 picks a random mission from the ten-entry table 0x44a280 (release) (1, 2, 5 .. 12), never the last pick (kept in its last entry 0x44a2a4 (release)); CZNetGame's members 16 bytes further */
+/* s2_proto 0x1f4990: deviating; the sequence's answers 254 (the next mission of the list) and 255 (a random one) are looked up in theMissionList */
 unsigned char UIAdvanceMPMission(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d2470: in a network game the countdown runs 30 s more (45 s once the game is over);
@@ -2568,16 +3845,27 @@ unsigned char UIAdvanceMPMission(C2DAnimCmdHdr *, float *)
 	{
 		int mission = theLobby.AdvanceMissionSequence();
 
-		/* new in the release: a sequence answer of 255 (random) picks a mission from the table (0x1d28e0 ..
-		 * 0x1d2968 (release)): one of the first nine entries at random, swapped with the last,
-		 * so the last pick is never picked next. The ELF then runs an empty loop of two
-		 * rounds (0x1d296c .. 0x1d2984 (release); guess: a body the compiler dropped) */
+		if (mission == 254)
+		{
+			/* the medley: the list's next multiplayer mission after this one ("mp<n>") */
+			char current[16];
+			strncpy(current, database, sizeof(current));
+			CMissionEntry* next = theMissionList.NextMission(atoi(current + 2), true);
+#ifdef SOCOM_PORT
+			mission = next != NULL ? next->m_number : 0; /* the ELF reads through NULL */
+#else
+			mission = next->m_number;
+#endif
+		}
+
 		if (mission == 255)
 		{
-			s32 pick = (s32)(8.91f * ((f32)rand() * 4.65661288e-10f /* 0x30000000: 2^-31 */)) % 10;
-			mission = s_mpMissions[pick];
-			s_mpMissions[pick] = s_mpMissions[9];
-			s_mpMissions[9] = mission;
+			CMissionEntry* random = theMissionList.RandomMission(true);
+#ifdef SOCOM_PORT
+			mission = random != NULL ? random->m_number : 0; /* the ELF reads through NULL */
+#else
+			mission = random->m_number;
+#endif
 		}
 
 		if (mission > 0)
@@ -2594,31 +3882,84 @@ unsigned char UIAdvanceMPMission(C2DAnimCmdHdr *, float *)
 	return true;
 }
 
+/* s2_proto 0x1f4900: new; the command "SelectLocale" */
+unsigned char UISelectLocale(C2DAnimCmdHdr *cmd, float *)
+{
+	CLocale::SetLanguage(CLocale::GetLang(UiArgument(cmd)));
+	return true;
+}
+
+/* s2_proto 0x1f46e0: new; the command "RemoveNonSuppressionMaps"; the list in the named UI variable keeps its suppression missions (type 5) */
+unsigned char UIRemoveNonSuppressionMaps(C2DAnimCmdHdr *cmd, float *)
+{
+	/* an entry is a mission's number or a list that begins with it; only the lists are looked at */
+	CUIVariable* var = theUIVarManager.Add(UiArgument(cmd), NULL, UIVL_TEMPORARY);
+
+	if (var != NULL && var->IsArray())
+	{
+		CRdrEditor rdr;
+		rdr.push(NULL);
+
+		for (u32 i = 0; i < var->GetArraySize(); i++)
+		{
+			_zrdr* entry = var->Get(i);
+
+			if (!entry->IsArray() || theMissionList.GetType(entry->Get()->GetInt()) == 5)
+				rdr.addrdrnode(entry);
+		}
+
+		rdr.pop();
+		var->Set(&rdr);
+	}
+
+	return true;
+}
+
 /* @socom-skeleton stub UISetMPMissionSeq__FP13C2DAnimCmdHdrPf */
 /* release 0x1d2790: deviating; a first map of 0 and a second or third of 13 become 255 */
-unsigned char UISetMPMissionSeq(C2DAnimCmdHdr *, float *)
+/* s2_proto 0x1f43d0: deviating; the sequence is the list in the UI variable the argument names (was three valves), up to 31 missions; a clan game (CreateClanAffiliation 4) plays each one twice */
+unsigned char UISetMPMissionSeq(C2DAnimCmdHdr *cmd, float *)
 {
-	/* 0x1d23e0: the lobby's mission sequence from the three map valves (low bytes), from the
-	 * start. release: a first map of 0 and a second or third of 13 become 255 (0x1d27ec ..
-	 * 0x1d2824 (release); guess: 255 the random pick UIAdvanceMPMission makes, 0 / 13 the
-	 * screens' "random" choices) */
-	unsigned char sequence[4];
-	sequence[0] = (unsigned char)CValve::Create("MapValve", VALVE_TYPE::VTYPE_PERM)->m_value;
-	sequence[1] = (unsigned char)CValve::Create("MapValve2", VALVE_TYPE::VTYPE_PERM)->m_value;
-	sequence[2] = (unsigned char)CValve::Create("MapValve3", VALVE_TYPE::VTYPE_PERM)->m_value;
-	sequence[3] = 0;
+	/* 0x1d23e0: the lobby's mission sequence, from the start. An entry of the list is a mission's number or
+	 * a list that begins with it (UIGetAvailableMPMissions') */
+	CUIVariable* var = theUIVarManager.Add(UiArgument(cmd), NULL, UIVL_TEMPORARY);
+	bool twice = CValve::Create("CreateClanAffiliation", VALVE_TYPE::VTYPE_PERM)->m_value == 4;
 
-	if (sequence[0] == 0)
-		sequence[0] = 255;
+	if (var != NULL)
+	{
+		/* ELF: 32 bytes, and in a clan game the closing 0 can fall one byte behind them */
+		unsigned char sequence[33];
+#ifdef SOCOM_PORT
+		sequence[0] = 0; /* the ELF hands on what is on the stack when the variable is no list */
+#endif
 
-	if (sequence[1] == 13)
-		sequence[1] = 255;
+		if (var->IsArray())
+		{
+			s32 count = 0;
 
-	if (sequence[2] == 13)
-		sequence[2] = 255;
+			for (u32 i = 0; i < var->GetArraySize() && count < 31; i++)
+			{
+				_zrdr* entry = var->Get(i);
 
-	theLobby.SetMissionSequence(0, sequence);
-	theLobby.ResetMissionSequence();
+				if (entry->IsArray())
+					entry = entry->Get();
+
+				sequence[count++] = entry->GetInt();
+
+				if (twice)
+					sequence[count++] = entry->GetInt();
+			}
+
+			sequence[count] = 0;
+		}
+
+#ifdef SOCOM_PORT
+		sequence[11] = 0; /* our CZOnlineLobby still holds twelve missions, not 32 (zNetwork's) */
+#endif
+		theLobby.SetMissionSequence(0, sequence);
+		theLobby.ResetMissionSequence();
+	}
+
 	return true;
 }
 
@@ -2633,6 +3974,7 @@ unsigned char UIHaveBeenBannedFromGame(C2DAnimCmdHdr *, float *)
 
 /* @socom-skeleton stub UIGameStatePopCommand__FP13C2DAnimCmdHdrPf */
 /* release 0x1d26c0: deviating; the argument (INPUT_STRING: the anim's first) becomes the front end's default menu, then the exit state pops (0) and the game switches to the menu state */
+/* s2_proto 0x1f4310: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIGameStatePopCommand(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d23a0. release (0x1d26c0 (release)): first the named design (INPUT_STRING: the anim's
@@ -2645,6 +3987,7 @@ unsigned char UIGameStatePopCommand(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub UISetDefaultMenuScreen__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f4280: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UISetDefaultMenuScreen(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d2310: the named design (INPUT_STRING: the anim's first argument) becomes the front
@@ -2669,15 +4012,99 @@ unsigned char UIQuitClan(C2DAnimCmdHdr *, float *)
 	return true;
 }
 
-/* @socom-skeleton stub UIGetLadderInfo__FP13C2DAnimCmdHdrPf */
-unsigned char UIGetLadderInfo(C2DAnimCmdHdr *, float *)
+/* GetLadderInfo's record (20 bytes (s2)) */
+struct _zui_cmd_get_ladder_info
 {
-	/* 0x1d2280 */
-	theLobby.GetLadderInfo();
+	C2DAnimCmdHdr hdr;
+	s32 what; /* +0x10 (s2) see UIGetLadderInfo; the clan ladder's are 6 higher */
+};
+
+/* s2_proto 0x1f3fe0: new; GetLadderInfo's parser */
+C2DAnimCmdHdr* zAnimLoadUIGetLadderInfo(const char *, _zrdr *reader)
+{
+	static const char* const names[5] = { "Top10", "LadderPressUp", "LadderPressDown", "LadderUp", "LadderDown" };
+	_zui_cmd_get_ladder_info* cmd = static_cast<_zui_cmd_get_ladder_info*>(UiNewCommand(sizeof(_zui_cmd_get_ladder_info), 5260));
+	s32 first = zrdr_findtag(reader, "CLAN") != NULL ? 6 : 0;
+	cmd->what = first;
+
+	for (s32 i = 0; i < 5; i++)
+	{
+		if (zrdr_findtag(reader, names[i]) != NULL)
+		{
+			cmd->what = first + 1 + i;
+			break;
+		}
+	}
+
+	return &cmd->hdr;
+}
+
+/* @socom-skeleton stub UIGetLadderInfo__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f3d70: deviating; the command's record says what is wanted of the players' or the clans' ladder; takes over the four ladder commands SOCOM 2 has no more */
+unsigned char UIGetLadderInfo(C2DAnimCmdHdr *cmd, float *)
+{
+	/* 0x1d2280. Written, untested (online only) */
+	s32 position;
+
+	switch (reinterpret_cast<_zui_cmd_get_ladder_info*>(cmd)->what)
+	{
+	case 1: /* the first ten */
+		theLobby.GetLadderRanking();
+		theLobby.LadderTop10(10);
+		break;
+	case 2: /* is there a higher page? (was UICanLadderPressUp) */
+		return theLobby.GetCurrentLadderPosition() >= 2;
+	case 3: /* a lower one? (was UICanLadderPressDown) */
+		position = theLobby.GetCurrentLadderPosition();
+		return theLobby.GetLowestLadderPosition() >= position + 8;
+	case 4: /* four places up (was UILadderUp) */
+		position = theLobby.GetCurrentLadderPosition();
+
+		if (position > 1)
+		{
+			position -= 4;
+			theLobby.GetSurroundingLadderPosition(position > 0 ? position : 1, 4, false);
+		}
+
+		break;
+	case 5: /* four places down (was UILadderDown) */
+		theLobby.GetSurroundingLadderPosition(theLobby.GetCurrentLadderPosition() + 4, 4, false);
+		break;
+	case 6:
+		theLobby.GetClanRanking(true);
+		theLobby.GetClanLadderLeaders(3);
+		break;
+	case 7:
+		theLobby.GetClanLadderLeaders(10);
+		break;
+	case 8:
+		return theLobby.GetCurrentClanLadderPosition() >= 2;
+	case 9:
+		position = theLobby.GetCurrentClanLadderPosition();
+		return theLobby.GetLowestClanLadderPosition() >= position + 8;
+	case 10:
+		position = theLobby.GetCurrentClanLadderPosition();
+
+		if (position > 1)
+		{
+			position -= 8;
+			theLobby.GetClanLadderList(position > 0 ? position : 1, 4);
+		}
+
+		break;
+	case 11:
+		theLobby.GetClanLadderList(theLobby.GetCurrentClanLadderPosition() + 8, 4);
+		break;
+	default:
+		theLobby.GetLadderInfo();
+		break;
+	}
+
 	return true;
 }
 
 /* release 0x1d2450: new; name UIPruneUIVarSpaces: the user's decision (new-function-names-2.md row 271) */
+/* s2_proto 0x1f3c10: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIPruneUIVarSpaces(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d2450 (release), "PruneUIVarSpaces": the string UI variable named by the argument
@@ -2715,6 +4142,7 @@ unsigned char UIPruneUIVarSpaces(C2DAnimCmdHdr *cmd, float *)
 
 /* @socom-skeleton stub UITestUIVar__FP13C2DAnimCmdHdrPf */
 /* release 0x1d22f0: deviating; compiler only; the real's integer conversion inline (cvt.w.s, 0x1d237c (release)) for the call of fptosi */
+/* s2_proto 0x1f3aa0: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7); the variable's type tested in another order */
 unsigned char UITestUIVar(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d2120: whether the named UI variable is "set": a non-zero integer or real, a
@@ -2745,6 +4173,7 @@ unsigned char UITestUIVar(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* release 0x1d21d0: new; name UIClearUIVar: the user's decision (new-function-names-2.md row 270) */
+/* s2_proto 0x1f3940: deviating; a number is set, and its dependents told, only when it is not 0 already */
 unsigned char UIClearUIVar(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d21d0 (release), "ClearUIVar": the UI variable named by the argument (no
@@ -2775,16 +4204,24 @@ unsigned char UIClearUIVar(C2DAnimCmdHdr *cmd, float *)
 		*var = "";
 		break;
 	case ZRDR_REAL:
-		var->DeleteChildren();
-		var->type = ZRDR_REAL;
-		var->integer = 0; /* sw zero,4 (0x1d2284 (release)): the word, as an integer */
-		var->UpdateDependents();
+		if (var->real != 0.0f)
+		{
+			var->DeleteChildren();
+			var->type = ZRDR_REAL;
+			var->integer = 0; /* sw zero,4 (0x1d2284 (release)): the word, as an integer */
+			var->UpdateDependents();
+		}
+
 		break;
 	case ZRDR_INTEGER:
-		var->DeleteChildren();
-		var->type = ZRDR_INTEGER;
-		var->integer = 0;
-		var->UpdateDependents();
+		if (var->integer != 0)
+		{
+			var->DeleteChildren();
+			var->type = ZRDR_INTEGER;
+			var->integer = 0;
+			var->UpdateDependents();
+		}
+
 		break;
 	default:
 		break;
@@ -2794,6 +4231,7 @@ unsigned char UIClearUIVar(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub UIAbortLoad__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f3900: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIAbortLoad(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d20e0: the load state is aborted to the named design; returns false (the command
@@ -2815,9 +4253,8 @@ CValve* UiNetCnfValve(C2DAnimCmdHdr* cmd)
 }
 
 /* port: no symbol - the n-th in-use combination of the list (0-based, counted among the
- * in-use ones), NULL past the end: the loop of UINetSaveCombo and UINetCnfSelectCombo
- * (0x1d1928 .. 0x1d1988, 0x1d1c28 .. 0x1d1c90 (release)); the ELF also tests each record's
- * address for NULL */
+ * in-use ones), NULL past the end: the loop of UINetCnfSelectCombo (0x1f33e8 .. (s2)); the ELF also
+ * tests each record's address for NULL. SOCOM 2: in use is a status of 0 or more (was: not 0) */
 ezNetCnfCombination_t* UiNetCnfCombo(u32 n)
 {
 	u32 used = 0;
@@ -2826,7 +4263,7 @@ ezNetCnfCombination_t* UiNetCnfCombo(u32 n)
 	{
 		ezNetCnfCombination_t* combo = &s_netcnfList.list[i];
 
-		if (combo->status == 0)
+		if (combo->status < 0)
 			continue;
 
 		if (used++ == n)
@@ -2860,6 +4297,7 @@ unsigned char UINetCnfUninit(C2DAnimCmdHdr *, float *)
 
 /* @socom-skeleton stub UINetCnfOpen__FP13C2DAnimCmdHdrPf */
 /* release 0x1d1f70: deviating; the argument is the configurations' device (into CNetCnf::m_path 0x44c4b0 (release), zNetwork's), ezNetCnfGetCombinationList fills the list 0x580500 and NETCNF_DB 0x463990 lists the in-use ones (number, 0x28 and 0x48 names); an error sets NETCNF_ERRNO 0x463a60 and runs NETCNF_ERROR 0x463a70 with 0x4639b0 (-15) or 0x463a20 and answers 0 (release); was the open job on HCnf */
+/* s2_proto 0x1f3670: deviating; a combination is in use with a status of 0 or more (was: not 0); a name that fills its field is shown with "..." behind it; the middleware's newer ezNetCnfGetCombinationList has a second argument, 0 (port/compat's has not) */
 unsigned char UINetCnfOpen(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d2050: the configuration file named by the argument was opened (one handle, HCnf)
@@ -2883,12 +4321,20 @@ unsigned char UINetCnfOpen(C2DAnimCmdHdr *cmd, float *)
 		{
 			ezNetCnfCombination_t* combo = &s_netcnfList.list[i];
 
-			if (combo->status == 0)
+			/* SOCOM 2: a name of 31 characters or more may go on past its 32 bytes */
+			char text[48];
+
+			if (strlen(combo->ifcDispName) < 31)
+				sprintf(text, "%s", combo->ifcDispName);
+			else
+				sprintf(text, "%.32s...", combo->ifcDispName);
+
+			if (combo->status < 0)
 				continue;
 
 			rdr.push(NULL);
 			rdr.addintnode(i + 1);
-			rdr.addstringnode(combo->ifcDispName);
+			rdr.addstringnode(text);
 			rdr.addstringnode(combo->devDispName);
 			rdr.pop();
 		}
@@ -2915,6 +4361,7 @@ unsigned char UINetCnfOpen(C2DAnimCmdHdr *cmd, float *)
 
 /* @socom-skeleton stub UINetCnfClose__FP13C2DAnimCmdHdrPf */
 /* release 0x1d1ef0: deviating; NETCNF_DB becomes an empty list and CNetCnf::m_path "" (0x4639a0 (release)); was CNetCnf::Close of HCnf */
+/* s2_proto 0x1f35f0: deviating; compiler only; registers */
 unsigned char UINetCnfClose(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d2020: the open handle was closed. release (0x1d1ef0 (release)): the list variable is
@@ -2929,18 +4376,11 @@ unsigned char UINetCnfClose(C2DAnimCmdHdr *, float *)
 
 /* @socom-skeleton stub UINetCnfCount__FP13C2DAnimCmdHdrPf */
 /* release 0x1d1e20: deviating; the valve takes ezNetCnfGetCount(CNetCnf::m_path, 0) (was CNetCnf::NumCombos of HCnf) */
-unsigned char UINetCnfCount(C2DAnimCmdHdr *cmd, float *)
-{
-	/* 0x1d1fa0: the valve named by the argument (TEMPORARY; INPUT_STRING: the anim's first
-	 * argument) takes the number of combinations; release: as ezNetCnf counts them
-	 * (0x1d1e9c (release)); the valve is not NULL-tested */
-	CValve* valve = UiNetCnfValve(cmd);
-	UiSetValve(valve, ezNetCnfGetCount(CNetCnf::m_path, 0));
-	return true;
-}
+/* s2_proto: removed; "NetCnfCount" is no command any more */
 
 /* @socom-skeleton stub UINetCnfCurrCombo__FP13C2DAnimCmdHdrPf */
 /* release 0x1d1cb0: deviating; the valve takes the default combination's 0-based place among the in-use ones (ezNetCnfGetDefault, names compared; was CNetCnf::GetDefaultCombo, 1-based) */
+/* s2_proto 0x1f3490: deviating; a combination is in use with a status of 0 or more (was: not 0); the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UINetCnfCurrCombo(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d1f20: the valve takes the default combination. release (0x1d1cb0 (release)): the
@@ -2958,7 +4398,7 @@ unsigned char UINetCnfCurrCombo(C2DAnimCmdHdr *cmd, float *)
 	{
 		ezNetCnfCombination_t* combo = &s_netcnfList.list[i];
 
-		if (combo->status == 0)
+		if (combo->status < 0)
 			continue;
 
 		if (strcmp(def->combinationName, combo->combinationName) == 0)
@@ -2975,36 +4415,35 @@ unsigned char UINetCnfCurrCombo(C2DAnimCmdHdr *cmd, float *)
 
 /* @socom-skeleton stub UINetCnfSelectCombo__FP13C2DAnimCmdHdrPf */
 /* release 0x1d1ba0: deviating; ezNetCnfGetNetcnfifData reads the valve's in-use combination (0-based) into CNetCnf::m_combo (was CNetCnf::SelectCombo, 1-based) */
+/* s2_proto 0x1f3360: deviating; asks for the memory card first (its state must not have changed) and answers whether the settings were read */
 unsigned char UINetCnfSelectCombo(C2DAnimCmdHdr *cmd, float *)
 {
-	/* 0x1d1ed0: the combination the valve names was selected. release (0x1d1ba0 (release)):
-	 * the valve's in-use combination (0-based) has its settings read into CNetCnf::m_combo;
-	 * no valve or no such combination: nothing */
+	/* 0x1d1ed0: the valve's in-use combination (0-based) has its settings read into CNetCnf::m_combo.
+	 * SOCOM 2: 0, so asked again, while the card has changed, without the valve or such a combination and
+	 * when they cannot be read */
+	if (theMemCard.CheckCard(false))
+		return false;
+
 	CValve* valve = UiNetCnfValve(cmd);
 
 	if (valve == NULL)
-		return true;
+		return false;
 
 	ezNetCnfCombination_t* combo = UiNetCnfCombo(valve->m_value);
 
-	if (combo != NULL)
-		ezNetCnfGetNetcnfifData(CNetCnf::m_path, combo->combinationName, &CNetCnf::m_combo);
+	if (combo == NULL)
+		return false;
 
-	return true;
+	return ezNetCnfGetNetcnfifData(CNetCnf::m_path, combo->combinationName, &CNetCnf::m_combo) >= 0;
 }
 
 /* @socom-skeleton stub UINetCnfGetDispNames__FP13C2DAnimCmdHdrPf */
 /* release 0x1d1b90: deviating; a stub answering 1 (the display names NetDispName @4531 0x44c048, DevDispName @4532 0x44c058, "/" @4533 0x44c068, NetDevDispName @4534 0x44c070, IfcDispName @4535 0x44c080 are gone, and its "" @4332 0x44bfc0) */
-unsigned char UINetCnfGetDispNames(C2DAnimCmdHdr *, float *)
-{
-	/* 0x1d1d50: the display names of the combination the valve named (1-based): NetDispName,
-	 * DevDispName, IfcDispName and NetDevDispName ("<net>/<dev>"). release: a stub answering 1
-	 * (0x1d1b90 (release)); UINetCnfOpen's list carries the names */
-	return true;
-}
+/* s2_proto: removed; the command is gone (a stub in the release) */
 
 /* @socom-skeleton stub UINetGetInterfaceList__FP13C2DAnimCmdHdrPf */
 /* release 0x1d1a50: deviating; one list, named by the argument, of "<vendor>/<product>" for each interface CNetCnf::GetInterfaceList reports (at most six), at once (was the read job and the three lists UNINSTALLED_NETDEVICE_LIST @4516 0x44bff0, INSTALLED_NETDEVICE_LIST @4517 0x44c010, NETDEVICE_LIST @4518 0x44c030) */
+/* s2_proto 0x1f3220: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UINetGetInterfaceList(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d1b10: the interface list was read (ticked until done), then UI lists were made of
@@ -3036,67 +4475,42 @@ unsigned char UINetGetInterfaceList(C2DAnimCmdHdr *cmd, float *)
 
 /* @socom-skeleton stub UINetAddDev__FP13C2DAnimCmdHdrPf */
 /* release 0x1d1a40: deviating; a stub answering 0 (the device was added, ticked until done, and its MAC address shown in MACAddr @4494 0x44bfe8) */
-unsigned char UINetAddDev(C2DAnimCmdHdr *, float *)
-{
-	/* 0x1d1a10: a device configuration for the argument's interface was added, ticked until
-	 * done; then MACAddr showed its MAC address. release: a stub answering 0 (0x1d1a40
-	 * (release)): the command never ends */
-	/* @socom-skeleton stub ticking$3532 */
-	/* release: removed; ticking$3532 (0x47582c) and its guard init$3533 (0x475830): the command is a stub */
-	return false;
-}
+/* s2_proto: removed; the command is gone (a stub in the release) */
+
+/* @socom-skeleton stub ticking$3532 */
+/* release: removed; ticking$3532 (0x47582c) and its guard init$3533 (0x475830): the command is a stub */
 
 /* @socom-skeleton stub UINetAddIfc__FP13C2DAnimCmdHdrPf */
 /* release 0x1d1a30: deviating; a stub answering 0 (was the add-interface job, ticked until done) */
-unsigned char UINetAddIfc(C2DAnimCmdHdr *, float *)
-{
-	/* 0x1d19a0: start, then tick until done. release: a stub answering 0 (0x1d1a30 (release)) */
-	/* @socom-skeleton stub ticking$3546 */
-	/* release: removed; ticking$3546 (0x475834) and its guard init$3547 (0x475838): the command is a stub */
-	return false;
-}
+/* s2_proto: removed; the command is gone (a stub in the release) */
+
+/* @socom-skeleton stub ticking$3546 */
+/* release: removed; ticking$3546 (0x475834) and its guard init$3547 (0x475838): the command is a stub */
 
 /* @socom-skeleton stub UINetAddCombo__FP13C2DAnimCmdHdrPf */
 /* release 0x1d1a20: deviating; a stub answering 0 (was the add-combination job, ticked until done) */
-unsigned char UINetAddCombo(C2DAnimCmdHdr *, float *)
-{
-	/* 0x1d1930: start, then tick until done. release: a stub answering 0 (0x1d1a20 (release)) */
-	/* @socom-skeleton stub ticking$3557 */
-	/* release: removed; ticking$3557 (0x47583c) and its guard init$3558 (0x475840): the command is a stub */
-	return false;
-}
+/* s2_proto: removed; the command is gone (a stub in the release) */
+
+/* @socom-skeleton stub ticking$3557 */
+/* release: removed; ticking$3557 (0x47583c) and its guard init$3558 (0x475840): the command is a stub */
 
 /* @socom-skeleton stub UINetSaveDev__FP13C2DAnimCmdHdrPf */
 /* release 0x1d1a10: deviating; a stub answering 0 (was the save-device job, ticked until done) */
-unsigned char UINetSaveDev(C2DAnimCmdHdr *, float *)
-{
-	/* 0x1d18c0: start, then tick until done. release: a stub answering 0 (0x1d1a10 (release)) */
-	/* @socom-skeleton stub ticking$3568 */
-	/* release: removed; ticking$3568 (0x475844) and its guard init$3569 (0x475848): the command is a stub */
-	return false;
-}
+/* s2_proto: removed; the command is gone (a stub in the release) */
+
+/* @socom-skeleton stub ticking$3568 */
+/* release: removed; ticking$3568 (0x475844) and its guard init$3569 (0x475848): the command is a stub */
 
 /* @socom-skeleton stub UINetGetDevIndex__FP13C2DAnimCmdHdrPf */
 /* release 0x1d1a00: deviating; a stub answering 1 (the valve no longer takes the device index) */
-unsigned char UINetGetDevIndex(C2DAnimCmdHdr *, float *)
-{
-	/* 0x1d1840: the valve named by the argument took the device index. release: a stub
-	 * answering 1 (0x1d1a00 (release)) */
-	return true;
-}
+/* s2_proto: removed; the command is gone (a stub in the release) */
 
 /* @socom-skeleton stub UINetSaveIfc__FP13C2DAnimCmdHdrPf */
 /* release 0x1d19f0: deviating; a stub answering 0 (the interface settings were saved under IFC_NAME, ticked until done; IP_ADDRESSING_TYPE @4409 0x44bfd0 gone) */
-unsigned char UINetSaveIfc(C2DAnimCmdHdr *, float *)
-{
-	/* 0x1d1400: the interface settings (from the selected interface entry, IP_ADDRESSING_TYPE:
-	 * 0 DHCP with DHCP_HOSTNAME, 1 PPPoE with PPPOE_USERNAME / PASSWORD and the DNS servers, 2
-	 * static IP_ADDRESS / NETMASK / DEFAULT_GATEWAY and DNS) were saved under IFC_NAME, ticked
-	 * until done. release: a stub answering 0 (0x1d19f0 (release)) */
-	/* @socom-skeleton stub ticking$3582 */
-	/* release: removed; ticking$3582 (0x47584c) and its guard init$3583 (0x475850): the command is a stub */
-	return false;
-}
+/* s2_proto: removed; the command is gone (a stub in the release) */
+
+/* @socom-skeleton stub ticking$3582 */
+/* release: removed; ticking$3582 (0x47584c) and its guard init$3583 (0x475850): the command is a stub */
 
 /* @socom-skeleton stub pDevInfo */
 /* release: removed; pDevInfo (0x475880): no device is chosen (UINetGetDevInfo and UINetSaveCombo no longer use one) */
@@ -3113,69 +4527,29 @@ unsigned char UIClanHasInvitations(C2DAnimCmdHdr *, float *)
 
 /* @socom-skeleton stub UINetUpdateIFCVars__FP13C2DAnimCmdHdrPf */
 /* release 0x1d19d0: deviating; a stub answering 1 (READ filled the interface variables; gone with IFC_NAME @4296 0x44bec8, IP_ADDRESS @4320 0x44bf08, NETMASK @4321 0x44bf18, PRIMARY_DNS @4322 0x44bf20, SECONDARY_DNS @4323 0x44bf30, DEFAULT_GATEWAY @4324 0x44bf40, PPPOE_USERNAME @4325 0x44bf50, PPPOE_PASSWORD @4326 0x44bf60, DHCP_HOSTNAME @4327 0x44bf70, READ @4328 0x44bf80, INTERFACE_INDEX @4329 0x44bf90, "Settings for %s/%s" @4330 0x44bfa0, "0.0.0.0" @4331 0x44bfb8, WRITE @4333 0x44bfc8) */
-unsigned char UINetUpdateIFCVars(C2DAnimCmdHdr *, float *)
-{
-	/* 0x1d1170: READ filled the interface variables for the entry INTERFACE_INDEX named
-	 * (IFC_NAME "Settings for <vendor>/<product>", the addresses 0.0.0.0, the PPPoE and DHCP
-	 * names empty); WRITE was compared and did nothing. release: a stub answering 1 (0x1d19d0
-	 * (release)) */
-	return true;
-}
+/* s2_proto: removed; the command is gone (a stub in the release) */
 
 /* @socom-skeleton stub UINetGetDevInfo__FP13C2DAnimCmdHdrPf */
 /* release 0x1d19c0: deviating; a stub answering 1 (was DEV_COUNT @4311 0x44bef8 and DEV_NAME @4310 0x44bee8 of the chosen device file) */
-unsigned char UINetGetDevInfo(C2DAnimCmdHdr *, float *)
-{
-	/* 0x1d1080: DEV_COUNT took the number of device files; the device the argument's valve
-	 * named became pDevInfo and DEV_NAME its display name. release: a stub answering 1
-	 * (0x1d19c0 (release)) */
-	return true;
-}
+/* s2_proto: removed; the command is gone (a stub in the release) */
 
 /* @socom-skeleton stub UINetGetIFCInfo__FP13C2DAnimCmdHdrPf */
 /* release 0x1d19b0: deviating; a stub answering 1 (was IFC_COUNT @4297 0x44bed8 and IFC_NAME of the chosen interface file) */
-unsigned char UINetGetIFCInfo(C2DAnimCmdHdr *, float *)
-{
-	/* 0x1d0f90: IFC_COUNT took the number of interface files; the one the argument's valve
-	 * named became pIFCInfo and IFC_NAME its display name. release: a stub answering 1
-	 * (0x1d19b0 (release)) */
-	return true;
-}
+/* s2_proto: removed; the command is gone (a stub in the release) */
 
 /* @socom-skeleton stub UINetSaveCombo__FP13C2DAnimCmdHdrPf */
 /* release 0x1d18a0: deviating; the valve's in-use combination (0-based) becomes the default (ezNetCnfSetDefault on CNetCnf::m_path), at once (was a new combination "Combination%d" @4283 0x44beb8 of pIFCInfo and pDevInfo, saved by a job) */
-unsigned char UINetSaveCombo(C2DAnimCmdHdr *cmd, float *)
-{
-	/* 0x1d0ec0: a new combination "Combination<n + 1>" of pIFCInfo and pDevInfo (idle
-	 * timeouts 10) was saved, ticked until done. release (0x1d18a0 (release)): the valve the
-	 * argument names (INPUT_STRING: the anim's first argument) picks an in-use combination
-	 * (0-based), made the default; no valve or no such combination: nothing; answers 1 */
-	/* @socom-skeleton stub ticking$3624 */
-	/* release: removed; ticking$3624 (0x4758c4) and its guard init$3625 (0x4758c8): the default is set at once */
+/* s2_proto: removed; "NetSaveCombo" is no command any more */
 
-	CValve* valve = UiNetCnfValve(cmd);
-
-	if (valve == NULL)
-		return true;
-
-	ezNetCnfCombination_t* combo = UiNetCnfCombo(valve->m_value);
-
-	if (combo != NULL)
-		ezNetCnfSetDefault(CNetCnf::m_path, combo->combinationName);
-
-	return true;
-}
+/* @socom-skeleton stub ticking$3624 */
+/* release: removed; ticking$3624 (0x4758c4) and its guard init$3625 (0x4758c8): the default is set at once */
 
 /* @socom-skeleton stub UINetCnfDeleteAll__FP13C2DAnimCmdHdrPf */
 /* release 0x1d1890: deviating; a stub answering 0 (was the delete-all job, ticked until done) */
-unsigned char UINetCnfDeleteAll(C2DAnimCmdHdr *, float *)
-{
-	/* 0x1d0e50: start, then tick until done. release: a stub answering 0 (0x1d1890
-	 * (release)): the command never ends */
-	/* @socom-skeleton stub ticking$3635 */
-	/* release: removed; ticking$3635 (0x4758cc) and its guard init$3636 (0x4758d0): the command is a stub */
-	return false;
-}
+/* s2_proto: removed; the command is gone (a stub in the release) */
+
+/* @socom-skeleton stub ticking$3635 */
+/* release: removed; ticking$3635 (0x4758cc) and its guard init$3636 (0x4758d0): the command is a stub */
 
 /* @socom-skeleton stub UIHasClanInvitations__FP13C2DAnimCmdHdrPf */
 unsigned char UIHasClanInvitations(C2DAnimCmdHdr *, float *)
@@ -3203,7 +4577,7 @@ unsigned char UIFadeAllSounds(C2DAnimCmdHdr *, float *)
 
 /* @socom-skeleton stub UIRebootIOP__FP13C2DAnimCmdHdrPf */
 /* release 0x1d1740: deviating; the mode from the argument: "Singleplayer" 0x463948 1, "Multiplayer" 0x463958 2, "NetConfig" 0x463968 3, "MainMenu" 0x463978 4 (case-insensitive), else 1 (was always 2) */
-/* s2_proto 0x1f30a0: deviating; the modes are 2 to 5 (were 1 to 4) */
+/* s2_proto 0x1f30a0: deviating; the modes are 2 to 5 (were 1 to 4); the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIRebootIOP(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d0df0: reboot the IOP (mode 2) - the missions' briefing anims and the online screens
@@ -3229,6 +4603,7 @@ unsigned char UIRebootIOP(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub AuxNetCensorText__FPCcPv */
+/* s2_proto 0x1f3070: deviating; compiler only; no tail call */
 void AuxNetCensorText(const char *text, void *user)
 {
 	/* 0x1d0dc0: the lobby's censor callback - the censored text into the UI variable passed
@@ -3238,12 +4613,13 @@ void AuxNetCensorText(const char *text, void *user)
 }
 
 /* @socom-skeleton stub UINetCensorText__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f2f90: deviating; not on a LAN; the variable keeps its text until the answer comes ("CHECKING FOR APPROPRIATE LANGUAGE..." is gone) */
 unsigned char UINetCensorText(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d0ce0: on the network, the named UI variable's text ($1: the anim's first argument)
-	 * goes to the lobby's censor (AuxNetCensorText writes the answer back) and shows a
-	 * "checking" text meanwhile. Written, untested (online only) */
-	if (!theNetwork.m_bNetwork)
+	 * goes to the lobby's censor (AuxNetCensorText writes the answer back). Written, untested (online
+	 * only) */
+	if (!theNetwork.m_bNetwork || ComeFromLan())
 		return true;
 
 	CZAnim* anim = ZAnim.m_CurAnim;
@@ -3258,7 +4634,6 @@ unsigned char UINetCensorText(C2DAnimCmdHdr *cmd, float *)
 		return true;
 
 	theLobby.Censor(var->string, AuxNetCensorText, var);
-	*var = "CHECKING FOR APPROPRIATE LANGUAGE...";
 	return true;
 }
 
@@ -3271,6 +4646,7 @@ unsigned char UIForceMediusStatusReport(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UISetPlayerDescription__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f2ef0: deviating; compiler only; an address */
 unsigned char UISetPlayerDescription(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d0c40: the PlayerDescription UI variable (a string) goes to the lobby. Written,
@@ -3284,48 +4660,16 @@ unsigned char UISetPlayerDescription(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UILadderUp__FP13C2DAnimCmdHdrPf */
-unsigned char UILadderUp(C2DAnimCmdHdr *, float *)
-{
-	/* 0x1d0bf0: the ladder 4 places further up (not above the top). Written, untested (online
-	 * only) */
-	s32 position = theLobby.GetCurrentLadderPosition();
-
-	if (position > 0)
-	{
-		position -= 4;
-
-		if (position < 0)
-			position = 0;
-
-		theLobby.GetSurroundingLadderPosition(position, 4, false);
-	}
-
-	return true;
-}
+/* s2_proto: removed; GetLadderInfo's LadderUp */
 
 /* @socom-skeleton stub UILadderDown__FP13C2DAnimCmdHdrPf */
-unsigned char UILadderDown(C2DAnimCmdHdr *, float *)
-{
-	/* 0x1d0bb0: the ladder 4 places further down. Written, untested (online only) */
-	theLobby.GetSurroundingLadderPosition(theLobby.GetCurrentLadderPosition() + 4, 4, false);
-	return true;
-}
+/* s2_proto: removed; GetLadderInfo's LadderDown */
 
 /* @socom-skeleton stub UICanLadderPressUp__FP13C2DAnimCmdHdrPf */
-unsigned char UICanLadderPressUp(C2DAnimCmdHdr *, float *)
-{
-	/* 0x1d0b80: not at the top of the ladder. Written, untested (online only) */
-	return theLobby.GetCurrentLadderPosition() >= 1;
-}
+/* s2_proto: removed; GetLadderInfo's LadderPressUp */
 
 /* @socom-skeleton stub UICanLadderPressDown__FP13C2DAnimCmdHdrPf */
-unsigned char UICanLadderPressDown(C2DAnimCmdHdr *, float *)
-{
-	/* 0x1d0b30: a lower page of the ladder exists (lowest position >= current + 10). Written,
-	 * untested (online only) */
-	s32 current = theLobby.GetCurrentLadderPosition();
-	return theLobby.GetLowestLadderPosition() >= current + 10;
-}
+/* s2_proto: removed; GetLadderInfo's LadderPressDown */
 
 /* @socom-skeleton stub UIUpdateClanStats__FP13C2DAnimCmdHdrPf */
 unsigned char UIUpdateClanStats(C2DAnimCmdHdr *, float *)
@@ -3343,6 +4687,7 @@ unsigned char UINotOnCorrectClanTeam(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UIAcceptInvitation__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f2e00: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIAcceptInvitation(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d0a30: the numbered clan invitation (INPUT_STRING: the anim's first argument) is
@@ -3352,6 +4697,7 @@ unsigned char UIAcceptInvitation(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub UIDeclineInvitation__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f2d70: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UIDeclineInvitation(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d0990: the numbered clan invitation (INPUT_STRING: the anim's first argument) is
@@ -3361,6 +4707,7 @@ unsigned char UIDeclineInvitation(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub UITransferLeadership__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f2ce0: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UITransferLeadership(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d0900: the clan leadership goes to the named player (INPUT_STRING: the anim's first
@@ -3370,10 +4717,11 @@ unsigned char UITransferLeadership(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* @socom-skeleton stub UIIsTeamGame__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f2cd0: deviating; the command is "IsSwitchTeamsOK" now and asks IsSwitchTeamsOK (was: whether the clans play a team game) */
 unsigned char UIIsTeamGame(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d08f0 (tail call) */
-	return theLobby.IsTeamGame();
+	/* 0x1d08f0 */
+	return IsSwitchTeamsOK();
 }
 
 /* @socom-skeleton stub UIPasswordSecurity__FP13C2DAnimCmdHdrPf */
@@ -3385,6 +4733,7 @@ unsigned char UIPasswordSecurity(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UISysPostInit__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f2c50: deviating; compiler only; the flag is read once */
 unsigned char UISysPostInit(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d0870: zSysPostInit with VAG streaming closed around it */
@@ -3409,6 +4758,7 @@ unsigned char UISysPostInit(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UISysLoadIRX__FP13C2DAnimCmdHdrPf */
+/* s2_proto 0x1f2bc0: deviating; compiler only; the argument's name index is a halfword at +0x8 of the command (was a byte at +0x7) */
 unsigned char UISysLoadIRX(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d07e0: the module name argument (INPUT_STRING: the anim's first argument) is copied
@@ -3419,31 +4769,581 @@ unsigned char UISysLoadIRX(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* release 0x1d10f0: new; name UICheckTeamStatus: the user's decision (new-function-names-2.md row 268) */
+/* s2_proto 0x1f2b80: deviating; the own team is read from its place in CZPersonaState (0x5593f4 (s2); ours is still the net game's m_net_team, zFTS); m_join_collision is not set any more */
 unsigned char UICheckTeamStatus(C2DAnimCmdHdr *, float *)
 {
-	/* 0x1d10f0 (release), "CheckTeamStatus": 1, except for a client that is not the session
-	 * master while the net game's m_net_team (+0xa0 (release), UIIsTerrorist's) is 0: then
-	 * the net game's new m_join_collision (+0xb1) is set and the answer is 0. With no net game
-	 * the release also answers 0 and stores 1 at address 0xb1 (`sb v1,177(a0)` with a0 =
-	 * NULL, 0x1d1124 (release)) */
+	/* 0x1d10f0 (release), "CheckTeamStatus": 1 in a net game, except for a client that is not the session
+	 * master while he has no team */
 	CZNetGame* game = theMission.m_pNetGame;
-
-	if (game != NULL && (theNetwork.m_bSessionMaster || game->m_net_team != 0))
-		return true;
-
-	if (game != NULL) /* port: the ELF writes through the NULL net game */
-		game->m_join_collision = true;
-
-	return false;
+	return game != NULL && (theNetwork.m_bSessionMaster || game->m_net_team != 0);
 }
 
 /* release 0x1d1050: new; name UIRefreshGameListInfo: the user's decision (new-function-names-2.md row 267) */
-unsigned char UIRefreshGameListInfo(C2DAnimCmdHdr *cmd, float *)
+/* SOCOM 2: gone; "RefreshGameListInfo" is no command any more */
+
+/* s2_proto 0x1f2ae0: new; the command "SuspendMenuInput": the menus take no input for the argument's seconds */
+unsigned char UISuspendMenuInput(C2DAnimCmdHdr *cmd, float *)
 {
-	/* 0x1d1050 (release), "RefreshGameListInfo": the lobby requests the game details of the
-	 * briefing room's games into the command node's list box (CZOnlineLobby::RefreshGameInfo,
-	 * the user's name, row 69); as UIRefreshGameList. Written, untested (online only) */
-	return theLobby.RefreshGameInfo(UiCommandObject(cmd));
+	theGame.m_menuState.SuspendMenuInput(static_cast<f32>(atof(UiArgument(cmd))));
+	return true;
+}
+
+/* s2_proto 0x1f2a20: new; the command "IsControllerConnected"; only pad 0 can be */
+unsigned char UIIsControllerConnected(C2DAnimCmdHdr *cmd, float *)
+{
+	CPad* pad = atoi(UiArgument(cmd)) == 0 ? CInput::m_pads[0] : NULL;
+	return pad != NULL && pad->m_State == 1;
+}
+
+/* s2_proto 0x1f2850: new; the command "DMEInit": the network layer starts with the lobby's keys; the valve named by the argument is 1 when it runs */
+unsigned char UIDMEInit(C2DAnimCmdHdr *cmd, float *)
+{
+	CValve* valve = CValve::Create(ZAnim.m_CurAnim->GetName(cmd->m_argument_index), VALVE_TYPE::VTYPE_TEMP);
+	theLobby.GetKeyPair();
+
+	if (theNetwork.zNetInitialize() == 0)
+	{
+		theNetwork.zNetEnableVoice(true);
+		DMERegister();
+		UiSetValve(valve, 1);
+	}
+	else
+	{
+		UiSetValve(valve, 0);
+	}
+
+	return true;
+}
+
+/* s2_proto 0x1f27d0: new; the command "MediusInit": the valve named by the argument takes LobbyInitialize's answer */
+unsigned char UIMediusInit(C2DAnimCmdHdr *cmd, float *)
+{
+	CValve* valve = CValve::Create(ZAnim.m_CurAnim->GetName(cmd->m_argument_index), VALVE_TYPE::VTYPE_TEMP);
+	UiSetValve(valve, LobbyInitialize());
+	return true;
+}
+
+/* The accounts ("MUIS personas") the player has on a lobby server are kept by the server's host and port,
+ * the UI variables LOBBY_HOST and LOBBY_PORT; PLAYERNAMEVAR, PLAYERPASSWORD, PLAYERHOMETOWN and the valve
+ * PLAYERGENDER show one of them */
+namespace {
+/* port: no symbol - read in place in each command: the server chosen by UILobbyConnect */
+const char* UiLobbyHost()
+{
+	return theUIVarManager.Add("LOBBY_HOST", NULL, UIVL_PERMANENT)->GetString();
+}
+
+s32 UiLobbyPort()
+{
+	return theUIVarManager.Add("LOBBY_PORT", NULL, UIVL_PERMANENT)->GetInt();
+}
+
+/* port: no symbol - in place in UILobbyConnect, UIDeleteMUISPersona and UIGetMUISPersonaInfo: the account of
+ * that index into the UI */
+void UiShowAccount(const char* host, s32 port, s32 index, bool clear)
+{
+	CUIVariable* var = theUIVarManager.Add("PLAYERNAMEVAR", NULL, UIVL_TEMPORARY);
+	const char* text = theUniverse.m_acct_db.GetName(host, port, index);
+
+	/* without such an account the texts are left, or emptied (clear) */
+	if (text != NULL || clear)
+		*var = text != NULL ? text : "";
+
+	var = theUIVarManager.Add("PLAYERPASSWORD", NULL, UIVL_TEMPORARY);
+	text = theUniverse.m_acct_db.GetPassword(host, port, index);
+
+	if (text != NULL || clear)
+		*var = text != NULL ? text : "";
+
+	var = theUIVarManager.Add("PLAYERHOMETOWN", NULL, UIVL_TEMPORARY);
+	text = theUniverse.m_acct_db.GetTown(host, port, index);
+
+	if (text != NULL || clear)
+		*var = text != NULL ? text : "";
+
+	s32 gender = theUniverse.m_acct_db.GetGender(host, port, index); /* a signed byte */
+	UiSetValve(CValve::Create("PLAYERGENDER", VALVE_TYPE::VTYPE_PERSIST), gender);
+}
+
+/* s2_proto 0x1f2660: new; PLAYERPERSONALIST: the server's accounts (number, name), filled up to three with places for new ones (-1) */
+void UpdatePersonaListUiVar(const char* host, s32 port)
+{
+	CRdrEditor rdr;
+	s32 count = theUniverse.m_acct_db.GetPersonaCount(host, port);
+	s32 i = 0;
+	rdr.push(NULL);
+
+	for (; i < count; i++)
+	{
+		const char* name = theUniverse.m_acct_db.GetName(host, port, i);
+		rdr.push(NULL);
+		rdr.addintnode(i);
+		rdr.addstringnode(name);
+		rdr.pop();
+	}
+
+	for (; i < 3; i++)
+	{
+		rdr.push(NULL);
+		rdr.addintnode(-1);
+		rdr.addstringnode("<New Persona>");
+		rdr.pop();
+	}
+
+	rdr.pop();
+	theUIVarManager.Add("PLAYERPERSONALIST", NULL, UIVL_TEMPORARY)->Set(&rdr);
+}
+}
+
+/* s2_proto 0x1f2360: new; the command "LobbyConnect": opens the lobby on the named server with the first account there, or the LAN's game list */
+unsigned char UILobbyConnect(C2DAnimCmdHdr *cmd, float *)
+{
+	bool opened;
+
+	if (ComeFromLan())
+	{
+		CUIVariable* name = theUIVarManager.Add("PLAYERNAMEVAR", NULL, UIVL_TEMPORARY);
+		name->Set(theUIVarManager.Add("LANPLAYERNAMEVAR", NULL, UIVL_PERSISTENT));
+		opened = LanOpenGameList();
+	}
+	else
+	{
+		const char* server = UiArgument(cmd);
+		const char* host = theUniverse.GetServerHost(server);
+		s32 port = theUniverse.GetServerPort(server);
+		*theUIVarManager.Add("LOBBY_HOST", NULL, UIVL_PERMANENT) = host;
+		CUIVariable* var = theUIVarManager.Add("LOBBY_PORT", NULL, UIVL_PERMANENT);
+
+		if (var->type != ZRDR_INTEGER || var->integer != port)
+		{
+			var->DeleteChildren();
+			var->type = ZRDR_INTEGER;
+			var->integer = port;
+			var->UpdateDependents();
+		}
+
+		UiShowAccount(host, port, 0, false);
+		UpdatePersonaListUiVar(host, port);
+		opened = theLobby.Open();
+	}
+
+	theLobby.m_event_handler = UILobbyEventHandler;
+	return opened;
+}
+
+/* s2_proto 0x1f2290: new; the command "VerifyPatchLevel": whether the game is new enough for the named server; if not, PatchServerURL says where the patch is */
+unsigned char UIVerifyPatchLevel(C2DAnimCmdHdr *cmd, float *)
+{
+	const char* server = UiArgument(cmd);
+
+	if (theUniverse.VerifyPatchLevel(server))
+		return true;
+
+	CUIVariable* var = theUIVarManager.Add("PatchServerURL", NULL, UIVL_TEMPORARY);
+	*var = theUniverse.GetPatchServerURL(server);
+	return false;
+}
+
+/* s2_proto 0x1f2160: new; the command "MUISPersonaExists": whether the server has an account of that name here */
+unsigned char UIMUISPersonaExists(C2DAnimCmdHdr *cmd, float *)
+{
+	const char* name = UiArgument(cmd);
+	const char* host = UiLobbyHost();
+	s32 port = UiLobbyPort();
+	return theUniverse.m_acct_db.FindAccount(host, port, name) != NULL;
+}
+
+/* s2_proto 0x1f1de0: new; the command "DeleteMUISPersona": forgets the account of that index; when it was the one shown, the first is shown */
+unsigned char UIDeleteMUISPersona(C2DAnimCmdHdr *cmd, float *)
+{
+	const char* arg = UiArgument(cmd);
+
+	if (arg == NULL)
+		return true;
+
+	const char* host = UiLobbyHost();
+	s32 port = UiLobbyPort();
+	s32 index = atoi(arg);
+	const char* shown = theUIVarManager.Add("PLAYERNAMEVAR", NULL, UIVL_TEMPORARY)->GetString();
+	const char* name = theUniverse.m_acct_db.GetName(host, port, index);
+	bool same = shown != NULL && name != NULL && strcasecmp(shown, name) == 0; /* port: the ELF compares a missing name (NULL) as it is */
+	theUniverse.m_acct_db.Remove(host, port, index);
+
+	if (same)
+		UiShowAccount(host, port, 0, true);
+
+	UpdatePersonaListUiVar(host, port);
+	return true;
+}
+
+/* GetMissionInformation's record (32 bytes (s2)) */
+struct _zui_cmd_get_mission_information
+{
+	C2DAnimCmdHdr hdr;
+	bool multiplayer; /* +0x10 (s2) MULTIPLAYER */
+	s32 name_var;     /* +0x14 (s2) NAME: the name index of the UI variable for the mission's name */
+	s32 number_valve; /* +0x18 (s2) NUMBER: the valve for its number */
+	s32 index_valve;  /* +0x1c (s2) INDEX: the valve with its place in the list, from 1 */
+};
+
+/* s2_proto 0x1f1cc0: new; GetMissionInformation's parser */
+C2DAnimCmdHdr* zAnimLoadUIGetMissionInformation(const char *, _zrdr *reader)
+{
+	_zui_cmd_get_mission_information* cmd = static_cast<_zui_cmd_get_mission_information*>(UiNewCommand(sizeof(_zui_cmd_get_mission_information), 6472));
+	cmd->multiplayer = zrdr_findtag(reader, "MULTIPLAYER") != NULL;
+	cmd->name_var = ZAnim.m_CurAnim->AddName(zrdr_findstring(reader, "NAME"));
+	cmd->number_valve = ZAnim.m_CurAnim->AddName(zrdr_findstring(reader, "NUMBER"));
+	cmd->index_valve = ZAnim.m_CurAnim->AddName(zrdr_findstring(reader, "INDEX"));
+	return &cmd->hdr;
+}
+
+/* s2_proto 0x1f1b30: new; the command "GetMissionInformation": name and number of the n-th mission of one side of the mission list */
+unsigned char UIGetMissionInformation(C2DAnimCmdHdr *header, float *)
+{
+	_zui_cmd_get_mission_information* cmd = reinterpret_cast<_zui_cmd_get_mission_information*>(header);
+	const char* nameVar = ZAnim.m_CurAnim->GetName(cmd->name_var);
+	const char* numberValve = ZAnim.m_CurAnim->GetName(cmd->number_valve);
+	const char* indexValve = ZAnim.m_CurAnim->GetName(cmd->index_valve);
+
+	if (indexValve == NULL || nameVar == NULL || numberValve == NULL)
+		return true;
+
+	CValve* index = CValve::Create(indexValve, VALVE_TYPE::VTYPE_PERM);
+	s32 place = 0;
+
+	for (CMissionList::iterator it = theMissionList.begin(); it != theMissionList.end(); ++it)
+	{
+		if ((*it)->m_multiplayer != cmd->multiplayer)
+			continue;
+
+		if (place == index->m_value - 1)
+		{
+			*theUIVarManager.Add(nameVar, NULL, UIVL_TEMPORARY) = (*it)->m_name.c_str();
+			UiSetValve(CValve::Create(numberValve, VALVE_TYPE::VTYPE_PERM), (*it)->m_number);
+			break;
+		}
+
+		place++;
+	}
+
+	return true;
+}
+
+/* CharacterProfile's record (20 bytes (s2)) */
+struct _zui_cmd_character_profile
+{
+	C2DAnimCmdHdr hdr;
+	s32 action; /* +0x10 (s2) 0 LOAD, 1 SAVE, 2 EXISTS, else 0xffffff */
+};
+
+/* s2_proto 0x1f1a30: new; CharacterProfile's parser */
+C2DAnimCmdHdr* zAnimLoadUICharacterProfile(const char *, _zrdr *reader)
+{
+	_zui_cmd_character_profile* cmd = static_cast<_zui_cmd_character_profile*>(UiNewCommand(sizeof(_zui_cmd_character_profile), 6560));
+
+	if (zrdr_findtag(reader, "EXISTS") != NULL)
+		cmd->action = 2;
+	else if (zrdr_findtag(reader, "LOAD") != NULL)
+		cmd->action = 0;
+	else if (zrdr_findtag(reader, "SAVE") != NULL)
+		cmd->action = 1;
+	else
+		cmd->action = 0xffffff;
+
+	return &cmd->hdr;
+}
+
+/* s2_proto 0x1f15a0: new; the command "CharacterProfile": the character and the five weapons the account last chose for this map and side; there are none on a LAN */
+unsigned char UICharacterProfile(C2DAnimCmdHdr *cmd, float *)
+{
+	const char* host = UiLobbyHost();
+	s32 port = UiLobbyPort();
+	const char* name = theUIVarManager.Add("PLAYERNAMEVAR", NULL, UIVL_TEMPORARY)->GetString();
+	CValve* weapons[5];
+	weapons[0] = CValve::Create("primsel", VALVE_TYPE::VTYPE_TEMP);
+	weapons[1] = CValve::Create("secsel", VALVE_TYPE::VTYPE_TEMP);
+	weapons[2] = CValve::Create("equip1sel", VALVE_TYPE::VTYPE_TEMP);
+	weapons[3] = CValve::Create("equip2sel", VALVE_TYPE::VTYPE_TEMP);
+	weapons[4] = CValve::Create("equip3sel", VALVE_TYPE::VTYPE_TEMP);
+	CValve* character = CValve::Create("MpCharSet", VALVE_TYPE::VTYPE_TEMP);
+	s32 team = -1; /* ELF: on no side it is what the register held */
+
+	if (theMission.m_pNetGame->OnSealTeam())
+		team = 0;
+	else if (theMission.m_pNetGame->OnTerrTeam())
+		team = 1;
+	else if (CZPersonaState::IsSpectator())
+		team = 2;
+
+	typedef CZUniversInformationServer::CProfile CProfile;
+
+	switch (reinterpret_cast<_zui_cmd_character_profile*>(cmd)->action)
+	{
+	case 2:
+		return !ComeFromLan() && theUniverse.m_acct_db.FindProfile(host, port, name, database, team) != NULL;
+	case 1:
+		if (!ComeFromLan())
+		{
+			CProfile profile;
+			profile.m_character_set = character->m_value;
+
+			for (s32 i = 0; i < 5; i++)
+				profile.m_weapons[i] = weapons[i]->m_value;
+
+			theUniverse.m_acct_db.SetProfile(host, port, name, database, &profile, team);
+		}
+
+		break;
+	case 0:
+		if (!ComeFromLan())
+		{
+			const CProfile* profile = theUniverse.m_acct_db.FindProfile(host, port, name, database, team);
+
+			if (profile != NULL)
+			{
+				UiSetValve(character, profile->m_character_set);
+
+				for (s32 i = 0; i < 5; i++)
+					UiSetValve(weapons[i], profile->m_weapons[i]);
+			}
+		}
+
+		break;
+	default:
+		break;
+	}
+
+	return true;
+}
+
+/* GetMUISPersonaInfo's record (20 bytes (s2)) */
+struct _zui_cmd_get_persona_info
+{
+	C2DAnimCmdHdr hdr;
+	u8 by; /* +0x10 (s2) the argument is 1 the account's index (INDEX), 2 its name (NAME) */
+};
+
+/* s2_proto 0x1f14d0: new; GetMUISPersonaInfo's parser */
+C2DAnimCmdHdr* zAnimLoadUIGetMUISPersonaInfo(const char *, _zrdr *reader)
+{
+	_zui_cmd_get_persona_info* cmd = static_cast<_zui_cmd_get_persona_info*>(UiNewCommand(sizeof(_zui_cmd_get_persona_info), 6674));
+	const char* name = zrdr_findstring(reader, "INDEX");
+
+	if (name != NULL)
+	{
+		cmd->by = 1;
+	}
+	else
+	{
+		name = zrdr_findstring(reader, "NAME");
+		cmd->by = 2;
+	}
+
+	cmd->hdr.m_argument_index = ZAnim.m_CurAnim->AddName(name);
+	return &cmd->hdr;
+}
+
+/* s2_proto 0x1f11e0: new; the command "GetMUISPersonaInfo": shows one of the server's accounts */
+unsigned char UIGetMUISPersonaInfo(C2DAnimCmdHdr *cmd, float *)
+{
+	const char* arg = UiArgument(cmd);
+
+	if (arg == NULL)
+		return true;
+
+	const char* host = UiLobbyHost();
+	s32 port = UiLobbyPort();
+	s32 index;
+
+	if (reinterpret_cast<_zui_cmd_get_persona_info*>(cmd)->by == 1)
+	{
+		index = atoi(arg);
+	}
+	else
+	{
+		/* ELF quirk kept: tested again, now for the argument's own text */
+		if (strcmp(arg, "INPUT_STRING") == 0)
+			arg = ZAnim.m_CurAnim->m_arg_list->GetCharP(0);
+
+		index = theUniverse.m_acct_db.GetPersonaIndex(host, port, arg);
+	}
+
+	UiShowAccount(host, port, index, false);
+	return true;
+}
+
+/* s2_proto 0x1f0fe0: new; the command "UpdateAcctInfo": keeps what the UI shows as an account of the server */
+unsigned char UIUpdateAcctInfo(C2DAnimCmdHdr *, float *)
+{
+	const char* host = UiLobbyHost();
+	s32 port = UiLobbyPort();
+	const char* name = theUIVarManager.Add("PLAYERNAMEVAR", NULL, UIVL_TEMPORARY)->GetString();
+	const char* password = theUIVarManager.Add("PLAYERPASSWORD", NULL, UIVL_TEMPORARY)->GetString();
+	const char* town = theUIVarManager.Add("PLAYERHOMETOWN", NULL, UIVL_TEMPORARY)->GetString();
+	CValve* gender = CValve::Create("PLAYERGENDER", VALVE_TYPE::VTYPE_PERSIST);
+	theUniverse.m_acct_db.UpdateAccount(host, port, name, password, town, gender->m_value != 0);
+	UpdatePersonaListUiVar(host, port);
+	return true;
+}
+
+/* CompareValues' record (24 bytes (s2)); its name indices are bytes */
+struct _zui_cmd_compare_values
+{
+	C2DAnimCmdHdr hdr;
+	u8 value1;             /* +0x10 (s2) VALUE1 or UIVAR1 */
+	bool is_uivar1;        /* +0x11 (s2) */
+	u8 value2;             /* +0x12 (s2) VALUE2 or UIVAR2 */
+	bool is_uivar2;        /* +0x13 (s2) */
+	bool case_insensitive; /* +0x14 (s2) CASE_INSENSITIVE */
+	bool after_formatting; /* +0x15 (s2) COMPARE_AFTER_FORMATTING */
+};
+
+/* s2_proto 0x1f0e70: new; CompareValues' parser */
+C2DAnimCmdHdr* zAnimLoadUICompareValues(const char *, _zrdr *reader)
+{
+	_zui_cmd_compare_values* cmd = static_cast<_zui_cmd_compare_values*>(UiNewCommand(sizeof(_zui_cmd_compare_values), 6790));
+	const char* name = zrdr_findstring(reader, "VALUE1");
+	cmd->is_uivar1 = false;
+
+	if (name == NULL)
+	{
+		name = zrdr_findstring(reader, "UIVAR1");
+		cmd->is_uivar1 = true;
+	}
+
+	if (name != NULL)
+		cmd->value1 = ZAnim.m_CurAnim->AddName(name);
+
+	name = zrdr_findstring(reader, "VALUE2");
+	cmd->is_uivar2 = false;
+
+	if (name == NULL)
+	{
+		name = zrdr_findstring(reader, "UIVAR2");
+		cmd->is_uivar2 = true;
+	}
+
+	if (name != NULL)
+		cmd->value2 = ZAnim.m_CurAnim->AddName(name);
+
+	cmd->case_insensitive = zrdr_findtag(reader, "CASE_INSENSITIVE") != NULL;
+	cmd->after_formatting = zrdr_findtag(reader, "COMPARE_AFTER_FORMATTING") != NULL;
+	return &cmd->hdr;
+}
+
+/* s2_proto 0x1f0c60: new; the command "CompareValues": whether two texts are the same; a UI variable that is no text is compared by its name */
+unsigned char UICompareValues(C2DAnimCmdHdr *header, float *)
+{
+	_zui_cmd_compare_values* cmd = reinterpret_cast<_zui_cmd_compare_values*>(header);
+	C2DString formatted1;
+	C2DString formatted2;
+	const char* value1 = ZAnim.m_CurAnim->GetName(cmd->value1);
+	const char* value2 = ZAnim.m_CurAnim->GetName(cmd->value2);
+
+	if (value1 != NULL && strcmp(value1, "INPUT_STRING") == 0)
+		value1 = ZAnim.m_CurAnim->m_arg_list->GetCharP(0);
+
+	if (value2 != NULL && strcmp(value2, "INPUT_STRING") == 0)
+		value2 = ZAnim.m_CurAnim->m_arg_list->GetCharP(0);
+
+	if (cmd->is_uivar1)
+	{
+		CUIVariable* var = theUIVarManager.Add(value1, NULL, UIVL_TEMPORARY);
+
+		if (var->type == ZRDR_STRING)
+			value1 = var->string;
+	}
+
+	if (cmd->is_uivar2)
+	{
+		CUIVariable* var = theUIVarManager.Add(value2, NULL, UIVL_TEMPORARY);
+
+		if (var->type == ZRDR_STRING)
+			value2 = var->string;
+	}
+
+	if (value1 == NULL || value2 == NULL)
+		return false;
+
+	/* as the screen would show them. ELF quirk kept: the values are the format strings */
+	if (cmd->after_formatting)
+	{
+		formatted1.Format(value1);
+		value1 = formatted1.m_string + formatted1.m_firstCharPos;
+		formatted2.Format(value2);
+		value2 = formatted2.m_string + formatted2.m_firstCharPos;
+	}
+
+	return (cmd->case_insensitive ? strcasecmp(value1, value2) : strcmp(value1, value2)) == 0;
+}
+
+/* s2_proto 0x1f0c10: new; the command "LobbyDisconnect" */
+unsigned char UILobbyDisconnect(C2DAnimCmdHdr *, float *)
+{
+	if (ComeFromLan())
+		LanCloseGameList();
+	else
+		theLobby.Close();
+
+	return true;
+}
+
+/* s2_proto 0x1f0ab0: new; the command "UpdateServerInfo": name and news of the server whose number the valve holds */
+unsigned char UIUpdateServerInfo(C2DAnimCmdHdr *cmd, float *)
+{
+	CValve* server = CValve::Create(ZAnim.m_CurAnim->GetName(cmd->m_argument_index), VALVE_TYPE::VTYPE_TEMP);
+	CRdrEditor rdr;
+	rdr.push(NULL);
+	rdr.addstringnode(theUniverse.GetServerDescription(server->m_value));
+	rdr.addstringnode("\n\n");
+
+	for (s32 i = 0; i < theUniverse.GetUniverseNewsCount(); i++)
+		rdr.addstringnode(theUniverse.GetUniverseNews(i));
+
+	rdr.pop();
+	theUIVarManager.Add("SERVER_NEWS", &rdr, UIVL_TEMPORARY);
+	CUIVariable* name = theUIVarManager.Add("SERVER_NAME", NULL, UIVL_TEMPORARY);
+
+	if (name != NULL)
+		*name = theUniverse.GetServerName(server->m_value);
+
+	return true;
+}
+
+/* s2_proto 0x1f0840: new; the command "GetAvailableMPMissions": the multiplayer missions (number, name) into the named UI variable, with mp_allow_respawn 1 only the suppression missions (type 5), else also Medley and Random */
+unsigned char UIGetAvailableMPMissions(C2DAnimCmdHdr *cmd, float *)
+{
+	CUIVariable* var = theUIVarManager.Add(UiArgument(cmd), NULL, UIVL_TEMPORARY);
+	bool all = CValve::Create("mp_allow_respawn", VALVE_TYPE::VTYPE_PERM)->m_value != 1;
+	CRdrEditor rdr;
+	rdr.push(NULL);
+
+	if (all)
+	{
+		rdr.push(NULL);
+		rdr.addintnode(254);
+		rdr.addstringnode("Medley");
+		rdr.pop();
+		rdr.push(NULL);
+		rdr.addintnode(255);
+		rdr.addstringnode("Random");
+		rdr.pop();
+	}
+
+	for (CMissionList::iterator it = theMissionList.begin(); it != theMissionList.end(); ++it)
+	{
+		if ((*it)->m_multiplayer && (all || theMissionList.GetType((*it)->m_number) == 5))
+		{
+			rdr.push(NULL);
+			rdr.addintnode((*it)->m_number);
+			rdr.addstringnode((*it)->m_name.c_str());
+			rdr.pop();
+		}
+	}
+
+	rdr.pop();
+	var->Set(&rdr);
+	return true;
 }
 
 /* @socom-skeleton stub GetMenuStack__Fv */
@@ -3455,189 +5355,227 @@ CMenuStack * GetMenuStack()
 
 /* @socom-skeleton stub GetUICommandType__FPCc */
 /* release 0x1d0f80: deviating; a NULL name gives 0xa4 (was 0x95), the first id after the longer table */
+/* s2_proto 0x1f0770: deviating; a NULL name gives 200 (was 0xa4) */
 /* 0x439540: the UI_COMMAND functions by id (id, name, function), ended by id 0 */
 struct UI_COMMAND_ENTRY
 {
 	u32 id;
 	const char* name;
 	unsigned char (*func)(C2DAnimCmdHdr*, float*);
+	C2DAnimCmdHdr* (*loader)(const char*, _zrdr*); /* SOCOM 2: new; +0xc: the parser of a command with a record of its own (type, the command's block). guess: the name. Nothing in this module calls it */
 };
 
 /* release 0x44a2b0: deviating; 162 commands (was 147): FadeAllSounds 0x8f after StopAllSounds, so the later ids one higher (SysPostInit 0x90 .. InvitePlayerToClanWithArg 0x94), PlayMPEGNoFade 0x95 before VagStreaming 0x96, then BackgroundMPEG 0x97 .. CheckTeamStatus 0xa3 (the new commands) */
+/* s2_proto 0x509bd0: deviating; 197 commands and the parsers of those with a record of their own; most ids are others (the equipment commands are 3 to 0xc) */
 UI_COMMAND_ENTRY UICommandTable[] =
 {
-	{ 0x01, "SetMission", UISetMission },
-	{ 0x02, "IsMissionSuccessful", OnIsMissionSuccessful },
-	{ 0x03, "ChooseEquipment", ExecuteChooseEquipment },
-	{ 0x04, "ChooseDefaultEquipment", ExecuteChooseDefaultEquipment },
-	{ 0x05, "RemoveEquipment", OnRemoveEquipment },
-	{ 0x06, "IsEquipmentSelected", OnIsEquipmentSelected },
-	{ 0x07, "SwitchMenu", UISwitchMenu },
-	{ 0x08, "PopUpDialog", UIPopUpDialog },
-	{ 0x09, "KillPopUp", UIKillPopUp },
-	{ 0x0a, "ActivateButton", UIActivateButton },
-	{ 0x0b, "ClearGameState", UIClearGameState },
-	{ 0x0c, "GetTextInput", OnGetTextFromUser },
-	{ 0x0d, "SetSkbPurpose", OnSetSkbPurpose },
-	{ 0x0e, "EnableButton", UIEnableButton },
-	{ 0x0f, "DisableButton", UIDisableButton },
-	{ 0x10, "StoreOptions", UIStoreOptions },
-	{ 0x11, "InitOptions", UIInitializeOptions },
-	{ 0x12, "PlayMPEG", UIPlayMPEG },
-	{ 0x13, "IsTerrorist", UIIsTerrorist },
-	{ 0x14, "SwitchSides", UISwitchSides },
-	{ 0x1a, "SendChatText", UISendChatText },
-	{ 0x15, "ToggleAutoMessages", UIToggleAutoMessages },
-	{ 0x16, "SetFilters", UISetFilters },
-	{ 0x17, "ReadyToLoad", UIReadyToLoad },
-	{ 0x18, "SetMenuState", UISetMenuState },
-	{ 0x19, "StoreSOP", UIStoreSOP },
-	{ 0x1c, "IsSessionMaster", UIIsSessionMaster },
-	{ 0x1d, "InitNetwork", UIInitNetwork },
-	{ 0x1e, "UnInitNetwork", UIUnInitNetwork },
-	{ 0x1f, "ConnectToGameServer", UIConnectToGameServer },
-	{ 0x46, "JoinGameServer", UIJoinGameServer },
-	{ 0x20, "DisconnectFromGameServer", UIDisconnectFromGameServer },
-	{ 0x21, "LobbyRegister", UILobbyRegister },
-	{ 0x22, "GetAcctInfo", UIGetAcctInfo },
-	{ 0x23, "LobbyLogin", UILobbyLogin },
-	{ 0x25, "RefreshGameList", UIRefreshGameList },
-	{ 0x26, "RefreshRoomList", UIRefreshRoomList },
-	{ 0x27, "RefreshRoomPlayerList", UIRefreshRoomPlayerList },
-	{ 0x28, "CreateMPGame", UICreateMPGame },
-	{ 0x29, "JoinMPGame", UIJoinMPGame },
-	{ 0x47, "CheckJoinMP", UICheckJoinMP },
-	{ 0x2a, "MediusEnabled", UIMediusEnabled },
-	{ 0x24, "LobbyLogout", UILobbyLogout },
-	{ 0x50, "LobbyBailout", UILobbyBailout },
-	{ 0x2b, "JoinMPRoom", UIJoinMPRoom },
-	{ 0x2c, "SendMediusChat", UISendMediusChat },
-	{ 0x2d, "GetMediusAnnouncements", UIGetMediusAnnouncements },
-	{ 0x2e, "CreateClan", UICreateClan },
-	{ 0x2f, "DisbandClan", UIDisbandClan },
-	{ 0x30, "IsMemberOfClan", UIIsMemberOfClan },
-	{ 0x31, "IsLeaderOfClan", UIIsLeaderOfClan },
-	{ 0x32, "GetClan", UIGetClan },
-	{ 0x33, "IsMemCardInserted", UIIsMemCardInserted },
-	{ 0x34, "IsMemCardFormatted", UIIsMemCardFormatted },
-	{ 0x35, "IsSpaceForSaveGameFile", UIIsSpaceForSaveGameFile },
-	{ 0x36, "FormatMemCard", UIFormatMemCard },
-	{ 0x37, "DoesSlotHaveGame", UIDoesSlotHaveGame },
-	{ 0x38, "LoadSavedGame", _LoadSavedGame },
-	{ 0x39, "SaveSavedGame", _SaveSavedGame },
-	{ 0x3a, "ListSavedGames", OnListSavedGames },
-	{ 0x3b, "LoadConfig", UILoadConfig },
-	{ 0x3c, "SaveConfig", UISaveConfig },
-	{ 0x3d, "MC_ChDir", UIMC_ChDir },
-	{ 0x3e, "MC_ChPort", UIMC_ChPort },
-	{ 0x3f, "MC_ChSlot", UIMC_ChSlot },
-	{ 0x40, "MC_Exists", UIMC_Exists },
-	{ 0x41, "MC_MkDir", UIMC_MkDir },
-	{ 0x42, "MC_CreateIconFiles", UIMC_CreateIconFiles },
-	{ 0x43, "CoopMissionExists", UICoopMissionExists },
-	{ 0x44, "ReplayMission", OnReplayMission },
-	{ 0x45, "CloseAndSwitch", OnCloseAndSwitch },
-	{ 0x48, "InvitePlayerToClan", UIInvitePlayerToClan },
-	{ 0x49, "RevokeInvite", UIRevokeInvite },
-	{ 0x4a, "RemovePlayerFromClan", UIRemovePlayerFromClan },
-	{ 0x4b, "GetInvitedPlayers", UIGetInvitedPlayers },
-	{ 0x4c, "GetClanRoster", UIGetClanRoster },
-	{ 0x4d, "SendClanMessage", UISendClanMessage },
-	{ 0x4e, "IsClanChallengeGame", UIIsClanChallengeGame },
-	{ 0x4f, "AdvanceMPMission", UIAdvanceMPMission },
-	{ 0x51, "CheckMyInvites", UICheckClanInvites },
-	{ 0x52, "HaveBeenBannedFromGame", UIHaveBeenBannedFromGame },
-	{ 0x53, "GameStatePopCommand", UIGameStatePopCommand },
-	{ 0x54, "SetDefaultMenuScreen", UISetDefaultMenuScreen },
-	{ 0x55, "BanSelfFromGame", UIBanSelfFromGame },
-	{ 0x56, "ChangeCharacterType", UIChangeCharacterType },
-	{ 0x59, "GetNumSavedGames", UIGetNumSavedGames },
-	{ 0x5a, "RefreshGamePlayerList", UIRefreshGamePlayerList },
-	{ 0x57, "QuitClan", UIQuitClan },
-	{ 0x58, "GetLadderInfo", UIGetLadderInfo },
-	{ 0x5b, "TestUIVar", UITestUIVar },
-	{ 0x5c, "SetControllerConfig", UISetControllerConfig },
-	{ 0x5d, "AbortLoad", UIAbortLoad },
-	{ 0x5e, "MC_Init", UIMC_Init },
-	{ 0x5f, "MC_Uninit", UIMC_Uninit },
-	{ 0x60, "ForceMPLaunch", UIForceMPLaunch },
-	{ 0x61, "CheckForcedLaunch", UICheckForcedLaunch },
-	{ 0x62, "IsNetwork", UIIsNetwork },
-	{ 0x63, "SetPlayerDescription", UISetPlayerDescription },
-	{ 0x64, "LadderUp", UILadderUp },
-	{ 0x65, "LadderDown", UILadderDown },
-	{ 0x66, "CanLadderPressUp", UICanLadderPressUp },
-	{ 0x67, "CanLadderPressDown", UICanLadderPressDown },
-	{ 0x68, "UpdateClanStats", UIUpdateClanStats },
-	{ 0x69, "NotOnCorrectClanTeam", UINotOnCorrectClanTeam },
-	{ 0x6a, "IsTeamGame", UIIsTeamGame },
-	{ 0x6b, "NetCnfInit", UINetCnfInit },
-	{ 0x6c, "NetCnfUninit", UINetCnfUninit },
-	{ 0x6d, "NetCnfOpen", UINetCnfOpen },
-	{ 0x6e, "NetCnfClose", UINetCnfClose },
-	{ 0x6f, "NetCnfCount", UINetCnfCount },
-	{ 0x70, "NetCnfCurrCombo", UINetCnfCurrCombo },
-	{ 0x71, "NetCnfGetDispNames", UINetCnfGetDispNames },
-	{ 0x72, "NetGetInterfaceList", UINetGetInterfaceList },
-	{ 0x73, "NetAddDev", UINetAddDev },
-	{ 0x74, "NetAddIfc", UINetAddIfc },
-	{ 0x75, "NetAddCombo", UINetAddCombo },
-	{ 0x76, "NetSaveDev", UINetSaveDev },
-	{ 0x77, "NetSaveIfc", UINetSaveIfc },
-	{ 0x78, "NetSaveCombo", UINetSaveCombo },
-	{ 0x79, "NetUpdateIFCVars", UINetUpdateIFCVars },
-	{ 0x7a, "NetGetDevInfo", UINetGetDevInfo },
-	{ 0x7b, "NetGetIFCInfo", UINetGetIFCInfo },
-	{ 0x7c, "NetGetDevIndex", UINetGetDevIndex },
-	{ 0x7d, "NetCnfSelectCombo", UINetCnfSelectCombo },
-	{ 0x7e, "ForceMediusStatusReport", UIForceMediusStatusReport },
-	{ 0x7f, "AcceptInvitation", UIAcceptInvitation },
-	{ 0x80, "DeclineInvitation", UIDeclineInvitation },
-	{ 0x81, "TransferLeadership", UITransferLeadership },
-	{ 0x82, "PasswordSecurity", UIPasswordSecurity },
-	{ 0x83, "SetTtySpeedFactor", OnSetTtySpeedFactor },
-	{ 0x84, "SetCounterSpeedFactor", OnSetCounterSpeedFactor },
-	{ 0x85, "SetMPMissionSeq", UISetMPMissionSeq },
-	{ 0x86, "SetStickPreset", UISetStickPreset },
-	{ 0x87, "RebootIOP", UIRebootIOP },
-	{ 0x88, "GameHasPassword", UIGameHasPassword },
-	{ 0x89, "NetCnfDeleteAll", UINetCnfDeleteAll },
-	{ 0x8a, "NetCensorText", UINetCensorText },
-	{ 0x8b, "ClanHasInvitations", UIClanHasInvitations },
-	{ 0x8c, "SwitchProgressiveVideo", UISwitchProgressiveVideo },
-	{ 0x8d, "CheckVideoMode", UICheckVideoMode },
-	{ 0x8e, "StopAllSounds", UIStopAllSounds },
-	{ 0x8f, "FadeAllSounds", UIFadeAllSounds }, /* release: new */
-	{ 0x90, "SysPostInit", UISysPostInit }, /* release: ids 0x90 .. 0x94 were 0x8f .. 0x93 */
-	{ 0x91, "HasClanInvitations", UIHasClanInvitations },
-	{ 0x92, "SysLoadIRX", UISysLoadIRX },
-	{ 0x93, "FlushMenuHistory", UIFlushMenuHistory },
-	{ 0x94, "InvitePlayerToClanWithArg", UIInvitePlayerToClanWithArg },
-	{ 0x95, "PlayMPEGNoFade", UIPlayMPEGNoFade }, /* release: new */
-	{ 0x96, "VagStreaming", UIVagStreaming }, /* release: was 0x94 */
-	{ 0x97, "BackgroundMPEG", UIBackgroundMPEG }, /* release: new, 0x97 .. 0xa3 */
-	{ 0x98, "AutoAim", UIAutoAim },
-	{ 0x99, "GetClanMessages", UIGetClanMessages },
-	{ 0x9a, "PruneUIVarSpaces", UIPruneUIVarSpaces },
-	{ 0x9b, "GetUsagePolicy", UIGetUsagePolicy },
-	{ 0x9c, "MC_Changed", UIMC_Changed },
-	{ 0x9d, "DoAllSelCharsHaveWeapon", OnDoAllSelCharsHaveWeapon },
-	{ 0x9e, "ChooseDefaultEquipmentOnly", OnChooseDefaultEquipmentOnly },
-	{ 0x9f, "RefreshGameListInfo", UIRefreshGameListInfo },
-	{ 0xa0, "ClearUIVar", UIClearUIVar },
-	{ 0xa1, "UpdateMpFinalStatsUiVars", OnUpdateMpFinalStatsUiVars },
-	{ 0xa2, "CleanupMissionMemory", OnCleanupMissionMemory },
-	{ 0xa3, "CheckTeamStatus", UICheckTeamStatus },
-	{ 0, NULL, NULL }
+	{ 0x01, "SetMission", UISetMission, NULL },
+	{ 0x02, "IsMissionSuccessful", OnIsMissionSuccessful, NULL },
+	{ 0x03, "ChooseEquipment", ExecuteChooseEquipment, NULL },
+	{ 0x04, "ChoosePrimary", UIChoosePrimary, NULL },
+	{ 0x05, "ChooseSecondary", UIChooseSecondary, NULL },
+	{ 0x06, "ChooseEquip1", UIChooseEquip1, NULL },
+	{ 0x07, "ChooseEquip2", UIChooseEquip2, NULL },
+	{ 0x08, "ChooseEquip3", UIChooseEquip3, NULL },
+	{ 0x09, "UpdateSelItemValves", UIUpdateSelItemValves, NULL },
+	{ 0x0a, "ChooseDefaultEquipment", ExecuteChooseDefaultEquipment, NULL },
+	{ 0x0b, "RemoveEquipment", OnRemoveEquipment, NULL },
+	{ 0x0c, "IsEquipmentSelected", OnIsEquipmentSelected, NULL },
+	{ 0x0d, "SwitchMenu", UISwitchMenu, NULL },
+	{ 0x0e, "PopUpDialog", UIPopUpDialog, NULL },
+	{ 0x0f, "KillPopUp", UIKillPopUp, NULL },
+	{ 0x10, "ActivateButton", UIActivateButton, NULL },
+	{ 0x11, "ClearGameState", UIClearGameState, NULL },
+	{ 0x12, "GetTextInput", OnGetTextFromUser, NULL }, /* SOCOM 2: zAnimLoadUIGetTextInput 0x417890 (s2), zUI's, not written yet */
+	{ 0x13, "EnableButton", UIEnableButton, NULL },
+	{ 0x14, "DisableButton", UIDisableButton, NULL },
+	{ 0x15, "StoreOptions", UIStoreOptions, NULL },
+	{ 0x16, "InitOptions", UIInitializeOptions, NULL },
+	{ 0x17, "PlayMPEG", UIPlayMPEG, zAnimLoadUIPlayMPEG },
+	{ 0x18, "IsTerrorist", UIIsTerrorist, NULL },
+	{ 0x19, "SwitchSides", UISwitchSides, NULL },
+	{ 0x1f, "SendChatText", UISendChatText, zAnimLoadUISendChatText },
+	{ 0x4b, "VCButton", UIVCButton, NULL },
+	{ 0x1a, "ToggleAutoMessages", UIToggleAutoMessages, NULL },
+	{ 0x1b, "SetFilters", UISetFilters, NULL },
+	{ 0x1c, "ReadyToLoad", UIReadyToLoad, NULL },
+	{ 0x1d, "SetMenuState", UISetMenuState, NULL },
+	{ 0x20, "IsSessionMaster", UIIsSessionMaster, NULL },
+	{ 0x21, "InitNetwork", UIInitNetwork, NULL },
+	{ 0x22, "UnInitNetwork", UIUnInitNetwork, NULL },
+	{ 0x23, "ConnectToGameServer", UIConnectToGameServer, NULL },
+	{ 0x49, "JoinGameServer", UIJoinGameServer, NULL },
+	{ 0x24, "DisconnectFromGameServer", UIDisconnectFromGameServer, NULL },
+	{ 0x25, "LobbyRegister", UILobbyRegister, NULL },
+	{ 0x26, "GetAcctInfo", UIGetAcctInfo, NULL },
+	{ 0x27, "LobbyLogin", UILobbyLogin, NULL },
+	{ 0x29, "RefreshGameList", UIRefreshGameList, NULL },
+	{ 0x2a, "RefreshRoomList", UIRefreshRoomList, NULL },
+	{ 0x2b, "RefreshRoomPlayerList", UIRefreshRoomPlayerList, NULL },
+	{ 0x2c, "CreateMPGame", UICreateMPGame, NULL },
+	{ 0x2d, "JoinMPGame", UIJoinMPGame, NULL },
+	{ 0x4a, "CheckJoinMP", UICheckJoinMP, NULL },
+	{ 0x2e, "MediusEnabled", UIMediusEnabled, NULL },
+	{ 0x28, "LobbyLogout", UILobbyLogout, NULL },
+	{ 0x54, "LobbyBailout", UILobbyBailout, NULL },
+	{ 0x2f, "JoinMPRoom", UIJoinMPRoom, NULL },
+	{ 0x30, "SendMediusChat", UISendMediusChat, zAnimLoadUISendChatText },
+	{ 0x31, "GetMediusAnnouncements", UIGetMediusAnnouncements, NULL },
+	{ 0x32, "CreateClan", UICreateClan, NULL },
+	{ 0x33, "DisbandClan", UIDisbandClan, NULL },
+	{ 0x34, "IsMemberOfClan", UIIsMemberOfClan, NULL },
+	{ 0x35, "IsLeaderOfClan", UIIsLeaderOfClan, NULL },
+	{ 0x36, "GetClan", UIGetClan, NULL },
+	{ 0x37, "IsMemCardInserted", UIIsMemCardInserted, NULL },
+	{ 0x38, "IsMemCardFormatted", UIIsMemCardFormatted, NULL },
+	{ 0x39, "IsSpaceForSaveGameFile", UIIsSpaceForSaveGameFile, NULL },
+	{ 0x3a, "FormatMemCard", UIFormatMemCard, NULL },
+	{ 0x3b, "DoesSlotHaveGame", UIDoesSlotHaveGame, NULL },
+	{ 0x3c, "LoadSavedGame", _LoadSavedGame, NULL },
+	{ 0x3d, "SaveSavedGame", _SaveSavedGame, NULL },
+	{ 0x3e, "ListSavedGames", OnListSavedGames, NULL },
+	{ 0x3f, "LoadConfig", UILoadConfig, NULL },
+	{ 0x40, "SaveConfig", UISaveConfig, NULL },
+	{ 0x41, "MC_ChDir", UIMC_ChDir, NULL },
+	{ 0x42, "MC_ChPort", UIMC_ChPort, NULL },
+	{ 0x43, "MC_ChSlot", UIMC_ChSlot, NULL },
+	{ 0x44, "MC_Exists", UIMC_Exists, NULL },
+	{ 0x45, "MC_MkDir", UIMC_MkDir, NULL },
+	{ 0x46, "MC_CreateIconFiles", UIMC_CreateIconFiles, NULL },
+	{ 0x47, "ReplayMission", OnReplayMission, NULL },
+	{ 0x48, "CloseAndSwitch", OnCloseAndSwitch, NULL },
+	{ 0x4c, "InvitePlayerToClan", UIInvitePlayerToClan, NULL },
+	{ 0x4d, "RevokeInvite", UIRevokeInvite, NULL },
+	{ 0x4e, "RemovePlayerFromClan", UIRemovePlayerFromClan, NULL },
+	{ 0x4f, "GetInvitedPlayers", UIGetInvitedPlayers, NULL },
+	{ 0x50, "GetClanRoster", UIGetClanRoster, NULL },
+	{ 0x51, "SendClanMessage", UISendClanMessage, NULL },
+	{ 0x52, "IsClanChallengeGame", UIIsClanChallengeGame, NULL },
+	{ 0x53, "AdvanceMPMission", UIAdvanceMPMission, NULL },
+	{ 0x55, "CheckMyInvites", UICheckClanInvites, NULL },
+	{ 0x56, "HaveBeenBannedFromGame", UIHaveBeenBannedFromGame, NULL },
+	{ 0x57, "GameStatePopCommand", UIGameStatePopCommand, NULL },
+	{ 0x58, "SetDefaultMenuScreen", UISetDefaultMenuScreen, NULL },
+	{ 0x59, "BanSelfFromGame", UIBanSelfFromGame, NULL },
+	{ 0x5a, "ChangeCharacterType", UIChangeCharacterType, NULL },
+	{ 0x5d, "GetNumSavedGames", UIGetNumSavedGames, NULL },
+	{ 0x5e, "RefreshGamePlayerList", UIRefreshGamePlayerList, NULL },
+	{ 0x5b, "QuitClan", UIQuitClan, NULL },
+	{ 0x5c, "GetLadderInfo", UIGetLadderInfo, zAnimLoadUIGetLadderInfo },
+	{ 0x5f, "TestUIVar", UITestUIVar, NULL },
+	{ 0x60, "SetControllerConfig", UISetControllerConfig, NULL },
+	{ 0x61, "AbortLoad", UIAbortLoad, NULL },
+	{ 0x62, "ForceMPLaunch", UIForceMPLaunch, NULL },
+	{ 0x63, "CheckForcedLaunch", UICheckForcedLaunch, NULL },
+	{ 0x64, "IsNetwork", UIIsNetwork, NULL },
+	{ 0x65, "SetPlayerDescription", UISetPlayerDescription, NULL },
+	{ 0x66, "UpdateClanStats", UIUpdateClanStats, NULL },
+	{ 0x67, "NotOnCorrectClanTeam", UINotOnCorrectClanTeam, NULL },
+	{ 0x68, "IsSwitchTeamsOK", UIIsTeamGame, NULL },
+	{ 0x69, "NetCnfInit", UINetCnfInit, NULL },
+	{ 0x6a, "NetCnfUninit", UINetCnfUninit, NULL },
+	{ 0x6b, "NetCnfOpen", UINetCnfOpen, NULL },
+	{ 0x6c, "NetCnfClose", UINetCnfClose, NULL },
+	{ 0x6d, "NetCnfCurrCombo", UINetCnfCurrCombo, NULL },
+	{ 0x6e, "NetGetInterfaceList", UINetGetInterfaceList, NULL },
+	{ 0x6f, "NetCnfSelectCombo", UINetCnfSelectCombo, NULL },
+	{ 0x70, "ForceMediusStatusReport", UIForceMediusStatusReport, NULL },
+	{ 0x71, "AcceptInvitation", UIAcceptInvitation, NULL },
+	{ 0x72, "DeclineInvitation", UIDeclineInvitation, NULL },
+	{ 0x73, "TransferLeadership", UITransferLeadership, NULL },
+	{ 0x74, "PasswordSecurity", UIPasswordSecurity, NULL },
+	{ 0x75, "SetTtySpeedFactor", OnSetTtySpeedFactor, NULL },
+	{ 0x76, "SetCounterSpeedFactor", OnSetCounterSpeedFactor, NULL },
+	{ 0x77, "SetMPMissionSeq", UISetMPMissionSeq, NULL },
+	{ 0x78, "SetStickPreset", UISetStickPreset, NULL },
+	{ 0x79, "RebootIOP", UIRebootIOP, NULL },
+	{ 0x7a, "GameHasPassword", UIGameHasPassword, NULL },
+	{ 0xab, "GameHasSpectatorPassword", UIGameHasSpectatorPassword, NULL },
+	{ 0x7b, "NetCensorText", UINetCensorText, NULL },
+	{ 0x7c, "ClanHasInvitations", UIClanHasInvitations, NULL },
+	{ 0x7d, "SwitchProgressiveVideo", UISwitchProgressiveVideo, NULL },
+	{ 0x7e, "CheckVideoMode", UICheckVideoMode, NULL },
+	{ 0x7f, "StopAllSounds", UIStopAllSounds, NULL },
+	{ 0x80, "FadeAllSounds", UIFadeAllSounds, NULL },
+	{ 0x81, "SysPostInit", UISysPostInit, NULL },
+	{ 0x82, "HasClanInvitations", UIHasClanInvitations, NULL },
+	{ 0x83, "SysLoadIRX", UISysLoadIRX, NULL },
+	{ 0x84, "FlushMenuHistory", UIFlushMenuHistory, NULL },
+	{ 0x85, "InvitePlayerToClanWithArg", UIInvitePlayerToClanWithArg, NULL },
+	{ 0x86, "PlayMPEGNoFade", UIPlayMPEGNoFade, NULL },
+	{ 0x87, "VagStreaming", UIVagStreaming, NULL },
+	{ 0x88, "BackgroundMPEG", UIBackgroundMPEG, NULL },
+	{ 0x89, "AutoAim", UIAutoAim, NULL },
+	{ 0x8a, "GetClanMessages", UIGetClanMessages, NULL },
+	{ 0x8b, "PruneUIVarSpaces", UIPruneUIVarSpaces, NULL },
+	{ 0x8c, "GetUsagePolicy", UIGetUsagePolicy, NULL },
+	{ 0x8d, "MC_Changed", UIMC_Changed, NULL },
+	{ 0x8e, "DoAllSelCharsHaveWeapon", OnDoAllSelCharsHaveWeapon, NULL },
+	{ 0x8f, "ChooseDefaultEquipmentOnly", OnChooseDefaultEquipmentOnly, NULL },
+	{ 0x90, "ClearUIVar", UIClearUIVar, NULL },
+	{ 0x91, "UpdateMpFinalStatsUiVars", OnUpdateMpFinalStatsUiVars, NULL },
+	{ 0x92, "CleanupMissionMemory", OnCleanupMissionMemory, NULL },
+	{ 0x93, "CheckTeamStatus", UICheckTeamStatus, NULL },
+	{ 0x94, "SelectLocale", UISelectLocale, NULL },
+	{ 0x95, "DMEInit", UIDMEInit, NULL },
+	{ 0x96, "MediusInit", UIMediusInit, NULL },
+	{ 0x97, "GetServerList", UIGetServerList, NULL },
+	{ 0x98, "LobbyConnect", UILobbyConnect, NULL },
+	{ 0x99, "LobbyDisconnect", UILobbyDisconnect, NULL },
+	{ 0x9a, "UpdateAcctInfo", UIUpdateAcctInfo, NULL },
+	{ 0x9b, "UpdateServerInfo", UIUpdateServerInfo, NULL },
+	{ 0x9c, "ClanGameClosed", UIClanGameClosed, NULL },
+	{ 0x9d, "GetFriendsList", UIGetFriendsList, NULL },
+	{ 0x9e, "RemoveFriend", UIRemoveFriend, NULL },
+	{ 0x9f, "GetLeaderMessages", UIGetLeaderMessages, NULL },
+	{ 0xa0, "ModifyClanMessage", UIModifyClanMessage, NULL },
+	{ 0xa1, "DeleteClanMessage", UIDeleteClanMessage, NULL },
+	{ 0xa2, "GetClanRanking", UIGetClanRanking, NULL },
+	{ 0xa3, "AddFriend", UIAddFriend, NULL },
+	{ 0xa4, "GetFriendInfo", UIGetFriendInfo, NULL },
+	{ 0xa5, "GetIgnoreList", UIGetIgnoreList, NULL },
+	{ 0xa6, "RemoveFromIgnore", UIRemoveFromIgnore, NULL },
+	{ 0xa7, "AddToIgnore", UIAddToIgnore, NULL },
+	{ 0xa8, "ConfirmFriend", UIConfirmFriend, NULL },
+	{ 0xa9, "RejectFriend", UIRejectFriend, NULL },
+	{ 0xaa, "AddFriendDirectly", UIAddFriendDirectly, NULL },
+	{ 0xac, "GetGameInfo", UIGetGameInfo, NULL },
+	{ 0xad, "GetPlayerInfo", UIGetPlayerInfo, zAnimLoadUIGetPlayerInfo },
+	{ 0xae, "GetClanMemberInfo", UIGetClanMemberInfo, NULL },
+	{ 0xaf, "GetMUISPersonaInfo", UIGetMUISPersonaInfo, zAnimLoadUIGetMUISPersonaInfo },
+	{ 0xb0, "DeleteMUISPersona", UIDeleteMUISPersona, NULL },
+	{ 0xb1, "CompareValues", UICompareValues, zAnimLoadUICompareValues },
+	{ 0xb2, "MUISPersonaExists", UIMUISPersonaExists, NULL },
+	{ 0xb3, "GetAvailableMPMissions", UIGetAvailableMPMissions, NULL },
+	{ 0xb4, "DoAllSelCharsHaveEquip1", UIDoAllSelCharsHaveEquip1, NULL },
+	{ 0xb5, "DoAllSelCharsHaveEquip2", UIDoAllSelCharsHaveEquip2, NULL },
+	{ 0xb6, "DoAllSelCharsHaveEquip3", UIDoAllSelCharsHaveEquip3, NULL },
+	{ 0xb7, "HostLANGame", UIHostLANGame, NULL },
+	{ 0xb8, "ClanGameSwapSides", UIClanGameSwapSides, NULL },
+	{ 0xb9, "CanJoinRoom", UICanJoinRoom, NULL },
+	{ 0xba, "CharacterProfile", UICharacterProfile, zAnimLoadUICharacterProfile },
+	{ 0xbb, "SuspendMenuInput", UISuspendMenuInput, NULL },
+	{ 0xbc, "GetMissionInformation", UIGetMissionInformation, zAnimLoadUIGetMissionInformation },
+	{ 0xbd, "CopyUIVar", UICopyUIVar, zAnimLoadUICopyUIVar },
+	{ 0xbe, "CanInviteMorePlayersToClan", UICanInviteMorePlayersToClan, NULL },
+	{ 0xbf, "ClearCareerStats", UIClearCareerStats, NULL },
+	{ 0xc0, "GameRejectsRank", UIGameRejectsRank, NULL },
+	{ 0xc2, "SetCareerStatsUIVars", UISetCareerStatsUIVars, NULL },
+	{ 0xc1, "IsControllerConnected", UIIsControllerConnected, NULL },
+	{ 0xc3, "DownloadPatch", UIDownloadPatch, NULL },
+	{ 0xc4, "DeletePatch", UIDeletePatch, NULL },
+	{ 0xc5, "VerifyPatchLevel", UIVerifyPatchLevel, NULL },
+	{ 0xc6, "RemoveNonSuppressionMaps", UIRemoveNonSuppressionMaps, NULL },
+	{ 0x00, "None", NULL, NULL }
 };
 
 int GetUICommandType(const char *name)
 {
 	/* 0x1d0710: a UI_COMMAND function's id by name (case-insensitive); NULL gives 0x95,
 	 * the first id after the table, where the 2D objects' own command types start.
-	 * release: 0xa4 (`li v0,164`, 0x1d0fa0 (release)), after the longer table */
+	 * release: 0xa4 (`li v0,164`, 0x1d0fa0 (release)), after the longer table. SOCOM 2: 200 */
 	if (name == NULL)
-		return 0xa4;
+		return 200;
 
 	if (*name == '\0')
 		return 0;
@@ -3653,96 +5591,20 @@ int GetUICommandType(const char *name)
 
 /* @socom-skeleton stub zAnimLoadUIMenu__FP5_zrdr */
 /* release 0x1d0d20: deviating; line tag 4724 (was 4287); the inline GetUICommandType's 0xa4 for NULL; zdb::CVisual's Get2DVisual and C2D's ParseZAnimCmd slots (+0x1c, +0x50 (release); zVisual's / zUI's tables) */
-_zanim_cmd_hdr * zAnimLoadUIMenu(_zrdr *reader)
-{
-	/* 0x1d04b0 (text path): UI_COMMAND - NODE: a node whose 2D object parses its own command
-	 * (C2D::ParseZAnimCmd, the record then names the node); otherwise an 8-byte timeless record
-	 * of the node, the TYPE's UICommandTable id (GetUICommandType inline) and the ARGUMENT's
-	 * name index. Written, untested (no retail data takes the text path). */
-	CZAnim* anim = ZAnim.m_CurAnim;
-	u16 node_ref = 0;
-	C2DAnimCmdHdr* cmd = NULL;
-	_zrdr* tag = zrdr_findtag(reader, "NODE");
-
-	if (tag != NULL)
-	{
-		node_ref = anim->LoadNodeNames(tag, NULL, 0, anim->node_search_scope) & 0xffff;
-		C2D* object = NULL;
-
-		if (node_ref != 0)
-		{
-			anim->Refresh(false);
-			zdb::CNode* node = anim->GetNode(node_ref, false);
-
-			if (node != NULL)
-			{
-				zdb::CVisual* visual = node->GetFirstVisual();
-				C2DVisual* visual2d = visual ? visual->Get2DVisual() : NULL;
-
-				if (visual2d != NULL)
-					object = visual2d->m_2d;
-			}
-		}
-
-		if (object != NULL)
-		{
-			cmd = object->ParseZAnimCmd(reader);
-
-			if (cmd != NULL)
-				cmd->node_ref_index = node_ref;
-		}
-	}
-
-	if (cmd != NULL)
-		return &cmd->header;
-
-	cmd = static_cast<C2DAnimCmdHdr*>(_calloc(1, 8, "zanim_menu.cpp", 4724)); /* release: line 4724 (0x1d0e2c (release)); the prototype's 4287 */
-	cmd->header.timeless = true;
-	cmd->header.data_size = 8;
-	cmd->node_ref_index = node_ref;
-	cmd->m_command_type = GetUICommandType(zrdr_findstring(reader, "TYPE"));
-	char* argument = zrdr_findstring(reader, "ARGUMENT");
-
-	if (argument != NULL && *argument != '\0')
-	{
-		char name[128];
-		strcpy(name, argument);
-		cmd->m_argument_index = anim->AddName(name);
-	}
-
-	return &cmd->header;
-}
+/* s2_proto: removed; SOCOM 2 reads no menu animation from text: the archives hold finished records */
 
 /* @socom-skeleton stub zAnimLoadUIAppMenu__FP5_zrdr */
 /* release 0x1d0ba0: deviating; line tag 4754 (was 4317); the inline GetUICommandType's 0xa4 for NULL */
-_zanim_cmd_hdr * zAnimLoadUIAppMenu(_zrdr *reader)
-{
-	/* 0x1d0330 (text path): UI_APP_COMMAND - an 8-byte timeless record: +0x4 the TYPE's
-	 * UICommandTable id, +0x5 the ARGUMENT's name index (no node). Its tick does nothing
-	 * (0x1d0130). Written, untested (no retail data takes the text path). */
-	_zanim_cmd_hdr* cmd = static_cast<_zanim_cmd_hdr*>(_calloc(1, 8, "zanim_menu.cpp", 4754)); /* release: line 4754 (0x1d0bcc (release)); the prototype's 4317 */
-	u8* bytes = reinterpret_cast<u8*>(cmd);
-	cmd->timeless = true;
-	cmd->data_size = 8;
-	bytes[4] = GetUICommandType(zrdr_findstring(reader, "TYPE"));
-	char* argument = zrdr_findstring(reader, "ARGUMENT");
-
-	if (argument != NULL && *argument != '\0')
-	{
-		char name[128];
-		strcpy(name, argument);
-		bytes[5] = ZAnim.m_CurAnim->AddName(name);
-	}
-
-	return cmd;
-}
+/* s2_proto: removed; as zAnimLoadUIMenu */
 
 /* @socom-skeleton stub zAnimUIMenuTick__FP14_zanim_cmd_hdrPf */
 /* release 0x1d09b0: deviating; source unchanged; zdb::CVisual's Get2DVisual (+0x1c, was +0x20) and C2D's TickZAnimCmd (+0x54, was +0x50) slots (zVisual's / zUI's tables), UICommandTable 0x44a2b0 (release) */
+/* s2_proto 0x1f0480: deviating; the record holds the index of the command's name; its number in UICommandTable is looked up on the first tick and kept (+0xa); an object's own answer is unchanged */
 bool zAnimUIMenuTick(_zanim_cmd_hdr *header, float *dT)
 {
 	/* 0x1d0140: a command for a node's 2D object goes to its TickZAnimCmd; else the UI
-	 * function of that id (looked up directly, then by search) runs. */
+	 * function of that id (looked up directly, then by search) runs. The ELF also asks for the command's
+	 * and the node's name and drops them. */
 	C2DAnimCmdHdr* cmd = reinterpret_cast<C2DAnimCmdHdr*>(header);
 	CZAnim* anim = ZAnim.m_CurAnim;
 	bool handled = false;
@@ -3771,7 +5633,11 @@ bool zAnimUIMenuTick(_zanim_cmd_hdr *header, float *dT)
 		return result;
 
 	anim->GetName(cmd->m_argument_index);
-	u32 id = cmd->m_command_type;
+
+	if (cmd->m_command_id == 0)
+		cmd->m_command_id = GetUICommandType(anim->GetName(cmd->m_command_type)); /* inline in the ELF */
+
+	u32 id = cmd->m_command_id;
 #ifdef SOCOM_PORT
 	{
 		/* port: the first 2000 commands; one that runs again right away (each frame while it
@@ -3799,7 +5665,8 @@ bool zAnimUIMenuTick(_zanim_cmd_hdr *header, float *dT)
 #endif
 
 	/* port: the ELF reads UICommandTable[id] past the table's end for the objects' own command
-	 * types (0xa4 on in the release, 0x95 on in the prototype; a command whose node has no 2D object); the port tests the index first */
+	 * types (0xa4 on in the release, 0x95 on in the prototype; a command whose node has no 2D object; in SOCOM 2 200,
+	 * a record without a name); the port tests the index first */
 	if (id < sizeof(UICommandTable) / sizeof(UICommandTable[0]) && UICommandTable[id].id == id)
 	{
 		if (UICommandTable[id].func != NULL)
@@ -3826,6 +5693,7 @@ bool zAnimUIAppMenuTick(_zanim_cmd_hdr *, float *)
 
 /* @socom-skeleton stub Advance__Q224@unnamed@zanim_menu_cpp@17CSelectedCharsItrFv */
 /* release 0x1d0900: deviating; source unchanged; CCharacterType's m_weapons at +600 (was +592; zCharacter's layout, 0x1d094c (release)) */
+/* s2_proto 0x1f03d0: deviating; compiler only; CCharacterType's m_weapons at another offset (zCharacter's layout) */
 namespace {
 void CSelectedCharsItr::Advance()
 {
@@ -3844,3 +5712,154 @@ void CSelectedCharsItr::Advance()
 	}
 }
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x5193e8: new; the string " " */
+/* s2_proto 0x519410: new; the string "X" */
+/* s2_proto 0x519690: new; an empty string (GetPopUp) */
+/* s2_proto 0x519698: new; the string " " (UISwitchMenu) */
+/* s2_proto 0x555b40: deviating; the table of CPopUpDialog: its classes' new slots (zTwoD's and zUI's) */
+/* s2_proto 0x1fe300: new; library instance; std::basic_string<char>::push_back */
+/* s2_proto 0x562348: new; the exit record of MultiplayerMsgStrings (__register_global_object) */
+/* s2_proto 0x518cb0: new; UIGetLadderInfo's jump table */
+/* s2_proto 0x558264: new; CSealCtrl::m_bobbing1stperson_enabled (gamez/zSeal) */
+/* s2_proto 0x558784: new; the flag CSealUnit::SetConfirmVoiceCommands sets (gamez/zSeal) */
+/* s2_proto 0x5846f0: new; theMission's m_career_stats (gamez/zFTS) */
+/* s2_proto 0x559b04: new; theVoice, a pointer in SOCOM 2 (gamez/zNetwork) */
+/* s2_proto 0x559d94: new; the list of the LAN games (gamez/zLobby, not written) */
+/* s2_proto 0x58da70: new; theMissionList (gamez/zFTS/fts_mpmission.cpp) */
+/* s2_proto 0x58da74: new; its first entry */
+/* s2_proto 0x58da78: new; the end of its entries */
+/* s2_proto 0x5e41c0: new; the list of the network configurations: s_netcnfList */
+/* s2_proto 0x5e9300: new; theUniverse (gamez/zLobby, not written) */
+/* s2_proto 0x55a59d: new; theGame's cinematic state: m_interlace */
+/* s2_proto 0x55a59e: new; theGame's cinematic state: m_in_game */
+/* s2_proto 0x55a5a0: new; theGame's cinematic state: m_audio_stream */
+/* s2_proto 0x55a5b0: new; theGame's cinematic state: m_has_dest_rect */
+/* s2_proto 0x55a5b1: new; theGame's cinematic state: m_bilinear */
+/* s2_proto 0x55a5b4: new; theGame's cinematic state: m_source_rect 0 */
+/* s2_proto 0x55a5b8: new; theGame's cinematic state: m_source_rect 1 */
+/* s2_proto 0x55a5bc: new; theGame's cinematic state: m_source_rect 2 */
+/* s2_proto 0x55a5c0: new; theGame's cinematic state: m_source_rect 3 */
+/* s2_proto 0x55a5c4: new; theGame's cinematic state: m_dest_rect 0 */
+/* s2_proto 0x55a5c8: new; theGame's cinematic state: m_dest_rect 1 */
+/* s2_proto 0x55a5cc: new; theGame's cinematic state: m_dest_rect 2 */
+/* s2_proto 0x55a5d0: new; theGame's cinematic state: m_dest_rect 3 */
+/* s2_proto: removed; strings of SOCOM 1's release that are at another address now: 0x4638d8 "ARGUMENT", 0x463918 "$1", 0x463948 "Singleplayer", 0x463958 "Multiplayer", 0x463968 "NetConfig", 0x463978 "MainMenu", 0x463988 "%s/%s", 0x463990 "NETCNF_DB", 0x4639b0 "Your Network Configuration file was created on another PlayStation 2 console and cannot be used." */
+/* s2_proto: removed; strings of SOCOM 1's release that are at another address now: 0x463a20 "An error occured while reading Your Network Configuration file.", 0x463a70 "NETCNF_ERROR", 0x463ab8 "mp%d", 0x463ae0 "OFF", 0x463eb0 "RANDOM", 0x463f58 "mp", 0x464028 "%d", 0x464050 "Lieutenant", 0x464070 "Commander", 0x464080 "Captain", 0x4640d0 "XX", 0x4641f0 "vector::assign length error\n", 0x464230 "vector::insert length error\n" */
+/* s2_proto: removed; objects: 0x44a2a4 (release) the last pick of the ten random missions, with their table; 0x48d430 (release), 0x48d440 (release), 0x48d448 (release) the first-use guards of b, alt and UIPlayMPEGNoFade's alt; 0x48d444 (release) not paired in the data map, but the same object: UIPlayMPEGNoFade's alt 0x5590f8 (s2); 0x48c82a (release) the empty string OnListSavedGames read; 0x4b33c8 (release) not paired in the data map, but the same object: the exit record of MultiplayerMsgStrings 0x562348 (s2); 0x580500 (release) not paired in the data map, but the same object: s_netcnfList 0x5e41c0 (s2) */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x4638d0 "TYPE", 0x4638e8 "NODE", 0x463920 "CHECKING FOR APPROPRIATE LANGUAGE...", 0x463a88 "MapValve", 0x463a98 "MapValve2", 0x463aa8 "MapValve3", 0x463eb8 "MPLOCALSOP1", 0x463ec8 "MPLOCALSOP2", 0x463ed8 "MPLOCALSOP3", 0x463ee8 "MPLOCALSOP4", 0x463ef8 "MPLOCALSOP5", 0x463f60 "mp/", 0x463f68 "m", 0x463f70 "sp/", 0x464040 "Lt Junior Grade", 0x464060 "Lt. Commander", 0x464088 "Rear Admiral", 0x4640b0 "--/--/---- --:--:--", 0x4640c8 "X", 0x464118 "01", 0x464120 "m8 ", 0x464128 "02", 0x464130 "m5 ", 0x464138 "03", 0x464140 "m9 ", 0x464148 "04", 0x464150 "m11", 0x464158 "05", 0x464160 "m12", 0x464168 "06", 0x464170 "m17", 0x464178 "07", 0x464180 "m19", 0x464188 "08", 0x464190 "m21", 0x464198 "09", 0x4641a0 "m13", 0x4641a8 "10", 0x4641b0 "m15", 0x4641b8 "11", 0x4641c0 "m16" */
+/* s2_proto 0x518920: new; the string "ARGUMENT" */
+/* s2_proto 0x518940: new; the string "mp_allow_respawn" */
+/* s2_proto 0x518958: new; the string "Medley" */
+/* s2_proto 0x518960: new; the string "Random" */
+/* s2_proto 0x518968: new; the string "\n\n" */
+/* s2_proto 0x518970: new; the string "SERVER_NEWS" */
+/* s2_proto 0x518980: new; the string "SERVER_NAME" */
+/* s2_proto 0x518990: new; the string "VALUE1" */
+/* s2_proto 0x518998: new; the string "UIVAR1" */
+/* s2_proto 0x5189a0: new; the string "VALUE2" */
+/* s2_proto 0x5189a8: new; the string "UIVAR2" */
+/* s2_proto 0x5189b0: new; the string "CASE_INSENSITIVE" */
+/* s2_proto 0x5189d0: new; the string "COMPARE_AFTER_FORMATTING" */
+/* s2_proto 0x5189f0: new; the string "LOBBY_HOST" */
+/* s2_proto 0x518a00: new; the string "LOBBY_PORT" */
+/* s2_proto 0x518a30: new; the string "PLAYERHOMETOWN" */
+/* s2_proto 0x518a40: new; the string "PLAYERGENDER" */
+/* s2_proto 0x518a50: new; the string "INDEX" */
+/* s2_proto 0x518a58: new; the string "NAME" */
+/* s2_proto 0x518a60: new; the string "primsel" */
+/* s2_proto 0x518a68: new; the string "secsel" */
+/* s2_proto 0x518a70: new; the string "equip1sel" */
+/* s2_proto 0x518a80: new; the string "equip2sel" */
+/* s2_proto 0x518a90: new; the string "equip3sel" */
+/* s2_proto 0x518aa0: new; the string "MpCharSet" */
+/* s2_proto 0x518ab0: new; the string "EXISTS" */
+/* s2_proto 0x518ab8: new; the string "LOAD" */
+/* s2_proto 0x518ac0: new; the string "SAVE" */
+/* s2_proto 0x518ac8: new; the string "MULTIPLAYER" */
+/* s2_proto 0x518ad8: new; the string "NUMBER" */
+/* s2_proto 0x518ae8: new; the string "PatchServerURL" */
+/* s2_proto 0x518b00: new; the string "LANPLAYERNAMEVAR" */
+/* s2_proto 0x518b18: new; the string "<New Persona>" */
+/* s2_proto 0x518b30: new; the string "PLAYERPERSONALIST" */
+/* s2_proto 0x518b68: new; the string "$1" */
+/* s2_proto 0x518b70: new; the string "Singleplayer" */
+/* s2_proto 0x518b80: new; the string "Multiplayer" */
+/* s2_proto 0x518b90: new; the string "NetConfig" */
+/* s2_proto 0x518ba0: new; the string "MainMenu" */
+/* s2_proto 0x518bb0: new; the string "%s/%s" */
+/* s2_proto 0x518bb8: new; the string "NETCNF_DB" */
+/* s2_proto 0x518bc8: new; the string "%.32s..." */
+/* s2_proto 0x518bd8: deviating; the string "%s" */
+/* s2_proto 0x518be0: new; the string "Your Network Configuration file was created on another PlayStation 2 console and cannot be used." */
+/* s2_proto 0x518c50: new; the string "An error occured while reading Your Network Configuration file." */
+/* s2_proto 0x518ca0: new; the string "NETCNF_ERROR" */
+/* s2_proto 0x518ce0: new; the string "CLAN" */
+/* s2_proto 0x518ce8: new; the string "Top10" */
+/* s2_proto 0x518cf0: new; the string "LadderPressUp" */
+/* s2_proto 0x518d00: new; the string "LadderPressDown" */
+/* s2_proto 0x518d30: new; the string "CreateClanAffiliation" */
+/* s2_proto 0x518d48: new; the string "mp%d" */
+/* s2_proto 0x518d68: new; the string "BRIEFING" */
+/* s2_proto 0x518d78: new; the string "FRIEND" */
+/* s2_proto 0x518d80: new; the string "LADDER" */
+/* s2_proto 0x518d88: new; the string "CurrentGame" */
+/* s2_proto 0x518da0: new; the string "PLAYER_IGNORE_NAME" */
+/* s2_proto 0x518dc0: new; the string "PLAYER_FRIEND_NAME" */
+/* s2_proto 0x518dd8: new; the string "ON" */
+/* s2_proto 0x518de0: new; the string "OFF" */
+/* s2_proto 0x518e18: new; the string "FILE" */
+/* s2_proto 0x518e20: new; the string "FADE" */
+/* s2_proto 0x518e28: new; the string "INGAME" */
+/* s2_proto 0x518e30: new; the string "INTERLACE" */
+/* s2_proto 0x518e40: new; the string "AUDIOSTREAM" */
+/* s2_proto 0x518e50: new; the string "VALVE" */
+/* s2_proto 0x518e58: new; the string "UIVAR" */
+/* s2_proto 0x518e60: new; the string "DEST_RECT" */
+/* s2_proto 0x518e70: new; the string "SOURCE_RECT" */
+/* s2_proto 0x518e80: new; the string "BILINEAR" */
+/* s2_proto 0x518ea0: new; the string "This game is a dummy game." */
+/* s2_proto 0x518fe0: new; the string "FIREMODESWAP_CONTROLLER" */
+/* s2_proto 0x519268: new; the string "PLAYERTACOVAR" */
+/* s2_proto 0x519280: new; the string "RANDOM" */
+/* s2_proto 0x519288: new; the string "START" */
+/* s2_proto 0x519290: new; the string "mp_locked_game" */
+/* s2_proto 0x5192a0: new; the string "FINISH" */
+/* s2_proto 0x519368: new; the string "RECIP_UIVAR" */
+/* s2_proto 0x519378: new; the string "From" */
+/* s2_proto 0x519380: new; the string "To" */
+/* s2_proto 0x519388: new; the string "%d" */
+/* s2_proto 0x519398: new; the string "Lieutenant" */
+/* s2_proto 0x5193a8: new; the string "Commander" */
+/* s2_proto 0x5193b8: new; the string "Captain" */
+/* s2_proto 0x5193d0: new; the string "Corrupted Save Game" */
+/* s2_proto 0x5193f0: new; the string "--/--/----" */
+/* s2_proto 0x519400: new; the string "--:--:--" */
+/* s2_proto 0x519418: new; the string "XX" */
+/* s2_proto 0x519460: new; the string "51_Seeding Chaos" */
+/* s2_proto 0x519478: new; the string "m52 " */
+/* s2_proto 0x519480: new; the string "52_Terminal Transaction" */
+/* s2_proto 0x519498: new; the string "m53 " */
+/* s2_proto 0x5194a0: new; the string "53_Upland Assault" */
+/* s2_proto 0x5194b8: new; the string "m61 " */
+/* s2_proto 0x5194c0: new; the string "61_Urban Sweep" */
+/* s2_proto 0x5194d0: new; the string "m62" */
+/* s2_proto 0x5194e0: new; the string "62_Stranglehold" */
+/* s2_proto 0x5194f0: new; the string "m63" */
+/* s2_proto 0x519500: new; the string "63_Hydroelectric" */
+/* s2_proto 0x519518: new; the string "m71" */
+/* s2_proto 0x519520: new; the string "71_Guardian Angels" */
+/* s2_proto 0x519538: new; the string "m72" */
+/* s2_proto 0x519540: new; the string "72_Protect and serve" */
+/* s2_proto 0x519558: new; the string "m73" */
+/* s2_proto 0x519560: new; the string "73_Against the Tide" */
+/* s2_proto 0x519578: new; the string "m81" */
+/* s2_proto 0x519580: new; the string "81_Lockdown" */
+/* s2_proto 0x519590: new; the string "m82" */
+/* s2_proto 0x519598: new; the string "82_Guided Tour" */
+/* s2_proto 0x5195a8: new; the string "m83" */
+/* s2_proto 0x5195e0: new; the string "RUN\\LOADING.RAW" */
+/* s2_proto 0x519610: new; the string "vector::assign length error\n" */
+/* s2_proto 0x519630: new; the string "vector::insert length error\n" */
+/* s2_proto 0x519670: new; the string "Memory allocation failure" */

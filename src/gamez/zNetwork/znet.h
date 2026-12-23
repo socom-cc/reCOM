@@ -36,6 +36,7 @@ class CZNetwork;
 class CZOnlineLobby;
 class CZNetGame;
 class CZNetVoice;
+class CVoiceFont;
 
 class CValve;
 
@@ -213,6 +214,15 @@ public:
 	bool zNetLoadIRX();
 	int zNetInitEx(); /* 0x321d60: zNetInitialize's error code, 0 when the modules did not load (30 in the release, 0x33ccb0) */
 	int zNetInitialize(); /* 0x321ca0: NetInitialize's error code (0 = DME up) */
+	/* SOCOM 2, for zAnim's menus (zNetDme.cpp there; not written yet, zNetwork's part: port/compat/lobby_offline.cpp) */
+	struct NetCheckJoinInfo { int m_unk_00[2]; int m_joined; int m_unk_0c; }; /* name: guess */
+	void zNetStartThread(); /* 0x391640 (s2): a thread reads the configuration and loads the modules */
+	bool zNetIsThreadDone(); /* 0x391630 (s2) */
+	void zNetStopThread(); /* 0x3915d0 (s2) */
+	void zNetCheckJoin(NetCheckJoinInfo *info); /* 0x391ac0 (s2) */
+	void zNetShutdown(); /* 0x392450 (s2); written */
+	void zNetEnableVoice(bool on); /* 0x393170 (s2): also sets m_bNetwork; written */
+	int zNetHost(void (*)(int, int, const char *), void (*)(int, int, const char *)); /* 0x391eb0 (s2): 0 = the LAN game runs */
 	int zNetTick(); /* 0x3219e0: tail call of NetTick (NetTickThreadEntry reads v0) */
 	void AddToFixList(CZNetwork::TypeRTimeFixStruct *);
 	void zNetClose();
@@ -422,6 +432,7 @@ public:
 	 * (inline, emitted in hud_scorepopup.cpp's unit: the score popup's team score getters) */
 	int GetE3ScoreTeam00() const { return m_mpe3_score00; }
 	int GetE3ScoreTeam08() const { return m_mpe3_score08; }
+	bool OnTerrTeam(); /* SOCOM 2, 0x239eb0 (s2) (fts_net_persona.cpp) */
 };
 
 class CZNetVoice
@@ -485,6 +496,17 @@ public:
 	static unsigned char m_ptt_timeout; /* release: new; 0x48e6c4 (release). name: the user's decision, row M155; guess: the class */
 	static unsigned char m_sm_changed; /* release: new; 0x48e6c8 (release). name: the user's decision, row M156; guess: the class */
 	/* @socom-skeleton end 10CZNetVoice */
+	/* SOCOM 2, for zAnim's menus (zNetVoice.cpp there; not written yet, zNetwork's part: the port answers in
+	 * port/compat/lobby_offline.cpp). In SOCOM 2 theVoice is a pointer, made by CZNetwork::zNetEnableVoice */
+	void DisableVoiceFont(bool disable); /* 0x393350 (s2) */
+	void SetVoiceFont(const CVoiceFont *font); /* 0x393450 (s2) */
+	void SetPushed(bool on); /* 0x393490 (s2): not on channel 11; written */
+	bool IsPushed() const { return m_isPushed; } /* port: no symbol - SOCOM 2 reads the byte +0x4a itself */
+	void UpdateTalkingValve(); /* 0x3934c0 (s2) */
+	bool IsChannelBusy(); /* 0x393540 (s2): somebody else talks on this channel; written */
+	int ChannelClient(); /* SOCOM 2 reads the word [channel] at +0x70 itself: who talks on this channel, 256 = nobody */
+	bool m_whisper_off; /* +0x4f (s2): DisableVoiceFont leaves the whisper off. name: guess */
+	bool m_robo_off;    /* +0x50 (s2): the same for the robot effect. name: guess */
 };
 
 class CZOnlineLobby
@@ -630,6 +652,34 @@ public:
 	bool RefreshGameInfo(C2D *);         /* 0x341e40 (release): the UI command 0x1d1050 (release) */
 	void GetClanMessages(bool);          /* 0x345b10 (release): the UI command 0x1d2ab0 (release) */
 	void GetUsagePolicy();               /* 0x349040 (release): the UI command 0x1d2ae0 (release) */
+	/* SOCOM 2, for zAnim's menus (gamez/zLobby there; not written yet: port/compat/lobby_offline.cpp) */
+	void RegisterUIVariables();                /* 0x42fa50 (s2) */
+	bool CanJoinRoom(const char *);            /* 0x433540 (s2) */
+	bool HasSpectatorPassword(const char *);   /* 0x447c40 (s2) */
+	bool GameRejectsRank(const char *);        /* 0x447ab0 (s2) */
+	bool ClanGameClosed(const char *);         /* 0x447b50 (s2) */
+	bool IsJoiningAsSpectator();               /* 0x446080 (s2) */
+	void FindClanMember(const char *);         /* 0x4360b0 (s2) */
+	void GetPlayerInfo(const char *, int);     /* 0x43f5f0 (s2) */
+	void GetLeaderMessages();                  /* 0x4363c0 (s2) */
+	void ModifyClanMessage(int, const char *); /* 0x436170 (s2) */
+	void DeleteClanMessage(int);               /* 0x4360c0 (s2) */
+	void GetClanRanking(bool);                 /* 0x43aa30 (s2) */
+	void GetClanLadderLeaders(int);            /* 0x43a570 (s2) */
+	void GetClanLadderList(int, int);          /* 0x43a480 (s2) */
+	int GetCurrentClanLadderPosition();        /* 0x43b450 (s2) */
+	int GetLowestClanLadderPosition();         /* 0x43b430 (s2) */
+	void LadderTop10(int);                     /* 0x43b340 (s2) */
+	void GetBuddyList();                       /* 0x4509d0 (s2) */
+	void AddToBuddyList(int);                  /* 0x450020 (s2) */
+	void RemoveFromBuddyList(int);             /* 0x450920 (s2) */
+	void InviteBuddy(const char *);            /* 0x450640 (s2) */
+	void ConfirmBuddy(int);                    /* 0x44ffa0 (s2) */
+	void DeclineBuddy(int);                    /* 0x450010 (s2) */
+	void SetFriendInfo(int);                   /* 0x4504d0 (s2) */
+	void GetIgnoreList();                      /* 0x4502d0 (s2) */
+	void AddToIgnoreList(const char *);        /* 0x450160 (s2) */
+	void RemoveFromIgnoreList(int);            /* 0x4503b0 (s2) */
 };
 class RoomGame;
 struct MediusLobbyWorldPlayerListResponse;

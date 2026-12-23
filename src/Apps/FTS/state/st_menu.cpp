@@ -637,6 +637,13 @@ unsigned char CMenuState::RunEventAnim(const char *name, const char *argument)
 	return result;
 }
 
+/* s2_proto 0x4b79b0: new; the menu takes no input for some seconds */
+void CMenuState::SuspendMenuInput(f32 seconds)
+{
+	if (m_menu != NULL)
+		m_menu->m_input_suspend_time = seconds;
+}
+
 /* @socom-skeleton stub HaltBackgroundMPEG__10CMenuStateFv */
 bool CMenuState::HaltBackgroundMPEG()
 {

@@ -194,12 +194,56 @@ void CCharacterWeapList::AddWeapon(EQUIP_ITEM)
 	/* 0x24b060: appends an empty entry (no item, no ammo). ELF quirk: the item argument is
 	 * not used - the new entry stays EQUIP_NONE. */
 	CCharacterWeap weap;
-	weap.m_wepId = EQUIP_ITEM::EQUIP_NONE;
-	weap.m_ammoId = (EQUIP_AMMO)0xff;
-	weap.m_ammoCount = 0;
-	weap.m_magCount = 0;
 	insert(end(), 1, weap);
 }
+
+/* s2_proto 0x2856b0: new; CCharacterWeap's constructor, out of line: no item, no ammo (SOCOM 1 had it inline) */
+CCharacterWeap::CCharacterWeap() : m_wepId(EQUIP_ITEM::EQUIP_NONE), m_ammoId(EQUIP_AMMO::AMMO_NONE), m_ammoCount(0),
+	m_magCount(0)
+{
+}
+
+/* s2_proto 0x2818e0: new; puts an item before the entry with the given index and moves the rest up by one */
+void CCharacterWeapList::InsertWeapon(int index, EQUIP_ITEM item)
+{
+	CCharacterWeap weap;
+	weap.SetupCharacterWeapon(item);
+	CCharacterWeap next;
+
+	for (u32 i = (u32)index; i < size(); i++)
+	{
+		next = (*this)[i];
+		(*this)[i] = weap;
+		weap = next;
+	}
+
+	insert(end(), 1, weap);
+}
+
+/* s2_proto 0x281810: new; every item that takes more than one slot gets fillers (item 254) after it */
+void CCharacterWeapList::FillSlots()
+{
+	for (u32 i = 0; i < size(); i++)
+	{
+		int cost = CZWeapon::GetSlotCost((*this)[i].m_wepId);
+
+		for (int slot = 0; slot < cost - 1; slot++)
+			InsertWeapon(i + slot + 1, EQUIP_ITEM::EQUIP_END);
+	}
+}
+
+/* s2_proto 0x2817b0: new; the voice font's whisper factor */
+f32 CVoiceFont::GetWhisperFactor() const { return m_whisper_factor; }
+/* s2_proto 0x2817c0: new; its robot squash */
+f32 CVoiceFont::GetRoboSquash() const { return m_robo_squash; }
+/* s2_proto 0x2817d0: new; its robot offset */
+f32 CVoiceFont::GetRoboOffset() const { return m_robo_offset; }
+/* s2_proto 0x2817e0: new; its spectral ledge */
+f32 CVoiceFont::GetSpectralLedge() const { return m_spectral_ledge; }
+/* s2_proto 0x2817f0: new; its spectral factor */
+f32 CVoiceFont::GetSpectralFactor() const { return m_spectral_factor; }
+/* s2_proto 0x281800: new; its pitch offset */
+f32 CVoiceFont::GetPitchOffset() const { return m_pitch_offset; }
 
 /* @socom-skeleton stub SetupCharacterWeapon__14CCharacterWeapF10EQUIP_ITEM */
 void CCharacterWeap::SetupCharacterWeapon(EQUIP_ITEM item)
@@ -640,6 +684,7 @@ CCharacterType::CCharacterType(const char* name, const CCharacterType* other)
 	m_strength = other->m_strength;
 	m_recovery_factor = other->m_recovery_factor;
 	m_healthParams = other->m_healthParams;
+	m_voiceFont = other->m_voiceFont; /* SOCOM 2: 0x2842d4 .. 0x284300 (s2) */
 	memcpy(m_sounds, other->m_sounds, sizeof(m_sounds));
 
 	for (u32 i = 0; i < 67; i++) /* release: 67 (was 66) */

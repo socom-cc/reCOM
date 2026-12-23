@@ -3012,4 +3012,5 @@ public:
 	static char isolate_character[32]; /* isolate_character__2ai 0x43a370 (32 bytes, zero): --isolate <name>; CMission::LoadVehicle loads only that character besides the player */
 };
 /* @socom-skeleton end 2ai */
+void SwapControllerMappings(); /* SOCOM 2, seal_ctrl.cpp (0x2cd830 (s2)) */
 #endif

@@ -440,6 +440,36 @@ void CCtrlrConfigs::ApplyConfig(CPad *pad)
 	pad->m_stickType[1].m_responseCurve[1] = stick == 2;
 }
 
+/* s2_proto 0x23d5d0: new; the pad button of a function in the current configuration, 0 without one */
+signed char CCtrlrConfigs::GetMappedButton(PadBtnFunc::_ func)
+{
+	if (g_pCurrentConfig == NULL)
+		return 0;
+
+#ifdef SOCOM_PORT
+	/* our configurations still have SOCOM 1's twelve functions (zFTS's part), SOCOM 2's have more */
+	if ((u8)func >= sizeof(g_pCurrentConfig->m_buttons))
+		return -1;
+#endif
+
+	return (signed char)g_pCurrentConfig->m_buttons[(u8)func];
+}
+
+/* s2_proto 0x23d5f0: new */
+bool CCtrlrConfigs::SetMappedButton(PadBtnFunc::_ func, signed char button)
+{
+	if (g_pCurrentConfig == NULL)
+		return false;
+
+#ifdef SOCOM_PORT
+	if ((u8)func >= sizeof(g_pCurrentConfig->m_buttons))
+		return false;
+#endif
+
+	g_pCurrentConfig->m_buttons[(u8)func] = (u8)button;
+	return true;
+}
+
 /* @socom-skeleton stub SetButtonState__13CCtrlrConfigsFP4CPadQ210PadBtnFunc1_9KEY_STATE */
 void CCtrlrConfigs::SetButtonState(CPad *pad, PadBtnFunc::_ func, KEY_STATE state)
 {

@@ -411,6 +411,7 @@ CGameMenu::CGameMenu()
 	m_loopMovie = false; /* port: the release's ctor leaves +0x246 unset (LoadFromDesign writes it before TickMPEG reads it) */
 	m_memCardInit = false; /* 0x3a03ec (release) */
 	m_switchDelay = -1;    /* 0x3a03f4 (release) */
+	m_input_suspend_time = 0.0f; /* SOCOM 2: see zgame.h */
 	g_pCurMenu = this;
 	m_MPEGName.reserve(0x40);
 	m_ReaderName.reserve(0x40);
