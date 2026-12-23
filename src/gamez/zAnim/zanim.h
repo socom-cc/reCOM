@@ -159,12 +159,13 @@ CRdrFile * FetchMissionFontsRdr(); /* zanim_menu.cpp (0x1d5e40) */
 class CMenuStack;
 CMenuStack* GetMenuStack(); /* zanim_menu.cpp (0x1d07d0) */
 
-/* seq_offset_stack, seq_offset_stack_size (zanim_cmd_parse.cpp) and _local_wildcard_str,
+/* _local_wildcard_str,
    _input_str_ptr, _digit_count (anim_main.cpp) are file-local (LOCAL symbols) */
 
 static bool CmdAddNode(zdb::CNode node);
 static bool CmdRemoveNode(zdb::CNode node);
 
+/* SOCOM 2 has 137: the four "-> Peek up" (PeekU) and the two "right limp" (RLimp) are gone */
 enum class AnimType : s16 /* 2 bytes (DWARF); animTypeUndefined is -1 (Ghidra enum, AnimId 0x2cca90) */
 {
 	animTypeUndefined = -1,
@@ -201,8 +202,6 @@ enum class AnimType : s16 /* 2 bytes (DWARF); animTypeUndefined is -1 (Ghidra en
 	animTypePeekR,
 	animTypeCrouchPeekL,
 	animTypeCrouchPeekR,
-	animTypeStand2PeekU,
-	animtypeCrouch2PeekU,
 	animTypeStand2Hang,
 	animTypeHang,
 	animTypeHang2Climb,
@@ -223,7 +222,6 @@ enum class AnimType : s16 /* 2 bytes (DWARF); animTypeUndefined is -1 (Ghidra en
 	animTypeUnderhandToss,
 	animTypeFlinchRArm,
 	animTypeFlinchRLeg,
-	animTypeRLimp,
 	animTypeRifle2Pistol,
 	animTypeCrouchRifle2Pistol,
 	animTypeProneRifle2Pistol,
@@ -281,8 +279,6 @@ enum class AnimType : s16 /* 2 bytes (DWARF); animTypeUndefined is -1 (Ghidra en
 	animTypePeekR_P,
 	animTypeCrouchPeekL_P,
 	animTypeCrouchPeekR_P,
-	animTypeStand2PeekU_P,
-	animTypeCrouch2PeekU_P,
 	animTypeStand2Hang_P,
 	animTypeHang2Climb_P,
 	animTypeHangJumpDown_P,
@@ -297,7 +293,6 @@ enum class AnimType : s16 /* 2 bytes (DWARF); animTypeUndefined is -1 (Ghidra en
 	animTypeClimbOffLadder_P,
 	animTypeFallForward01_P,
 	animTypeGetupForward01_P,
-	animTypeRLimp_P,
 	animTypeThrowGrenade_P,
 	animTypeUnderhandToss_P,
 	animTypeStand2Binocular_P,
@@ -407,7 +402,7 @@ struct zanim_cmd
 {
 	const char* name;
 	zanim_cmd_val cmd_val;
-	void*(*parser)();
+	/* SOCOM 2: no parser any more (20 bytes, was 24): the archives hold the records ready-made */
 	void*(*begin)();
 	void*(*tick)();
 	void*(*end)();
@@ -441,9 +436,156 @@ struct _zanim_cmd_expression  /* EXPRESSION (CZAnimExpression::ProcExpr 0x1b9230
 struct _zanim_cmd_while       /* WHILE, END_WHILE (zAnimWhileTick 0x1b8de0, zAnimEndWhileTick 0x1b8db0) */
 {
 	_zanim_cmd_hdr header;
-	u16 skip_test;            /* +0x4: WHILE: nonzero skips the test (no expression) */
-	s16 jump;                 /* +0x6: WHILE: offset of its END_WHILE; END_WHILE: offset of its WHILE (from the sequence start) */
+	u16 skip_test : 1;        /* +0x4: WHILE: set skips the test (no expression); SOCOM 2: one bit, the rest unknown */
+	u16 : 15;
+	u16 jump;                 /* +0x6: WHILE: offset of its END_WHILE; END_WHILE: offset of its WHILE (from the sequence start) */
 	/* WHILE: the condition's expression commands follow at +0x8 */
+};
+
+/* New in SOCOM 2, as are all records with a (s2) address: read by their ticks and begins alone, made by the tool that
+ * writes the archives. guess: the names of the members */
+struct _zanim_color_key /* one entry of a colour sequence (zAnimGetTrueColorScale 0x1d8dc0 (s2), zAnimGetBlur3D 0x1d8f60 (s2)); 20 bytes */
+{
+	f32 time;
+	CPnt4D color;
+};
+
+struct _zanim_cmd_aim         /* OBJECT_AIM (0x1dfda0 begin, 0x1dfca0 tick (s2)); 68 bytes */
+{
+	_zanim_cmd_hdr header;
+	u16 flags;                /* +0x4: 1 keep parts of the direction: 2 x, 4 y, 8 z */
+	u8 node_ref;              /* +0x6 */
+	u8 target_ref;            /* +0x7: the node to point at */
+	CPnt3D target;            /* +0x8: a point in its space */
+	CPnt3D direction;         /* +0x14: what points at it, in the node's space */
+	f32 from[4];              /* +0x20: a CQuat */
+	f32 to[4];                /* +0x30 */
+	f32 duration;             /* +0x40 */
+};
+
+struct _zanim_cmd_make_world_child /* OBJECT_MAKE_WORLDCHILD (0x1e0430 (s2)); 8 bytes */
+{
+	_zanim_cmd_hdr header;
+	u8 node_ref;              /* +0x4 */
+	u8 pad[3];
+};
+
+struct _zanim_cmd_ripple_node_group /* RIPPLE_NODE_GROUP (0x1e0720 (s2)); 8 bytes and the names */
+{
+	_zanim_cmd_hdr header;
+	u8 group;                 /* +0x4: name index */
+	u8 count;                 /* +0x5 */
+	u16 pad;
+	s32 names[1];             /* +0x8: name indexes, count of them */
+};
+
+struct _zanim_cmd_ripple      /* RIPPLE (0x1e0890 (s2)); 64 bytes */
+{
+	_zanim_cmd_hdr header;
+	u16 flags;                /* +0x4: 1 on a group, 2 with a life, 8 straight waves, 0x10 radius, 0x20 radius time,
+	                           * 0x40 height, 0x80 the anim's position argument */
+	u8 name;                  /* +0x6: name index, 0 none */
+	u8 target;                /* +0x7: name index of the group, or a node ref */
+	u8 center_node;           /* +0x8: the centre goes with it */
+	u8 at_node;               /* +0x9: the position is in its space */
+	u16 pad;
+	CPnt3D position;          /* +0xc */
+	CPnt3D direction;         /* +0x18 */
+	f32 speed;                /* +0x24 */
+	f32 amplitude;            /* +0x28 */
+	f32 frequency;            /* +0x2c */
+	f32 height;               /* +0x30 */
+	f32 life;                 /* +0x34 */
+	f32 radius;               /* +0x38 */
+	f32 radius_time;          /* +0x3c */
+};
+
+struct _zanim_cmd_true_color_scale /* TRUE_COLOR_SCALE (0x1e0bf0 (s2)); 32 bytes and the keys */
+{
+	_zanim_cmd_hdr header;
+	u8 flags;                 /* +0x4: bits 0-3 which of the four, 0x10 the colour, 0x20 its w */
+	u8 pad[3];
+	f32 color[4];             /* +0x8 */
+	s16 count;                /* +0x18: _zanim_color_key[count] */
+	s16 offset;               /* +0x1a */
+	f32 duration;             /* +0x1c */
+};
+
+struct _zanim_cmd_scale_color /* SCALE_COLOR (0x1e0e80 (s2)); 28 bytes */
+{
+	_zanim_cmd_hdr header;
+	u8 flags;                 /* +0x4: bits 0-3 which of the four, 0x10 all */
+	u8 pad[3];
+	CPnt4D color;             /* +0x8 */
+	f32 time;                 /* +0x18: of the fade */
+};
+
+struct _zanim_cmd_iris_effect /* IRIS_EFFECT (0x1e0f10 (s2)); 52 bytes and the sequence. The members are CCamIris's */
+{
+	_zanim_cmd_hdr header;
+	u32 flags : 24;           /* +0x4: 1 switch (2: on), 4 samples, 8 level_mid, 0x10 level_low, 0x20 passes, 0x40 colour,
+	                           * 0x80 max_alpha, 0x100 curve, 0x200 close_time, 0x400 open_time, 0x800 weighted (0x1000: on),
+	                           * 0x2000 two_sided (0x4000: on), 0x8000 blend, 0x10000 blend sequence */
+	u32 samples : 8;          /* +0x7 */
+	u8 passes;                /* +0x8 */
+	u8 abcd;                  /* +0x9 */
+	u16 pad;
+	f32 level_mid;            /* +0xc */
+	f32 level_low;            /* +0x10 */
+	f32 max_alpha;            /* +0x14 */
+	f32 curve;                /* +0x18 */
+	f32 close_time;           /* +0x1c: the rates are -1 / time */
+	f32 open_time;            /* +0x20 */
+	f32 fix;                  /* +0x24 */
+	u32 color;                /* +0x28: RGBA */
+	s16 blend_count;          /* +0x2c: _zanim_blend_fix[blend_count] */
+	s16 blend_offset;         /* +0x2e */
+	f32 duration;             /* +0x30 */
+};
+
+struct _zanim_cmd_blur3d      /* BLUR3D (0x1e1340 (s2)); 28 bytes and the sequences */
+{
+	_zanim_cmd_hdr header;
+	u8 flags;                 /* +0x4: 1 passes, 2 colour, 4 blend, 8 blend sequence */
+	u8 passes;                /* +0x5 */
+	u8 abcd;                  /* +0x6 */
+	u8 pad;
+	f32 fix;                  /* +0x8 */
+	u8 color[4];              /* +0xc: RGBA */
+	u16 color_count;          /* +0x10: _zanim_color_key[color_count] */
+	u16 color_offset;         /* +0x12 */
+	u16 blend_count;          /* +0x14: _zanim_blend_fix[blend_count] */
+	u16 blend_offset;         /* +0x16 */
+	f32 duration;             /* +0x18 */
+};
+
+struct _zanim_cmd_shadow_map_lighting /* UPDATE_SHADOW_MAP_LIGHTING (0x1e1fe0 (s2)); 16 bytes and the sequence */
+{
+	_zanim_cmd_hdr header;
+	u8 flags;                 /* +0x4: 1 dynamic motion (2: on), 4 dynamic light (8: on), 0x10 the shadow below, 0x20 from
+	                           * the AI map */
+	u8 shadow;                /* +0x5: 0 to 127 */
+	u16 node_ref;             /* +0x6 */
+	u16 count;                /* +0x8: _zanim_blend_fix[count]: time and shadow */
+	u16 offset;               /* +0xa: 0 for none */
+	f32 duration;             /* +0xc */
+};
+
+struct _zanim_cmd_for_children /* FOR_CHILDREN (0x1da9e0 begin, 0x1da970 tick (s2)); 12 bytes */
+{
+	_zanim_cmd_hdr header;
+	u8 parent;                /* +0x4: the node reference whose children are walked */
+	u8 child;                 /* +0x5: the one that gets each child */
+	u8 index;                 /* +0x6: which child it is at */
+	u8 restart : 1;           /* +0x7: set by the begin */
+	u16 jump;                 /* +0x8: offset of its END_FOR_CHILDREN from the sequence start */
+};
+
+struct _zanim_cmd_end_for_children /* END_FOR_CHILDREN (0x1da8e0 (s2)); 8 bytes */
+{
+	_zanim_cmd_hdr header;
+	u16 m_unknown_4;          /* not read */
+	u16 jump;                 /* +0x6: offset of its FOR_CHILDREN */
 };
 
 struct _zanim_cmd_index8      /* CALL_SEQUENCE, STOP_SEQUENCE, STOP_ANIMATION (0x1b8080, 0x1b8280) */
@@ -473,7 +615,8 @@ struct _zanim_cmd_particle    /* PARTICLE_SOURCE (zAnimParticleSourceTick 0x1bee
 	                           * from the velocity argument, 0x100 / 0x200 the same reflected off the
 	                           * normal argument, 0x400 / 0x800 normalized first, 0x1000 range,
 	                           * 0x2000 landmark (0x4000: on), 0x8000 age LOD (0x10000: on),
-	                           * 0x20000 spawn LOD (0x40000: on) */
+	                           * 0x20000 spawn LOD (0x40000: on); SOCOM 2: 0x80000 the perturbation
+	                           * in the source's own space, 0x100000 the lens tint */
 	u8 particle;              /* +0xc: the anim's local name index of the source */
 	u8 node_ref;              /* +0xd */
 	u8 number;                /* +0xe */
@@ -505,7 +648,7 @@ struct _zanim_cmd_particle    /* PARTICLE_SOURCE (zAnimParticleSourceTick 0x1bee
 	u16 scales;               /* +0xcc: offset of the scale entries (fraction, scale) */
 	u16 rotate;               /* +0xce: offset of the rotated draw's 4 floats (rotation, spin ranges) */
 	u16 streak;               /* +0xd0: offset of the streaked draw's length and fade */
-	u16 pad;
+	u16 tint_index;           /* +0xd2: new in SOCOM 2 (was padding): the lens tint, with flags2 0x100000; guess: the name */
 	f32 density;              /* +0xd4 */
 	f32 distance;             /* +0xd8 */
 };
@@ -556,12 +699,15 @@ struct _zanim_cmd_node_test   /* NODE_RENDERED (0x1b8c00: node +0x4), NODE_ACTIV
 struct _zanim_cmd_call_anim   /* CALL_ANIMATION (zAnimCallAnimBegin 0x1b8380, zAnimCallAnimTick 0x1b8310) */
 {
 	_zanim_cmd_hdr header;
-	u16 flags;                /* +0x4: 1 pass the args on, 2/4/8 pass node args, 0x10 offset, 0x20 add position, 0x40 stop on exit, 0x80 wait for it */
+	u16 flags;                /* +0x4: 1 pass the args on, 2/4/8 pass node args, 0x10 offset, 0x20 add position; SOCOM 2: 0x40 a normal, 0x80 turned by node[3], 0x100 stop on exit, 0x200 wait for it, 0x400 a velocity by chance */
 	u8 local_name_index;      /* +0x6 */
 	u8 name_index;            /* +0x7 */
-	u8 node[3];               /* +0x8: node refs passed as args 2, 3, and the position node */
-	u8 pad;
-	f32 position[3];          /* +0xc */
+	u8 node[4];               /* +0x8: node refs passed as args 2, 3, the position node and (SOCOM 2) the normal's */
+	/* SOCOM 2: offsets of the points from the record, 0 for none; the record is 20 bytes and the points */
+	u16 position;             /* +0xc */
+	u16 normal;               /* +0xe */
+	u16 velocity;             /* +0x10: three reals, six with flag 0x400 */
+	u8 velocity_node;         /* +0x12: node ref, 0 for none */
 };
 
 struct _zanim_cmd_wait        /* WAIT (zAnimWaitBegin 0x1b96c0, zAnimWaitTick 0x1b95c0) */
@@ -591,30 +737,43 @@ struct _zanim_cmd_translate_state /* OBJECT_TRANSLATE_STATE (zAnimObjectTranslat
 	f32 offset[3];            /* +0x8 */
 };
 
-struct _zanim_cmd_motion_from_to /* OBJECT_MOTION_FROM_TO (0x1ba630 begin, 0x1ba2d0 tick); 0x80 bytes */
+/* SOCOM 2: 56 bytes and up to three blocks behind it (was 128 with everything in it) */
+struct _zanim_cmd_motion_from_to /* OBJECT_MOTION_FROM_TO (0x1ba630 begin, 0x1ba2d0 tick) */
 {
 	_zanim_cmd_hdr header;
-	u16 flags;                /* +0x4: 1 relative "to"; translation 0x10 given 0x20 node 0x40 arg 0x1000 valves,
-	                             from 2 given 4 node 8 arg (else the node's own); 0x80 SPEED; 0x200 rotate
-	                             (0x100 given); 0x800 scale (0x400 given); 0x2000/0x4000 accelerated;
-	                             release: new flag 0x8000 NO_SNAP (zAnimLoadObjectMotionFromTo 0x1b3434,
-	                             zAnimObjectMotionFromToTick 0x1bb358 (release)) */
+	u16 flags;                /* +0x4: 1 relative "to"; from 2 given 4 arg (else a node or the node's own);
+	                             to 8 given 0x10 arg 0x400 valves; 0x40 rotate (0x20 from given, 0x80 to a node's);
+	                             0x200 scale (0x100 from given); 0x800/0x1000 accelerated; 0x2000 NO_SNAP */
 	u8 node_ref;              /* +0x6 */
-	u8 from_node_ref;         /* +0x7 */
-	u8 to_node_ref;           /* +0x8 */
+	u8 m_unknown_7;           /* not read */
+	u8 rot_to_node_ref;       /* +0x8 */
 	u8 to_valve[3];           /* +0x9: valve name indexes for "to" x, y, z */
-	f32 rot_from[3];          /* +0xc */
-	f32 rot_to[3];            /* +0x18 */
-	f32 rot_rate[3];          /* +0x24: per second */
-	f32 from[3];              /* +0x30 */
-	f32 to[3];                /* +0x3c */
-	f32 velocity[3];          /* +0x48: per second */
-	f32 speed;                /* +0x54: SPEED, gives the duration */
-	f32 scale_from[3];        /* +0x58 */
-	f32 scale_to[3];          /* +0x64 */
-	f32 scale_rate[3];        /* +0x70: per second */
-	f32 duration;             /* +0x7c */
-	/* +0x80: a CZAnimFromToAcc follows when accelerated (0x2000/0x4000) */
+	u16 move;                 /* +0xc: offset of the _zanim_from_to_move, 0 for none */
+	u16 accelerator;          /* +0xe: offset of the CZAnimFromToAcc */
+	f32 rot_from[4];          /* +0x10: a CQuat */
+	f32 rot_to[4];            /* +0x20 */
+	u16 scale;                /* +0x30: offset of the _zanim_from_to_scale, 0 for none */
+	u16 m_unknown_32;         /* not read */
+	f32 duration;             /* +0x34 */
+};
+
+struct _zanim_from_to_move /* the translation of OBJECT_MOTION_FROM_TO; 44 bytes (s2) */
+{
+	u8 flags;                 /* +0x0: 1 from a node, 2 to a node, 4 SPEED */
+	u8 m_unknown_1;           /* not read */
+	u8 from_node_ref;         /* +0x2 */
+	u8 to_node_ref;           /* +0x3 */
+	CPnt3D from;              /* +0x4 */
+	CPnt3D to;                /* +0x10 */
+	CPnt3D velocity;          /* +0x1c: per second */
+	f32 speed;                /* +0x28: SPEED, gives the duration */
+};
+
+struct _zanim_from_to_scale /* its scale; 36 bytes (s2) */
+{
+	CPnt3D from;              /* +0x0 */
+	CPnt3D to;                /* +0xc */
+	CPnt3D rate;              /* +0x18: per second */
 };
 
 struct _zanim_motion_material /* OBJECT_MOTION per-material contact entry (zAnimObjectMotionTick 0x1bb330); 12 bytes */
@@ -646,7 +805,7 @@ struct _zanim_cmd_motion      /* OBJECT_MOTION (0x1bc540 begin, 0x1bb330 tick): 
 	u8 impact_sequence;       /* +0xa: name index of the default contact sequence */
 	u8 impact_sound;          /* +0xb: default contact sound reference */
 	f32 sound_speed;          /* +0xc: default contact speed for full volume (< 0: always full) */
-	f32 gravity_scale;        /* +0x10: times CZAnimMain::m_gravity into acceleration y */
+	f32 gravity_scale;        /* +0x10: times the anim set's gravity into acceleration y */
 	f32 drag;                 /* +0x14: InvExp(velocity y * drag) scales the fall */
 	f32 input_scale;          /* +0x18: ARG_VELOCITY factor (0x800) */
 	u8 unknown_1c;            /* +0x1c: not read by begin/tick */
@@ -660,13 +819,51 @@ struct _zanim_cmd_motion      /* OBJECT_MOTION (0x1bc540 begin, 0x1bb330 tick): 
 	f32 accel[3];             /* +0x48 */
 	f32 direction[3];         /* +0x54 */
 	f32 elasticity;           /* +0x60: default velocity factor after a bounce */
-	f32 rotation[3];          /* +0x64: Euler angles applied to the node */
-	s16 roll_offset;          /* +0x70: f32[3] initial, rate, current roll factor (0x200/0x400) */
-	s16 spin_offset;          /* +0x72: f32[9] initial, change, current spin (0x100) */
-	s16 scale_offset;         /* +0x74: f32[9] initial, change, current scale rate (0x10000) */
-	s16 offset_offset;        /* +0x76: f32[8] base and range of an azimuth, zenith, speed, acceleration
+	f32 lift;                 /* +0x64: new in SOCOM 2 (128 bytes, was 124): share of the node's height it rests at; name invented */
+	f32 rotation[3];          /* +0x68: Euler angles applied to the node */
+	s16 roll_offset;          /* +0x74: f32[3] initial, rate, current roll factor (0x200/0x400) */
+	s16 spin_offset;          /* +0x76: f32[9] initial, change, current spin (0x100) */
+	s16 scale_offset;         /* +0x78: f32[9] initial, change, current scale rate (0x10000) */
+	s16 offset_offset;        /* +0x7a: f32[8] base and range of an azimuth, zenith, speed, acceleration
 	                           * offset added to the direction (> 0: present) */
-	f32 duration;             /* +0x78 (flag 1; zeroed otherwise) */
+	f32 duration;             /* +0x7c (flag 1; zeroed otherwise) */
+};
+
+struct _zanim_cmd_scroll_motion /* SCROLL_MOTION (0x1dd960 begin, 0x1dd4f0 tick (s2)); 72 bytes */
+{
+	_zanim_cmd_hdr header;
+	u8 timed : 1;             /* +0x4: ends after the duration */
+	u8 base : 1;              /* CTextureFX::AddScroll's two flags */
+	u8 subface : 1;
+	u8 mirror : 1;            /* by the mover's reflection on the node */
+	u8 has_normal : 1;        /* the normal is given, up without it */
+	u8 : 3;
+	u8 m_unknown_5;           /* not read */
+	u8 node_ref;              /* +0x6: whose textures scroll */
+	u8 mover_ref;             /* +0x7: whose way counts */
+	CPnt3D last;              /* +0x8: the mover's place at the last tick; x and z of the reflection with mirror */
+	CPnt3D direction;         /* +0x14: ahead, in the mover's space */
+	CPnt3D point;             /* +0x20: a point of the mirror, in the node's space */
+	CPnt3D normal;            /* +0x2c */
+	f32 scale_u;              /* +0x38: UVs per unit of way */
+	f32 scale_v;              /* +0x3c */
+	s32 id;                   /* +0x40: the texture effects' id */
+	f32 duration;             /* +0x44 */
+};
+
+struct _zanim_cmd_wheel_motion /* WHEEL_MOTION (0x1ddcb0 begin, 0x1dda30 tick (s2)); 52 bytes */
+{
+	_zanim_cmd_hdr header;
+	u8 timed : 1;             /* +0x4: ends after the duration */
+	u8 : 7;
+	u8 m_unknown_5;           /* not read */
+	u8 node_ref;              /* +0x6: the wheel */
+	u8 owner_ref;             /* +0x7: the node whose direction is ahead */
+	CPnt3D last;              /* +0x8: the wheel's place at the last tick */
+	CPnt3D direction;         /* +0x14: ahead, in the owner's space */
+	CPnt3D axis;              /* +0x20 */
+	f32 turn;                 /* +0x2c: radians per unit of way */
+	f32 duration;             /* +0x30 */
 };
 
 struct _zanim_cmd_sound       /* SOUND (zAnimLoadSound 0x1b4920, zAnimSoundTick 0x1be170); 32 bytes */
@@ -762,7 +959,7 @@ class _zanim_object_motion_script /* one object of OBJECT_MOTION_SI_SCRIPT (zAni
 public:
 	_zanim_cmd_hdr header;
 	u8 flags;                 /* +0x4: 1 add the offset to the positions (TRANSLATE_OFFSET), 2
-	                           * ROTATE_OFFSET, 4 SCALE_OFFSET given (zAnimLoadObjectMotionSIScriptForObject) */
+	                           * ROTATE_OFFSET, 4 SCALE_OFFSET given; SOCOM 2: 0x10 hold each frame (0x1dbe98 (s2)) */
 	u8 node_ref;              /* +0x5: 0 none */
 	u8 unknown_6;             /* +0x6: not read by the ticks */
 	u8 script;                /* +0x7: the anim set's SI script index */
@@ -818,14 +1015,15 @@ struct _zanim_cmd_fire_weapon /* FIRE_WEAPON (zAnimFireWeaponTick 0x1b7c90); 0x2
 	u8 flags;                 /* +0x4: 1 offset, 2 the anim's position argument */
 	u8 ammo;                  /* +0x5: the anim's name index of the ammo */
 	u8 weapon;                /* +0x6: ... of the weapon */
-	u8 model;                 /* +0x7: ... of the projectile model (0 none) */
+	u8 model;                 /* +0x7: not read in SOCOM 2 (was the name index of the projectile model): the weapon has one */
 	u8 at_node;               /* +0x8: the start point is taken through this node (0 none) */
 	u8 dir_node;              /* +0x9: the direction is relative to this node (0 none) */
-	u8 pad[2];
-	f32 time;                 /* +0xc: the projectile's m_time */
-	f32 removal_time;         /* +0x10: its m_removaltime */
+	bool ignore_blast_los;    /* +0xa: new in SOCOM 2: the blast is not stopped by what stands in its way; guess: the name */
+	u8 pad;
+	f32 time;                 /* +0xc: the projectile's m_time; SOCOM 2: -1 leaves the weapon's */
+	f32 removal_time;         /* +0x10: its m_removaltime; the same */
 	CPnt3D offset;            /* +0x14 */
-	CPnt3D direction;         /* +0x20: scaled by 1 + the muzzle velocity */
+	CPnt3D direction;         /* +0x20 */
 };
 struct _zanim_cmd_child       /* OBJECT_ADD_CHILD, OBJECT_DELETE_CHILD (0x1b98b0, 0x1b9830); 8 bytes */
 {
@@ -865,12 +1063,10 @@ struct _zanim_cmd_message     /* MESSAGE (zAnimLoadMessage 0x1aacb0, zAnimMessag
                                * the release (zAnimLoadMessage's calloc, 0x1ab714 (release)) */
 {
 	_zanim_cmd_hdr header;
-	u8 m_text;                /* +0x4: the anim's name index of the text */
-	u8 m_red;                 /* +0x5: RED, GREEN, BLUE (all 0: the queue's colour) */
-	u8 m_green;               /* +0x6 */
-	u8 m_blue;                /* +0x7 */
-	bool m_centered;          /* +0x8: release: new member; CENTER given (0x1ab86c (release)); name: the user's decision, row M51 */
-	u8 pad[3];
+	u16 m_text;               /* +0x4: the anim's name index of the text; SOCOM 2: 16 bits */
+	u16 m_text_id;            /* +0x6: new in SOCOM 2: the number of a text of the language, 0 for m_text; guess: the name */
+	u8 m_unknown_8[3];        /* not read (guess: RED, GREEN, BLUE, which were at +0x5) */
+	bool m_centered;          /* +0xb: release: new member; CENTER given (0x1ab86c (release)); name: the user's decision, row M51 */
 	f32 m_scale;              /* +0xc: release: new member; SCALE (default 0, 0x1ab8b0 (release)), the text
 	                           * scale Add_Message takes (0x1c0ca8 (release)); name: the user's decision, row M52 */
 };
@@ -945,7 +1141,9 @@ struct _zanim_anim_params
 	bool m_paused;
 	u8 m_state;
 	
-	u32 m_activation : 2;
+	/* SOCOM 2: a third activation bit and the player-only bit pushed the rest two bits on */
+	u32 m_activation : 3; /* +0x4; 1 on start, 3 weapon hit. guess: three bits (the tests take them together, 0x1ed924 and 0x1ed948 (s2)); the archives set none above 3 */
+	u32 m_local_hits_only : 1; /* new: only a projectile with m_isplayer (fired on this machine) destroys it (CZAnimEx::OnWeaponHit 0x1efa50 (s2)). guess: the name */
 	u32 m_network_anim : 1;
 	u32 node_search_scope : 2;
 
@@ -956,7 +1154,8 @@ struct _zanim_anim_params
 	u32 m_clone_anim : 1;
 	u32 m_create_root : 1;
 	u32 m_max_anim_copies : 6; /* DWARF: uint (AUTO_COPY_ANIMATION stores 0..63) */
-	u32 m_unused : 15;
+	u32 m_start_invalid : 1; /* new: CZAnimSet::Start copies it to CZAnim::m_invalid (0x1e8f40 (s2)); an IF level out of range sets it as well (0x1dae40 (s2)). guess: the name */
+	u32 m_unused : 12;
 
 	f32 m_timer;
 	f32 m_priority;
@@ -971,7 +1170,9 @@ struct _zanim_si_script
 {
 	u16 script_pathname_index;
 	u16 script_object_name_index;
-	bool spline_interp;
+	u8 spline_interp : 1; /* +0x4: one bit (0x1dbf50 (s2), 0x1bae74 (release)); SOCOM 2's archives have 0x10 in the byte */
+	u8 m_unknown_4 : 7;   /* guess: the name; nothing found reads it */
+	s32 m_unknown_8; /* new in SOCOM 2 (24 bytes, was 20): nothing found reads it */
 	s32 total_frame_count;
 	s32 script_data_size;
 	char* script_data;
@@ -1066,39 +1267,53 @@ struct ZAnimNetworkPacket
 	u16 anim_index;
 };
 
+/* SOCOM 2: 480 bytes (was 136), one of an array (AnimSet::Load); the blendables are members */
+class CAnimTableEntry;
+class CZSIScriptCommon;
+
+/* Above AnimSet, which holds eight since SOCOM 2; its fence stands empty at its old place */
+class CBlendable
+{
+public:
+	CBlendable() { Clear(); } /* inline (the constructor of AnimSet 0x31a140 (s2)) */
+	BLENDABLE_ANIM m_blendable[4];
+public:
+	void Clear();
+	void AddBlendable(float, float, AnimType);
+	float MaxTrans1();
+	bool Contains(AnimType); /* bool: 0x2cd5f0 returns 1/0 */
+};
+
 struct AnimSet
 {
-	/* inline (AnimSet::Load 0x2ccad0): not ready, no FP table, eight cleared CBlendables */
-	AnimSet();
-
+	AnimSet(); /* not ready, no FP table, eight cleared CBlendables */
+	~AnimSet();
 
 	ANIMSET_PARAMS m_aparams;
 
 	bool m_ready;
 	std::string m_name;
 
-	std::vector<s16> m_animIDs;          /* +0x3c: body anim id per AnimType (-1 none); vector_pod<Us> */
-	std::vector<AnimType> m_basetypes;   /* +0x48: rifle type a pistol/FP type derives from */
-	std::vector<std::string> m_included; /* +0x54: names of the sets this one includes */
+	std::vector<CAnimTableEntry*> m_anims; /* +0x44: the entry of each AnimType, NULL for none (was the vectors m_animIDs and m_basetypes). guess: the name */
+	std::vector<std::string> m_included; /* +0x50: names of the sets this one includes */
 
 	CAnimsByFP* m_animgps;
 
-	CBlendable* m_move_anims;
-	CBlendable* m_moveback_anims;
-	CBlendable* m_strafeL_anims;
-	CBlendable* m_strafeR_anims;
-	CBlendable* m_crouchmove_anims;
-	CBlendable* m_crouchmoveback_anims;
-	CBlendable* m_crouchstrafeL_anims;
-	CBlendable* m_crouchstrafeR_anims;
+	CBlendable m_move_anims;
+	CBlendable m_moveback_anims;
+	CBlendable m_strafeL_anims;
+	CBlendable m_strafeR_anims;
+	CBlendable m_crouchmove_anims;
+	CBlendable m_crouchmoveback_anims;
+	CBlendable m_crouchstrafeL_anims;
+	CBlendable m_crouchstrafeR_anims;
 	/* @socom-skeleton decl 7AnimSet */
 public:
 	static void CloseAll();
-	void Close();
-	static bool Load(_zrdr *); /* bool: 0x2ccad0 returns 1, or 0 without anim_set_name */
+	bool Load(_zrdr *, bool reload); /* bool: 0x2ccad0 returns 1, or 0 without anim_set_name */
 	short AnimId(AnimType) const;
 	void Inherit(AnimSet *);
-	static bool Load(); /* bool: 0x2cc3c0 returns whether animset.rdr was read */
+	static bool Load(bool reload = false); /* bool: 0x2cc3c0 returns whether animset.rdr was read. port: the default, for CMission::Init, which passes 0 (0x2264cc (s2)) */
 	AnimType BaseAnim(AnimType);
 	void DefineFPAnims();
 	void SetMaxMotion();
@@ -1113,12 +1328,34 @@ public:
 	static std::vector<AnimType> deathanim[6][3];
 	static std::vector<AnimSet*> list; /* every set from animset.rdr */
 	static AnimSet* m_defuse; /* the "defusebomb anim set" */
+	static AnimSet* m_launcher; /* SOCOM 2: new; the "launcher anim set" */
+	static AnimSet* m_turret; /* SOCOM 2: new; the "turret anim set" */
 	static AnimSet* m_restrained; /* release: new member; the "Restrained anim set" (0x48e06c (release)). name: the user's decision, row M54 */
 	static std::vector<AnimType> pistoldamageanim[6][3];
 	static std::vector<AnimType> pistoldeathanim[6][3];
 	static std::vector<AnimType> teammatedeathanim[6][3];
 	static std::vector<AnimType> teammatepistoldeathanim[6][3];
 	/* @socom-skeleton end 7AnimSet */
+
+	/* SOCOM 2 */
+	void DefinePistolFPAnim(AnimType rifle, AnimType fire);
+	void DefineRifleFPAnim(AnimType rifle, AnimType fire);
+	void DefinePistolAnim(AnimType rifle, AnimType pistol);
+	void InheritIncluded();
+	bool HasPistolAnim(AnimType type) const;
+	CZSIScriptCommon *FindVariant(AnimType type, int mode, int variant) const;
+	CZSIScriptCommon *PickVariant(AnimType type, int mode) const;
+	CZSIScriptCommon *PickVariant(AnimType type) const;
+	int GetVariantIndex(AnimType type, int mode, int anim) const;
+	int PickRandomAnimId(AnimType type, int mode) const;
+	/* the entry of a type, NULL for none; no symbol: inline in every reader */
+	CAnimTableEntry *Entry(AnimType type) const
+	{
+		if ((s32)type < 0 || (u32)(s32)type >= m_anims.size())
+			return NULL;
+
+		return m_anims[(s32)type];
+	}
 };
 
 /* Particle sequences: Particle::Sequence<T> in gamez/zParticle/zparticle.h */
@@ -1126,6 +1363,8 @@ public:
 class CAnimsByFP
 {
 public:
+	CAnimsByFP(); /* inline in AnimSet::DefineFPAnims */
+	~CAnimsByFP() { _zfree(m_animgroups, "anim.cpp", 2602); } /* inline in the destructor of AnimSet */
 	ANIMTYPE_GROUP* m_animgroups; /* DWARF +0x0: 300 groups indexed by the rifle AnimType (malloc'd in DefineFPAnims) */
 	/* @socom-skeleton decl 10CAnimsByFP */
 public:
@@ -1137,33 +1376,9 @@ public:
 	/* @socom-skeleton end 10CAnimsByFP */
 };
 
-class CBlendable
-{
-public:
-	CBlendable() { Clear(); } /* inline (AnimSet::Load 0x2ccad0: new, then Clear) */
-	BLENDABLE_ANIM m_blendable[4];
 	/* @socom-skeleton decl 10CBlendable */
-public:
-	void Clear();
-	void AddBlendable(float, float, AnimType);
-	float MaxTrans1();
-	bool Contains(AnimType); /* bool: 0x2cd5f0 returns 1/0 */
+	/* the class stands above AnimSet, which holds eight of it in SOCOM 2 */
 	/* @socom-skeleton end 10CBlendable */
-};
-
-inline AnimSet::AnimSet()
-{
-	m_ready = false;
-	m_animgps = NULL;
-	m_move_anims = new CBlendable;
-	m_moveback_anims = new CBlendable;
-	m_strafeL_anims = new CBlendable;
-	m_strafeR_anims = new CBlendable;
-	m_crouchmove_anims = new CBlendable;
-	m_crouchmoveback_anims = new CBlendable;
-	m_crouchstrafeL_anims = new CBlendable;
-	m_crouchstrafeR_anims = new CBlendable;
-}
 
 class ACTIVE_ANIM;
 
@@ -1217,6 +1432,8 @@ public:
 	/// If the animation is broken or faulty.
 	/// </summary>
 	u32 m_invalid : 1;
+
+	u32 m_unknown_34 : 5; /* +0x34 bits 1..5: new in SOCOM 2, no access found; the next flag is at bit 6 (0x1ef670 (s2)), was at bit 1 */
 
 	/// <summary>
 	/// Set if engine code created this animation.
@@ -1277,10 +1494,10 @@ public:
 	CZAnim* m_sibling_anim;
 	/* @socom-skeleton decl 6CZAnim */
 public:
-	void HealthInit();
 	float GetHealth();
 	CZAnim * Activate(CZAnim *);
 	CZAnim * ActivateEx(int, ...); /* 0x1ceee0 returns the activated copy (ExecuteAction_CQBAttack tests v0) */
+	CZAnim * ActivateExV(char *); /* SOCOM 2: new, 0x1ef350 (s2) */
 	CZAnim * ActivateArgV(char *);
 	CZAnim * ActivateArg(int, ...);
 	void ActivateSequence(const char *);
@@ -1300,9 +1517,11 @@ public:
 	void Pause();
 	void Resume();
 	void Stop();
-	zdb::CNode * GetRootNode();
+	zdb::CNode * GetRootNode(bool find = false); /* SOCOM 2: the argument is new; the default is for the callers not worked yet */
+	bool SetRootNode(zdb::CNode *); /* SOCOM 2: new, 0x1ecf40 (s2) */
 	unsigned char Tick(float);
 	void State(int);
+	void StopCallAnims(); /* SOCOM 2: new, 0x1ec4c0 (s2) */
 	void DeleteParticleSources();
 	void StopSounds();
 	void StopLights(bool);
@@ -1312,7 +1531,7 @@ public:
 	_zanim_node_ref * GetNodeRef(int);
 	void GetNodes();
 	void SaveNodeStates(bool);
-	void CreateRootNode();
+	void CreateRootNode(); /* SOCOM 2: always in place; inline below, as the two after it */
 	void CreateInstanceNode();
 	void ClearNodePtrs();
 	void ClearValvePtrs();
@@ -1320,6 +1539,7 @@ public:
 	char * GetName();
 	char * GetName(int);
 	int AddName(const char *);
+	int AddWildcardName(const char *); /* SOCOM 2: new, 0x1eb740 (s2) */
 	int AddValve(const char *);
 	CValve * GetValve(int);
 	Particle::Source * GetParticleSource(int);
@@ -1328,9 +1548,8 @@ public:
 	_zanim_call_anim_ref * GetCallAnimRef(int, int);
 	_zanim_call_anim_ref * GetCallAnimRef(int);
 	int AddNewNodeRef(int, int, int);
-	char * GetNodeRefName(int);
 	int LoadNodeNames(_zrdr *, const char *, int, int);
-	void LoadSaveNodeStates(_zrdr *);
+	int LoadNodeNames(_zrdr *); /* SOCOM 2: new, 0x1eacd0 (s2) */
 	CZAnim * Copy();
 	bool ExecuteSpecialSequence(int);
 	void Unload();
@@ -1349,6 +1568,8 @@ public:
 	f32 armor;              /* +0xc */
 	f32 max_armor;          /* +0x10 */
 	f32 shield;             /* +0x14 */
+
+	void Reset(); /* SOCOM 2: new, 0x1ef8d0 (s2) */
 };
 
 class CZAnimEx : public zdb::CNodeEx
@@ -1372,7 +1593,7 @@ public:
 	~CZAnimEx();
 	void Reset(float *, float *);
 	/* @socom-skeleton end 8CZAnimEx */
-	virtual bool IsAlive(); /* release 0x1c9770, new: the override of CNodeEx's new slot +0x10; name: the user's decision, row 25 */
+	virtual bool IsAlive(float damage); /* SOCOM 2: the argument is new. release 0x1c9770, new: the override of CNodeEx's new slot +0x10; name: the user's decision, row 25 */
 };
 
 class CZAnimExVector : public std::vector<CZAnimEx*>
@@ -1424,6 +1645,7 @@ public:
 
 	CZAnimExVector* m_AnimExList;
 
+	f32 m_gravity; /* +0x1c, new in SOCOM 2 (52 bytes, was 48): ZAnim.m_gravity from Init and Load. guess: the name */
 	s32 m_anim_count;
 	s32 m_anim_max;
 	CZAnim* m_anim_list;
@@ -1432,7 +1654,8 @@ public:
 	/* @socom-skeleton decl 9CZAnimSet */
 public:
 	CSched_Manager * TaskScheduler();
-	CZAnim * NewAnim(const char *);
+	CZAnim * NewAnim(CZAnim *, const char *); /* SOCOM 2: the slot is given (was of the name only) */
+	bool GrowAnimList(s32); /* inline, zanim_set.cpp */
 	int GetAnimIndex(CZAnim *);
 	CZAnim * Anim(int);
 	CZAnim * Anim(const char *);
@@ -1440,7 +1663,6 @@ public:
 	int AddName(const char *);
 	void AddAnimEx(CZAnimEx *);
 	_zanim_si_script * SIScript(int);
-	int SIScript(const char *, const char *, bool, float, bool, bool, bool);
 	void Reset();
 	void SaveNodeStates(_zanim_node_ref *);
 	void Stop();
@@ -1475,7 +1697,8 @@ public:
 	/* @socom-skeleton decl 13CZAnimSetSave */
 public:
 	void Add(_zanim_node_ref *);
-	void Reset();
+	void Reset(_zanim_node_save *); /* SOCOM 2: one of them (was all) */
+	void Clear(); /* 0x1e8310 (s2) */
 	/* @socom-skeleton end 13CZAnimSetSave */
 };
 
@@ -1494,14 +1717,27 @@ public:
 
 	
 	u16 AddCmd(const char* name, _zanim_cmd_hdr*(*parser)(_zrdr*), void(*begin)(_zanim_cmd_hdr*), bool(*tick)(_zanim_cmd_hdr*, f32*), void(*end)(_zanim_cmd_hdr*));
-	_zanim_cmd_hdr* AnimParseExpression(_zanim_cmd_hdr* header, _zrdr* reader);
 
 	int GetCmdSet(char* name, bool create);              /* GetCmdSet__10CZAnimMainFPcb */
 	int GetAnimSetIndex(const char* name, bool create);  /* GetAnimSetIndex__10CZAnimMainFPCcb */
 	
-	static bool m_LoadFromZAR;
+	/* the constructor is inline (__sinit_anim_main.cpp 0x54a420 (s2)) */
+	CZAnimMain()
+	{
+		m_IsOpen = false;
+		m_network_activation_callback = NULL;
+		m_LoadFromZAR = true;
+		m_NetworkPacket = NULL;
+		m_NetworkPacketMaxSize = 0;
+		m_unknown_1bc = false;
+		m_unknown_1bd = false;
+		m_debug = false;
+		m_unknown_11 = false;
+	}
 
-	bool m_IsOpen;
+	bool m_LoadFromZAR; /* +0x10; SOCOM 2: a member (was a static); nothing found clears it */
+	bool m_unknown_11; /* +0x11, new in SOCOM 2: only the constructor stores it */
+	bool m_IsOpen; /* +0x12 (was +0x10) */
 	bool m_IsStarted;
 
 	CZAnimNameTable m_name_table;
@@ -1518,8 +1754,8 @@ public:
 	CZAnim* m_CurAnim;
 	_zsequence* m_CurSeq;
 	bool m_anim_complete;
-
-	bool m_debug;
+	bool m_unknown_41; /* +0x41, new in SOCOM 2: no access found */
+	bool m_debug; /* +0x42 (was +0x41). guess: that this is the one the constructor clears */
 
 	CZAnim* m_UserActionAnim;
 
@@ -1540,6 +1776,8 @@ public:
 	ZAnimNetworkPacket* m_NetworkPacket;
 	s32 m_NetworkPacketMaxSize;
 
+	bool m_unknown_1bc; /* +0x1bc, new in SOCOM 2 (456 bytes, was 452): only the constructor stores the two */
+	bool m_unknown_1bd;
 	s32 m_RunningAnimCount;
 	s32 m_CurrentFrame;
 	/* @socom-skeleton decl 10CZAnimMain */
@@ -1548,25 +1786,17 @@ public:
 	ZAnimNetworkPacket * GetNetworkPacket(int);
 	void FreeNetworkPacketBuffer();
 	void AddPath(const char *);
-	__sFILE * OpenFile(const char *, const char *);
 	void ActivateBegin(CZAnim *);
-	char * SplitName(const char *, char **);
+	void GrowAnimSetList(int); /* inline, anim_main.cpp */
 	int GetCmd(int, char *, bool);
-	zanim_cmd * GetCmdEntry(unsigned short);
-	zanim_cmd * GetCmdEntry(const char *, bool);
 	bool CmdValid();
 	unsigned char CmdTick(float *);
-	bool NewAnimSet(int);
-	void NewAnim(const char *, const char *);
 	CZAnim * GetAnim(int, int);
 	CZAnim * GetAnim(const char *, const char *);
 	bool GetAnimIndex(CZAnim *, int *, int *); /* 0x1c42b0: true when found */
 	CZAnimSet * GetAnimSet(int);
 	CZAnimSet * GetAnimSet(const char *);
-	_zsequence * NewSeq(const char *);
-	void SeqSetName(const char *);
 	void SeqSetState(int);
-	void SeqAppendCmd(_zanim_cmd_hdr *);
 	void SeqTick(float);
 	void SeqFirst();
 	void SeqNext();
@@ -1588,13 +1818,6 @@ public:
 	void UnloadSIScript(_zanim_si_script *);
 	void UnloadCmdSet(int);
 	bool Load(const char *, const char *);
-	void AnimLoadZRDFile(const char *, const char *);
-	void AnimLoadAnimList(const char *, _zrdr *);
-	void AnimLoadNameZRDR(_zrdr *, _zrdr *);
-	void AnimLoadAnim(_zrdr *, char *, int);
-	int AnimLoadSeq(_zrdr *); /* 0x1c06b0: 0, or -1 (AnimLoadAnim tests it) */
-	void AnimLoadQuadAlignCmd(const char *, int);
-	_zanim_cmd_hdr * AnimParseCmd(const char *, _zrdr *);
 	bool LoadZAR(CZAnimZAR *, const char *);
 	CZAnimZAR * OpenZAR(const char *);
 	void CloseZAR(CZAnimZAR *);
@@ -1605,8 +1828,6 @@ public:
 class CZAnimExpression
 {
 public:
-	static bool IsOperator(const char* operation);
-	static _zanim_cmd_hdr* NewCmd(const char* operation);
 	static bool ProcExpr(f32* dT);
 };
 
@@ -1720,8 +1941,7 @@ public:
 
 /* SOCOM 2: one place of an anim set, 12 bytes: the animation for one AnimType, or several modes of it, each with one or
  * more variants. A mode is an ANIM_TABLE_MODE and, with two variants or more, that many ANIM_TABLE_VARIANTs behind it.
- * All sets share one table (anim.cpp). Only what zBone needs is here until zAnim is worked: nothing fills
- * the table yet. guess: the names of the members and of the two records */
+ * All sets share one table (anim.cpp), which AnimSet::Load fills. guess: the names of the members and of the two records */
 struct ANIM_TABLE_MODE
 {
 	u8 m_mode;
@@ -1743,12 +1963,16 @@ public:
 	~CAnimTableEntry();
 	int SetArchive(int archive, int anim);
 	int ClearArchive(int archive);
+	ANIM_TABLE_MODE *FindModeByAnimId(int anim);
+	int GetVariantIndex(int mode, int anim);
+	int GetVariantAnimId(int mode, u32 variant);
+	int PickRandom(int mode);
 
 	s16 m_anim; /* the index in motion.rdr, -1 for none; without modes */
-	s16 m_type; /* +0x2: the AnimType */
+	s16 m_type; /* +0x2: the AnimType, for a pistol or firing type the rifle type it derives from */
 	u8 m_count; /* +0x4: the modes */
 	u8 m_looped : 1; /* +0x5: "looped", AnimSet::Load (0x318f00 (s2)) */
-	u8 m_unknown1 : 1; /* only cleared here */
+	u8 m_has_pistol : 1; /* set for 28 types by AnimSet::DefineFPAnims, read by AnimSet::HasPistolAnim. guess: the name, which fits the types badly: standing, stepping, reloads, throws, ladder, carrying, defusing */
 	u8 m_archive : 2; /* as in ANIM_TABLE_MODE; without modes */
 	ANIM_TABLE_MODE *m_modes; /* +0x8 */
 };
@@ -1904,65 +2128,37 @@ public:
 	/* @socom-skeleton end 9CSequence */
 };
 
-_zanim_cmd_hdr* zAnimLoad_If(_zrdr*);
-_zanim_cmd_hdr* zAnimLoad_Else(_zrdr*);
-_zanim_cmd_hdr* zAnimLoad_ElseIf(_zrdr*);
-_zanim_cmd_hdr* zAnimLoad_EndIf(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadWhile(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadEndWhile(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadBreak(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadWait(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadLoop(_zrdr*);
-
+/* the readers of the text scripts (zAnimLoad...) are gone in SOCOM 2: the archives hold finished records. Three of the menus' are left (zanim_menu.cpp) */
 _zanim_cmd_hdr* zAnimCmdAddData(_zanim_cmd_hdr*, void*, int); /* zanim_cmd_parse.cpp 0x1b7af0 (zdb::CCamera::CmdParseParams too) */
-int zAnim_GetSequenceOffsetStackSize();   /* zanim_cmd_parse.cpp 0x1b7c70 */
-void zAnim_ResetSequenceOffsetStackSize(); /* zanim_cmd_parse.cpp 0x1b7c60 */
 char* ZAnimWildcardInit(char*);           /* anim_main.cpp 0x1c2700 */
 char* ZAnimWildcardNext();                /* anim_main.cpp 0x1c2600 */
 char* ZAnimWildcardApply(const char*);    /* anim_main.cpp 0x1c24c0 */
-
-_zanim_cmd_hdr* zAnimLoadObjectAddChild(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadObjectDeleteChild(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadObjectMotion(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadObjectMotionFromTo(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadObjectMotionSIScript(_zrdr*);
-_zanim_object_motion_script* zAnimLoadObjectMotionSIScriptForObject(_zrdr*, int, const char*); /* 0x1ac460 */
-_zanim_cmd_hdr* zAnimLoadObjectTranslateState(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadObjectRotateState(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadObjectActiveState(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadObjectOpacityFromTo(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadObjectBlendMode(_zrdr*);
-
-_zanim_cmd_hdr* zAnimLoadNodeActive(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadNodeRendered(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadLight(_zrdr*);
-
-_zanim_cmd_hdr* zAnimLoadAnimHealthTest(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadAnimLODTest(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadInvalidateAnim(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadCallAnim(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadCallSequence(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadCamera(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadDebug(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadDestructor(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadFail(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadFireWeapon(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadRemoveSatchels(_zrdr*); /* release: new, 0x1ab1b0 (release); name: the user's decision (sheet 2 row 265) */
-_zanim_cmd_hdr* zAnimLoadMessage(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadMotionSIScript(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadParticleSource(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadPauseAnim(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadRandomWeight(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadRangeTest(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadResumeAnim(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadSound(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadStopAnim(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadStopSequence(_zrdr*);
-_zanim_cmd_hdr* zAnimLoadTimer(_zrdr*);
+void ZAnimFreeWildcardBuffer();           /* anim_main.cpp 0x1e4e80 (s2) */
 
 _zanim_cmd_hdr* zAnimLoadUIMenu(_zrdr*);
 _zanim_cmd_hdr* zAnimUIAppMenu(_zrdr*);
 _zanim_cmd_hdr* zAnimLoadUIAppMenu(_zrdr*);
+
+/* new in SOCOM 2 */
+void zAnimForChildrenBegin(_zanim_cmd_hdr*);
+bool zAnimForChildrenTick(_zanim_cmd_hdr*, f32*);
+bool zAnimEndForChildrenTick(_zanim_cmd_hdr*, f32*);
+void zAnimScrollMotionBegin(_zanim_cmd_hdr*);
+bool zAnimScrollMotionTick(_zanim_cmd_hdr*, f32*);
+void zAnimWheelMotionBegin(_zanim_cmd_hdr*);
+bool zAnimWheelMotionTick(_zanim_cmd_hdr*, f32*);
+void zAnimObjectAimBegin(_zanim_cmd_hdr*);
+bool zAnimObjectAimTick(_zanim_cmd_hdr*, f32*);
+bool zAnimObjectMakeWorldChildTick(_zanim_cmd_hdr*, f32*);
+bool zAnimRippleNodeGroupTick(_zanim_cmd_hdr*, f32*);
+bool zAnimRippleTick(_zanim_cmd_hdr*, f32*);
+bool zAnimTrueColorScaleTick(_zanim_cmd_hdr*, f32*);
+bool zAnimScaleColorTick(_zanim_cmd_hdr*, f32*);
+bool zAnimIrisEffectTick(_zanim_cmd_hdr*, f32*);
+bool zAnimBlur3DTick(_zanim_cmd_hdr*, f32*);
+bool zAnimUpdateShadowMapLightingTick(_zanim_cmd_hdr*, f32*);
+void zAnimGetTrueColorScale(float time, CPnt4D* color, _zanim_color_key* keys, int count); /* 0x1d8dc0 (s2) */
+void zAnimGetBlur3D(float time, u8* color, _zanim_color_key* keys, int count); /* 0x1d8f60 (s2) */
 
 void zAnimCallAnimBegin(_zanim_cmd_hdr*);
 void zAnimCameraBegin(_zanim_cmd_hdr*);
@@ -2017,7 +2213,8 @@ bool zAnimStopSequenceTick(_zanim_cmd_hdr*, f32*);
 bool zAnimTimerTick(_zanim_cmd_hdr*, f32*);
 /* anim.cpp */
 AnimType FindAnimType(const char *name);
-int GetAnimTypeMax();
+s16 FindAnimTypeId(const char *name);
+int FindAnimMode(const char *name);
 void InitializeAnimNames();
 bool zAnimUIAppMenuTick(_zanim_cmd_hdr*, f32*);
 bool zAnimUIMenuTick(_zanim_cmd_hdr*, f32*);
@@ -2204,6 +2401,59 @@ public:
 	static short FlashbangCower2; /* release: new member; 0x48ce70 (release), "Flashbang cower2". name: the user's decision, row M76 */
 	static short CrouchFlashbangCower; /* release: new member; 0x48ce74 (release), "Crouch flashbang cower". name: the user's decision, row M77 */
 	static short CrouchFlashbangCower2; /* release: new member; 0x48ce78 (release), "Crouch flashbang cower2". name: the user's decision, row M78 */
+	/* SOCOM 2: new; the names are guesses from the strings (InitializeAnimNames) */
+	static short PistolCrouchStrafeLeft;
+	static short GuardRestrainedArms;
+	static short DiveToProne;
+	static short Shrug;
+	static short SwatFlies;
+	static short WipeBrow;
+	static short CheckWatch;
+	static short Radio;
+	static short TieShoes;
+	static short Vomit;
+	static short Nod;
+	static short Leak;
+	static short Wave;
+	static short KickLow;
+	static short WarmHands;
+	static short Startled01;
+	static short Startled02;
+	static short Startled03;
+	static short Startled04;
+	static short Startled05;
+	static short Fumble03;
+	static short SurprisedLookBack;
+	static short SuspiciousSignal;
+	static short SuspiciousLookForward01;
+	static short SuspiciousLookForward02;
+	static short LookAround;
+	static short KeepQuiet;
+	static short LightCigarette;
+	static short TossCigarette;
+	static short SmokeDrag01;
+	static short SmokeDrag02;
+	static short SmokeDrag03;
+	static short ShotgunReload;
+	static short ShotgunCrouchReload;
+	static short ShotgunProneReload;
+	static short MovingShotgunReload;
+	static short ShotgunPump;
+	static short ShotgunCrouchPump;
+	static short ShotgunPronePump;
+	static short MovingShotgunPump;
+	static short LauncherReload;
+	static short Rifle2Launcher;
+	static short Pistol2Launcher;
+	static short MovingRifle2Launcher;
+	static short MovingPistol2Launcher;
+	static short TurretPoses;
+	static short Stand2Turret;
+	static short PistolStand2Turret;
+	static short TurretReload;
+	static short Rifle2HandsFree;
+	static short Pistol2HandsFree;
+	static short VictoryDance;
 };
 /* @socom-skeleton end 9AnimTypes */
 /* @socom-skeleton decl 12CAnimAuxData */
@@ -2266,6 +2516,7 @@ public:
 	   the port's (port: guess) */
 	enum TYPE { ARG_END = 0, ARG_CMD = 1, ARG_ROOT_NODE = 2, ARG_NODE = 3, ARG_VALVE = 4,
 		ARG_POSITION = 5, ARG_VELOCITY = 6, ARG_NORMAL = 7, ARG_CHARP = 8, ARG_LIST = 9 };
+	/* s2_proto 0x1edfd0: deviating; compiler only; the generated destructor: registers and the order of the instructions */
 	virtual ~CZAnimArg() {} /* __dt__9CZAnimArgFv (inline, 0x1cd910): empty body */
 	virtual CZAnimArg* Copy() = 0; /* __vt__9CZAnimArg slot 1 is empty (pure); ActivateArgV's type 9
 	                                  inserts the returned copy (0x1ce830) */
@@ -2287,6 +2538,7 @@ class CZAnimArgCmd : public CZAnimArg
 {
 public:
 	_zanim_cmd_hdr* m_cmd; /* +0xc (ActivateArgV type 1, Copy 0x1ce430); port: pointee type unproven */
+	/* s2_proto 0x1f02b0: deviating; compiler only; the generated destructor: registers and the order of the instructions */
 	virtual ~CZAnimArgCmd() {} /* inline (__dt__12CZAnimArgCmdFv 0x1cff70, emitted in zanim_anim.cpp) */
 	virtual CZAnimArg* Copy();
 };
@@ -2299,6 +2551,7 @@ public:
 	const CPnt3D * GetPnt3D(CZAnimArg::TYPE); /* 0x1ce250: the first point of that type (its +0xc), or NULL */
 	char * GetCharP(int);
 	CValve * GetValve(int);
+	zdb::CNode * GetNode(int); /* SOCOM 2: new, 0x1ee680 (s2) */
 	_zanim_cmd_hdr * GetCmd(int); /* 0x1cdec0: the index-th type-1 argument's +0xc */
 	ZAnimNetworkPacket * AddNetworkPacketArgs(CZAnim *, ZAnimNetworkPacket *);
 	void ParseNetworkPacketArgs(CZAnim *, ZAnimNetworkPacket *);
@@ -2309,6 +2562,7 @@ class CZAnimArgNode : public CZAnimArg
 {
 public:
 	zdb::CNode* m_node; /* +0xc */
+	/* s2_proto 0x1f0370: deviating; compiler only; the generated destructor: registers and the order of the instructions */
 	virtual ~CZAnimArgNode() {} /* inline __dt__13CZAnimArgNodeFv 0x1d0030: base destruction only */
 	virtual CZAnimArg* Copy();
 	CZAnimArgNode(CZAnimArg::TYPE, zdb::CNode *);
@@ -2319,6 +2573,7 @@ class CZAnimArgPnt3D : public CZAnimArg
 {
 public:
 	CPnt3D m_pnt; /* +0xc (24-byte object) */
+	/* s2_proto 0x1f0250: deviating; compiler only; the generated destructor: registers and the order of the instructions */
 	virtual ~CZAnimArgPnt3D() {} /* inline __dt__14CZAnimArgPnt3DFv 0x1cff10: base destruction only */
 	virtual CZAnimArg* Copy();
 	CZAnimArgPnt3D(CZAnimArg::TYPE, const CPnt3D *);
@@ -2329,6 +2584,7 @@ class CZAnimArgValve : public CZAnimArg
 {
 public:
 	CValve* m_valve; /* +0xc (ActivateArgV type 4, Copy 0x1ce4a0) */
+	/* s2_proto 0x1f0310: deviating; compiler only; the generated destructor: registers and the order of the instructions */
 	virtual ~CZAnimArgValve() {} /* inline (__dt__14CZAnimArgValveFv 0x1cffd0, emitted in zanim_anim.cpp) */
 	virtual CZAnimArg* Copy();
 };
@@ -2337,9 +2593,7 @@ public:
 class CZAnimBlendMode
 {
 public:
-	static int GetBlendMode(const _zrdr *); /* static: a0 is the reader; 0 SRC, 1 FB, 2 zero / FIX */
-	static bool GetBlendModes(const _zrdr *, int *, int *, int *, int *, float *); /* static: a0 is the reader */
-	static _zanim_cmd_hdr * GetBlendValueSequence(_zanim_cmd_hdr *, _zrdr *, float *, int *);
+	/* SOCOM 2: the three that read text are gone */
 	static void GetBlendSequenceValue(zdb::BLENDMODE *, _zanim_blend_fix *, int, float); /* static: a0 is the blend mode */
 };
 /* @socom-skeleton end 15CZAnimBlendMode */
@@ -2370,8 +2624,122 @@ public:
 class CZAnimObjectMotion
 {
 public:
-	/* 0x1aea20 returns 1 (v0); this is the OBJECT_MOTION record (zAnimLoadObjectMotion passes it in a0), unused */
-	bool GetTranslation(_zrdr *, float *, float *, float *, float *);
+	/* SOCOM 2: nothing is left; it had one function, a reader of text */
 };
 /* @socom-skeleton end 18CZAnimObjectMotion */
+
+/* Functions of SOCOM 1 that stand in line at every use in SOCOM 2 (their fences: anim.cpp, zanim_anim.cpp) */
+
+inline void CBlendable::Clear()
+{
+	/* 0x2cd6e0 */
+	memset(this, 0, sizeof(*this));
+
+	for (s32 i = 0; i < 4; i++)
+		m_blendable[i].m_animtype = AnimType::animTypeUndefined;
+}
+
+inline void CBlendable::AddBlendable(float trans0, float trans1, AnimType type)
+{
+	/* 0x2cd690: the slot of the type, else the first free one */
+	for (s32 i = 0; i < 4; i++)
+	{
+		if (m_blendable[i].m_animtype == type)
+		{
+			m_blendable[i].m_trans0 = trans0;
+			m_blendable[i].m_trans1 = trans1;
+			return;
+		}
+
+		if (m_blendable[i].m_animtype == AnimType::animTypeUndefined)
+		{
+			m_blendable[i].m_trans0 = trans0;
+			m_blendable[i].m_trans1 = trans1;
+			m_blendable[i].m_animtype = type;
+			return;
+		}
+	}
+}
+
+inline float CBlendable::MaxTrans1()
+{
+	/* 0x2cd640 */
+	f32 max = 0.0f;
+
+	for (s32 i = 0; i < 4 && m_blendable[i].m_animtype != AnimType::animTypeUndefined; i++)
+	{
+		if (!(m_blendable[i].m_trans1 <= max)) /* c.le.s, false (0x2cd65c) */
+			max = m_blendable[i].m_trans1;
+	}
+
+	return max;
+}
+
+inline void CAnimsByFP::Clear()
+{
+	/* 0x2c7e70 */
+	ANIMTYPE_GROUP *group = m_animgroups;
+
+	for (s32 i = 0; i < 300; i++, group++)
+	{
+		group->m_rifle_type = AnimType::animTypeUndefined;
+		group->m_pistol_type = AnimType::animTypeUndefined;
+		group->m_rifle_fp_type = AnimType::animTypeUndefined;
+		group->m_pistol_fp_type = AnimType::animTypeUndefined;
+	}
+}
+
+inline void CZAnim::CreateRootNode()
+{
+	/* 0x1caff0: an anim with m_create_root gets its own empty root node,
+	 * "<anim>::created_root" */
+	if (!m_create_root)
+		return;
+
+	if (m_root_node_index == 0)
+		m_root_node_index = AddNewNodeRef(0, 0, 0);
+
+	/* the ELF inlines GetNodeRef here (NULL for index 0 and 250, the node looked up when unset) */
+	_zanim_node_ref* ref = GetNodeRef(m_root_node_index);
+
+	/* port guard: for a NULL ref the ELF reads ref->node_ptr from address 4 (0x1cb078) */
+	if (ref == NULL)
+		return;
+
+	if (ref->node_ptr == NULL)
+	{
+		char name[128];
+		CZAnimSet* set = ZAnim.GetAnimSet(m_animset_index);
+		ref->node_ptr = new zdb::CNode();
+		sprintf(name, "%s::created_root", m_nameindex_table.GetName(set, m_name_index));
+		ref->node_ptr->SetName(name);
+		ref->name_index = m_nameindex_table.AddName(ZAnim.GetAnimSet(m_animset_index), name);
+		ref->created_here = true;
+	}
+}
+
+inline void CZAnim::ClearNodePtrs()
+{
+	/* 0x1cac20: forget the found nodes (not the ones made here, nor a clone's root) */
+	for (u32 i = 0; i < m_node_ref_count; i++)
+	{
+		if ((i != m_root_node_index || !m_clone_anim) && !m_node_ref_list[i].created_here)
+			m_node_ref_list[i].node_ptr = NULL;
+	}
+}
+
+inline void CZAnim::ClearValvePtrs()
+{
+	/* 0x1cabe0 */
+	for (u32 i = 0; i < m_valve_ref_count; i++)
+		m_valve_ref_list[i].valve = NULL;
+}
+
+inline CZAnimEx::~CZAnimEx()
+{
+	/* 0x1cfc20: the node lets go of it */
+	if (m_nodeEx != NULL)
+		m_nodeEx->SetNodeEx(NULL, true);
+}
+
 #endif

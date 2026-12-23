@@ -18,7 +18,7 @@
 #include "gamez/zUtil/util_stable.h"
 /* @socom-skeleton end include */
 #include "gamez/zNetwork/znet.h" /* theNetwork, theVoice (process_arguments) */
-#include "gamez/zAnim/zanim.h" /* CZAnimMain::m_LoadFromZAR */
+#include "gamez/zAnim/zanim.h" /* CZAnimMain::m_LoadFromZAR is on from ZAnim's constructor in SOCOM 2 */
 #include "gamez/zSystem/zsys.h" /* zSys */
 #include "gamez/zSound/zsnd.h" /* CSnd's debug switches */
 #include "gamez/zSeal/zseal.h" /* CZSealBody, CSealCtrlAi, ai::isolate_character */
@@ -56,7 +56,6 @@ void process_arguments(int argc, char** argv)
 	int opt;
 
 	zSys.cdSounds = false;
-	CZAnimMain::m_LoadFromZAR = true;
 	gopt.LoadZAnimFromZAR = true;
 	theVoice.m_do_voice = true; /* offline: CZNetVoice::Init is never reached; UnInit returns (m_uninited) */
 

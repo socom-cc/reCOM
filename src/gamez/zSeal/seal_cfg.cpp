@@ -616,7 +616,7 @@ void CZSealBody::BindAnimSet(AnimSet *set)
 
 	if (m_animset != NULL)
 	{
-		for (s16 type = 0; type < GetAnimTypeMax(); type++)
+		for (s16 type = 0; type < (s16)m_animset->m_anims.size(); type++)
 		{
 			s16 id = m_animset->AnimId((AnimType)type);
 
@@ -632,7 +632,7 @@ void CZSealBody::BindAnimSet(AnimSet *set)
 
 	m_animset = set;
 
-	for (s16 type = 0; type < GetAnimTypeMax(); type++)
+	for (s16 type = 0; type < (s16)m_animset->m_anims.size(); type++)
 	{
 		s16 id = m_animset->AnimId((AnimType)type);
 

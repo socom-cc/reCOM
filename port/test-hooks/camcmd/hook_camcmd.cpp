@@ -138,6 +138,9 @@ void dump(const char *name, _zanim_cmd_hdr *cmd)
 typedef void (*BeginFn)(_zanim_cmd_hdr *);
 typedef bool (*TickFn)(_zanim_cmd_hdr *, f32 *);
 
+/* SOCOM 2 has no text parsers any more (CZAnimMain::GetCmdEntry and AnimParseCmd are gone): its commands come from the
+ * compiled archives alone, so there is nothing left for this test to parse */
+#ifdef SOCOM_HOOK_TEXT_PARSERS
 void run_cmd(const char *name, _zanim_cmd_hdr *cmd, f32 dT)
 {
     zanim_cmd *entry = ZAnim.GetCmdEntry(name, false);
@@ -214,6 +217,12 @@ void selftest()
     zrdr_free(rdr);
     SOCOM_PORT_TRACE("HOOK CAMCMD: self-test end");
 }
+#else
+void selftest()
+{
+    SOCOM_PORT_TRACE("HOOK CAMCMD: no self-test: SOCOM 2 has no text parsers for the commands");
+}
+#endif
 } // namespace
 
 extern "C" unsigned char __wrap__ZN9CBufferIO4OpenEPKcj(CBufferIO *self, const char *name, unsigned int mode)

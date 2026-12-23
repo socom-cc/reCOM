@@ -233,6 +233,7 @@
 #include <cstring>
 #include <map>
 #include <string>
+#include "gamez/zBone/zbone.h"
 #include "gamez/zReader/zrdr.h"
 #include "zanim.h"
 /* @socom-skeleton end include */
@@ -243,7 +244,7 @@ CAnimTableEntry::CAnimTableEntry()
 	m_anim = -1;
 	m_type = -1;
 	m_looped = false;
-	m_unknown1 = false;
+	m_has_pistol = false;
 	m_count = 0;
 	m_archive = 0;
 	m_modes = NULL;
@@ -255,7 +256,7 @@ CAnimTableEntry::~CAnimTableEntry()
 	m_anim = -1;
 	m_type = -1;
 	m_looped = false;
-	m_unknown1 = false;
+	m_has_pistol = false;
 	m_count = 0;
 	m_archive = 0;
 	m_modes = NULL;
@@ -362,107 +363,359 @@ int CAnimTableEntry::SetArchive(int archive, int anim)
 	return 0;
 }
 
+/* s2_proto 0x31a4c0: new; the first mode that has that animation, NULL for none */
+ANIM_TABLE_MODE *CAnimTableEntry::FindModeByAnimId(int anim)
+{
+	ANIM_TABLE_MODE *mode = m_modes;
+
+	if (mode == NULL)
+		return NULL;
+
+	for (u32 i = 0; i < m_count; i++)
+	{
+		if (mode->m_variants < 2)
+		{
+			if (mode->m_anim == anim)
+				return mode;
+
+			mode++;
+		}
+		else
+		{
+			ANIM_TABLE_VARIANT *variant = reinterpret_cast<ANIM_TABLE_VARIANT *>(mode + 1);
+
+			for (u32 j = 0; j < mode->m_variants; j++, variant++)
+			{
+				if (variant->m_anim == anim)
+					return mode;
+			}
+
+			mode = reinterpret_cast<ANIM_TABLE_MODE *>(variant);
+		}
+	}
+
+	return NULL;
+}
+
+/* s2_proto 0x31a580: new; which of the variants of a mode an animation is, -1 for none. Quirk of the target: when a mode
+ * with one animation has another one, the record behind it is read as its variant */
+int CAnimTableEntry::GetVariantIndex(int mode, int anim)
+{
+	ANIM_TABLE_MODE *record = m_modes;
+
+	if (record == NULL)
+		return -1;
+
+	for (u32 i = 0; i < m_count; i++)
+	{
+		u32 variants = record->m_variants;
+
+		if (record->m_mode == mode)
+		{
+			if (variants < 2 && record->m_anim == anim)
+				return 0;
+
+			ANIM_TABLE_VARIANT *variant = reinterpret_cast<ANIM_TABLE_VARIANT *>(record + 1);
+
+			for (u32 j = 0; j < variants; j++, variant++)
+			{
+				if (variant->m_anim == anim)
+					return j;
+			}
+
+			return -1;
+		}
+
+		if (variants < 2)
+			record++;
+		else
+			record = reinterpret_cast<ANIM_TABLE_MODE *>(reinterpret_cast<ANIM_TABLE_VARIANT *>(record + 1) + variants);
+	}
+
+	return -1;
+}
+
+/* s2_proto 0x31a670: new; the animation of a variant of a mode, -1 for none */
+int CAnimTableEntry::GetVariantAnimId(int mode, u32 variant)
+{
+	ANIM_TABLE_MODE *record = m_modes;
+
+	if (record == NULL)
+		return variant == 0 ? m_anim : -1;
+
+	for (u32 i = 0; i < m_count; i++)
+	{
+		u32 variants = record->m_variants;
+
+		if (record->m_mode == mode)
+		{
+			if (variants < 2)
+				return variant == 0 ? record->m_anim : -1;
+
+			ANIM_TABLE_VARIANT *out = reinterpret_cast<ANIM_TABLE_VARIANT *>(record + 1);
+
+			for (u32 j = 0; j < variants; j++, out++)
+			{
+				if (j == variant)
+					return out->m_anim;
+			}
+
+			return -1;
+		}
+
+		if (variants < 2)
+			record++;
+		else
+			record = reinterpret_cast<ANIM_TABLE_MODE *>(reinterpret_cast<ANIM_TABLE_VARIANT *>(record + 1) + variants);
+	}
+
+	return -1;
+}
+
+/* s2_proto 0x31a760: new; one of the animations of a mode, by chance; -1 when the entry has not that mode */
+int CAnimTableEntry::PickRandom(int mode)
+{
+	ANIM_TABLE_MODE *record = m_modes;
+
+	if (record == NULL)
+		return m_anim;
+
+	for (u32 i = 0; i < m_count; i++)
+	{
+		u32 variants = record->m_variants;
+
+		if (record->m_mode == mode)
+		{
+			if (variants < 2)
+				return record->m_anim;
+
+			f32 sum = 0.0f;
+			ANIM_TABLE_VARIANT *variant = reinterpret_cast<ANIM_TABLE_VARIANT *>(record + 1);
+			f32 roll = 4.65661287e-10f * (f32)rand(); /* 0x30000000 */
+
+			for (u32 j = 0; j < variants; j++, variant++)
+			{
+				sum += variant->m_chance;
+
+				if (roll <= sum)
+					return variant->m_anim;
+			}
+
+			return variant[-1].m_anim;
+		}
+
+		if (variants < 2)
+			record++;
+		else
+			record = reinterpret_cast<ANIM_TABLE_MODE *>(reinterpret_cast<ANIM_TABLE_VARIANT *>(record + 1) + variants);
+	}
+
+	return -1;
+}
+
 /* @socom-skeleton stub FireStand__9AnimTypes */
+/* s2_proto: removed; (0x48cbb8 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x5583ec: new; the same object */
 /* In the release the same static at 0x48cbb8 (InitializeAnimNames stores the type of "Fire stand" there, 0x2d9644 (release)); the data map has 0x4750a8 as unsure and 0x48cbb8 as new */
 short AnimTypes::FireStand = -1;
 
 /* @socom-skeleton stub FireCrouch__9AnimTypes */
+/* s2_proto: removed; (0x48cbbc (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x5583f0: new; the same object */
 short AnimTypes::FireCrouch = -1;
 
 /* @socom-skeleton stub FireProne__9AnimTypes */
+/* s2_proto: removed; (0x48cbc0 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x5583f4: new; the same object */
 short AnimTypes::FireProne = -1;
 
 /* @socom-skeleton stub FireCrouchWalk__9AnimTypes */
+/* s2_proto: removed; (0x48cbc4 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x5583f8: new; the same object */
 short AnimTypes::FireCrouchWalk = -1;
 
 /* @socom-skeleton stub FireWalk__9AnimTypes */
+/* s2_proto: removed; (0x48cbc8 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x5583fc: new; the same object */
 short AnimTypes::FireWalk = -1;
 
 /* @socom-skeleton stub FireJog__9AnimTypes */
+/* s2_proto: removed; (0x48cbcc (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558400: new; the same object */
 short AnimTypes::FireJog = -1;
 
 /* @socom-skeleton stub FireRun__9AnimTypes */
+/* s2_proto: removed; (0x48cbd0 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558404: new; the same object */
 short AnimTypes::FireRun = -1;
 
 /* @socom-skeleton stub FireWalkBackwards__9AnimTypes */
+/* s2_proto: removed; (0x48cbd4 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558408: new; the same object */
 short AnimTypes::FireWalkBackwards = -1;
 
 /* @socom-skeleton stub FireRunBackwards__9AnimTypes */
+/* s2_proto: removed; (0x48cbd8 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x55840c: new; the same object */
 short AnimTypes::FireRunBackwards = -1;
 
 /* @socom-skeleton stub FireCrouchWalkBackwards__9AnimTypes */
+/* s2_proto: removed; (0x48cbdc (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558410: new; the same object */
 short AnimTypes::FireCrouchWalkBackwards = -1;
 
 /* @socom-skeleton stub FireStep__9AnimTypes */
+/* s2_proto: removed; (0x48cbe0 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558414: new; the same object */
 short AnimTypes::FireStep = -1;
 
 /* @socom-skeleton stub PistolFireStand__9AnimTypes */
+/* s2_proto: removed; (0x48cbe4 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558418: new; the same object */
 short AnimTypes::PistolFireStand = -1;
 
 /* @socom-skeleton stub PistolFireCrouch__9AnimTypes */
+/* s2_proto: removed; (0x48cbe8 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x55841c: new; the same object */
 short AnimTypes::PistolFireCrouch = -1;
 
 /* @socom-skeleton stub PistolFireProne__9AnimTypes */
+/* s2_proto: removed; (0x48cbec (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558420: new; the same object */
 short AnimTypes::PistolFireProne = -1;
 
 /* @socom-skeleton stub PistolFireCrouchWalk__9AnimTypes */
+/* s2_proto: removed; (0x48cbf0 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558424: new; the same object */
 short AnimTypes::PistolFireCrouchWalk = -1;
 
 /* @socom-skeleton stub PistolFireWalk__9AnimTypes */
+/* s2_proto: removed; (0x48cbf4 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558428: new; the same object */
 short AnimTypes::PistolFireWalk = -1;
 
 /* @socom-skeleton stub PistolFireJog__9AnimTypes */
+/* s2_proto: removed; (0x48cbf8 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x55842c: new; the same object */
 short AnimTypes::PistolFireJog = -1;
 
 /* @socom-skeleton stub PistolFireRun__9AnimTypes */
+/* s2_proto: removed; (0x48cbfc (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558430: new; the same object */
 short AnimTypes::PistolFireRun = -1;
 
 /* @socom-skeleton stub PistolFireWalkBackwards__9AnimTypes */
+/* s2_proto: removed; (0x48cc00 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558434: new; the same object */
 short AnimTypes::PistolFireWalkBackwards = -1;
 
 /* @socom-skeleton stub PistolFireRunBackwards__9AnimTypes */
+/* s2_proto: removed; (0x48cc04 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558438: new; the same object */
 short AnimTypes::PistolFireRunBackwards = -1;
 
 /* @socom-skeleton stub PistolFireCrouchWalkBackwards__9AnimTypes */
+/* s2_proto: removed; (0x48cc08 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x55843c: new; the same object */
 short AnimTypes::PistolFireCrouchWalkBackwards = -1;
 
 /* @socom-skeleton stub PistolFireStep__9AnimTypes */
+/* s2_proto: removed; (0x48cc0c (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558440: new; the same object */
 short AnimTypes::PistolFireStep = -1;
 
 /* @socom-skeleton stub Walk__9AnimTypes */
+/* s2_proto: removed; (0x48cc10 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558444: new; the same object */
 short AnimTypes::Walk = -1;
 
 /* @socom-skeleton stub FireCrouchStep__9AnimTypes */
+/* s2_proto: removed; (0x48cc14 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558448: new; the same object */
 short AnimTypes::FireCrouchStep = -1;
 
 /* @socom-skeleton stub PistolFireCrouchStep__9AnimTypes */
+/* s2_proto: removed; (0x48cc18 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x55844c: new; the same object */
 short AnimTypes::PistolFireCrouchStep = -1;
 
 /* @socom-skeleton stub Slide__9AnimTypes */
+/* s2_proto: removed; (0x48cc1c (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558450: new; the same object */
 short AnimTypes::Slide = -1;
 
 /* @socom-skeleton stub Rotate180__9AnimTypes */
+/* s2_proto: removed; (0x48cc20 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558454: new; the same object */
 short AnimTypes::Rotate180 = -1;
 
 /* @socom-skeleton stub Jump__9AnimTypes */
+/* s2_proto: removed; (0x48cc24 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558458: new; the same object */
 short AnimTypes::Jump = -1;
 
 /* @socom-skeleton stub StandAlert__9AnimTypes */
+/* s2_proto: removed; (0x48cc28 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x55845c: new; the same object */
 short AnimTypes::StandAlert = -1;
 
 /* @socom-skeleton stub PistolStandAlert__9AnimTypes */
+/* s2_proto: removed; (0x48cc2c (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558460: new; the same object */
 short AnimTypes::PistolStandAlert = -1;
 
 /* @socom-skeleton stub PronePeekLeft__9AnimTypes */
+/* s2_proto: removed; (0x48cc30 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558464: new; the same object */
 short AnimTypes::PronePeekLeft = -1;
 
 /* @socom-skeleton stub PronePeekRight__9AnimTypes */
+/* s2_proto: removed; (0x48cc34 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558468: new; the same object */
 short AnimTypes::PronePeekRight = -1;
 
 /* @socom-skeleton stub PistolPronePeekLeft__9AnimTypes */
+/* s2_proto: removed; (0x48cc38 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x55846c: new; the same object */
 short AnimTypes::PistolPronePeekLeft = -1;
 
 /* @socom-skeleton stub PistolPronePeekRight__9AnimTypes */
+/* s2_proto: removed; (0x48cc3c (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558470: new; the same object */
 short AnimTypes::PistolPronePeekRight = -1;
 
 /* @socom-skeleton stub TossGrenadePeekRight__9AnimTypes */
@@ -613,146 +866,268 @@ short AnimTypes::PistolClimbMedium = -1;
 short AnimTypes::ClimbOver = -1;
 
 /* @socom-skeleton stub PistolClimbOver__9AnimTypes */
+/* s2_proto: removed; (0x48cd04 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558538: new; the same object */
 short AnimTypes::PistolClimbOver = -1;
 
 /* @socom-skeleton stub CrouchStrafeLeft__9AnimTypes */
+/* s2_proto: removed; (0x48cd08 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x55853c: new; the same object */
 short AnimTypes::CrouchStrafeLeft = -1;
 
+/* s2_proto 0x558540: new; the type of "Pistol crouch strafe left" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::PistolCrouchStrafeLeft = -1;
+
 /* @socom-skeleton stub ProneRStrafe__9AnimTypes */
+/* s2_proto: removed; (0x48cd0c (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558544: new; the same object */
 short AnimTypes::ProneRStrafe = -1;
 
 /* @socom-skeleton stub PistolProneRStrafe__9AnimTypes */
+/* s2_proto: removed; (0x48cd10 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558548: new; the same object */
 short AnimTypes::PistolProneRStrafe = -1;
 
 /* @socom-skeleton stub ProneLStrafe__9AnimTypes */
+/* s2_proto: removed; (0x48cd14 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x55854c: new; the same object */
 short AnimTypes::ProneLStrafe = -1;
 
 /* @socom-skeleton stub PistolProneLStrafe__9AnimTypes */
+/* s2_proto: removed; (0x48cd18 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558550: new; the same object */
 short AnimTypes::PistolProneLStrafe = -1;
 
 /* @socom-skeleton stub ProneCover__9AnimTypes */
+/* s2_proto: removed; (0x48cd1c (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558554: new; the same object */
 short AnimTypes::ProneCover = -1;
 
 /* @socom-skeleton stub PistolProneCover__9AnimTypes */
+/* s2_proto: removed; (0x48cd20 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558558: new; the same object */
 short AnimTypes::PistolProneCover = -1;
 
 /* @socom-skeleton stub Die__9AnimTypes */
+/* s2_proto: removed; (0x48cd24 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x55855c: new; the same object */
 short AnimTypes::Die = -1;
 
 /* @socom-skeleton stub PistolDie__9AnimTypes */
+/* s2_proto: removed; (0x48cd28 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558560: new; the same object */
 short AnimTypes::PistolDie = -1;
 
 /* @socom-skeleton stub Death02__9AnimTypes */
+/* s2_proto: removed; (0x48cd2c (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558564: new; the same object */
 short AnimTypes::Death02 = -1;
 
 /* @socom-skeleton stub PistolDeath02__9AnimTypes */
+/* s2_proto: removed; (0x48cd30 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558568: new; the same object */
 short AnimTypes::PistolDeath02 = -1;
 
 /* @socom-skeleton stub CrawlDeath01__9AnimTypes */
+/* s2_proto: removed; (0x48cd34 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x55856c: new; the same object */
 short AnimTypes::CrawlDeath01 = -1;
 
 /* @socom-skeleton stub PistolCrawlDeath01__9AnimTypes */
+/* s2_proto: removed; (0x48cd38 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558570: new; the same object */
 short AnimTypes::PistolCrawlDeath01 = -1;
 
 /* @socom-skeleton stub CrawlDeath02__9AnimTypes */
+/* s2_proto: removed; (0x48cd3c (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558574: new; the same object */
 short AnimTypes::CrawlDeath02 = -1;
 
 /* @socom-skeleton stub PistolCrawlDeath02__9AnimTypes */
+/* s2_proto: removed; (0x48cd40 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558578: new; the same object */
 short AnimTypes::PistolCrawlDeath02 = -1;
 
 /* @socom-skeleton stub DeathCrouchBack01__9AnimTypes */
+/* s2_proto: removed; (0x48cd44 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x55857c: new; the same object */
 short AnimTypes::DeathCrouchBack01 = -1;
 
 /* @socom-skeleton stub PistolDeathCrouchBack01__9AnimTypes */
+/* s2_proto: removed; (0x48cd48 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558580: new; the same object */
 short AnimTypes::PistolDeathCrouchBack01 = -1;
 
 /* @socom-skeleton stub DeathCrouchChest01__9AnimTypes */
+/* s2_proto: removed; (0x48cd4c (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558584: new; the same object */
 short AnimTypes::DeathCrouchChest01 = -1;
 
 /* @socom-skeleton stub PistoDeathCrouchChest01__9AnimTypes */
+/* s2_proto: removed; (0x48cd50 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558588: new; the same object */
 short AnimTypes::PistoDeathCrouchChest01 = -1;
 
 /* @socom-skeleton stub DeathCrouchChest02__9AnimTypes */
+/* s2_proto: removed; (0x48cd54 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x55858c: new; the same object */
 short AnimTypes::DeathCrouchChest02 = -1;
 
 /* @socom-skeleton stub PistolDeathCrouchChest02__9AnimTypes */
+/* s2_proto: removed; (0x48cd58 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558590: new; the same object */
 short AnimTypes::PistolDeathCrouchChest02 = -1;
 
 /* @socom-skeleton stub DeathCrouchHead01__9AnimTypes */
+/* s2_proto: removed; (0x48cd5c (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558594: new; the same object */
 short AnimTypes::DeathCrouchHead01 = -1;
 
 /* @socom-skeleton stub PistolDeathCrouchHead01__9AnimTypes */
+/* s2_proto: removed; (0x48cd60 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558598: new; the same object */
 short AnimTypes::PistolDeathCrouchHead01 = -1;
 
 /* @socom-skeleton stub DeathStandHead01__9AnimTypes */
+/* s2_proto: removed; (0x48cd64 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x55859c: new; the same object */
 short AnimTypes::DeathStandHead01 = -1;
 
 /* @socom-skeleton stub PistolDeathStandHead01__9AnimTypes */
+/* s2_proto: removed; (0x48cd68 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x5585a0: new; the same object */
 short AnimTypes::PistolDeathStandHead01 = -1;
 
 /* @socom-skeleton stub DeathProneChest01__9AnimTypes */
+/* s2_proto: removed; (0x48cd6c (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x5585a4: new; the same object */
 short AnimTypes::DeathProneChest01 = -1;
 
 /* @socom-skeleton stub PistolDeathProneChest01__9AnimTypes */
+/* s2_proto: removed; (0x48cd70 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x5585a8: new; the same object */
 short AnimTypes::PistolDeathProneChest01 = -1;
 
 /* @socom-skeleton stub DeathStandLarm01__9AnimTypes */
+/* s2_proto: removed; (0x48cd74 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x5585ac: new; the same object */
 short AnimTypes::DeathStandLarm01 = -1;
 
 /* @socom-skeleton stub PistolDeathStandLarm01__9AnimTypes */
+/* s2_proto: removed; (0x48cd78 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x5585b0: new; the same object */
 short AnimTypes::PistolDeathStandLarm01 = -1;
 
 /* @socom-skeleton stub DeathStandChest03__9AnimTypes */
+/* s2_proto: removed; (0x48cd7c (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x5585b4: new; the same object */
 /* In the release the same static at 0x48cd7c ("Death stand chest03"); the data map has 0x47526c as removed and 0x48cd7c as new */
 short AnimTypes::DeathStandChest03 = -1;
 
 /* @socom-skeleton stub PistolDeathStandChest03__9AnimTypes */
+/* s2_proto: removed; (0x48cd80 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x5585b8: new; the same object */
 /* In the release the same static at 0x48cd80 ("Pistol death stand chest03"); the data map has 0x475270 as removed and 0x48cd80 as new; eleven new types follow it */
 short AnimTypes::PistolDeathStandChest03 = -1;
 
 /* release 0x48cd84: new; the type of "Death buddy crouch01" (InitializeAnimNames). name: the user's decision, row M59, from the string */
+/* s2_proto 0x5585bc: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48cd84 (release)) */
 short AnimTypes::DeathBuddyCrouch01 = -1;
 
 /* release 0x48cd88: new; the type of "Death buddy prone01" (InitializeAnimNames). name: the user's decision, row M60, from the string */
+/* s2_proto 0x5585c0: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48cd88 (release)) */
 short AnimTypes::DeathBuddyProne01 = -1;
 
 /* release 0x48cd8c: new; the type of "Crouch flinch" (InitializeAnimNames). name: the user's decision, row M61, from the string */
+/* s2_proto 0x5585c4: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48cd8c (release)) */
 short AnimTypes::CrouchFlinch = -1;
 
 /* release 0x48cd90: new; the type of "Prone flinch" (InitializeAnimNames). name: the user's decision, row M62, from the string */
+/* s2_proto 0x5585c8: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48cd90 (release)) */
 short AnimTypes::ProneFlinch = -1;
 
 /* release 0x48cd94: new; the type of "Flinch right arm" (InitializeAnimNames). name: the user's decision, row M63, from the string */
+/* s2_proto 0x5585cc: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48cd94 (release)) */
 short AnimTypes::FlinchRightArm = -1;
 
 /* release 0x48cd98: new; the type of "Flinch left arm" (InitializeAnimNames). name: the user's decision, row M64, from the string */
+/* s2_proto 0x5585d0: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48cd98 (release)) */
 short AnimTypes::FlinchLeftArm = -1;
 
 /* release 0x48cd9c: new; the type of "Flinch right leg" (InitializeAnimNames). name: the user's decision, row M65, from the string */
+/* s2_proto 0x5585d4: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48cd9c (release)) */
 short AnimTypes::FlinchRightLeg = -1;
 
 /* release 0x48cda0: new; the type of "Flinch left leg" (InitializeAnimNames). name: the user's decision, row M66, from the string */
+/* s2_proto 0x5585d8: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48cda0 (release)) */
 short AnimTypes::FlinchLeftLeg = -1;
 
 /* release 0x48cda4: new; the type of "Hit stomach01" (InitializeAnimNames). name: the user's decision, row M67, from the string */
+/* s2_proto 0x5585dc: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48cda4 (release)) */
 short AnimTypes::HitStomach01 = -1;
 
 /* release 0x48cda8: new; the type of "Hit shoulder" (InitializeAnimNames). name: the user's decision, row M68, from the string */
+/* s2_proto 0x5585e0: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48cda8 (release)) */
 short AnimTypes::HitShoulder = -1;
 
 /* release 0x48cdac: new; the type of "Hit01" (InitializeAnimNames). name: the user's decision, row M69, from the string */
+/* s2_proto 0x5585e4: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48cdac (release)) */
 short AnimTypes::Hit01 = -1;
 
 /* @socom-skeleton stub Stab__9AnimTypes */
+/* s2_proto: removed; (0x48cdb0 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x5585e8: new; the same object */
 short AnimTypes::Stab = -1;
 
 /* @socom-skeleton stub PistolStab__9AnimTypes */
+/* s2_proto: removed; (0x48cdb4 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x5585ec: new; the same object */
 short AnimTypes::PistolStab = -1;
 
 /* @socom-skeleton stub Stabbed__9AnimTypes */
+/* s2_proto: removed; (0x48cdb8 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x5585f0: new; the same object */
 short AnimTypes::Stabbed = -1;
 
 /* @socom-skeleton stub CQB__9AnimTypes */
+/* s2_proto: removed; (0x48cdbc (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x5585f4: new; the same object */
 short AnimTypes::CQB = -1;
 
 /* @socom-skeleton stub PistolCQB__9AnimTypes */
@@ -765,113 +1140,225 @@ short AnimTypes::CQBVictimFallBackwards = -1;
 short AnimTypes::CQBVictimFallForwards = -1;
 
 /* @socom-skeleton stub ReceiveRestraints__9AnimTypes */
+/* s2_proto: removed; (0x48cdcc (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558604: new; the same object */
 short AnimTypes::ReceiveRestraints = -1;
 
 /* @socom-skeleton stub ApplyRestraints__9AnimTypes */
+/* s2_proto: removed; (0x48cdd0 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558608: new; the same object */
 short AnimTypes::ApplyRestraints = -1;
 
 /* @socom-skeleton stub PistolApplyRestraints__9AnimTypes */
 /* release 0x48cdd4: deviating; the same static; the new GuardRestrainedDeath (0x48cdd8 (release)) follows it */
+/* s2_proto: removed; (0x48cdd4 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x55860c: new; the same object */
 short AnimTypes::PistolApplyRestraints = -1;
 
 /* release 0x48cdd8: new; the type of "Guard restrained death" (InitializeAnimNames). name: the user's decision, row M70, from the string */
+/* s2_proto 0x558610: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48cdd8 (release)) */
 short AnimTypes::GuardRestrainedDeath = -1;
 
+/* s2_proto 0x558614: new; the type of "guard_restrained_arms" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::GuardRestrainedArms = -1;
+
 /* @socom-skeleton stub BuddyCarryStand__9AnimTypes */
+/* s2_proto: removed; (0x48cddc (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558618: new; the same object */
 short AnimTypes::BuddyCarryStand = -1;
 
 /* @socom-skeleton stub PistolBuddyCarryStand__9AnimTypes */
+/* s2_proto: removed; (0x48cde0 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x55861c: new; the same object */
 short AnimTypes::PistolBuddyCarryStand = -1;
 
 /* @socom-skeleton stub BuddyCarriedStand__9AnimTypes */
+/* s2_proto: removed; (0x48cde4 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558620: new; the same object */
 short AnimTypes::BuddyCarriedStand = -1;
 
 /* @socom-skeleton stub BuddyCarryBody__9AnimTypes */
+/* s2_proto: removed; (0x48cde8 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558624: new; the same object */
 short AnimTypes::BuddyCarryBody = -1;
 
 /* @socom-skeleton stub BuddyCarryWalk__9AnimTypes */
+/* s2_proto: removed; (0x48cdec (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558628: new; the same object */
 short AnimTypes::BuddyCarryWalk = -1;
 
 /* @socom-skeleton stub PistolBuddyCarryWalk__9AnimTypes */
+/* s2_proto: removed; (0x48cdf0 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x55862c: new; the same object */
 short AnimTypes::PistolBuddyCarryWalk = -1;
 
 /* @socom-skeleton stub BuddyCarriedWalk__9AnimTypes */
+/* s2_proto: removed; (0x48cdf4 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558630: new; the same object */
 short AnimTypes::BuddyCarriedWalk = -1;
 
 /* @socom-skeleton stub BuddyCarryPickup__9AnimTypes */
+/* s2_proto: removed; (0x48cdf8 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558634: new; the same object */
 short AnimTypes::BuddyCarryPickup = -1;
 
 /* @socom-skeleton stub PistolBuddyCarryPickup__9AnimTypes */
+/* s2_proto: removed; (0x48cdfc (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558638: new; the same object */
 short AnimTypes::PistolBuddyCarryPickup = -1;
 
 /* @socom-skeleton stub BuddyCarriedPickup__9AnimTypes */
+/* s2_proto: removed; (0x48ce00 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x55863c: new; the same object */
 short AnimTypes::BuddyCarriedPickup = -1;
 
 /* @socom-skeleton stub BuddyCarryStep__9AnimTypes */
+/* s2_proto: removed; (0x48ce04 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558640: new; the same object */
 short AnimTypes::BuddyCarryStep = -1;
 
 /* @socom-skeleton stub PistolBuddyCarryStep__9AnimTypes */
+/* s2_proto: removed; (0x48ce08 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558644: new; the same object */
 short AnimTypes::PistolBuddyCarryStep = -1;
 
 /* @socom-skeleton stub BuddyCarriedStep__9AnimTypes */
+/* s2_proto: removed; (0x48ce0c (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558648: new; the same object */
 short AnimTypes::BuddyCarriedStep = -1;
 
 /* @socom-skeleton stub FallForward01__9AnimTypes */
+/* s2_proto: removed; (0x48ce10 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x55864c: new; the same object */
 short AnimTypes::FallForward01 = -1;
 
 /* @socom-skeleton stub FallBackward01__9AnimTypes */
+/* s2_proto: removed; (0x48ce14 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558650: new; the same object */
 short AnimTypes::FallBackward01 = -1;
 
 /* @socom-skeleton stub DiveForward01__9AnimTypes */
+/* s2_proto: removed; (0x48ce18 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558654: new; the same object */
 short AnimTypes::DiveForward01 = -1;
 
 /* @socom-skeleton stub LandForward01__9AnimTypes */
+/* s2_proto: removed; (0x48ce1c (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558658: new; the same object */
 short AnimTypes::LandForward01 = -1;
 
 /* @socom-skeleton stub LandBackward01__9AnimTypes */
+/* s2_proto: removed; (0x48ce20 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x55865c: new; the same object */
 short AnimTypes::LandBackward01 = -1;
 
 /* @socom-skeleton stub GetupForward01__9AnimTypes */
+/* s2_proto: removed; (0x48ce24 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558660: new; the same object */
 short AnimTypes::GetupForward01 = -1;
 
 /* @socom-skeleton stub GetupBackward01__9AnimTypes */
+/* s2_proto: removed; (0x48ce28 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558664: new; the same object */
 short AnimTypes::GetupBackward01 = -1;
 
+/* s2_proto 0x558668: new; the type of "dive_to_prone" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::DiveToProne = -1;
+
 /* @socom-skeleton stub DefuseBombBegin__9AnimTypes */
+/* s2_proto: removed; (0x48ce2c (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x55866c: new; the same object */
 short AnimTypes::DefuseBombBegin = -1;
 
 /* @socom-skeleton stub PistolDefuseBombBegin__9AnimTypes */
+/* s2_proto: removed; (0x48ce30 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558670: new; the same object */
 short AnimTypes::PistolDefuseBombBegin = -1;
 
 /* @socom-skeleton stub DefuseBombLoop__9AnimTypes */
+/* s2_proto: removed; (0x48ce34 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558674: new; the same object */
 short AnimTypes::DefuseBombLoop = -1;
 
 /* @socom-skeleton stub PistolDefuseBombLoop__9AnimTypes */
+/* s2_proto: removed; (0x48ce38 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558678: new; the same object */
 short AnimTypes::PistolDefuseBombLoop = -1;
 
 /* @socom-skeleton stub DefuseBombEnd__9AnimTypes */
+/* s2_proto: removed; (0x48ce3c (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x55867c: new; the same object */
 short AnimTypes::DefuseBombEnd = -1;
 
 /* @socom-skeleton stub PistolDefuseBombEnd__9AnimTypes */
+/* s2_proto: removed; (0x48ce40 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558680: new; the same object */
 short AnimTypes::PistolDefuseBombEnd = -1;
 
 /* @socom-skeleton stub Ladder2Slide__9AnimTypes */
+/* s2_proto: removed; (0x48ce44 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558684: new; the same object */
 short AnimTypes::Ladder2Slide = -1;
 
 /* @socom-skeleton stub PistolLadder2Slide__9AnimTypes */
+/* s2_proto: removed; (0x48ce48 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558688: new; the same object */
 short AnimTypes::PistolLadder2Slide = -1;
 
 /* @socom-skeleton stub LadderSlide__9AnimTypes */
+/* s2_proto: removed; (0x48ce4c (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x55868c: new; the same object */
 short AnimTypes::LadderSlide = -1;
 
 /* @socom-skeleton stub PistolLadderSlide__9AnimTypes */
+/* s2_proto: removed; (0x48ce50 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558690: new; the same object */
 short AnimTypes::PistolLadderSlide = -1;
 
 /* @socom-skeleton stub LadderSlideLand__9AnimTypes */
+/* s2_proto: removed; (0x48ce54 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558694: new; the same object */
 short AnimTypes::LadderSlideLand = -1;
 
 /* @socom-skeleton stub PistolLadderSlideLand__9AnimTypes */
 /* release 0x48ce58: deviating; the same static; eight new types (0x48ce5c .. 0x48ce78 (release)) follow it */
+/* s2_proto: removed; (0x48ce58 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x558698: new; the same object */
 short AnimTypes::PistolLadderSlideLand = -1;
 
 /* New in the release at 0x48ce5c (inside the data map's PistolLadderSlideLand row): the type of "Surrender" (InitializeAnimNames). name: the user's decision, row M71, from the string */
@@ -898,7 +1385,157 @@ short AnimTypes::CrouchFlashbangCower = -1;
 /* New in the release at 0x48ce78 (inside the data map's PistolLadderSlideLand row): the type of "Crouch flashbang cower2" (InitializeAnimNames). name: the user's decision, row M78, from the string */
 short AnimTypes::CrouchFlashbangCower2 = -1;
 
+/* s2_proto 0x5586bc: new; the type of "Shrug" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::Shrug = -1;
+
+/* s2_proto 0x5586c0: new; the type of "Swatflies" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::SwatFlies = -1;
+
+/* s2_proto 0x5586c4: new; the type of "Wipebrow" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::WipeBrow = -1;
+
+/* s2_proto 0x5586c8: new; the type of "Checkwatch" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::CheckWatch = -1;
+
+/* s2_proto 0x5586cc: new; the type of "Radio" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::Radio = -1;
+
+/* s2_proto 0x5586d0: new; the type of "Tieshoes" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::TieShoes = -1;
+
+/* s2_proto 0x5586d4: new; the type of "Vomit" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::Vomit = -1;
+
+/* s2_proto 0x5586d8: new; the type of "Nod" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::Nod = -1;
+
+/* s2_proto 0x5586dc: new; the type of "Leak" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::Leak = -1;
+
+/* s2_proto 0x5586e0: new; the type of "Wave" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::Wave = -1;
+
+/* s2_proto 0x5586e4: new; the type of "Kicklow" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::KickLow = -1;
+
+/* s2_proto 0x5586e8: new; the type of "Warmhands" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::WarmHands = -1;
+
+/* s2_proto 0x5586ec: new; the type of "startled01" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::Startled01 = -1;
+
+/* s2_proto 0x5586f0: new; the type of "startled02" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::Startled02 = -1;
+
+/* s2_proto 0x5586f4: new; the type of "startled03" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::Startled03 = -1;
+
+/* s2_proto 0x5586f8: new; the type of "startled04" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::Startled04 = -1;
+
+/* s2_proto 0x5586fc: new; the type of "startled05" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::Startled05 = -1;
+
+/* s2_proto 0x558700: new; the type of "fumble03" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::Fumble03 = -1;
+
+/* s2_proto 0x558704: new; the type of "surprised_look_back" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::SurprisedLookBack = -1;
+
+/* s2_proto 0x558708: new; the type of "suspicious_signal" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::SuspiciousSignal = -1;
+
+/* s2_proto 0x55870c: new; the type of "suspicious_look_forward01" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::SuspiciousLookForward01 = -1;
+
+/* s2_proto 0x558710: new; the type of "suspicious_look_forward02" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::SuspiciousLookForward02 = -1;
+
+/* s2_proto 0x558714: new; the type of "look_around" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::LookAround = -1;
+
+/* s2_proto 0x558718: new; the type of "keep_quiet" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::KeepQuiet = -1;
+
+/* s2_proto 0x55871c: new; the type of "Light cigarette" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::LightCigarette = -1;
+
+/* s2_proto 0x558720: new; the type of "Toss cigarette" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::TossCigarette = -1;
+
+/* s2_proto 0x558724: new; the type of "Smoke drag01" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::SmokeDrag01 = -1;
+
+/* s2_proto 0x558728: new; the type of "Smoke drag02" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::SmokeDrag02 = -1;
+
+/* s2_proto 0x55872c: new; the type of "Smoke drag03" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::SmokeDrag03 = -1;
+
+/* s2_proto 0x558730: new; the type of "Shotgun reload" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::ShotgunReload = -1;
+
+/* s2_proto 0x558734: new; the type of "Shotgun crouch reload" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::ShotgunCrouchReload = -1;
+
+/* s2_proto 0x558738: new; the type of "Shotgun prone reload" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::ShotgunProneReload = -1;
+
+/* s2_proto 0x55873c: new; the type of "Moving shotgun reload" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::MovingShotgunReload = -1;
+
+/* s2_proto 0x558740: new; the type of "Shotgun pump" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::ShotgunPump = -1;
+
+/* s2_proto 0x558744: new; the type of "Shotgun crouch pump" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::ShotgunCrouchPump = -1;
+
+/* s2_proto 0x558748: new; the type of "Shotgun prone pump" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::ShotgunPronePump = -1;
+
+/* s2_proto 0x55874c: new; the type of "Moving shotgun pump" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::MovingShotgunPump = -1;
+
+/* s2_proto 0x558750: new; the type of "launcher_reload" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::LauncherReload = -1;
+
+/* s2_proto 0x558754: new; the type of "Rifle -> Launcher" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::Rifle2Launcher = -1;
+
+/* s2_proto 0x558758: new; the type of "Pistol -> Launcher" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::Pistol2Launcher = -1;
+
+/* s2_proto 0x55875c: new; the type of "moving_rifle_to_launcher" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::MovingRifle2Launcher = -1;
+
+/* s2_proto 0x558760: new; the type of "moving_pistol_to_launcher" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::MovingPistol2Launcher = -1;
+
+/* s2_proto 0x558764: new; the type of "Turret poses" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::TurretPoses = -1;
+
+/* s2_proto 0x558768: new; the type of "Stand -> Turret" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::Stand2Turret = -1;
+
+/* s2_proto 0x55876c: new; the type of "Pistol stand -> Turret" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::PistolStand2Turret = -1;
+
+/* s2_proto 0x558770: new; the type of "turret_reload" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::TurretReload = -1;
+
+/* s2_proto 0x558774: new; the type of "rifle_to_handsfree" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::Rifle2HandsFree = -1;
+
+/* s2_proto 0x558778: new; the type of "pistol_to_handsfree" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::Pistol2HandsFree = -1;
+
+/* s2_proto 0x55877c: new; the type of "victory_dance" (InitializeAnimNames). guess: the name, from the string */
+short AnimTypes::VictoryDance = -1;
+
 /* @socom-skeleton stub m_defuse__7AnimSet */
+/* s2_proto: removed; (0x48e068 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x559778: new; the same object; zSeal's in the map */
 AnimSet* AnimSet::m_defuse;
 
 /* New in the release at 0x48e06c: the "Restrained anim set" (AnimSet::Load 0x2dec9c (release); read at 0x29d344,
@@ -907,10 +1544,33 @@ AnimSet* AnimSet::m_defuse;
  * 0x48e068 is m_defuse. guess: the name */
 AnimSet* AnimSet::m_restrained;
 
+/* s2_proto 0x559780: new; the "launcher anim set". guess: the name */
+AnimSet* AnimSet::m_launcher;
+
+/* s2_proto 0x559784: new; the "turret anim set". guess: the name */
+AnimSet* AnimSet::m_turret;
+
+/* s2_proto 0x559788: new; the sets of animset.rdr, one array (AnimSet::list points into it). guess: the name */
+static AnimSet* animSets;
+
+static int numAnimTypes; /* 137 built-in types (143 until SOCOM 2), then the new names animset.rdr adds; 0x559770 (s2), which the data map does not have */
+
 /* @socom-skeleton stub numAnimTypes */
-static int numAnimTypes; /* 143 built-in types, then the new names animset.rdr adds */
+/* s2_proto: removed; (0x48e070 (release)) the same object, above */
+
+/* s2_proto 0x559774: new; the modes that animset.rdr names, "default" the first. guess: the name */
+static int numAnimModes;
+
+/* s2_proto 0x5bf870: new; the modes of all entries, one after the other. guess: the names of the pool and its pointer */
+static u32 animModePool[204];
+
+/* s2_proto 0x5583e0: new; the first free word of the pool. Quirk of the target: nothing looks whether it is full */
+static u32 *animModeNext = animModePool;
 
 /* @socom-skeleton stub loadCount */
+/* s2_proto: removed; (0x48e074 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x559790: new; the same object */
 static int loadCount;
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
@@ -935,11 +1595,13 @@ std::vector<AnimType> AnimSet::damageanim[6][3];
 std::vector<AnimType> AnimSet::pistoldamageanim[6][3];
 
 /* @socom-skeleton stub newNames__18@unnamed@anim_cpp@ */
+/* s2_proto: removed; (0x521cd8 (release)) nothing used it; its destructor-chain record 0x521cc8 (release) likewise */
 namespace {
-int newNames[3];
 
-/* animTypeNames (0x455a50, rodata): the name of each built-in AnimType */
-const char *animTypeNames[143] = {
+/* s2_proto: removed; (0x46cc30 (release)) not paired in the data map, but the same object: 0x523520 (s2) */
+/* animTypeNames (0x455a50, rodata): the name of each built-in AnimType. SOCOM 2 (0x523520 (s2)) has 137: the four
+ * "-> Peek up" and the two "right limp" are gone */
+const char *animTypeNames[137] = {
 	"Reference",
 	"Stand",
 	"Walk",
@@ -973,8 +1635,6 @@ const char *animTypeNames[143] = {
 	"Peek right",
 	"Crouch peek left",
 	"Crouch peek right",
-	"Stand -> Peek up",
-	"Crouch -> Peek up",
 	"Stand -> Hang",
 	"Hang",
 	"Hang -> Climb",
@@ -995,7 +1655,6 @@ const char *animTypeNames[143] = {
 	"Toss grenade",
 	"Flinch right arm",
 	"Flinch right leg",
-	"Right limp",
 	"Rifle -> Pistol",
 	"Crouch rifle -> Pistol",
 	"Prone rifle -> Pistol",
@@ -1053,8 +1712,6 @@ const char *animTypeNames[143] = {
 	"Pistol peek right",
 	"Pistol crouch peek left",
 	"Pistol crouch peek right",
-	"Pistol stand -> Peek up",
-	"Pistol crouch -> Peek up",
 	"Pistol stand -> Hang",
 	"Pistol hang -> Climb",
 	"Pistol hang jump down",
@@ -1069,7 +1726,6 @@ const char *animTypeNames[143] = {
 	"Pistol climb off ladder",
 	"Pistol fall forward",
 	"Pistol get up forward",
-	"Pistol right limp",
 	"Pistol throw grenade",
 	"Pistol toss grenade",
 	"Pistol stand -> Binocular",
@@ -1087,10 +1743,16 @@ const char *animTypeNames[143] = {
 }
 
 /* @socom-skeleton stub newNamesMap */
+/* s2_proto: removed; (0x521d00 (release)) not paired in the data map, but the same object: next line */
+
+/* s2_proto 0x5bf280: new; the same object; 0x5bf284 is its end node */
 std::map<std::string, int> newNamesMap; /* AnimType name -> AnimType */
 
 /* @socom-skeleton stub animNamesMap */
 std::map<std::string, int> animNamesMap; /* motion.rdr anim_name -> body anim index (during AnimSet::Load) */
+
+/* s2_proto 0x5bf2c0: new; the name of a mode in animset.rdr -> its number. guess: the name */
+std::map<std::string, int> modeNamesMap;
 
 /* @socom-skeleton stub list__7AnimSet */
 std::vector<AnimSet*> AnimSet::list;
@@ -1099,50 +1761,16 @@ std::vector<AnimSet*> AnimSet::list;
 std::vector<CAnimAuxData*> CAnimAuxData::list;
 
 /* @socom-skeleton stub Clear__10CBlendableFv */
-void CBlendable::Clear()
-{
-	/* 0x2cd6e0 */
-	memset(this, 0, sizeof(*this));
-
-	for (s32 i = 0; i < 4; i++)
-		m_blendable[i].m_animtype = AnimType::animTypeUndefined;
-}
+/* s2_proto: removed; inlined in the constructor and destructor of AnimSet; the definition is in zanim.h */
 
 /* @socom-skeleton stub AddBlendable__10CBlendableFff8AnimType */
-void CBlendable::AddBlendable(float trans0, float trans1, AnimType type)
-{
-	/* 0x2cd690: the first free slot, unless the type is there already */
-	for (s32 i = 0; i < 4; i++)
-	{
-		if (m_blendable[i].m_animtype == type)
-			return;
-
-		if (m_blendable[i].m_animtype == AnimType::animTypeUndefined)
-		{
-			m_blendable[i].m_trans0 = trans0;
-			m_blendable[i].m_trans1 = trans1;
-			m_blendable[i].m_animtype = type;
-			return;
-		}
-	}
-}
+/* s2_proto: removed; inlined in AnimSet::AddBlendable (0x3155e0 (s2)); a type that is there already gets the new speeds (was left alone); the definition is in zanim.h */
 
 /* @socom-skeleton stub MaxTrans1__10CBlendableFv */
-float CBlendable::MaxTrans1()
-{
-	/* 0x2cd640 */
-	f32 max = 0.0f;
-
-	for (s32 i = 0; i < 4 && m_blendable[i].m_animtype != AnimType::animTypeUndefined; i++)
-	{
-		if (!(m_blendable[i].m_trans1 <= max)) /* c.le.s, false (0x2cd65c) */
-			max = m_blendable[i].m_trans1;
-	}
-
-	return max;
-}
+/* s2_proto: removed; inlined in AnimSet::SetMaxMotion; the definition is in zanim.h */
 
 /* @socom-skeleton stub Contains__10CBlendableF8AnimType */
+/* s2_proto 0x31a8a0: deviating; compiler only; the loop is unrolled in another way, the instructions do the same */
 bool CBlendable::Contains(AnimType type)
 {
 	/* 0x2cd5f0 */
@@ -1159,39 +1787,23 @@ bool CBlendable::Contains(AnimType type)
 }
 
 /* @socom-skeleton stub CloseAll__7AnimSetFv */
+/* s2_proto 0x319e60: deviating; AnimSet::Close is gone, the walk has an empty body: the sets stay as they are */
 void AnimSet::CloseAll()
 {
-	/* 0x2cd580: every anim set's tables */
+	/* 0x2cd580; quirk of the target: nothing is closed, and the array of the sets is never freed */
 	for (std::vector<AnimSet*>::iterator it = list.begin(); it != list.end(); ++it)
-		(*it)->Close();
-}
-
-/* @socom-skeleton stub Close__7AnimSetFv */
-void AnimSet::Close()
-{
-	/* 0x2cd2d0: the eight blendable move tables cleared (inline Clear) and deleted */
-	CBlendable** tables[8] = { &m_move_anims, &m_moveback_anims, &m_strafeL_anims, &m_strafeR_anims,
-		&m_crouchmove_anims, &m_crouchmoveback_anims, &m_crouchstrafeL_anims, &m_crouchstrafeR_anims };
-
-	for (s32 i = 0; i < 8; i++)
 	{
-		if (*tables[i] != NULL)
-		{
-			(*tables[i])->Clear();
-			delete *tables[i];
-		}
-
-		*tables[i] = NULL;
 	}
 }
 
+/* @socom-skeleton stub Close__7AnimSetFv */
+/* s2_proto: removed; the blendables are members now; the destructor of the set (0x319ed0 (s2)) clears them */
+
 /* @socom-skeleton stub GetAnimTypeMax__Fv */
-int GetAnimTypeMax()
-{
-	return numAnimTypes;
-}
+/* s2_proto: removed; no caller is left: a set has as many entries as it needs */
 
 /* @socom-skeleton stub FindAnimType__FPCc */
+/* s2_proto 0x319df0: deviating; source unchanged; compiler only: the map stands elsewhere, its node holds the number eight bytes further */
 AnimType FindAnimType(const char *name)
 {
 	/* 0x2cd240 */
@@ -1206,38 +1818,112 @@ AnimType FindAnimType(const char *name)
 	return AnimType::animTypeUndefined;
 }
 
+/* s2_proto 0x319d80: new; the same for InitializeAnimNames */
+s16 FindAnimTypeId(const char *name)
+{
+	if (name != NULL)
+	{
+		std::map<std::string, int>::iterator it = newNamesMap.find(std::string(name));
+
+		if (it != newNamesMap.end())
+			return (s16)it->second;
+	}
+
+	return -1;
+}
+
+/* s2_proto 0x319d10: new; the number of a mode of animset.rdr, -1 for none */
+int FindAnimMode(const char *name)
+{
+	if (name != NULL)
+	{
+		std::map<std::string, int>::iterator it = modeNamesMap.find(std::string(name));
+
+		if (it != modeNamesMap.end())
+			return it->second;
+	}
+
+	return -1;
+}
+
+/* s2_proto 0x319ed0: new; the groups go, the blendables are cleared (inline). Nothing deletes a set */
+AnimSet::~AnimSet()
+{
+	if (m_animgps != NULL)
+		delete m_animgps; /* its destructor inline, line 2602 */
+
+	m_animgps = NULL;
+
+	CBlendable *tables[8] = { &m_crouchstrafeR_anims, &m_crouchstrafeL_anims, &m_crouchmoveback_anims, &m_crouchmove_anims,
+		&m_strafeR_anims, &m_strafeL_anims, &m_moveback_anims, &m_move_anims };
+
+	for (s32 i = 0; i < 8; i++)
+		tables[i]->Clear();
+}
+
+/* s2_proto 0x31a140: new; was inline: not ready, no groups, eight cleared CBlendables */
+AnimSet::AnimSet()
+{
+	m_ready = false;
+	m_animgps = NULL;
+}
+
+/* A new entry of the table all sets share, NULL when it is full. Our helper: the target has it inline twice in
+ * AnimSet::Load. */
+static inline CAnimTableEntry *NewAnimTableEntry(s16 anim, s16 type)
+{
+	CAnimTableEntry *entry = NULL;
+
+	if (animTableCount < 600)
+		entry = &animTable[animTableCount++];
+
+	if (entry != NULL)
+	{
+		entry->m_anim = anim;
+		entry->m_type = type;
+		entry->m_looped = false;
+		entry->m_count = 1;
+	}
+
+	return entry;
+}
+
 /* @socom-skeleton stub Load__7AnimSetFP5_zrdr */
 /* release 0x2dea60: deviating; the "Restrained anim set" is kept in the new static AnimSet::m_restrained (0x48e06c (release)), the defuse set in m_defuse (0x48e068 (release)); the new string 0x46de00 (release) */
-bool AnimSet::Load(_zrdr *rdr)
+/* s2_proto 0x318f00: deviating; a member (was static: the set is one of an array); with the second argument an animset.rdr is read over the sets that are there; two more sets are kept (m_launcher, m_turret); the type is the second node of an entry (was found by "type_name"); an entry of the shared table for each animation (was the two vectors); new tags "modes" and "looped" */
+bool AnimSet::Load(_zrdr *rdr, bool reload)
 {
-	/* 0x2ccad0: one animset.rdr entry. Each anim_set_anims entry maps an AnimType (by
-	 * type_name; an unknown name becomes a new AnimType) to a motion.rdr anim (anim_name).
+	/* 0x2ccad0: one animset.rdr entry. Each anim_set_anims entry maps an AnimType (an unknown name becomes a new
+	 * AnimType) to a motion.rdr anim (anim_name), or to several for the modes of a seal (modes).
 	 * ELF quirk: motion.rdr anim 0 reads as "none" (index 0 -> -1). */
 	_zrdr *name = zrdr_findtag(rdr, "anim_set_name");
 
 	if (name == NULL)
 		return false;
 
-	AnimSet *set = new AnimSet;
-	set->m_ready = false;
-	set->m_name = name->array[0].string;
-
-	if (strcmp(set->m_name.c_str(), "defusebomb anim set") == 0)
-		m_defuse = set;
-	else if (strcmp(set->m_name.c_str(), "Restrained anim set") == 0) /* 0x2dec88 (release) */
-		m_restrained = set;
-
-	set->m_animIDs.push_back(-1);
-	set->m_basetypes.push_back(AnimType::animTypeUndefined);
-
-	_zrdr *include = zrdr_flat_findtag_startidx(rdr, "include", 0);
-
-	if (include != NULL && include->IsArray())
+	if (!reload)
 	{
-		for (u32 i = 0; include->Get(i) != NULL; i++)
+		m_ready = false;
+		m_name = name->Get(0)->GetString();
+
+		if (strcmp(m_name.c_str(), "defusebomb anim set") == 0)
+			m_defuse = this;
+		else if (strcmp(m_name.c_str(), "Restrained anim set") == 0) /* 0x2dec88 (release) */
+			m_restrained = this;
+		else if (strcmp(m_name.c_str(), "launcher anim set") == 0)
+			m_launcher = this;
+		else if (strcmp(m_name.c_str(), "turret anim set") == 0)
+			m_turret = this;
+
+		_zrdr *include = zrdr_flat_findtag_startidx(rdr, "include", 0);
+
+		if (include != NULL)
 		{
-			if (include->Get(i)->type == ZRDR_STRING)
-				set->m_included.push_back(std::string(include->Get(i)->string));
+			for (u32 i = 0; i < include->GetArraySize(); i++)
+			{
+				if (include->Get(i)->IsString())
+					m_included.push_back(std::string(include->Get(i)->GetString()));
+			}
 		}
 	}
 
@@ -1245,97 +1931,294 @@ bool AnimSet::Load(_zrdr *rdr)
 
 	if (anims != NULL)
 	{
-		for (s32 i = 0; i < (s32)anims->GetArraySize(); i++)
+		u32 count = anims->GetArraySize();
+		m_anims.resize(count, NULL);
+
+		for (u32 i = 0; i < count; i++)
 		{
-			_zrdr *entry = &anims->array[i];
-			s32 type = 0;
-			_zrdr *type_name = zrdr_findtag(entry, "type_name");
+			_zrdr *entry = anims->Get(i);
+			s32 anim = -1;
+			const char *type_name = entry->Get(1)->Get(0)->GetString();
+			s32 type = (s16)FindAnimTypeId(type_name); /* inline */
 
-			if (type_name != NULL)
-				type = (s16)FindAnimType(type_name->array[0].string);
-
-			if (type < 0)
+			/* quirk of the target: an unknown type of a second file has no place, -1 is used as one */
+			if (type < 0 && !reload)
 			{
 				type = numAnimTypes++;
-				newNamesMap[std::string(type_name->array[0].string)] = type;
+				newNamesMap[std::string(type_name)] = type;
 				CAnimAuxData::list.push_back(new CAnimAuxData);
 			}
 
 			_zrdr *anim_name = zrdr_findtag(entry, "anim_name");
-			s32 index = animNamesMap[std::string(anim_name->array[0].string)];
-			s32 id = index > 0 ? index : -1;
 
-			while (set->m_animIDs.size() <= (u32)type)
+			if (anim_name != NULL)
 			{
-				set->m_animIDs.push_back(-1);
-				set->m_basetypes.push_back(AnimType::animTypeUndefined);
+				s32 index = animNamesMap[std::string(anim_name->Get(0)->GetString())];
+
+				if (index > 0)
+					anim = index;
+
+				if (!reload)
+				{
+					while (m_anims.size() <= (u32)(s16)type)
+						m_anims.push_back(NULL);
+				}
+
+				CAnimTableEntry *place = NewAnimTableEntry((s16)anim, (s16)type);
+
+				if (place != NULL)
+					m_anims[(s16)type] = place;
 			}
 
-			set->m_animIDs[type] = id;
-			set->m_basetypes[type] = (AnimType)type;
+			_zrdr *modes = zrdr_findtag(entry, "modes");
+
+			if (modes != NULL)
+			{
+				if (!reload)
+				{
+					while (m_anims.size() <= (u32)(s16)type)
+						m_anims.push_back(NULL);
+				}
+
+				CAnimTableEntry *place = NewAnimTableEntry(-1, (s16)type);
+
+				if (place != NULL)
+					m_anims[(s16)type] = place;
+
+				place = m_anims[type];
+				u32 mode_count = modes->GetArraySize();
+				place->m_count = (u8)mode_count;
+
+				/* a single mode with a single animation needs no record */
+				if (mode_count == 1 && !modes->Get(0)->Get(1)->IsArray())
+					place->m_modes = NULL;
+				else
+					place->m_modes = reinterpret_cast<ANIM_TABLE_MODE *>(animModeNext);
+
+				for (u32 j = 0; j < mode_count; j++)
+				{
+					_zrdr *mode = modes->Get(j);
+					const char *mode_name = mode->Get(0)->GetString();
+					s32 number = FindAnimMode(mode_name); /* inline */
+
+					if (number < 0)
+					{
+						number = numAnimModes++;
+						modeNamesMap[std::string(mode_name)] = number;
+					}
+
+					if (mode->Get(1)->IsArray())
+					{
+						u32 variants = mode->GetArraySize() - 1;
+						f32 total = 0.0f;
+						ANIM_TABLE_MODE *record = reinterpret_cast<ANIM_TABLE_MODE *>(animModeNext);
+						record->m_mode = (u8)number;
+						record->m_variants = (u8)variants;
+						record->m_archive = 0;
+						record->m_anim = 0x3fff;
+						animModeNext++;
+
+						/* quirk of the target: a list of one is stored with its variant, but the readers step over
+						 * the record alone */
+						for (u32 k = 1; k <= variants; k++)
+						{
+							_zrdr *variant = mode->Get(k);
+							s32 index = animNamesMap[std::string(variant->Get(0)->GetString())];
+
+							if (index > 0)
+								anim = index;
+
+							if (place->m_anim < 0)
+								place->m_anim = (s16)anim;
+
+							ANIM_TABLE_VARIANT *out = reinterpret_cast<ANIM_TABLE_VARIANT *>(animModeNext);
+							out->m_anim = anim;
+							out->m_chance = variant->Get(1)->GetFloat();
+							total += out->m_chance;
+							animModeNext += 2;
+						}
+
+						_close_enough<f32>(total, 1.0f, 0.00100000005f); /* 0x3a83126f; the result is not used (an assertion that is compiled out) */
+					}
+					else
+					{
+						s32 index = animNamesMap[std::string(mode->Get(1)->GetString())];
+
+						if (index > 0)
+							anim = index;
+
+						if (place->m_anim < 0)
+							place->m_anim = (s16)anim;
+
+						if (mode_count == 1)
+							break;
+
+						ANIM_TABLE_MODE *record = reinterpret_cast<ANIM_TABLE_MODE *>(animModeNext);
+						record->m_mode = (u8)number;
+						record->m_variants = 1;
+						record->m_archive = 0;
+						record->m_anim = (u16)anim;
+						animModeNext++;
+					}
+				}
+			}
 
 			_zrdr *network_log = zrdr_findtag(entry, "network_log");
 
 			if (network_log != NULL)
 				CAnimAuxData::list[type]->m_network_log = network_log != NULL;
+
+			if (zrdr_findtag(entry, "looped") != NULL)
+				m_anims[type]->m_looped = true;
 		}
 	}
 
-	list.push_back(set);
+	if (!reload)
+		list.push_back(this);
+
 	return true;
 }
 
 /* @socom-skeleton stub AnimId__7AnimSetCF8AnimType */
+/* s2_proto 0x318ea0: deviating; the animation of the type's entry, -1 without one (was a vector of the numbers) */
 short AnimSet::AnimId(AnimType type) const
 {
 	/* 0x2cca90 */
-	if ((s32)type < 0)
-		return -1;
+	CAnimTableEntry *entry = Entry(type);
+	return entry != NULL ? entry->m_anim : -1;
+}
 
-	return (u32)(s32)type < m_animIDs.size() ? m_animIDs[(s32)type] : -1;
+/* s2_proto 0x318e30: new; one of the variants a type has in a mode, by chance; -1 for none */
+int AnimSet::PickRandomAnimId(AnimType type, int mode) const
+{
+	CAnimTableEntry *entry = Entry(type);
+	return entry != NULL ? entry->PickRandom(mode) : -1;
+}
+
+/* s2_proto 0x318dc0: new; which of the variants of a mode an animation is, -1 for none */
+int AnimSet::GetVariantIndex(AnimType type, int mode, int anim) const
+{
+	CAnimTableEntry *entry = Entry(type);
+	return entry != NULL ? entry->GetVariantIndex(mode, anim) : -1;
+}
+
+/* The record of an animation in the archive that has its script, NULL without one. Our helper: inline in
+ * PickVariant and FindVariant. */
+static inline CZSIScriptCommon *ArchiveAnim(int archive, int anim)
+{
+	switch (archive)
+	{
+	case 1:
+		return zBoneGetArchive()->m_anims[anim];
+	case 2:
+		return zBoneGetMissionArchive()->m_anims[anim];
+	default:
+		return NULL;
+	}
+}
+
+/* s2_proto 0x318db0: new; the same in the default mode */
+CZSIScriptCommon *AnimSet::PickVariant(AnimType type) const
+{
+	return PickVariant(type, 0);
+}
+
+/* s2_proto 0x318c30: new; the record of one of the variants a type has in a mode, by chance; NULL for none */
+CZSIScriptCommon *AnimSet::PickVariant(AnimType type, int mode) const
+{
+	CAnimTableEntry *entry = Entry(type);
+
+	if (entry == NULL)
+		return NULL;
+
+	if (entry->m_modes != NULL)
+	{
+		int anim = entry->PickRandom(mode);
+
+		if (anim < 0)
+			return NULL;
+
+		return ArchiveAnim(entry->FindModeByAnimId(anim)->m_archive, anim);
+	}
+
+	int anim = entry->m_anim;
+
+	if (anim < 0)
+		return NULL;
+
+	return ArchiveAnim(entry->m_archive, anim);
+}
+
+/* s2_proto 0x318b30: new; the record of a variant by its number in the mode, NULL for none and for a type without modes */
+CZSIScriptCommon *AnimSet::FindVariant(AnimType type, int mode, int variant) const
+{
+	CAnimTableEntry *entry = Entry(type);
+
+	if (entry == NULL || entry->m_modes == NULL)
+		return NULL;
+
+	int anim = entry->GetVariantAnimId(mode, variant);
+
+	if (anim < 0)
+		return NULL;
+
+	return ArchiveAnim(entry->FindModeByAnimId(anim)->m_archive, anim);
+}
+
+/* s2_proto 0x318ad0: new; the bit that DefineFPAnims sets for 28 types */
+bool AnimSet::HasPistolAnim(AnimType type) const
+{
+	CAnimTableEntry *entry = Entry(type);
+	return entry != NULL ? entry->m_has_pistol : false;
+}
+
+/* s2_proto 0x318950: new; takes what the sets have that this one includes (was inline in Load and Inherit) */
+void AnimSet::InheritIncluded()
+{
+	for (std::vector<std::string>::iterator inc = m_included.begin(); inc != m_included.end(); ++inc)
+	{
+		const char *name = inc->c_str();
+		AnimSet *found = NULL;
+
+		for (std::vector<AnimSet*>::iterator it = list.begin(); it != list.end(); it++)
+		{
+			if (strcmp(name, (*it)->m_name.c_str()) == 0)
+			{
+				found = *it;
+				break;
+			}
+		}
+
+		if (found != NULL)
+			Inherit(found);
+	}
 }
 
 /* @socom-skeleton stub Inherit__7AnimSetFP7AnimSet */
+/* s2_proto 0x318750: deviating; the entries of the other set are taken (was the numbers and base types); InheritIncluded is a function */
 void AnimSet::Inherit(AnimSet *other)
 {
-	/* 0x2cc7e0: takes every anim the other set defines, and its FP groups. While this set
-	 * is not ready the other set first inherits its own includes. */
+	/* 0x2cc7e0: takes every anim the other set defines (the entry itself, both use it), and its FP groups.
+	 * While this set is not ready the other set first inherits its own includes. */
 	if (this == other)
 		return;
 
 	if (!m_ready)
+		other->InheritIncluded();
+
+	u32 i = 0;
+
+	for (std::vector<CAnimTableEntry*>::iterator it = other->m_anims.begin(); it != other->m_anims.end(); ++it, i++)
 	{
-		for (std::vector<std::string>::iterator inc = other->m_included.begin(); inc != other->m_included.end(); ++inc)
-		{
-			AnimSet *found = NULL;
+		CAnimTableEntry *entry = *it;
 
-			for (std::vector<AnimSet*>::iterator it = list.begin(); it != list.end(); ++it)
-			{
-				if (strcmp(inc->c_str(), (*it)->m_name.c_str()) == 0)
-				{
-					found = *it;
-					break;
-				}
-			}
-
-			if (found != NULL)
-				other->Inherit(found);
-		}
-	}
-
-	for (u32 i = 0; i < other->m_animIDs.size(); i++)
-	{
-		if (other->m_animIDs[i] < 0)
+		if (entry == NULL || entry->m_anim < 0)
 			continue;
 
-		while (m_animIDs.size() <= i)
-			m_animIDs.push_back(-1);
+		while (m_anims.size() <= i)
+			m_anims.push_back(NULL);
 
-		while (m_basetypes.size() <= i)
-			m_basetypes.push_back(AnimType::animTypeUndefined);
-
-		m_animIDs[i] = other->m_animIDs[i];
-		m_basetypes[i] = other->m_basetypes[i];
+		m_anims[i] = entry;
 	}
 
 	ANIMTYPE_GROUP *dst = m_animgps->m_animgroups;
@@ -1373,50 +2256,72 @@ CAnimAuxData * CAnimAuxData::Get(unsigned int anim)
 }
 
 /* @socom-skeleton stub Load__7AnimSetFv */
-bool AnimSet::Load()
+/* s2_proto 0x318140: deviating; with an argument: 1 reads another animset.rdr, as text, over the sets that are there; the sets are one array; "default" is the first mode; the readers' path is data/common/zrdr; the movement speeds come from the game's archive (CZSealBody::ReadMotionRdr read them), which then marks its animations in the shared table; InheritIncluded */
+bool AnimSet::Load(bool reload)
 {
 	/* 0x2cc3c0 (CMission::Init): the AnimType names, the motion.rdr anim indices, every
 	 * animset.rdr set, the AnimTypes:: statics, FP groups, death/flinch lists, includes */
-	numAnimTypes = 143;
-	newNamesMap.clear();
-
-	s32 count = numAnimTypes;
+	numAnimTypes = 137;
 	loadCount++;
 
-	if (count != 0)
+	if (!reload)
 	{
-		CAnimAuxData::list.reserve(count);
+		newNamesMap.clear();
+		modeNamesMap.clear();
+		numAnimModes = 0;
+		modeNamesMap[std::string("default")] = numAnimModes;
+		numAnimModes++;
 
-		while (count-- != 0)
-			CAnimAuxData::list.push_back(new CAnimAuxData);
+		s32 count = numAnimTypes;
+
+		if (count != 0)
+		{
+			CAnimAuxData::list.reserve(count);
+
+			while (count-- != 0)
+				CAnimAuxData::list.push_back(new CAnimAuxData);
+		}
 	}
 
 	for (s32 i = 0; i < numAnimTypes; i++)
 		newNamesMap[std::string(animTypeNames[i])] = i;
 
 	animNamesMap.clear();
-	CRdrFile *motion = zrdr_read("motion.rdr", "data/common", 0);
+	CRdrFile *motion = zrdr_read("motion.rdr", "data/common/zrdr", 0);
 	_zrdr *anims = zrdr_findtag(motion, "animations");
+	u32 anim_count = anims->GetArraySize();
 
-	for (s32 i = 0; anims != NULL && i < (s32)anims->GetArraySize(); i++)
+	for (u32 i = 0; i < anim_count; i++)
 	{
-		_zrdr *anim_name = zrdr_findtag(&anims->array[i], "anim_name");
-		animNamesMap[std::string(anim_name->array[0].string)] = i;
+		_zrdr *anim_name = zrdr_findtag(anims->Get(i), "anim_name");
+		animNamesMap[std::string(anim_name->Get(0)->GetString())] = i;
 	}
 
 	zrdr_free(motion);
-	list.clear();
 
-	if (list.capacity() < 32)
-		list.reserve(32);
+	if (!reload)
+	{
+		list.clear();
+
+		if (list.capacity() < 32)
+			list.reserve(32);
+	}
 
 	bool read = false;
-	CRdrFile *sets = zrdr_read("animset.rdr", "data/common", 0);
+	CRdrFile *sets = zrdr_read("animset.rdr", "data/common/zrdr", reload ? ZRDR_FLAG_RAW : 0);
 
 	if (sets != NULL)
 	{
-		for (_zrdr *set = &sets->array[0]; set < &sets->array[sets->GetArraySize()]; set++)
-			Load(set);
+		u32 count = sets->GetArraySize();
+
+		if (!reload)
+			animSets = new AnimSet[count];
+
+		/* quirk of the target: the entries of the shared table are never given back, only the modes start again */
+		animModeNext = animModePool;
+
+		for (u32 i = 0; i < count; i++)
+			animSets[i].Load(sets->Get(i), reload);
 
 		zrdr_free(sets);
 		read = true;
@@ -1424,6 +2329,22 @@ bool AnimSet::Load()
 
 	animNamesMap.clear();
 	InitializeAnimNames();
+
+	CScriptArchive *archive = zBoneGetArchive();
+
+	for (std::vector<AnimSet*>::iterator it = list.begin(); it != list.end(); ++it)
+	{
+		AnimSet *set = *it;
+
+		for (std::vector<ANIM_TRANSITION*>::iterator tr = archive->m_transitions.begin(); tr != archive->m_transitions.end(); ++tr)
+			set->AddBlendable((*tr)->m_anim, (*tr)->m_speed_a, (*tr)->m_speed_b);
+	}
+
+	if (!reload)
+		archive->SetAnimTable();
+
+	if (reload)
+		return read;
 
 	for (std::vector<AnimSet*>::iterator it = list.begin(); it != list.end(); ++it)
 		(*it)->DefineFPAnims();
@@ -1434,244 +2355,283 @@ bool AnimSet::Load()
 		ReadDeathAndFlinchAnims();
 
 	for (std::vector<AnimSet*>::iterator it = list.begin(); it != list.end(); ++it)
-	{
-		AnimSet *set = *it;
-
-		for (std::vector<std::string>::iterator inc = set->m_included.begin(); inc != set->m_included.end(); ++inc)
-		{
-			AnimSet *found = NULL;
-
-			for (std::vector<AnimSet*>::iterator s = list.begin(); s != list.end(); ++s)
-			{
-				if (strcmp(inc->c_str(), (*s)->m_name.c_str()) == 0)
-				{
-					found = *s;
-					break;
-				}
-			}
-
-			if (found != NULL)
-				set->Inherit(found);
-		}
-	}
+		(*it)->InheritIncluded();
 
 	return read;
 }
 
 /* @socom-skeleton stub InitializeAnimNames__Fv */
 /* release 0x2d95c0: deviating; 177 name / type pairs (was 157): the 157 in the same order and strings, 20 new types with their new strings 0x46d8b0, 0x46d8d0, 0x46d8e8, 0x46d8f8, 0x46d910, 0x46d920, 0x46d930, 0x46d940, 0x46d950, 0x46d9b0, 0x46dd00 (release) and others; FireStand at 0x48cbb8, DeathStandChest03 / PistolDeathStandChest03 at 0x48cd7c / 0x48cd80 (release) */
+/* s2_proto 0x317200: deviating; 242 name / type pairs (was 177): 52 new types, and thirteen of the pairs stand twice; each through FindAnimTypeId (was inline) */
 void InitializeAnimNames()
 {
-	/* 0x2c7ef0 (FindAnimType inlined at each line); generated from the ELF's 157 name/static pairs;
-	 * the release's 177 pairs (0x2d95c0 (release)): the 157 in the same order and strings, and 20 new
-	 * types (marked) */
-	AnimTypes::FireStand = (short)FindAnimType("Fire stand");
-	AnimTypes::FireCrouch = (short)FindAnimType("Fire crouch");
-	AnimTypes::FireProne = (short)FindAnimType("Fire prone");
-	AnimTypes::FireCrouchWalk = (short)FindAnimType("Fire crouch walk");
-	AnimTypes::FireWalk = (short)FindAnimType("Fire walk");
-	AnimTypes::FireJog = (short)FindAnimType("Fire jog");
-	AnimTypes::FireRun = (short)FindAnimType("Fire run");
-	AnimTypes::FireWalkBackwards = (short)FindAnimType("Fire walk backwards");
-	AnimTypes::FireRunBackwards = (short)FindAnimType("Fire run backwards");
-	AnimTypes::FireCrouchWalkBackwards = (short)FindAnimType("Fire crouch walk backwards");
-	AnimTypes::FireStep = (short)FindAnimType("Fire step");
-	AnimTypes::PistolFireStand = (short)FindAnimType("Pistol fire stand");
-	AnimTypes::PistolFireCrouch = (short)FindAnimType("Pistol fire crouch");
-	AnimTypes::PistolFireProne = (short)FindAnimType("Pistol fire prone");
-	AnimTypes::PistolFireCrouchWalk = (short)FindAnimType("Pistol fire crouch walk");
-	AnimTypes::PistolFireWalk = (short)FindAnimType("Pistol fire walk");
-	AnimTypes::PistolFireJog = (short)FindAnimType("Pistol fire jog");
-	AnimTypes::PistolFireRun = (short)FindAnimType("Pistol fire run");
-	AnimTypes::PistolFireWalkBackwards = (short)FindAnimType("Pistol fire walk backwards");
-	AnimTypes::PistolFireRunBackwards = (short)FindAnimType("Pistol fire run backwards");
-	AnimTypes::PistolFireCrouchWalkBackwards = (short)FindAnimType("Pistol fire crouch walk backwards");
-	AnimTypes::PistolFireStep = (short)FindAnimType("Pistol fire step");
-	AnimTypes::Walk = (short)FindAnimType("Walk");
-	AnimTypes::Rotate180 = (short)FindAnimType("180");
-	AnimTypes::FireCrouchStep = (short)FindAnimType("Fire crouch step");
-	AnimTypes::PistolFireCrouchStep = (short)FindAnimType("Pistol fire crouch step");
-	AnimTypes::Slide = (short)FindAnimType("Slide");
-	AnimTypes::Jump = (short)FindAnimType("Jump");
-	AnimTypes::StandAlert = (short)FindAnimType("Stand alert");
-	AnimTypes::PistolStandAlert = (short)FindAnimType("Pistol stand alert");
-	AnimTypes::PronePeekLeft = (short)FindAnimType("Prone peek left");
-	AnimTypes::PronePeekRight = (short)FindAnimType("Prone peek right");
-	AnimTypes::PistolPronePeekLeft = (short)FindAnimType("Pistol prone peek left");
-	AnimTypes::PistolPronePeekRight = (short)FindAnimType("Pistol prone peek right");
-	AnimTypes::TossGrenadePeekRight = (short)FindAnimType("Peek right toss");
-	AnimTypes::PistolTossGrenadePeekRight = (short)FindAnimType("Pistol peek right toss");
-	AnimTypes::TossGrenadePeekLeft = (short)FindAnimType("Peek left toss");
-	AnimTypes::PistolTossGrenadePeekLeft = (short)FindAnimType("Pistol peek left toss");
-	AnimTypes::KickGrenade = (short)FindAnimType("Kick grenade");
-	AnimTypes::PlaceClaymore = (short)FindAnimType("Place claymore");
-	AnimTypes::PistolPlaceClaymore = (short)FindAnimType("Pistol place claymore");
-	AnimTypes::PistolReload = (short)FindAnimType("Pistol reload");
-	AnimTypes::RifleReload = (short)FindAnimType("Rifle reload");
-	AnimTypes::MovingPistolReload = (short)FindAnimType("Moving pistol reload");
-	AnimTypes::MovingRifleReload = (short)FindAnimType("Moving rifle reload");
-	AnimTypes::PistolCrouchReload = (short)FindAnimType("Pistol crouch reload");
-	AnimTypes::RifleCrouchReload = (short)FindAnimType("Rifle crouch reload");
-	AnimTypes::PistolProneReload = (short)FindAnimType("Pistol prone reload");
-	AnimTypes::RifleProneReload = (short)FindAnimType("Rifle prone reload");
-	AnimTypes::PistolReturnThrowGrenade = (short)FindAnimType("Pistol return throw grenade");
-	AnimTypes::RifleReturnThrowGrenade = (short)FindAnimType("Return throw grenade");
-	AnimTypes::ProneThrowGrenade = (short)FindAnimType("Prone throw grenade");
-	AnimTypes::PistolProneThrowGrenade = (short)FindAnimType("Pistol prone throw grenade");
-	AnimTypes::CrouchThrowGrenade = (short)FindAnimType("Crouch throw grenade");
-	AnimTypes::PistolCrouchThrowGrenade = (short)FindAnimType("Pistol crouch throw grenade");
-	AnimTypes::ThrowGrenade = (short)FindAnimType("Throw grenade");
-	AnimTypes::PistolThrowGrenade = (short)FindAnimType("Pistol throw grenade");
-	AnimTypes::ProneTossGrenade = (short)FindAnimType("Prone toss grenade");
-	AnimTypes::PistolProneTossGrenade = (short)FindAnimType("Pistol prone toss grenade");
-	AnimTypes::TossGrenade = (short)FindAnimType("Toss grenade");
-	AnimTypes::PistolTossGrenade = (short)FindAnimType("Pistol toss grenade");
-	AnimTypes::RifleM203Reload = (short)FindAnimType("Rifle m203 reload");
-	AnimTypes::StandStretch = (short)FindAnimType("Stand stretch");
-	AnimTypes::Slouch = (short)FindAnimType("Slouch");
-	AnimTypes::SlouchSmoke = (short)FindAnimType("Slouch smoke");
-	AnimTypes::RunningJumpLaunch = (short)FindAnimType("Jump launch");
-	AnimTypes::PistolRunningJumpLaunch = (short)FindAnimType("Pistol jump launch");
-	AnimTypes::RunningJumpLand = (short)FindAnimType("Jump land");
-	AnimTypes::PistolRunningJumpLand = (short)FindAnimType("Pistol jump land");
-	AnimTypes::LandHard = (short)FindAnimType("Jump land hard");
-	AnimTypes::PistolLandHard = (short)FindAnimType("Pistol jump land hard");
-	AnimTypes::Stand2Prone = (short)FindAnimType("Stand -> Prone");
-	AnimTypes::PistolStand2Prone = (short)FindAnimType("Pistol stand -> Prone");
-	AnimTypes::ProneTurn = (short)FindAnimType("Prone turn");
-	AnimTypes::PistolProneTurn = (short)FindAnimType("Pistol prone turn");
-	AnimTypes::MovingRifle2Pistol = (short)FindAnimType("Moving rifle -> Pistol");
-	/* ELF quirk kept: the same string as MovingRifle2Pistol (0x456310; both executables) */
-	AnimTypes::MovingPistol2Rifle = (short)FindAnimType("Moving rifle -> Pistol");
-	AnimTypes::SwapRifle = (short)FindAnimType("Swap rifle");
-	AnimTypes::StepUp = (short)FindAnimType("Step up");
-	AnimTypes::PistolStepUp = (short)FindAnimType("Pistol step up");
-	AnimTypes::ClimbMedium = (short)FindAnimType("Climb medium");
-	AnimTypes::PistolClimbMedium = (short)FindAnimType("Pistol climb medium");
-	AnimTypes::ClimbOver = (short)FindAnimType("Climb over");
-	AnimTypes::PistolClimbOver = (short)FindAnimType("Pistol climb over");
-	AnimTypes::CrouchStrafeLeft = (short)FindAnimType("Crouch strafe left");
-	AnimTypes::ProneRStrafe = (short)FindAnimType("Prone rstrafe");
-	AnimTypes::PistolProneRStrafe = (short)FindAnimType("Pistol prone rstrafe");
-	AnimTypes::ProneLStrafe = (short)FindAnimType("Prone lstrafe");
-	AnimTypes::PistolProneLStrafe = (short)FindAnimType("Pistol prone lstrafe");
-	AnimTypes::ProneCover = (short)FindAnimType("Prone cover");
-	AnimTypes::PistolProneCover = (short)FindAnimType("Pistol prone cover");
-	AnimTypes::Die = (short)FindAnimType("Die");
-	AnimTypes::PistolDie = (short)FindAnimType("Pistol die");
-	AnimTypes::Death02 = (short)FindAnimType("Death02");
-	AnimTypes::PistolDeath02 = (short)FindAnimType("Pistol death02");
-	AnimTypes::CrawlDeath01 = (short)FindAnimType("Crawl death01");
-	AnimTypes::PistolCrawlDeath01 = (short)FindAnimType("Pistol crawl death01");
-	AnimTypes::CrawlDeath02 = (short)FindAnimType("Crawl death02");
-	AnimTypes::PistolCrawlDeath02 = (short)FindAnimType("Pistol crawl death02");
-	AnimTypes::DeathCrouchBack01 = (short)FindAnimType("Death crouch back01");
-	AnimTypes::PistolDeathCrouchBack01 = (short)FindAnimType("Pistol death crouch back01");
-	AnimTypes::DeathCrouchChest01 = (short)FindAnimType("Death crouch chest01");
-	AnimTypes::PistoDeathCrouchChest01 = (short)FindAnimType("Pistol death crouch chest01");
-	AnimTypes::DeathCrouchChest02 = (short)FindAnimType("Death crouch chest02");
-	AnimTypes::PistolDeathCrouchChest02 = (short)FindAnimType("Pistol death crouch chest02");
-	AnimTypes::DeathCrouchHead01 = (short)FindAnimType("Death crouch head01");
-	AnimTypes::PistolDeathCrouchHead01 = (short)FindAnimType("Pistol death crouch head01");
-	AnimTypes::DeathStandHead01 = (short)FindAnimType("Death stand head01");
-	AnimTypes::PistolDeathStandHead01 = (short)FindAnimType("Pistol death stand head01");
-	AnimTypes::DeathProneChest01 = (short)FindAnimType("Death prone chest01");
-	AnimTypes::PistolDeathProneChest01 = (short)FindAnimType("Pistol death prone chest01");
-	AnimTypes::DeathStandLarm01 = (short)FindAnimType("Death stand larm01");
-	AnimTypes::PistolDeathStandLarm01 = (short)FindAnimType("Pistol death stand larm01");
-	AnimTypes::DeathStandChest03 = (short)FindAnimType("Death stand chest03");
-	AnimTypes::PistolDeathStandChest03 = (short)FindAnimType("Pistol death stand chest03");
-	AnimTypes::DeathBuddyCrouch01 = (short)FindAnimType("Death buddy crouch01"); /* release: new */
-	AnimTypes::DeathBuddyProne01 = (short)FindAnimType("Death buddy prone01"); /* release: new */
-	AnimTypes::CrouchFlinch = (short)FindAnimType("Crouch flinch"); /* release: new */
-	AnimTypes::ProneFlinch = (short)FindAnimType("Prone flinch"); /* release: new */
-	AnimTypes::FlinchRightArm = (short)FindAnimType("Flinch right arm"); /* release: new */
-	AnimTypes::FlinchLeftArm = (short)FindAnimType("Flinch left arm"); /* release: new */
-	AnimTypes::FlinchRightLeg = (short)FindAnimType("Flinch right leg"); /* release: new */
-	AnimTypes::FlinchLeftLeg = (short)FindAnimType("Flinch left leg"); /* release: new */
-	AnimTypes::HitStomach01 = (short)FindAnimType("Hit stomach01"); /* release: new */
-	AnimTypes::HitShoulder = (short)FindAnimType("Hit shoulder"); /* release: new */
-	AnimTypes::Hit01 = (short)FindAnimType("Hit01"); /* release: new */
-	AnimTypes::Stab = (short)FindAnimType("Stab");
-	AnimTypes::PistolStab = (short)FindAnimType("Pistol stab");
-	AnimTypes::Stabbed = (short)FindAnimType("Stabbed");
-	AnimTypes::CQB = (short)FindAnimType("CQB attack");
-	AnimTypes::PistolCQB = (short)FindAnimType("Pistol CQB attack");
-	/* ELF quirk kept: the same string as DeathStandHead01 (0x4565d0; both executables) */
-	AnimTypes::CQBVictimFallBackwards = (short)FindAnimType("Death stand head01");
-	AnimTypes::CQBVictimFallForwards = (short)FindAnimType("Death stand head03");
-	AnimTypes::ReceiveRestraints = (short)FindAnimType("Receive restraints");
-	AnimTypes::ApplyRestraints = (short)FindAnimType("Apply restraints");
-	AnimTypes::PistolApplyRestraints = (short)FindAnimType("Pistol apply restraints");
-	AnimTypes::GuardRestrainedDeath = (short)FindAnimType("Guard restrained death"); /* release: new */
-	AnimTypes::BuddyCarryStand = (short)FindAnimType("Buddycarry stand");
-	AnimTypes::PistolBuddyCarryStand = (short)FindAnimType("Pistol buddycarry stand");
-	AnimTypes::BuddyCarriedStand = (short)FindAnimType("Buddycarried stand");
-	AnimTypes::BuddyCarryBody = (short)FindAnimType("Buddycarry body");
-	AnimTypes::BuddyCarryWalk = (short)FindAnimType("Buddycarry walk");
-	AnimTypes::PistolBuddyCarryWalk = (short)FindAnimType("Pistol buddycarry walk");
-	AnimTypes::BuddyCarriedWalk = (short)FindAnimType("Buddycarried walk");
-	AnimTypes::BuddyCarryPickup = (short)FindAnimType("Buddycarry pickup");
-	AnimTypes::PistolBuddyCarryPickup = (short)FindAnimType("Pistol buddycarry pickup");
-	AnimTypes::BuddyCarriedPickup = (short)FindAnimType("Buddycarried pickup");
-	AnimTypes::BuddyCarryStep = (short)FindAnimType("Buddycarry step");
-	AnimTypes::PistolBuddyCarryStep = (short)FindAnimType("Pistol buddycarry step");
-	AnimTypes::BuddyCarriedStep = (short)FindAnimType("Buddycarried step");
-	AnimTypes::FallForward01 = (short)FindAnimType("Fall forward");
-	AnimTypes::FallBackward01 = (short)FindAnimType("Fall backwards");
-	AnimTypes::DiveForward01 = (short)FindAnimType("Dive forward");
-	AnimTypes::LandForward01 = (short)FindAnimType("Land forward");
-	AnimTypes::LandBackward01 = (short)FindAnimType("Land backwards");
-	AnimTypes::GetupForward01 = (short)FindAnimType("Get up forward");
-	AnimTypes::GetupBackward01 = (short)FindAnimType("Get up backwards");
-	AnimTypes::DefuseBombBegin = (short)FindAnimType("Defusebomb begin");
-	AnimTypes::PistolDefuseBombBegin = (short)FindAnimType("Pistol defusebomb begin");
-	AnimTypes::DefuseBombLoop = (short)FindAnimType("Defusebomb loop");
-	AnimTypes::PistolDefuseBombLoop = (short)FindAnimType("Pistol defusebomb loop");
-	AnimTypes::DefuseBombEnd = (short)FindAnimType("Defusebomb end");
-	AnimTypes::PistolDefuseBombEnd = (short)FindAnimType("Pistol defusebomb end");
-	AnimTypes::Ladder2Slide = (short)FindAnimType("Ladder -> slide");
-	AnimTypes::PistolLadder2Slide = (short)FindAnimType("Pistol ladder -> slide");
-	AnimTypes::LadderSlide = (short)FindAnimType("Ladderslide");
-	AnimTypes::PistolLadderSlide = (short)FindAnimType("Pistol ladderslide");
-	AnimTypes::LadderSlideLand = (short)FindAnimType("Ladderslide land");
-	AnimTypes::PistolLadderSlideLand = (short)FindAnimType("Pistol ladderslide land");
-	AnimTypes::Surrender = (short)FindAnimType("Surrender"); /* release: new */
-	AnimTypes::SurrenderLoop = (short)FindAnimType("Surrender loop"); /* release: new */
-	AnimTypes::Cough = (short)FindAnimType("Cough"); /* release: new */
-	AnimTypes::CoughStagger = (short)FindAnimType("Cough stagger"); /* release: new */
-	AnimTypes::FlashbangCower = (short)FindAnimType("Flashbang cower"); /* release: new */
-	AnimTypes::FlashbangCower2 = (short)FindAnimType("Flashbang cower2"); /* release: new */
-	AnimTypes::CrouchFlashbangCower = (short)FindAnimType("Crouch flashbang cower"); /* release: new */
-	AnimTypes::CrouchFlashbangCower2 = (short)FindAnimType("Crouch flashbang cower2"); /* release: new */
+	/* 0x2c7ef0; generated from the ELF's 242 name/static pairs. Quirk of the target: "Cough" and the twelve from
+	 * "startled01" to "keep_quiet" are looked up twice */
+	AnimTypes::FireStand = FindAnimTypeId("Fire stand");
+	AnimTypes::FireCrouch = FindAnimTypeId("Fire crouch");
+	AnimTypes::FireProne = FindAnimTypeId("Fire prone");
+	AnimTypes::FireCrouchWalk = FindAnimTypeId("Fire crouch walk");
+	AnimTypes::FireWalk = FindAnimTypeId("Fire walk");
+	AnimTypes::FireJog = FindAnimTypeId("Fire jog");
+	AnimTypes::FireRun = FindAnimTypeId("Fire run");
+	AnimTypes::FireWalkBackwards = FindAnimTypeId("Fire walk backwards");
+	AnimTypes::FireRunBackwards = FindAnimTypeId("Fire run backwards");
+	AnimTypes::FireCrouchWalkBackwards = FindAnimTypeId("Fire crouch walk backwards");
+	AnimTypes::FireStep = FindAnimTypeId("Fire step");
+	AnimTypes::PistolFireStand = FindAnimTypeId("Pistol fire stand");
+	AnimTypes::PistolFireCrouch = FindAnimTypeId("Pistol fire crouch");
+	AnimTypes::PistolFireProne = FindAnimTypeId("Pistol fire prone");
+	AnimTypes::PistolFireCrouchWalk = FindAnimTypeId("Pistol fire crouch walk");
+	AnimTypes::PistolFireWalk = FindAnimTypeId("Pistol fire walk");
+	AnimTypes::PistolFireJog = FindAnimTypeId("Pistol fire jog");
+	AnimTypes::PistolFireRun = FindAnimTypeId("Pistol fire run");
+	AnimTypes::PistolFireWalkBackwards = FindAnimTypeId("Pistol fire walk backwards");
+	AnimTypes::PistolFireRunBackwards = FindAnimTypeId("Pistol fire run backwards");
+	AnimTypes::PistolFireCrouchWalkBackwards = FindAnimTypeId("Pistol fire crouch walk backwards");
+	AnimTypes::PistolFireStep = FindAnimTypeId("Pistol fire step");
+	AnimTypes::Walk = FindAnimTypeId("Walk");
+	AnimTypes::Rotate180 = FindAnimTypeId("180");
+	AnimTypes::FireCrouchStep = FindAnimTypeId("Fire crouch step");
+	AnimTypes::PistolFireCrouchStep = FindAnimTypeId("Pistol fire crouch step");
+	AnimTypes::Slide = FindAnimTypeId("Slide");
+	AnimTypes::Jump = FindAnimTypeId("Jump");
+	AnimTypes::StandAlert = FindAnimTypeId("Stand alert");
+	AnimTypes::PistolStandAlert = FindAnimTypeId("Pistol stand alert");
+	AnimTypes::PronePeekLeft = FindAnimTypeId("Prone peek left");
+	AnimTypes::PronePeekRight = FindAnimTypeId("Prone peek right");
+	AnimTypes::PistolPronePeekLeft = FindAnimTypeId("Pistol prone peek left");
+	AnimTypes::PistolPronePeekRight = FindAnimTypeId("Pistol prone peek right");
+	AnimTypes::TossGrenadePeekRight = FindAnimTypeId("Peek right toss");
+	AnimTypes::PistolTossGrenadePeekRight = FindAnimTypeId("Pistol peek right toss");
+	AnimTypes::TossGrenadePeekLeft = FindAnimTypeId("Peek left toss");
+	AnimTypes::PistolTossGrenadePeekLeft = FindAnimTypeId("Pistol peek left toss");
+	AnimTypes::KickGrenade = FindAnimTypeId("Kick grenade");
+	AnimTypes::PlaceClaymore = FindAnimTypeId("Place claymore");
+	AnimTypes::PistolPlaceClaymore = FindAnimTypeId("Pistol place claymore");
+	AnimTypes::PistolReload = FindAnimTypeId("Pistol reload");
+	AnimTypes::RifleReload = FindAnimTypeId("Rifle reload");
+	AnimTypes::MovingPistolReload = FindAnimTypeId("Moving pistol reload");
+	AnimTypes::MovingRifleReload = FindAnimTypeId("Moving rifle reload");
+	AnimTypes::PistolCrouchReload = FindAnimTypeId("Pistol crouch reload");
+	AnimTypes::RifleCrouchReload = FindAnimTypeId("Rifle crouch reload");
+	AnimTypes::PistolProneReload = FindAnimTypeId("Pistol prone reload");
+	AnimTypes::RifleProneReload = FindAnimTypeId("Rifle prone reload");
+	AnimTypes::PistolReturnThrowGrenade = FindAnimTypeId("Pistol return throw grenade");
+	AnimTypes::RifleReturnThrowGrenade = FindAnimTypeId("Return throw grenade");
+	AnimTypes::ProneThrowGrenade = FindAnimTypeId("Prone throw grenade");
+	AnimTypes::PistolProneThrowGrenade = FindAnimTypeId("Pistol prone throw grenade");
+	AnimTypes::CrouchThrowGrenade = FindAnimTypeId("Crouch throw grenade");
+	AnimTypes::PistolCrouchThrowGrenade = FindAnimTypeId("Pistol crouch throw grenade");
+	AnimTypes::ThrowGrenade = FindAnimTypeId("Throw grenade");
+	AnimTypes::PistolThrowGrenade = FindAnimTypeId("Pistol throw grenade");
+	AnimTypes::ProneTossGrenade = FindAnimTypeId("Prone toss grenade");
+	AnimTypes::PistolProneTossGrenade = FindAnimTypeId("Pistol prone toss grenade");
+	AnimTypes::TossGrenade = FindAnimTypeId("Toss grenade");
+	AnimTypes::PistolTossGrenade = FindAnimTypeId("Pistol toss grenade");
+	AnimTypes::RifleM203Reload = FindAnimTypeId("Rifle m203 reload");
+	AnimTypes::StandStretch = FindAnimTypeId("Stand stretch");
+	AnimTypes::Slouch = FindAnimTypeId("Slouch");
+	AnimTypes::SlouchSmoke = FindAnimTypeId("Slouch smoke");
+	AnimTypes::RunningJumpLaunch = FindAnimTypeId("Jump launch");
+	AnimTypes::PistolRunningJumpLaunch = FindAnimTypeId("Pistol jump launch");
+	AnimTypes::RunningJumpLand = FindAnimTypeId("Jump land");
+	AnimTypes::PistolRunningJumpLand = FindAnimTypeId("Pistol jump land");
+	AnimTypes::LandHard = FindAnimTypeId("Jump land hard");
+	AnimTypes::PistolLandHard = FindAnimTypeId("Pistol jump land hard");
+	AnimTypes::Stand2Prone = FindAnimTypeId("Stand -> Prone");
+	AnimTypes::PistolStand2Prone = FindAnimTypeId("Pistol stand -> Prone");
+	AnimTypes::ProneTurn = FindAnimTypeId("Prone turn");
+	AnimTypes::PistolProneTurn = FindAnimTypeId("Pistol prone turn");
+	AnimTypes::MovingRifle2Pistol = FindAnimTypeId("Moving rifle -> Pistol");
+	AnimTypes::MovingPistol2Rifle = FindAnimTypeId("Moving rifle -> Pistol");
+	AnimTypes::SwapRifle = FindAnimTypeId("Swap rifle");
+	AnimTypes::StepUp = FindAnimTypeId("Step up");
+	AnimTypes::PistolStepUp = FindAnimTypeId("Pistol step up");
+	AnimTypes::ClimbMedium = FindAnimTypeId("Climb medium");
+	AnimTypes::PistolClimbMedium = FindAnimTypeId("Pistol climb medium");
+	AnimTypes::ClimbOver = FindAnimTypeId("Climb over");
+	AnimTypes::PistolClimbOver = FindAnimTypeId("Pistol climb over");
+	AnimTypes::CrouchStrafeLeft = FindAnimTypeId("Crouch strafe left");
+	AnimTypes::PistolCrouchStrafeLeft = FindAnimTypeId("Pistol crouch strafe left");
+	AnimTypes::ProneRStrafe = FindAnimTypeId("Prone rstrafe");
+	AnimTypes::PistolProneRStrafe = FindAnimTypeId("Pistol prone rstrafe");
+	AnimTypes::ProneLStrafe = FindAnimTypeId("Prone lstrafe");
+	AnimTypes::PistolProneLStrafe = FindAnimTypeId("Pistol prone lstrafe");
+	AnimTypes::ProneCover = FindAnimTypeId("Prone cover");
+	AnimTypes::PistolProneCover = FindAnimTypeId("Pistol prone cover");
+	AnimTypes::Die = FindAnimTypeId("Die");
+	AnimTypes::PistolDie = FindAnimTypeId("Pistol die");
+	AnimTypes::Death02 = FindAnimTypeId("Death02");
+	AnimTypes::PistolDeath02 = FindAnimTypeId("Pistol death02");
+	AnimTypes::CrawlDeath01 = FindAnimTypeId("Crawl death01");
+	AnimTypes::PistolCrawlDeath01 = FindAnimTypeId("Pistol crawl death01");
+	AnimTypes::CrawlDeath02 = FindAnimTypeId("Crawl death02");
+	AnimTypes::PistolCrawlDeath02 = FindAnimTypeId("Pistol crawl death02");
+	AnimTypes::DeathCrouchBack01 = FindAnimTypeId("Death crouch back01");
+	AnimTypes::PistolDeathCrouchBack01 = FindAnimTypeId("Pistol death crouch back01");
+	AnimTypes::DeathCrouchChest01 = FindAnimTypeId("Death crouch chest01");
+	AnimTypes::PistoDeathCrouchChest01 = FindAnimTypeId("Pistol death crouch chest01");
+	AnimTypes::DeathCrouchChest02 = FindAnimTypeId("Death crouch chest02");
+	AnimTypes::PistolDeathCrouchChest02 = FindAnimTypeId("Pistol death crouch chest02");
+	AnimTypes::DeathCrouchHead01 = FindAnimTypeId("Death crouch head01");
+	AnimTypes::PistolDeathCrouchHead01 = FindAnimTypeId("Pistol death crouch head01");
+	AnimTypes::DeathStandHead01 = FindAnimTypeId("Death stand head01");
+	AnimTypes::PistolDeathStandHead01 = FindAnimTypeId("Pistol death stand head01");
+	AnimTypes::DeathProneChest01 = FindAnimTypeId("Death prone chest01");
+	AnimTypes::PistolDeathProneChest01 = FindAnimTypeId("Pistol death prone chest01");
+	AnimTypes::DeathStandLarm01 = FindAnimTypeId("Death stand larm01");
+	AnimTypes::PistolDeathStandLarm01 = FindAnimTypeId("Pistol death stand larm01");
+	AnimTypes::DeathStandChest03 = FindAnimTypeId("Death stand chest03");
+	AnimTypes::PistolDeathStandChest03 = FindAnimTypeId("Pistol death stand chest03");
+	AnimTypes::DeathBuddyCrouch01 = FindAnimTypeId("Death buddy crouch01");
+	AnimTypes::DeathBuddyProne01 = FindAnimTypeId("Death buddy prone01");
+	AnimTypes::CrouchFlinch = FindAnimTypeId("Crouch flinch");
+	AnimTypes::ProneFlinch = FindAnimTypeId("Prone flinch");
+	AnimTypes::FlinchRightArm = FindAnimTypeId("Flinch right arm");
+	AnimTypes::FlinchLeftArm = FindAnimTypeId("Flinch left arm");
+	AnimTypes::FlinchRightLeg = FindAnimTypeId("Flinch right leg");
+	AnimTypes::FlinchLeftLeg = FindAnimTypeId("Flinch left leg");
+	AnimTypes::HitStomach01 = FindAnimTypeId("Hit stomach01");
+	AnimTypes::HitShoulder = FindAnimTypeId("Hit shoulder");
+	AnimTypes::Hit01 = FindAnimTypeId("Hit01");
+	AnimTypes::Stab = FindAnimTypeId("Stab");
+	AnimTypes::PistolStab = FindAnimTypeId("Pistol stab");
+	AnimTypes::Stabbed = FindAnimTypeId("Stabbed");
+	AnimTypes::CQB = FindAnimTypeId("CQB attack");
+	AnimTypes::PistolCQB = FindAnimTypeId("Pistol CQB attack");
+	AnimTypes::CQBVictimFallBackwards = FindAnimTypeId("Death stand head01");
+	AnimTypes::CQBVictimFallForwards = FindAnimTypeId("Death stand head03");
+	AnimTypes::ReceiveRestraints = FindAnimTypeId("Receive restraints");
+	AnimTypes::ApplyRestraints = FindAnimTypeId("Apply restraints");
+	AnimTypes::PistolApplyRestraints = FindAnimTypeId("Pistol apply restraints");
+	AnimTypes::GuardRestrainedDeath = FindAnimTypeId("Guard restrained death");
+	AnimTypes::GuardRestrainedArms = FindAnimTypeId("guard_restrained_arms");
+	AnimTypes::BuddyCarryStand = FindAnimTypeId("Buddycarry stand");
+	AnimTypes::PistolBuddyCarryStand = FindAnimTypeId("Pistol buddycarry stand");
+	AnimTypes::BuddyCarriedStand = FindAnimTypeId("Buddycarried stand");
+	AnimTypes::BuddyCarryBody = FindAnimTypeId("Buddycarry body");
+	AnimTypes::BuddyCarryWalk = FindAnimTypeId("Buddycarry walk");
+	AnimTypes::PistolBuddyCarryWalk = FindAnimTypeId("Pistol buddycarry walk");
+	AnimTypes::BuddyCarriedWalk = FindAnimTypeId("Buddycarried walk");
+	AnimTypes::BuddyCarryPickup = FindAnimTypeId("Buddycarry pickup");
+	AnimTypes::PistolBuddyCarryPickup = FindAnimTypeId("Pistol buddycarry pickup");
+	AnimTypes::BuddyCarriedPickup = FindAnimTypeId("Buddycarried pickup");
+	AnimTypes::BuddyCarryStep = FindAnimTypeId("Buddycarry step");
+	AnimTypes::PistolBuddyCarryStep = FindAnimTypeId("Pistol buddycarry step");
+	AnimTypes::BuddyCarriedStep = FindAnimTypeId("Buddycarried step");
+	AnimTypes::FallForward01 = FindAnimTypeId("Fall forward");
+	AnimTypes::FallBackward01 = FindAnimTypeId("Fall backwards");
+	AnimTypes::DiveForward01 = FindAnimTypeId("Dive forward");
+	AnimTypes::LandForward01 = FindAnimTypeId("Land forward");
+	AnimTypes::LandBackward01 = FindAnimTypeId("Land backwards");
+	AnimTypes::GetupForward01 = FindAnimTypeId("Get up forward");
+	AnimTypes::GetupBackward01 = FindAnimTypeId("Get up backwards");
+	AnimTypes::DiveToProne = FindAnimTypeId("dive_to_prone");
+	AnimTypes::DefuseBombBegin = FindAnimTypeId("Defusebomb begin");
+	AnimTypes::PistolDefuseBombBegin = FindAnimTypeId("Pistol defusebomb begin");
+	AnimTypes::DefuseBombLoop = FindAnimTypeId("Defusebomb loop");
+	AnimTypes::PistolDefuseBombLoop = FindAnimTypeId("Pistol defusebomb loop");
+	AnimTypes::DefuseBombEnd = FindAnimTypeId("Defusebomb end");
+	AnimTypes::PistolDefuseBombEnd = FindAnimTypeId("Pistol defusebomb end");
+	AnimTypes::Ladder2Slide = FindAnimTypeId("Ladder -> slide");
+	AnimTypes::PistolLadder2Slide = FindAnimTypeId("Pistol ladder -> slide");
+	AnimTypes::LadderSlide = FindAnimTypeId("Ladderslide");
+	AnimTypes::PistolLadderSlide = FindAnimTypeId("Pistol ladderslide");
+	AnimTypes::LadderSlideLand = FindAnimTypeId("Ladderslide land");
+	AnimTypes::PistolLadderSlideLand = FindAnimTypeId("Pistol ladderslide land");
+	AnimTypes::Surrender = FindAnimTypeId("Surrender");
+	AnimTypes::SurrenderLoop = FindAnimTypeId("Surrender loop");
+	AnimTypes::Cough = FindAnimTypeId("Cough");
+	AnimTypes::CoughStagger = FindAnimTypeId("Cough stagger");
+	AnimTypes::FlashbangCower = FindAnimTypeId("Flashbang cower");
+	AnimTypes::FlashbangCower2 = FindAnimTypeId("Flashbang cower2");
+	AnimTypes::CrouchFlashbangCower = FindAnimTypeId("Crouch flashbang cower");
+	AnimTypes::CrouchFlashbangCower2 = FindAnimTypeId("Crouch flashbang cower2");
+	AnimTypes::Shrug = FindAnimTypeId("Shrug");
+	AnimTypes::SwatFlies = FindAnimTypeId("Swatflies");
+	AnimTypes::WipeBrow = FindAnimTypeId("Wipebrow");
+	AnimTypes::CheckWatch = FindAnimTypeId("Checkwatch");
+	AnimTypes::Radio = FindAnimTypeId("Radio");
+	AnimTypes::TieShoes = FindAnimTypeId("Tieshoes");
+	AnimTypes::Vomit = FindAnimTypeId("Vomit");
+	AnimTypes::Nod = FindAnimTypeId("Nod");
+	AnimTypes::Leak = FindAnimTypeId("Leak");
+	AnimTypes::Wave = FindAnimTypeId("Wave");
+	AnimTypes::KickLow = FindAnimTypeId("Kicklow");
+	AnimTypes::WarmHands = FindAnimTypeId("Warmhands");
+	AnimTypes::Cough = FindAnimTypeId("Cough");
+	AnimTypes::Startled01 = FindAnimTypeId("startled01");
+	AnimTypes::Startled02 = FindAnimTypeId("startled02");
+	AnimTypes::Startled03 = FindAnimTypeId("startled03");
+	AnimTypes::Startled04 = FindAnimTypeId("startled04");
+	AnimTypes::Startled05 = FindAnimTypeId("startled05");
+	AnimTypes::Fumble03 = FindAnimTypeId("fumble03");
+	AnimTypes::SurprisedLookBack = FindAnimTypeId("surprised_look_back");
+	AnimTypes::SuspiciousSignal = FindAnimTypeId("suspicious_signal");
+	AnimTypes::SuspiciousLookForward01 = FindAnimTypeId("suspicious_look_forward01");
+	AnimTypes::SuspiciousLookForward02 = FindAnimTypeId("suspicious_look_forward02");
+	AnimTypes::LookAround = FindAnimTypeId("look_around");
+	AnimTypes::KeepQuiet = FindAnimTypeId("keep_quiet");
+	AnimTypes::Startled01 = FindAnimTypeId("startled01");
+	AnimTypes::Startled02 = FindAnimTypeId("startled02");
+	AnimTypes::Startled03 = FindAnimTypeId("startled03");
+	AnimTypes::Startled04 = FindAnimTypeId("startled04");
+	AnimTypes::Startled05 = FindAnimTypeId("startled05");
+	AnimTypes::Fumble03 = FindAnimTypeId("fumble03");
+	AnimTypes::SurprisedLookBack = FindAnimTypeId("surprised_look_back");
+	AnimTypes::SuspiciousSignal = FindAnimTypeId("suspicious_signal");
+	AnimTypes::SuspiciousLookForward01 = FindAnimTypeId("suspicious_look_forward01");
+	AnimTypes::SuspiciousLookForward02 = FindAnimTypeId("suspicious_look_forward02");
+	AnimTypes::LookAround = FindAnimTypeId("look_around");
+	AnimTypes::KeepQuiet = FindAnimTypeId("keep_quiet");
+	AnimTypes::LightCigarette = FindAnimTypeId("Light cigarette");
+	AnimTypes::TossCigarette = FindAnimTypeId("Toss cigarette");
+	AnimTypes::SmokeDrag01 = FindAnimTypeId("Smoke drag01");
+	AnimTypes::SmokeDrag02 = FindAnimTypeId("Smoke drag02");
+	AnimTypes::SmokeDrag03 = FindAnimTypeId("Smoke drag03");
+	AnimTypes::ShotgunReload = FindAnimTypeId("Shotgun reload");
+	AnimTypes::ShotgunCrouchReload = FindAnimTypeId("Shotgun crouch reload");
+	AnimTypes::ShotgunProneReload = FindAnimTypeId("Shotgun prone reload");
+	AnimTypes::MovingShotgunReload = FindAnimTypeId("Moving shotgun reload");
+	AnimTypes::ShotgunPump = FindAnimTypeId("Shotgun pump");
+	AnimTypes::ShotgunCrouchPump = FindAnimTypeId("Shotgun crouch pump");
+	AnimTypes::ShotgunPronePump = FindAnimTypeId("Shotgun prone pump");
+	AnimTypes::MovingShotgunPump = FindAnimTypeId("Moving shotgun pump");
+	AnimTypes::LauncherReload = FindAnimTypeId("launcher_reload");
+	AnimTypes::Rifle2Launcher = FindAnimTypeId("Rifle -> Launcher");
+	AnimTypes::Pistol2Launcher = FindAnimTypeId("Pistol -> Launcher");
+	AnimTypes::MovingRifle2Launcher = FindAnimTypeId("moving_rifle_to_launcher");
+	AnimTypes::MovingPistol2Launcher = FindAnimTypeId("moving_pistol_to_launcher");
+	AnimTypes::TurretPoses = FindAnimTypeId("Turret poses");
+	AnimTypes::Stand2Turret = FindAnimTypeId("Stand -> Turret");
+	AnimTypes::PistolStand2Turret = FindAnimTypeId("Pistol stand -> Turret");
+	AnimTypes::TurretReload = FindAnimTypeId("turret_reload");
+	AnimTypes::Rifle2HandsFree = FindAnimTypeId("rifle_to_handsfree");
+	AnimTypes::Pistol2HandsFree = FindAnimTypeId("pistol_to_handsfree");
+	AnimTypes::VictoryDance = FindAnimTypeId("victory_dance");
 }
 
 /* @socom-skeleton stub BaseAnim__7AnimSetF8AnimType */
+/* s2_proto 0x316ea0: deviating; the type in the entry (was a vector of base types) */
 AnimType AnimSet::BaseAnim(AnimType type)
 {
 	/* 0x2c7eb0 */
-	if ((s32)type < 0)
-		return AnimType::animTypeUndefined;
-
-	return (u32)(s32)type < m_basetypes.size() ? m_basetypes[(s32)type] : AnimType::animTypeUndefined;
+	CAnimTableEntry *entry = Entry(type);
+	return entry != NULL ? (AnimType)entry->m_type : AnimType::animTypeUndefined;
 }
 
 /* @socom-skeleton stub Clear__10CAnimsByFPFv */
-void CAnimsByFP::Clear()
-{
-	/* 0x2c7e70 */
-	ANIMTYPE_GROUP *group = m_animgroups;
+/* s2_proto: removed; inlined in AnimSet::DefineFPAnims; the definition is in zanim.h */
 
-	for (s32 i = 0; i < 300; i++, group++)
-	{
-		group->m_rifle_type = AnimType::animTypeUndefined;
-		group->m_pistol_type = AnimType::animTypeUndefined;
-		group->m_rifle_fp_type = AnimType::animTypeUndefined;
-		group->m_pistol_fp_type = AnimType::animTypeUndefined;
-	}
+/* inline in AnimSet::DefineFPAnims (0x315c40 (s2)) */
+inline CAnimsByFP::CAnimsByFP()
+{
+	m_animgroups = (ANIMTYPE_GROUP *)_malloc(300 * sizeof(ANIMTYPE_GROUP), "anim.cpp", 2587);
+	Clear();
 }
 
 /* @socom-skeleton stub PistolAnim__10CAnimsByFPCF8AnimType */
+/* s2_proto 0x316e60: deviating; compiler only; the two range tests are ordered in another way */
 AnimType CAnimsByFP::PistolAnim(AnimType type) const
 {
 	/* 0x2c7e30 */
@@ -1682,6 +2642,7 @@ AnimType CAnimsByFP::PistolAnim(AnimType type) const
 }
 
 /* @socom-skeleton stub RifleFPAnim__10CAnimsByFPCF8AnimType */
+/* s2_proto 0x316e20: deviating; compiler only; the two range tests are ordered in another way */
 AnimType CAnimsByFP::RifleFPAnim(AnimType type) const
 {
 	/* 0x2c7df0 */
@@ -1692,6 +2653,7 @@ AnimType CAnimsByFP::RifleFPAnim(AnimType type) const
 }
 
 /* @socom-skeleton stub PistolFPAnim__10CAnimsByFPCF8AnimType */
+/* s2_proto 0x316de0: deviating; compiler only; the two range tests are ordered in another way */
 AnimType CAnimsByFP::PistolFPAnim(AnimType type) const
 {
 	/* 0x2c7db0 */
@@ -1709,205 +2671,253 @@ void CAnimsByFP::SetPistolAnim(AnimType rifle, AnimType pistol)
 	m_animgroups[(s32)rifle].m_pistol_type = pistol;
 }
 
-/* @socom-skeleton stub DefineFPAnims__7AnimSetFv */
-/* release 0x2d1f50: deviating; a new entry: ProneCover's pistol partner PistolProneCover, before StepUp's; the malloc line tag 1408 (was 1351); DeathStandChest03 / PistolDeathStandChest03 / FireStand read at 0x48cd7c / 0x48cd80 / 0x48cbb8 (release), the same statics as 0x47526c / 0x475270 / 0x4750a8 (the data map's removed, removed and unsure rows) */
-/* One DefineFPAnims step (inlined 133 times in 0x2c0970). port: no symbol; name guessed.
- * When the set has both anims, the rifle type's group records the partner in the given
- * field, and the partner's base type is the rifle type. */
-static void DefineFPAnim(AnimSet *set, AnimType rifle, AnimType other, AnimType ANIMTYPE_GROUP::*field)
+/* Our helper: inline 28 times at the end of DefineFPAnims */
+static inline void SetHasPistol(const AnimSet &set, AnimType type)
 {
-	if (set->AnimId(rifle) < 0 || set->AnimId(other) < 0)
-		return;
+	CAnimTableEntry *entry = set.Entry(type);
 
-	set->m_animgps->m_animgroups[(s32)rifle].m_rifle_type = rifle;
-	set->m_animgps->m_animgroups[(s32)rifle].*field = other;
-
-	while (set->m_basetypes.size() <= (u32)(s32)other)
-		set->m_basetypes.push_back(AnimType::animTypeUndefined);
-
-	set->m_basetypes[(s32)other] = rifle;
+	if (entry != NULL)
+		entry->m_has_pistol = true;
 }
 
+/* @socom-skeleton stub DefineFPAnims__7AnimSetFv */
+/* release 0x2d1f50: deviating; a new entry: ProneCover's pistol partner PistolProneCover, before StepUp's; the malloc line tag 1408 (was 1351); DeathStandChest03 / PistolDeathStandChest03 / FireStand read at 0x48cd7c / 0x48cd80 / 0x48cbb8 (release), the same statics as 0x47526c / 0x475270 / 0x4750a8 (the data map's removed, removed and unsure rows) */
+/* s2_proto 0x315c40: deviating; the steps are the functions DefinePistolAnim, DefineRifleFPAnim and DefinePistolFPAnim (were inline); 132 pairs: a new one, the pistol partner of CrouchStrafeLeft, and none of the types that are gone (the two "-> Peek up", the limp); line tag 2587; then 28 types get m_has_pistol in their entry */
 void AnimSet::DefineFPAnims()
 {
-	/* 0x2c0970: a 300-group table (malloc, anim.cpp line 1351; 1408 in the release), then the pistol
-	 * and FP partners of the rifle anims; generated from the ELF's 133 entries (134 in the release:
-	 * ProneCover's pistol partner added) */
-	CAnimsByFP *groups = new CAnimsByFP;
+	/* 0x2c0970: a 300-group table, then the pistol and FP partners of the rifle anims; generated from the ELF's
+	 * 132 entries */
+	m_animgps = new CAnimsByFP; /* the constructor inline */
 
-	if (groups != NULL)
-	{
-		groups->m_animgroups = (ANIMTYPE_GROUP *)_malloc(300 * sizeof(ANIMTYPE_GROUP), "anim.cpp", 1408); /* prototype 1351 (zmalloc's __LINE__) */
-		groups->Clear();
-	}
+	DefinePistolAnim((AnimType)1, (AnimType)83);
+	DefinePistolAnim((AnimType)18, (AnimType)84);
+	DefinePistolAnim((AnimType)26, (AnimType)85);
+	DefinePistolAnim((AnimType)34, (AnimType)86);
+	DefinePistolAnim((AnimType)45, (AnimType)87);
+	DefinePistolAnim((AnimType)39, (AnimType)115);
+	DefinePistolAnim((AnimType)2, (AnimType)88);
+	DefinePistolAnim((AnimType)3, (AnimType)89);
+	DefinePistolAnim((AnimType)4, (AnimType)90);
+	DefinePistolAnim((AnimType)5, (AnimType)91);
+	DefinePistolAnim((AnimType)6, (AnimType)92);
+	DefinePistolAnim((AnimType)7, (AnimType)93);
+	DefinePistolAnim((AnimType)12, (AnimType)94);
+	DefinePistolAnim((AnimType)13, (AnimType)95);
+	DefinePistolAnim((AnimType)14, (AnimType)94);
+	DefinePistolAnim((AnimType)15, (AnimType)95);
+	DefinePistolAnim((AnimType)16, (AnimType)98);
+	DefinePistolAnim((AnimType)17, (AnimType)99);
+	DefinePistolAnim((AnimType)19, (AnimType)100);
+	DefinePistolAnim((AnimType)20, (AnimType)101);
+	DefinePistolAnim((AnimType)21, (AnimType)102);
+	DefinePistolAnim((AnimType)22, (AnimType)103);
+	DefinePistolAnim((AnimType)23, (AnimType)103);
+	DefinePistolAnim((AnimType)AnimTypes::CrouchStrafeLeft, (AnimType)AnimTypes::PistolCrouchStrafeLeft); /* SOCOM 2: new */
+	DefinePistolAnim((AnimType)24, (AnimType)104);
+	DefinePistolAnim((AnimType)27, (AnimType)105);
+	DefinePistolAnim((AnimType)29, (AnimType)106);
+	DefinePistolAnim((AnimType)30, (AnimType)107);
+	DefinePistolAnim((AnimType)31, (AnimType)108);
+	DefinePistolAnim((AnimType)32, (AnimType)109);
+	DefinePistolAnim((AnimType)AnimTypes::PronePeekLeft, (AnimType)AnimTypes::PistolPronePeekLeft);
+	DefinePistolAnim((AnimType)AnimTypes::PronePeekRight, (AnimType)AnimTypes::PistolPronePeekRight);
+	DefinePistolAnim((AnimType)AnimTypes::TossGrenadePeekRight, (AnimType)AnimTypes::PistolTossGrenadePeekRight);
+	DefinePistolAnim((AnimType)AnimTypes::TossGrenadePeekLeft, (AnimType)AnimTypes::PistolTossGrenadePeekLeft);
+	DefinePistolAnim((AnimType)33, (AnimType)110);
+	DefinePistolAnim((AnimType)35, (AnimType)111);
+	DefinePistolAnim((AnimType)36, (AnimType)112);
+	DefinePistolAnim((AnimType)37, (AnimType)113);
+	DefinePistolAnim((AnimType)38, (AnimType)114);
+	DefinePistolAnim((AnimType)40, (AnimType)116);
+	DefinePistolAnim((AnimType)41, (AnimType)117);
+	DefinePistolAnim((AnimType)42, (AnimType)118);
+	DefinePistolAnim((AnimType)43, (AnimType)119);
+	DefinePistolAnim((AnimType)44, (AnimType)120);
+	DefinePistolAnim((AnimType)46, (AnimType)121);
+	DefinePistolAnim((AnimType)47, (AnimType)122);
+	DefinePistolAnim((AnimType)48, (AnimType)123);
+	DefinePistolAnim((AnimType)49, (AnimType)124);
+	DefinePistolAnim((AnimType)56, (AnimType)126);
+	DefinePistolAnim((AnimType)57, (AnimType)127);
+	DefinePistolAnim((AnimType)58, (AnimType)128);
+	DefinePistolAnim((AnimType)59, (AnimType)129);
+	DefinePistolAnim((AnimType)61, (AnimType)130);
+	DefinePistolAnim((AnimType)62, (AnimType)131);
+	DefinePistolAnim((AnimType)63, (AnimType)132);
+	DefinePistolAnim((AnimType)64, (AnimType)133);
+	DefinePistolAnim((AnimType)65, (AnimType)134);
+	DefinePistolAnim((AnimType)66, (AnimType)135);
+	DefinePistolAnim((AnimType)67, (AnimType)136);
+	DefinePistolAnim((AnimType)AnimTypes::ThrowGrenade, (AnimType)AnimTypes::PistolThrowGrenade);
+	DefinePistolAnim((AnimType)AnimTypes::CrouchThrowGrenade, (AnimType)AnimTypes::PistolCrouchThrowGrenade);
+	DefinePistolAnim((AnimType)AnimTypes::ProneThrowGrenade, (AnimType)AnimTypes::PistolProneThrowGrenade);
+	DefinePistolAnim((AnimType)AnimTypes::TossGrenade, (AnimType)AnimTypes::PistolTossGrenade);
+	DefinePistolAnim((AnimType)AnimTypes::CrouchThrowGrenade, (AnimType)AnimTypes::PistolCrouchThrowGrenade);
+	DefinePistolAnim((AnimType)AnimTypes::ProneTossGrenade, (AnimType)AnimTypes::PistolProneTossGrenade);
+	DefinePistolAnim((AnimType)AnimTypes::RunningJumpLaunch, (AnimType)AnimTypes::PistolRunningJumpLaunch);
+	DefinePistolAnim((AnimType)AnimTypes::RunningJumpLand, (AnimType)AnimTypes::PistolRunningJumpLand);
+	DefinePistolAnim((AnimType)AnimTypes::LandHard, (AnimType)AnimTypes::PistolLandHard);
+	DefinePistolAnim((AnimType)AnimTypes::Stand2Prone, (AnimType)AnimTypes::PistolStand2Prone);
+	DefinePistolAnim((AnimType)AnimTypes::ProneTurn, (AnimType)AnimTypes::PistolProneTurn);
+	DefinePistolAnim((AnimType)AnimTypes::Die, (AnimType)AnimTypes::PistolDie);
+	DefinePistolAnim((AnimType)AnimTypes::Death02, (AnimType)AnimTypes::PistolDeath02);
+	DefinePistolAnim((AnimType)AnimTypes::CrawlDeath01, (AnimType)AnimTypes::PistolCrawlDeath01);
+	DefinePistolAnim((AnimType)AnimTypes::CrawlDeath02, (AnimType)AnimTypes::PistolCrawlDeath02);
+	DefinePistolAnim((AnimType)AnimTypes::DeathCrouchBack01, (AnimType)AnimTypes::PistolDeathCrouchBack01);
+	DefinePistolAnim((AnimType)AnimTypes::DeathCrouchChest01, (AnimType)AnimTypes::PistoDeathCrouchChest01);
+	DefinePistolAnim((AnimType)AnimTypes::DeathCrouchChest02, (AnimType)AnimTypes::PistolDeathCrouchChest02);
+	DefinePistolAnim((AnimType)AnimTypes::DeathCrouchHead01, (AnimType)AnimTypes::PistolDeathCrouchHead01);
+	DefinePistolAnim((AnimType)AnimTypes::DeathStandHead01, (AnimType)AnimTypes::PistolDeathStandHead01);
+	DefinePistolAnim((AnimType)AnimTypes::DeathProneChest01, (AnimType)AnimTypes::PistolDeathProneChest01);
+	DefinePistolAnim((AnimType)AnimTypes::DeathStandLarm01, (AnimType)AnimTypes::PistolDeathStandLarm01);
+	DefinePistolAnim((AnimType)AnimTypes::DeathStandChest03, (AnimType)AnimTypes::PistolDeathStandChest03);
+	DefinePistolAnim((AnimType)AnimTypes::Stab, (AnimType)AnimTypes::PistolStab);
+	DefinePistolAnim((AnimType)AnimTypes::CQB, (AnimType)AnimTypes::PistolCQB);
+	DefinePistolAnim((AnimType)AnimTypes::PlaceClaymore, (AnimType)AnimTypes::PistolPlaceClaymore);
+	DefinePistolAnim((AnimType)AnimTypes::RifleReload, (AnimType)AnimTypes::PistolReload);
+	DefinePistolAnim((AnimType)AnimTypes::RifleCrouchReload, (AnimType)AnimTypes::PistolCrouchReload);
+	DefinePistolAnim((AnimType)AnimTypes::RifleProneReload, (AnimType)AnimTypes::PistolProneReload);
+	DefinePistolAnim((AnimType)AnimTypes::RifleReturnThrowGrenade, (AnimType)AnimTypes::PistolReturnThrowGrenade);
+	DefinePistolAnim((AnimType)AnimTypes::ProneRStrafe, (AnimType)AnimTypes::PistolProneRStrafe);
+	DefinePistolAnim((AnimType)AnimTypes::ProneLStrafe, (AnimType)AnimTypes::PistolProneLStrafe);
+	DefinePistolAnim((AnimType)AnimTypes::ProneCover, (AnimType)AnimTypes::PistolProneCover);
+	DefinePistolAnim((AnimType)AnimTypes::StepUp, (AnimType)AnimTypes::PistolStepUp);
+	DefinePistolAnim((AnimType)AnimTypes::ClimbMedium, (AnimType)AnimTypes::PistolClimbMedium);
+	DefinePistolAnim((AnimType)AnimTypes::ClimbOver, (AnimType)AnimTypes::PistolClimbOver);
+	DefinePistolAnim((AnimType)AnimTypes::BuddyCarryStand, (AnimType)AnimTypes::PistolBuddyCarryStand);
+	DefinePistolAnim((AnimType)AnimTypes::BuddyCarryWalk, (AnimType)AnimTypes::PistolBuddyCarryWalk);
+	DefinePistolAnim((AnimType)AnimTypes::BuddyCarryPickup, (AnimType)AnimTypes::PistolBuddyCarryPickup);
+	DefinePistolAnim((AnimType)AnimTypes::BuddyCarryStep, (AnimType)AnimTypes::PistolBuddyCarryStep);
+	DefinePistolAnim((AnimType)AnimTypes::DefuseBombBegin, (AnimType)AnimTypes::PistolDefuseBombBegin);
+	DefinePistolAnim((AnimType)AnimTypes::DefuseBombLoop, (AnimType)AnimTypes::PistolDefuseBombLoop);
+	DefinePistolAnim((AnimType)AnimTypes::DefuseBombEnd, (AnimType)AnimTypes::PistolDefuseBombEnd);
+	DefineRifleFPAnim((AnimType)1, (AnimType)AnimTypes::FireStand);
+	DefineRifleFPAnim((AnimType)18, (AnimType)AnimTypes::FireCrouch);
+	DefineRifleFPAnim((AnimType)26, (AnimType)AnimTypes::FireProne);
+	DefineRifleFPAnim((AnimType)2, (AnimType)AnimTypes::FireWalk);
+	DefineRifleFPAnim((AnimType)3, (AnimType)AnimTypes::FireJog);
+	DefineRifleFPAnim((AnimType)4, (AnimType)AnimTypes::FireRun);
+	DefineRifleFPAnim((AnimType)5, (AnimType)AnimTypes::FireWalkBackwards);
+	DefineRifleFPAnim((AnimType)6, (AnimType)AnimTypes::FireRunBackwards);
+	DefineRifleFPAnim((AnimType)16, (AnimType)AnimTypes::FireStep);
+	DefineRifleFPAnim((AnimType)20, (AnimType)AnimTypes::FireCrouchWalk);
+	DefineRifleFPAnim((AnimType)24, (AnimType)AnimTypes::FireCrouchWalkBackwards);
+	DefineRifleFPAnim((AnimType)21, (AnimType)AnimTypes::FireCrouchStep);
+	DefinePistolFPAnim((AnimType)1, (AnimType)AnimTypes::PistolFireStand);
+	DefinePistolFPAnim((AnimType)18, (AnimType)AnimTypes::PistolFireCrouch);
+	DefinePistolFPAnim((AnimType)26, (AnimType)AnimTypes::PistolFireProne);
+	DefinePistolFPAnim((AnimType)2, (AnimType)AnimTypes::PistolFireWalk);
+	DefinePistolFPAnim((AnimType)3, (AnimType)AnimTypes::PistolFireJog);
+	DefinePistolFPAnim((AnimType)4, (AnimType)AnimTypes::PistolFireRun);
+	DefinePistolFPAnim((AnimType)5, (AnimType)AnimTypes::PistolFireWalkBackwards);
+	DefinePistolFPAnim((AnimType)6, (AnimType)AnimTypes::PistolFireRunBackwards);
+	DefinePistolFPAnim((AnimType)16, (AnimType)AnimTypes::PistolFireStep);
+	DefinePistolFPAnim((AnimType)20, (AnimType)AnimTypes::PistolFireCrouchWalk);
+	DefinePistolFPAnim((AnimType)24, (AnimType)AnimTypes::PistolFireCrouchWalkBackwards);
+	DefinePistolFPAnim((AnimType)21, (AnimType)AnimTypes::PistolFireCrouchStep);
+	DefinePistolFPAnim((AnimType)12, (AnimType)94);
+	DefinePistolFPAnim((AnimType)13, (AnimType)95);
+	DefinePistolFPAnim((AnimType)14, (AnimType)94);
+	DefinePistolFPAnim((AnimType)15, (AnimType)95);
+	DefinePistolFPAnim((AnimType)66, (AnimType)135);
+	DefinePistolFPAnim((AnimType)67, (AnimType)136);
 
-	m_animgps = groups;
+	/* SOCOM 2 (0x3165ac (s2)): these 28 types say so in their entry */
+	SetHasPistol(*this, (AnimType)1);
+	SetHasPistol(*this, (AnimType)18);
+	SetHasPistol(*this, (AnimType)26);
+	SetHasPistol(*this, (AnimType)34);
+	SetHasPistol(*this, (AnimType)16);
+	SetHasPistol(*this, (AnimType)45);
+	SetHasPistol(*this, (AnimType)39);
+	SetHasPistol(*this, (AnimType)33);
+	SetHasPistol(*this, (AnimType)35);
+	SetHasPistol(*this, (AnimType)AnimTypes::RifleReload);
+	SetHasPistol(*this, (AnimType)AnimTypes::RifleCrouchReload);
+	SetHasPistol(*this, (AnimType)AnimTypes::RifleProneReload);
+	SetHasPistol(*this, (AnimType)AnimTypes::RifleReturnThrowGrenade);
+	SetHasPistol(*this, (AnimType)AnimTypes::Stab);
+	SetHasPistol(*this, (AnimType)AnimTypes::CQB);
+	SetHasPistol(*this, (AnimType)AnimTypes::ApplyRestraints);
+	SetHasPistol(*this, (AnimType)AnimTypes::BuddyCarryStand);
+	SetHasPistol(*this, (AnimType)AnimTypes::BuddyCarryWalk);
+	SetHasPistol(*this, (AnimType)AnimTypes::BuddyCarryPickup);
+	SetHasPistol(*this, (AnimType)AnimTypes::BuddyCarryStep);
+	SetHasPistol(*this, (AnimType)AnimTypes::TossGrenadePeekRight);
+	SetHasPistol(*this, (AnimType)AnimTypes::TossGrenadePeekLeft);
+	SetHasPistol(*this, (AnimType)AnimTypes::Ladder2Slide);
+	SetHasPistol(*this, (AnimType)AnimTypes::LadderSlide);
+	SetHasPistol(*this, (AnimType)AnimTypes::LadderSlideLand);
+	SetHasPistol(*this, (AnimType)AnimTypes::DefuseBombBegin);
+	SetHasPistol(*this, (AnimType)AnimTypes::DefuseBombLoop);
+	SetHasPistol(*this, (AnimType)AnimTypes::DefuseBombEnd);
+}
 
-	DefineFPAnim(this, (AnimType)1, (AnimType)86, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)18, (AnimType)87, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)26, (AnimType)88, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)36, (AnimType)89, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)47, (AnimType)90, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)41, (AnimType)120, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)2, (AnimType)91, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)3, (AnimType)92, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)4, (AnimType)93, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)5, (AnimType)94, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)6, (AnimType)95, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)7, (AnimType)96, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)12, (AnimType)97, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)13, (AnimType)98, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)14, (AnimType)97, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)15, (AnimType)98, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)16, (AnimType)101, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)17, (AnimType)102, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)19, (AnimType)103, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)20, (AnimType)104, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)21, (AnimType)105, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)22, (AnimType)106, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)23, (AnimType)106, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)24, (AnimType)107, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)27, (AnimType)108, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)29, (AnimType)109, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)30, (AnimType)110, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)31, (AnimType)111, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)32, (AnimType)112, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)33, (AnimType)113, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)34, (AnimType)114, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::PronePeekLeft, (AnimType)AnimTypes::PistolPronePeekLeft, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::PronePeekRight, (AnimType)AnimTypes::PistolPronePeekRight, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::TossGrenadePeekRight, (AnimType)AnimTypes::PistolTossGrenadePeekRight, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::TossGrenadePeekLeft, (AnimType)AnimTypes::PistolTossGrenadePeekLeft, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)35, (AnimType)115, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)37, (AnimType)116, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)38, (AnimType)117, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)39, (AnimType)118, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)40, (AnimType)119, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)42, (AnimType)121, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)43, (AnimType)122, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)44, (AnimType)123, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)45, (AnimType)124, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)46, (AnimType)125, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)48, (AnimType)126, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)49, (AnimType)127, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)50, (AnimType)128, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)55, (AnimType)129, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)51, (AnimType)130, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)59, (AnimType)132, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)60, (AnimType)133, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)61, (AnimType)134, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)62, (AnimType)135, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)64, (AnimType)136, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)65, (AnimType)137, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)66, (AnimType)138, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)67, (AnimType)139, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)68, (AnimType)140, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)69, (AnimType)141, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)70, (AnimType)142, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::ThrowGrenade, (AnimType)AnimTypes::PistolThrowGrenade, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::CrouchThrowGrenade, (AnimType)AnimTypes::PistolCrouchThrowGrenade, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::ProneThrowGrenade, (AnimType)AnimTypes::PistolProneThrowGrenade, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::TossGrenade, (AnimType)AnimTypes::PistolTossGrenade, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::CrouchThrowGrenade, (AnimType)AnimTypes::PistolCrouchThrowGrenade, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::ProneTossGrenade, (AnimType)AnimTypes::PistolProneTossGrenade, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::RunningJumpLaunch, (AnimType)AnimTypes::PistolRunningJumpLaunch, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::RunningJumpLand, (AnimType)AnimTypes::PistolRunningJumpLand, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::LandHard, (AnimType)AnimTypes::PistolLandHard, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::Stand2Prone, (AnimType)AnimTypes::PistolStand2Prone, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::ProneTurn, (AnimType)AnimTypes::PistolProneTurn, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::Die, (AnimType)AnimTypes::PistolDie, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::Death02, (AnimType)AnimTypes::PistolDeath02, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::CrawlDeath01, (AnimType)AnimTypes::PistolCrawlDeath01, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::CrawlDeath02, (AnimType)AnimTypes::PistolCrawlDeath02, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::DeathCrouchBack01, (AnimType)AnimTypes::PistolDeathCrouchBack01, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::DeathCrouchChest01, (AnimType)AnimTypes::PistoDeathCrouchChest01, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::DeathCrouchChest02, (AnimType)AnimTypes::PistolDeathCrouchChest02, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::DeathCrouchHead01, (AnimType)AnimTypes::PistolDeathCrouchHead01, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::DeathStandHead01, (AnimType)AnimTypes::PistolDeathStandHead01, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::DeathProneChest01, (AnimType)AnimTypes::PistolDeathProneChest01, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::DeathStandLarm01, (AnimType)AnimTypes::PistolDeathStandLarm01, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::DeathStandChest03, (AnimType)AnimTypes::PistolDeathStandChest03, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::Stab, (AnimType)AnimTypes::PistolStab, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::CQB, (AnimType)AnimTypes::PistolCQB, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::PlaceClaymore, (AnimType)AnimTypes::PistolPlaceClaymore, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::RifleReload, (AnimType)AnimTypes::PistolReload, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::RifleCrouchReload, (AnimType)AnimTypes::PistolCrouchReload, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::RifleProneReload, (AnimType)AnimTypes::PistolProneReload, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::RifleReturnThrowGrenade, (AnimType)AnimTypes::PistolReturnThrowGrenade, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::ProneRStrafe, (AnimType)AnimTypes::PistolProneRStrafe, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::ProneLStrafe, (AnimType)AnimTypes::PistolProneLStrafe, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::ProneCover, (AnimType)AnimTypes::PistolProneCover, &ANIMTYPE_GROUP::m_pistol_type); /* release: new entry (0x2d6fc8 (release)) */
-	DefineFPAnim(this, (AnimType)AnimTypes::StepUp, (AnimType)AnimTypes::PistolStepUp, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::ClimbMedium, (AnimType)AnimTypes::PistolClimbMedium, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::ClimbOver, (AnimType)AnimTypes::PistolClimbOver, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::BuddyCarryStand, (AnimType)AnimTypes::PistolBuddyCarryStand, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::BuddyCarryWalk, (AnimType)AnimTypes::PistolBuddyCarryWalk, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::BuddyCarryPickup, (AnimType)AnimTypes::PistolBuddyCarryPickup, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::BuddyCarryStep, (AnimType)AnimTypes::PistolBuddyCarryStep, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::DefuseBombBegin, (AnimType)AnimTypes::PistolDefuseBombBegin, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::DefuseBombLoop, (AnimType)AnimTypes::PistolDefuseBombLoop, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)AnimTypes::DefuseBombEnd, (AnimType)AnimTypes::PistolDefuseBombEnd, &ANIMTYPE_GROUP::m_pistol_type);
-	DefineFPAnim(this, (AnimType)1, (AnimType)AnimTypes::FireStand, &ANIMTYPE_GROUP::m_rifle_fp_type);
-	DefineFPAnim(this, (AnimType)18, (AnimType)AnimTypes::FireCrouch, &ANIMTYPE_GROUP::m_rifle_fp_type);
-	DefineFPAnim(this, (AnimType)26, (AnimType)AnimTypes::FireProne, &ANIMTYPE_GROUP::m_rifle_fp_type);
-	DefineFPAnim(this, (AnimType)2, (AnimType)AnimTypes::FireWalk, &ANIMTYPE_GROUP::m_rifle_fp_type);
-	DefineFPAnim(this, (AnimType)3, (AnimType)AnimTypes::FireJog, &ANIMTYPE_GROUP::m_rifle_fp_type);
-	DefineFPAnim(this, (AnimType)4, (AnimType)AnimTypes::FireRun, &ANIMTYPE_GROUP::m_rifle_fp_type);
-	DefineFPAnim(this, (AnimType)5, (AnimType)AnimTypes::FireWalkBackwards, &ANIMTYPE_GROUP::m_rifle_fp_type);
-	DefineFPAnim(this, (AnimType)6, (AnimType)AnimTypes::FireRunBackwards, &ANIMTYPE_GROUP::m_rifle_fp_type);
-	DefineFPAnim(this, (AnimType)16, (AnimType)AnimTypes::FireStep, &ANIMTYPE_GROUP::m_rifle_fp_type);
-	DefineFPAnim(this, (AnimType)20, (AnimType)AnimTypes::FireCrouchWalk, &ANIMTYPE_GROUP::m_rifle_fp_type);
-	DefineFPAnim(this, (AnimType)24, (AnimType)AnimTypes::FireCrouchWalkBackwards, &ANIMTYPE_GROUP::m_rifle_fp_type);
-	DefineFPAnim(this, (AnimType)21, (AnimType)AnimTypes::FireCrouchStep, &ANIMTYPE_GROUP::m_rifle_fp_type);
-	DefineFPAnim(this, (AnimType)1, (AnimType)AnimTypes::PistolFireStand, &ANIMTYPE_GROUP::m_pistol_fp_type);
-	DefineFPAnim(this, (AnimType)18, (AnimType)AnimTypes::PistolFireCrouch, &ANIMTYPE_GROUP::m_pistol_fp_type);
-	DefineFPAnim(this, (AnimType)26, (AnimType)AnimTypes::PistolFireProne, &ANIMTYPE_GROUP::m_pistol_fp_type);
-	DefineFPAnim(this, (AnimType)2, (AnimType)AnimTypes::PistolFireWalk, &ANIMTYPE_GROUP::m_pistol_fp_type);
-	DefineFPAnim(this, (AnimType)3, (AnimType)AnimTypes::PistolFireJog, &ANIMTYPE_GROUP::m_pistol_fp_type);
-	DefineFPAnim(this, (AnimType)4, (AnimType)AnimTypes::PistolFireRun, &ANIMTYPE_GROUP::m_pistol_fp_type);
-	DefineFPAnim(this, (AnimType)5, (AnimType)AnimTypes::PistolFireWalkBackwards, &ANIMTYPE_GROUP::m_pistol_fp_type);
-	DefineFPAnim(this, (AnimType)6, (AnimType)AnimTypes::PistolFireRunBackwards, &ANIMTYPE_GROUP::m_pistol_fp_type);
-	DefineFPAnim(this, (AnimType)16, (AnimType)AnimTypes::PistolFireStep, &ANIMTYPE_GROUP::m_pistol_fp_type);
-	DefineFPAnim(this, (AnimType)20, (AnimType)AnimTypes::PistolFireCrouchWalk, &ANIMTYPE_GROUP::m_pistol_fp_type);
-	DefineFPAnim(this, (AnimType)24, (AnimType)AnimTypes::PistolFireCrouchWalkBackwards, &ANIMTYPE_GROUP::m_pistol_fp_type);
-	DefineFPAnim(this, (AnimType)21, (AnimType)AnimTypes::PistolFireCrouchStep, &ANIMTYPE_GROUP::m_pistol_fp_type);
-	DefineFPAnim(this, (AnimType)12, (AnimType)97, &ANIMTYPE_GROUP::m_pistol_fp_type);
-	DefineFPAnim(this, (AnimType)13, (AnimType)98, &ANIMTYPE_GROUP::m_pistol_fp_type);
-	DefineFPAnim(this, (AnimType)14, (AnimType)97, &ANIMTYPE_GROUP::m_pistol_fp_type);
-	DefineFPAnim(this, (AnimType)15, (AnimType)98, &ANIMTYPE_GROUP::m_pistol_fp_type);
-	DefineFPAnim(this, (AnimType)69, (AnimType)141, &ANIMTYPE_GROUP::m_pistol_fp_type);
-	DefineFPAnim(this, (AnimType)70, (AnimType)142, &ANIMTYPE_GROUP::m_pistol_fp_type);
+/* s2_proto 0x317100: new; when the set has both animations, the rifle type's group gets the pistol type as its partner, and
+ * the base type of the partner is the rifle type (was inline in DefineFPAnims; the two below as well) */
+void AnimSet::DefinePistolAnim(AnimType rifle, AnimType pistol)
+{
+	if (AnimId(rifle) < 0 || AnimId(pistol) < 0)
+		return;
+
+	m_animgps->m_animgroups[(s32)rifle].m_rifle_type = rifle;
+	m_animgps->m_animgroups[(s32)rifle].m_pistol_type = pistol;
+	m_anims[(s32)pistol]->m_type = (s16)rifle;
+}
+
+/* s2_proto 0x317000: new; the same for the type that fires a rifle */
+void AnimSet::DefineRifleFPAnim(AnimType rifle, AnimType fire)
+{
+	if (AnimId(rifle) < 0 || AnimId(fire) < 0)
+		return;
+
+	m_animgps->m_animgroups[(s32)rifle].m_rifle_type = rifle;
+	m_animgps->m_animgroups[(s32)rifle].m_rifle_fp_type = fire;
+	m_anims[(s32)fire]->m_type = (s16)rifle;
+}
+
+/* s2_proto 0x316f00: new; the same for the type that fires a pistol */
+void AnimSet::DefinePistolFPAnim(AnimType rifle, AnimType fire)
+{
+	if (AnimId(rifle) < 0 || AnimId(fire) < 0)
+		return;
+
+	m_animgps->m_animgroups[(s32)rifle].m_rifle_type = rifle;
+	m_animgps->m_animgroups[(s32)rifle].m_pistol_fp_type = fire;
+	m_anims[(s32)fire]->m_type = (s16)rifle;
 }
 
 /* @socom-skeleton stub SetMaxMotion__7AnimSetFv */
+/* s2_proto 0x315a00: deviating; source unchanged; the blendables are members of the set (were pointers) and CBlendable::MaxTrans1 is inline */
 void AnimSet::SetMaxMotion()
 {
 	/* 0x2c08f0 (rt/left take the strafe left/right maxima, as in the ELF) */
-	m_aparams.m_stand_max_fwd = m_move_anims->MaxTrans1();
-	m_aparams.m_stand_max_back = m_moveback_anims->MaxTrans1();
-	m_aparams.m_stand_max_rt = m_strafeL_anims->MaxTrans1();
-	m_aparams.m_stand_max_left = m_strafeR_anims->MaxTrans1();
-	m_aparams.m_crouch_max_fwd = m_crouchmove_anims->MaxTrans1();
-	m_aparams.m_crouch_max_back = m_crouchmoveback_anims->MaxTrans1();
-	m_aparams.m_crouch_max_rt = m_crouchstrafeL_anims->MaxTrans1();
-	m_aparams.m_crouch_max_left = m_crouchstrafeR_anims->MaxTrans1();
+	m_aparams.m_stand_max_fwd = m_move_anims.MaxTrans1();
+	m_aparams.m_stand_max_back = m_moveback_anims.MaxTrans1();
+	m_aparams.m_stand_max_rt = m_strafeL_anims.MaxTrans1();
+	m_aparams.m_stand_max_left = m_strafeR_anims.MaxTrans1();
+	m_aparams.m_crouch_max_fwd = m_crouchmove_anims.MaxTrans1();
+	m_aparams.m_crouch_max_back = m_crouchmoveback_anims.MaxTrans1();
+	m_aparams.m_crouch_max_rt = m_crouchstrafeL_anims.MaxTrans1();
+	m_aparams.m_crouch_max_left = m_crouchstrafeR_anims.MaxTrans1();
 }
 
 /* @socom-skeleton stub AddBlendable__7AnimSetFiff */
+/* s2_proto 0x3155e0: deviating; the entry with that animation is looked for; the blendables are members of the set (were pointers); CBlendable::AddBlendable is inline, a type that is there already gets the new speeds */
 void AnimSet::AddBlendable(int id, float trans0, float trans1)
 {
 	/* 0x2c0690: the AnimType whose anim is body anim id joins its movement group
 	 * (speeds x10) */
 	s32 type = 0;
-	std::vector<s16>::iterator it;
+	std::vector<CAnimTableEntry*>::iterator it;
 
-	for (it = m_animIDs.begin(); it != m_animIDs.end(); ++it, type++)
+	for (it = m_anims.begin(); it != m_anims.end(); ++it, type++)
 	{
-		if (*it == (s16)id)
+		if (*it != NULL && (*it)->m_anim == (s16)id)
 			break;
 	}
 
-	if (it == m_animIDs.end())
+	if (it == m_anims.end())
 		return;
 
 	AnimType t = (AnimType)type;
@@ -1915,19 +2925,105 @@ void AnimSet::AddBlendable(int id, float trans0, float trans1)
 	trans1 *= 10.0f;
 
 	if (t == AnimType::animTypeCrouchWalkBack)
-		m_crouchmoveback_anims->AddBlendable(trans0, trans1, AnimType::animTypeCrouchWalkBack);
+		m_crouchmoveback_anims.AddBlendable(trans0, trans1, AnimType::animTypeCrouchWalkBack);
 	else if (t == AnimType::animTypeCrouchStrafeRFast || t == AnimType::animTypeCrouchStrafeR)
-		m_crouchstrafeR_anims->AddBlendable(trans0, trans1, t);
+		m_crouchstrafeR_anims.AddBlendable(trans0, trans1, t);
 	else if (t == AnimType::animTypeCrouchWalk)
-		m_crouchmove_anims->AddBlendable(trans0, trans1, AnimType::animTypeCrouchWalk);
+		m_crouchmove_anims.AddBlendable(trans0, trans1, AnimType::animTypeCrouchWalk);
 	else if (t == AnimType::animTypeRunL || t == AnimType::animTypeStrafeLeftFast || t == AnimType::animTypeStrafeLeft)
-		m_strafeL_anims->AddBlendable(trans0, trans1, t);
+		m_strafeL_anims.AddBlendable(trans0, trans1, t);
 	else if (t == AnimType::animTypeRunR || t == AnimType::animTypeStrafeRightFast || t == AnimType::animTypeStrafeRight)
-		m_strafeR_anims->AddBlendable(trans0, trans1, t);
+		m_strafeR_anims.AddBlendable(trans0, trans1, t);
 	else if (t == AnimType::animTypeSkitterBack || t == AnimType::animTypeSneakBack)
-		m_moveback_anims->AddBlendable(trans0, trans1, t);
+		m_moveback_anims.AddBlendable(trans0, trans1, t);
 	else if (t == AnimType::animTypeRun || t == AnimType::animTypeSkitter || t == AnimType::animTypeSneak)
-		m_move_anims->AddBlendable(trans0, trans1, t);
+		m_move_anims.AddBlendable(trans0, trans1, t);
 	else if ((s32)t == AnimTypes::CrouchStrafeLeft)
-		m_crouchstrafeL_anims->AddBlendable(trans0, trans1, t);
+		m_crouchstrafeL_anims.AddBlendable(trans0, trans1, t);
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto: removed; 0x521ce8 (release) the destructor-chain record of one of the maps: see 0x5bf270 and 0x5bf290 below */
+/* s2_proto: removed; 0x521d10 (release) the destructor-chain record of one of the maps: see 0x5bf270 and 0x5bf290 below */
+/* s2_proto: removed; 0x521d30 (release) the destructor-chain record of one of the maps: see 0x5bf270 and 0x5bf290 below */
+/* s2_proto: removed; 0x48cba0 (release), 0x48cba4 (release), 0x48cba8 (release), 0x48cbac (release), 0x48cbb0 (release), 0x48cbb4 (release), 0x48ce7c (release), 0x48ce80 (release), 0x48ce84 (release) the constant -1, passed by address to library calls */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x46d590 "Crouch strafe left", 0x46d9b0 "Guard restrained death", 0x46dd98 "animations", 0x46dda8 "anim_name", 0x46de00 "Restrained anim set", 0x46de30 "type_name" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x46de70 "vector::insert length error\n" */
+/* s2_proto 0x523e70: new; the string "Crouch strafe left" */
+/* s2_proto 0x523e90: new; the string "Pistol crouch strafe left" */
+/* s2_proto 0x5242b0: new; the string "Guard restrained death" */
+/* s2_proto 0x5242d0: new; the string "guard_restrained_arms" */
+/* s2_proto 0x5244b8: new; the string "dive_to_prone" */
+/* s2_proto 0x5246b0: new; the string "Swatflies" */
+/* s2_proto 0x5246c0: new; the string "Wipebrow" */
+/* s2_proto 0x5246d0: new; the string "Checkwatch" */
+/* s2_proto 0x5246e0: new; the string "Radio" */
+/* s2_proto 0x5246e8: new; the string "Tieshoes" */
+/* s2_proto 0x5246f8: new; the string "Vomit" */
+/* s2_proto 0x524700: new; the string "Nod" */
+/* s2_proto 0x524708: new; the string "Leak" */
+/* s2_proto 0x524718: new; the string "Kicklow" */
+/* s2_proto 0x524720: new; the string "Warmhands" */
+/* s2_proto 0x524730: new; the string "startled01" */
+/* s2_proto 0x524740: new; the string "startled02" */
+/* s2_proto 0x524750: new; the string "startled03" */
+/* s2_proto 0x524760: new; the string "startled04" */
+/* s2_proto 0x524770: new; the string "startled05" */
+/* s2_proto 0x524780: new; the string "fumble03" */
+/* s2_proto 0x524790: new; the string "surprised_look_back" */
+/* s2_proto 0x5247b0: new; the string "suspicious_signal" */
+/* s2_proto 0x5247d0: new; the string "suspicious_look_forward01" */
+/* s2_proto 0x5247f0: new; the string "suspicious_look_forward02" */
+/* s2_proto 0x524810: new; the string "look_around" */
+/* s2_proto 0x524820: new; the string "keep_quiet" */
+/* s2_proto 0x524830: new; the string "Light cigarette" */
+/* s2_proto 0x524840: new; the string "Toss cigarette" */
+/* s2_proto 0x524850: new; the string "Smoke drag01" */
+/* s2_proto 0x524860: new; the string "Smoke drag02" */
+/* s2_proto 0x524870: new; the string "Smoke drag03" */
+/* s2_proto 0x524880: new; the string "Shotgun reload" */
+/* s2_proto 0x524890: new; the string "Shotgun crouch reload" */
+/* s2_proto 0x5248b0: new; the string "Shotgun prone reload" */
+/* s2_proto 0x5248d0: new; the string "Moving shotgun reload" */
+/* s2_proto 0x5248e8: new; the string "Shotgun pump" */
+/* s2_proto 0x524900: new; the string "Shotgun crouch pump" */
+/* s2_proto 0x524920: new; the string "Shotgun prone pump" */
+/* s2_proto 0x524940: new; the string "Moving shotgun pump" */
+/* s2_proto 0x524960: new; the string "launcher_reload" */
+/* s2_proto 0x524970: new; the string "Rifle -> Launcher" */
+/* s2_proto 0x524990: new; the string "Pistol -> Launcher" */
+/* s2_proto 0x5249b0: new; the string "moving_rifle_to_launcher" */
+/* s2_proto 0x5249d0: new; the string "moving_pistol_to_launcher" */
+/* s2_proto 0x5249f0: new; the string "Turret poses" */
+/* s2_proto 0x524a00: new; the string "Stand -> Turret" */
+/* s2_proto 0x524a10: new; the string "Pistol stand -> Turret" */
+/* s2_proto 0x524a28: new; the string "turret_reload" */
+/* s2_proto 0x524a40: new; the string "rifle_to_handsfree" */
+/* s2_proto 0x524a60: new; the string "pistol_to_handsfree" */
+/* s2_proto 0x524a78: new; the string "victory_dance" */
+/* s2_proto 0x524a88: new; the string "default" */
+/* s2_proto 0x524aa0: deviating; the string "data/common/zrdr", of AnimSet::Load */
+/* s2_proto 0x524ab8: new; the string "animations" */
+/* s2_proto 0x524ac8: new; the string "anim_name" */
+/* s2_proto 0x524b20: new; the string "Restrained anim set" */
+/* s2_proto 0x524b40: new; the string "launcher anim set" */
+/* s2_proto 0x524b60: new; the string "turret anim set" */
+/* s2_proto 0x524b88: new; the string "modes" */
+/* s2_proto 0x524ba0: new; the string "looped" */
+/* s2_proto 0x524bb0: new; the string "vector::insert length error\n" */
+/* s2_proto 0x5583e4: new; 1.0 in AnimSet::Load, what the times of an entry should add up to */
+/* s2_proto 0x5583e8: new; 0.001 in AnimSet::Load: how far the times of an entry may be from 1 */
+/* s2_proto 0x55869c: new; the type of the static AnimTypes::Surrender */
+/* s2_proto 0x5586a0: new; the type of the static AnimTypes::SurrenderLoop */
+/* s2_proto 0x5586a4: new; the type of the static AnimTypes::Cough */
+/* s2_proto 0x5586a8: new; the type of the static AnimTypes::CoughStagger */
+/* s2_proto 0x5586ac: new; the type of the static AnimTypes::FlashbangCower */
+/* s2_proto 0x5586b0: new; the type of the static AnimTypes::FlashbangCower2 */
+/* s2_proto 0x5586b4: new; the type of the static AnimTypes::CrouchFlashbangCower */
+/* s2_proto 0x5586b8: new; the type of the static AnimTypes::CrouchFlashbangCower2 */
+/* s2_proto 0x5bf270: new; the destructor-chain record of newNamesMap (0x5bf280) */
+/* s2_proto 0x5bf290: new; the destructor-chain record of animNamesMap */
+/* s2_proto 0x5bf2c4: new; modeNamesMap's end node */
+/* s2_proto 0x5bfb90: new; the destructor-chain record of animTable (0x5bfba0) */
+/* s2_proto 0x5c17c0: new; the destructor-chain record of AnimSet::list */
+/* s2_proto 0x31b080: new; the destructor of animTable (0x5bfba0), made by the compiler */

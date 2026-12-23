@@ -28,9 +28,10 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub m_LoadFromZAR__10CZAnimMain */
-bool CZAnimMain::m_LoadFromZAR = false;
+/* s2_proto: removed; (0x48d410 (release)) a member of ZAnim now (+0x10), set by the constructor */
 
 /* @socom-skeleton body Unload__10CZAnimMainFv */
+/* s2_proto 0x1e4d60: deviating; _zfree, lines 171 and 224 (were 46 and 99); an anim set is 52 bytes */
 bool CZAnimMain::Unload()
 {
 	/* 0x1c23c0: the name table, every anim set (unloaded and freed), every command set */
@@ -44,7 +45,7 @@ bool CZAnimMain::Unload()
 				m_animset_list[i].Unload();
 		}
 
-		_free(m_animset_list, "zanim_load.cpp", 46);
+		_zfree(m_animset_list, "zanim_load.cpp", 171); /* prototype: _free, 46 */
 		m_animset_list = NULL;
 	}
 
@@ -56,7 +57,7 @@ bool CZAnimMain::Unload()
 		for (s32 i = 0; i < m_cmdset_count; i++)
 			UnloadCmdSet(i);
 
-		_free(m_cmdset_list, "zanim_load.cpp", 99);
+		_zfree(m_cmdset_list, "zanim_load.cpp", 224); /* prototype: _free, 99 */
 		m_cmdset_list = NULL;
 	}
 
@@ -66,12 +67,13 @@ bool CZAnimMain::Unload()
 	return true;
 }
 /* @socom-skeleton stub UnloadSIScript__10CZAnimMainFP16_zanim_si_script */
+/* s2_proto 0x1e4d10: deviating; _zfree, line 205 (was 80); the script record is 24 bytes */
 void CZAnimMain::UnloadSIScript(_zanim_si_script *script)
 {
 	/* 0x1c2370: free the script data; the data, its size and the frame count cleared (the ELF
 	 * returns 1, no caller reads it) */
 	if (script->script_data != NULL)
-		_free(script->script_data, "zanim_load.cpp", 80);
+		_zfree(script->script_data, "zanim_load.cpp", 205); /* prototype: _free, 80 */
 
 	script->script_data = NULL;
 	script->script_data_size = 0;
@@ -79,6 +81,7 @@ void CZAnimMain::UnloadSIScript(_zanim_si_script *script)
 }
 
 /* @socom-skeleton stub UnloadCmdSet__10CZAnimMainFi */
+/* s2_proto 0x1e4c00: deviating; _zfree, lines 261 / 246 / 252 (were 136 / 121 / 127); a command is 20 bytes (no parser) */
 void CZAnimMain::UnloadCmdSet(int index)
 {
 	/* 0x1c2270: free a command set's command names, its command list and its name (the
@@ -93,672 +96,60 @@ void CZAnimMain::UnloadCmdSet(int index)
 		for (s32 i = 0; i < set->count; i++)
 		{
 			if (set->cmd_list[i].name != NULL)
-				_free(const_cast<char*>(set->cmd_list[i].name), "zanim_load.cpp", 136);
+				_zfree(const_cast<char*>(set->cmd_list[i].name), "zanim_load.cpp", 261); /* prototype: _free, 136 */
 
 			set->cmd_list[i].name = NULL;
 		}
 
-		_free(set->cmd_list, "zanim_load.cpp", 121);
+		_zfree(set->cmd_list, "zanim_load.cpp", 246); /* prototype: _free, 121 */
 		set->cmd_list = NULL;
 		set->count = 0;
 	}
 
 	if (set->name != NULL)
-		_free(set->name, "zanim_load.cpp", 127);
+		_zfree(set->name, "zanim_load.cpp", 252); /* prototype: _free, 127 */
 
 	set->name = NULL;
 }
 
 /* @socom-skeleton stub Load__10CZAnimMainFPCcPCc */
+/* s2_proto 0x1e4bf0: deviating; nothing left of the text loader, always true */
 bool CZAnimMain::Load(const char *path, const char *setname)
 {
-	/* 0x1c2200: the reader (.rdr) path; with ZAR loading on, LoadZAR has done the work */
-	if (!m_LoadFromZAR)
-	{
-		if (setname != NULL)
-		{
-			m_CurAnimSet = GetAnimSet(GetAnimSetIndex(setname, true));
-			m_CurAnim = NULL;
-			m_CurSeq = NULL;
-		}
-
-		AnimLoadZRDFile(NULL, path);
-	}
-
+	/* 0x1c2200: loaded a text script (.rdr) unless the archives were in use */
 	return true;
 }
 
 /* @socom-skeleton stub AnimLoadZRDFile__10CZAnimMainFPCcPCc */
-void CZAnimMain::AnimLoadZRDFile(const char *path, const char *file)
-{
-	/* 0x1c1f30: an anim definition file (.rdr): its ANIMATION_DEFINITIONS - anim lists,
-	 * GRAVITY and USER_ACTION_ANIMATION. The ELF returns 0, or -1 (port: void as declared,
-	 * no caller reads it). */
-	const char* found = zrdr_findfile(file, path);
-
-	if (found == NULL)
-		return;
-
-	CRdrFile* reader = zrdr_read(found, NULL, 0);
-
-	if (reader == NULL)
-		return;
-
-	_zrdr* defs = zrdr_findtag(reader, "ANIMATION_DEFINITIONS");
-
-	if (defs == NULL)
-		return; /* ELF quirk kept: the reader is not freed */
-
-	s32 count = defs->GetArraySize();
-
-	for (s32 i = 0; i < count - 1; i += 2)
-	{
-		_zrdr* key = &defs->array[i];
-
-		if (key->type != ZRDR_STRING)
-			return; /* ELF quirk kept: the reader is not freed */
-
-		if (strcmp(key->string, "ANIMATION_LIST") == 0)
-		{
-			AnimLoadAnimList(path, &defs->array[i + 1]);
-		}
-		else if (strcmp(key->string, "GRAVITY") == 0)
-		{
-			_zrdr* value = &defs->array[i + 1];
-			u32 n = value->GetArraySize();
-
-			if (n != 0)
-				ZAnim.m_gravity = value->Get(0)->GetFloat(); /* ELF: the global, not this */
-		}
-		else if (strcmp(key->string, "USER_ACTION_ANIMATION") == 0)
-		{
-			_zrdr* value = &defs->array[i + 1];
-			u32 n = value->GetArraySize();
-
-			if (n != 0)
-			{
-				_zrdr* item = value->Get(0);
-				m_UserActionAnimIndex = m_name_table.AddName(item->type == ZRDR_STRING ? item->string : NULL);
-			}
-		}
-	}
-
-	if (reader != NULL)
-		zrdr_free(reader);
-}
+/* s2_proto: removed; no text scripts in SOCOM 2: the archives hold ready-made records */
 
 /* @socom-skeleton stub AnimLoadAnimList__10CZAnimMainFPCcP5_zrdr */
-void CZAnimMain::AnimLoadAnimList(const char *path, _zrdr *list)
-{
-	/* 0x1c1dd0: an ANIMATION_LIST: definitions (under their NAME list) and definition files
-	 * (relative to path). The ELF returns 0, or -1 at a non-string key (port: void as
-	 * declared, no caller reads it). */
-	s32 count = list->GetArraySize();
-
-	for (s32 i = 0; i < count - 1; i += 2)
-	{
-		_zrdr* key = &list->array[i];
-
-		if (key->type != ZRDR_STRING)
-			return;
-
-		if (strcmp(key->string, "ANIMATION_DEFINITION") == 0)
-		{
-			_zrdr* def = &list->array[i + 1];
-			_zrdr* names = zrdr_flat_findtag_startidx(def, "NAME", 0); /* SOCOM 2 has no zrdr_flat_nexttag */
-
-			AnimLoadNameZRDR(def, names);
-		}
-		else if (strcmp(key->string, "ANIMATION_DEFINITION_FILE") == 0)
-		{
-			AnimLoadZRDFile(path, key[1].array[0].string);
-		}
-		else if (strcmp(key->string, "ANIMATION_PATH") == 0)
-		{
-			/* ELF: nothing (the comparison's result is unused) */
-		}
-	}
-}
+/* s2_proto: removed; no text scripts in SOCOM 2: the archives hold ready-made records */
 
 /* @socom-skeleton stub AnimLoadNameZRDR__10CZAnimMainFP5_zrdrP5_zrdr */
-void CZAnimMain::AnimLoadNameZRDR(_zrdr *def, _zrdr *names)
-{
-	/* 0x1c1a70: load a definition under its NAME list. A list whose last name has '*'
-	 * wildcards loads one anim per existing node the digits name (scope from the list's
-	 * first entry); otherwise the first name after an optional scope keyword is loaded
-	 * (the ELF stops after one); without a list, an unnamed anim. (The ELF returns 0;
-	 * port: void as declared, no caller reads it.) */
-	char* wildcard = NULL;
-	int scope = 0;
-	ZAnimWildcardInit(NULL);
-
-	if (names != NULL && names->IsArray() && names->Get(0)->type == ZRDR_STRING)
-	{
-		_zrdr* first = names->Get(0);
-		GetNodeSearchScope(first->type == ZRDR_STRING ? first->string : NULL, &scope);
-		u32 count = names->GetArraySize();
-		_zrdr* last = names->Get(count - 1);
-		wildcard = _strdup(last->type == ZRDR_STRING ? last->string : NULL, "zanim_load.cpp", 498);
-	}
-
-	char* nodename;
-
-	if (wildcard != NULL && (nodename = ZAnimWildcardInit(wildcard)) != NULL)
-	{
-		/* each digit combination that names a database node */
-		do
-		{
-			if (GetDatabaseNode(nodename, scope) != NULL)
-			{
-				char* animname = NULL;
-				int animscope = scope;
-
-				if (def != NULL)
-				{
-					if (nodename != NULL)
-						animname = _strdup(nodename, "zanim_load.cpp", 583);
-
-					AnimLoadAnim(def, animname, animscope);
-				}
-
-				if (animname != NULL)
-					_free(animname, "zanim_load.cpp", 625);
-			}
-
-			nodename = ZAnimWildcardNext();
-		}
-		while (nodename != NULL);
-	}
-	else if (names != NULL && names->type == ZRDR_ARRAY)
-	{
-		s32 i = 0;
-
-		if (ZAnim.GetNodeSearchScope(names->array[0].string, &scope)) /* ELF: on ZAnim; read as a string unchecked */
-			i = 1;
-
-		for (; i < (s32)names->GetArraySize(); i++)
-		{
-			_zrdr* item = &names->array[i];
-			int animscope = scope;
-			char* animname = NULL;
-			bool loaded = false;
-
-			if (def != NULL)
-			{
-				if (item->string != NULL) /* ELF: read as a string unchecked */
-					animname = _strdup(item->string, "zanim_load.cpp", 583);
-
-				AnimLoadAnim(def, animname, animscope);
-				loaded = true;
-			}
-
-			if (animname != NULL)
-				_free(animname, "zanim_load.cpp", 625);
-
-			if (loaded)
-				break; /* ELF quirk kept: only the first name is loaded */
-		}
-	}
-	else if (def != NULL)
-	{
-		AnimLoadAnim(def, NULL, scope);
-	}
-
-	if (wildcard != NULL)
-		_free(wildcard, "zanim_load.cpp", 548);
-}
+/* s2_proto: removed; no text scripts in SOCOM 2: the archives hold ready-made records */
 
 /* @socom-skeleton stub AnimLoadAnim__10CZAnimMainFP5_zrdrPci */
 /* release 0x1c1950: deviating; source unchanged; CZAnim's members from +0x1c 8 bytes on (the two new members) */
-void CZAnimMain::AnimLoadAnim(_zrdr *def, char *name, int scope)
-{
-	/* 0x1c0930: an ANIMATION_DEFINITION: the current anim (a new one when there is none),
-	 * its root node and name, then the key / value pairs; the test, damage and cleanup
-	 * sequences are loaded last (as ON_CALL sequences), then the node-state list. The ELF
-	 * returns 0, or -1 on a failure (port: void as declared; AnimLoadNameZRDR ignores it). */
-	_zrdr* damage_seq = NULL;
-	_zrdr* activation_test = NULL;
-	_zrdr* execution_test = NULL;
-	_zrdr* save_node_states = NULL;
-	_zrdr* cleanup_seq = NULL;
-
-	if (def == NULL)
-		return;
-
-	if (m_CurAnim == NULL)
-	{
-		NewAnim(name, NULL);
-
-		if (m_CurAnim == NULL)
-			return;
-	}
-
-	if (name != NULL)
-	{
-		m_CurAnim->m_root_node_index = m_CurAnim->LoadNodeNames(NULL, name, 0, scope);
-		m_CurAnim->Name(name);
-	}
-
-	s32 count = def->GetArraySize();
-
-	for (s32 i = 0; i < count - 1; i += 2)
-	{
-		_zrdr* key = &def->array[i];
-
-		if (key->type != ZRDR_STRING)
-			continue;
-
-		char* keyname = key->string;
-		_zrdr* value = key + 1;
-
-		switch (keyname[0])
-		{
-		case 'A':
-			if (strcmp(keyname, "ANIMATION_NAME") == 0)
-			{
-				if (value->array[0].type == ZRDR_STRING)
-					m_CurAnim->Name(ZAnimWildcardApply(value->array[0].string));
-			}
-			else if (strcmp(keyname, "ANIMATION_ROOT_NAME") == 0)
-			{
-				CZAnim* anim = m_CurAnim;
-				anim->m_root_node_index = anim->LoadNodeNames(value, NULL, 0, scope);
-			}
-			else if (strcmp(keyname, "ACTIVATION") == 0)
-			{
-				if (value->array[0].type != ZRDR_STRING)
-					break;
-
-				if (strcmp(value->array[0].string, "ON_CALL") == 0)
-					m_CurAnim->m_activation = 2;
-				else if (strcmp(value->array[0].string, "ON_STARTUP") == 0)
-					m_CurAnim->m_activation = 1;
-				else if (strcmp(value->array[0].string, "WEAPON_HIT") == 0)
-					m_CurAnim->m_activation = 3;
-			}
-			else if (strcmp(keyname, "ACTIVATION_TEST") == 0)
-			{
-				activation_test = value;
-			}
-			else if (strcmp(keyname, "ARMOR") == 0)
-			{
-				m_CurAnim->HealthInit();
-				_zrdr* item = value->Get(0); /* ELF: not NULL-checked */
-
-				if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
-					m_CurAnim->m_health->max_armor = value->Get(0)->GetFloat();
-				else
-					m_CurAnim->m_health->max_armor = 0.0f;
-
-				m_CurAnim->m_health->armor = m_CurAnim->m_health->max_armor;
-			}
-			else if (strcmp(keyname, "AUTO_ADD_TO_WORLD") == 0)
-			{
-				u32 n = value->GetArraySize();
-
-				if (n == 0)
-				{
-					m_CurAnim->m_auto_add_to_world = 1;
-					break;
-				}
-
-				_zrdr* item = value->Get(0);
-				bool off = item->type == ZRDR_STRING ? strcmp("OFF", item->string) == 0 : false;
-
-				if (off)
-				{
-					m_CurAnim->m_auto_add_to_world = 0;
-					break;
-				}
-
-				item = value->Get(0);
-				bool on = item->type == ZRDR_STRING ? strcmp("ON", item->string) == 0 : false;
-
-				if (on)
-					m_CurAnim->m_auto_add_to_world = 1;
-			}
-			else if (strcmp(keyname, "AUTO_COPY_ANIMATION") == 0)
-			{
-				s32 copies = 0;
-				zrdr_findint(value, "MAX_COPIES", &copies, 1);
-
-				if (copies < 0 || copies >= 64)
-					copies = 63;
-
-				m_CurAnim->m_max_anim_copies = copies;
-				m_CurAnim->m_auto_copy_anim = 1;
-			}
-			else if (strcmp(keyname, "AUTO_INSTANCE") == 0)
-			{
-				m_CurAnim->m_create_instance = 1;
-			}
-			else if (strcmp(keyname, "AUTO_INSTANCE_ROOT") == 0)
-			{
-				m_CurAnim->m_create_instance = 1;
-
-				if (zrdr_findtag(value, "COPY") != NULL)
-					m_CurAnim->m_copy_instance = 1;
-			}
-			else if (strcmp(keyname, "AUTO_CREATE_ROOT") == 0)
-			{
-				m_CurAnim->m_create_root = 1;
-			}
-			break;
-
-		case 'C':
-			if (strcmp(keyname, "CLEANUP_SEQUENCE") == 0)
-				cleanup_seq = value;
-			else if (strcmp(keyname, "CREATE_CLONES") == 0)
-				m_CurAnim->m_clone_anim = 1;
-			break;
-
-		case 'D':
-			if (strcmp(keyname, "DAMAGE_SEQUENCE") == 0)
-				damage_seq = value;
-			break;
-
-		case 'E':
-			if (strcmp(keyname, "EXECUTION_PRIORITY") == 0)
-			{
-				_zrdr* item = value->Get(0); /* ELF: not NULL-checked */
-
-				if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
-				{
-					m_CurAnim->m_priority = value->Get(0)->GetFloat();
-				}
-				else if (value->Get(0)->type == ZRDR_STRING)
-				{
-					item = value->Get(0);
-
-					if (strcmp(item->type == ZRDR_STRING ? item->string : NULL, "LAST") == 0)
-						m_CurAnim->m_priority = 15.0f;
-				}
-			}
-			else if (strcmp(keyname, "EXECUTION_TEST") == 0)
-			{
-				execution_test = value;
-			}
-			break;
-
-		case 'H':
-			if (strcmp(keyname, "HEALTH") == 0)
-			{
-				m_CurAnim->HealthInit();
-				_zrdr* item = value->Get(0); /* ELF: not NULL-checked */
-
-				if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
-					m_CurAnim->m_health->max_health = value->Get(0)->GetFloat();
-				else
-					m_CurAnim->m_health->max_health = 0.0f;
-
-				m_CurAnim->m_health->health = m_CurAnim->m_health->max_health;
-			}
-			else if (strcmp(keyname, "HEALTH_ROOT_NAME") == 0)
-			{
-				m_CurAnim->HealthInit();
-				u8 index = m_CurAnim->LoadNodeNames(value, NULL, 0, 1);
-				m_CurAnim->m_health->m_health_node_index = index;
-			}
-			break;
-
-		case 'L':
-			if (strcmp(keyname, "LOCAL_NODES_ONLY") == 0)
-			{
-				m_CurAnim->node_search_scope = 1;
-
-				if (value->type != ZRDR_ARRAY || value->GetArraySize() == 0 || value->array[0].type != ZRDR_STRING)
-					break;
-
-				_zrdr* item = value->Get(0);
-				bool on = item->type == ZRDR_STRING ? strcmp("ON", item->string) == 0 : false;
-
-				if (on)
-				{
-					m_CurAnim->node_search_scope = 1;
-					break;
-				}
-
-				item = value->Get(0);
-				bool off = item->type == ZRDR_STRING ? strcmp("OFF", item->string) == 0 : false;
-
-				if (off)
-					m_CurAnim->node_search_scope = scope;
-			}
-			break;
-
-		case 'N':
-			if (strcmp(keyname, "NAME") == 0)
-				break; /* the name list (AnimLoadNameZRDR) */
-
-			if (strcmp(keyname, "NETWORK_LOG") == 0)
-				m_CurAnim->m_network_anim = 1;
-			break;
-
-		case 'S':
-			if (strcmp(keyname, "SAVE_NODE_STATES") == 0)
-			{
-				save_node_states = value;
-			}
-			else if (strcmp(keyname, "SEQUENCE_DEFINITION") == 0)
-			{
-				if (AnimLoadSeq(value) != 0)
-					return;
-			}
-			else if (strcmp(keyname, "SHIELD") == 0)
-			{
-				m_CurAnim->HealthInit();
-				_zrdr* item = value->Get(0); /* ELF: not NULL-checked */
-
-				if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
-					m_CurAnim->m_health->shield = value->Get(0)->GetFloat();
-				else
-					m_CurAnim->m_health->shield = 0.0f;
-			}
-			break;
-		}
-	}
-
-	/* a network anim may not be a clone unless it is a weapon-hit anim */
-	CZAnim* anim = m_CurAnim;
-
-	if (anim->m_network_anim && anim->m_clone_anim && anim->m_activation != 3)
-		anim->m_network_anim = 0;
-
-	/* the test, damage and cleanup sequences: each an ON_CALL sequence at the end of the
-	 * sequence data, its offset kept (the ELF inlines one loader four times) */
-	if (activation_test != NULL)
-	{
-		s32 offset = m_CurAnim->m_seq_data_size;
-
-		if (AnimLoadSeq(activation_test) != 0)
-			offset = -1;
-		else
-			reinterpret_cast<_zsequence*>(m_CurAnim->m_seq_data + offset)->activation = 2;
-
-		if (offset < 0)
-			return;
-
-		m_CurAnim->m_activation_seq_offset = offset;
-	}
-
-	if (execution_test != NULL)
-	{
-		s32 offset = m_CurAnim->m_seq_data_size;
-
-		if (AnimLoadSeq(execution_test) != 0)
-			offset = -1;
-		else
-			reinterpret_cast<_zsequence*>(m_CurAnim->m_seq_data + offset)->activation = 2;
-
-		if (offset < 0)
-			return;
-
-		m_CurAnim->m_execution_seq_offset = offset;
-	}
-
-	if (damage_seq != NULL)
-	{
-		s32 offset = m_CurAnim->m_seq_data_size;
-
-		if (AnimLoadSeq(damage_seq) != 0)
-			offset = -1;
-		else
-			reinterpret_cast<_zsequence*>(m_CurAnim->m_seq_data + offset)->activation = 2;
-
-		if (offset < 0)
-			return;
-
-		m_CurAnim->m_damage_seq_offset = offset;
-	}
-
-	if (cleanup_seq != NULL)
-	{
-		s32 offset = m_CurAnim->m_seq_data_size;
-
-		if (AnimLoadSeq(cleanup_seq) != 0)
-			offset = -1;
-		else
-			reinterpret_cast<_zsequence*>(m_CurAnim->m_seq_data + offset)->activation = 2;
-
-		if (offset < 0)
-			return;
-
-		m_CurAnim->m_cleanup_seq_offset = offset;
-	}
-
-	if (save_node_states != NULL)
-		m_CurAnim->LoadSaveNodeStates(save_node_states);
-
-	/* an on-startup anim is never a network anim */
-	anim = m_CurAnim;
-
-	if (anim->m_activation == 1 && anim->m_network_anim == 1)
-		anim->m_network_anim = 0;
-
-	m_CurAnim = NULL;
-}
+/* s2_proto: removed; no text scripts in SOCOM 2: the archives hold ready-made records */
 
 /* @socom-skeleton stub AnimLoadSeq__10CZAnimMainFP5_zrdr */
-int CZAnimMain::AnimLoadSeq(_zrdr *reader)
-{
-	/* 0x1c06b0: a sequence definition: a new sequence in the current anim, then its
-	 * key / value pairs - NAME, ACTIVATION (ON_CALL), else a command parsed and appended
-	 * (only whole-word sizes). An empty sequence, or one left with an open WHILE, is
-	 * disabled (state 0). 0, or -1 without an anim, a definition or a new sequence. */
-	if (m_CurAnim == NULL || reader == NULL)
-		return -1;
-
-	NewSeq(NULL);
-
-	if (m_CurSeq == NULL)
-		return -1;
-
-	s32 count = reader->GetArraySize();
-
-	for (s32 i = 0; i < count - 1; i += 2)
-	{
-		_zrdr* key = &reader->array[i];
-
-		if (key->type != ZRDR_STRING)
-			continue;
-
-		char* keyname = key->string;
-		_zrdr* value = &reader->array[i + 1];
-		bool handled = false;
-
-		if (keyname[0] == 'N')
-		{
-			if (strcmp(keyname, "NAME") == 0)
-			{
-				handled = true;
-				SeqSetName(value->array[0].string);
-			}
-		}
-		else if (keyname[0] == 'A')
-		{
-			if (strcmp(keyname, "ACTIVATION") == 0)
-			{
-				handled = true;
-
-				if (strcmp(value->array[0].string, "ON_CALL") == 0)
-					m_CurSeq->activation = 2;
-			}
-		}
-
-		if (handled)
-			continue;
-
-		_zanim_cmd_hdr* cmd = AnimParseCmd(keyname, value); /* inlined in the ELF */
-
-		if (cmd != NULL)
-		{
-			if (cmd->data_size % 4 == 0)
-				SeqAppendCmd(cmd);
-
-			_free(cmd, "zanim_load.cpp", 2116);
-		}
-	}
-
-	if (m_CurSeq->seq_data_size == sizeof(_zsequence))
-		m_CurSeq->state = 0;
-
-	if (zAnim_GetSequenceOffsetStackSize() > 0)
-	{
-		zAnim_ResetSequenceOffsetStackSize();
-		m_CurSeq->state = 0;
-	}
-
-	m_CurSeq = NULL;
-	return 0;
-}
+/* s2_proto: removed; no text scripts in SOCOM 2: the archives hold ready-made records */
 
 /* @socom-skeleton stub AnimLoadQuadAlignCmd__10CZAnimMainFPCci */
-void CZAnimMain::AnimLoadQuadAlignCmd(const char *name, int size)
-{
-	/* 0x1c05f0: append a pad command of that size (QUAD_ALIGN: a header, then zeros) to
-	 * the current sequence (the ELF returns 0; port: void as declared, no caller reads it) */
-	zanim_cmd* entry = GetCmdEntry(name, false);
-
-	if (entry == NULL)
-		return;
-
-	_zanim_cmd_hdr* cmd = static_cast<_zanim_cmd_hdr*>(_calloc(1, size, "zanim_load.cpp", 2071));
-
-	if (cmd == NULL)
-		return;
-
-	cmd->data_size = size;
-	cmd->data_type = entry->cmd_val.val;
-	SeqAppendCmd(cmd);
-	_free(cmd, "zanim_load.cpp", 2077);
-}
+/* s2_proto: removed; no text scripts in SOCOM 2: the archives hold ready-made records */
 
 /* @socom-skeleton stub AnimParseCmd__10CZAnimMainFPCcP5_zrdr */
-_zanim_cmd_hdr * CZAnimMain::AnimParseCmd(const char *name, _zrdr *reader)
-{
-	/* 0x1c0570: parse one command with its registered parser (NULL without one); the record
-	 * gets the command's data type (set << 8 | index) */
-	_zanim_cmd_hdr* cmd = NULL;
-	zanim_cmd* entry = GetCmdEntry(name, false);
-
-	if (entry != NULL && entry->parser != NULL)
-	{
-		cmd = reinterpret_cast<_zanim_cmd_hdr*(*)(_zrdr*)>(entry->parser)(reader);
-
-		if (cmd != NULL)
-			cmd->data_type = entry->cmd_val.val;
-	}
-
-	return cmd;
-}
+/* s2_proto: removed; no text scripts in SOCOM 2: the archives hold ready-made records */
 
 /* @socom-skeleton stub LoadZAR__10CZAnimMainFP9CZAnimZARPCc */
 /* release 0x1c13a0: deviating; the archive's ZAnim version must be 33 (was 30); the key's children are an array (zArchive's CKeyRing; the loop's source unchanged) */
+/* s2_proto 0x1e49d0: deviating; m_LoadFromZAR is ZAnim's now (was a static); the archive's ZAnim version must be 67 (was 33 (release)) */
 bool CZAnimMain::LoadZAR(CZAnimZAR *archive, const char *setname)
 {
 	/* 0x1c0340: the main parameters and name table, then each anim set under Anim_Sets
 	 * (only the named one when setname is given) */
-	if (!m_LoadFromZAR)
+	if (!ZAnim.m_LoadFromZAR)
 		return true;
 
 	if (archive->m_pFile == NULL || !archive->m_pFile->IsOpen())
@@ -767,7 +158,7 @@ bool CZAnimMain::LoadZAR(CZAnimZAR *archive, const char *setname)
 	_zanim_main_params params;
 	bool ok = archive->Fetch("Anim_Main_Params", &params, sizeof(params));
 
-	if (ok && params.m_version != 33) /* 0x1c1430 (release); prototype 0x1e */
+	if (ok && params.m_version != 67) /* 0x1e4a68 (s2); prototype 30, release 33: SOCOM 1's archives are passed over */
 		ok = false;
 
 	if (!ok)
@@ -808,10 +199,11 @@ bool CZAnimMain::LoadZAR(CZAnimZAR *archive, const char *setname)
 
 /* @socom-skeleton stub OpenZAR__10CZAnimMainFPCc */
 /* release 0x1c1290: deviating; source unchanged; the CZAR is 180 bytes (was 164) and its Open takes a fifth argument, 0 here (zArchive's default) */
+/* s2_proto 0x1e48a0: deviating; m_LoadFromZAR is ZAnim's now (was a static); the CZAR is 184 bytes */
 CZAnimZAR * CZAnimMain::OpenZAR(const char *name)
 {
 	/* 0x1c0240: a name without "zanim.zar" is a folder holding one. */
-	if (!m_LoadFromZAR)
+	if (!ZAnim.m_LoadFromZAR)
 		return NULL;
 
 	CZAnimZAR* archive = new CZAnimZAR();
@@ -834,6 +226,7 @@ CZAnimZAR * CZAnimMain::OpenZAR(const char *name)
 }
 
 /* @socom-skeleton stub CloseZAR__10CZAnimMainFP9CZAnimZAR */
+/* s2_proto 0x1e4850: deviating; compiler only; operations and constants are the same */
 void CZAnimMain::CloseZAR(CZAnimZAR *archive)
 {
 	/* 0x1c01f0: close and delete an archive OpenZAR made (the ELF returns 1; port: the
@@ -846,10 +239,11 @@ void CZAnimMain::CloseZAR(CZAnimZAR *archive)
 
 /* @socom-skeleton stub LoadZAR__10CZAnimMainFPCcPCc */
 /* release 0x1c0f20: deviating; source unchanged; in the inlined OpenZAR and LoadZAR(archive): the 180-byte CZAR with Open's fifth argument 0, the ZAnim version 33 (was 30), the key's children an array (zArchive's CKeyRing) */
+/* s2_proto 0x1e44e0: deviating; source unchanged; in the inlined OpenZAR and LoadZAR(archive): ZAnim's own m_LoadFromZAR and the version 67 */
 bool CZAnimMain::LoadZAR(const char *name, const char *setname)
 {
 	/* 0x1bfe90 (CMission::ZAnimLoad): the archive (a folder name gets "zanim.zar"), its
-	 * version-33 (release; 30 in the prototype) main parameters, name table and anim sets (only setname's when given).
+	 * version-67 (33 in the release, 30 in the prototype) main parameters, name table and anim sets (only setname's when given).
 	 * True when the archive opened (false without ZAR loading or the archive). */
 	CZAnimZAR *archive = OpenZAR(name);
 
@@ -863,3 +257,11 @@ bool CZAnimMain::LoadZAR(const char *name, const char *setname)
 	CloseZAR(archive);
 	return true;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x462228 "ACTIVATION", 0x462238 "ON_CALL", 0x462240 "NAME", 0x462248 "ANIMATION_NAME", 0x462260 "ANIMATION_ROOT_NAME", 0x462278 "ON_STARTUP", 0x462288 "WEAPON_HIT", 0x4622a0 "ACTIVATION_TEST" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x4622c0 "AUTO_ADD_TO_WORLD", 0x4622d8 "OFF", 0x4622e0 "ON", 0x4622f0 "AUTO_COPY_ANIMATION", 0x462308 "MAX_COPIES", 0x462318 "AUTO_INSTANCE", 0x462330 "AUTO_INSTANCE_ROOT", 0x462348 "COPY" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x462350 "AUTO_CREATE_ROOT", 0x462370 "CLEANUP_SEQUENCE", 0x462388 "CREATE_CLONES", 0x4623a0 "DAMAGE_SEQUENCE", 0x4623b0 "EXECUTION_PRIORITY", 0x4623c8 "LAST", 0x4623d0 "EXECUTION_TEST" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x4623e0 "HEALTH", 0x4623f0 "HEALTH_ROOT_NAME", 0x462410 "LOCAL_NODES_ONLY", 0x462428 "NETWORK_LOG", 0x462440 "SAVE_NODE_STATES", 0x462460 "SEQUENCE_DEFINITION", 0x462478 "SHIELD" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x462480 "ANIMATION_DEFINITION", 0x4624a0 "ANIMATION_DEFINITION_FILE", 0x4624c0 "ANIMATION_PATH", 0x4624d0 "ANIMATION_DEFINITIONS", 0x4624e8 "ANIMATION_LIST", 0x4624f8 "GRAVITY" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x462500 "USER_ACTION_ANIMATION" */

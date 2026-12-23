@@ -88,26 +88,19 @@ std::__wInit std::__msl_ios_base_winit;
 #endif
 
 /* @socom-skeleton stub seq_offset_stack */
-static unsigned int *seq_offset_stack;
+/* s2_proto: removed; the WHILE offsets of the text loader */
 
 /* @socom-skeleton stub seq_offset_stack_size */
-static unsigned int seq_offset_stack_size;
+/* s2_proto: removed; the WHILE offsets of the text loader */
 
 /* @socom-skeleton stub zAnim_GetSequenceOffsetStackSize__Fv */
-int zAnim_GetSequenceOffsetStackSize()
-{
-	/* 0x1b7c70: the WHILE offsets not yet closed by END_WHILE */
-	return seq_offset_stack_size;
-}
+/* s2_proto: removed; only the text loader (zanim_load.cpp) asked for it */
 
 /* @socom-skeleton stub zAnim_ResetSequenceOffsetStackSize__Fv */
-void zAnim_ResetSequenceOffsetStackSize()
-{
-	/* 0x1b7c60 (the stack itself is kept) */
-	seq_offset_stack_size = 0;
-}
+/* s2_proto: removed; only the text loader (zanim_load.cpp) called it */
 
 /* @socom-skeleton stub zAnimGetDirectionFromAzimuthZenith__FffP6CPnt3D */
+/* s2_proto 0x1d91e0: deviating; compiler only; operations and constants are the same */
 void zAnimGetDirectionFromAzimuthZenith(float azimuth, float zenith, CPnt3D *dir)
 {
 	/* 0x1b7b90: azimuth in degrees around y (0 = -z), zenith in degrees as a linear height:
@@ -126,12 +119,13 @@ void zAnimGetDirectionFromAzimuthZenith(float azimuth, float zenith, CPnt3D *dir
 
 /* @socom-skeleton stub zAnimCmdAddData__FP14_zanim_cmd_hdrPvi */
 /* release 0x1b89b0: deviating; line tag only (206) */
+/* s2_proto 0x1d92b0: deviating; line tag 42 (was 206 (release)) */
 _zanim_cmd_hdr * zAnimCmdAddData(_zanim_cmd_hdr *cmd, void *data, int size)
 {
 	/* 0x1b7af0: grow a command record by size bytes, copy data onto its end; returns the
 	 * moved record (ELF: no NULL checks) */
 	u32 total = cmd->data_size + size;
-	cmd = static_cast<_zanim_cmd_hdr*>(_realloc(cmd, total, "zanim_cmd_parse.cpp", 206)); /* prototype 194 */
+	cmd = static_cast<_zanim_cmd_hdr*>(_realloc(cmd, total, "zanim_cmd_parse.cpp", 42)); /* prototype 194, release 206 */
 	memcpy(reinterpret_cast<char*>(cmd) + cmd->data_size, data, size);
 	cmd->data_size = total;
 	return cmd;
@@ -139,1008 +133,103 @@ _zanim_cmd_hdr * zAnimCmdAddData(_zanim_cmd_hdr *cmd, void *data, int size)
 
 /* @socom-skeleton stub zAnimLoadDestructor__FP5_zrdr */
 /* release 0x1b8610: deviating; line tag only (232) */
-_zanim_cmd_hdr * zAnimLoadDestructor(_zrdr *reader)
-{
-	/* 0x1b7750: DESTRUCTION_SOURCE: NODE (required), TEXTURE, COLOR { RED GREEN BLUE ALPHA },
-	 * MAXSIZE (0: 10), VELOCITY_X / _Y / _Z and LIFESPAN_RANGE [min max] (both 0: 4..4),
-	 * FRICTION, STRIPS / SHARDS, WORLD_ACCELERATION (default 0 -98 0), OPACITY (default 1);
-	 * a timeless 80-byte record */
-	f32 values[3] = { 0.0f, 0.0f, 0.0f }; /* ELF: copied from a zero 12-byte initializer (0x49b2f0) */
-	CZAnim *anim = ZAnim.m_CurAnim;
-	_zanim_cmd_destructor *cmd = (_zanim_cmd_destructor *)_calloc(1, sizeof(_zanim_cmd_destructor), "zanim_cmd_parse.cpp", 232); /* prototype 220 */
-	cmd->header.data_size = sizeof(_zanim_cmd_destructor);
-	cmd->header.timeless = true;
-
-	char name[48];
-	_zrdr *tag = zrdr_findtag(reader, "NODE");
-
-	if (!tag)
-		return NULL; /* ELF quirk kept: the record is not freed */
-
-	strcpy(name, tag->array[0].string); /* ELF: copied and not used */
-	cmd->node_ref = ZAnim.m_CurAnim->LoadNodeNames(tag, NULL, 0, ZAnim.m_CurAnim->node_search_scope);
-
-	tag = zrdr_findtag(reader, "TEXTURE");
-
-	if (tag)
-	{
-		strcpy(name, tag->array[0].string); /* ELF: the first element, unchecked */
-		cmd->texture = anim->AddName(name);
-	}
-
-	_zrdr *color = zrdr_findtag(reader, "COLOR");
-
-	if (color)
-	{
-		zrdr_findreal(color, "RED", &cmd->color[0], 1);
-		zrdr_findreal(color, "GREEN", &cmd->color[1], 1);
-		zrdr_findreal(color, "BLUE", &cmd->color[2], 1);
-		zrdr_findreal(color, "ALPHA", &cmd->color[3], 1);
-	}
-
-	zrdr_findreal(reader, "MAXSIZE", &cmd->size, 1);
-
-	/* ELF: the pair buffer is not reset between the reads, so a missing tag repeats the last pair */
-	zrdr_findreal(reader, "VELOCITY_X", values, 2);
-	cmd->velocity_x[0] = values[0];
-	cmd->velocity_x[1] = values[1];
-	zrdr_findreal(reader, "VELOCITY_Y", values, 2);
-	cmd->velocity_y[0] = values[0];
-	cmd->velocity_y[1] = values[1];
-	zrdr_findreal(reader, "VELOCITY_Z", values, 2);
-	cmd->velocity_z[0] = values[0];
-	cmd->velocity_z[1] = values[1];
-	zrdr_findreal(reader, "LIFESPAN_RANGE", values, 2);
-	cmd->lifespan[0] = values[0];
-	cmd->lifespan[1] = values[1];
-
-	if (0.0f == values[0] && 0.0f == values[1])
-	{
-		cmd->lifespan[0] = 4.0f;
-		cmd->lifespan[1] = 4.0f;
-	}
-
-	zrdr_findreal(reader, "FRICTION", &cmd->friction, 1);
-	cmd->strips = 0;
-
-	if (zrdr_findtag(reader, "STRIPS"))
-		cmd->strips = 1;
-
-	if (zrdr_findtag(reader, "SHARDS"))
-		cmd->strips = 0;
-
-	if (zrdr_findreal(reader, "WORLD_ACCELERATION", values, 3))
-	{
-		cmd->accel[0] = values[0];
-		cmd->accel[1] = values[1];
-		cmd->accel[2] = values[2];
-	}
-	else
-	{
-		cmd->accel[2] = 0.0f;
-		cmd->accel[0] = 0.0f;
-		cmd->accel[1] = -98.0f;
-	}
-
-	/* ELF quirk kept: OPACITY is looked up in the COLOR tag (NULL without one: the default) */
-	if (!zrdr_findreal(color, "OPACITY", &cmd->opacity, 1))
-		cmd->opacity = 1.0f;
-
-	if (0.0f == cmd->size)
-		cmd->size = 10.0f;
-
-	return &cmd->header;
-}
-
-/* port: no symbol - the particle parser's inline velocity tag (LOCAL_VELOCITY, then
- * WORLD_VELOCITY): INPUT_NORMAL [speed] takes the normal argument; INPUT_VELOCITY [speed]
- * (default 1; a list may add NORMALIZE, REFLECT) or REFLECTED_INPUT_VELOCITY [speed] (default 1;
- * NORMALIZE) the velocity argument; else the tag's own three values */
-static void ParticleVelocity(_zanim_cmd_particle *cmd, _zrdr *reader, const char *name, f32 *velocity,
-	u32 normal, u32 input, u32 normalize, u32 reflect, u32 own)
-{
-	_zrdr *tag = zrdr_findtag(reader, name);
-
-	if (tag == NULL)
-		return;
-
-	if (zrdr_findreal(tag, "INPUT_NORMAL", velocity, 1))
-	{
-		cmd->flags2 |= normal;
-		return;
-	}
-
-	_zrdr *sub = zrdr_findtag(tag, "INPUT_VELOCITY");
-
-	if (sub != NULL)
-	{
-		velocity[0] = 1.0f;
-		cmd->flags2 |= input;
-		zrdr_findreal(tag, "INPUT_VELOCITY", velocity, 1);
-
-		if (sub->type == ZRDR_ARRAY)
-		{
-			if (zrdr_findtag(sub, "NORMALIZE"))
-				cmd->flags2 |= normalize;
-
-			if (zrdr_findtag(sub, "REFLECT"))
-				cmd->flags2 |= reflect;
-		}
-
-		return;
-	}
-
-	sub = zrdr_findtag(tag, "REFLECTED_INPUT_VELOCITY");
-
-	if (sub != NULL)
-	{
-		velocity[0] = 1.0f;
-		cmd->flags2 |= reflect;
-		zrdr_findreal(tag, "REFLECTED_INPUT_VELOCITY", velocity, 1);
-
-		if (sub->type == ZRDR_ARRAY && zrdr_findtag(sub, "NORMALIZE"))
-			cmd->flags2 |= normalize;
-
-		return;
-	}
-
-	if (zrdr_findreal(reader, name, velocity, 3))
-		cmd->flags |= own;
-}
-
-/* port: no symbol - the particle parser's inline ROTATE_RATE read: VELOCITY [min max] or [v]
- * (both v), ACCELERATION the same; appended to the record as 4 floats. ELF quirk kept: a missing
- * single ACCELERATION clears the velocity pair, not the acceleration (which stays as the stack
- * had it; the port's buffer starts zeroed). */
-static _zanim_cmd_particle *ParticleRotateRate(_zanim_cmd_particle *cmd, _zrdr *reader)
-{
-	_zrdr *tag = zrdr_findtag(reader, "ROTATE_RATE");
-
-	if (tag == NULL)
-		return cmd;
-
-	f32 rate[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-
-	if (!zrdr_findreal(tag, "VELOCITY", &rate[0], 2))
-	{
-		if (zrdr_findreal(tag, "VELOCITY", &rate[0], 1))
-			rate[1] = rate[0];
-		else
-			rate[0] = rate[1] = 0.0f;
-	}
-
-	if (!zrdr_findreal(tag, "ACCELERATION", &rate[2], 2))
-	{
-		if (zrdr_findreal(tag, "ACCELERATION", &rate[2], 1))
-			rate[3] = rate[2];
-		else
-			rate[0] = rate[1] = 0.0f;
-	}
-
-	cmd->rotate = cmd->header.data_size;
-	return reinterpret_cast<_zanim_cmd_particle *>(zAnimCmdAddData(&cmd->header, rate, sizeof(rate))); /* inline in the ELF */
-}
-
-/* port: no symbol - the particle parser's inline table builder: one entry per element of the
- * tag's list (at most 255), appended to the record; returns the count */
-static u32 ParticleTableCount(_zrdr *tag)
-{
-	u32 count = tag->GetArraySize();
-	return (s32)count < 256 ? count : 255;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadParticleSource__FP5_zrdr */
 /* release 0x1b6cf0: deviating; line tags only (323, 827 .. 938; zAnimCmdAddData's 206) */
-_zanim_cmd_hdr * zAnimLoadParticleSource(_zrdr *reader)
-{
-	/* 0x1b5e30: PARTICLE_SOURCE: a timeless 220-byte record (_zanim_cmd_particle) plus the
-	 * tables it asks for. NAME (the source; default "Default_Particle"), ACTIVE_STATE [ACTIVE |
-	 * ...], DRAW_TYPE { XZ_PLANE | STREAK | ROTATED } (none: keep the source's), STREAK_LENGTH /
-	 * STREAK_OPACITY, ROTATE_RATE, TRANSLATION, INPUT_TRANSLATION, AT_NODE (+ OFFSET),
-	 * AT_NODE_POSITION, PERTURB_SOURCE_TRANSLATION { MIN MAX }, LOCAL_ / WORLD_VELOCITY,
-	 * INHERIT_VELOCITY [TRUE | FALSE], PERTURB_VELOCITY(_X/_Y/_Z), PERTURB_POSITION(_X/_Y/_Z),
-	 * DISTANCE_ / TIME_INTERVAL, NUM_PERIODS [n | INFINITY], NUMBER, WORLD_ACCELERATION,
-	 * FRICTION, WIND_FACTOR, RADIUS_ / START_AGE_ / LIFESPAN_ / FADE_NEAR_ / FADE_FAR_RANGE,
-	 * MAX_VIEW_DISTANCE, LANDMARK / LifetimeLOD / SpawnLOD (OFF), PRIORITY, BOUNDARY_BOX (GAS),
-	 * TEXTURES or TEXTURE_SEQUENCE, COLORS, SCALE_SEQUENCE, MODEL { NAME } with X_ / Y_ /
-	 * Z_ROTATION. Text path only (anims come compiled from the ZARs).
-	 * ELF quirks kept: NAME and ACTIVE_STATE read their first element unchecked; the
-	 * ROTATED draw's rotate rate is appended twice (the record points at the second copy);
-	 * a missing STREAK_LENGTH / STREAK_OPACITY appends whatever the stack held (the port:
-	 * 0); BOUNDARY_BOX takes a density only from a tag that is itself a real (never a list,
-	 * so 0.5); MODEL looks the model up and drops the result. */
-	CZAnim *anim = ZAnim.m_CurAnim;
-	_zanim_cmd_particle *cmd = static_cast<_zanim_cmd_particle *>(_calloc(1, 220, "zanim_cmd_parse.cpp", 323)); /* prototype 311 */
-	cmd->header.data_size = 220;
-	cmd->header.timeless = true;
-
-	char name[128];
-	_zrdr *tag = zrdr_findtag(reader, "NAME");
-
-	if (tag != NULL)
-	{
-		strcpy(name, tag->array[0].string);
-		cmd->particle = anim->AddName(name);
-	}
-	else
-	{
-		cmd->particle = anim->AddName("Default_Particle");
-	}
-
-	cmd->flags = 0;
-	cmd->flags2 = 0;
-	tag = zrdr_findtag(reader, "ACTIVE_STATE");
-
-	if (tag != NULL)
-	{
-		cmd->flags |= 0x1;
-
-		if (strcmp(tag->array[0].string, "ACTIVE") == 0)
-			cmd->flags |= 0x2;
-	}
-
-	cmd->types = (cmd->types & 0xf0) | 4;
-	tag = zrdr_findtag(reader, "DRAW_TYPE");
-
-	if (tag != NULL)
-	{
-		if (zrdr_findtag(tag, "XZ_PLANE"))
-			cmd->types = (cmd->types & 0xf0) | 2;
-		else if (zrdr_findtag(tag, "STREAK"))
-			cmd->types = (cmd->types & 0xf0) | 3;
-		else if (zrdr_findtag(tag, "ROTATED"))
-			cmd->types = (cmd->types & 0xf0) | 1;
-	}
-
-	if ((cmd->types & 0xf) == 3)
-	{
-		f32 streak[2] = { 0.0f, 0.0f };
-		zrdr_findreal(reader, "STREAK_LENGTH", &streak[0], 1);
-		zrdr_findreal(reader, "STREAK_OPACITY", &streak[1], 1);
-		cmd->streak = cmd->header.data_size;
-		cmd = reinterpret_cast<_zanim_cmd_particle *>(zAnimCmdAddData(&cmd->header, streak, sizeof(streak))); /* inline in the ELF */
-	}
-
-	if ((cmd->types & 0xf) == 1)
-		cmd = ParticleRotateRate(cmd, reader);
-
-	if ((cmd->types & 0xf) == 1)
-		cmd = ParticleRotateRate(cmd, reader);
-
-	if (zrdr_findreal(reader, "TRANSLATION", cmd->offset, 3))
-		cmd->flags |= 0x4;
-
-	if (zrdr_findtag(reader, "INPUT_TRANSLATION"))
-		cmd->flags |= 0x8;
-
-	cmd->node_ref = 0;
-	tag = zrdr_findtag(reader, "AT_NODE");
-
-	if (tag != NULL)
-	{
-		cmd->flags |= 0x10;
-		cmd->node_ref = ZAnim.m_CurAnim->LoadNodeNames(tag, NULL, 0, ZAnim.m_CurAnim->node_search_scope);
-
-		if (zrdr_findreal(tag, "OFFSET", cmd->offset, 3))
-			cmd->flags |= 0x4;
-	}
-
-	tag = zrdr_findtag(reader, "AT_NODE_POSITION");
-
-	if (tag != NULL)
-	{
-		cmd->flags |= 0x20;
-		cmd->node_ref = ZAnim.m_CurAnim->LoadNodeNames(tag, NULL, 0, ZAnim.m_CurAnim->node_search_scope);
-	}
-
-	tag = zrdr_findtag(reader, "PERTURB_SOURCE_TRANSLATION");
-
-	if (tag != NULL)
-	{
-		/* base xyz, then the range (MAX - MIN) */
-		f32 box[6] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
-		bool found = zrdr_findreal(tag, "MIN", &box[0], 3) != 0;
-
-		if (!zrdr_findreal(tag, "MAX", &box[3], 3))
-			found = false;
-
-		if (found)
-		{
-			cmd->flags2 |= 0x8;
-			cmd->random_offset = cmd->header.data_size;
-			box[3] -= box[0];
-			box[4] -= box[1];
-			box[5] -= box[2];
-			cmd = reinterpret_cast<_zanim_cmd_particle *>(zAnimCmdAddData(&cmd->header, box, sizeof(box))); /* inline in the ELF */
-		}
-	}
-
-	ParticleVelocity(cmd, reader, "LOCAL_VELOCITY", cmd->local_velocity, 0x2, 0x40, 0x400, 0x100, 0x40);
-	ParticleVelocity(cmd, reader, "WORLD_VELOCITY", cmd->world_velocity, 0x4, 0x80, 0x800, 0x200, 0x80);
-
-	tag = zrdr_findtag(reader, "INHERIT_VELOCITY");
-
-	if (tag != NULL)
-	{
-		cmd->flags2 |= 0x10;
-
-		if (tag->type == ZRDR_ARRAY && tag->GetArraySize() == 1 && tag->array[0].type == ZRDR_STRING)
-		{
-			if (strcmp(tag->array[0].string, "TRUE") == 0)
-				cmd->flags2 |= 0x20;
-			else
-				(void)strcmp(tag->array[0].string, "FALSE"); /* ELF: compared, no effect */
-		}
-	}
-
-	if (zrdr_findreal(reader, "PERTURB_VELOCITY_X", &cmd->perturb_velocity[0].m_min, 2))
-		cmd->flags |= 0x100;
-
-	if (zrdr_findreal(reader, "PERTURB_VELOCITY_Y", &cmd->perturb_velocity[1].m_min, 2))
-		cmd->flags |= 0x200;
-
-	if (zrdr_findreal(reader, "PERTURB_VELOCITY_Z", &cmd->perturb_velocity[2].m_min, 2))
-		cmd->flags |= 0x400;
-
-	if (zrdr_findreal(reader, "PERTURB_VELOCITY", &cmd->perturb_velocity[0].m_min, 2))
-	{
-		cmd->flags |= 0x100;
-		cmd->perturb_velocity[1] = cmd->perturb_velocity[0];
-		cmd->flags |= 0x200;
-		cmd->perturb_velocity[2] = cmd->perturb_velocity[0];
-		cmd->flags |= 0x400;
-	}
-
-	if (zrdr_findreal(reader, "PERTURB_POSITION_X", &cmd->perturb_position[0].m_min, 2))
-		cmd->flags |= 0x800;
-
-	if (zrdr_findreal(reader, "PERTURB_POSITION_Y", &cmd->perturb_position[1].m_min, 2))
-		cmd->flags |= 0x1000;
-
-	if (zrdr_findreal(reader, "PERTURB_POSITION_Z", &cmd->perturb_position[2].m_min, 2))
-		cmd->flags |= 0x2000;
-
-	if (zrdr_findreal(reader, "PERTURB_POSITION", &cmd->perturb_position[0].m_min, 2))
-	{
-		cmd->flags |= 0x800;
-		cmd->perturb_position[1] = cmd->perturb_position[0];
-		cmd->flags |= 0x1000;
-		cmd->perturb_position[2] = cmd->perturb_position[0];
-		cmd->flags |= 0x2000;
-	}
-
-	if (zrdr_findreal(reader, "DISTANCE_INTERVAL", &cmd->period, 1))
-		cmd->flags |= 0x4000;
-
-	if (zrdr_findreal(reader, "TIME_INTERVAL", &cmd->period, 1))
-		cmd->flags |= 0x8000;
-
-	tag = zrdr_findtag(reader, "NUM_PERIODS");
-
-	if (tag != NULL)
-	{
-		/* [n] sets the count; INFINITY (or anything else) leaves -1 */
-		cmd->flags2 |= 0x1;
-		cmd->periods = -1;
-
-		if (tag->type == ZRDR_ARRAY && tag->GetArraySize() == 1)
-		{
-			_zrdr *value = &tag->array[0];
-
-			if (value->type == ZRDR_INTEGER) /* INFINITY (a string) is tested first in the ELF */
-				cmd->periods = (s16)value->integer;
-		}
-	}
-
-	s32 number;
-
-	if (zrdr_findint(reader, "NUMBER", &number, 1))
-	{
-		cmd->number = (u8)number;
-		cmd->flags |= 0x10000;
-	}
-
-	if (zrdr_findreal(reader, "WORLD_ACCELERATION", cmd->accel, 3))
-		cmd->flags |= 0x20000;
-
-	if (zrdr_findreal(reader, "FRICTION", &cmd->friction, 1))
-		cmd->flags |= 0x40000;
-
-	if (zrdr_findreal(reader, "WIND_FACTOR", &cmd->wind_factor, 1))
-		cmd->flags |= 0x80000;
-
-	if (zrdr_findreal(reader, "RADIUS_RANGE", &cmd->radius.m_min, 2))
-		cmd->flags |= 0x100000;
-
-	if (zrdr_findreal(reader, "START_AGE_RANGE", &cmd->age.m_min, 2))
-		cmd->flags |= 0x200000;
-
-	if (zrdr_findreal(reader, "LIFESPAN_RANGE", &cmd->lifespan.m_min, 2))
-		cmd->flags |= 0x400000;
-
-	if (zrdr_findreal(reader, "FADE_NEAR_RANGE", &cmd->near_fade.m_min, 2))
-		cmd->flags |= 0x800000;
-
-	if (zrdr_findreal(reader, "FADE_FAR_RANGE", &cmd->far_fade.m_min, 2))
-		cmd->flags |= 0x1000000;
-
-	if (zrdr_findreal(reader, "MAX_VIEW_DISTANCE", &cmd->distance, 1))
-		cmd->flags2 |= 0x1000;
-
-	tag = zrdr_findtag(reader, "LANDMARK");
-
-	if (tag != NULL)
-	{
-		cmd->flags2 |= 0x2000;
-
-		if (!zrdr_findtag(tag, "OFF"))
-			cmd->flags2 |= 0x4000;
-	}
-
-	tag = zrdr_findtag(reader, "LifetimeLOD");
-
-	if (tag != NULL)
-	{
-		cmd->flags2 |= 0x8000;
-
-		if (!zrdr_findtag(tag, "OFF"))
-			cmd->flags2 |= 0x10000;
-	}
-
-	tag = zrdr_findtag(reader, "SpawnLOD");
-
-	if (tag != NULL)
-	{
-		cmd->flags2 |= 0x20000;
-
-		if (!zrdr_findtag(tag, "OFF"))
-			cmd->flags2 |= 0x40000;
-	}
-
-	if (zrdr_findreal(reader, "PRIORITY", &cmd->priority, 1))
-		cmd->flags |= 0x2000000;
-
-	tag = zrdr_findtag(reader, "BOUNDARY_BOX");
-
-	if (tag != NULL)
-	{
-		cmd->flags |= 0x40000000;
-		cmd->density = 0.5f;
-
-		if (tag->type == ZRDR_REAL)
-			cmd->density = tag->GetFloat();
-
-		/* cloud type: GAS 0, else 1 */
-		if (zrdr_findtag(tag, "GAS"))
-			cmd->types = cmd->types & 0x0f;
-		else
-			cmd->types = (cmd->types & 0x0f) | 0x10;
-	}
-
-	tag = zrdr_findtag(reader, "TEXTURES");
-
-	if (tag != NULL)
-	{
-		/* random textures: the names (s16 at +0 of 8-byte entries) */
-		cmd->flags |= 0x4000000;
-		u32 count = ParticleTableCount(tag);
-		char *table = static_cast<char *>(_calloc(8, count, "zanim_cmd_parse.cpp", 827)); /* prototype 815 */
-
-		for (u32 i = 0; i < count; i++)
-		{
-			_zrdr *item = tag->Get(i);
-			const char *texture = (item != NULL && item->type == ZRDR_STRING) ? item->string : NULL; /* ELF: reads through NULL */
-			*reinterpret_cast<s16 *>(table + i * 8) = anim->AddName(texture);
-		}
-
-		cmd->texture_count = count;
-		cmd->textures = cmd->header.data_size;
-		cmd = reinterpret_cast<_zanim_cmd_particle *>(zAnimCmdAddData(&cmd->header, table, count * 8)); /* inline in the ELF */
-		_free(table, "zanim_cmd_parse.cpp", 841); /* prototype 829 */
-	}
-	else if ((tag = zrdr_findtag(reader, "TEXTURE_SEQUENCE")) != NULL)
-	{
-		/* [fraction name] pairs: s16 name index at +0, fraction at +4 */
-		cmd->flags |= 0x8000000;
-		u32 count = ParticleTableCount(tag);
-		char *table = static_cast<char *>(_calloc(8, count, "zanim_cmd_parse.cpp", 856)); /* prototype 844 */
-
-		for (u32 i = 0; i < count; i++)
-		{
-			_zrdr *item = tag->Get(i);
-			u32 length = item->GetArraySize();
-
-			if (length < 2)
-				continue;
-
-			*reinterpret_cast<f32 *>(table + i * 8 + 4) = item->Get(0)->GetFloat();
-			_zrdr *texture = item->Get(1);
-			*reinterpret_cast<s16 *>(table + i * 8) = anim->AddName(texture->type == ZRDR_STRING ? texture->string : NULL);
-		}
-
-		cmd->texture_count = count;
-		cmd->textures = cmd->header.data_size;
-		cmd = reinterpret_cast<_zanim_cmd_particle *>(zAnimCmdAddData(&cmd->header, table, count * 8)); /* inline in the ELF */
-		_free(table, "zanim_cmd_parse.cpp", 876); /* prototype 864 */
-	}
-
-	tag = zrdr_findtag(reader, "COLORS");
-
-	if (tag != NULL)
-	{
-		/* [fraction r g b a] entries */
-		cmd->flags |= 0x10000000;
-		u32 count = ParticleTableCount(tag);
-		f32 *table = static_cast<f32 *>(_calloc(20, count, "zanim_cmd_parse.cpp", 892)); /* prototype 880 */
-
-		for (u32 i = 0; i < count; i++)
-			zrdr_toREAL(tag->Get(i), table + i * 5, 5);
-
-		cmd->color_count = count;
-		cmd->colors = cmd->header.data_size;
-		cmd = reinterpret_cast<_zanim_cmd_particle *>(zAnimCmdAddData(&cmd->header, table, count * 20)); /* inline in the ELF */
-		_free(table, "zanim_cmd_parse.cpp", 907); /* prototype 895 */
-	}
-
-	tag = zrdr_findtag(reader, "SCALE_SEQUENCE");
-
-	if (tag != NULL)
-	{
-		/* [fraction scale] entries */
-		cmd->flags |= 0x20000000;
-		u32 count = ParticleTableCount(tag);
-		f32 *table = static_cast<f32 *>(_calloc(8, count, "zanim_cmd_parse.cpp", 923)); /* prototype 911 */
-
-		for (u32 i = 0; i < count; i++)
-			zrdr_toREAL(tag->Get(i), table + i * 2, 2);
-
-		cmd->scale_count = count;
-		cmd->scales = cmd->header.data_size;
-		cmd = reinterpret_cast<_zanim_cmd_particle *>(zAnimCmdAddData(&cmd->header, table, count * 8)); /* inline in the ELF */
-		_free(table, "zanim_cmd_parse.cpp", 938); /* prototype 926 */
-	}
-
-	tag = zrdr_findtag(reader, "MODEL");
-
-	if (tag != NULL)
-	{
-		const char *model = NULL; /* port: NULL (unset in the ELF when MODEL has no NAME) */
-		cmd->flags |= 0x80000000;
-		zrdr_findSTRING(tag, "NAME", &model);
-		zdb::CWorld::GetModel(model); /* ELF: the result is not used */
-		cmd->model = anim->AddName(model);
-		zrdr_findreal(reader, "X_ROTATION", &cmd->rotation[0].m_min, 2);
-		zrdr_findreal(reader, "Y_ROTATION", &cmd->rotation[1].m_min, 2);
-		zrdr_findreal(reader, "Z_ROTATION", &cmd->rotation[2].m_min, 2);
-	}
-
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadCamera__FP5_zrdr */
 /* release 0x1b5b60: deviating; line tag only (978) */
-_zanim_cmd_hdr * zAnimLoadCamera(_zrdr *reader)
-{
-	/* 0x1b4ca0: CAMERA: NAME (the camera node), RUN_TIME (missing: 1e-5, <= 0: 0.001) and per
-	 * parameter [from to] (from set at once, rate = (to - from) / RUN_TIME) or [to] (from = the
-	 * camera's value at the begin): H_FOV / V_FOV (full angles in degrees, kept as half angles
-	 * in radians), NEAR_CLIP, MID_CLIP, FAR_CLIP, FOG_NEAR, FOG_FAR, FOG_COLOR [r g b (r g b)];
-	 * FOG_ON / FOG_OFF. A 132-byte record, not timeless. ELF quirk kept: a parameter array with
-	 * no value reads through a NULL element. */
-	if (reader == NULL)
-		return NULL;
-
-	_zanim_cmd_camera *cmd = (_zanim_cmd_camera *)_calloc(1, sizeof(_zanim_cmd_camera), "zanim_cmd_parse.cpp", 978); /* prototype 966 */
-	cmd->header.data_size = sizeof(_zanim_cmd_camera);
-
-	_zrdr *tag = zrdr_findtag(reader, "NAME");
-
-	if (tag)
-		cmd->node_ref = ZAnim.m_CurAnim->LoadNodeNames(tag, NULL, 0, ZAnim.m_CurAnim->node_search_scope);
-
-	if (zrdr_findreal(reader, "RUN_TIME", &cmd->duration, 1))
-	{
-		if (cmd->duration <= 0.0f)
-			cmd->duration = 0.00100000005f /* 0x3a83126f */;
-	}
-	else
-	{
-		cmd->duration = 1e-05f;
-	}
-
-	f32 inv = 1.0f / cmd->duration;
-	u32 i;
-
-	tag = zrdr_findtag(reader, "H_FOV");
-
-	if (tag && tag->type == ZRDR_ARRAY)
-	{
-		i = 0;
-
-		if (tag->GetArraySize() >= 2)
-		{
-			cmd->flags |= 0x1;
-			cmd->hfov.from = 0.0174532924f /* 0x3c8efa35 */ * (0.5f * tag->Get(i++)->GetFloat());
-		}
-
-		cmd->flags |= 0x2;
-		cmd->hfov.to = 0.0174532924f /* 0x3c8efa35 */ * (0.5f * tag->Get(i)->GetFloat());
-
-		if (cmd->flags & 0x1)
-			cmd->hfov.rate = inv * (cmd->hfov.to - cmd->hfov.from);
-	}
-
-	tag = zrdr_findtag(reader, "V_FOV");
-
-	if (tag && tag->type == ZRDR_ARRAY)
-	{
-		i = 0;
-
-		if (tag->GetArraySize() >= 2)
-		{
-			cmd->flags |= 0x4;
-			cmd->vfov.from = 0.0174532924f /* 0x3c8efa35 */ * (0.5f * tag->Get(i++)->GetFloat());
-		}
-
-		cmd->flags |= 0x8;
-		cmd->vfov.to = 0.0174532924f /* 0x3c8efa35 */ * (0.5f * tag->Get(i)->GetFloat());
-
-		if (cmd->flags & 0x4)
-			cmd->vfov.rate = inv * (cmd->vfov.to - cmd->vfov.from);
-	}
-
-	tag = zrdr_findtag(reader, "NEAR_CLIP");
-
-	if (tag && tag->type == ZRDR_ARRAY)
-	{
-		i = 0;
-
-		if (tag->GetArraySize() >= 2)
-		{
-			cmd->flags |= 0x10;
-			cmd->near_clip.from = tag->Get(i++)->GetFloat();
-		}
-
-		cmd->flags |= 0x20;
-		cmd->near_clip.to = tag->Get(i)->GetFloat();
-
-		if (cmd->flags & 0x10)
-			cmd->near_clip.rate = inv * (cmd->near_clip.to - cmd->near_clip.from);
-	}
-
-	tag = zrdr_findtag(reader, "MID_CLIP");
-
-	if (tag && tag->type == ZRDR_ARRAY)
-	{
-		i = 0;
-
-		if (tag->GetArraySize() >= 2)
-		{
-			cmd->flags |= 0x40;
-			cmd->mid_clip.from = tag->Get(i++)->GetFloat();
-		}
-
-		cmd->flags |= 0x80;
-		cmd->mid_clip.to = tag->Get(i)->GetFloat();
-
-		if (cmd->flags & 0x40)
-			cmd->mid_clip.rate = inv * (cmd->mid_clip.to - cmd->mid_clip.from);
-	}
-
-	tag = zrdr_findtag(reader, "FAR_CLIP");
-
-	if (tag && tag->type == ZRDR_ARRAY)
-	{
-		i = 0;
-
-		if (tag->GetArraySize() >= 2)
-		{
-			cmd->flags |= 0x100;
-			cmd->far_clip.from = tag->Get(i++)->GetFloat();
-		}
-
-		cmd->flags |= 0x200;
-		cmd->far_clip.to = tag->Get(i)->GetFloat();
-
-		if (cmd->flags & 0x100)
-			cmd->far_clip.rate = inv * (cmd->far_clip.to - cmd->far_clip.from);
-	}
-
-	tag = zrdr_findtag(reader, "FOG_NEAR");
-
-	if (tag && tag->type == ZRDR_ARRAY)
-	{
-		i = 0;
-
-		if (tag->GetArraySize() >= 2)
-		{
-			cmd->flags |= 0x400;
-			cmd->fog_near.from = tag->Get(i++)->GetFloat();
-		}
-
-		cmd->flags |= 0x800;
-		cmd->fog_near.to = tag->Get(i)->GetFloat();
-
-		if (cmd->flags & 0x400)
-			cmd->fog_near.rate = inv * (cmd->fog_near.to - cmd->fog_near.from);
-	}
-
-	tag = zrdr_findtag(reader, "FOG_FAR");
-
-	if (tag && tag->type == ZRDR_ARRAY)
-	{
-		i = 0;
-
-		if (tag->GetArraySize() >= 2)
-		{
-			cmd->flags |= 0x1000;
-			cmd->fog_far.from = tag->Get(i++)->GetFloat();
-		}
-
-		cmd->flags |= 0x2000;
-		cmd->fog_far.to = tag->Get(i)->GetFloat();
-
-		if (cmd->flags & 0x1000)
-			cmd->fog_far.rate = inv * (cmd->fog_far.to - cmd->fog_far.from);
-	}
-
-	tag = zrdr_findtag(reader, "FOG_COLOR");
-
-	if (tag && tag->type == ZRDR_ARRAY)
-	{
-		i = 0;
-
-		if (tag->GetArraySize() >= 4)
-		{
-			cmd->flags |= 0x4000;
-			i = 3;
-			cmd->fog_color[0].from = tag->Get(0)->GetFloat();
-			cmd->fog_color[1].from = tag->Get(1)->GetFloat();
-			cmd->fog_color[2].from = tag->Get(2)->GetFloat();
-		}
-
-		cmd->flags |= 0x8000;
-		cmd->fog_color[0].to = tag->Get(i)->GetFloat();
-		cmd->fog_color[1].to = tag->Get(i + 1)->GetFloat();
-		cmd->fog_color[2].to = tag->Get(i + 2)->GetFloat();
-
-		if (cmd->flags & 0x4000)
-		{
-			cmd->fog_color[0].rate = inv * (cmd->fog_color[0].to - cmd->fog_color[0].from);
-			cmd->fog_color[1].rate = inv * (cmd->fog_color[1].to - cmd->fog_color[1].from);
-			cmd->fog_color[2].rate = inv * (cmd->fog_color[2].to - cmd->fog_color[2].from);
-		}
-	}
-
-	if (zrdr_findtag(reader, "FOG_ON"))
-		cmd->flags |= 0x10000;
-
-	if (zrdr_findtag(reader, "FOG_OFF"))
-		cmd->flags |= 0x20000;
-
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadSound__FP5_zrdr */
 /* release 0x1b56a0: deviating; STOP and STOP_ON_EXIT read a FADEOUT time, appended to the record (zAnimCmdAddData) with its offset at +0x12 ("FADEOUT" 0x461c70 new); tags 1230 / 1357; the float-to-int conversions inline (compiler) */
-_zanim_cmd_hdr * zAnimLoadSound(_zrdr *reader)
-{
-	/* 0x1b4920: SOUND: NAME (required; added to the anim's names), AT_NODE, TRANSLATION,
-	 * INPUT_TRANSLATION, VOLUME, PAN (degrees wrapped into 0..360, then at most 359),
-	 * PITCH (0..1 -> -32767..32767), MUSIC_LOCAL, MUSIC_EVENT, START, STOP, STOP_ON_EXIT;
-	 * a timeless 32-byte record; NULL (record freed) without NAME. The release reads a
-	 * FADEOUT time inside STOP and STOP_ON_EXIT, appends it to the record and keeps its offset
-	 * at +0x12 */
-	_zanim_cmd_sound *cmd = (_zanim_cmd_sound *)_calloc(1, sizeof(_zanim_cmd_sound), "zanim_cmd_parse.cpp", 1230); /* prototype 1218 */
-	cmd->header.data_size = sizeof(_zanim_cmd_sound);
-	cmd->header.timeless = true;
-
-	CZAnim *anim = ZAnim.m_CurAnim;
-	_zrdr *tag = zrdr_findtag(reader, "NAME");
-
-	if (!tag)
-	{
-		if (cmd)
-			_free(cmd, "zanim_cmd_parse.cpp", 1357); /* prototype 1324 */
-
-		return NULL;
-	}
-
-	char name[44];
-	strcpy(name, tag->array[0].string); /* ELF: the first element, unchecked */
-	cmd->sound_ref = anim->AddName(name);
-	cmd->flags = 0;
-	cmd->node_ref = 0;
-	cmd->at_node = 0;
-
-	tag = zrdr_findtag(reader, "AT_NODE");
-
-	if (tag)
-	{
-		cmd->flags |= 2;
-		cmd->at_node = ZAnim.m_CurAnim->LoadNodeNames(tag, NULL, 0, ZAnim.m_CurAnim->node_search_scope);
-	}
-
-	if (zrdr_findreal(reader, "TRANSLATION", cmd->translation, 3))
-		cmd->flags |= 4;
-
-	if (zrdr_findtag(reader, "INPUT_TRANSLATION"))
-		cmd->flags |= 8;
-
-	f32 value;
-
-	if (zrdr_findreal(reader, "VOLUME", &value, 1))
-	{
-		cmd->flags |= 0x10;
-		cmd->volume = value;
-	}
-
-	if (zrdr_findreal(reader, "PAN", &value, 1))
-	{
-		cmd->flags |= 0x20;
-
-		while (!(value <= 360.0f))
-			value -= 360.0f;
-
-		while (value < 0.0f)
-			value += 360.0f;
-
-		if (!(value <= 359.0f))
-			value = 359.0f;
-
-		cmd->pan = (s32)value;
-	}
-
-	if (zrdr_findreal(reader, "PITCH", &value, 1))
-	{
-		cmd->flags |= 0x40;
-		cmd->pitch = (s32)(-32767.0f + 65534.0f * value);
-	}
-
-	if (zrdr_findtag(reader, "MUSIC_LOCAL"))
-		cmd->flags |= 0x400;
-
-	if (zrdr_findtag(reader, "MUSIC_EVENT"))
-		cmd->flags |= 0x800;
-
-	if (zrdr_findtag(reader, "START"))
-		cmd->flags |= 0x80;
-
-	/* in the release: STOP and STOP_ON_EXIT may hold a FADEOUT time (0x1b59b8 .. 0x1b5b14 (release)) */
-	tag = zrdr_findtag(reader, "STOP");
-
-	if (tag)
-	{
-		cmd->flags |= 0x100;
-		f32 fade;
-
-		if (zrdr_findreal(tag, "FADEOUT", &fade, 1))
-		{
-			cmd->fade_offset = cmd->header.data_size;
-			cmd = reinterpret_cast<_zanim_cmd_sound *>(zAnimCmdAddData(&cmd->header, &fade, sizeof(fade)));
-		}
-	}
-
-	tag = zrdr_findtag(reader, "STOP_ON_EXIT");
-
-	if (tag)
-	{
-		cmd->flags |= 0x200;
-		f32 fade;
-
-		if (zrdr_findreal(tag, "FADEOUT", &fade, 1))
-		{
-			cmd->fade_offset = cmd->header.data_size;
-			cmd = reinterpret_cast<_zanim_cmd_sound *>(zAnimCmdAddData(&cmd->header, &fade, sizeof(fade)));
-		}
-	}
-
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub GetBlendMode__15CZAnimBlendModeFPC5_zrdr */
 /* release 0x1b5530: deviating; compiler only; the float-to-int conversion inline (cvt.w.s) */
-int CZAnimBlendMode::GetBlendMode(const _zrdr *reader)
-{
-	/* 0x1b47b0: a GS alpha A/B/C/D selector from a name: SRC 0, FB 1, "0" / ZERO / VALUE 2.
-	 * ELF quirk kept: every other name, an integer of any value and any other type also give 2. */
-	if (reader->type == ZRDR_STRING)
-	{
-		if (strcmp(reader->type == ZRDR_STRING ? reader->string : NULL, "SRC") == 0)
-			return 0;
-
-		if (strcmp(reader->type == ZRDR_STRING ? reader->string : NULL, "FB") == 0)
-			return 1;
-
-		if (strcmp(reader->type == ZRDR_STRING ? reader->string : NULL, "0") == 0)
-			return 2;
-
-		if (strcmp(reader->type == ZRDR_STRING ? reader->string : NULL, "ZERO") == 0)
-			return 2;
-
-		if (strcmp(reader->type == ZRDR_STRING ? reader->string : NULL, "VALUE") == 0)
-			return 2;
-	}
-	else if (reader->type == ZRDR_INTEGER)
-	{
-		if (reader->GetInt() == 0)
-			return 2;
-	}
-
-	return 2;
-}
+/* s2_proto: removed; only GetBlendModes called it */
 
 /* @socom-skeleton stub GetBlendModes__15CZAnimBlendModeFPC5_zrdrPiPiPiPiPf */
-bool CZAnimBlendMode::GetBlendModes(const _zrdr *reader, int *a, int *b, int *c, int *d, float *fix)
-{
-	/* 0x1b43c0: [A B C D FIX]: each of the first four that is a name sets its selector
-	 * (GetBlendMode), a number fifth sets FIX / 128; false when the tag is no array */
-	if (reader->type != ZRDR_ARRAY)
-		return false;
-
-	_zrdr *rdr = const_cast<_zrdr *>(reader);
-	u32 len = reader->GetArraySize();
-
-	if (len != 0 && rdr->Get(0)->type == ZRDR_STRING)
-		*a = GetBlendMode(rdr->Get(0));
-
-	if (len > 1 && rdr->Get(1)->type == ZRDR_STRING)
-		*b = GetBlendMode(rdr->Get(1));
-
-	if (len > 2 && rdr->Get(2)->type == ZRDR_STRING)
-		*c = GetBlendMode(rdr->Get(2));
-
-	if (len > 3 && rdr->Get(3)->type == ZRDR_STRING)
-		*d = GetBlendMode(rdr->Get(3));
-
-	if (len > 4 && (rdr->Get(4)->type == ZRDR_REAL || rdr->Get(4)->type == ZRDR_INTEGER))
-		*fix = rdr->Get(4)->GetFloat();
-
-	return true;
-}
+/* s2_proto: removed; only the parsers of LIGHT and OBJECT_BLENDMODE called it */
 
 /* @socom-skeleton stub GetBlendValueSequence__15CZAnimBlendModeFP14_zanim_cmd_hdrP5_zrdrPfPi */
 /* release 0x1b4e50: deviating; line tags only (1434, 1454; zAnimCmdAddData's 206) */
-_zanim_cmd_hdr * CZAnimBlendMode::GetBlendValueSequence(_zanim_cmd_hdr *cmd, _zrdr *reader, float *end_time, int *count)
+/* s2_proto: removed; only the parsers of LIGHT and OBJECT_BLENDMODE called it */
+
+/* s2_proto 0x1d8dc0: new; the colour of a TRUE_COLOR_SCALE at a time (zAnimTrueColorScaleTick 0x1e0bf0 (s2)): before the first
+ * key from the colour it has towards the key's, between two keys linear, after the last the last key's */
+void zAnimGetTrueColorScale(float time, CPnt4D *color, _zanim_color_key *keys, int count)
 {
-	/* 0x1b40d0: [[time value] ...] -> _zanim_blend_fix[count] appended to the command
-	 * (zAnimCmdAddData, inlined in the ELF); *end_time = the largest key time (from 0).
-	 * Entries with fewer than two elements stay zero. */
-	*end_time = 0.0f;
-
-	if (reader->type != ZRDR_ARRAY)
+	if (time < keys[0].time)
 	{
-		*count = 0;
-		return cmd;
+		f32 t = time / keys[0].time;
+		color->x = color->x + t * (keys[0].color.x - color->x);
+		color->y = color->y + t * (keys[0].color.y - color->y);
+		color->z = color->z + t * (keys[0].color.z - color->z);
+		color->w = color->w + t * (keys[0].color.w - color->w);
+		return;
 	}
 
-	_zanim_blend_fix *seq = (_zanim_blend_fix *)_calloc(sizeof(_zanim_blend_fix), reader->GetArraySize(), "zanim_cmd_parse.cpp", 1434); /* prototype 1401 */
+	bool found = false;
 
-	for (u32 i = 0; i < reader->GetArraySize(); i++)
+	for (s32 i = 0; i < count - 1; i++)
 	{
-		_zrdr *entry = reader->Get(i);
-		u32 len = entry->GetArraySize();
-
-		if (len < 2)
-			continue;
-
-		f32 time = entry->Get(0)->GetFloat();
-		seq[i].time = time;
-
-		if (!(time <= *end_time))
-			*end_time = time;
-
-		seq[i].value = entry->Get(1)->GetFloat();
+		if (time <= keys[i + 1].time)
+		{
+			found = true;
+			const _zanim_color_key* key = &keys[i];
+			f32 t = (time - key[0].time) / (key[1].time - key[0].time);
+			color->x = key[0].color.x + t * (key[1].color.x - key[0].color.x);
+			color->y = key[0].color.y + t * (key[1].color.y - key[0].color.y);
+			color->z = key[0].color.z + t * (key[1].color.z - key[0].color.z);
+			color->w = key[0].color.w + t * (key[1].color.w - key[0].color.w);
+			break;
+		}
 	}
 
-	*count = reader->GetArraySize();
-	cmd = zAnimCmdAddData(cmd, seq, *count * sizeof(_zanim_blend_fix));
-	_free(seq, "zanim_cmd_parse.cpp", 1454); /* prototype 1421 */
-	return cmd;
+	if (!found)
+		*color = keys[count - 1].color;
+}
+
+/* s2_proto 0x1d8f60: new; the colour of a BLUR3D at a time (zAnimBlur3DTick 0x1e1340 (s2)), four bytes with 0x80 for 1; nothing
+ * up to the first key, between two keys linear, after the last the last key's */
+void zAnimGetBlur3D(float time, u8 *color, _zanim_color_key *keys, int count)
+{
+	if (time <= keys[0].time)
+		return;
+
+	bool found = false;
+	CPnt4D value;
+
+	for (s32 i = 0; i < count - 1; i++)
+	{
+		if (time <= keys[i + 1].time)
+		{
+			found = true;
+			const _zanim_color_key* key = &keys[i];
+			f32 t = (time - key[0].time) / (key[1].time - key[0].time);
+			value.x = key[0].color.x + t * (key[1].color.x - key[0].color.x);
+			value.y = key[0].color.y + t * (key[1].color.y - key[0].color.y);
+			value.z = key[0].color.z + t * (key[1].color.z - key[0].color.z);
+			value.w = key[0].color.w + t * (key[1].color.w - key[0].color.w);
+			break;
+		}
+	}
+
+	if (!found)
+		value = keys[count - 1].color;
+
+	color[0] = (u8)(u32)(value.x * 128.0f + 0.5f);
+	color[1] = (u8)(u32)(value.y * 128.0f + 0.5f);
+	color[2] = (u8)(u32)(value.z * 128.0f + 0.5f);
+	color[3] = (u8)(u32)(value.w * 128.0f + 0.5f);
 }
 
 /* @socom-skeleton stub GetBlendSequenceValue__15CZAnimBlendModeFPQ23zdb9BLENDMODEP16_zanim_blend_fixif */
 /* release 0x1b4d60: deviating; compiler only; the float-to-int conversion inline (cvt.w.s), no frame */
+/* s2_proto 0x1d8cd0: deviating; compiler only; the two range tests of the result are made in another way */
 void CZAnimBlendMode::GetBlendSequenceValue(zdb::BLENDMODE *mode, _zanim_blend_fix *seq, int count, float time)
 {
 	/* 0x1b3fd0: the alpha FIX at a sequence time: linear between the keys around it, the last
@@ -1177,2964 +266,288 @@ void CZAnimBlendMode::GetBlendSequenceValue(zdb::BLENDMODE *mode, _zanim_blend_f
 
 /* @socom-skeleton stub zAnimLoadLight__FP5_zrdr */
 /* release 0x1b4580: deviating; line tags only (1520, 1621, 1644, 1665; zAnimCmdAddData's 206) */
-_zanim_cmd_hdr * zAnimLoadLight(_zrdr *reader)
-{
-	/* 0x1b37f0: LIGHT: NAME (required; marks its node ref a light), LOCAL_LIGHT, TEXTURE, AT_NODE,
-	 * RANGE [min max], TRANSLATION, INPUT_TRANSLATION, DIFFUSE (0..1, stored * 255), OPACITY
-	 * (stored * 64), BLENDMODE, START, STOP, STOP_ON_EXIT, RANGE_SEQUENCE [[time min max] ...],
-	 * BLEND_VALUE_SEQUENCE; a timeless 0x40-byte record + the sequences; duration = the last key */
-	_zanim_cmd_light *cmd = (_zanim_cmd_light *)_calloc(1, sizeof(_zanim_cmd_light), "zanim_cmd_parse.cpp", 1520); /* prototype 1487 */
-	cmd->header.data_size = sizeof(_zanim_cmd_light);
-	cmd->header.timeless = true;
-
-	CZAnim *anim = ZAnim.m_CurAnim;
-	_zrdr *tag = zrdr_findtag(reader, "NAME");
-
-	if (!tag)
-	{
-		if (cmd)
-			_free(cmd, "zanim_cmd_parse.cpp", 1665); /* prototype 1632 */
-
-		return NULL;
-	}
-
-	cmd->node_ref = ZAnim.m_CurAnim->LoadNodeNames(tag, NULL, 0, ZAnim.m_CurAnim->node_search_scope);
-	_zanim_node_ref *ref = ZAnim.m_CurAnim->GetNodeRef(cmd->node_ref);
-
-	if (ref)
-		ref->is_light = true;
-
-	cmd->flags = 0;
-	cmd->duration = 0.0f;
-
-	if (zrdr_findtag(reader, "LOCAL_LIGHT"))
-		ref->is_local_light = true; /* ELF quirk kept: no NULL test of the node ref here */
-
-	tag = zrdr_findtag(reader, "TEXTURE");
-
-	if (tag)
-	{
-		cmd->flags |= 1;
-		cmd->texture = anim->AddName(tag->array[0].string); /* ELF: the first element, unchecked */
-	}
-
-	tag = zrdr_findtag(reader, "AT_NODE");
-
-	if (tag)
-	{
-		cmd->flags |= 2;
-		cmd->at_node = anim->LoadNodeNames(tag, NULL, 0, anim->node_search_scope);
-	}
-
-	if (zrdr_findreal(reader, "RANGE", &cmd->min_range, 2))
-		cmd->flags |= 0x10;
-
-	if (zrdr_findreal(reader, "TRANSLATION", &cmd->offset.x, 3))
-		cmd->flags |= 4;
-
-	if (zrdr_findtag(reader, "INPUT_TRANSLATION"))
-		cmd->flags |= 8;
-
-	if (zrdr_findreal(reader, "DIFFUSE", cmd->color, 3))
-	{
-		((CPnt3D *)cmd->color)->Scale(255.0f, (CPnt3D *)cmd->color);
-		cmd->flags |= 0x40;
-	}
-
-	if (zrdr_findreal(reader, "OPACITY", &cmd->opacity, 1))
-	{
-		cmd->opacity *= 64.0f;
-		cmd->flags |= 0x80;
-	}
-
-	tag = zrdr_findtag(reader, "BLENDMODE");
-
-	if (tag)
-	{
-		int a = 0, b = 0, c = 0, d = 0; /* port: zeroed; the ELF leaves them unset (garbage when a selector is no name) */
-		f32 fix = 1.0f;
-
-		if (CZAnimBlendMode::GetBlendModes(tag, &a, &b, &c, &d, &fix))
-		{
-			cmd->flags |= 0x100;
-			cmd->abcd = (cmd->abcd & ~0x03) | (a & 3);
-			cmd->abcd = (cmd->abcd & ~0x0c) | ((b & 3) << 2);
-			cmd->abcd = (cmd->abcd & ~0x30) | ((c & 3) << 4);
-			cmd->abcd = (cmd->abcd & ~0xc0) | ((d & 3) << 6);
-			cmd->fix = fix;
-		}
-	}
-
-	if (zrdr_findtag(reader, "START"))
-		cmd->flags |= 0x400;
-
-	if (zrdr_findtag(reader, "STOP"))
-		cmd->flags |= 0x800;
-
-	if (zrdr_findtag(reader, "STOP_ON_EXIT") && ref)
-		ref->stop_on_exit = true;
-
-	tag = zrdr_findtag(reader, "RANGE_SEQUENCE");
-
-	if (tag)
-	{
-		cmd->flags |= 0x20;
-
-		_zanim_light_range *seq = (_zanim_light_range *)_calloc(sizeof(_zanim_light_range), tag->GetArraySize(), "zanim_cmd_parse.cpp", 1621); /* prototype 1588 */
-
-		for (u32 i = 0; i < tag->GetArraySize(); i++)
-		{
-			_zrdr *entry = tag->Get(i);
-			u32 len = entry->GetArraySize();
-
-			if (len < 3)
-				continue;
-
-			f32 time = entry->Get(0)->GetFloat();
-			seq[i].time = time;
-
-			if (!(time <= cmd->duration))
-				cmd->duration = time;
-
-			seq[i].min_range = entry->Get(1)->GetFloat();
-			seq[i].max_range = entry->Get(2)->GetFloat();
-		}
-
-		s32 count = tag->GetArraySize();
-		cmd->range_count = count;
-		cmd->range_offset = cmd->header.data_size;
-		cmd = (_zanim_cmd_light *)zAnimCmdAddData(&cmd->header, seq, count * sizeof(_zanim_light_range)); /* inlined in the ELF */
-		_free(seq, "zanim_cmd_parse.cpp", 1644); /* prototype 1611 */
-	}
-
-	tag = zrdr_findtag(reader, "BLEND_VALUE_SEQUENCE");
-
-	if (tag)
-	{
-		f32 end_time;
-		int count;
-
-		cmd->blend_offset = cmd->header.data_size;
-		cmd = (_zanim_cmd_light *)CZAnimBlendMode::GetBlendValueSequence(&cmd->header, tag, &end_time, &count);
-
-		if (count > 0)
-			cmd->flags |= 0x200;
-
-		cmd->blend_count = count;
-
-		if (!(end_time <= cmd->duration))
-			cmd->duration = end_time;
-	}
-
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadObjectBlendMode__FP5_zrdr */
 /* release 0x1b42f0: deviating; line tags only (1684, 1747) */
-_zanim_cmd_hdr * zAnimLoadObjectBlendMode(_zrdr *reader)
-{
-	/* 0x1b3560: OBJECT_BLENDMODE: NAME (required), RECURSIVE / PRIMARY_FACE / SUB_FACE switches,
-	 * BLENDMODE [A B C D FIX] (required), optional BLEND_VALUE_SEQUENCE [[time value] ...];
-	 * a timeless 20-byte record (+ the sequence); NULL (record freed) on a missing tag */
-	_zanim_cmd_blendmode *cmd = (_zanim_cmd_blendmode *)_calloc(1, sizeof(_zanim_cmd_blendmode), "zanim_cmd_parse.cpp", 1684); /* prototype 1651 */
-	cmd->header.data_size = sizeof(_zanim_cmd_blendmode);
-	cmd->header.timeless = true;
-
-	_zrdr *tag = zrdr_findtag(reader, "NAME");
-
-	if (tag)
-	{
-		cmd->node_ref = ZAnim.m_CurAnim->LoadNodeNames(tag, NULL, 0, ZAnim.m_CurAnim->node_search_scope);
-		cmd->flags = 0;
-		cmd->duration = 0.0f;
-
-		if (zrdr_findtag(reader, "RECURSIVE"))
-			cmd->flags |= 4;
-
-		if (zrdr_findtag(reader, "PRIMARY_FACE"))
-			cmd->flags |= 1;
-
-		if (zrdr_findtag(reader, "SUB_FACE"))
-			cmd->flags |= 2;
-
-		tag = zrdr_findtag(reader, "BLENDMODE");
-
-		if (tag)
-		{
-			int a = 0, b = 0, c = 0, d = 0; /* port: zeroed; the ELF leaves them unset (garbage when a selector is no name) */
-			f32 fix = 1.0f;
-
-			if (CZAnimBlendMode::GetBlendModes(tag, &a, &b, &c, &d, &fix))
-			{
-				cmd->abcd = (cmd->abcd & ~0x03) | (a & 3);
-				cmd->abcd = (cmd->abcd & ~0x0c) | ((b & 3) << 2);
-				cmd->abcd = (cmd->abcd & ~0x30) | ((c & 3) << 4);
-				cmd->abcd = (cmd->abcd & ~0xc0) | ((d & 3) << 6);
-				cmd->fix = fix;
-
-				tag = zrdr_findtag(reader, "BLEND_VALUE_SEQUENCE");
-
-				if (tag)
-				{
-					f32 end_time;
-					int count;
-
-					cmd->seq_offset = cmd->header.data_size;
-					cmd = (_zanim_cmd_blendmode *)CZAnimBlendMode::GetBlendValueSequence(&cmd->header, tag, &end_time, &count);
-
-					if (count > 0)
-						cmd->flags |= 8;
-
-					cmd->seq_count = count;
-
-					if (!(end_time <= cmd->duration))
-						cmd->duration = end_time;
-				}
-
-				return &cmd->header;
-			}
-		}
-	}
-
-	if (cmd)
-		_free(cmd, "zanim_cmd_parse.cpp", 1747); /* prototype 1714 */
-
-	return NULL;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadObjectActiveState__FP5_zrdr */
 /* release 0x1b41b0: deviating; line tags only (1765, 1813) */
-_zanim_cmd_hdr * zAnimLoadObjectActiveState(_zrdr *reader)
-{
-	/* 0x1b3420: OBJECT_ACTIVE_STATE: a timeless 8-byte record: NAME (required) and STATE
-	 * ACTIVE (1) or INACTIVE (0), required; otherwise the record is freed, NULL. ELF quirk
-	 * kept: STATE's first element is read as a string without a type check. */
-	_zanim_cmd_node_test *cmd = static_cast<_zanim_cmd_node_test *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 1765)); /* prototype 1732 */
-	cmd->header.data_size = 8;
-	cmd->header.timeless = 1;
-
-	_zrdr *tag = zrdr_findtag(reader, "NAME");
-
-	if (tag)
-	{
-		cmd->node_ref = ZAnim.m_CurAnim->LoadNodeNames(tag, NULL, 0, ZAnim.m_CurAnim->node_search_scope);
-		tag = zrdr_findtag(reader, "STATE");
-
-		if (tag)
-		{
-			if (strcmp(tag->array[0].string, "ACTIVE") == 0)
-			{
-				cmd->arg = 1;
-				return &cmd->header;
-			}
-
-			if (strcmp(tag->array[0].string, "INACTIVE") == 0)
-			{
-				cmd->arg = 0;
-				return &cmd->header;
-			}
-		}
-	}
-
-	if (cmd)
-		_free(cmd, "zanim_cmd_parse.cpp", 1813); /* prototype 1780 */
-
-	return NULL;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadObjectTranslateState__FP5_zrdr */
 /* release 0x1b3f50: deviating; line tags only (1831, 1900) */
-_zanim_cmd_hdr * zAnimLoadObjectTranslateState(_zrdr *reader)
-{
-	/* 0x1b31c0: OBJECT_TRANSLATE_STATE: a timeless 20-byte record: NAME (required), AT_NODE,
-	 * TRANSLATION (1) / INPUT_TRANSLATION (2) / RELATIVE (4) into the offset, UPDATE (X, Y, Z:
-	 * the axes missing from it are kept: 8 / 0x10 / 0x20) */
-	_zanim_cmd_translate_state *cmd = static_cast<_zanim_cmd_translate_state *>(_calloc(1, 20, "zanim_cmd_parse.cpp", 1831)); /* prototype 1798 */
-	bool x = true;
-	bool y = true;
-	bool z = true;
-	cmd->header.data_size = 20;
-	cmd->header.timeless = 1;
-
-	_zrdr *tag = zrdr_findtag(reader, "NAME");
-
-	if (tag == NULL)
-	{
-		if (cmd)
-			_free(cmd, "zanim_cmd_parse.cpp", 1900); /* prototype 1867 */
-
-		return NULL;
-	}
-
-	CZAnim *anim = ZAnim.m_CurAnim;
-	cmd->node_ref = anim->LoadNodeNames(tag, NULL, 0, anim->node_search_scope);
-	cmd->at_node_ref = 0;
-	tag = zrdr_findtag(reader, "AT_NODE");
-
-	if (tag)
-	{
-		anim = ZAnim.m_CurAnim;
-		cmd->at_node_ref = anim->LoadNodeNames(tag, NULL, 0, anim->node_search_scope);
-	}
-
-	if (zrdr_findreal(reader, "TRANSLATION", cmd->offset, 3))
-		cmd->flags |= 0x1;
-
-	if (zrdr_findtag(reader, "INPUT_TRANSLATION"))
-		cmd->flags |= 0x2;
-
-	if (zrdr_findreal(reader, "RELATIVE", cmd->offset, 3))
-		cmd->flags |= 0x4;
-
-	tag = zrdr_findtag(reader, "UPDATE");
-
-	if (tag)
-	{
-		if (zrdr_findtag(tag, "X") == NULL)
-			x = false;
-
-		if (zrdr_findtag(tag, "Y") == NULL)
-			y = false;
-
-		if (zrdr_findtag(tag, "Z") == NULL)
-			z = false;
-	}
-
-	if (!x)
-		cmd->flags |= 0x8;
-
-	if (!y)
-		cmd->flags |= 0x10;
-
-	if (!z)
-		cmd->flags |= 0x20;
-
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadObjectRotateState__FP5_zrdr */
 /* release 0x1b3d40: deviating; line tags only (1918, 1972) */
-_zanim_cmd_hdr * zAnimLoadObjectRotateState(_zrdr *reader)
-{
-	/* 0x1b2fb0: OBJECT_ROTATE_STATE: a timeless 20-byte record (the translate-state layout:
-	 * the second node is LIKE_NODE): NAME (required), ROTATION (1) or RELATIVE (2) in degrees,
-	 * stored in radians */
-	_zanim_cmd_translate_state *cmd = static_cast<_zanim_cmd_translate_state *>(_calloc(1, 20, "zanim_cmd_parse.cpp", 1918)); /* prototype 1885 */
-	cmd->header.data_size = 20;
-	cmd->header.timeless = 1;
-
-	_zrdr *tag = zrdr_findtag(reader, "NAME");
-
-	if (tag == NULL)
-	{
-		if (cmd)
-			_free(cmd, "zanim_cmd_parse.cpp", 1972); /* prototype 1939 */
-
-		return NULL;
-	}
-
-	CZAnim *anim = ZAnim.m_CurAnim;
-	cmd->node_ref = anim->LoadNodeNames(tag, NULL, 0, anim->node_search_scope);
-	cmd->at_node_ref = 0;
-	tag = zrdr_findtag(reader, "LIKE_NODE");
-
-	if (tag)
-	{
-		anim = ZAnim.m_CurAnim;
-		cmd->at_node_ref = anim->LoadNodeNames(tag, NULL, 0, anim->node_search_scope);
-	}
-
-	if (zrdr_findtag(reader, "ROTATION") && zrdr_findreal(reader, "ROTATION", cmd->offset, 3))
-	{
-		cmd->flags |= 0x1;
-		cmd->offset[0] = 0.0174532924f /* 0x3c8efa35 */ * cmd->offset[0];
-		cmd->offset[1] = 0.0174532924f /* 0x3c8efa35 */ * cmd->offset[1];
-		cmd->offset[2] = 0.0174532924f /* 0x3c8efa35 */ * cmd->offset[2];
-	}
-
-	if (zrdr_findtag(reader, "RELATIVE") && zrdr_findreal(reader, "RELATIVE", cmd->offset, 3))
-	{
-		cmd->flags |= 0x2;
-		cmd->offset[0] = 0.0174532924f /* 0x3c8efa35 */ * cmd->offset[0];
-		cmd->offset[1] = 0.0174532924f /* 0x3c8efa35 */ * cmd->offset[1];
-		cmd->offset[2] = 0.0174532924f /* 0x3c8efa35 */ * cmd->offset[2];
-	}
-
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadObjectMotionFromTo__FP5_zrdr */
 /* release 0x1b2900: deviating; the new NO_SNAP tag (0x461ae0) inside TRANSLATE_TO sets flag 0x8000; tag 2035 */
-_zanim_cmd_hdr * zAnimLoadObjectMotionFromTo(_zrdr *reader)
-{
-	/* 0x1b1b90: OBJECT_MOTION_FROM_TO: NAME; RUN_TIME (missing: 1) or RUN_TIME (TRANSLATE_VELOCITY v)
-	 * (SPEED, run time from the begin); ACCELERATE [start max accel] / DECELERATE [(max) end decel]
-	 * append a CZAnimFromToAcc (run time = ComputeRunTime); RELATIVE (to is an offset), else
-	 * TRANSLATE_FROM [x y z] (AT_NODE, INPUT_TRANSLATION); TRANSLATE_TO [x y z] (AT_NODE,
-	 * INPUT_TRANSLATION) or TRANSLATE_TO (VALVES [x y z]); ROTATE_FROM / ROTATE_TO (degrees) and
-	 * SCALE_FROM / SCALE_TO ([x y z], [s] or no value = 1), the FROMs not with RELATIVE.
-	 * A 128-byte record (+ 56), not timeless; the rates are (to - from) / run time. */
-	CZAnim *anim = ZAnim.m_CurAnim;
-	CZAnimFromToAcc acc;
-	acc.m_start_speed = 0.0f;
-	acc.m_max_speed = 0.0f;
-	acc.m_end_speed = 0.0f;
-	acc.m_accel = 0.0f;
-	acc.m_decel = 0.0f;
-	acc.m_accel_time = 0.0f;
-	acc.m_cruise_time = 0.0f;
-	acc.m_decel_time = 0.0f;
-	acc.m_timer = 0.0f;
-	acc.m_phase = 0;
-
-	if (reader == NULL)
-		return NULL;
-
-	_zanim_cmd_motion_from_to *cmd = (_zanim_cmd_motion_from_to *)_calloc(1, sizeof(_zanim_cmd_motion_from_to), "zanim_cmd_parse.cpp", 2035); /* prototype 2002 */
-	cmd->header.data_size = sizeof(_zanim_cmd_motion_from_to);
-
-	_zrdr *tag = zrdr_findtag(reader, "NAME");
-
-	if (tag)
-		cmd->node_ref = ZAnim.m_CurAnim->LoadNodeNames(tag, NULL, 0, ZAnim.m_CurAnim->node_search_scope);
-
-	tag = zrdr_findtag(reader, "RUN_TIME");
-
-	if (tag)
-	{
-		if (zrdr_findreal(tag, "TRANSLATE_VELOCITY", &cmd->speed, 1))
-		{
-			cmd->flags |= 0x80;
-			cmd->duration = 0.00100000005f /* 0x3a83126f */;
-		}
-		else if (zrdr_findreal(reader, "RUN_TIME", &cmd->duration, 1))
-		{
-			if (cmd->duration <= 0.0f)
-				cmd->duration = 0.00100000005f /* 0x3a83126f */;
-		}
-		else
-		{
-			cmd->duration = 1.0f;
-		}
-	}
-	else
-	{
-		cmd->duration = 1.0f;
-	}
-
-	f32 inv = 1.0f / cmd->duration;
-	_zrdr *item;
-	u32 len;
-
-	tag = zrdr_findtag(reader, "ACCELERATE");
-
-	if (tag && tag->type == ZRDR_ARRAY && tag->GetArraySize() >= 3)
-	{
-		cmd->flags |= 0x2000;
-
-		item = tag->Get(0);
-
-		if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
-			acc.m_start_speed = item->GetFloat();
-
-		item = tag->Get(1);
-
-		if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
-			acc.m_max_speed = item->GetFloat();
-
-		item = tag->Get(2);
-
-		if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
-			acc.m_accel = item->GetFloat();
-	}
-
-	tag = zrdr_findtag(reader, "DECELERATE");
-
-	if (tag && tag->type == ZRDR_ARRAY)
-	{
-		cmd->flags |= 0x4000;
-		len = tag->GetArraySize();
-		u32 n = 0;
-
-		if (len >= 3)
-		{
-			item = tag->Get(0);
-
-			if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
-				acc.m_max_speed = item->GetFloat();
-
-			n++;
-		}
-
-		if (n < len)
-		{
-			item = tag->Get(n);
-
-			if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
-				acc.m_end_speed = item->GetFloat();
-		}
-
-		n++;
-
-		if (n < len)
-		{
-			item = tag->Get(n);
-
-			if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
-				acc.m_decel = item->GetFloat();
-		}
-	}
-
-	if (zrdr_findtag(reader, "RELATIVE"))
-	{
-		cmd->flags |= 0x1;
-	}
-	else
-	{
-		tag = zrdr_findtag(reader, "TRANSLATE_FROM");
-
-		if (tag)
-		{
-			cmd->from_node_ref = 0;
-			item = zrdr_findtag(tag, "AT_NODE");
-
-			if (item)
-			{
-				cmd->flags |= 0x4;
-				cmd->from_node_ref = anim->LoadNodeNames(item, NULL, 0, anim->node_search_scope);
-			}
-
-			if (zrdr_findtag(tag, "INPUT_TRANSLATION"))
-				cmd->flags |= 0x8;
-
-			if (tag->type == ZRDR_ARRAY)
-			{
-				item = tag->Get(0);
-
-				if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
-				{
-					if (zrdr_findreal(reader, "TRANSLATE_FROM", cmd->from, 3))
-						cmd->flags |= 0x2;
-				}
-			}
-		}
-	}
-
-	tag = zrdr_findtag(reader, "TRANSLATE_TO");
-
-	if (tag)
-	{
-		cmd->to_node_ref = 0;
-		item = zrdr_findtag(tag, "AT_NODE");
-
-		if (item)
-		{
-			cmd->flags |= 0x20;
-			cmd->to_node_ref = anim->LoadNodeNames(item, NULL, 0, anim->node_search_scope);
-		}
-
-		if (zrdr_findtag(tag, "INPUT_TRANSLATION"))
-			cmd->flags |= 0x40;
-
-		if (tag->type == ZRDR_ARRAY && (tag->Get(0)->type == ZRDR_REAL || tag->Get(0)->type == ZRDR_INTEGER))
-		{
-			if (zrdr_findreal(reader, "TRANSLATE_TO", cmd->to, 3))
-				cmd->flags |= 0x10;
-		}
-		else
-		{
-			_zrdr *valves = zrdr_findtag(tag, "VALVES");
-
-			if (valves && valves->GetArraySize() == 3)
-			{
-				item = valves->Get(0);
-				cmd->to_valve[0] = anim->AddName(item->type == ZRDR_STRING ? item->string : NULL);
-				item = valves->Get(1);
-				cmd->to_valve[1] = anim->AddName(item->type == ZRDR_STRING ? item->string : NULL);
-				item = valves->Get(2);
-				cmd->to_valve[2] = anim->AddName(item->type == ZRDR_STRING ? item->string : NULL);
-				cmd->flags |= 0x1000;
-			}
-		}
-
-		/* in the release: NO_SNAP inside TRANSLATE_TO (0x1b3418 (release)): the tick does not set the
-		 * node to "to" at the end */
-		if (zrdr_findtag(tag, "NO_SNAP"))
-			cmd->flags |= 0x8000;
-	}
-
-	CPnt3D diff;
-	CPnt3D rate;
-
-	if (cmd->flags & 0x12)
-	{
-		reinterpret_cast<CPnt3D *>(cmd->to)->Sub(reinterpret_cast<CPnt3D *>(cmd->from), &diff);
-		diff.Scale(inv, &rate);
-		cmd->velocity[0] = rate.x;
-		cmd->velocity[1] = rate.y;
-		cmd->velocity[2] = rate.z;
-	}
-
-	if ((cmd->flags & 0x2000) || (cmd->flags & 0x4000))
-	{
-		cmd->duration = acc.ComputeRunTime(reinterpret_cast<CPnt3D *>(cmd->from), reinterpret_cast<CPnt3D *>(cmd->to));
-		cmd = (_zanim_cmd_motion_from_to *)zAnimCmdAddData(&cmd->header, &acc, sizeof(CZAnimFromToAcc));
-	}
-
-	f32 rot[3];
-
-	if (!(cmd->flags & 0x1) && zrdr_findreal(reader, "ROTATE_FROM", rot, 3))
-	{
-		cmd->flags |= 0x100;
-		rot[0] = 0.0174532924f /* 0x3c8efa35 */ * rot[0];
-		rot[1] = 0.0174532924f /* 0x3c8efa35 */ * rot[1];
-		rot[2] = 0.0174532924f /* 0x3c8efa35 */ * rot[2];
-		cmd->rot_from[0] = rot[0];
-		cmd->rot_from[1] = rot[1];
-		cmd->rot_from[2] = rot[2];
-	}
-
-	if (zrdr_findreal(reader, "ROTATE_TO", rot, 3))
-	{
-		cmd->flags |= 0x200;
-		rot[0] = 0.0174532924f /* 0x3c8efa35 */ * rot[0];
-		rot[1] = 0.0174532924f /* 0x3c8efa35 */ * rot[1];
-		rot[2] = 0.0174532924f /* 0x3c8efa35 */ * rot[2];
-		cmd->rot_to[0] = rot[0];
-		cmd->rot_to[1] = rot[1];
-		cmd->rot_to[2] = rot[2];
-
-		if (cmd->flags & 0x100)
-		{
-			reinterpret_cast<CPnt3D *>(cmd->rot_to)->Sub(reinterpret_cast<CPnt3D *>(cmd->rot_from), &diff);
-			diff.Scale(inv, &rate);
-			cmd->rot_rate[0] = rate.x;
-			cmd->rot_rate[1] = rate.y;
-			cmd->rot_rate[2] = rate.z;
-		}
-	}
-
-	if (!(cmd->flags & 0x1))
-	{
-		tag = zrdr_findtag(reader, "SCALE_FROM");
-
-		if (tag)
-		{
-			cmd->flags |= 0x400;
-
-			if (tag->type != ZRDR_ARRAY)
-			{
-				cmd->scale_from[0] = 1.0f;
-				cmd->scale_from[1] = 1.0f;
-				cmd->scale_from[2] = 1.0f;
-			}
-			else
-			{
-				len = tag->GetArraySize();
-
-				if (len >= 3)
-				{
-					cmd->scale_from[0] = tag->Get(0)->GetFloat();
-					cmd->scale_from[1] = tag->Get(1)->GetFloat();
-					cmd->scale_from[2] = tag->Get(2)->GetFloat();
-				}
-				else if (len != 0)
-				{
-					cmd->scale_from[0] = tag->Get(0)->GetFloat();
-					cmd->scale_from[1] = tag->Get(0)->GetFloat();
-					cmd->scale_from[2] = tag->Get(0)->GetFloat();
-				}
-			}
-		}
-	}
-
-	tag = zrdr_findtag(reader, "SCALE_TO");
-
-	if (tag)
-	{
-		cmd->flags |= 0x800;
-
-		if (tag->type != ZRDR_ARRAY)
-		{
-			cmd->scale_to[0] = 1.0f;
-			cmd->scale_to[1] = 1.0f;
-			cmd->scale_to[2] = 1.0f;
-		}
-		else
-		{
-			len = tag->GetArraySize();
-
-			if (len >= 3)
-			{
-				cmd->scale_to[0] = tag->Get(0)->GetFloat();
-				cmd->scale_to[1] = tag->Get(1)->GetFloat();
-				cmd->scale_to[2] = tag->Get(2)->GetFloat();
-			}
-			else if (len != 0)
-			{
-				cmd->scale_to[0] = tag->Get(0)->GetFloat();
-				cmd->scale_to[1] = tag->Get(0)->GetFloat();
-				cmd->scale_to[2] = tag->Get(0)->GetFloat();
-			}
-		}
-	}
-
-	if (cmd->flags & 0xc00)
-	{
-		reinterpret_cast<CPnt3D *>(cmd->scale_to)->Sub(reinterpret_cast<CPnt3D *>(cmd->scale_from), &diff);
-		diff.Scale(inv, &rate);
-		cmd->scale_rate[0] = rate.x;
-		cmd->scale_rate[1] = rate.y;
-		cmd->scale_rate[2] = rate.z;
-	}
-
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadObjectOpacityFromTo__FP5_zrdr */
 /* release 0x1b2790: deviating; line tag only (2321) */
-_zanim_cmd_hdr * zAnimLoadObjectOpacityFromTo(_zrdr *reader)
-{
-	/* 0x1b1a20: OBJECT_OPACITY_FROM_TO: a 24-byte record (not timeless): NAME, RUN_TIME
-	 * (missing: 1, <= 0: 0.001), OPACITY_FROM, OPACITY_TO (each missing: 0), rate =
-	 * (to - from) / RUN_TIME */
-	if (reader == NULL)
-		return NULL;
-
-	_zanim_cmd_opacity *cmd = static_cast<_zanim_cmd_opacity *>(_calloc(1, 24, "zanim_cmd_parse.cpp", 2321)); /* prototype 2282 */
-	cmd->header.data_size = 24;
-
-	_zrdr *tag = zrdr_findtag(reader, "NAME");
-
-	if (tag)
-		cmd->node_ref = ZAnim.m_CurAnim->LoadNodeNames(tag, NULL, 0, ZAnim.m_CurAnim->node_search_scope);
-
-	if (zrdr_findreal(reader, "RUN_TIME", &cmd->duration, 1))
-	{
-		if (cmd->duration <= 0.0f)
-			cmd->duration = 0.00100000005f /* 0x3a83126f */;
-	}
-	else
-	{
-		cmd->duration = 1.0f;
-	}
-
-	f32 inv = 1.0f / cmd->duration;
-	zrdr_findreal(reader, "OPACITY_FROM", &cmd->from, 1);
-	zrdr_findreal(reader, "OPACITY_TO", &cmd->to, 1);
-	cmd->rate = inv * (cmd->to - cmd->from);
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadLoop__FP5_zrdr */
 /* release 0x1b2640: deviating; line tags only (2377, 2428) */
-_zanim_cmd_hdr * zAnimLoadLoop(_zrdr *reader)
-{
-	/* 0x1b18d0: LOOP: a timeless 12-byte record: LOOP_COUNT [n] (flag 1, count; -1 forever) or
-	 * LOOP_TIME [t] (flag 2, time; -1 forever). Neither, a LOOP_COUNT list of other than one
-	 * element or a LOOP_TIME without a number: the record is freed, NULL. ELF quirk kept:
-	 * LOOP_COUNT tests the type of the list's count element, not of its value. */
-	_zanim_cmd_loop *cmd = NULL;
-
-	if (reader != NULL)
-	{
-		cmd = static_cast<_zanim_cmd_loop *>(_calloc(1, 12, "zanim_cmd_parse.cpp", 2377)); /* prototype 2338 */
-		cmd->header.data_size = 12;
-		cmd->header.timeless = 1;
-
-		_zrdr *tag = zrdr_findtag(reader, "LOOP_COUNT");
-
-		if (tag)
-		{
-			cmd->flags |= 0x1;
-			cmd->count = -1;
-
-			if (tag->GetArraySize() == 1 && tag->array[0].type == ZRDR_INTEGER)
-			{
-				cmd->count = tag->array[0].integer;
-				return &cmd->header;
-			}
-		}
-		else if (zrdr_findtag(reader, "LOOP_TIME"))
-		{
-			cmd->flags |= 0x2;
-			cmd->time = -1.0f;
-
-			if (zrdr_findreal(reader, "LOOP_TIME", &cmd->time, 1))
-				return &cmd->header;
-		}
-	}
-
-	if (cmd)
-		_free(cmd, "zanim_cmd_parse.cpp", 2428); /* prototype 2389 */
-
-	return NULL;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadWait__FP5_zrdr */
 /* release 0x1b1fa0: deviating; line tags (2455, 2559; zAnimCmdAddData's 206); the float-to-int conversion inline (cvt.w.s, compiler) */
-_zanim_cmd_hdr * zAnimLoadWait(_zrdr *reader)
-{
-	/* 0x1b1230: WAIT: a 12-byte record from a list of words and numbers: ANIMATION_OFFSET (4),
-	 * SEQUENCE_OFFSET (2), EVENT_OFFSET (1; also a bare time) set the timed bit 8 and expect
-	 * times, FRAME_COUNT (0x10) expects a count. One time goes to value[0]; a count to
-	 * value[0] or appended; a second time makes a random wait (0x20, base and range appended).
-	 * A third time frees the record, NULL. */
-	bool times_next = true;
-	s32 time_count = 0;
-	f32 times[2];
-	s32 count = 0;
-
-	if (reader == NULL)
-		return NULL;
-
-	_zanim_cmd_wait *cmd = static_cast<_zanim_cmd_wait *>(_calloc(1, 12, "zanim_cmd_parse.cpp", 2455)); /* prototype 2416 */
-	cmd->header.data_size = 12;
-
-	for (u32 i = 0; i < reader->GetArraySize(); i++)
-	{
-		_zrdr *element = reader->Get(i);
-
-		if (element->type == ZRDR_STRING)
-		{
-			const char *word = element->string;
-
-			if (strcmp(word, "ANIMATION_OFFSET") == 0)
-			{
-				times_next = true;
-				cmd->flags |= 0x8;
-				cmd->flags |= 0x4;
-			}
-			else if (strcmp(word, "SEQUENCE_OFFSET") == 0)
-			{
-				times_next = true;
-				cmd->flags |= 0x8;
-				cmd->flags |= 0x2;
-			}
-			else if (strcmp(word, "EVENT_OFFSET") == 0)
-			{
-				times_next = true;
-				cmd->flags |= 0x8;
-				cmd->flags |= 0x1;
-			}
-			else if (strcmp(word, "FRAME_COUNT") == 0)
-			{
-				times_next = false;
-				cmd->flags |= 0x10;
-			}
-		}
-		else if (element->type == ZRDR_REAL || element->type == ZRDR_INTEGER)
-		{
-			if (times_next)
-			{
-				if (time_count >= 2)
-				{
-					if (cmd)
-						_free(cmd, "zanim_cmd_parse.cpp", 2559); /* prototype 2520 */
-
-					return NULL;
-				}
-
-				f32 value;
-
-				if (element->type == ZRDR_REAL)
-					value = element->real;
-				else if (element->type == ZRDR_INTEGER)
-					value = (f32)element->integer;
-				else
-					value = 0.0f;
-
-				times[time_count++] = value;
-
-				if (!(cmd->flags & 0x8))
-				{
-					cmd->flags |= 0x8;
-					cmd->flags |= 0x1;
-				}
-			}
-			else
-			{
-				if (element->type == ZRDR_INTEGER)
-					count = element->integer;
-				else if (element->type == ZRDR_REAL)
-					count = (s32)element->real;
-				else
-					count = 0;
-			}
-		}
-	}
-
-	s32 used = 0;
-
-	if (cmd->flags & 0x8)
-	{
-		cmd->value[0] = times[0];
-		used++;
-	}
-
-	if (cmd->flags & 0x10)
-	{
-		if (used == 0)
-			memcpy(&cmd->value[used], &count, 4); /* the count's bits in the f32 slot */
-		else
-			cmd = reinterpret_cast<_zanim_cmd_wait *>(zAnimCmdAddData(&cmd->header, &count, 4)); /* inline in the ELF */
-	}
-
-	if (time_count == 2)
-	{
-		cmd->flags |= 0x20;
-		times[1] = times[1] - times[0];
-		cmd = reinterpret_cast<_zanim_cmd_wait *>(zAnimCmdAddData(&cmd->header, times, 8)); /* inline in the ELF */
-	}
-
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton body AnimParseExpression__10CZAnimMainFP14_zanim_cmd_hdrP5_zrdr */
 /* release 0x1b1b20: deviating; line tags only (2629, 2648; zAnimCmdAddData's 206) */
-_zanim_cmd_hdr* CZAnimMain::AnimParseExpression(_zanim_cmd_hdr* header, _zrdr* reader)
-{
-	/* 0x1b0db0: append a condition's commands to a record: an operator ("!", "&&", "||",
-	 * "(", ")") as an EXPRESSION command, a command name with its parameter list through
-	 * its parser, a nested list between "(" and ")" commands. Returns the grown record
-	 * (NULL without a list). */
-	_zanim_cmd_hdr* cmd = NULL;
-
-	if (reader == NULL || reader->type != ZRDR_ARRAY)
-		return NULL;
-
-	u32 i = 0;
-
-	while (i < reader->GetArraySize())
-	{
-		_zrdr* item = reader->Get(i);
-
-		if (item->type == ZRDR_STRING)
-		{
-			if (CZAnimExpression::IsOperator(item->string))
-			{
-				cmd = CZAnimExpression::NewCmd(item->string);
-				i += 1;
-			}
-			else
-			{
-				cmd = AnimParseCmd(item->string, reader->Get(i + 1));
-				i += 2;
-			}
-		}
-		else if (item->type == ZRDR_ARRAY)
-		{
-			_zanim_cmd_hdr* open = CZAnimExpression::NewCmd("(");
-			header = zAnimCmdAddData(header, open, open->data_size); /* inlined in the ELF */
-			_free(open, "zanim_cmd_parse.cpp", 2629); /* prototype 2590 */
-			header = AnimParseExpression(header, item);
-			cmd = CZAnimExpression::NewCmd(")");
-			i += 1;
-		}
-		/* ELF quirk kept: any other element is not stepped over (the loop does not end) */
-
-		if (cmd != NULL)
-		{
-			header = zAnimCmdAddData(header, cmd, cmd->data_size); /* inlined in the ELF */
-			_free(cmd, "zanim_cmd_parse.cpp", 2648); /* prototype 2609 */
-			cmd = NULL;
-		}
-	}
-
-	return header;
-}
+/* s2_proto: removed; only the parsers of IF, ELSEIF and WHILE called it */
 
 /* @socom-skeleton body zAnimLoadWhile__FP5_zrdr */
 /* release 0x1b1980: deviating; line tags only (2672, 96) */
-_zanim_cmd_hdr* zAnimLoadWhile(_zrdr* tag)
-{
-	/* 0x1b0c10: WHILE: a timeless 8-byte record; WHILE (TRUE) skips the test, otherwise the
-	 * condition's commands follow it. Its offset in the sequence is pushed for END_WHILE. */
-	if (tag == NULL)
-		return NULL;
-
-	_zanim_cmd_while* cmd = static_cast<_zanim_cmd_while*>(_calloc(1, 8, "zanim_cmd_parse.cpp", 2672)); /* prototype 2633 */
-	cmd->header.data_size = 8;
-	cmd->header.timeless = 1;
-	_zanim_cmd_hdr* result = &cmd->header;
-	bool always = false;
-
-	if (tag->IsArray() && tag->GetArraySize() == 1)
-	{
-		_zrdr* item = tag->Get(0);
-		always = item->type == ZRDR_STRING ? strcmp("TRUE", item->string) == 0 : false;
-	}
-
-	if (always)
-		cmd->skip_test = 1;
-	else
-		result = ZAnim.AnimParseExpression(result, tag);
-
-	seq_offset_stack = static_cast<unsigned int*>(_realloc(seq_offset_stack, (seq_offset_stack_size + 1) * sizeof(unsigned int), "zanim_cmd_parse.cpp", 96)); /* prototype 84 */
-	seq_offset_stack[seq_offset_stack_size] = ZAnim.m_CurSeq != NULL ? ZAnim.m_CurSeq->seq_data_size : 0;
-	seq_offset_stack_size++;
-	return result;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadEndWhile__FP5_zrdr */
 /* release 0x1b1870: deviating; line tags only (2732, 125, 2757) */
-_zanim_cmd_hdr * zAnimLoadEndWhile(_zrdr *reader)
-{
-	/* 0x1b0b00: END_WHILE: a timeless 8-byte record; pops the open WHILE's offset (the stack is
-	 * freed when it empties), keeps it as its jump and gives that WHILE (in the current
-	 * sequence, which the commands follow) this command's offset. No open WHILE (offset 0):
-	 * the record is freed, NULL. ELF quirk kept: a NULL current sequence writes at the offset. */
-	_zanim_cmd_while *cmd = NULL;
-
-	if (reader != NULL)
-	{
-		cmd = static_cast<_zanim_cmd_while *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 2732)); /* prototype 2693 */
-		cmd->header.data_size = 8;
-		cmd->header.timeless = 1;
-
-		u32 offset = 0;
-
-		if ((s32)seq_offset_stack_size > 0)
-		{
-			offset = seq_offset_stack[seq_offset_stack_size - 1];
-			seq_offset_stack_size--;
-
-			if (seq_offset_stack_size == 0)
-			{
-				_free(seq_offset_stack, "zanim_cmd_parse.cpp", 125); /* prototype 113 */
-				seq_offset_stack = NULL;
-			}
-		}
-
-		if (offset != 0)
-		{
-			cmd->jump = offset;
-			reinterpret_cast<_zanim_cmd_while *>(reinterpret_cast<char *>(ZAnim.m_CurSeq) + offset)->jump = ZAnim.m_CurSeq != NULL ? ZAnim.m_CurSeq->seq_data_size : 0;
-			return &cmd->header;
-		}
-	}
-
-	if (cmd)
-		_free(cmd, "zanim_cmd_parse.cpp", 2757); /* prototype 2718 */
-
-	return NULL;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadBreak__FP5_zrdr */
 /* release 0x1b1800: deviating; line tag only (2776) */
-_zanim_cmd_hdr * zAnimLoadBreak(_zrdr *reader)
-{
-	/* 0x1b0a90: BREAK: a timeless 4-byte record */
-	if (reader == NULL)
-		return NULL;
-
-	_zanim_cmd_hdr *cmd = static_cast<_zanim_cmd_hdr *>(_calloc(1, 4, "zanim_cmd_parse.cpp", 2776)); /* prototype 2737 */
-	cmd->data_size = 4;
-	cmd->timeless = 1;
-	return cmd;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton body zAnimLoad_If__FP5_zrdr */
 /* release 0x1b1750: deviating; line tag only (2803) */
-_zanim_cmd_hdr* zAnimLoad_If(_zrdr* tag)
-{
-	/* 0x1b09e0: IF: a timeless 8-byte record and its condition's commands; one IF level
-	 * deeper, the record keeps the level */
-	_zanim_cmd_hdr* result = NULL;
-
-	if (tag != NULL)
-	{
-		_zanim_cmd_if* cmd = static_cast<_zanim_cmd_if*>(_calloc(1, 8, "zanim_cmd_parse.cpp", 2803)); /* prototype 2764 */
-		cmd->header.data_size = 8;
-		cmd->header.timeless = 1;
-		result = ZAnim.AnimParseExpression(&cmd->header, tag);
-	}
-
-	ZAnim.m_CurSeq->m_IF_NestLevel++;
-	reinterpret_cast<_zanim_cmd_if*>(result)->nest_level = ZAnim.m_CurSeq->m_IF_NestLevel; /* ELF quirk kept: not NULL-checked */
-	return result;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton body zAnimLoad_ElseIf__FP5_zrdr */
 /* release 0x1b16b0: deviating; line tag only (2803) */
-_zanim_cmd_hdr* zAnimLoad_ElseIf(_zrdr* tag)
-{
-	/* 0x1b0940: ELSEIF: like IF at the current level (not deeper) */
-	_zanim_cmd_hdr* result = NULL;
-
-	if (tag != NULL)
-	{
-		_zanim_cmd_if* cmd = static_cast<_zanim_cmd_if*>(_calloc(1, 8, "zanim_cmd_parse.cpp", 2803)); /* prototype 2764 */
-		cmd->header.data_size = 8;
-		cmd->header.timeless = 1;
-		result = ZAnim.AnimParseExpression(&cmd->header, tag);
-	}
-
-	reinterpret_cast<_zanim_cmd_if*>(result)->nest_level = ZAnim.m_CurSeq->m_IF_NestLevel; /* ELF quirk kept: not NULL-checked */
-	return result;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton body zAnimLoad_Else__FP5_zrdr */
 /* release 0x1b1630: deviating; line tag only (2875) */
-_zanim_cmd_hdr* zAnimLoad_Else(_zrdr* tag)
-{
-	/* 0x1b08c0: ELSE: a timeless 8-byte record of the current IF level */
-	_zanim_cmd_if* cmd = NULL;
-
-	if (tag != NULL)
-	{
-		cmd = static_cast<_zanim_cmd_if*>(_calloc(1, 8, "zanim_cmd_parse.cpp", 2875)); /* prototype 2836 */
-		cmd->header.data_size = 8;
-		cmd->header.timeless = 1;
-	}
-
-	cmd->nest_level = ZAnim.m_CurSeq->m_IF_NestLevel; /* ELF quirk kept: not NULL-checked */
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton body zAnimLoad_EndIf__FP5_zrdr */
 /* release 0x1b15a0: deviating; line tag only (2875) */
-_zanim_cmd_hdr* zAnimLoad_EndIf(_zrdr* tag)
-{
-	/* 0x1b0830: ENDIF: a timeless 8-byte record of the current IF level, which it closes */
-	_zanim_cmd_if* cmd = NULL;
-
-	if (tag != NULL)
-	{
-		cmd = static_cast<_zanim_cmd_if*>(_calloc(1, 8, "zanim_cmd_parse.cpp", 2875)); /* prototype 2836 */
-		cmd->header.data_size = 8;
-		cmd->header.timeless = 1;
-	}
-
-	cmd->nest_level = ZAnim.m_CurSeq->m_IF_NestLevel; /* ELF quirk kept: not NULL-checked */
-	ZAnim.m_CurSeq->m_IF_NestLevel--;
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadNodeActive__FP5_zrdr */
 /* release 0x1b1450: deviating; line tags only (2921, 2969) */
-_zanim_cmd_hdr * zAnimLoadNodeActive(_zrdr *reader)
-{
-	/* 0x1b06e0: NODE_ACTIVE: a timeless 8-byte record: NAME (required) and STATE ACTIVE 1
-	 * (also without STATE) or INACTIVE 2; a missing NAME or another state frees the record,
-	 * NULL. ELF quirk kept: STATE's first element is read as a string without a type check.
-	 * The reader is not NULL-checked. */
-	_zanim_cmd_node_test *cmd = static_cast<_zanim_cmd_node_test *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 2921)); /* prototype 2882 */
-	cmd->header.data_size = 8;
-	cmd->header.timeless = 1;
-
-	_zrdr *tag = zrdr_findtag(reader, "NAME");
-
-	if (tag)
-	{
-		cmd->node_ref = ZAnim.m_CurAnim->LoadNodeNames(tag, NULL, 0, ZAnim.m_CurAnim->node_search_scope);
-		tag = zrdr_findtag(reader, "STATE");
-
-		if (tag == NULL)
-		{
-			cmd->arg = 1;
-			return &cmd->header;
-		}
-
-		if (strcmp(tag->array[0].string, "ACTIVE") == 0)
-		{
-			cmd->arg = 1;
-			return &cmd->header;
-		}
-
-		if (strcmp(tag->array[0].string, "INACTIVE") == 0)
-		{
-			cmd->arg = 2;
-			return &cmd->header;
-		}
-	}
-
-	if (cmd)
-		_free(cmd, "zanim_cmd_parse.cpp", 2969); /* prototype 2930 */
-
-	return NULL;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadNodeRendered__FP5_zrdr */
 /* release 0x1b1390: deviating; line tag only (2986) */
-_zanim_cmd_hdr * zAnimLoadNodeRendered(_zrdr *reader)
-{
-	/* 0x1b0620: NODE_RENDERED: a timeless 8-byte record holding the node ref of NAME (or of the
-	 * list itself without one). The reader is not NULL-checked. */
-	_zanim_cmd_node_test *cmd = static_cast<_zanim_cmd_node_test *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 2986)); /* prototype 2947 */
-	cmd->header.data_size = 8;
-	cmd->header.timeless = 1;
-
-	_zrdr *tag = zrdr_findtag(reader, "NAME");
-
-	if (tag == NULL)
-		tag = reader;
-
-	cmd->arg = ZAnim.m_CurAnim->LoadNodeNames(tag, NULL, 0, ZAnim.m_CurAnim->node_search_scope);
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadRangeTest__FP5_zrdr */
 /* release 0x1b0e30: deviating; line tags only (3018, 3115); the comparison strings "==", "<", ">" are the prototype's (0x4614a0, 0x4614c8, 0x4614c0 (release)), which the TIMER parser now shares */
-_zanim_cmd_hdr * zAnimLoadRangeTest(_zrdr *reader)
-{
-	/* 0x1b00c0: RANGE_TEST: a timeless 40-byte record: P1 / P2 (NODE, TRANSLATION,
-	 * INPUT_TRANSLATION), TEST (one of < <= > >= == !=, as a one-string list) and RANGE
-	 * (required; stored squared). A bad TEST or no RANGE frees the record, NULL. */
-	_zanim_cmd_range_test *cmd = static_cast<_zanim_cmd_range_test *>(_calloc(1, 40, "zanim_cmd_parse.cpp", 3018)); /* prototype 2979 */
-	cmd->header.data_size = 40;
-	cmd->header.timeless = 1;
-
-	_zrdr *point = zrdr_findtag(reader, "P1");
-
-	if (point)
-	{
-		_zrdr *node = zrdr_findtag(point, "NODE");
-
-		if (node)
-		{
-			cmd->flags |= 0x1;
-			CZAnim *anim = ZAnim.m_CurAnim;
-			cmd->node_a = anim->LoadNodeNames(node, NULL, 0, anim->node_search_scope);
-		}
-
-		if (zrdr_findreal(point, "TRANSLATION", cmd->offset_a, 3))
-			cmd->flags |= 0x2;
-
-		if (zrdr_findtag(point, "INPUT_TRANSLATION"))
-			cmd->flags |= 0x4;
-	}
-
-	point = zrdr_findtag(reader, "P2");
-
-	if (point)
-	{
-		_zrdr *node = zrdr_findtag(point, "NODE");
-
-		if (node)
-		{
-			cmd->flags |= 0x8;
-			CZAnim *anim = ZAnim.m_CurAnim;
-			cmd->node_b = anim->LoadNodeNames(node, NULL, 0, anim->node_search_scope);
-		}
-
-		if (zrdr_findreal(point, "TRANSLATION", cmd->offset_b, 3))
-			cmd->flags |= 0x10;
-
-		if (zrdr_findtag(point, "INPUT_TRANSLATION"))
-			cmd->flags |= 0x20;
-	}
-
-	_zrdr *test = zrdr_findtag(reader, "TEST");
-	bool ok = true;
-
-	if (test)
-	{
-		ok = false;
-
-		if (test->type == ZRDR_ARRAY && test->GetArraySize() == 1 && test->Get(0)->type == ZRDR_STRING)
-		{
-			_zrdr *value = test->Get(0);
-			const char *op = value->type == ZRDR_STRING ? value->string : NULL;
-			ok = true;
-
-			if (strcmp(op, "<") == 0)
-				cmd->flags |= 0x40;
-			else if (strcmp(op, "<=") == 0)
-				cmd->flags |= 0x80;
-			else if (strcmp(op, ">") == 0)
-				cmd->flags |= 0x100;
-			else if (strcmp(op, ">=") == 0)
-				cmd->flags |= 0x200;
-			else if (strcmp(op, "==") == 0)
-				cmd->flags |= 0x400;
-			else if (strcmp(op, "!=") == 0)
-				cmd->flags |= 0x800;
-			else
-				ok = false;
-		}
-	}
-
-	if (ok && zrdr_findreal(reader, "RANGE", &cmd->value, 1))
-	{
-		cmd->value = cmd->value * cmd->value;
-		return &cmd->header;
-	}
-
-	if (cmd)
-		_free(cmd, "zanim_cmd_parse.cpp", 3115); /* prototype 3076 */
-
-	return NULL;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadRandomWeight__FP5_zrdr */
 /* release 0x1b0cc0: deviating; line tag only (3133) */
-_zanim_cmd_hdr * zAnimLoadRandomWeight(_zrdr *reader)
-{
-	/* 0x1aff50: RANDOM_WEIGHT [weight]: a timeless 8-byte record; the weight is the first
-	 * element when it is a number, else 0.5. The reader is not NULL-checked. */
-	_zanim_cmd_weight *cmd = static_cast<_zanim_cmd_weight *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 3133)); /* prototype 3094 */
-	cmd->header.data_size = 8;
-	cmd->header.timeless = 1;
-
-	if (reader->type == ZRDR_ARRAY && reader->GetArraySize() != 0)
-	{
-		_zrdr *item = reader->Get(0);
-
-		if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
-		{
-			cmd->weight = reader->Get(0)->GetFloat();
-			return &cmd->header;
-		}
-	}
-
-	cmd->weight = 0.5f;
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadFail__FP5_zrdr */
 /* release 0x1b0c60: deviating; line tag only (3164) */
-_zanim_cmd_hdr * zAnimLoadFail(_zrdr *)
-{
-	/* 0x1afef0: FAIL: a timeless 4-byte record (the reader is not used, not NULL-checked) */
-	_zanim_cmd_hdr *cmd = static_cast<_zanim_cmd_hdr *>(_calloc(1, 4, "zanim_cmd_parse.cpp", 3164)); /* prototype 3125 */
-	cmd->data_size = 4;
-	cmd->timeless = 1;
-	return cmd;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadAnimHealthTest__FP5_zrdr */
 /* release 0x1b0940: deviating; line tags only (3187, 3217; zAnimCmdAddData's 206) */
-_zanim_cmd_hdr * zAnimLoadAnimHealthTest(_zrdr *reader)
-{
-	/* 0x1afbd0: ANIM_HEALTH [min (max)]: a 12-byte record (not timeless) holding min; a numeric
-	 * second element sets flag 1 (a range) and appends max (16 bytes). An empty list or no list:
-	 * the record is freed, NULL. A non-numeric min stays 0. */
-	if (reader == NULL)
-		return NULL;
-
-	_zanim_cmd_health_test *cmd = static_cast<_zanim_cmd_health_test *>(_calloc(1, 12, "zanim_cmd_parse.cpp", 3187)); /* prototype 3148 */
-	cmd->header.data_size = 12;
-
-	if (reader->type == ZRDR_ARRAY && reader->GetArraySize() != 0)
-	{
-		_zrdr *item = reader->Get(0);
-
-		if (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER)
-			cmd->min = reader->Get(0)->GetFloat();
-
-		if (reader->GetArraySize() < 2)
-			return &cmd->header;
-
-		item = reader->Get(1);
-
-		if (!(item->type == ZRDR_REAL || item->type == ZRDR_INTEGER))
-			return &cmd->header;
-
-		cmd->flags |= 0x1;
-		f32 max = reader->Get(1)->GetFloat();
-		return zAnimCmdAddData(&cmd->header, &max, sizeof(max)); /* inlined in the ELF */
-	}
-
-	if (cmd)
-		_free(cmd, "zanim_cmd_parse.cpp", 3217); /* prototype 3178 */
-
-	return NULL;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadAnimLODTest__FP5_zrdr */
 /* release 0x1b03c0: deviating; line tag only (3241); the comparison strings "==", "<", ">" are the prototype's (0x4614a0, 0x4614c8, 0x4614c0 (release)), which the TIMER parser now shares */
-_zanim_cmd_hdr * zAnimLoadAnimLODTest(_zrdr *reader)
-{
-	/* 0x1af650: ANIM_LOD [op level]: an 8-byte record (not timeless); each element is an
-	 * operator ("==" 1, "<" 2, "<=" 4, ">" 8, ">=" 0x10, the default) or a level (LOW 0,
-	 * MEDIUM 1, HIGH 2); NULL without a list. ELF quirks kept: ">=" is tested twice; a
-	 * non-string element passes NULL to strcmp. */
-	if (reader == NULL || reader->type != ZRDR_ARRAY)
-		return NULL;
-
-	_zanim_cmd_lod_test *cmd = static_cast<_zanim_cmd_lod_test *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 3241)); /* prototype 3202 */
-	cmd->header.data_size = 8;
-	cmd->flags = 0x10;
-
-	for (u32 i = 0; i < reader->GetArraySize(); i++)
-	{
-		_zrdr *item;
-
-		item = reader->Get(i);
-
-		if (strcmp(item->type == ZRDR_STRING ? item->string : NULL, "==") == 0)
-		{
-			cmd->flags = 0x1;
-			continue;
-		}
-
-		item = reader->Get(i);
-
-		if (strcmp(item->type == ZRDR_STRING ? item->string : NULL, "<") == 0)
-		{
-			cmd->flags = 0x2;
-			continue;
-		}
-
-		item = reader->Get(i);
-
-		if (strcmp(item->type == ZRDR_STRING ? item->string : NULL, "<=") == 0)
-		{
-			cmd->flags = 0x4;
-			continue;
-		}
-
-		item = reader->Get(i);
-
-		if (strcmp(item->type == ZRDR_STRING ? item->string : NULL, ">") == 0)
-		{
-			cmd->flags = 0x8;
-			continue;
-		}
-
-		item = reader->Get(i);
-
-		if (strcmp(item->type == ZRDR_STRING ? item->string : NULL, ">=") == 0)
-		{
-			cmd->flags = 0x10;
-			continue;
-		}
-
-		item = reader->Get(i);
-
-		if (strcmp(item->type == ZRDR_STRING ? item->string : NULL, ">=") == 0) /* ELF quirk kept: tested twice */
-		{
-			cmd->flags = 0x10;
-			continue;
-		}
-
-		item = reader->Get(i);
-
-		if (strcmp(item->type == ZRDR_STRING ? item->string : NULL, "LOW") == 0)
-		{
-			cmd->lod = 0;
-			continue;
-		}
-
-		item = reader->Get(i);
-
-		if (strcmp(item->type == ZRDR_STRING ? item->string : NULL, "MEDIUM") == 0)
-		{
-			cmd->lod = 1;
-			continue;
-		}
-
-		item = reader->Get(i);
-
-		if (strcmp(item->type == ZRDR_STRING ? item->string : NULL, "HIGH") == 0)
-			cmd->lod = 2;
-	}
-
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadCallAnim__FP5_zrdr */
 /* release 0x1b0060: deviating; line tags only (3291, 3361) */
-_zanim_cmd_hdr * zAnimLoadCallAnim(_zrdr *reader)
-{
-	/* 0x1af2f0: CALL_ANIMATION: a timeless 24-byte record: NAME (wildcards applied; required,
-	 * else the record is freed and NULL), LOCAL_NAME, STOP_ON_EXIT 0x40, WITH_INPUT_ARGS 1,
-	 * OPERAND_NODE 2 (node[0]), WITH_NODE 4 (node[1]), WITH_TRANSLATION (AT_NODE 8 (node[2])
-	 * with OFFSET [x y z] 0x10; XYZ [x y z] 0x20), WAIT_FOR_COMPLETION 0x80. The reader is not
-	 * NULL-checked. */
-	CZAnim *anim = ZAnim.m_CurAnim;
-	_zanim_cmd_call_anim *cmd = static_cast<_zanim_cmd_call_anim *>(_calloc(1, 24, "zanim_cmd_parse.cpp", 3291)); /* prototype 3252 */
-	cmd->header.data_size = 24;
-	cmd->header.timeless = 1;
-
-	_zrdr *tag = zrdr_findtag(reader, "NAME");
-
-	if (tag == NULL)
-	{
-		if (cmd)
-			_free(cmd, "zanim_cmd_parse.cpp", 3361); /* prototype 3322 */
-
-		return NULL;
-	}
-
-	_zrdr *item = tag->Get(0);
-	const char *name = item->type == ZRDR_STRING ? item->string : NULL; /* ELF quirk kept: an empty list reads through NULL */
-	cmd->name_index = anim->AddName(ZAnimWildcardApply(name));
-
-	tag = zrdr_findtag(reader, "LOCAL_NAME");
-
-	if (tag)
-	{
-		item = tag->Get(0);
-		cmd->local_name_index = anim->AddName(item->type == ZRDR_STRING ? item->string : NULL);
-	}
-	else
-	{
-		cmd->local_name_index = 0;
-	}
-
-	if (zrdr_findtag(reader, "STOP_ON_EXIT"))
-		cmd->flags |= 0x40;
-
-	if (zrdr_findtag(reader, "WITH_INPUT_ARGS"))
-		cmd->flags |= 0x1;
-
-	tag = zrdr_findtag(reader, "OPERAND_NODE");
-
-	if (tag)
-	{
-		cmd->flags |= 0x2;
-		cmd->node[0] = ZAnim.m_CurAnim->LoadNodeNames(tag, NULL, 0, ZAnim.m_CurAnim->node_search_scope);
-	}
-
-	tag = zrdr_findtag(reader, "WITH_NODE");
-
-	if (tag)
-	{
-		cmd->flags |= 0x4;
-		cmd->node[1] = ZAnim.m_CurAnim->LoadNodeNames(tag, NULL, 0, ZAnim.m_CurAnim->node_search_scope);
-	}
-
-	_zrdr *translation = zrdr_findtag(reader, "WITH_TRANSLATION");
-
-	if (translation)
-	{
-		tag = zrdr_findtag(translation, "AT_NODE");
-
-		if (tag)
-		{
-			cmd->flags |= 0x8;
-			cmd->node[2] = ZAnim.m_CurAnim->LoadNodeNames(tag, NULL, 0, ZAnim.m_CurAnim->node_search_scope);
-
-			if (zrdr_findreal(tag, "OFFSET", cmd->position, 3))
-				cmd->flags |= 0x10;
-		}
-
-		if (zrdr_findreal(translation, "XYZ", cmd->position, 3))
-			cmd->flags |= 0x20;
-	}
-
-	if (zrdr_findtag(reader, "WAIT_FOR_COMPLETION"))
-		cmd->flags |= 0x80;
-
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadStopAnim__FP5_zrdr */
 /* release 0x1aff40: deviating; line tags only (3379, 3391) */
-_zanim_cmd_hdr * zAnimLoadStopAnim(_zrdr *reader)
-{
-	/* 0x1af1d0: STOP_ANIMATION: a timeless 8-byte record holding NAME, the anim's name (wildcards applied) as a local name index;
-	 * no NAME: the record is freed, NULL. The reader is not NULL-checked. */
-	CZAnim *anim = ZAnim.m_CurAnim;
-	_zanim_cmd_index8 *cmd = static_cast<_zanim_cmd_index8 *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 3379)); /* prototype 3340 */
-	cmd->header.data_size = 8;
-	cmd->header.timeless = 1;
-
-	_zrdr *tag = zrdr_findtag(reader, "NAME");
-
-	if (tag == NULL)
-	{
-		_free(cmd, "zanim_cmd_parse.cpp", 3391); /* prototype 3352 */
-		return NULL;
-	}
-
-	_zrdr *item = tag->Get(0);
-	const char *name = item->type == ZRDR_STRING ? item->string : NULL; /* ELF quirk kept: an empty list reads through NULL */
-	cmd->name_index = anim->AddName(ZAnimWildcardApply(name));
-
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadPauseAnim__FP5_zrdr */
 /* release 0x1afe40: deviating; line tag only (3409) */
-_zanim_cmd_hdr * zAnimLoadPauseAnim(_zrdr *reader)
-{
-	/* 0x1af0d0: PAUSE_ANIMATION: a timeless 8-byte record holding NAME, the anim's name (wildcards applied) as a local name index;
-	 * ELF quirk kept: no NAME keeps the record with index 0. The reader is not NULL-checked. */
-	CZAnim *anim = ZAnim.m_CurAnim;
-	_zanim_cmd_index8 *cmd = static_cast<_zanim_cmd_index8 *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 3409)); /* prototype 3370 */
-	cmd->header.data_size = 8;
-	cmd->header.timeless = 1;
-
-	_zrdr *tag = zrdr_findtag(reader, "NAME");
-
-	if (tag)
-	{
-		_zrdr *item = tag->Get(0);
-		const char *name = item->type == ZRDR_STRING ? item->string : NULL; /* ELF quirk kept: an empty list reads through NULL */
-		cmd->name_index = anim->AddName(ZAnimWildcardApply(name));
-	}
-
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadResumeAnim__FP5_zrdr */
 /* release 0x1afd20: deviating; line tags only (3436, 3448) */
-_zanim_cmd_hdr * zAnimLoadResumeAnim(_zrdr *reader)
-{
-	/* 0x1aefb0: RESUME_ANIMATION: a timeless 8-byte record holding NAME, the anim's name (wildcards applied) as a local name index;
-	 * no NAME: the record is freed, NULL. The reader is not NULL-checked. */
-	CZAnim *anim = ZAnim.m_CurAnim;
-	_zanim_cmd_index8 *cmd = static_cast<_zanim_cmd_index8 *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 3436)); /* prototype 3397 */
-	cmd->header.data_size = 8;
-	cmd->header.timeless = 1;
-
-	_zrdr *tag = zrdr_findtag(reader, "NAME");
-
-	if (tag == NULL)
-	{
-		_free(cmd, "zanim_cmd_parse.cpp", 3448); /* prototype 3409 */
-		return NULL;
-	}
-
-	_zrdr *item = tag->Get(0);
-	const char *name = item->type == ZRDR_STRING ? item->string : NULL; /* ELF quirk kept: an empty list reads through NULL */
-	cmd->name_index = anim->AddName(ZAnimWildcardApply(name));
-
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadInvalidateAnim__FP5_zrdr */
 /* release 0x1afc00: deviating; line tags only (3466, 3483) */
-_zanim_cmd_hdr * zAnimLoadInvalidateAnim(_zrdr *reader)
-{
-	/* 0x1aee90: INVALIDATE_ANIMATION: a timeless 8-byte record holding NAME, the anim's name (wildcards applied) as a local name index;
-	 * no NAME: the record is freed, NULL. The reader is not NULL-checked. */
-	CZAnim *anim = ZAnim.m_CurAnim;
-	_zanim_cmd_index8 *cmd = static_cast<_zanim_cmd_index8 *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 3466)); /* prototype 3427 */
-	cmd->header.data_size = 8;
-	cmd->header.timeless = 1;
-
-	_zrdr *tag = zrdr_findtag(reader, "NAME");
-
-	if (tag == NULL)
-	{
-		cmd->name_index = 0;
-		_free(cmd, "zanim_cmd_parse.cpp", 3483); /* prototype 3444 */
-		return NULL;
-	}
-
-	_zrdr *item = tag->Get(0);
-	const char *name = item->type == ZRDR_STRING ? item->string : NULL; /* ELF quirk kept: an empty list reads through NULL */
-	cmd->name_index = anim->AddName(ZAnimWildcardApply(name));
-
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadCallSequence__FP5_zrdr */
 /* release 0x1afaf0: deviating; line tags only (3501, 3513) */
-_zanim_cmd_hdr * zAnimLoadCallSequence(_zrdr *reader)
-{
-	/* 0x1aed80: CALL_SEQUENCE: a timeless 8-byte record holding NAME, the sequence's name as a local name index;
-	 * no NAME: the record is freed, NULL. The reader is not NULL-checked. */
-	CZAnim *anim = ZAnim.m_CurAnim;
-	_zanim_cmd_index8 *cmd = static_cast<_zanim_cmd_index8 *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 3501)); /* prototype 3462 */
-	cmd->header.data_size = 8;
-	cmd->header.timeless = 1;
-
-	_zrdr *tag = zrdr_findtag(reader, "NAME");
-
-	if (tag == NULL)
-	{
-		_free(cmd, "zanim_cmd_parse.cpp", 3513); /* prototype 3474 */
-		return NULL;
-	}
-
-	_zrdr *item = tag->Get(0);
-	const char *name = item->type == ZRDR_STRING ? item->string : NULL; /* ELF quirk kept: an empty list reads through NULL */
-	cmd->name_index = anim->AddName(name);
-
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadStopSequence__FP5_zrdr */
 /* release 0x1af9e0: deviating; line tags only (3531, 3543) */
-_zanim_cmd_hdr * zAnimLoadStopSequence(_zrdr *reader)
-{
-	/* 0x1aec70: STOP_SEQUENCE: a timeless 8-byte record holding NAME, the sequence's name as a local name index;
-	 * no NAME: the record is freed, NULL. The reader is not NULL-checked. */
-	CZAnim *anim = ZAnim.m_CurAnim;
-	_zanim_cmd_index8 *cmd = static_cast<_zanim_cmd_index8 *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 3531)); /* prototype 3492 */
-	cmd->header.data_size = 8;
-	cmd->header.timeless = 1;
-
-	_zrdr *tag = zrdr_findtag(reader, "NAME");
-
-	if (tag == NULL)
-	{
-		_free(cmd, "zanim_cmd_parse.cpp", 3543); /* prototype 3504 */
-		return NULL;
-	}
-
-	_zrdr *item = tag->Get(0);
-	const char *name = item->type == ZRDR_STRING ? item->string : NULL; /* ELF quirk kept: an empty list reads through NULL */
-	cmd->name_index = anim->AddName(name);
-
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub GetTranslation__18CZAnimObjectMotionFP5_zrdrPfPfPfPf */
-bool CZAnimObjectMotion::GetTranslation(_zrdr *reader, float *azimuth, float *zenith, float *speed, float *accel)
-{
-	/* 0x1aea20: [azimuth zenith speed acceleration]: each missing number is 0; always true.
-	 * this (the OBJECT_MOTION record, as zAnimLoadObjectMotion passes it) is not used. */
-	u32 len = reader->GetArraySize();
-	*azimuth = len != 0 ? reader->Get(0)->GetFloat() : 0.0f;
-
-	len = reader->GetArraySize();
-	*zenith = len >= 2 ? reader->Get(1)->GetFloat() : 0.0f;
-
-	len = reader->GetArraySize();
-	*speed = len >= 3 ? reader->Get(2)->GetFloat() : 0.0f;
-
-	len = reader->GetArraySize();
-	*accel = len >= 4 ? reader->Get(3)->GetFloat() : 0.0f;
-
-	return true;
-}
+/* s2_proto: removed; only the parser of OBJECT_MOTION called it */
 
 /* @socom-skeleton stub zAnimLoadObjectMotion__FP5_zrdr */
 /* release 0x1ad510: deviating; the new IGNORE_CHARACTERS tag (0x4617f0) sets flag 0x40000; tags 3609 / 4084 */
-_zanim_cmd_hdr * zAnimLoadObjectMotion(_zrdr *reader)
-{
-	/* 0x1ac7d0: OBJECT_MOTION (ballistic motion with contacts): NAME, RELATIVE_NODE, RUN_TIME;
-	 * TRANSLATION [azimuth zenith speed accel] (or (INPUT_NORMAL [speed accel]),
-	 * (INPUT_VELOCITY [speed accel] NORMALIZE REFLECT ROTATE), (REFLECTED_INPUT_VELOCITY [speed
-	 * accel] NORMALIZE)), else TRANSLATION_RANGE_MIN / _MAX (random, range = max - min);
-	 * INPUT_VELOCITY (SCALE, ROTATE); PERTURB_TRANSLATION (MIN, MAX); GRAVITY (MULTIPLIER,
-	 * TERMINAL_VELOCITY); DO_ALTITUDES, DO_INTERSECTIONS; BOUNCE_ELASTICITY (0.3); BOUNCE_SOUND
-	 * (NAME, FULL_VOLUME_VELOCITY); BOUNCE_SEQUENCE; BOUNCE_MATERIAL (NAME, SOUND, ELASTICITY,
-	 * FULL_VOLUME_VELOCITY, SEQUENCE) repeated; XYZ_ROTATION (degrees); FORWARD_ROTATION
-	 * (DISTANCE | TIME, degrees); SCALE. A 124-byte record + sub-records, not timeless.
-	 * ELF quirks kept: PERTURB_TRANSLATION stores MAX as given (the begin uses it as a range);
-	 * an unknown FORWARD_ROTATION kind drops the whole command (NULL); DO_INTERSECTIONS
-	 * implies DO_ALTITUDES. */
-	CZAnim *anim = ZAnim.m_CurAnim;
-
-	if (reader == NULL)
-		return NULL;
-
-	_zanim_cmd_motion *cmd = (_zanim_cmd_motion *)_calloc(1, sizeof(_zanim_cmd_motion), "zanim_cmd_parse.cpp", 3609); /* prototype 3570 */
-	cmd->header.data_size = sizeof(_zanim_cmd_motion);
-
-	_zrdr *tag = zrdr_findtag(reader, "NAME");
-
-	if (tag)
-		cmd->node_ref = ZAnim.m_CurAnim->LoadNodeNames(tag, NULL, 0, ZAnim.m_CurAnim->node_search_scope);
-
-	tag = zrdr_findtag(reader, "RELATIVE_NODE");
-
-	if (tag)
-		cmd->rel_node_ref = ZAnim.m_CurAnim->LoadNodeNames(tag, NULL, 0, ZAnim.m_CurAnim->node_search_scope);
-	else
-		cmd->rel_node_ref = 0;
-
-	if (zrdr_findreal(reader, "RUN_TIME", &cmd->duration, 1))
-	{
-		cmd->flags |= 0x1;
-
-		if (cmd->duration <= 0.0f)
-			cmd->duration = 0.00100000005f /* 0x3a83126f */;
-	}
-	else
-	{
-		cmd->duration = 1.0f;
-	}
-
-	_zrdr *sub;
-	_zrdr *item;
-	u32 len;
-
-	tag = zrdr_findtag(reader, "TRANSLATION");
-
-	if (tag)
-	{
-		/* azimuth, zenith (degrees), speed, acceleration */
-		f32 base[4] = { 0.0f, 0.0f, 0.0f, 0.0f }; /* port: zeroed - the ELF stores stack garbage in the slots a form leaves unset */
-		cmd->flags |= 0x8;
-
-		if ((sub = zrdr_findtag(tag, "INPUT_NORMAL")) != NULL)
-		{
-			cmd->flags |= 0x1000;
-			len = sub->GetArraySize();
-			base[2] = len != 0 ? sub->Get(0)->GetFloat() : 0.0f;
-			len = sub->GetArraySize();
-			base[3] = len >= 2 ? sub->Get(1)->GetFloat() : 0.0f;
-		}
-		else if ((sub = zrdr_findtag(tag, "INPUT_VELOCITY")) != NULL)
-		{
-			cmd->flags |= 0x2000;
-			len = sub->GetArraySize();
-			base[2] = len != 0 ? sub->Get(0)->GetFloat() : 0.0f;
-			len = sub->GetArraySize();
-			base[3] = len >= 2 ? sub->Get(1)->GetFloat() : 0.0f;
-
-			if (zrdr_findtag(sub, "NORMALIZE"))
-				cmd->flags |= 0x8000;
-
-			if (zrdr_findtag(sub, "REFLECT"))
-				cmd->flags |= 0x4000;
-
-			if (zrdr_findtag(sub, "ROTATE"))
-				cmd->flags |= 0x20000;
-		}
-		else if ((sub = zrdr_findtag(tag, "REFLECTED_INPUT_VELOCITY")) != NULL)
-		{
-			cmd->flags |= 0x4000;
-			len = sub->GetArraySize();
-			base[2] = len != 0 ? sub->Get(0)->GetFloat() : 0.0f;
-			len = sub->GetArraySize();
-			base[3] = len >= 2 ? sub->Get(1)->GetFloat() : 0.0f;
-
-			if (zrdr_findtag(sub, "NORMALIZE"))
-				cmd->flags |= 0x8000;
-		}
-		else
-		{
-			reinterpret_cast<CZAnimObjectMotion *>(cmd)->GetTranslation(tag, &base[0], &base[1], &base[2], &base[3]);
-
-			/* the direction from the azimuth and zenith, written out here (as
-			 * zAnimGetDirectionFromAzimuthZenith 0x1b7b90 computes it), then the initial
-			 * velocity and acceleration along it */
-			f32 azimuth = base[0];
-			f32 zenith = base[1];
-			cmd->direction[0] = sinf(0.0174532924f /* 0x3c8efa35 */ * azimuth);
-			cmd->direction[2] = cosf(0.0174532924f /* 0x3c8efa35 */ * azimuth);
-			f32 y = 0.0111111114f /* 0x3c360b61 */ * zenith;
-			cmd->direction[0] = -cmd->direction[0];
-			cmd->direction[1] = 0.0f;
-			cmd->direction[2] = -cmd->direction[2];
-			cmd->direction[1] = y;
-			f32 flat = y < 0.0f ? 1.0f + y : 1.0f - y;
-			cmd->direction[0] *= flat;
-			cmd->direction[2] *= flat;
-
-			CPnt3D v;
-			reinterpret_cast<CPnt3D *>(cmd->direction)->Scale(base[2], &v);
-			cmd->velocity0[0] = v.x;
-			cmd->velocity0[1] = v.y;
-			cmd->velocity0[2] = v.z;
-			reinterpret_cast<CPnt3D *>(cmd->direction)->Scale(base[3], &v);
-			cmd->accel0[0] = v.x;
-			cmd->accel0[1] = v.y;
-			cmd->accel0[2] = v.z;
-		}
-
-		cmd->base_offset = cmd->header.data_size;
-		cmd = (_zanim_cmd_motion *)zAnimCmdAddData(&cmd->header, base, sizeof(base));
-	}
-	else
-	{
-		f32 min[4] = { 0.0f, 0.0f, 0.0f, 0.0f }; /* port: zeroed (unset in the ELF without a MIN) */
-		f32 range[4];
-
-		tag = zrdr_findtag(reader, "TRANSLATION_RANGE_MIN");
-
-		if (tag)
-		{
-			cmd->flags |= 0x10;
-			reinterpret_cast<CZAnimObjectMotion *>(cmd)->GetTranslation(tag, &min[0], &min[1], &min[2], &min[3]);
-			cmd->base_offset = cmd->header.data_size;
-			cmd = (_zanim_cmd_motion *)zAnimCmdAddData(&cmd->header, min, sizeof(min));
-		}
-
-		tag = zrdr_findtag(reader, "TRANSLATION_RANGE_MAX");
-
-		if (tag)
-		{
-			cmd->flags |= 0x10;
-			reinterpret_cast<CZAnimObjectMotion *>(cmd)->GetTranslation(tag, &range[0], &range[1], &range[2], &range[3]);
-			range[0] = range[0] - min[0];
-			range[1] = range[1] - min[1];
-			range[2] = range[2] - min[2];
-			range[3] = range[3] - min[3];
-			cmd->range_offset = cmd->header.data_size;
-			cmd = (_zanim_cmd_motion *)zAnimCmdAddData(&cmd->header, range, sizeof(range));
-		}
-	}
-
-	tag = zrdr_flat_findtag_startidx(reader, "INPUT_VELOCITY", 0);
-
-	if (tag)
-	{
-		if (!(cmd->flags & 0x8) && !(cmd->flags & 0x10))
-			cmd->flags |= 0x8;
-
-		cmd->flags |= 0x800;
-
-		if (!zrdr_findreal(tag, "SCALE", &cmd->input_scale, 1))
-			cmd->input_scale = 1.0f;
-
-		if (zrdr_findtag(tag, "ROTATE"))
-			cmd->flags |= 0x20000;
-	}
-
-	tag = zrdr_findtag(reader, "PERTURB_TRANSLATION");
-
-	if (tag)
-	{
-		f32 perturb[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f }; /* MIN, MAX */
-		bool both = true;
-
-		sub = zrdr_findtag(tag, "MIN");
-
-		if (sub)
-			reinterpret_cast<CZAnimObjectMotion *>(cmd)->GetTranslation(sub, &perturb[0], &perturb[1], &perturb[2], &perturb[3]);
-		else
-			both = false;
-
-		sub = zrdr_findtag(tag, "MAX");
-
-		if (sub)
-			reinterpret_cast<CZAnimObjectMotion *>(cmd)->GetTranslation(sub, &perturb[4], &perturb[5], &perturb[6], &perturb[7]);
-		else
-			both = false;
-
-		if (both)
-		{
-			cmd->offset_offset = cmd->header.data_size;
-			cmd = (_zanim_cmd_motion *)zAnimCmdAddData(&cmd->header, perturb, sizeof(perturb));
-		}
-	}
-
-	tag = zrdr_findtag(reader, "GRAVITY");
-
-	if (tag)
-	{
-		cmd->flags |= 0x2;
-		cmd->gravity_scale = 1.0f;
-		len = tag->GetArraySize();
-
-		if (len != 0)
-		{
-			f32 multiplier;
-
-			if (zrdr_findreal(tag, "MULTIPLIER", &multiplier, 1))
-				cmd->gravity_scale = multiplier;
-		}
-
-		if (zrdr_findreal(tag, "TERMINAL_VELOCITY", &cmd->drag, 1))
-			cmd->drag = -(1.0f / cmd->drag);
-		else
-			cmd->drag = 1.0f / (10.0f * (cmd->gravity_scale * ZAnim.m_gravity));
-	}
-
-	if (zrdr_findtag(reader, "DO_ALTITUDES"))
-		cmd->flags |= 0x40;
-
-	if (zrdr_findtag(reader, "DO_INTERSECTIONS"))
-		cmd->flags |= 0x80;
-
-	/* in the release: IGNORE_CHARACTERS (0x1ae138 (release)): the tick's world probes skip characters */
-	if (zrdr_findtag(reader, "IGNORE_CHARACTERS"))
-		cmd->flags |= 0x40000;
-
-	if (!zrdr_findreal(reader, "BOUNCE_ELASTICITY", &cmd->elasticity, 1))
-		cmd->elasticity = 0.300000012f /* 0x3e99999a */;
-
-	tag = zrdr_findtag(reader, "BOUNCE_SOUND");
-
-	if (tag)
-	{
-		cmd->flags |= 0x20;
-		sub = zrdr_flat_findtag_startidx(tag, "NAME", 0);
-
-		if (sub)
-		{
-			if (sub->type == ZRDR_ARRAY && sub->GetArraySize() != 0)
-			{
-				item = sub->Get(0);
-				cmd->impact_sound = anim->AddName(item->type == ZRDR_STRING ? item->string : NULL);
-			}
-		}
-		else if (tag->type == ZRDR_ARRAY)
-		{
-			/* (BOUNCE_SOUND name ...): the first value, unless it is the FULL_VOLUME_VELOCITY tag */
-			item = tag->Get(0);
-
-			if (item->type == ZRDR_STRING && strcmp(item->string, "FULL_VOLUME_VELOCITY") != 0)
-				cmd->impact_sound = anim->AddName(item->string);
-		}
-
-		sub = zrdr_flat_findtag_startidx(tag, "FULL_VOLUME_VELOCITY", 0);
-
-		if (sub)
-			cmd->sound_speed = sub->Get(0)->GetFloat();
-		else
-			cmd->sound_speed = -1.0f;
-	}
-
-	tag = zrdr_findtag(reader, "BOUNCE_SEQUENCE");
-
-	if (tag)
-	{
-		item = tag->Get(0);
-		cmd->impact_sequence = anim->AddName(item->type == ZRDR_STRING ? item->string : NULL);
-	}
-	else
-	{
-		cmd->impact_sequence = 0;
-	}
-
-	for (tag = zrdr_findtag(reader, "BOUNCE_MATERIAL"); tag != NULL; tag = zrdr_nexttag(reader, "BOUNCE_MATERIAL", tag))
-	{
-		_zanim_motion_material entry;
-		memset(&entry, 0, sizeof(entry));
-
-		sub = zrdr_findtag(tag, "NAME");
-
-		if (sub && sub->type == ZRDR_ARRAY && sub->GetArraySize() != 0 && sub->Get(0)->type == ZRDR_STRING)
-			entry.material = CMaterialExArray::ResolveMaterialIndex(sub->Get(0)->string);
-
-		entry.sound = 0;
-		sub = zrdr_findtag(tag, "SOUND");
-
-		if (sub && sub->type == ZRDR_ARRAY && sub->GetArraySize() != 0 && sub->Get(0)->type == ZRDR_STRING)
-		{
-			cmd->flags |= 0x20;
-			entry.sound = anim->AddName(sub->Get(0)->string);
-		}
-
-		if (zrdr_findreal(tag, "ELASTICITY", &entry.elasticity, 1))
-			entry.has_elasticity = 1;
-
-		if (zrdr_findreal(tag, "FULL_VOLUME_VELOCITY", &entry.sound_speed, 1))
-			entry.has_sound_speed = 1;
-
-		entry.sequence = 0;
-		sub = zrdr_findtag(tag, "SEQUENCE");
-
-		if (sub && sub->type == ZRDR_ARRAY && sub->GetArraySize() != 0 && sub->Get(0)->type == ZRDR_STRING)
-			entry.sequence = anim->AddName(sub->Get(0)->string);
-
-		if (cmd->material_count == 0)
-			cmd->material_offset = cmd->header.data_size;
-
-		cmd = (_zanim_cmd_motion *)zAnimCmdAddData(&cmd->header, &entry, sizeof(entry));
-		cmd->material_count++;
-	}
-
-	tag = zrdr_findtag(reader, "XYZ_ROTATION");
-
-	if (tag && tag->GetArraySize() >= 3)
-	{
-		/* initial (x y z), change (x y z), current - the begin sets the last three */
-		f32 spin[9] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f }; /* port: zeroed (the ELF copies [6..8] from the stack) */
-		cmd->flags |= 0x100;
-		len = tag->GetArraySize();
-		spin[0] = tag->Get(0)->GetFloat();
-		spin[1] = tag->Get(1)->GetFloat();
-		spin[2] = tag->Get(2)->GetFloat();
-		spin[0] = 0.0174532924f /* 0x3c8efa35 */ * spin[0];
-		spin[1] = 0.0174532924f /* 0x3c8efa35 */ * spin[1];
-		spin[2] = 0.0174532924f /* 0x3c8efa35 */ * spin[2];
-
-		if (len >= 6)
-		{
-			spin[3] = tag->Get(3)->GetFloat();
-			spin[4] = tag->Get(4)->GetFloat();
-			spin[5] = tag->Get(5)->GetFloat();
-			spin[3] = 0.0174532924f /* 0x3c8efa35 */ * spin[3];
-			spin[4] = 0.0174532924f /* 0x3c8efa35 */ * spin[4];
-			spin[5] = 0.0174532924f /* 0x3c8efa35 */ * spin[5];
-		}
-		else
-		{
-			spin[5] = 0.0f;
-			spin[4] = 0.0f;
-			spin[3] = 0.0f;
-		}
-
-		cmd->spin_offset = cmd->header.data_size;
-		cmd = (_zanim_cmd_motion *)zAnimCmdAddData(&cmd->header, spin, sizeof(spin));
-	}
-
-	tag = zrdr_findtag(reader, "FORWARD_ROTATION");
-
-	if (tag && tag->GetArraySize() != 0 && tag->Get(0)->type == ZRDR_STRING)
-	{
-		if (strcmp(tag->Get(0)->string, "DISTANCE") == 0)
-		{
-			cmd->flags |= 0x200;
-		}
-		else if (strcmp(tag->Get(0)->string, "TIME") == 0)
-		{
-			cmd->flags |= 0x400;
-		}
-		else
-		{
-			_free(cmd, "zanim_cmd_parse.cpp", 4084); /* prototype 4042 */
-			return NULL;
-		}
-
-		/* initial roll, rate, current - the begin sets the last */
-		f32 roll[3] = { 0.0f, 0.0f, 0.0f }; /* port: zeroed (the ELF copies [2] from the stack) */
-		len = tag->GetArraySize();
-		item = len >= 2 ? tag->Get(1) : NULL;
-
-		if (item && (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER))
-			roll[0] = 0.0174532924f /* 0x3c8efa35 */ * item->GetFloat();
-		else
-			roll[0] = 0.0f;
-
-		item = len >= 3 ? tag->Get(2) : NULL;
-
-		if (item && (item->type == ZRDR_REAL || item->type == ZRDR_INTEGER))
-			roll[1] = 0.0174532924f /* 0x3c8efa35 */ * item->GetFloat();
-		else
-			roll[1] = 0.0f;
-
-		cmd->roll_offset = cmd->header.data_size;
-		cmd = (_zanim_cmd_motion *)zAnimCmdAddData(&cmd->header, roll, sizeof(roll));
-	}
-
-	tag = zrdr_flat_findtag_startidx(reader, "SCALE", 0);
-
-	if (tag)
-	{
-		/* initial (x y z), change (x y z), current: [s], [s ds], [x y z] or [x y z dx dy dz] */
-		f32 scale[9] = { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f };
-		cmd->flags |= 0x10000;
-		len = tag->GetArraySize();
-
-		if (len == 1)
-		{
-			f32 s = tag->Get(0)->GetFloat();
-			scale[2] = s;
-			scale[1] = s;
-			scale[0] = s;
-		}
-		else if (len == 2)
-		{
-			f32 s = tag->Get(0)->GetFloat();
-			scale[2] = s;
-			scale[1] = s;
-			scale[0] = s;
-			s = tag->Get(1)->GetFloat();
-			scale[5] = s;
-			scale[4] = s;
-			scale[3] = s;
-		}
-		else if (len == 3)
-		{
-			scale[0] = tag->Get(0)->GetFloat();
-			scale[1] = tag->Get(1)->GetFloat();
-			scale[2] = tag->Get(2)->GetFloat();
-		}
-		else if (len >= 6)
-		{
-			scale[0] = tag->Get(0)->GetFloat();
-			scale[1] = tag->Get(1)->GetFloat();
-			scale[2] = tag->Get(2)->GetFloat();
-			scale[3] = tag->Get(3)->GetFloat();
-			scale[4] = tag->Get(4)->GetFloat();
-			scale[5] = tag->Get(5)->GetFloat();
-		}
-
-		cmd->scale_offset = cmd->header.data_size;
-		cmd = (_zanim_cmd_motion *)zAnimCmdAddData(&cmd->header, scale, sizeof(scale));
-	}
-
-	if (cmd->flags & 0x80)
-	{
-		if (!(cmd->flags & 0x40))
-			cmd->flags |= 0x40;
-	}
-
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadObjectMotionSIScriptForObject__FP5_zrdriPCc */
 /* release 0x1ad1a0: deviating; line tags only (4124, 4183, 4217, 4227) */
-_zanim_object_motion_script * zAnimLoadObjectMotionSIScriptForObject(_zrdr *reader, int node_ref, const char *object)
-{
-	/* 0x1ac460 (text path): one object of OBJECT_MOTION_SI_SCRIPT, a 60-byte record: the node
-	 * (node_ref > 0, else NAME: a NAME naming no node gives NULL), SPLINE_INTERP,
-	 * IGNORE_TRANSLATE / _ROTATE / _SCALE, TRANSLATE_ / ROTATE_ (degrees) / SCALE_OFFSET,
-	 * SCRIPT_FRAME_RATE (frames a second, default 30) and SCRIPT_FILENAME, whose script for the
-	 * object (the argument, else SCRIPT_OBJECT_NAME, else the node's name) the anim set loads
-	 * (CZAnimSet::SIScript). Port: returns the record (skeleton: void; the ELF returns it).
-	 * Written, untested (no retail data takes the text path). */
-	bool spline = false;
-	bool ignore_translate = false;
-	bool ignore_rotate = false;
-	bool ignore_scale = false;
-
-	if (reader == NULL)
-		return NULL;
-
-	_zanim_object_motion_script* cmd = static_cast<_zanim_object_motion_script*>(_calloc(1, 60, "zanim_cmd_parse.cpp", 4124)); /* prototype 4082 */
-	cmd->header.data_size = 60;
-	f32 rate = 0.0333333351f /* 0x3d088889: the ELF's folded 1.0f / 30.0f (GCC r5900 folds toward zero: 0x3d088888) */;
-
-	if (node_ref > 0)
-	{
-		cmd->node_ref = node_ref;
-	}
-	else
-	{
-		_zrdr* tag = zrdr_findtag(reader, "NAME");
-
-		if (tag != NULL)
-		{
-			cmd->node_ref = ZAnim.m_CurAnim->LoadNodeNames(tag, NULL, 0, ZAnim.m_CurAnim->node_search_scope);
-
-			if (cmd->node_ref == 0)
-			{
-				_free(cmd, "zanim_cmd_parse.cpp", 4227); /* prototype 4185 */
-				return NULL;
-			}
-		}
-	}
-
-	if (zrdr_findtag(reader, "SPLINE_INTERP") != NULL)
-		spline = true;
-
-	if (zrdr_findtag(reader, "IGNORE_TRANSLATE") != NULL)
-		ignore_translate = true;
-
-	if (zrdr_findtag(reader, "IGNORE_ROTATE") != NULL)
-		ignore_rotate = true;
-
-	if (zrdr_findtag(reader, "IGNORE_SCALE") != NULL)
-		ignore_scale = true;
-
-	if (zrdr_findPNT3D(reader, "TRANSLATE_OFFSET", reinterpret_cast<PNT3D*>(&cmd->offset)))
-		cmd->flags |= 1;
-
-	if (zrdr_findPNT3D(reader, "ROTATE_OFFSET", reinterpret_cast<PNT3D*>(&cmd->rotate_offset)))
-	{
-		cmd->flags |= 2;
-		cmd->rotate_offset.x = 0.0174532924f /* 0x3c8efa35 */ * cmd->rotate_offset.x;
-		cmd->rotate_offset.y = 0.0174532924f /* 0x3c8efa35 */ * cmd->rotate_offset.y;
-		cmd->rotate_offset.z = 0.0174532924f /* 0x3c8efa35 */ * cmd->rotate_offset.z;
-	}
-
-	if (zrdr_findPNT3D(reader, "SCALE_OFFSET", reinterpret_cast<PNT3D*>(&cmd->scale_offset)))
-		cmd->flags |= 4;
-
-	if (zrdr_findreal(reader, "SCRIPT_FRAME_RATE", &rate, 1))
-		rate = 1.0f / rate;
-	else
-		rate = 0.0333333351f /* 0x3d088889 = 1.0f / 30.0f */;
-
-	_zrdr* tag = zrdr_findtag(reader, "SCRIPT_FILENAME");
-
-	if (tag != NULL)
-	{
-		char* name = _strdup(tag->array[0].string, "zanim_cmd_parse.cpp", 4183); /* prototype 4141 */
-		ZAnimWildcardApply(name);
-
-		if (object == NULL)
-		{
-			_zrdr* objtag = zrdr_findtag(reader, "SCRIPT_OBJECT_NAME");
-
-			if (objtag != NULL)
-			{
-				object = objtag->array[0].string;
-				ZAnimWildcardApply(object);
-			}
-			else
-			{
-				object = ZAnim.m_CurAnim->GetNodeRefName(cmd->node_ref);
-			}
-		}
-
-		cmd->script = ZAnim.m_CurAnimSet->SIScript(name, object, spline, rate, ignore_translate, ignore_rotate, ignore_scale);
-
-		if (name != NULL)
-			_free(name, "zanim_cmd_parse.cpp", 4217); /* prototype 4175 */
-	}
-
-	return cmd;
-}
-
-/* port: no symbol - the parser's inline "add an object": the record grows to hold count + 1
- * objects (made on the first), the object is copied in and freed */
-static _zanim_cmd_si_script* zAnimSIScriptAddObject(_zanim_cmd_si_script* cmd, _zanim_object_motion_script* object)
-{
-	if (cmd == NULL)
-		cmd = static_cast<_zanim_cmd_si_script*>(_calloc(68, 1, "zanim_cmd_parse.cpp", 4240)); /* prototype 4198 */
-
-	u32 size = cmd->count * 60 + 68;
-	cmd = static_cast<_zanim_cmd_si_script*>(_realloc(cmd, size, "zanim_cmd_parse.cpp", 4246)); /* prototype 4204 */
-	cmd->header.data_size = size;
-	memcpy(reinterpret_cast<char*>(cmd) + 8 + cmd->count * 60, object, 60);
-	_free(object, "zanim_cmd_parse.cpp", 4252); /* prototype 4210 */
-	cmd->count++;
-	return cmd;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadObjectMotionSIScript__FP5_zrdr */
 /* release 0x1aca30: deviating; line tags only (4309 .. 4384; the inline zAnimSIScriptAddObject's 4240 / 4246 / 4252, three times) */
-_zanim_cmd_hdr * zAnimLoadObjectMotionSIScript(_zrdr *reader)
-{
-	/* 0x1abcf0 (text path): OBJECT_MOTION_SI_SCRIPT - ROOT, then the objects: ALL_NAMES
-	 * (scope GLOBAL / LOCAL / WORLD / MODEL; every "Object" of the SCRIPT_FILENAME script), else
-	 * NAMES (a node and its SCRIPT_OBJECT_NAME each), else the reader itself is the one object.
-	 * ELF quirk kept: a CFileIO is made on the stack and destroyed unused (port: not made).
-	 * Written, untested (no retail data takes the text path). */
-	_zanim_cmd_si_script* cmd = NULL;
-	s32 root = 0;
-
-	if (reader == NULL)
-		return NULL;
-
-	_zrdr* tag = zrdr_findtag(reader, "ROOT");
-
-	if (tag != NULL)
-		root = ZAnim.m_CurAnim->LoadNodeNames(tag, NULL, 0, ZAnim.m_CurAnim->node_search_scope);
-
-	_zrdr* all = zrdr_findtag(reader, "ALL_NAMES");
-
-	if (all != NULL)
-	{
-		char** names = NULL;
-		s32 count = 0;
-		s32 scope = ZAnim.m_CurAnim->node_search_scope;
-
-		if (zrdr_findtag(all, "GLOBAL") != NULL)
-			scope = 0;
-
-		if (zrdr_findtag(all, "LOCAL") != NULL)
-			scope = 1;
-
-		if (zrdr_findtag(all, "WORLD") != NULL)
-			scope = 3;
-
-		if (zrdr_findtag(all, "MODEL") != NULL)
-			scope = 2;
-
-		tag = zrdr_findtag(reader, "SCRIPT_FILENAME");
-
-		if (tag != NULL)
-		{
-			char token[256];
-			char* name = _strdup(tag->array[0].string, "zanim_cmd_parse.cpp", 4309); /* prototype 4267 */
-			ZAnimWildcardApply(name);
-			__sFILE* file = ZAnim.OpenFile(name, "r");
-
-			if (file == NULL)
-			{
-				if (name != NULL)
-					_free(name, "zanim_cmd_parse.cpp", 4318); /* prototype 4276 */
-
-				return NULL;
-			}
-
-			/* every object name of the script, once */
-			s32 result;
-
-			do
-			{
-				token[0] = '\0';
-				result = fscanf(file, "%s", token);
-
-				if (result != -1 && strncmp(token, "Object", 6) == 0)
-				{
-					fscanf(file, "%s", token);
-					s32 i;
-
-					for (i = 0; i < count; i++)
-					{
-						if (strcmp(names[i], token) == 0)
-							break;
-					}
-
-					if (i == count)
-					{
-						names = static_cast<char**>(_realloc(names, (count + 1) * sizeof(char*), "zanim_cmd_parse.cpp", 4343)); /* prototype 4301 */
-						names[count] = static_cast<char*>(_calloc(1, strlen(token) + 1, "zanim_cmd_parse.cpp", 4344)); /* prototype 4302 */
-						strcpy(names[count], token);
-						count++;
-					}
-				}
-			} while (result != -1);
-
-			if (name != NULL)
-				_free(name, "zanim_cmd_parse.cpp", 4354); /* prototype 4312 */
-
-			fclose(file);
-		}
-
-		if (count <= 0)
-			return NULL;
-
-		for (s32 i = 0; i < count; i++)
-		{
-			ZAnimWildcardApply(names[i]);
-			s32 node = ZAnim.m_CurAnim->LoadNodeNames(NULL, names[i], root, scope);
-
-			if (node == 0)
-				continue;
-
-			_zanim_object_motion_script* object = zAnimLoadObjectMotionSIScriptForObject(reader, node, names[i]);
-
-			if (object != NULL)
-				cmd = zAnimSIScriptAddObject(cmd, object);
-		}
-
-		for (s32 i = 0; i < count; i++)
-			_free(names[i], "zanim_cmd_parse.cpp", 4382); /* prototype 4340 */
-
-		_free(names, "zanim_cmd_parse.cpp", 4384); /* prototype 4342 */
-		return cmd != NULL ? &cmd->header : NULL;
-	}
-
-	_zrdr* list = zrdr_findtag(reader, "NAMES");
-
-	if (list != NULL)
-	{
-		/* each element: a node (NAME) and its script object */
-		for (s32 i = 0; i < (s32)list->GetArraySize(); i++)
-		{
-			_zrdr* item = &list->array[i];
-			s32 node = -1;
-			tag = zrdr_findtag(item, "NAME");
-
-			if (tag != NULL)
-				node = ZAnim.m_CurAnim->LoadNodeNames(tag, NULL, root, ZAnim.m_CurAnim->node_search_scope);
-
-			if (node == 0)
-				continue;
-
-			const char* object;
-			tag = zrdr_findtag(list, "SCRIPT_OBJECT_NAME");
-
-			if (tag != NULL)
-			{
-				object = tag->array[0].string;
-				ZAnimWildcardApply(object);
-			}
-			else
-			{
-				object = ZAnim.m_CurAnim->GetNodeRefName(node);
-			}
-
-			_zanim_object_motion_script* motion = zAnimLoadObjectMotionSIScriptForObject(reader, node, object);
-
-			if (motion != NULL)
-				cmd = zAnimSIScriptAddObject(cmd, motion);
-		}
-
-		return cmd != NULL ? &cmd->header : NULL;
-	}
-
-	_zanim_object_motion_script* motion = zAnimLoadObjectMotionSIScriptForObject(reader, 0, NULL);
-
-	if (motion == NULL)
-		return NULL;
-
-	cmd = zAnimSIScriptAddObject(NULL, motion);
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadObjectAddChild__FP5_zrdr */
 /* release 0x1ac8c0: deviating; line tag only (4451) */
-_zanim_cmd_hdr * zAnimLoadObjectAddChild(_zrdr *reader)
-{
-	/* 0x1abb80: OBJECT_ADD_CHILD: PARENT and CHILD (each a node list, or a list holding a NAME),
-	 * RETAIN_WORLD_LOCATION (flag 1); an 8-byte record, a missing node is ref 0 */
-	CZAnim *anim = ZAnim.m_CurAnim;
-
-	if (reader == NULL)
-		return NULL;
-
-	_zanim_cmd_child *cmd = static_cast<_zanim_cmd_child *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 4451)); /* prototype 4409 */
-	cmd->header.data_size = 8;
-
-	_zrdr *tag = zrdr_findtag(reader, "PARENT");
-
-	if (tag)
-	{
-		_zrdr *name = zrdr_findtag(tag, "NAME");
-
-		if (name == NULL)
-			name = tag;
-
-		cmd->parent_ref = anim->LoadNodeNames(name, NULL, 0, anim->node_search_scope);
-	}
-	else
-	{
-		cmd->parent_ref = 0;
-	}
-
-	tag = zrdr_findtag(reader, "CHILD");
-
-	if (tag)
-	{
-		_zrdr *name = zrdr_findtag(tag, "NAME");
-
-		if (name == NULL)
-			name = tag;
-
-		cmd->child_ref = anim->LoadNodeNames(name, NULL, 0, anim->node_search_scope);
-	}
-	else
-	{
-		cmd->child_ref = 0;
-	}
-
-	if (zrdr_findtag(reader, "RETAIN_WORLD_LOCATION"))
-		cmd->flags |= 1;
-
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadObjectDeleteChild__FP5_zrdr */
 /* release 0x1ac770: deviating; line tag only (4507) */
-_zanim_cmd_hdr * zAnimLoadObjectDeleteChild(_zrdr *reader)
-{
-	/* 0x1aba30: OBJECT_DELETE_CHILD: PARENT and CHILD (each a node list, or a list holding a
-	 * NAME); an 8-byte record, a missing node is ref 0 */
-	CZAnim *anim = ZAnim.m_CurAnim;
-
-	if (reader == NULL)
-		return NULL;
-
-	_zanim_cmd_child *cmd = static_cast<_zanim_cmd_child *>(_calloc(1, 8, "zanim_cmd_parse.cpp", 4507)); /* prototype 4465 */
-	cmd->header.data_size = 8;
-
-	_zrdr *tag = zrdr_findtag(reader, "PARENT");
-
-	if (tag)
-	{
-		_zrdr *name = zrdr_findtag(tag, "NAME");
-
-		if (name == NULL)
-			name = tag;
-
-		cmd->parent_ref = anim->LoadNodeNames(name, NULL, 0, anim->node_search_scope);
-	}
-	else
-	{
-		cmd->parent_ref = 0;
-	}
-
-	tag = zrdr_findtag(reader, "CHILD");
-
-	if (tag)
-	{
-		_zrdr *name = zrdr_findtag(tag, "NAME");
-
-		if (name == NULL)
-			name = tag;
-
-		cmd->child_ref = anim->LoadNodeNames(name, NULL, 0, anim->node_search_scope);
-	}
-	else
-	{
-		cmd->child_ref = 0;
-	}
-
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadDebug__FP5_zrdr */
 /* release 0x1abc30: deviating; line tags only (4591; the inline zAnimDebugAddString's 4565 / 4569 and zAnimCmdAddData's 206, five times) */
-/* port: no symbol - DEBUG's inline string add (5 times): the tag's first element, when it is
- * a string, is appended to the record 4-byte aligned through a malloc'd copy
- * (zAnimCmdAddData inlined); its offset in the record, else 0 */
-static u32 zAnimDebugAddString(_zanim_cmd_debug** cmd, _zrdr* tag)
-{
-	_zrdr* first = tag->Get(0);
-
-	if (first == NULL || first->type != ZRDR_STRING)
-		return 0;
-
-	const char* string = first->string;
-	s32 size = (s32)strlen(string) + 1;
-
-	if (size % 4 != 0)
-		size += 4 - size % 4;
-
-	char* copy = static_cast<char*>(_malloc(size, "zanim_cmd_parse.cpp", 4565)); /* prototype 4523 */
-	strcpy(copy, string);
-	u32 offset = (*cmd)->header.data_size;
-	*cmd = reinterpret_cast<_zanim_cmd_debug*>(zAnimCmdAddData(&(*cmd)->header, copy, size));
-	_free(copy, "zanim_cmd_parse.cpp", 4569); /* prototype 4527 */
-	return offset;
-}
-
-_zanim_cmd_hdr * zAnimLoadDebug(_zrdr *reader)
-{
-	/* 0x1aaef0 (text path): DEBUG - MASTER [ON], ANIM [ON], ANIM_NAME, SEQ_NAME,
-	 * PREFIX_STRING, STRING, NODE { NAME, POS, WORLD_POS }, TIMESTAMP; each given part sets its
-	 * flag, the strings follow the 20-byte record. Written, untested (no retail data takes the
-	 * text path; the DEBUG tick is empty in the ELF). */
-	CZAnim* anim = ZAnim.m_CurAnim;
-
-	if (reader == NULL)
-		return NULL;
-
-	_zanim_cmd_debug* cmd = static_cast<_zanim_cmd_debug*>(_calloc(1, 20, "zanim_cmd_parse.cpp", 4591)); /* prototype 4549 */
-	cmd->header.data_size = 20;
-	_zrdr* tag = zrdr_findtag(reader, "MASTER");
-
-	if (tag != NULL)
-	{
-		cmd->flags |= 1;
-		cmd->master_on = zrdr_findtag(tag, "ON") != NULL;
-	}
-
-	tag = zrdr_findtag(reader, "ANIM");
-
-	if (tag != NULL)
-	{
-		cmd->flags |= 2;
-		cmd->anim_on = zrdr_findtag(tag, "ON") != NULL;
-	}
-
-	tag = zrdr_findtag(reader, "ANIM_NAME");
-
-	if (tag != NULL)
-	{
-		cmd->flags |= 4;
-		u32 offset = zAnimDebugAddString(&cmd, tag);
-		cmd->anim_name = offset & 0xffff;
-	}
-
-	tag = zrdr_findtag(reader, "SEQ_NAME");
-
-	if (tag != NULL)
-	{
-		cmd->flags |= 8;
-		u32 offset = zAnimDebugAddString(&cmd, tag);
-		cmd->seq_name = offset;
-	}
-
-	tag = zrdr_findtag(reader, "PREFIX_STRING");
-
-	if (tag != NULL)
-	{
-		cmd->flags |= 0x10;
-		u32 offset = zAnimDebugAddString(&cmd, tag);
-		cmd->prefix = offset;
-	}
-
-	tag = zrdr_findtag(reader, "STRING");
-
-	if (tag != NULL)
-	{
-		cmd->flags |= 0x20;
-		u32 offset = zAnimDebugAddString(&cmd, tag);
-		cmd->string = offset;
-	}
-
-	tag = zrdr_findtag(reader, "NODE");
-
-	if (tag != NULL)
-	{
-		_zrdr* name = zrdr_findtag(tag, "NAME");
-
-		if (name != NULL)
-			cmd->node_ref = anim->LoadNodeNames(name, NULL, 0, ZAnim.m_CurAnim->node_search_scope) & 0xff;
-
-		if (zrdr_findtag(tag, "POS") != NULL)
-			cmd->flags |= 0x40;
-
-		if (zrdr_findtag(tag, "WORLD_POS") != NULL)
-			cmd->flags |= 0x80;
-	}
-
-	tag = zrdr_findtag(reader, "TIMESTAMP");
-
-	if (tag != NULL)
-	{
-		cmd->flags |= 0x100;
-		u32 offset = zAnimDebugAddString(&cmd, tag);
-		cmd->timestamp = offset;
-	}
-
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadTimer__FP5_zrdr */
 /* release 0x1ab8d0: deviating; a 12-byte record: HIDE (-1) and TIME (now a real) set the timer (mode 6), the new TEST [op value] compares it (modes 0..5; "==" 0x4614a0, ">" 0x4614c0, "<" 0x4614c8: the strings of AnimLODTest / RangeTest); tag 4679 */
-_zanim_cmd_hdr * zAnimLoadTimer(_zrdr *reader)
-{
-	/* 0x1aae30: TIMER: HIDE (the win/loss timer off: -1) or TIME seconds (default 0);
-	 * a timeless 12-byte record (8 in the prototype). The release adds TEST [op value]
-	 * with op "==", "!=", ">=", "<=", ">" or "<" (modes 0..5; no match leaves 0) and a real
-	 * or integer value: the tick then compares the timer with it */
-	_zanim_cmd_timer *cmd = (_zanim_cmd_timer *)_calloc(1, sizeof(_zanim_cmd_timer), "zanim_cmd_parse.cpp", 4679); /* prototype 4637 */
-	cmd->header.data_size = sizeof(_zanim_cmd_timer);
-	cmd->header.timeless = true;
-
-	if (zrdr_findtag(reader, "HIDE"))
-	{
-		cmd->value = -1.0f;
-		cmd->mode = 6;
-	}
-	else if (zrdr_findtag(reader, "TIME"))
-	{
-		cmd->value = 0.0f;
-		zrdr_findreal(reader, "TIME", &cmd->value, 1);
-		cmd->mode = 6;
-	}
-	else if (zrdr_findtag(reader, "TEST"))
-	{
-		/* in the release: 0x1ab9a0 .. 0x1abc04 (release) */
-		_zrdr *test = zrdr_findtag(reader, "TEST");
-
-		if (test->IsArray() && test->Get(1) != NULL && test->Get(0)->type == ZRDR_STRING
-			&& (test->Get(1)->type == ZRDR_REAL || test->Get(1)->type == ZRDR_INTEGER))
-		{
-			const char *op = test->Get(0)->type == ZRDR_STRING ? test->Get(0)->string : NULL;
-
-			if (op != NULL)
-			{
-				if (strcmp(op, "==") == 0)
-					cmd->mode = 0;
-				else if (strcmp(op, "!=") == 0)
-					cmd->mode = 1;
-				else if (strcmp(op, ">=") == 0)
-					cmd->mode = 2;
-				else if (strcmp(op, "<=") == 0)
-					cmd->mode = 3;
-				else if (strcmp(op, ">") == 0)
-					cmd->mode = 4;
-				else if (strcmp(op, "<") == 0)
-					cmd->mode = 5;
-			}
-
-			cmd->value = test->Get(1)->GetFloat();
-		}
-	}
-
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadMessage__FP5_zrdr */
 /* release 0x1ab6f0: deviating; a 16-byte record with the new CENTER flag (+8; "CENTER" 0x461478 new) and SCALE (+0xc, default 0); tag 4737 */
-_zanim_cmd_hdr * zAnimLoadMessage(_zrdr *reader)
-{
-	/* 0x1aacb0: MESSAGE "text" (a non-empty string, added to the anim's names), RED / GREEN /
-	 * BLUE integers (low byte kept, default 0), or COLOR [r g b] reals (truncated to bytes,
-	 * replacing them); in the release CENTER and SCALE; a timeless 16-byte record (8 in the
-	 * prototype) */
-	_zanim_cmd_message *cmd = (_zanim_cmd_message *)_calloc(1, sizeof(_zanim_cmd_message), "zanim_cmd_parse.cpp", 4737); /* prototype 4659 */
-	cmd->header.data_size = sizeof(_zanim_cmd_message);
-	cmd->header.timeless = true;
-
-	char *text = zrdr_findstring(reader, "MESSAGE");
-
-	if (text && *text)
-	{
-		char name[128];
-		strcpy(name, text);
-		cmd->m_text = ZAnim.m_CurAnim->AddName(name);
-	}
-
-	s32 value = 0;
-	zrdr_findint(reader, "RED", &value, 1);
-	cmd->m_red = value;
-	value = 0;
-	zrdr_findint(reader, "GREEN", &value, 1);
-	cmd->m_green = value;
-	value = 0;
-	zrdr_findint(reader, "BLUE", &value, 1);
-	cmd->m_blue = value;
-
-	if (zrdr_findtag(reader, "COLOR"))
-	{
-		PNT3D color;
-		zrdr_findPNT3D(reader, "COLOR", &color); /* ELF: the result is not tested */
-		/* fptoui (0x1aadec, 0x1aadf8, 0x1aae04) gives 0 for a negative value; GCC's (u32) does not */
-		cmd->m_red = color.x < 0.0f ? 0 : (u32)color.x;
-		cmd->m_green = color.y < 0.0f ? 0 : (u32)color.y;
-		cmd->m_blue = color.z < 0.0f ? 0 : (u32)color.z;
-	}
-
-	/* in the release: 0x1ab854 .. 0x1ab8b0 (release) */
-	cmd->m_centered = zrdr_findtag(reader, "CENTER") != NULL;
-
-	if (zrdr_findtag(reader, "SCALE"))
-		zrdr_findreal(reader, "SCALE", &cmd->m_scale, 1);
-	else
-		cmd->m_scale = 0.0f;
-
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* @socom-skeleton stub zAnimLoadFireWeapon__FP5_zrdr */
 /* release 0x1ab280: deviating; line tag only (4794) */
-_zanim_cmd_hdr * zAnimLoadFireWeapon(_zrdr *reader)
-{
-	/* 0x1aa840: FIRE_WEAPON: AMMO / WEAPON / MODEL (each a NAME sub-tag or the tag's own first
-	 * string, added to the anim's names), AT_NODE, TRANSLATION, INPUT_TRANSLATION, DIRECTION
-	 * (with RELATIVE_NODE and AZ [azimuth zenith] read from the command), DETONATE_TIMER
-	 * (default 0.01), EXPIRATION_TIMER (default the detonate time + 0.01); a timed 0x2c-byte
-	 * record; NULL for no reader */
-	CZAnim *anim = ZAnim.m_CurAnim;
-
-	if (!reader)
-		return NULL;
-
-	_zanim_cmd_fire_weapon *cmd = (_zanim_cmd_fire_weapon *)_calloc(1, sizeof(_zanim_cmd_fire_weapon), "zanim_cmd_parse.cpp", 4794); /* prototype 4707 */
-	cmd->header.data_size = sizeof(_zanim_cmd_fire_weapon);
-
-	_zrdr *tag = zrdr_findtag(reader, "AMMO");
-
-	if (tag)
-	{
-		_zrdr *name = zrdr_findtag(tag, "NAME");
-
-		if (!name)
-			name = tag;
-
-		_zrdr *value = name->Get(0); /* ELF quirk kept: no NULL test (an empty tag reads address 0) */
-		cmd->ammo = anim->AddName(value->type == ZRDR_STRING ? value->string : NULL);
-	}
-
-	tag = zrdr_findtag(reader, "WEAPON");
-
-	if (tag)
-	{
-		_zrdr *name = zrdr_findtag(tag, "NAME");
-
-		if (!name)
-			name = tag;
-
-		_zrdr *value = name->Get(0); /* ELF quirk kept: no NULL test */
-		cmd->weapon = anim->AddName(value->type == ZRDR_STRING ? value->string : NULL);
-	}
-
-	tag = zrdr_findtag(reader, "MODEL");
-
-	if (tag)
-	{
-		_zrdr *name = zrdr_findtag(tag, "NAME");
-
-		if (!name)
-			name = tag;
-
-		_zrdr *value = name->Get(0); /* ELF quirk kept: no NULL test */
-		cmd->model = anim->AddName(value->type == ZRDR_STRING ? value->string : NULL);
-	}
-
-	cmd->at_node = 0;
-	tag = zrdr_findtag(reader, "AT_NODE");
-
-	if (tag)
-		cmd->at_node = anim->LoadNodeNames(tag, NULL, 0, anim->node_search_scope);
-
-	if (zrdr_findreal(reader, "TRANSLATION", &cmd->offset.x, 3))
-		cmd->flags |= 1;
-
-	if (zrdr_findtag(reader, "INPUT_TRANSLATION"))
-		cmd->flags |= 2;
-
-	cmd->direction.x = CPnt3D::zero.x;
-	cmd->direction.y = CPnt3D::zero.y;
-	cmd->direction.z = CPnt3D::zero.z;
-	cmd->dir_node = 0;
-
-	if (zrdr_findtag(reader, "DIRECTION"))
-	{
-		/* ELF: RELATIVE_NODE and AZ are read from the command, not from the DIRECTION tag */
-		tag = zrdr_findtag(reader, "RELATIVE_NODE");
-
-		if (tag)
-			cmd->dir_node = anim->LoadNodeNames(tag, NULL, 0, anim->node_search_scope);
-
-		f32 az[2];
-
-		if (zrdr_findreal(reader, "AZ", az, 2))
-			zAnimGetDirectionFromAzimuthZenith(az[0], az[1], &cmd->direction); /* inlined in the ELF */
-	}
-
-	if (!zrdr_findreal(reader, "DETONATE_TIMER", &cmd->time, 1))
-		cmd->time = 0.01f;
-
-	if (!zrdr_findreal(reader, "EXPIRATION_TIMER", &cmd->removal_time, 1))
-		cmd->removal_time = 0.01f + cmd->time;
-
-	return &cmd->header;
-}
+/* s2_proto: removed; no text parsers in SOCOM 2 (see InitCommands): the records come from the archives */
 
 /* release 0x1ab1b0: new; name: the user's decision (name sheet -2, row 265); "LOCATION" 0x461398, "RADIUS" 0x4613a8 new */
-_zanim_cmd_hdr * zAnimLoadRemoveSatchels(_zrdr *reader)
-{
-	/* REMOVE_SATCHELS: LOCATION [x y z] and RADIUS, both required (else the record is freed
-	 * and NULL returned); a 20-byte record (0x1ab1e4 .. 0x1ab218 (release)); NULL for no reader */
-	_zanim_cmd_remove_satchels *cmd = NULL;
-
-	if (reader != NULL)
-	{
-		cmd = (_zanim_cmd_remove_satchels *)_calloc(1, sizeof(_zanim_cmd_remove_satchels), "zanim_cmd_parse.cpp", 4881);
-		cmd->header.data_size = sizeof(_zanim_cmd_remove_satchels);
-
-		if (zrdr_findreal(reader, "LOCATION", &cmd->location.x, 3) && zrdr_findreal(reader, "RADIUS", &cmd->radius, 1))
-			return &cmd->header;
-	}
-
-	if (cmd != NULL)
-		_free(cmd, "zanim_cmd_parse.cpp", 4900);
-
-	return NULL;
-}
+/* zAnimLoadRemoveSatchels, the parser of REMOVE_SATCHELS, is gone in SOCOM 2 as the other parsers */
 
 /* @socom-skeleton body InitCommands__10CZAnimMainFv */
 /* release 0x1aa8b0: deviating; the new REMOVE_SATCHELS command (0x461340) registered after FIRE_WEAPON */
+/* s2_proto 0x1d8300: deviating; thirteen new commands stand among the old, so most indexes moved; no command has a parser */
 bool CZAnimMain::InitCommands()
 {
 	/* 0x1a9f70: the built-in commands, in the ELF's order - the compiled ZAR sequence
 	 * data names commands by their (set, index), so this order is part of the data
-	 * format. Set 0 is the unnamed set (index 0 "Reserved"); "ui::" makes set 1. The
-	 * ELF registers OBJECT_OPACITY_FROM_TO, OBJECT_ADD_CHILD and OBJECT_DELETE_CHILD
-	 * twice (the second call finds the first entry). */
+	 * format. Set 0 is the unnamed set (index 0 "Reserved"); "ui::" makes set 1.
+	 * SOCOM 2: 0x1d8300 (s2); no command has a parser any more, and the thirteen new ones stand
+	 * among the old, so the indexes are not SOCOM 1's: an archive made for SOCOM 1 names other
+	 * commands. */
 	ZAnim.AddCmd("QUAD_ALIGN", NULL, NULL, zAnimQuadAlignTick, NULL);
-	ZAnim.m_cmd_if.data_type = ZAnim.AddCmd("IF", zAnimLoad_If, NULL, zAnimIfTick, NULL);
-	ZAnim.m_cmd_elseif.data_type = ZAnim.AddCmd("ELSEIF", zAnimLoad_ElseIf, NULL, zAnimGoToEndIf, NULL);
-	ZAnim.m_cmd_else.data_type = ZAnim.AddCmd("ELSE", zAnimLoad_Else, NULL, zAnimGoToEndIf, NULL);
-	ZAnim.m_cmd_endif.data_type = ZAnim.AddCmd("ENDIF", zAnimLoad_EndIf, NULL, zAnimEndIfTick, NULL);
-	ZAnim.AddCmd("NODE_ACTIVE", zAnimLoadNodeActive, NULL, zAnimNodeActiveTick, NULL);
-	ZAnim.AddCmd("NODE_RENDERED", zAnimLoadNodeRendered, NULL, zAnimNodeRenderedTick, NULL);
-	ZAnim.AddCmd("RANGE_TEST", zAnimLoadRangeTest, NULL, zAnimRangeTestTick, NULL);
-	ZAnim.AddCmd("RANDOM_WEIGHT", zAnimLoadRandomWeight, NULL, zAnimRandomWeightTick, NULL);
-	ZAnim.AddCmd("FAIL", zAnimLoadFail, NULL, zAnimFailTick, NULL);
-	ZAnim.AddCmd("ANIM_HEALTH", zAnimLoadAnimHealthTest, NULL, zAnimHealthTestTick, NULL);
-	ZAnim.AddCmd("ANIM_LOD", zAnimLoadAnimLODTest, NULL, zAnimLODTestTick, NULL);
-	ZAnim.AddCmd("LOOP", zAnimLoadLoop, NULL, zAnimLoopTick, NULL);
-	ZAnim.AddCmd("WAIT", zAnimLoadWait, zAnimWaitBegin, zAnimWaitTick, NULL);
-	ZAnim.AddCmd("OBJECT_BLENDMODE", zAnimLoadObjectBlendMode, NULL, zAnimObjectBlendModeTick, NULL);
-	ZAnim.AddCmd("OBJECT_ACTIVE_STATE", zAnimLoadObjectActiveState, NULL, zAnimObjectActiveStateTick, NULL);
-	ZAnim.AddCmd("OBJECT_TRANSLATE_STATE", zAnimLoadObjectTranslateState, NULL, zAnimObjectTranslateStateTick, NULL);
-	ZAnim.AddCmd("OBJECT_ROTATE_STATE", zAnimLoadObjectRotateState, NULL, zAnimObjectRotateStateTick, NULL);
-	ZAnim.AddCmd("OBJECT_MOTION", zAnimLoadObjectMotion, zAnimObjectMotionBegin, zAnimObjectMotionTick, NULL);
-	ZAnim.AddCmd("OBJECT_MOTION_FROM_TO", zAnimLoadObjectMotionFromTo, zAnimObjectMotionFromToBegin, zAnimObjectMotionFromToTick, NULL);
-	ZAnim.AddCmd("OBJECT_OPACITY_FROM_TO", zAnimLoadObjectOpacityFromTo, zAnimObjectOpacityFromToBegin, zAnimObjectOpacityFromToTick, NULL);
-	ZAnim.AddCmd("OBJECT_OPACITY_FROM_TO", zAnimLoadObjectOpacityFromTo, zAnimObjectOpacityFromToBegin, zAnimObjectOpacityFromToTick, NULL);
-	ZAnim.AddCmd("OBJECT_MOTION_SI_SCRIPT", zAnimLoadObjectMotionSIScript, zAnimMultiObjectMotionScriptBegin, zAnimMultiObjectMotionScriptTick, NULL);
-	ZAnim.AddCmd("PARTICLE_SOURCE", zAnimLoadParticleSource, NULL, zAnimParticleSourceTick, NULL);
-	ZAnim.AddCmd("CAMERA", zAnimLoadCamera, zAnimCameraBegin, zAnimCameraTick, NULL);
-	ZAnim.AddCmd("DESTRUCTION_SOURCE", zAnimLoadDestructor, NULL, zAnimDestructorTick, NULL);
-	ZAnim.AddCmd("SOUND", zAnimLoadSound, NULL, zAnimSoundTick, NULL);
-	ZAnim.AddCmd("LIGHT", zAnimLoadLight, NULL, zAnimLightTick, NULL);
-	ZAnim.AddCmd("WHILE", zAnimLoadWhile, NULL, zAnimWhileTick, NULL);
-	ZAnim.m_cmd_endwhile.data_type = ZAnim.AddCmd("END_WHILE", zAnimLoadEndWhile, NULL, zAnimEndWhileTick, NULL);
+	ZAnim.m_cmd_if.data_type = ZAnim.AddCmd("IF", NULL, NULL, zAnimIfTick, NULL);
+	ZAnim.m_cmd_elseif.data_type = ZAnim.AddCmd("ELSEIF", NULL, NULL, zAnimGoToEndIf, NULL);
+	ZAnim.m_cmd_else.data_type = ZAnim.AddCmd("ELSE", NULL, NULL, zAnimGoToEndIf, NULL);
+	ZAnim.m_cmd_endif.data_type = ZAnim.AddCmd("ENDIF", NULL, NULL, zAnimEndIfTick, NULL);
+	ZAnim.AddCmd("OBJECT_MAKE_WORLDCHILD", NULL, NULL, zAnimObjectMakeWorldChildTick, NULL);
+	ZAnim.AddCmd("NODE_ACTIVE", NULL, NULL, zAnimNodeActiveTick, NULL);
+	ZAnim.AddCmd("NODE_RENDERED", NULL, NULL, zAnimNodeRenderedTick, NULL);
+	ZAnim.AddCmd("RANGE_TEST", NULL, NULL, zAnimRangeTestTick, NULL);
+	ZAnim.AddCmd("RANDOM_WEIGHT", NULL, NULL, zAnimRandomWeightTick, NULL);
+	ZAnim.AddCmd("FAIL", NULL, NULL, zAnimFailTick, NULL);
+	ZAnim.AddCmd("ANIM_HEALTH", NULL, NULL, zAnimHealthTestTick, NULL);
+	ZAnim.AddCmd("ANIM_LOD", NULL, NULL, zAnimLODTestTick, NULL);
+	ZAnim.AddCmd("LOOP", NULL, NULL, zAnimLoopTick, NULL);
+	ZAnim.AddCmd("WAIT", NULL, zAnimWaitBegin, zAnimWaitTick, NULL);
+	ZAnim.AddCmd("OBJECT_BLENDMODE", NULL, NULL, zAnimObjectBlendModeTick, NULL);
+	ZAnim.AddCmd("OBJECT_ACTIVE_STATE", NULL, NULL, zAnimObjectActiveStateTick, NULL);
+	ZAnim.AddCmd("OBJECT_TRANSLATE_STATE", NULL, NULL, zAnimObjectTranslateStateTick, NULL);
+	ZAnim.AddCmd("OBJECT_ROTATE_STATE", NULL, NULL, zAnimObjectRotateStateTick, NULL);
+	ZAnim.AddCmd("OBJECT_AIM", NULL, zAnimObjectAimBegin, zAnimObjectAimTick, NULL);
+	ZAnim.AddCmd("OBJECT_MOTION", NULL, zAnimObjectMotionBegin, zAnimObjectMotionTick, NULL);
+	ZAnim.AddCmd("OBJECT_MOTION_FROM_TO", NULL, zAnimObjectMotionFromToBegin, zAnimObjectMotionFromToTick, NULL);
+	ZAnim.AddCmd("WHEEL_MOTION", NULL, zAnimWheelMotionBegin, zAnimWheelMotionTick, NULL);
+	ZAnim.AddCmd("SCROLL_MOTION", NULL, zAnimScrollMotionBegin, zAnimScrollMotionTick, NULL);
+	ZAnim.AddCmd("OBJECT_OPACITY_FROM_TO", NULL, zAnimObjectOpacityFromToBegin, zAnimObjectOpacityFromToTick, NULL);
+	ZAnim.AddCmd("OBJECT_MOTION_SI_SCRIPT", NULL, zAnimMultiObjectMotionScriptBegin, zAnimMultiObjectMotionScriptTick, NULL);
+	ZAnim.AddCmd("PARTICLE_SOURCE", NULL, NULL, zAnimParticleSourceTick, NULL);
+	ZAnim.AddCmd("CAMERA", NULL, zAnimCameraBegin, zAnimCameraTick, NULL);
+	ZAnim.AddCmd("DESTRUCTION_SOURCE", NULL, NULL, zAnimDestructorTick, NULL);
+	ZAnim.AddCmd("SOUND", NULL, NULL, zAnimSoundTick, NULL);
+	ZAnim.AddCmd("UPDATE_SHADOW_MAP_LIGHTING", NULL, NULL, zAnimUpdateShadowMapLightingTick, NULL);
+	ZAnim.AddCmd("LIGHT", NULL, NULL, zAnimLightTick, NULL);
+	ZAnim.AddCmd("BLUR3D", NULL, NULL, zAnimBlur3DTick, NULL);
+	ZAnim.AddCmd("IRIS_EFFECT", NULL, NULL, zAnimIrisEffectTick, NULL);
+	ZAnim.AddCmd("SCALE_COLOR", NULL, NULL, zAnimScaleColorTick, NULL);
+	ZAnim.AddCmd("TRUE_COLOR_SCALE", NULL, NULL, zAnimTrueColorScaleTick, NULL);
+	ZAnim.AddCmd("RIPPLE", NULL, NULL, zAnimRippleTick, NULL);
+	ZAnim.AddCmd("RIPPLE_NODE_GROUP", NULL, NULL, zAnimRippleNodeGroupTick, NULL);
+	ZAnim.AddCmd("WHILE", NULL, NULL, zAnimWhileTick, NULL);
+	ZAnim.m_cmd_endwhile.data_type = ZAnim.AddCmd("END_WHILE", NULL, NULL, zAnimEndWhileTick, NULL);
+	ZAnim.AddCmd("FOR_CHILDREN", NULL, zAnimForChildrenBegin, zAnimForChildrenTick, NULL);
+	ZAnim.AddCmd("END_FOR_CHILDREN", NULL, NULL, zAnimEndForChildrenTick, NULL);
 	ZAnim.m_cmd_ExprOperator.data_type = ZAnim.AddCmd("EXPRESSION", NULL, NULL, NULL, NULL);
-	ZAnim.AddCmd("BREAK", zAnimLoadBreak, NULL, zAnimBreakTick, NULL);
-	ZAnim.AddCmd("CALL_ANIMATION", zAnimLoadCallAnim, zAnimCallAnimBegin, zAnimCallAnimTick, NULL);
-	ZAnim.AddCmd("STOP_ANIMATION", zAnimLoadStopAnim, NULL, zAnimStopAnimTick, NULL);
-	ZAnim.AddCmd("PAUSE_ANIMATION", zAnimLoadPauseAnim, NULL, zAnimPauseAnimTick, NULL);
-	ZAnim.AddCmd("RESUME_ANIMATION", zAnimLoadResumeAnim, NULL, zAnimResumeAnimTick, NULL);
-	ZAnim.AddCmd("INVALIDATE_ANIMATION", zAnimLoadInvalidateAnim, NULL, zAnimInvalidateAnimTick, NULL);
-	ZAnim.AddCmd("CALL_SEQUENCE", zAnimLoadCallSequence, NULL, zAnimCallSequenceTick, NULL);
-	ZAnim.AddCmd("STOP_SEQUENCE", zAnimLoadStopSequence, NULL, zAnimStopSequenceTick, NULL);
-	ZAnim.AddCmd("DEBUG", zAnimLoadDebug, NULL, zAnimDebugTick, NULL);
-	ZAnim.AddCmd("OBJECT_ADD_CHILD", zAnimLoadObjectAddChild, NULL, zAnimObjectAddChildTick, NULL);
-	ZAnim.AddCmd("OBJECT_DELETE_CHILD", zAnimLoadObjectDeleteChild, NULL, zAnimObjectDeleteChildTick, NULL);
-	ZAnim.AddCmd("OBJECT_ADD_CHILD", zAnimLoadObjectAddChild, NULL, zAnimObjectAddChildTick, NULL);
-	ZAnim.AddCmd("OBJECT_DELETE_CHILD", zAnimLoadObjectDeleteChild, NULL, zAnimObjectDeleteChildTick, NULL);
-	ZAnim.AddCmd("MESSAGE", zAnimLoadMessage, NULL, zAnimMessageTick, NULL);
-	ZAnim.AddCmd("TIMER", zAnimLoadTimer, NULL, zAnimTimerTick, NULL);
-	ZAnim.AddCmd("FIRE_WEAPON", zAnimLoadFireWeapon, NULL, zAnimFireWeaponTick, NULL);
-	ZAnim.AddCmd("REMOVE_SATCHELS", zAnimLoadRemoveSatchels, NULL, zAnimRemoveSatchelsTick, NULL); /* release: new (0x1ab124 (release)) */
-	ZAnim.AddCmd("ui::UI_COMMAND", zAnimLoadUIMenu, NULL, zAnimUIMenuTick, NULL);
-	ZAnim.AddCmd("ui::UI_APP_COMMAND", zAnimLoadUIAppMenu, NULL, zAnimUIAppMenuTick, NULL);
+	ZAnim.AddCmd("BREAK", NULL, NULL, zAnimBreakTick, NULL);
+	ZAnim.AddCmd("CALL_ANIMATION", NULL, zAnimCallAnimBegin, zAnimCallAnimTick, NULL);
+	ZAnim.AddCmd("STOP_ANIMATION", NULL, NULL, zAnimStopAnimTick, NULL);
+	ZAnim.AddCmd("PAUSE_ANIMATION", NULL, NULL, zAnimPauseAnimTick, NULL);
+	ZAnim.AddCmd("RESUME_ANIMATION", NULL, NULL, zAnimResumeAnimTick, NULL);
+	ZAnim.AddCmd("INVALIDATE_ANIMATION", NULL, NULL, zAnimInvalidateAnimTick, NULL);
+	ZAnim.AddCmd("CALL_SEQUENCE", NULL, NULL, zAnimCallSequenceTick, NULL);
+	ZAnim.AddCmd("STOP_SEQUENCE", NULL, NULL, zAnimStopSequenceTick, NULL);
+	ZAnim.AddCmd("DEBUG", NULL, NULL, zAnimDebugTick, NULL);
+	ZAnim.AddCmd("OBJECT_ADD_CHILD", NULL, NULL, zAnimObjectAddChildTick, NULL);
+	ZAnim.AddCmd("OBJECT_DELETE_CHILD", NULL, NULL, zAnimObjectDeleteChildTick, NULL);
+	ZAnim.AddCmd("MESSAGE", NULL, NULL, zAnimMessageTick, NULL);
+	ZAnim.AddCmd("TIMER", NULL, NULL, zAnimTimerTick, NULL);
+	ZAnim.AddCmd("FIRE_WEAPON", NULL, NULL, zAnimFireWeaponTick, NULL);
+	ZAnim.AddCmd("REMOVE_SATCHELS", NULL, NULL, zAnimRemoveSatchelsTick, NULL);
+	ZAnim.AddCmd("ui::UI_COMMAND", NULL, NULL, zAnimUIMenuTick, NULL);
+	ZAnim.AddCmd("ui::UI_APP_COMMAND", NULL, NULL, zAnimUIAppMenuTick, NULL);
 	return true;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto: removed; 0x48d400 (release) seq_offset_stack, 0x48d404 (release) seq_offset_stack_size, 0x4b3170 (release) the first one's destructor-chain record: the parsers had them */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x4610c8 "LOOP", 0x4610d0 "WAIT", 0x461230 "EXPRESSION", 0x461398 "LOCATION", 0x4613a8 "RADIUS", 0x4613b0 "AMMO", 0x4613b8 "NAME", 0x4613c0 "WEAPON", 0x4613c8 "MODEL", 0x4613d0 "AT_NODE" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x4613d8 "TRANSLATION", 0x4613f0 "INPUT_TRANSLATION", 0x461408 "DIRECTION", 0x461418 "RELATIVE_NODE", 0x461428 "AZ", 0x461430 "DETONATE_TIMER", 0x461440 "EXPIRATION_TIMER", 0x461458 "RED" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x461460 "GREEN", 0x461468 "BLUE", 0x461470 "COLOR", 0x461478 "CENTER", 0x461480 "SCALE", 0x461488 "HIDE", 0x461490 "TIME", 0x4614a0 "==", 0x4614a8 "!=", 0x4614b0 ">=", 0x4614b8 "<=" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x4614c0 ">", 0x4614c8 "<", 0x4614d0 "MASTER", 0x4614d8 "ON", 0x4614e0 "ANIM", 0x4614e8 "ANIM_NAME", 0x4614f8 "SEQ_NAME", 0x461508 "PREFIX_STRING", 0x461518 "STRING", 0x461520 "NODE" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x461528 "POS", 0x461530 "WORLD_POS", 0x461540 "TIMESTAMP", 0x461550 "PARENT", 0x461558 "CHILD", 0x461560 "RETAIN_WORLD_LOCATION", 0x461578 "ROOT", 0x461580 "ALL_NAMES", 0x461590 "GLOBAL" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x461598 "LOCAL", 0x4615a0 "WORLD", 0x4615b0 "SCRIPT_FILENAME", 0x4615c0 "r", 0x4615c8 "%s", 0x4615d0 "Object", 0x4615d8 "NAMES", 0x4615e0 "SCRIPT_OBJECT_NAME", 0x4615f8 "SPLINE_INTERP" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x461610 "IGNORE_TRANSLATE", 0x461628 "IGNORE_ROTATE", 0x461638 "IGNORE_SCALE", 0x461650 "TRANSLATE_OFFSET", 0x461668 "ROTATE_OFFSET", 0x461678 "SCALE_OFFSET", 0x461690 "SCRIPT_FRAME_RATE" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x4616a8 "RUN_TIME", 0x4616b8 "INPUT_NORMAL", 0x4616c8 "INPUT_VELOCITY", 0x4616d8 "NORMALIZE", 0x4616e8 "REFLECT", 0x4616f0 "ROTATE", 0x461700 "REFLECTED_INPUT_VELOCITY" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x461720 "TRANSLATION_RANGE_MIN", 0x461740 "TRANSLATION_RANGE_MAX", 0x461760 "PERTURB_TRANSLATION", 0x461778 "MIN", 0x461780 "MAX", 0x461788 "GRAVITY", 0x461790 "MULTIPLIER" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x4617a0 "TERMINAL_VELOCITY", 0x4617b8 "DO_ALTITUDES", 0x4617d0 "DO_INTERSECTIONS", 0x4617f0 "IGNORE_CHARACTERS", 0x461810 "BOUNCE_ELASTICITY", 0x461828 "BOUNCE_SOUND" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x461840 "FULL_VOLUME_VELOCITY", 0x461860 "BOUNCE_SEQUENCE", 0x461870 "BOUNCE_MATERIAL", 0x461880 "ELASTICITY", 0x461890 "SEQUENCE", 0x4618a0 "XYZ_ROTATION", 0x4618b0 "FORWARD_ROTATION" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x4618c8 "DISTANCE", 0x4618d8 "LOCAL_NAME", 0x4618e8 "STOP_ON_EXIT", 0x461900 "WITH_INPUT_ARGS", 0x461910 "OPERAND_NODE", 0x461920 "WITH_NODE", 0x461930 "WITH_TRANSLATION", 0x461948 "OFFSET" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x461950 "XYZ", 0x461960 "WAIT_FOR_COMPLETION", 0x461978 "LOW", 0x461980 "MEDIUM", 0x461988 "HIGH", 0x461990 "P1", 0x461998 "P2", 0x4619a0 "RANGE", 0x4619a8 "STATE", 0x4619b0 "ACTIVE" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x4619b8 "INACTIVE", 0x4619c8 "TRUE", 0x4619d0 "(", 0x4619d8 ")", 0x4619e0 "ANIMATION_OFFSET", 0x461a00 "SEQUENCE_OFFSET", 0x461a10 "EVENT_OFFSET", 0x461a20 "FRAME_COUNT" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x461a30 "LOOP_COUNT", 0x461a40 "LOOP_TIME", 0x461a50 "OPACITY_FROM", 0x461a60 "OPACITY_TO", 0x461a70 "TRANSLATE_VELOCITY", 0x461a88 "ACCELERATE", 0x461a98 "DECELERATE", 0x461aa8 "RELATIVE" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x461ab8 "TRANSLATE_FROM", 0x461ac8 "TRANSLATE_TO", 0x461ad8 "VALVES", 0x461ae0 "NO_SNAP", 0x461ae8 "ROTATE_FROM", 0x461af8 "ROTATE_TO", 0x461b08 "SCALE_FROM", 0x461b18 "SCALE_TO" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x461b28 "LIKE_NODE", 0x461b38 "ROTATION", 0x461b48 "UPDATE", 0x461b50 "X", 0x461b58 "Y", 0x461b60 "Z", 0x461b78 "PRIMARY_FACE", 0x461b88 "SUB_FACE", 0x461b98 "BLENDMODE" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x461bb0 "BLEND_VALUE_SEQUENCE", 0x461bc8 "LOCAL_LIGHT", 0x461bd8 "TEXTURE", 0x461be0 "DIFFUSE", 0x461be8 "OPACITY", 0x461bf0 "START", 0x461bf8 "STOP", 0x461c00 "RANGE_SEQUENCE" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x461c10 "SRC", 0x461c18 "FB", 0x461c20 "0", 0x461c28 "ZERO", 0x461c30 "VALUE", 0x461c38 "VOLUME", 0x461c40 "PAN", 0x461c48 "PITCH", 0x461c50 "MUSIC_LOCAL", 0x461c60 "MUSIC_EVENT" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x461c70 "FADEOUT", 0x461c78 "H_FOV", 0x461c80 "V_FOV", 0x461c88 "NEAR_CLIP", 0x461c98 "MID_CLIP", 0x461ca8 "FAR_CLIP", 0x461cb8 "FOG_NEAR", 0x461cc8 "FOG_FAR", 0x461ce0 "FOG_ON" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x461ce8 "FOG_OFF", 0x461cf0 "Default_Particle", 0x461d08 "ACTIVE_STATE", 0x461d18 "DRAW_TYPE", 0x461d28 "XZ_PLANE", 0x461d38 "STREAK", 0x461d40 "ROTATED", 0x461d48 "STREAK_LENGTH" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x461d58 "STREAK_OPACITY", 0x461d68 "ROTATE_RATE", 0x461d78 "VELOCITY", 0x461d88 "ACCELERATION", 0x461da0 "AT_NODE_POSITION", 0x461dc0 "PERTURB_SOURCE_TRANSLATION", 0x461de0 "LOCAL_VELOCITY" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x461df0 "WORLD_VELOCITY", 0x461e00 "INHERIT_VELOCITY", 0x461e18 "FALSE", 0x461e20 "PERTURB_VELOCITY_X", 0x461e40 "PERTURB_VELOCITY_Y", 0x461e60 "PERTURB_VELOCITY_Z" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x461e80 "PERTURB_VELOCITY", 0x461ea0 "PERTURB_POSITION_X", 0x461ec0 "PERTURB_POSITION_Y", 0x461ee0 "PERTURB_POSITION_Z", 0x461f00 "PERTURB_POSITION", 0x461f20 "DISTANCE_INTERVAL" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x461f38 "TIME_INTERVAL", 0x461f48 "NUM_PERIODS", 0x461f58 "INFINITY", 0x461f68 "NUMBER", 0x461f70 "WORLD_ACCELERATION", 0x461f88 "FRICTION", 0x461f98 "WIND_FACTOR", 0x461fa8 "RADIUS_RANGE" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x461fc0 "START_AGE_RANGE", 0x461fd0 "LIFESPAN_RANGE", 0x461fe0 "FADE_NEAR_RANGE", 0x461ff0 "FADE_FAR_RANGE", 0x462000 "MAX_VIEW_DISTANCE", 0x462018 "LANDMARK", 0x462028 "OFF" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x462030 "LifetimeLOD", 0x462040 "SpawnLOD", 0x462050 "PRIORITY", 0x462060 "BOUNDARY_BOX", 0x462070 "GAS", 0x462090 "TEXTURE_SEQUENCE", 0x4620a8 "COLORS", 0x4620b0 "SCALE_SEQUENCE" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x4620c0 "X_ROTATION", 0x4620d0 "Y_ROTATION", 0x4620e0 "Z_ROTATION", 0x4620f0 "ALPHA", 0x4620f8 "MAXSIZE", 0x462100 "VELOCITY_X", 0x462110 "VELOCITY_Y", 0x462120 "VELOCITY_Z" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x462130 "STRIPS", 0x462138 "SHARDS" */
+/* s2_proto 0x516e20: new; the string "OBJECT_MAKE_WORLDCHILD" */
+/* s2_proto 0x516ea0: new; the string "LOOP" */
+/* s2_proto 0x516ea8: new; the string "WAIT" */
+/* s2_proto 0x516f28: new; the string "OBJECT_AIM" */
+/* s2_proto 0x516f68: new; the string "WHEEL_MOTION" */
+/* s2_proto 0x516f78: new; the string "SCROLL_MOTION" */
+/* s2_proto 0x517010: new; the string "UPDATE_SHADOW_MAP_LIGHTING" */
+/* s2_proto 0x517038: new; the string "BLUR3D" */
+/* s2_proto 0x517040: new; the string "IRIS_EFFECT" */
+/* s2_proto 0x517050: new; the string "SCALE_COLOR" */
+/* s2_proto 0x517060: new; the string "TRUE_COLOR_SCALE" */
+/* s2_proto 0x517078: new; the string "RIPPLE" */
+/* s2_proto 0x517080: new; the string "RIPPLE_NODE_GROUP" */
+/* s2_proto 0x5170b0: new; the string "FOR_CHILDREN" */
+/* s2_proto 0x5170c0: new; the string "END_FOR_CHILDREN" */
+/* s2_proto 0x5170d8: new; the string "EXPRESSION" */

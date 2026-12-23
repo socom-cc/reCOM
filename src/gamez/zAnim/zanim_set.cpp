@@ -48,6 +48,7 @@ class zanim_script_frame_header;
 /* @socom-skeleton end forward */
 
 /* @socom-skeleton stub TaskScheduler__9CZAnimSetFv */
+/* s2_proto 0x1e9490: deviating; compiler only; the member stands at +0x30 (was +0x2c): the class before it grew */
 CSched_Manager * CZAnimSet::TaskScheduler()
 {
 	/* 0x1c7fd0: the set's own scheduler (the menu's zUIScheduler), else the game's */
@@ -56,25 +57,15 @@ CSched_Manager * CZAnimSet::TaskScheduler()
 
 /* @socom-skeleton stub NewAnim__9CZAnimSetFPCc */
 /* release 0x1c8ca0: deviating; source unchanged; the 104-byte CZAnim (was 96: the list's stride) and its members from +0x1c 8 bytes on */
-CZAnim * CZAnimSet::NewAnim(const char *name)
+/* s2_proto 0x1e9350: deviating; the caller gives the slot and counts it (Load, which grows the list; new parameter); no slot, no anim */
+CZAnim * CZAnimSet::NewAnim(CZAnim *anim, const char *name)
 {
-	/* 0x1c7e00: the next anim slot (the list grows by 25), cleared and made current */
-	if (m_anim_count >= m_anim_max)
-	{
-		int max = m_anim_count + 25;
-
-		if (m_anim_max < max)
-		{
-			m_anim_max = max;
-			m_anim_list = static_cast<CZAnim*>(_realloc(m_anim_list, m_anim_max * sizeof(CZAnim), "zanim_set.cpp", 0x2a));
-
-			if (m_anim_list == NULL)
-				return NULL;
-		}
-	}
+	/* 0x1c7e00: an anim slot, cleared and made current. SOCOM 2: the slot is the caller's (was
+	 * the next one of the list, which grew by 25 here) */
+	if (anim == NULL)
+		return NULL;
 
 	ZAnim.m_CurSeq = NULL;
-	CZAnim* anim = &m_anim_list[m_anim_count];
 	ZAnim.m_CurAnim = anim;
 	memset(anim, 0, sizeof(CZAnim));
 	anim->m_root_node_index = 0;
@@ -87,12 +78,12 @@ CZAnim * CZAnimSet::NewAnim(const char *name)
 	anim->m_activation_seq_offset = 0;
 	anim->m_execution_seq_offset = 0;
 	anim->m_cleanup_seq_offset = 0;
-	m_anim_count++;
 	return anim;
 }
 
 /* @socom-skeleton stub GetAnimIndex__9CZAnimSetFP6CZAnim */
 /* release 0x1c8c50: deviating; source unchanged; the 104-byte CZAnim (was 96: the list's stride) and its members from +0x1c 8 bytes on */
+/* s2_proto 0x1e9300: deviating; source unchanged; the list stands 4 bytes on (m_gravity) */
 int CZAnimSet::GetAnimIndex(CZAnim *anim)
 {
 	/* 0x1c7db0: the anim's index in this set's list (CZAnim is 0x60 bytes), -1 when outside */
@@ -105,17 +96,19 @@ int CZAnimSet::GetAnimIndex(CZAnim *anim)
 }
 
 /* @socom-skeleton body Name__9CZAnimSetFPCc */
+/* s2_proto 0x1e92a0: deviating; _zfree and _zstrdup, lines 123 and 125 (were 111 and 113) */
 void CZAnimSet::Name(const char* name)
 {
     /* 0x1c7d50: the ELF's tags are ("zanim_set.cpp", 111) and (113) */
     if (m_name)
-        _free(m_name, "zanim_set.cpp", 111);
+        _zfree(m_name, "zanim_set.cpp", 123); /* prototype: _free, 111 */
 
-    m_name = _strdup(name, "zanim_set.cpp", 113);
+    m_name = _zstrdup(name, "zanim_set.cpp", 125); /* prototype: _strdup, 113 */
 }
 
 /* @socom-skeleton stub Anim__9CZAnimSetFi */
 /* release 0x1c8ba0: deviating; source unchanged; the 104-byte CZAnim (was 96: the list's stride) and its members from +0x1c 8 bytes on */
+/* s2_proto 0x1e9250: deviating; source unchanged; the count and the list stand 4 bytes on (m_gravity) */
 CZAnim * CZAnimSet::Anim(int index)
 {
 	/* 0x1c7d10 */
@@ -127,6 +120,7 @@ CZAnim * CZAnimSet::Anim(int index)
 
 /* @socom-skeleton stub Anim__9CZAnimSetFPCc */
 /* release 0x1c8b00: deviating; source unchanged; the 104-byte CZAnim (was 96: the list's stride) and its members from +0x1c 8 bytes on */
+/* s2_proto 0x1e91a0: deviating; source unchanged; the count and the list stand 4 bytes on (m_gravity) */
 CZAnim * CZAnimSet::Anim(const char *name)
 {
 	/* 0x1c7c70: by name, case-insensitive */
@@ -160,6 +154,7 @@ int CZAnimSet::AddName(const char *name)
 }
 
 /* @socom-skeleton stub AddAnimEx__9CZAnimSetFP8CZAnimEx */
+/* s2_proto 0x1e9110: deviating; compiler only; the vector's constructor is inline (was a call) */
 void CZAnimSet::AddAnimEx(CZAnimEx *ex)
 {
 	/* 0x1c7be0: the set's list of weapon-hit extensions, made on first use */
@@ -170,6 +165,7 @@ void CZAnimSet::AddAnimEx(CZAnimEx *ex)
 }
 
 /* @socom-skeleton stub SIScript__9CZAnimSetFi */
+/* s2_proto 0x1e90d0: deviating; the script record is 24 bytes (was 20) */
 _zanim_si_script * CZAnimSet::SIScript(int index)
 {
 	/* 0x1c7ba0: the anim set's SI script, NULL out of range */
@@ -182,464 +178,18 @@ _zanim_si_script * CZAnimSet::SIScript(int index)
 	return NULL;
 }
 
-/* CQuat::Div (0x220eb0) and CQuat::Ln (0x220750) of SOCOM 1's zMath: only _store_frame_data called
- * them, and SOCOM 2 has neither them nor it; they stand here until this unit drops the text path */
-static void QuatOver(const CQuat& num, const CQuat& den, CQuat* out)
-{
-	/* num times the conjugate of den */
-	out->w = num.w * den.w + num.vec.x * den.vec.x + num.vec.y * den.vec.y + num.vec.z * den.vec.z;
-	out->vec.x = num.vec.x * den.w - num.w * den.vec.x - num.vec.y * den.vec.z + num.vec.z * den.vec.y;
-	out->vec.y = num.vec.y * den.w - num.w * den.vec.y - num.vec.z * den.vec.x + num.vec.x * den.vec.z;
-	out->vec.z = num.vec.z * den.w - num.w * den.vec.z - num.vec.x * den.vec.y + num.vec.y * den.vec.x;
-}
-
-static void QuatLog(const CQuat& quat, CPnt3D* out)
-{
-	/* the rotation vector (axis times angle, the short way round); zero for a zero vector part */
-	f32 len2 = quat.vec.x * quat.vec.x + quat.vec.y * quat.vec.y + quat.vec.z * quat.vec.z;
-
-	if (len2 == 0.0f)
-	{
-		out->x = 0.0f;
-		out->y = 0.0f;
-		out->z = 0.0f;
-		return;
-	}
-
-	f32 len = sqrtf(len2);
-	f32 angle = quat.w < 0.0f ? -atan2f(len, -quat.w) : atan2f(len, quat.w);
-	quat.vec.Scale(angle / len, out);
-}
-
 /* @socom-skeleton stub _store_frame_data__FP16_zanim_si_scriptP25zanim_script_frame_headerP6CPnt3DP6CPnt3Difffb */
 /* release 0x1c87b0: deviating; compiler only; the three change tests call fabsf and compare in float (were fabs and a double compare) */
-void _store_frame_data(_zanim_si_script *script, zanim_script_frame_header *header, CPnt3D *from, CPnt3D *to, int type, float start, float end, float rate, bool force)
-{
-	/* 0x1c78f0 (text path, load_si_script): one 80-byte block of the frame for type 1
-	 * (position), 2 (rotation, the values Euler angles) or 4 (scaling): the start value (a
-	 * quaternion for rotations) and the change per second (to - from, or the log of the
-	 * rotation between them, times rate). A change of at most 1e-5 on every axis is skipped
-	 * unless forced or the script is a spline one. The frame's 16-byte header is counted
-	 * with its first block. The ELF returns whether a block was stored (no caller reads it;
-	 * port: void). Written, untested (no retail data takes the text path); the rotation case
-	 * uses CQuat::Div and CQuat::Ln in the ELF (here QuatOver and QuatLog, above). */
-	CQuat qfrom;
-	CPnt3D delta;
-
-	if (type == 2)
-	{
-		CQuat qto;
-		CQuat qdiv;
-		qfrom.MakeYXZRot(from->y, from->x, from->z);
-		qto.MakeYXZRot(to->y, to->x, to->z);
-		QuatOver(qto, qfrom, &qdiv);
-		QuatLog(qdiv, &delta);
-	}
-	else
-	{
-		to->Sub(from, &delta);
-	}
-
-	/* the prototype compares in double with the float 1e-5f widened (0x3ee4f8b5_80000000), the
-	 * release in float after fabsf (0x1c8898 (release)): the unit's fabs overload, compiler only */
-	if (!(fabs(delta.x) > 1e-5f) && !(fabs(delta.y) > 1e-5f) && !(fabs(delta.z) > 1e-5f) && !force && !script->spline_interp)
-		return;
-
-	if (header->flags == 0)
-	{
-		script->script_data_size += 16;
-		script->total_frame_count++;
-		header->start = start;
-		header->end = end;
-	}
-
-	header->flags |= type;
-	f32* block = reinterpret_cast<f32*>(script->script_data + script->script_data_size);
-	script->script_data_size += 80;
-
-	if (type == 2)
-	{
-		block[0] = qfrom.vec.x;
-		block[1] = qfrom.vec.y;
-		block[2] = qfrom.vec.z;
-		block[3] = qfrom.w;
-	}
-	else
-	{
-		block[0] = from->x;
-		block[1] = from->y;
-		block[2] = from->z;
-	}
-
-	CPnt3D velocity;
-	delta.Scale(rate, &velocity);
-	block[4] = velocity.x;
-	block[5] = velocity.y;
-	block[6] = velocity.z;
-}
+/* s2_proto: removed; only load_si_script called it */
 
 /* @socom-skeleton stub load_si_script__FP16_zanim_si_scriptfbbb */
-void load_si_script(_zanim_si_script *script, float rate, bool no_translation, bool no_rotation, bool no_scaling)
-{
-	/* 0x1c6900 (text path, CZAnimSet::SIScript): a SoftImage script file of "Frame <n>"
-	 * blocks with "Object <name>" entries of Scaling / Rotation / Translation x y z. The
-	 * frames of the script's object become frame headers and 80-byte blocks
-	 * (_store_frame_data); frame times are (frame - first frame) * rate. A spline script then
-	 * gets cubic coefficients per axis (Hermite, the velocities at the ends the mean of the
-	 * neighbouring frames', rotations from a zero base), and blocks that hold a constant
-	 * value equal to the previous one of their kind are removed.
-	 * ELF: returns -1 without a file, else 0 (port: void, no caller reads it). OpenFile is
-	 * empty in the ELF (returns no file), so this never loads. ELF quirks kept: the multiply-
-	 * by-zero terms of a curve shifted by t0 = 0; a header whose blocks are all removed stays;
-	 * an "Object" entry missing one of the three values reads tokens up to the end of file.
-	 * port: the values and the last-kept values start zeroed (unset in the ELF).
-	 * Written, untested (no retail data takes the text path). */
-	CZAnimSet* set = ZAnim.m_CurAnimSet;
-	__sFILE* file = ZAnim.OpenFile(set->m_name_table.GetName(script->script_pathname_index), "r");
-
-	if (file == NULL)
-		return;
-
-	char token[256];
-	s32 frame = 0;
-	s32 first_frame = 0;
-	s32 frame_count = 0;
-	bool force = true;
-
-	/* pass 1: the frames and the last frame number */
-	for (;;)
-	{
-		token[0] = '\0';
-
-		if (fscanf(file, "%s", token) == -1)
-			break;
-
-		if (strncmp(token, "Frame", 5) == 0)
-		{
-			fscanf(file, "%d", &frame);
-			frame_count++;
-		}
-	}
-
-	rewind(file);
-	s32 last_frame = frame;
-	s32 frames = 0;
-	s32 prev_frame = 0;
-	frame = 0;
-	CPnt3D translation[2] = { CPnt3D::zero, CPnt3D::zero }; /* [0] previous, [1] current */
-	CPnt3D scaling[2] = { CPnt3D::zero, CPnt3D::zero };
-	CPnt3D rotation[2] = { CPnt3D::zero, CPnt3D::zero };
-
-	for (;;)
-	{
-		token[0] = '\0';
-
-		if (fscanf(file, "%s", token) == -1)
-			break;
-
-		if (strncmp(token, "Frame", 5) == 0)
-		{
-			prev_frame = frame;
-
-			if (prev_frame == last_frame && frames >= 2)
-				break;
-
-			fscanf(file, "%d", &frame);
-			frames++;
-
-			if (frames == 1)
-				first_frame = frame;
-
-			continue;
-		}
-
-		if (strncmp(token, "Object", 6) != 0)
-			continue;
-
-		fscanf(file, "%s", token);
-
-		if (strcmp(set->m_name_table.GetName(script->script_object_name_index), token) != 0)
-			continue;
-
-		bool need_scaling = true;
-		bool need_translation = true;
-		bool need_rotation = true;
-
-		do
-		{
-			fscanf(file, "%s", token);
-
-			if (strncmp(token, "Scaling", 7) == 0)
-			{
-				scaling[0] = scaling[1];
-				fscanf(file, "%f%f%f", &scaling[1].x, &scaling[1].y, &scaling[1].z);
-
-				if (frames == 1)
-					scaling[0] = scaling[1];
-
-				need_scaling = false;
-			}
-			else if (strncmp(token, "Rotation", 8) == 0)
-			{
-				/* the angles re-expressed through a rotation matrix (x, then y, then z) */
-				CMatrix matrix;
-				rotation[0] = rotation[1];
-				fscanf(file, "%f%f%f", &rotation[1].x, &rotation[1].y, &rotation[1].z);
-				sceVu0UnitMatrix(matrix.m_matrix);
-				sceVu0UnitMatrix(matrix.m_matrix);
-				sceVu0RotMatrixX(matrix.m_matrix, matrix.m_matrix, rotation[1].x);
-				sceVu0RotMatrixY(matrix.m_matrix, matrix.m_matrix, rotation[1].y);
-				sceVu0RotMatrixZ(matrix.m_matrix, matrix.m_matrix, rotation[1].z);
-				matrix.ToEuler(&rotation[1]);
-
-				if (frames == 1)
-					rotation[0] = rotation[1];
-
-				need_rotation = false;
-			}
-			else if (strncmp(token, "Translation", 11) == 0)
-			{
-				translation[0] = translation[1];
-				fscanf(file, "%f%f%f", &translation[1].x, &translation[1].y, &translation[1].z);
-
-				if (frames == 1)
-					translation[0] = translation[1];
-
-				need_translation = false;
-			}
-		} while (need_scaling || need_translation || need_rotation);
-
-		if (frames == 1)
-			force = true;
-
-		/* the first frame is only a start, unless it is the only one */
-		if (frames < 2 && frames != frame_count)
-			continue;
-
-		script->script_data = static_cast<char*>(_realloc(script->script_data, script->script_data_size + 256, "zanim_set.cpp", 569));
-		zanim_script_frame_header* header = reinterpret_cast<zanim_script_frame_header*>(script->script_data + script->script_data_size);
-		memset(header, 0, 256);
-		f32 start = (f32)(prev_frame - first_frame) * rate;
-		f32 end = (f32)(frame - first_frame) * rate;
-
-		if (start < 0.0f)
-			start = 0.0f;
-
-		f32 inverse = start == end ? 0.0f : 1.0f / (end - start);
-
-		if (frame == last_frame)
-			force = true;
-
-		if (!no_translation)
-			_store_frame_data(script, header, &translation[0], &translation[1], 1, start, end, inverse, force);
-
-		if (!no_rotation)
-			_store_frame_data(script, header, &rotation[0], &rotation[1], 2, start, end, inverse, force);
-
-		if (!no_scaling)
-			_store_frame_data(script, header, &scaling[0], &scaling[1], 4, start, end, inverse, force);
-
-		force = false;
-	}
-
-	if (script->spline_interp)
-	{
-		/* cubic coefficients c0..c3 per axis at block +0x20 (x), +0x30 (y), +0x40 (z) */
-		const f32 t0 = 0.0f;
-		zanim_script_frame_header* prev = NULL;
-		char* cur = script->script_data;
-
-		for (s32 i = 0; i < script->total_frame_count; i++)
-		{
-			zanim_script_frame_header* header = reinterpret_cast<zanim_script_frame_header*>(cur);
-			zanim_script_frame_header* next = NULL;
-
-			if (i < script->total_frame_count - 1)
-			{
-				u32 blocks = ((header->flags & 1) ? 1 : 0) + ((header->flags & 2) ? 1 : 0) + ((header->flags & 4) ? 1 : 0);
-				next = reinterpret_cast<zanim_script_frame_header*>(cur + 16 + blocks * 80);
-			}
-
-			f32* block = reinterpret_cast<f32*>(cur + 16);
-			f32* prev_block = prev != NULL ? reinterpret_cast<f32*>(reinterpret_cast<char*>(prev) + 16) : NULL;
-			f32* next_block = next != NULL ? reinterpret_cast<f32*>(reinterpret_cast<char*>(next) + 16) : NULL;
-
-			for (s32 k = 0; k < 3; k++)
-			{
-				u32 bit = k == 0 ? 1 : k == 1 ? 2 : 4;
-				bool not_rotation = bit != 2;
-
-				if (!(header->flags & bit))
-					continue;
-
-				CPnt3D vin = CPnt3D::zero;
-				CPnt3D vout = CPnt3D::zero;
-
-				if (prev != NULL && (prev->flags & bit))
-				{
-					CPnt3D sum;
-					reinterpret_cast<CPnt3D*>(prev_block + 4)->Add(reinterpret_cast<CPnt3D*>(block + 4), &sum);
-					sum.Scale(0.5f, &vin);
-					prev_block += 20;
-				}
-
-				if (next != NULL && (next->flags & bit))
-				{
-					CPnt3D sum;
-					reinterpret_cast<CPnt3D*>(block + 4)->Add(reinterpret_cast<CPnt3D*>(next_block + 4), &sum);
-					sum.Scale(0.5f, &vout);
-					next_block += 20;
-				}
-
-				f32 duration = header->end - header->start;
-				f32 base[3];
-				f32 in[3] = { vin.x, vin.y, vin.z };
-				f32 out[3] = { vout.x, vout.y, vout.z };
-
-				for (s32 a = 0; a < 3; a++)
-					base[a] = not_rotation ? block[a] : 0.0f;
-
-				for (s32 a = 0; a < 3; a++)
-				{
-					f32 inverse = 0.0f;
-
-					if (!(duration - t0 <= 0.0f))
-						inverse = 1.0f / (duration - t0);
-
-					f32 delta = (base[a] + duration * block[4 + a]) - base[a];
-					f32* c = block + 8 + a * 4;
-					c[3] = inverse * (inverse * ((out[a] + in[a]) - 2.0f * (inverse * delta)));
-					c[2] = inverse * ((3.0f * (inverse * delta) - out[a]) - 2.0f * in[a]) - 3.0f * (c[3] * t0);
-					c[1] = in[a] - t0 * (3.0f * (c[3] * t0) + 2.0f * c[2]);
-					c[0] = base[a] - t0 * (c[1] + t0 * (c[3] * t0 + c[2]));
-				}
-
-				block += 20;
-			}
-
-			prev = header;
-			cur = reinterpret_cast<char*>(next);
-		}
-
-		/* blocks that stay at the previous value of their kind (no c1..c3) are removed */
-		s32 old_size = script->script_data_size;
-		char* p = script->script_data;
-		bool first = true;
-		f32 last_position[3] = { 0.0f, 0.0f, 0.0f };
-		f32 last_rotation[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-		f32 last_scaling[3] = { 0.0f, 0.0f, 0.0f };
-
-		while (p < script->script_data + script->script_data_size)
-		{
-			zanim_script_frame_header* header = reinterpret_cast<zanim_script_frame_header*>(p);
-			p += 16;
-
-			for (s32 k = 0; k < 3; k++)
-			{
-				u32 bit = k == 0 ? 1 : k == 1 ? 2 : 4;
-
-				if (!(header->flags & bit))
-					continue;
-
-				f32* b = reinterpret_cast<f32*>(p);
-				bool keep = true;
-
-				if (!first && b[9] == 0.0f && b[13] == 0.0f && b[17] == 0.0f && b[10] == 0.0f && b[14] == 0.0f
-					&& b[18] == 0.0f && b[11] == 0.0f && b[15] == 0.0f && b[19] == 0.0f)
-				{
-					if (k == 0)
-						keep = !(b[8] == last_position[0] && b[12] == last_position[1] && b[16] == last_position[2]);
-					else if (k == 1)
-						keep = !(b[3] == last_rotation[3] && b[0] == last_rotation[0] && b[1] == last_rotation[1] && b[2] == last_rotation[2]);
-					else
-						keep = !(b[8] == last_scaling[0] && b[12] == last_scaling[1] && b[16] == last_scaling[2]);
-				}
-
-				if (k == 0)
-				{
-					last_position[0] = b[8];
-					last_position[1] = b[12];
-					last_position[2] = b[16];
-				}
-				else if (k == 1)
-				{
-					last_rotation[0] = b[0];
-					last_rotation[1] = b[1];
-					last_rotation[2] = b[2];
-					last_rotation[3] = b[3];
-				}
-				else
-				{
-					last_scaling[0] = b[8];
-					last_scaling[1] = b[12];
-					last_scaling[2] = b[16];
-				}
-
-				if (keep)
-				{
-					p += 80;
-					continue;
-				}
-
-				u32 rest = (u32)(script->script_data + script->script_data_size - (p + 80));
-
-				if (rest != 0)
-					memmove(p, p + 80, rest);
-
-				script->script_data_size -= 80;
-				header->flags &= ~bit;
-			}
-
-			first = false;
-		}
-
-		if (script->script_data_size != old_size)
-			script->script_data = static_cast<char*>(_realloc(script->script_data, script->script_data_size, "zanim_set.cpp", 844));
-	}
-
-	fclose(file);
-}
+/* s2_proto: removed; no text scripts in SOCOM 2: the archives hold them */
 
 /* @socom-skeleton stub SIScript__9CZAnimSetFPCcPCcbfbbb */
-int CZAnimSet::SIScript(const char *path, const char *object, bool spline, float rate, bool no_translation, bool no_rotation, bool no_scaling)
-{
-	/* 0x1c6720 (text path, OBJECT_MOTION_SI_SCRIPT): the set's script for this file, object
-	 * and interpolation, else a new entry (names added to the set's table) loaded by
-	 * load_si_script; -1 without a path or memory. Written, untested (no retail data takes the
-	 * text path). The bool names follow load_si_script's use of them. */
-	if (path == NULL)
-		return -1;
-
-	_zanim_si_script* script = m_si_script;
-
-	for (s32 i = 0; i < m_si_script_count; i++, script++)
-	{
-		if (script->spline_interp != spline)
-			continue;
-
-		if (strcmp(object, m_name_table.GetName(script->script_object_name_index)) != 0)
-			continue;
-
-		if (strcmp(path, m_name_table.GetName(script->script_pathname_index)) == 0)
-			return i;
-	}
-
-	m_si_script = (_zanim_si_script*)_realloc(m_si_script, (m_si_script_count + 1) * sizeof(_zanim_si_script), "zanim_set.cpp", 892);
-
-	if (m_si_script == NULL)
-		return -1;
-
-	s32 index = m_si_script_count++;
-	script = &m_si_script[index];
-	memset(script, 0, sizeof(_zanim_si_script));
-	script->script_pathname_index = m_name_table.AddName(path);
-	script->script_object_name_index = m_name_table.AddName(object);
-	script->spline_interp = spline;
-	load_si_script(script, rate, no_translation, no_rotation, no_scaling);
-	return index;
-}
+/* s2_proto: removed; only the text parser of OBJECT_MOTION_SI_SCRIPT called it */
 
 /* @socom-skeleton body Init__9CZAnimSetFv */
+/* s2_proto 0x1e9080: deviating; the new m_gravity takes ZAnim's */
 void CZAnimSet::Init()
 {
     m_WasStarted = false;
@@ -654,14 +204,16 @@ void CZAnimSet::Init()
     m_anim_list = NULL;
     m_node_states = NULL;
     m_task_scheduler = NULL;
+    m_gravity = ZAnim.m_gravity;
 }
 
 /* @socom-skeleton body Start__9CZAnimSetFv */
 /* release 0x1c73f0: deviating; source unchanged; the 104-byte CZAnim (was 96: the list's stride) and its members from +0x1c 8 bytes on */
+/* s2_proto 0x1e8eb0: deviating; each anim's (and copy's) invalid flag comes from the archive's new m_start_invalid (was cleared) */
 bool CZAnimSet::Start()
 {
-	/* 0x1c6530: a loaded (not available) set that is not started yet: clear each anim's
-	 * (and copy's) invalid flag, then start them - clone anims make or restart their
+	/* 0x1c6530: a loaded (not available) set that is not started yet: each anim's
+	 * (and copy's) invalid flag as the archive has it (SOCOM 1 cleared it), then start them - clone anims make or restart their
 	 * clones instead. */
 	if (m_IsAvailable || m_IsStarted)
 		return false;
@@ -674,7 +226,7 @@ bool CZAnimSet::Start()
 	for (int i = 0; i < m_anim_count; i++)
 	{
 		for (CZAnim* anim = Anim(i); anim != NULL; anim = anim->m_sibling_anim)
-			anim->m_invalid = 0;
+			anim->m_invalid = anim->m_start_invalid;
 	}
 
 	for (int i = 0; i < m_anim_count; i++)
@@ -701,11 +253,15 @@ bool CZAnimSet::Start()
 
 /* @socom-skeleton stub Reset__9CZAnimSetFv */
 /* release 0x1c7340: deviating; source unchanged; the 104-byte CZAnim (was 96: the list's stride) and its members from +0x1c 8 bytes on */
+/* s2_proto 0x1e8da0: deviating; the loop over the saved node states stands here (CZAnimSetSave::Reset puts one back) */
 void CZAnimSet::Reset()
 {
 	/* 0x1c6480: saved node states back, weapon-hit extensions reset, every anim reset */
 	if (m_node_states != NULL)
-		m_node_states->Reset();
+	{
+		for (std::vector<_zanim_node_save*>::iterator it = m_node_states->begin(); it != m_node_states->end(); ++it)
+			m_node_states->Reset(*it);
+	}
 
 	if (m_AnimExList != NULL)
 		m_AnimExList->Reset();
@@ -721,6 +277,7 @@ void CZAnimSet::Reset()
 /* release: removed; its only caller CMission::ZAnimLoad no longer saves the node states; CZAnim::Start, FindClones and RestartClones save them per anim before the set's first start */
 
 /* @socom-skeleton stub SaveNodeStates__9CZAnimSetFP15_zanim_node_ref */
+/* s2_proto 0x1e8c90: deviating; source unchanged; the member stands 4 bytes on (m_gravity) */
 void CZAnimSet::SaveNodeStates(_zanim_node_ref *ref)
 {
 	/* 0x1c6300: the set's node-state store (made on first use) saves the reference's node */
@@ -733,6 +290,7 @@ void CZAnimSet::SaveNodeStates(_zanim_node_ref *ref)
 
 /* @socom-skeleton stub Stop__9CZAnimSetFv */
 /* release 0x1c71a0: deviating; source unchanged; the 104-byte CZAnim (was 96: the list's stride) and its members from +0x1c 8 bytes on */
+/* s2_proto 0x1e8ba0: deviating; source unchanged; the count and the list stand 4 bytes on (m_gravity) */
 void CZAnimSet::Stop()
 {
 	/* 0x1c6210: stop every anim and its copies (lights off, particle sources deleted) */
@@ -751,6 +309,7 @@ void CZAnimSet::Stop()
 
 /* @socom-skeleton stub Unload__9CZAnimSetFv */
 /* release 0x1c6e70: deviating; line tags 1150 / 1166 / 1181 (were 1128 / 1144 / 1159); the 104-byte CZAnim */
+/* s2_proto 0x1e8870: deviating; the saved node states are emptied by the new CZAnimSetSave::Clear; _zfree, lines 1309 / 1334 / 1349 (were 1150 / 1166 / 1181 (release)) */
 void CZAnimSet::Unload()
 {
 	/* 0x1c5ee0: free the names, scripts and anims; the set becomes available again */
@@ -761,7 +320,7 @@ void CZAnimSet::Unload()
 		for (int i = 0; i < m_si_script_count; i++)
 			ZAnim.UnloadSIScript(&m_si_script[i]);
 
-		_free(m_si_script, "zanim_set.cpp", 1150); /* prototype 1128 */
+		_zfree(m_si_script, "zanim_set.cpp", 1309); /* prototype 1128, release 1150 */
 		m_si_script = NULL;
 		m_si_script_count = 0;
 	}
@@ -782,7 +341,7 @@ void CZAnimSet::Unload()
 		for (int i = 0; i < m_anim_count; i++)
 			m_anim_list[i].Unload();
 
-		_free(m_anim_list, "zanim_set.cpp", 1166); /* prototype 1144 */
+		_zfree(m_anim_list, "zanim_set.cpp", 1334); /* prototype 1144, release 1166 */
 		m_anim_list = NULL;
 		m_anim_count = 0;
 		m_anim_max = 0;
@@ -791,19 +350,7 @@ void CZAnimSet::Unload()
 	if (m_node_states != NULL)
 	{
 		/* 0x1c5ff8: the saved node states, their rotation rows and entries */
-		CZAnimSetSave* states = m_node_states;
-		states->m_translationList.clear();
-		states->m_parentList.clear();
-
-		for (std::vector<CPnt3D*>::iterator it = states->m_rotationList.begin(); it != states->m_rotationList.end(); ++it)
-			operator delete(*it);
-
-		states->m_rotationList.clear();
-
-		for (std::vector<_zanim_node_save*>::iterator it = states->begin(); it != states->end(); ++it)
-			delete *it;
-
-		states->clear();
+		m_node_states->Clear();
 
 		if (m_node_states != NULL)
 			delete m_node_states;
@@ -812,7 +359,7 @@ void CZAnimSet::Unload()
 	}
 
 	if (m_name != NULL)
-		_free(m_name, "zanim_set.cpp", 1181); /* prototype 1159 */
+		_zfree(m_name, "zanim_set.cpp", 1349); /* prototype 1159, release 1181 */
 
 	m_name = NULL;
 	m_task_scheduler = NULL;
@@ -822,9 +369,12 @@ void CZAnimSet::Unload()
 
 /* @socom-skeleton stub GarbageCollect__9CZAnimSetFv */
 /* release 0x1c6e00: deviating; source unchanged; the 104-byte CZAnim (was 96: the list's stride) and its members from +0x1c 8 bytes on */
+/* s2_proto 0x1e87f0: deviating; frees the wildcard buffer first (ZAnimFreeWildcardBuffer) */
 void CZAnimSet::GarbageCollect()
 {
 	/* 0x1c5e70: every anim's run-time allocations (the ELF returns 1; no caller reads it) */
+	ZAnimFreeWildcardBuffer();
+
 	if (m_anim_list == NULL)
 		return;
 
@@ -832,12 +382,26 @@ void CZAnimSet::GarbageCollect()
 		m_anim_list[i].GarbageCollect();
 }
 
+/* Load's inline growth of the anim list (0x1e8604 and 0x1e86d8 (s2), line 0x2a both times: one inline
+ * function, which NewAnim had in SOCOM 1); false without memory. guess: the name */
+inline bool CZAnimSet::GrowAnimList(s32 max)
+{
+	if (m_anim_max >= max)
+		return true;
+
+	m_anim_max = max;
+	m_anim_list = static_cast<CZAnim*>(_realloc(m_anim_list, m_anim_max * sizeof(CZAnim), "zanim_set.cpp", 0x2a));
+	return m_anim_list != NULL;
+}
+
 /* @socom-skeleton stub Load__9CZAnimSetFRQ23zar4CZAR */
 /* release 0x1c6cb0: deviating; source unchanged; the 104-byte CZAnim (the list's stride) and the key's children an array (zArchive's CKeyRing) */
+/* s2_proto 0x1e85a0: deviating; takes ZAnim's gravity (m_gravity) first; the list grows here (NewAnim gets the slot) */
 bool CZAnimSet::Load(zar::CZAR &archive)
 {
 	/* 0x1c5ce0: the set's name table and SoftImage scripts, then one anim per key under
 	 * Animation_List */
+	m_gravity = ZAnim.m_gravity;
 	zar::CKey* key = archive.GetOpenKey();
 	m_name_table.Load(archive);
 	LoadSIScript(archive);
@@ -845,14 +409,8 @@ bool CZAnimSet::Load(zar::CZAR &archive)
 	s32 count = 0; /* port: zeroed; the ELF leaves the slot unset for a missing key */
 	archive.Fetch("Animation_List_Count", &count, sizeof(count));
 
-	if (m_anim_max < count)
-	{
-		m_anim_max = count;
-		m_anim_list = static_cast<CZAnim*>(_realloc(m_anim_list, m_anim_max * sizeof(CZAnim), "zanim_set.cpp", 0x2a));
-
-		if (m_anim_list == NULL)
-			return false;
-	}
+	if (!GrowAnimList(count))
+		return false;
 
 	key = key->FindKey("Animation_List");
 
@@ -862,7 +420,15 @@ bool CZAnimSet::Load(zar::CZAR &archive)
 		{
 			if (archive.OpenKey(*it) != NULL)
 			{
-				NewAnim(NULL)->Load(archive);
+				CZAnim* anim = NULL;
+
+				if (m_anim_count < m_anim_max || GrowAnimList(m_anim_count + 25))
+				{
+					anim = NewAnim(&m_anim_list[m_anim_count], NULL);
+					m_anim_count++;
+				}
+
+				anim->Load(archive);
 				archive.CloseKey(*it);
 			}
 		}
@@ -873,9 +439,10 @@ bool CZAnimSet::Load(zar::CZAR &archive)
 
 /* @socom-skeleton stub LoadSIScript__9CZAnimSetFRQ23zar4CZAR */
 /* release 0x1c6b40: deviating; line tags 1322 / 1330 (were 1300 / 1308); the key's children are an array (zArchive's CKeyRing; the loop's source unchanged) */
+/* s2_proto 0x1e8400: deviating; the parameters are 24 bytes (were 20); a script without data gets none (NULL); lines 1513 / 1523 */
 bool CZAnimSet::LoadSIScript(zar::CZAR &archive)
 {
-	/* 0x1c5b30: each SoftImage script: its 20-byte parameters, then its data */
+	/* 0x1c5b30: each SoftImage script: its parameters (24 bytes; 20 in SOCOM 1), then its data */
 	zar::CKey* key = archive.GetOpenKey();
 	s32 count;
 	archive.Fetch("SoftImage_Script_Count", &count, sizeof(count));
@@ -892,12 +459,21 @@ bool CZAnimSet::LoadSIScript(zar::CZAR &archive)
 			if (archive.OpenKey(*it) == NULL)
 				continue;
 
-			m_si_script = static_cast<_zanim_si_script*>(_realloc(m_si_script, (m_si_script_count + 1) * sizeof(_zanim_si_script), "zanim_set.cpp", 1322)); /* prototype 1300 */
+			m_si_script = static_cast<_zanim_si_script*>(_realloc(m_si_script, (m_si_script_count + 1) * sizeof(_zanim_si_script), "zanim_set.cpp", 1513)); /* prototype 1300, release 1322 */
 			m_si_script_count++;
 			_zanim_si_script* script = &m_si_script[n++];
-			archive.Fetch("Script_Params", script, 0x14);
-			script->script_data = static_cast<char*>(_malloc(script->script_data_size, "zanim_set.cpp", 1330)); /* prototype 1308 */
-			archive.Fetch("Script_Data", script->script_data, script->script_data_size);
+			archive.Fetch("Script_Params", script, 0x18);
+
+			if (script->script_data_size > 0)
+			{
+				script->script_data = static_cast<char*>(_malloc(script->script_data_size, "zanim_set.cpp", 1523)); /* prototype 1308, release 1330 */
+				archive.Fetch("Script_Data", script->script_data, script->script_data_size);
+			}
+			else
+			{
+				script->script_data = NULL;
+			}
+
 			archive.CloseKey(*it);
 		}
 	}
@@ -905,7 +481,25 @@ bool CZAnimSet::LoadSIScript(zar::CZAR &archive)
 	return true;
 }
 
+/* s2_proto 0x1e8310: new; the emptying of the saved states, was written in CZAnimSet::Unload */
+void CZAnimSetSave::Clear()
+{
+	m_parentList.clear();
+	m_translationList.clear();
+
+	for (std::vector<CPnt3D*>::iterator it = m_rotationList.begin(); it != m_rotationList.end(); ++it)
+		operator delete(*it);
+
+	m_rotationList.clear();
+
+	for (std::vector<_zanim_node_save*>::iterator it = begin(); it != end(); ++it)
+		delete *it;
+
+	clear();
+}
+
 /* @socom-skeleton stub Add__13CZAnimSetSaveFP15_zanim_node_ref */
+/* s2_proto 0x1e7f30: deviating; source unchanged; the vectors' insert and reserve of SOCOM 2's library */
 void CZAnimSetSave::Add(_zanim_node_ref *ref)
 {
 	/* 0x1c5730: saves the parts of a node reference's node the reference asks for (active
@@ -993,47 +587,63 @@ void CZAnimSetSave::Add(_zanim_node_ref *ref)
 
 /* @socom-skeleton stub Reset__13CZAnimSetSaveFv */
 /* release 0x1c6570: deviating; a saved parent is restored only through parents that are not NULL (the current one before DeleteChild, the saved one before AddChild) */
-void CZAnimSetSave::Reset()
+/* s2_proto 0x1e7d80: deviating; puts back the one save it is given (CZAnimSet::Reset has the loop); a node that is active again gets m_Opacity 1 */
+void CZAnimSetSave::Reset(_zanim_node_save *save)
 {
-	/* 0x1c5580: puts every saved node back: active flag, parent (taken off the current one,
+	/* 0x1c5580: puts one saved node back (SOCOM 1: every one): active flag, parent (taken off the current one,
 	 * added to the saved one; the prototype did not NULL-check the parents, the release does),
 	 * translation, rotation (the saved rows with the current translation). The saved states
 	 * stay (a second Reset restores them again). */
-	for (std::vector<_zanim_node_save*>::iterator it = begin(); it != end(); ++it)
+	if (save->save_active)
 	{
-		_zanim_node_save* save = *it;
+		save->node->SetActive(save->active != 0); /* virtual slot 0x34 in the ELF */
 
-		if (save->save_active)
-			save->node->SetActive(save->active != 0); /* virtual slot 0x34 in the ELF */
+		/* 0x1e7dc4 (s2): a node that is switched on again is opaque again */
+		if (save->active)
+			save->node->m_Opacity = 1.0f;
+	}
 
-		if (save->save_parent)
+	if (save->save_parent)
+	{
+		zdb::CNode* parent = m_parentList.at(save->parent_index);
+
+		if (save->node->m_parent != parent)
 		{
-			zdb::CNode* parent = m_parentList.at(save->parent_index);
+			/* 0x1c6604 / 0x1c6620 (release): each parent tested for NULL first */
+			if (save->node->m_parent != NULL)
+				save->node->m_parent->DeleteChild(save->node);
 
-			if (save->node->m_parent != parent)
-			{
-				/* 0x1c6604 / 0x1c6620 (release): each parent tested for NULL first */
-				if (save->node->m_parent != NULL)
-					save->node->m_parent->DeleteChild(save->node);
-
-				if (parent != NULL)
-					parent->AddChild(save->node);
-			}
-		}
-
-		if (save->save_translation)
-		{
-			CPnt3D pos = m_translationList.at(save->translation_index);
-			save->node->SetPosition(pos.x, pos.y, pos.z);
-		}
-
-		if (save->save_rotation)
-		{
-			CPnt3D* rows = m_rotationList.at(save->rotation_index);
-			zdb::CNode* node = save->node;
-			CMatrix matrix;
-			matrix.SetRows(&rows[0], &rows[1], &rows[2], reinterpret_cast<const CPnt3D*>(node->m_matrix.m_matrix[3]));
-			save->node->SetMatrix(&matrix);
+			if (parent != NULL)
+				parent->AddChild(save->node);
 		}
 	}
+
+	if (save->save_translation)
+	{
+		CPnt3D pos = m_translationList.at(save->translation_index);
+		save->node->SetPosition(pos.x, pos.y, pos.z);
+	}
+
+	if (save->save_rotation)
+	{
+		CPnt3D* rows = m_rotationList.at(save->rotation_index);
+		zdb::CNode* node = save->node;
+		CMatrix matrix;
+		matrix.SetRows(&rows[0], &rows[1], &rows[2], reinterpret_cast<const CPnt3D*>(node->m_matrix.m_matrix[3]));
+		save->node->SetMatrix(&matrix);
+	}
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x4626c8 "r", 0x4626d0 "%s", 0x4626d8 "Frame", 0x4626e0 "%d", 0x4626e8 "Object", 0x4626f0 "Scaling", 0x4626f8 "%f%f%f", 0x462700 "Rotation", 0x462710 "Translation" */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x462740 "vector::insert length error\n", 0x462760 "Memory allocation failure", 0x462780 "vector::reserve length error\n" */
+/* s2_proto 0x517290: new; the string "vector::at index out of range" */
+/* s2_proto 0x5174e0: new; the string "vector::at index out of range" */
+/* s2_proto 0x517500: new; the string "vector::insert length error\n" */
+/* s2_proto 0x517520: new; the string "vector::reserve length error\n" */
+/* s2_proto 0x517540: new; the string "Memory allocation failure" */
+/* s2_proto 0x1e8a60: new; library instance; std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>::~__vector_pod */
+/* s2_proto 0x1e8ad0: new; library instance; std::vector<CPnt3D>::~vector */
+/* s2_proto 0x1e8b30: new; library instance; std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>::~__vector_pod */
+/* s2_proto 0x1e8d40: new; library instance; std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>::__vector_pod */
+/* s2_proto 0x1e8d80: new; library instance; std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>::__vector_pod */

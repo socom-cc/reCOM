@@ -2141,7 +2141,7 @@ bool CSealCtrlAi::PlayAnim(AnimType type, SEAL_STATE state)
 	if (top != NULL && t == (s16)top->m_animType)
 		return false;
 
-	if (t == 79 || t == 82 || t == 83)
+	if (t == (s16)AnimType::animTypeStabbed || t == (s16)AnimType::animTypeCQBVictimFallBackwards || t == (s16)AnimType::animTypeCQBVictimFallForwards)
 	{
 		body->PushBlend(type, 8, false);
 		body->SetHealth(0.0f, (SEAL_DEATH_TYPE)2);
@@ -3057,7 +3057,7 @@ void CSealCtrlAi::SetAiMode(AI_MODE mode)
 
 		if ((u8)(top != NULL ? top->m_state : 0) == STATE_FOLLOW)
 			mode = AIM_FOLLOW;
-		else if (seal->IsCurrentBlend((AnimType)46) || seal->IsCurrentBlend((AnimType)47) || seal->IsCurrentBlend((AnimType)48))
+		else if (seal->IsCurrentBlend(AnimType::animTypeStand2Ladder) || seal->IsCurrentBlend(AnimType::animTypeClimbLadder) || seal->IsCurrentBlend(AnimType::animTypeClimbOffLadder))
 			mode = AIM_LADDER;
 	}
 
@@ -3068,7 +3068,7 @@ void CSealCtrlAi::SetAiMode(AI_MODE mode)
 	{
 	case AIM_LADDER:
 		/* 0x27084c .. 0x270974 (release): not while climbing */
-		if (seal->IsCurrentBlend((AnimType)46) || seal->IsCurrentBlend((AnimType)47) || seal->IsCurrentBlend((AnimType)48))
+		if (seal->IsCurrentBlend(AnimType::animTypeStand2Ladder) || seal->IsCurrentBlend(AnimType::animTypeClimbLadder) || seal->IsCurrentBlend(AnimType::animTypeClimbOffLadder))
 			return;
 
 		m_do_aimap_collide = (m_ladder_flags & AILF_SAVED_COLLIDE) != 0;
@@ -3289,7 +3289,7 @@ void CSealCtrlAi::LadderClimbTick(float dT)
 	static bool reverse_ladder_dir = true;       /* release 0x48da94 (guard 0x48da98). name: the user's decision, row M313 */
 	static float approach_dist = 15.0f;   /* release 0x48da9c (guard 0x48daa0). name: the user's decision, row M314 */
 	CZSealBody *seal = static_cast<CZSealBody *>(m_entity);
-	bool climbing = seal->IsCurrentBlend((AnimType)46) || seal->IsCurrentBlend((AnimType)47) || seal->IsCurrentBlend((AnimType)48);
+	bool climbing = seal->IsCurrentBlend(AnimType::animTypeStand2Ladder) || seal->IsCurrentBlend(AnimType::animTypeClimbLadder) || seal->IsCurrentBlend(AnimType::animTypeClimbOffLadder);
 	CLadderData *ladder = m_ladder_action != NULL ? theMission.m_ladders->GetLadderByIndex(m_ladder_action->m_actionId) : NULL;
 	m_speed = 0.5f;
 	saturate<f32>(m_speed, 0.0f, 1.0f); /* _saturate<f> */
@@ -9111,7 +9111,7 @@ bool CSealCtrlAi::CheckStuck()
 		return false;
 	}
 
-	if (m_mode == 7 && (body->IsCurrentBlend((AnimType)46) || body->IsCurrentBlend((AnimType)47) || body->IsCurrentBlend((AnimType)48)))
+	if (m_mode == 7 && (body->IsCurrentBlend(AnimType::animTypeStand2Ladder) || body->IsCurrentBlend(AnimType::animTypeClimbLadder) || body->IsCurrentBlend(AnimType::animTypeClimbOffLadder)))
 	{
 		m_stuck.Reset();
 		return false;

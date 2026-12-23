@@ -93,8 +93,8 @@ No marks. Behaviour kept but for what is said here.
 - `zfts.h`: the declaration of `OnProjectileDestroyed`. `fts_net_grenade.cpp`: the split `UpdateGrenade`; a remote projectile
   without velocity now comes to rest.
 - `veh_turret.cpp`: the virtual `Fire`. Only a direct-fire weapon tells the AI now.
-- `zanim_cmd_tick.cpp`: `FireScriptedProjectile` has the body of the old `Fire(CZProjectile &)`. A scripted projectile that explodes
-  no longer does so on impact, as in the target (0x1d9390).
+- `zanim_cmd_tick.cpp`: a scripted projectile that explodes no longer does so on impact, as in the target (0x1d9390); the rest of
+  `zAnimFireWeaponTick` came with zAnim.
 - `orders.cpp`: SOCOM 1's names for the deploy orders.
 
 ## Owed by other modules

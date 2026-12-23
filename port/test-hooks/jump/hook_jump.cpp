@@ -255,7 +255,7 @@ extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *bo
         static int last = -2;
         static int frames = 0;
         bool air = type == 8 || type == 9 || type == 10 || type == 11 || type == (int)(s16)AnimTypes::Jump
-            || type == (int)(s16)AnimTypes::ClimbOver || type == (int)(s16)AnimTypes::ClimbMedium || type == 44
+            || type == (int)(s16)AnimTypes::ClimbOver || type == (int)(s16)AnimTypes::ClimbMedium || type == 42 /* 44 before SOCOM 2 */
             || type == (int)(s16)AnimTypes::StepUp || body->m_airborne;
 
         if (type != last || (air && (++frames % 4) == 0))

@@ -87,6 +87,12 @@
 #include "gamez/zWeapon/zweapon.h" /* FIRE_WEAPON */
 #include "gamez/zWeapon/zwep_projectilelist.h" /* FIRE_WEAPON */
 #include "gamez/zNetwork/znet.h" /* theNetwork (FIRE_WEAPON) */
+#include "gamez/zRender/zrender.h" /* thePipe: the iris and the blur (IRIS_EFFECT, BLUR3D) */
+#include "gamez/zVisual/zvis.h" /* the lens tints and true-colour scales (SCALE_COLOR, TRUE_COLOR_SCALE) */
+#include "gamez/zVisual/vis_ripplefx.h" /* RIPPLE, RIPPLE_NODE_GROUP */
+#include "gamez/zTexture/ztex.h" /* CTextureFX (SCROLL_MOTION) */
+#include "gamez/zAI/zai.h" /* AiMaps (UPDATE_SHADOW_MAP_LIGHTING) */
+#include "gamez/zUtil/util_localization.h" /* CLocale (MESSAGE) */
 /* @socom-skeleton decl forward */
 class _zanim_object_motion_script;
 class zanim_script_frame_header;
@@ -100,6 +106,56 @@ std::__nInit std::__msl_ios_base_ninit;
 std::__wInit std::__msl_ios_base_winit;
 #endif
 
+/* What stands at an offset from the start of a record. Our helper, inline in the target */
+template <typename T>
+static inline T *at_offset(_zanim_cmd_hdr *header, u32 offset)
+{
+	return reinterpret_cast<T *>(reinterpret_cast<char *>(header) + offset);
+}
+
+/* A command with a duration, at the end of its tick: true when it is over, with the time that is left in *dT; until then
+ * the frame is used up. Our helper: SOCOM 2 has it inline in a dozen ticks */
+static inline bool timed_end(f32 duration, float *dT)
+{
+	if (!(*dT + ZAnim.m_CurSeq->cmd_timer <= duration))
+	{
+		*dT -= duration - ZAnim.m_CurSeq->cmd_timer;
+		return true;
+	}
+
+	*dT = 0.0f;
+	return false;
+}
+
+/* port: the quaternions of a record are copied: its data need not be 16-aligned as CQuat is (the ELF passes them) */
+static inline void load_quat(const f32 *from, CQuat *to)
+{
+	memcpy(to, from, sizeof(*to));
+}
+
+static inline void store_quat(const CQuat &from, f32 *to)
+{
+	memcpy(to, &from, sizeof(from));
+}
+
+/* The GS ALPHA fields of a record: A, B, C and D two bits each, FIX as a real. Our helper, inline in the target */
+static inline void set_blend(u32 abcd, f32 real, zdb::BLENDMODE *blend)
+{
+	s32 fix = (s32)(128.0f * real);
+
+	if (fix < 0)
+		fix = 0;
+
+	if (fix >= 256)
+		fix = 255;
+
+	blend->m_alpha.FIX = fix;
+	blend->m_alpha.A = abcd & 3;
+	blend->m_alpha.B = (abcd >> 2) & 3;
+	blend->m_alpha.C = (abcd >> 4) & 3;
+	blend->m_alpha.D = (abcd >> 6) & 3;
+}
+
 /* @socom-skeleton body zAnimQuadAlignTick__FP14_zanim_cmd_hdrPf */
 bool zAnimQuadAlignTick(_zanim_cmd_hdr* header, f32* dT)
 {
@@ -107,6 +163,7 @@ bool zAnimQuadAlignTick(_zanim_cmd_hdr* header, f32* dT)
 }
 
 /* @socom-skeleton stub zAnimDestructorTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1e4190: deviating; compiler only; the string stands elsewhere */
 bool zAnimDestructorTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1bfd90 (DESTRUCTION_SOURCE): the anim's node (ref +0x4) breaks into shards
@@ -129,6 +186,7 @@ bool zAnimDestructorTick(_zanim_cmd_hdr *header, float *)
 
 /* @socom-skeleton stub zAnimTimerTick__FP14_zanim_cmd_hdrPf */
 /* release 0x1c0d00: deviating; mode 6 sets the win/loss timer to the record's real, modes 0..5 return the timer's comparison with it (TIMER TEST; jump table 0x462190 new) */
+/* s2_proto 0x1e4070: deviating; compiler only; the table of the modes stands elsewhere */
 bool zAnimTimerTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1bfd70: sets the mission's win/loss timer. Release: by the record's mode (jump table
@@ -162,13 +220,18 @@ bool zAnimTimerTick(_zanim_cmd_hdr *header, float *)
 
 /* @socom-skeleton stub zAnimMessageTick__FP14_zanim_cmd_hdrPf */
 /* release 0x1c0c60: deviating; the new Add_Message overloads with the record's CENTER flag and SCALE */
+/* s2_proto 0x1e4000: deviating; the text may be one of the language's, by its number; no colour any more; the name's index has 16 bits */
 bool zAnimMessageTick(_zanim_cmd_hdr *header, float *)
 {
-	/* 0x1bfce0: the text goes to the mission's message queue (theMission.m_messenger), in its
-	 * own colour when one is given, else in the queue's colour for the queue's fade time;
-	 * the release passes the centring and the text scale (0x1c0cbc, 0x1c0cdc (release)) */
+	/* 0x1bfce0: the text goes to the mission's message queue (theMission.m_messenger), in the queue's
+	 * colour and for its fade time; the release passes the centring and the text scale (0x1c0cbc, 0x1c0cdc (release)) */
 	_zanim_cmd_message *cmd = reinterpret_cast<_zanim_cmd_message *>(header);
-	const char *text = ZAnim.m_CurAnim->GetName(cmd->m_text);
+	const char *text;
+
+	if (cmd->m_text_id > 0)
+		text = C2DString::GetText(cmd->m_text_id);
+	else
+		text = ZAnim.m_CurAnim->GetName(cmd->m_text);
 
 	theMission.m_messenger.Add_Message(text, 0, cmd->m_centered, 0, cmd->m_scale);
 
@@ -180,6 +243,7 @@ bool zAnimMessageTick(_zanim_cmd_hdr *header, float *)
 
 /* @socom-skeleton stub zAnimParticleSourceTick__FP14_zanim_cmd_hdrPf */
 /* release 0x1bfde0: deviating; flag 0x20 skips a missing node (0x1c0028 (release)); the near / far fades and the distance period are stored squared (0x1c0860, 0x1c08d8, 0x1c0944 (release)); flag 0x40000000 calls Particle::Source::EnableBBox(true) (0x1c09e4 (release)) where the prototype set the source's box flag and called its node's virtual */
+/* s2_proto 0x1e30d0: deviating; new flags: the velocity perturbation in the source's own space, the index of the lens tint; Particle::Source's members stand 4 bytes on */
 bool zAnimParticleSourceTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1bee80: set up the anim's particle source from the record (the flags say which
@@ -413,6 +477,9 @@ bool zAnimParticleSourceTick(_zanim_cmd_hdr *header, float *)
 	if (cmd->flags2 & 0x10)
 		source->m_inheritVelocity = (cmd->flags2 & 0x20) != 0;
 
+	if (cmd->flags2 & 0x80000) /* SOCOM 2 */
+		source->m_perturb_local = true;
+
 	if (cmd->flags & 0x100)
 		source->m_perturbVelocityX = cmd->perturb_velocity[0];
 
@@ -504,6 +571,9 @@ bool zAnimParticleSourceTick(_zanim_cmd_hdr *header, float *)
 		props->m_checkFade = true;
 	}
 
+	if (cmd->flags2 & 0x100000) /* SOCOM 2 */
+		source->m_tint_index = cmd->tint_index;
+
 	if (cmd->flags2 & 0x1000)
 		source->m_distance = cmd->distance * cmd->distance; /* release: squared (0x1c0944 (release)) */
 
@@ -590,6 +660,7 @@ bool zAnimParticleSourceTick(_zanim_cmd_hdr *header, float *)
 }
 
 /* @socom-skeleton stub zAnimCameraBegin__FP14_zanim_cmd_hdr */
+/* s2_proto 0x1e2bc0: deviating; source unchanged; the angles pass zCamera's new second argument, true; SetNearClip and SetFarClip are inline */
 void zAnimCameraBegin(_zanim_cmd_hdr *header)
 {
 	/* 0x1be9b0: for each changed parameter either set the given "from" at once or take the
@@ -712,6 +783,7 @@ void zAnimCameraBegin(_zanim_cmd_hdr *header)
 }
 
 /* @socom-skeleton stub zAnimCameraTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1e27c0: deviating; source unchanged; the angles pass zCamera's new second argument, true; SetNearClip and SetFarClip are inline */
 bool zAnimCameraTick(_zanim_cmd_hdr *header, float *dt)
 {
 	/* 0x1be5e0: until the duration is used up, each changed parameter moves by rate * dt
@@ -811,6 +883,7 @@ bool zAnimCameraTick(_zanim_cmd_hdr *header, float *dt)
 
 /* @socom-skeleton stub zAnimSoundTick__FP14_zanim_cmd_hdrPf */
 /* release 0x1bf060: deviating; the record's FADEOUT time goes to the sound record's fade_out_time; STOP fades a sound out when that time is above 0; STOP of a sound without an instance reaches the headset only for a headset stream; MUSIC_LOCAL plays in jukebox mode 1 (was 2); pan / pitch read unsigned; the 16-byte sound record */
+/* s2_proto 0x1e22b0: deviating; compiler only; the headset bit stands elsewhere in CSnd (its class) */
 bool zAnimSoundTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1be170: START plays the anim's sound (3D at the TRANSLATION / AT_NODE point, or
@@ -998,8 +1071,76 @@ bool zAnimSoundTick(_zanim_cmd_hdr *header, float *)
 	return true;
 }
 
+/* s2_proto 0x1e1fe0: new; a node's light: its dynamic motion and dynamic light switched, and its own light level set, taken from
+ * the shadow of the AI map under it, or from a sequence */
+bool zAnimUpdateShadowMapLightingTick(_zanim_cmd_hdr *header, float *dT)
+{
+	_zanim_cmd_shadow_map_lighting *cmd = reinterpret_cast<_zanim_cmd_shadow_map_lighting *>(header);
+	bool done = true;
+	zdb::CNode *node = ZAnim.m_CurAnim->GetNode(cmd->node_ref, false);
+
+	if (node != NULL)
+	{
+		if (cmd->flags & 0x1)
+			node->SetDynamicMotion((cmd->flags & 0x2) != 0, true);
+
+		if (cmd->flags & 0x4)
+			node->SetDynamicLight((cmd->flags & 0x8) != 0, true);
+
+		if (cmd->flags & 0x10)
+			node->m_customGlobalLight = 127 - cmd->shadow;
+
+		if (cmd->flags & 0x20)
+		{
+			CPnt3D pos(0.0f, 0.0f, 0.0f);
+			node->m_matrix.Transform(&pos, 1);
+			CAiMapLoc loc;
+
+			if (AiMaps.GetLocation(&pos, loc))
+			{
+				f32 shadow = AiMaps.GetInterpolatedShadow(loc, &pos, false);
+				saturate(shadow, 0.0f, 1.0f); /* 0x557d00 (s2), 0x557d04 (s2) */
+				node->m_customGlobalLight = (s8)(s32)(127.0f * (1.0f - shadow));
+			}
+		}
+
+		if (cmd->offset > 0)
+		{
+			const _zanim_blend_fix *keys = at_offset<_zanim_blend_fix>(header, cmd->offset);
+			f32 time = *dT + ZAnim.m_CurSeq->cmd_timer;
+			f32 shadow = 0.0f; /* quirk of the target: also before the first key */
+
+			if (!(time <= keys[0].time))
+			{
+				bool found = false;
+
+				for (int i = 0; i < cmd->count - 1; i++)
+				{
+					if (time <= keys[i + 1].time)
+					{
+						found = true;
+						shadow = keys[i].value + (time - keys[i].time) / (keys[i + 1].time - keys[i].time) * (keys[i + 1].value - keys[i].value);
+						break;
+					}
+				}
+
+				if (!found)
+					shadow = keys[cmd->count - 1].value;
+			}
+
+			node->m_customGlobalLight = 127 - (s32)shadow;
+		}
+	}
+
+	if (!(cmd->duration <= 0.0f))
+		done = timed_end(cmd->duration, dT);
+
+	return done;
+}
+
 /* @socom-skeleton stub zAnimLightTick__FP14_zanim_cmd_hdrPf */
 /* release 0x1be6a0: deviating; compiler only; the float-to-int conversion inline (cvt.w.s) */
+/* s2_proto 0x1e15b0: deviating; a local light that is moved gets its m_WorldPosition */
 bool zAnimLightTick(_zanim_cmd_hdr *header, float *dt)
 {
 	/* 0x1bd7c0: drives an anim light: a local light (zdb::CLight node) or a light map (made
@@ -1108,6 +1249,9 @@ bool zAnimLightTick(_zanim_cmd_hdr *header, float *dt)
 		if (light != NULL)
 		{
 			light->SetPosition(pos.x, pos.y, pos.z);
+			CPnt3D world(0.0f, 0.0f, 0.0f);
+			light->TransformToWorld(world);
+			light->m_WorldPosition = world;
 		}
 		else if (lightmap != NULL)
 		{
@@ -1242,8 +1386,326 @@ bool zAnimLightTick(_zanim_cmd_hdr *header, float *dt)
 	return done;
 }
 
+/* s2_proto 0x1e1340: new; the camera's blur sprite: passes, colour (or a sequence of them) and blend (or a sequence) */
+bool zAnimBlur3DTick(_zanim_cmd_hdr *header, float *dT)
+{
+	_zanim_cmd_blur3d *cmd = reinterpret_cast<_zanim_cmd_blur3d *>(header);
+	bool done = true;
+	zdb::BLENDMODE blend;
+	blend.m_alphaWORD = 0x44;
+
+	if (cmd->flags & 0x1)
+		thePipe.m_blur_blend.m_passes = cmd->passes;
+
+	if (cmd->flags & 0x2)
+		memcpy(&thePipe.m_blur_blend.m_color, cmd->color, 4);
+
+	if (cmd->color_count > 0)
+	{
+		/* quirk of the target: up to the first key it sets what its stack holds (the function writes nothing there);
+		 * here the colour stays */
+		u8 color[4];
+		memcpy(color, &thePipe.m_blur_blend.m_color, 4);
+		zAnimGetBlur3D(*dT + ZAnim.m_CurSeq->cmd_timer, color, at_offset<_zanim_color_key>(header, cmd->color_offset), cmd->color_count);
+		memcpy(&thePipe.m_blur_blend.m_color, color, 4);
+	}
+
+	if (cmd->flags & 0x4)
+	{
+		set_blend(cmd->abcd, cmd->fix, &blend);
+		memcpy(&thePipe.m_blur_blend.m_alpha_reg, &blend, 8);
+	}
+
+	if (cmd->flags & 0x8)
+	{
+		CZAnimBlendMode::GetBlendSequenceValue(&blend, at_offset<_zanim_blend_fix>(header, cmd->blend_offset), cmd->blend_count,
+			*dT + ZAnim.m_CurSeq->cmd_timer);
+		memcpy(&thePipe.m_blur_blend.m_alpha_reg, &blend, 8);
+	}
+
+	if (!(cmd->duration <= 0.0f))
+		done = timed_end(cmd->duration, dT);
+
+	return done;
+}
+
+/* s2_proto 0x1e0f10: new; every setting of the camera's iris */
+bool zAnimIrisEffectTick(_zanim_cmd_hdr *header, float *dT)
+{
+	_zanim_cmd_iris_effect *cmd = reinterpret_cast<_zanim_cmd_iris_effect *>(header);
+	bool done = true;
+	zdb::BLENDMODE blend;
+	blend.m_alphaWORD = 0x44;
+	CCamIris &iris = thePipe.m_iris;
+
+	if (cmd->flags & 0x1)
+		iris.SetEnabled((cmd->flags & 0x2) != 0);
+
+	if (cmd->flags & 0x4)
+		iris.m_samples = cmd->samples;
+
+	if (cmd->flags & 0x8)
+		iris.m_level_mid = cmd->level_mid;
+
+	if (cmd->flags & 0x10)
+		iris.m_level_low = cmd->level_low;
+
+	if (cmd->flags & 0x20)
+		iris.m_passes = cmd->passes;
+
+	if (cmd->flags & 0x40)
+		iris.m_color = cmd->color;
+
+	if (cmd->flags & 0x80)
+		iris.m_max_alpha = cmd->max_alpha;
+
+	if (cmd->flags & 0x100)
+		iris.m_curve = cmd->curve;
+
+	if (cmd->flags & 0x200)
+		iris.m_close_rate = -1.0f / cmd->close_time;
+
+	if (cmd->flags & 0x400)
+		iris.m_open_rate = -1.0f / cmd->open_time;
+
+	if (cmd->flags & 0x800)
+		iris.m_weighted = (cmd->flags & 0x1000) != 0;
+
+	if (cmd->flags & 0x2000)
+		iris.m_two_sided = (cmd->flags & 0x4000) != 0;
+
+	if (cmd->flags & 0x8000)
+	{
+		set_blend(cmd->abcd, cmd->fix, &blend);
+		memcpy(&iris.m_alpha_reg, &blend, 8);
+	}
+
+	if (cmd->flags & 0x10000)
+	{
+		CZAnimBlendMode::GetBlendSequenceValue(&blend, at_offset<_zanim_blend_fix>(header, cmd->blend_offset), cmd->blend_count,
+			*dT + ZAnim.m_CurSeq->cmd_timer);
+		memcpy(&iris.m_alpha_reg, &blend, 8);
+	}
+
+	if (!(cmd->duration <= 0.0f))
+		done = timed_end(cmd->duration, dT);
+
+	return done;
+}
+
+/* s2_proto 0x1e0e80: new; the lens tint, one of the four or all of them; it fades there by itself */
+bool zAnimScaleColorTick(_zanim_cmd_hdr *header, float *)
+{
+	_zanim_cmd_scale_color *cmd = reinterpret_cast<_zanim_cmd_scale_color *>(header);
+
+	if (cmd->flags & 0x10)
+	{
+		zdb::CVisual::SetLensTint(cmd->color, cmd->time);
+	}
+	else
+	{
+		for (int i = 0; i < 4; i++)
+		{
+			if (cmd->flags & (1 << i))
+				zdb::CVisual::SetLensTint(cmd->color, i, cmd->time);
+		}
+	}
+
+	return true;
+}
+
+/* s2_proto 0x1e0bf0: new; the true-colour scales: colour and alpha at once, then a sequence of both until the duration
+ * is over */
+bool zAnimTrueColorScaleTick(_zanim_cmd_hdr *header, float *dT)
+{
+	_zanim_cmd_true_color_scale *cmd = reinterpret_cast<_zanim_cmd_true_color_scale *>(header);
+	bool done = true;
+
+	if ((cmd->flags & 0x10) || (cmd->flags & 0x20))
+	{
+		for (int i = 0; i < 4; i++)
+		{
+			if (cmd->flags & (1 << i))
+			{
+				if (cmd->flags & 0x10)
+				{
+					zdb::CVisual::m_trueColorScales[i].x = cmd->color[0];
+					zdb::CVisual::m_trueColorScales[i].y = cmd->color[1];
+					zdb::CVisual::m_trueColorScales[i].z = cmd->color[2];
+				}
+
+				if (cmd->flags & 0x20)
+					zdb::CVisual::m_trueColorScales[i].w = cmd->color[3];
+			}
+		}
+	}
+
+	if (cmd->count > 0)
+	{
+		f32 time = *dT + ZAnim.m_CurSeq->cmd_timer;
+
+		if (!(cmd->duration <= 0.0f) && !(time <= cmd->duration))
+			time = cmd->duration;
+
+		int first = -1;
+
+		for (int i = 0; i < 4; i++)
+		{
+			if (cmd->flags & (1 << i))
+			{
+				first = i;
+				break;
+			}
+		}
+
+		CPnt4D color(0.0f, 0.0f, 0.0f, 0.0f);
+
+		if (first >= 0)
+			color = zdb::CVisual::m_trueColorScales[first];
+
+		zAnimGetTrueColorScale(time, &color, at_offset<_zanim_color_key>(header, cmd->offset), cmd->count);
+
+		for (int i = 0; i < 4; i++)
+		{
+			if (cmd->flags & (1 << i))
+				zdb::CVisual::m_trueColorScales[i] = color;
+		}
+	}
+
+	if (!(cmd->duration <= 0.0f))
+		done = timed_end(cmd->duration, dT);
+
+	return done;
+}
+
+/* s2_proto 0x1e0890: new; starts a ripple on a node or a group of nodes (on the nearest group without one), or changes
+ * one that runs under the name */
+bool zAnimRippleTick(_zanim_cmd_hdr *header, float *)
+{
+	_zanim_cmd_ripple *cmd = reinterpret_cast<_zanim_cmd_ripple *>(header);
+	CZAnim *anim = ZAnim.m_CurAnim;
+	zdb::CNode *at = anim->GetNode(cmd->at_node, false);
+	CPnt3D pos = cmd->position;
+
+	if (cmd->flags & 0x80)
+	{
+		const CPnt3D *input = anim->m_arg_list != NULL ? anim->m_arg_list->GetPnt3D(CZAnimArg::ARG_POSITION) : NULL;
+
+		if (input != NULL)
+			pos.Add(input, &pos);
+	}
+
+	if (at != NULL)
+		at->TransformToWorld(pos);
+
+	zdb::CRippleFX *ripple = NULL;
+	bool running = false;
+	const char *name = NULL;
+
+	if (cmd->name > 0)
+	{
+		name = anim->GetName(cmd->name);
+
+		if (name != NULL)
+			ripple = zdb::CRippleFX::FindRipple(name);
+	}
+
+	if (ripple != NULL)
+		running = true;
+
+	if (ripple == NULL)
+	{
+		if (cmd->flags & 0x1)
+		{
+			ripple = zdb::CRippleFX::StartGroup(anim->GetName(cmd->target), &pos, cmd->speed, cmd->amplitude, cmd->frequency, &cmd->life);
+		}
+		else
+		{
+			zdb::CNode *node = anim->GetNode(cmd->target, false);
+
+			if (node != NULL)
+				ripple = zdb::CRippleFX::StartAtNode(node, &pos, cmd->speed, cmd->amplitude, cmd->frequency, &cmd->life);
+		}
+
+		if (ripple == NULL)
+			ripple = zdb::CRippleFX::StartAtNearestGroup(&pos, cmd->speed, cmd->amplitude, cmd->frequency, &cmd->life);
+	}
+
+	if (ripple == NULL)
+		return true;
+
+	if (name != NULL && !running)
+		ripple->SetName(name);
+
+	zdb::CNode *center = anim->GetNode(cmd->center_node, false);
+
+	if (cmd->flags & 0x8)
+	{
+		ripple->m_directional = 1;
+		ripple->m_direction = cmd->direction;
+	}
+
+	if ((cmd->flags & 0x40) && !running)
+		ripple->SetHeight(cmd->height);
+
+	if (center != NULL)
+		ripple->m_center_node = center;
+
+	if (cmd->flags & 0x10)
+		ripple->SetRadius(cmd->radius, (cmd->flags & 0x20) ? &cmd->radius_time : NULL);
+
+	if (cmd->flags & 0x2)
+	{
+		ripple->m_timed = 1;
+		ripple->m_life = cmd->life;
+
+		if (ripple->m_vertical && !ripple->m_height_rising)
+			ripple->m_height_rate = ripple->m_height / ripple->m_life;
+	}
+
+	return true;
+}
+
+/* s2_proto 0x1e0720: new; puts nodes of the world into a ripple group, by names or by names with '*' for the digits */
+bool zAnimRippleNodeGroupTick(_zanim_cmd_hdr *header, float *)
+{
+	_zanim_cmd_ripple_node_group *cmd = reinterpret_cast<_zanim_cmd_ripple_node_group *>(header);
+	CZAnim *anim = ZAnim.m_CurAnim;
+	zdb::CRippleGroup *group = zdb::CRippleFX::GetGroup(anim->GetName(cmd->group));
+
+	for (int i = 0; i < cmd->count; i++)
+	{
+		const char *name = anim->GetName(cmd->names[i]);
+
+		if (strstr(name, "*") != NULL)
+		{
+			char *copy = _zstrdup(name, "zanim_cmd_tick.cpp", 2144);
+
+			for (char *next = ZAnimWildcardInit(copy); next != NULL; next = ZAnimWildcardNext())
+			{
+				zdb::CNode *node = zdb::CWorld::m_world->FindChild(next, true);
+
+				if (node != NULL)
+					zdb::CRippleFX::AddNodeToGroup(group, node);
+			}
+
+			_zfree(copy, "zanim_cmd_tick.cpp", 2157);
+		}
+		else
+		{
+			zdb::CNode *node = zdb::CWorld::m_world->FindChild(name, true);
+
+			if (node != NULL)
+				zdb::CRippleFX::AddNodeToGroup(group, node);
+		}
+	}
+
+	return true;
+}
+
 /* @socom-skeleton stub zAnimObjectBlendModeTick__FP14_zanim_cmd_hdrPf */
 /* release 0x1be470: deviating; compiler only; the float-to-int conversion inline (cvt.w.s) */
+/* s2_proto 0x1e04e0: deviating; compiler only; the upper limit of FIX is tested in another way */
 bool zAnimObjectBlendModeTick(_zanim_cmd_hdr *header, float *dt)
 {
 	/* 0x1bd590: sets a node's blend mode (A, B, C, D, FIX or the FIX sequence) each tick until
@@ -1300,7 +1762,33 @@ bool zAnimObjectBlendModeTick(_zanim_cmd_hdr *header, float *dt)
 	return done;
 }
 
+/* s2_proto 0x1e0430: new; hangs a node on the world, where it is */
+bool zAnimObjectMakeWorldChildTick(_zanim_cmd_hdr *header, float *)
+{
+	zdb::CNode *node = ZAnim.m_CurAnim->GetNode(reinterpret_cast<_zanim_cmd_make_world_child *>(header)->node_ref, false);
+
+	if (node != NULL)
+	{
+		zdb::CNode *parent = node->m_parent;
+
+		if (parent != zdb::CWorld::m_world)
+		{
+			CMatrix world;
+			node->BuildMTW(world);
+
+			if (parent != NULL)
+				parent->DeleteChild(node);
+
+			zdb::CWorld::m_world->AddChild(node);
+			node->SetMatrix(&world);
+		}
+	}
+
+	return true;
+}
+
 /* @socom-skeleton stub zAnimObjectActiveStateTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1e03a0: deviating; compiler only; SetActive stands one slot further in the virtual table */
 bool zAnimObjectActiveStateTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1bd510: record { header; u16 active (+0x4); u16 node ref (+0x6) } - shows or
@@ -1316,6 +1804,7 @@ bool zAnimObjectActiveStateTick(_zanim_cmd_hdr *header, float *)
 }
 
 /* @socom-skeleton stub zAnimObjectTranslateStateTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1e0190: deviating; compiler only; the instructions are the same; ZAnim stands elsewhere */
 bool zAnimObjectTranslateStateTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1bd320: put the node at a point: the offset (1), or the offset from the node's own
@@ -1378,6 +1867,7 @@ bool zAnimObjectTranslateStateTick(_zanim_cmd_hdr *header, float *)
 }
 
 /* @socom-skeleton stub zAnimObjectRotateStateTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1e0030: deviating; with flag 4 the AT node's own matrix is taken (was always its world matrix) */
 bool zAnimObjectRotateStateTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1bd1f0: record { header; u16 flags (+0x4); u8 node (+0x6), at node (+0x7); f32
@@ -1402,9 +1892,16 @@ bool zAnimObjectRotateStateTick(_zanim_cmd_hdr *header, float *)
 
 	if (at != NULL)
 	{
-		CMatrix world;
-		at->BuildMTW(world);
-		node->SetMatrix(&world);
+		if (flags & 0x4)
+		{
+			node->SetMatrix(&at->m_matrix);
+		}
+		else
+		{
+			CMatrix world;
+			at->BuildMTW(world);
+			node->SetMatrix(&world);
+		}
 	}
 
 	if (flags & 0x1)
@@ -1424,8 +1921,115 @@ bool zAnimObjectRotateStateTick(_zanim_cmd_hdr *header, float *)
 	return true;
 }
 
+/* Turns a node on by angles, as a quaternion. Our helper, inline in the target */
+static inline void turn_node(zdb::CNode *node, const CPnt3D &turn)
+{
+	CQuat rotation;
+	node->m_matrix.ToQuat(&rotation);
+	CQuat spin;
+	spin.MakeYXZRot(turn.y, turn.x, turn.z);
+	CQuat result;
+	rotation.Mul(&spin, &result);
+	result.Normalize();
+	node->SetRotation(result);
+}
+
+/* s2_proto 0x1dfda0: new; works out the rotation that points a node's direction at a point of another node; parts of the
+ * way can be kept */
+void zAnimObjectAimBegin(_zanim_cmd_hdr *header)
+{
+	_zanim_cmd_aim *cmd = reinterpret_cast<_zanim_cmd_aim *>(header);
+	CZAnim *anim = ZAnim.m_CurAnim;
+	zdb::CNode *node = anim->GetNode(cmd->node_ref, false);
+	zdb::CNode *target = anim->GetNode(cmd->target_ref, false);
+
+	if (node == NULL || target == NULL)
+		return;
+
+	CMatrix inverse;
+	const CMatrix *to_parent = NULL;
+
+	if (node->m_parent != NULL)
+	{
+		node->m_parent->BuildMTW(inverse);
+		Vu0MatrixInverseWithUniformScale(&inverse, &inverse);
+		to_parent = &inverse;
+	}
+
+	/* all in the space of the node's parent */
+	CPnt3D origin(0.0f, 0.0f, 0.0f);
+	node->m_matrix.Transform(&origin, 1);
+	CPnt3D now = cmd->direction;
+	node->m_matrix.Transform(&now, 1);
+	CPnt3D then = cmd->target;
+	target->TransformToWorld(then);
+
+	if (to_parent != NULL)
+		to_parent->Transform(&then, 1);
+
+	now.Sub(&origin, &now);
+	now.Normalize();
+	then.Sub(&origin, &then);
+	then.Normalize();
+
+	if (cmd->flags & 0x1)
+	{
+		if (cmd->flags & 0x2)
+			then.x = now.x;
+
+		if (cmd->flags & 0x4)
+			then.y = now.y;
+
+		if (cmd->flags & 0x8)
+			then.z = now.z;
+	}
+
+	CQuat turn;
+	turn.Align(now, then);
+	turn.Normalize();
+	CQuat from;
+	node->m_matrix.ToQuat(&from);
+	CQuat to;
+	turn.Mul(&from, &to);
+	to.Normalize();
+	store_quat(from, cmd->from);
+	store_quat(to, cmd->to);
+}
+
+/* s2_proto 0x1dfca0: new; turns the node there */
+bool zAnimObjectAimTick(_zanim_cmd_hdr *header, float *dT)
+{
+	_zanim_cmd_aim *cmd = reinterpret_cast<_zanim_cmd_aim *>(header);
+	zdb::CNode *node = ZAnim.m_CurAnim->GetNode(cmd->node_ref, false);
+	bool done = true;
+
+	if (node != NULL)
+	{
+		f32 step = *dT;
+		done = timed_end(cmd->duration, dT);
+		CQuat to;
+		load_quat(cmd->to, &to);
+
+		if (done)
+		{
+			node->SetRotation(to);
+		}
+		else
+		{
+			CQuat from;
+			load_quat(cmd->from, &from);
+			CQuat rotation;
+			from.Slerp(&to, (step + ZAnim.m_CurSeq->cmd_timer) / cmd->duration, &rotation);
+			node->SetRotation(rotation);
+		}
+	}
+
+	return done;
+}
+
 /* @socom-skeleton stub zAnimObjectMotionBegin__FP14_zanim_cmd_hdr */
 /* release 0x1bd420: deviating; compiler only; sqrtf inline (sqrt.s) */
+/* s2_proto 0x1def90: deviating; source unchanged; the members behind elasticity stand 4 bytes on (the new lift), the gravity is the anim set's own */
 void zAnimObjectMotionBegin(_zanim_cmd_hdr *header)
 {
 	/* 0x1bc540: the start velocity and acceleration of a ballistic move. An optional random
@@ -1597,7 +2201,7 @@ void zAnimObjectMotionBegin(_zanim_cmd_hdr *header)
 	}
 
 	if (cmd->flags & 0x2)
-		cmd->accel[1] += cmd->gravity_scale * ZAnim.m_gravity;
+		cmd->accel[1] += cmd->gravity_scale * ZAnim.m_CurAnimSet->m_gravity;
 
 	if (cmd->flags & 0x100)
 	{
@@ -1683,6 +2287,7 @@ static CMaterialEx* motion_contact_material(zdb::IntersectStruct* hit)
 
 /* @socom-skeleton stub zAnimObjectMotionTick__FP14_zanim_cmd_hdrPf */
 /* release 0x1bc250: deviating; the ground and ray probes call CWorld's new bool overloads of GetAltitude / GetIntersect with the record's new IGNORE_CHARACTERS flag (0x40000); sqrtf inline (compiler) */
+/* s2_proto 0x1ddd20: deviating; the share of the node's height at which it rests is the record's (was 0.35), the probes look half the height around; the gravity is the anim set's own; the spin turns the node on as a quaternion (was the sum of the angles) */
 bool zAnimObjectMotionTick(_zanim_cmd_hdr *header, float *dT)
 {
 	/* 0x1bb330: one frame of the move. The step (velocity times the frame) is cut against the
@@ -1730,13 +2335,15 @@ bool zAnimObjectMotionTick(_zanim_cmd_hdr *header, float *dT)
 		_zanim_motion_material* ground_entry = NULL;
 		_zanim_motion_material* ray_entry = NULL;
 
-		/* the ground contact is lifted by 0.35 of the node's height in the world */
+		/* the ground contact is lifted by a share of the node's height in the world (0.35 before SOCOM 2) */
 		CBBox* box = node->GetBBox();
 		CPnt3D extent;
 		box->m_max.Sub(&box->m_min, &extent);
 		CPnt3D rotated;
 		node->m_matrix.Rotate(&extent, &rotated, 1);
-		f32 lift = fabsf(rotated.y) * 0.35f;
+		f32 height = fabsf(rotated.y);
+		f32 reach = height * 0.5f;
+		f32 lift = height * cmd->lift;
 
 		velocity->Scale(remaining, &step);
 		pos.x = node->m_matrix.m_matrix[3][0];
@@ -1768,10 +2375,10 @@ bool zAnimObjectMotionTick(_zanim_cmd_hdr *header, float *dT)
 					CPnt3D probe = pos;
 					bool active = node->m_active;
 					node->SetActive(false); /* the node is off for its own ground test (vtable +0x34) */
-					zdb::IntersectStruct* ground = ftsGetAltitudeApprox(&probe, lift, false);
+					zdb::IntersectStruct* ground = ftsGetAltitudeApprox(&probe, reach, false);
 
 					if (ground == NULL)
-						ground = zdb::CWorld::m_world->GetAltitude(&probe, lift, ignore_characters); /* release: the bool overload (0x1bc61c (release)) */
+						ground = zdb::CWorld::m_world->GetAltitude(&probe, reach, ignore_characters); /* release: the bool overload (0x1bc61c (release)) */
 
 					node->SetActive(active);
 					CMaterialEx* material = motion_contact_material(ground);
@@ -1830,7 +2437,7 @@ bool zAnimObjectMotionTick(_zanim_cmd_hdr *header, float *dT)
 							{
 								velocity->Scale(remaining, &step);
 								accel_dt = remaining;
-								cmd->accel[1] = cmd->gravity_scale * ZAnim.m_gravity;
+								cmd->accel[1] = cmd->gravity_scale * ZAnim.m_CurAnimSet->m_gravity;
 							}
 						}
 					}
@@ -1864,13 +2471,13 @@ bool zAnimObjectMotionTick(_zanim_cmd_hdr *header, float *dT)
 						f32 elasticity = (ray_entry != NULL && ray_entry->has_elasticity) ? ray_entry->elasticity : cmd->elasticity;
 						velocity->Scale(elasticity, velocity);
 
-						/* up to the hit, kept "lift" short of it */
+						/* up to the hit, kept half its height short of it */
 						CPnt3D to_hit;
 						isect->m_pos.Sub(&pos, &to_hit);
 						f32 step_len = sqrtf(step.x * step.x + step.y * step.y + step.z * step.z);
 						f32 hit_len = sqrtf(to_hit.x * to_hit.x + to_hit.y * to_hit.y + to_hit.z * to_hit.z);
 						remaining *= 1.0f - hit_len / step_len;
-						f32 share = 1.0f - lift / hit_len;
+						f32 share = 1.0f - reach / hit_len;
 
 						if (!(share <= 1.0f))
 							share = 1.0f;
@@ -1893,7 +2500,7 @@ bool zAnimObjectMotionTick(_zanim_cmd_hdr *header, float *dT)
 							if (isect->m_norm.y > 0.300000012f /* 0x3e99999a */)
 							{
 								accel_dt = remaining;
-								cmd->accel[1] = cmd->gravity_scale * ZAnim.m_gravity;
+								cmd->accel[1] = cmd->gravity_scale * ZAnim.m_CurAnimSet->m_gravity;
 							}
 						}
 					}
@@ -1963,8 +2570,7 @@ bool zAnimObjectMotionTick(_zanim_cmd_hdr *header, float *dT)
 		CPnt3D* current = reinterpret_cast<CPnt3D*>(spin + 6);
 		CPnt3D add;
 		current->Scale(dt, &add);
-		rotation->Add(&add, rotation);
-		node->SetRotation(rotation);
+		turn_node(node, add);
 		reinterpret_cast<CPnt3D*>(spin + 3)->Scale(dt, &add);
 		current->Add(&add, current);
 	}
@@ -2007,8 +2613,152 @@ bool zAnimObjectMotionTick(_zanim_cmd_hdr *header, float *dT)
 	return done;
 }
 
+/* s2_proto 0x1ddcb0: new; the wheel's place is taken as the last one */
+void zAnimWheelMotionBegin(_zanim_cmd_hdr *header)
+{
+	_zanim_cmd_wheel_motion *cmd = reinterpret_cast<_zanim_cmd_wheel_motion *>(header);
+	zdb::CNode *node = ZAnim.m_CurAnim->GetNode(cmd->node_ref, false);
+
+	if (node != NULL)
+	{
+		cmd->last = CPnt3D::zero;
+		node->TransformToWorld(cmd->last);
+	}
+}
+
+/* s2_proto 0x1dda30: new; turns a wheel by the way it has gone since the last tick, back when it went against the
+ * direction of the node it hangs on */
+bool zAnimWheelMotionTick(_zanim_cmd_hdr *header, float *dT)
+{
+	_zanim_cmd_wheel_motion *cmd = reinterpret_cast<_zanim_cmd_wheel_motion *>(header);
+	bool done = false;
+	zdb::CNode *node = ZAnim.m_CurAnim->GetNode(cmd->node_ref, false);
+
+	if (node == NULL)
+		return true;
+
+	zdb::CNode *owner = ZAnim.m_CurAnim->GetNode(cmd->owner_ref, false);
+
+	if (owner == NULL)
+		return true;
+
+	CPnt3D pos(0.0f, 0.0f, 0.0f);
+	node->TransformToWorld(pos);
+	CPnt3D origin(0.0f, 0.0f, 0.0f);
+	owner->TransformToWorld(origin);
+	CPnt3D ahead = cmd->direction;
+	owner->TransformToWorld(ahead);
+	f32 z = ahead.z - origin.z;
+	f32 x = ahead.x - origin.x;
+	CPnt3D way;
+	pos.Sub(&cmd->last, &way);
+	f32 angle = -(sqrtf(way.x * way.x + way.y * way.y + way.z * way.z) * cmd->turn);
+
+	if (x * way.x + z * way.z < 0.0f)
+		angle *= -1.0f;
+
+	CPnt3D turn;
+	cmd->axis.Scale(angle, &turn);
+	turn_node(node, turn);
+	cmd->last = pos;
+
+	if (cmd->timed)
+		done = timed_end(cmd->duration, dT);
+
+	return done;
+}
+
+/* s2_proto 0x1dd960: new; the scrolling of the node's textures is made, standing still, and its id kept */
+void zAnimScrollMotionBegin(_zanim_cmd_hdr *header)
+{
+	_zanim_cmd_scroll_motion *cmd = reinterpret_cast<_zanim_cmd_scroll_motion *>(header);
+	CZAnim *anim = ZAnim.m_CurAnim;
+	zdb::CNode *node = anim->GetNode(cmd->node_ref, false);
+
+	if (node == NULL)
+		return;
+
+	zdb::CNode *mover = anim->GetNode(cmd->mover_ref, false);
+
+	if (mover != NULL)
+	{
+		cmd->last = CPnt3D::zero;
+		mover->TransformToWorld(cmd->last);
+		cmd->id = node->ScrollTexture(NULL, 0.0f, 0.0f, true, -1);
+		zdb::CTextureFX::SetScrollSpeed(cmd->id, 0.0f, 0.0f);
+	}
+}
+
+/* s2_proto 0x1dd4f0: new; scrolls the node's textures by the way another node has gone since the last tick (tracks), or,
+ * with the bit for it, by the way its reflection has gone on the node's surface */
+bool zAnimScrollMotionTick(_zanim_cmd_hdr *header, float *dT)
+{
+	_zanim_cmd_scroll_motion *cmd = reinterpret_cast<_zanim_cmd_scroll_motion *>(header);
+	bool done = false;
+	zdb::CNode *node = ZAnim.m_CurAnim->GetNode(cmd->node_ref, false);
+
+	if (node == NULL)
+		return true;
+
+	zdb::CNode *mover = ZAnim.m_CurAnim->GetNode(cmd->mover_ref, false);
+
+	if (mover == NULL)
+		return true;
+
+	CPnt3D pos(0.0f, 0.0f, 0.0f);
+	mover->TransformToWorld(pos);
+
+	if (cmd->mirror)
+	{
+		CMatrix world;
+		node->BuildMTW(world);
+		CPnt3D point = cmd->point;
+		world.Transform(&point, 1);
+		CPnt3D normal(0.0f, 1.0f, 0.0f);
+
+		if (cmd->has_normal)
+			normal = cmd->normal;
+
+		world.Rotate(&normal, &normal, 1);
+		CPnt3D view;
+		point.Sub(&pos, &view);
+		CPnt3D image = view.Reflect(&normal);
+		image.Add(&point, &image);
+		f32 du = cmd->scale_u * (image.x - cmd->last.x);
+		f32 dv = cmd->scale_v * (image.z - cmd->last.y);
+
+		if (fabsf(du) > 0.001f || fabsf(dv) > 0.001f)
+			zdb::CTextureFX::AddScroll(cmd->id, du, dv, cmd->base, cmd->subface);
+
+		cmd->last.x = image.x; /* two members only: x and z of the image */
+		cmd->last.y = image.z;
+	}
+	else
+	{
+		CPnt3D ahead = cmd->direction;
+		mover->TransformToWorld(ahead);
+		f32 z = ahead.z - pos.z;
+		f32 x = ahead.x - pos.x;
+		CPnt3D way;
+		pos.Sub(&cmd->last, &way);
+		cmd->last = pos;
+		f32 length = sqrtf(way.x * way.x + way.y * way.y + way.z * way.z);
+
+		if (x * way.x + z * way.z < 0.0f)
+			length = -length;
+
+		zdb::CTextureFX::AddScroll(cmd->id, cmd->scale_u * length, cmd->scale_v * length, cmd->base, cmd->subface);
+	}
+
+	if (cmd->timed)
+		done = timed_end(cmd->duration, dT);
+
+	return done;
+}
+
 /* @socom-skeleton stub ComputeRunTime__15CZAnimFromToAccFP6CPnt3DP6CPnt3D */
 /* release 0x1bc020: deviating; compiler only; sqrtf inline (sqrt.s) */
+/* s2_proto 0x1dd2c0: deviating; compiler only; fabsf is a call; the order of the products */
 f32 CZAnimFromToAcc::ComputeRunTime(CPnt3D *from, CPnt3D *to)
 {
 	/* 0x1bb100: accelerate from the start speed to the cruise speed, cruise, decelerate to the
@@ -2059,6 +2809,7 @@ f32 CZAnimFromToAcc::ComputeRunTime(CPnt3D *from, CPnt3D *to)
 }
 
 /* @socom-skeleton stub Tick__15CZAnimFromToAccFfP6CPnt3D */
+/* s2_proto 0x1dd0a0: deviating; compiler only; copies of the points */
 void CZAnimFromToAcc::Tick(float dt, CPnt3D *pos)
 {
 	/* 0x1baf10: moves pos along the direction through the phases (accelerate, cruise,
@@ -2122,16 +2873,34 @@ void CZAnimFromToAcc::Tick(float dt, CPnt3D *pos)
 	}
 }
 
+/* The rotation a move ends with: "to", on top of the start when it is relative. Our helper: inline twice in the tick */
+static inline void motion_from_to_end(const _zanim_cmd_motion_from_to *cmd, CQuat *out)
+{
+	CQuat to;
+	load_quat(cmd->rot_to, &to);
+
+	if (cmd->flags & 0x1)
+	{
+		CQuat from;
+		load_quat(cmd->rot_from, &from);
+		to.Mul(&from, out);
+	}
+	else
+	{
+		*out = to;
+	}
+}
+
 /* @socom-skeleton stub zAnimObjectMotionFromToBegin__FP14_zanim_cmd_hdr */
 /* release 0x1bb550: deviating; compiler only; sqrtf inline (sqrt.s) */
+/* s2_proto 0x1dc820: deviating; the record holds only what every move has, the translation, the accelerator and the scale stand behind it at an offset each; the rotation is a quaternion, the target may be another node's; valves are looked for, not made */
 void zAnimObjectMotionFromToBegin(_zanim_cmd_hdr *header)
 {
 	/* 0x1ba630: the start of the move. Translation: the "from" point (given, a node's world
 	 * position, the anim's point argument, or the node's own) is applied, then "to" (given,
 	 * a node, the argument, or three valves); SPEED turns the distance into the duration,
 	 * and the velocity is (to - from) / duration unless the data has it already (from given,
-	 * no SPEED). Rotation and scale take their start from the data or the node, and their
-	 * rates the same way. */
+	 * no SPEED, no point found here). Rotation and scale take their start from the data or the node. */
 	_zanim_cmd_motion_from_to* cmd = reinterpret_cast<_zanim_cmd_motion_from_to*>(header);
 	CZAnim* anim = ZAnim.m_CurAnim;
 	zdb::CNode* node = anim->GetNode(cmd->node_ref, false);
@@ -2139,118 +2908,122 @@ void zAnimObjectMotionFromToBegin(_zanim_cmd_hdr *header)
 	if (node == NULL)
 		return;
 
-	u16 flags = cmd->flags;
-	CZAnimFromToAcc* acc = (flags & 0x2000) || (flags & 0x4000) ? reinterpret_cast<CZAnimFromToAcc*>(cmd + 1) : NULL;
+	CZAnimFromToAcc* acc = NULL;
 
-	if (flags & 0x1070)
+	if ((cmd->flags & 0x800) || (cmd->flags & 0x1000))
+		acc = at_offset<CZAnimFromToAcc>(header, cmd->accelerator);
+
+	_zanim_from_to_move* move = cmd->move != 0 ? at_offset<_zanim_from_to_move>(header, cmd->move) : NULL;
+
+	if ((cmd->flags & 0x418) || (move != NULL && (move->flags & 0x2)))
 	{
-		bool changed = false; /* s3: a point was taken from a node / the argument / the node */
+		bool changed = false; /* a point was taken from a node / the argument / the node / the valves */
 
-		if (flags & 0x4)
+		if (move != NULL && (move->flags & 0x1))
 		{
-			if (zdb::CNode* from = anim->GetNode(cmd->from_node_ref, false))
+			zdb::CNode* from = anim->GetNode(move->from_node_ref, false);
+
+			if (from != NULL)
 			{
-				CPnt3D p = CPnt3D::zero;
-				from->TransformToWorld(p);
-				cmd->from[0] = p.x;
-				cmd->from[1] = p.y;
-				cmd->from[2] = p.z;
+				move->from = CPnt3D::zero;
+				from->TransformToWorld(move->from);
 				changed = true;
 			}
 		}
-		else if (flags & 0x8)
+		else if (cmd->flags & 0x4)
 		{
 			/* the anim's position argument (0x1ba718), when it has one */
 			const CPnt3D* input = anim->m_arg_list != NULL ? anim->m_arg_list->GetPnt3D(CZAnimArg::ARG_POSITION) : NULL;
 
-			if (input != NULL)
+			if (input != NULL && move != NULL)
 			{
 				changed = true;
-				cmd->from[0] = input->x;
-				cmd->from[1] = input->y;
-				cmd->from[2] = input->z;
+				move->from = *input;
 			}
 		}
-		else if (!(flags & 0x2))
+		else if (!(cmd->flags & 0x2) && move != NULL)
 		{
 			const f32* pos = node->m_matrix.m_matrix[3];
 			changed = true;
-			cmd->from[0] = pos[0];
-			cmd->from[1] = pos[1];
-			cmd->from[2] = pos[2];
+			move->from.x = pos[0];
+			move->from.y = pos[1];
+			move->from.z = pos[2];
 		}
 
-		node->SetPosition(cmd->from[0], cmd->from[1], cmd->from[2]);
-		flags = cmd->flags;
+		if (move != NULL)
+			node->SetPosition(move->from.x, move->from.y, move->from.z);
 
-		if (flags & 0x20)
+		if (move != NULL && (move->flags & 0x2))
 		{
-			if (zdb::CNode* to = anim->GetNode(cmd->to_node_ref, false))
+			zdb::CNode* to = anim->GetNode(move->to_node_ref, false);
+
+			if (to != NULL)
 			{
-				CPnt3D p = CPnt3D::zero;
-				to->TransformToWorld(p);
-				cmd->to[0] = p.x;
-				cmd->to[1] = p.y;
-				cmd->to[2] = p.z;
+				move->to = CPnt3D::zero;
+				to->TransformToWorld(move->to);
 				changed = true;
 			}
 		}
-		else if (flags & 0x40)
+		else if (cmd->flags & 0x10)
 		{
 			/* the anim's position argument (0x1ba7f4), as for "from" */
 			const CPnt3D* input = anim->m_arg_list != NULL ? anim->m_arg_list->GetPnt3D(CZAnimArg::ARG_POSITION) : NULL;
-			changed = true; /* set in a delay slot: also without an argument */
 
-			if (input != NULL)
+			if (move != NULL && input != NULL)
+				move->to = *input;
+
+			changed = true; /* also without an argument */
+		}
+		else if (cmd->flags & 0x400)
+		{
+			if (move != NULL)
 			{
-				cmd->to[0] = input->x;
-				cmd->to[1] = input->y;
-				cmd->to[2] = input->z;
+				CValve* valve = CValve::GetByName(anim->GetName(cmd->to_valve[0]));
+				move->to.x = valve != NULL ? (f32)valve->m_value : 0.0f;
+				valve = CValve::GetByName(anim->GetName(cmd->to_valve[1]));
+				move->to.y = valve != NULL ? (f32)valve->m_value : 0.0f;
+				valve = CValve::GetByName(anim->GetName(cmd->to_valve[2]));
+				move->to.z = valve != NULL ? (f32)valve->m_value : 0.0f;
 			}
-		}
-		else if (flags & 0x1000)
-		{
-			for (s32 i = 0; i < 3; i++)
-				cmd->to[i] = (f32)CValve::Create(anim->GetName(cmd->to_valve[i]), VALVE_TYPE::VTYPE_PERM)->m_value;
+
+			changed = true;
 		}
 
-		flags = cmd->flags;
-		f32 to[3];
-
-		for (s32 i = 0; i < 3; i++)
-			to[i] = (flags & 0x1) ? cmd->from[i] + cmd->to[i] : cmd->to[i];
-
-		if (flags & 0x80)
+		if (move != NULL && (move->flags & 0x4))
 		{
-			f32 dx = to[0] - cmd->from[0];
-			f32 dy = to[1] - cmd->from[1];
-			f32 dz = to[2] - cmd->from[2];
-			cmd->duration = sqrtf(dx * dx + dy * dy + dz * dz) / cmd->speed;
+			CPnt3D to = move->to;
+
+			if (cmd->flags & 0x1)
+				move->from.Add(&move->to, &to);
+
+			CPnt3D way;
+			to.Sub(&move->from, &way);
+			cmd->duration = sqrtf(way.x * way.x + way.y * way.y + way.z * way.z) / move->speed;
 		}
 
-		if (!(flags & 0x2) || (flags & 0x80))
+		if ((!(cmd->flags & 0x2) || (move != NULL && (move->flags & 0x4)) || changed) && move != NULL)
 		{
-			f32 inverse = 1.0f / cmd->duration;
+			CPnt3D to = move->to;
 
-			for (s32 i = 0; i < 3; i++)
-				cmd->velocity[i] = (to[i] - cmd->from[i]) * inverse;
+			if (cmd->flags & 0x1)
+				move->from.Add(&move->to, &to);
+
+			CPnt3D way;
+			to.Sub(&move->from, &way);
+			way.Scale(1.0f / cmd->duration, &move->velocity);
 		}
 
 		/* accelerated (0x1babdc): a point found here gives the run time. ELF quirk kept: the
 		 * stored "to" is passed, without the relative (0x1) "from" offset */
-		if (acc != NULL && changed)
-		{
-			cmd->duration = acc->ComputeRunTime(reinterpret_cast<CPnt3D*>(cmd->from), reinterpret_cast<CPnt3D*>(cmd->to));
-		}
+		if (acc != NULL && changed && move != NULL)
+			cmd->duration = acc->ComputeRunTime(&move->from, &move->to);
 	}
 
-	flags = cmd->flags;
-
-	if ((flags & 0x2000) || (flags & 0x4000))
+	if (((cmd->flags & 0x800) || (cmd->flags & 0x1000)) && move != NULL)
 	{
 		/* 0x1babfc: the accelerator starts in its first phase that has time, along to - from */
 		CPnt3D dir;
-		reinterpret_cast<CPnt3D*>(cmd->to)->Sub(reinterpret_cast<CPnt3D*>(cmd->from), &dir);
+		move->to.Sub(&move->from, &dir);
 		acc->m_timer = 0.0f;
 
 		if (!(acc->m_accel_time <= 0.0f))
@@ -2273,72 +3046,67 @@ void zAnimObjectMotionFromToBegin(_zanim_cmd_hdr *header)
 		acc->m_direction.Normalize();
 	}
 
-	flags = cmd->flags;
-
-	if (flags & 0x200)
+	if (cmd->flags & 0x40)
 	{
-		CPnt3D rot;
+		CQuat rotation;
 
-		if (flags & 0x100)
+		if (!(cmd->flags & 0x1) && (cmd->flags & 0x20))
 		{
-			rot.x = cmd->rot_from[0];
-			rot.y = cmd->rot_from[1];
-			rot.z = cmd->rot_from[2];
-			node->SetRotation(&rot);
+			load_quat(cmd->rot_from, &rotation);
+			node->SetRotation(rotation);
 		}
 		else
 		{
-			node->GetRotation(&rot);
-			cmd->rot_from[0] = rot.x;
-			cmd->rot_from[1] = rot.y;
-			cmd->rot_from[2] = rot.z;
+			node->m_matrix.ToQuat(&rotation);
+			store_quat(rotation, cmd->rot_from);
+		}
 
-			f32 inverse = 1.0f / cmd->duration;
+		if (cmd->flags & 0x80)
+		{
+			zdb::CNode* to = anim->GetNode(cmd->rot_to_node_ref, false);
 
-			for (s32 i = 0; i < 3; i++)
+			if (to != NULL)
 			{
-				f32 to = (cmd->flags & 0x1) ? cmd->rot_from[i] + cmd->rot_to[i] : cmd->rot_to[i];
-				cmd->rot_rate[i] = (to - cmd->rot_from[i]) * inverse;
+				to->m_matrix.ToQuat(&rotation);
+				store_quat(rotation, cmd->rot_to);
 			}
 		}
 	}
 
-	flags = cmd->flags;
-
-	if (flags & 0x800)
+	if ((cmd->flags & 0x200) && cmd->scale != 0)
 	{
-		CPnt3D scale;
+		_zanim_from_to_scale* scale = at_offset<_zanim_from_to_scale>(header, cmd->scale);
 
-		if (flags & 0x400)
-		{
-			scale.x = cmd->scale_from[0];
-			scale.y = cmd->scale_from[1];
-			scale.z = cmd->scale_from[2];
-			node->SetScale(&scale);
-		}
+		if (cmd->flags & 0x100)
+			node->SetScale(&scale->from);
 		else
+			node->GetScale(&scale->from);
+
+		if (!(cmd->flags & 0x100))
 		{
-			node->GetScale(&scale);
-			cmd->scale_from[0] = scale.x;
-			cmd->scale_from[1] = scale.y;
-			cmd->scale_from[2] = scale.z;
-
 			f32 inverse = 1.0f / cmd->duration;
+			CPnt3D to = scale->to;
 
-			for (s32 i = 0; i < 3; i++)
+			if (cmd->flags & 0x1)
 			{
-				f32 to = (flags & 0x1) ? cmd->scale_from[i] * cmd->scale_to[i] : cmd->scale_to[i];
-				cmd->scale_rate[i] = (to - cmd->scale_from[i]) * inverse;
+				to.x = scale->from.x * scale->to.x;
+				to.y = scale->from.y * scale->to.y;
+				to.z = scale->from.z * scale->to.z;
 			}
+
+			CPnt3D way;
+			to.Sub(&scale->from, &way);
+			way.Scale(inverse, &scale->rate);
 		}
 	}
 }
 
 /* @socom-skeleton stub zAnimObjectMotionFromToTick__FP14_zanim_cmd_hdrPf */
 /* release 0x1bb1e0: deviating; with the new flag 0x8000 (NO_SNAP) the last step does not set the node to "to" */
+/* s2_proto 0x1dc360: deviating; the record is another (see the begin); the rotation is the way between two quaternions (was three rates); "to" from the valves is reached at the end only */
 bool zAnimObjectMotionFromToTick(_zanim_cmd_hdr *header, float *dT)
 {
-	/* 0x1ba2d0: step the move by the frame (the velocity, the rotation rate from the start,
+	/* 0x1ba2d0: step the move by the frame (the velocity, the rotation between start and end,
 	 * the scale rate); on the step that passes the duration land exactly on "to" and give
 	 * back the unused time */
 	_zanim_cmd_motion_from_to* cmd = reinterpret_cast<_zanim_cmd_motion_from_to*>(header);
@@ -2348,111 +3116,108 @@ bool zAnimObjectMotionFromToTick(_zanim_cmd_hdr *header, float *dT)
 		return true;
 
 	f32 step = *dT;
-	f32 timer = ZAnim.m_CurSeq->cmd_timer;
-	bool done;
+	bool done = !(step + ZAnim.m_CurSeq->cmd_timer <= cmd->duration);
 
-	if (!(step + timer <= cmd->duration))
+	if (done)
 	{
-		done = true;
-		step = cmd->duration - timer;
+		step = cmd->duration - ZAnim.m_CurSeq->cmd_timer;
 		*dT -= step;
 	}
 	else
 	{
 		*dT = 0.0f;
-		done = false;
 	}
 
-	f32 elapsed = step + timer;
-	u16 flags = cmd->flags;
+	f32 elapsed = step + ZAnim.m_CurSeq->cmd_timer;
+	_zanim_from_to_move* move = cmd->move != 0 ? at_offset<_zanim_from_to_move>(header, cmd->move) : NULL;
 
 	if (done)
 	{
-		if (flags & 0x800)
+		if ((cmd->flags & 0x200) && cmd->scale != 0)
 		{
-			CPnt3D scale;
-			scale.x = (flags & 0x1) ? cmd->scale_from[0] * cmd->scale_to[0] : cmd->scale_to[0];
-			scale.y = (flags & 0x1) ? cmd->scale_from[1] * cmd->scale_to[1] : cmd->scale_to[1];
-			scale.z = (flags & 0x1) ? cmd->scale_from[2] * cmd->scale_to[2] : cmd->scale_to[2];
-			node->SetScale(&scale);
-		}
-
-		if (cmd->flags & 0x200)
-		{
-			CPnt3D rot;
-			rot.x = cmd->rot_to[0];
-			rot.y = cmd->rot_to[1];
-			rot.z = cmd->rot_to[2];
+			const _zanim_from_to_scale* data = at_offset<_zanim_from_to_scale>(header, cmd->scale);
+			CPnt3D scale = data->to;
 
 			if (cmd->flags & 0x1)
 			{
-				rot.x += cmd->rot_from[0];
-				rot.y += cmd->rot_from[1];
-				rot.z += cmd->rot_from[2];
+				scale.x = data->from.x * data->to.x;
+				scale.y = data->from.y * data->to.y;
+				scale.z = data->from.z * data->to.z;
 			}
 
-			node->SetRotation(&rot);
+			node->SetScale(&scale);
 		}
 
-		flags = cmd->flags;
-
-		/* in the release: NO_SNAP (0x8000) leaves the node where the last step put it (0x1bb358 (release)) */
-		if ((flags & 0x1070) && !(flags & 0x8000))
+		if (cmd->flags & 0x40)
 		{
-			if (flags & 0x1)
-				node->SetPosition(cmd->from[0] + cmd->to[0], cmd->from[1] + cmd->to[1], cmd->from[2] + cmd->to[2]);
-			else
-				node->SetPosition(cmd->to[0], cmd->to[1], cmd->to[2]);
+			CQuat rotation;
+			motion_from_to_end(cmd, &rotation);
+			node->SetRotation(rotation);
 		}
 
-		return true;
-	}
-
-	if (flags & 0x70)
-	{
-		const f32* pos = node->m_matrix.m_matrix[3];
-		CPnt3D p;
-		p.x = pos[0];
-		p.y = pos[1];
-		p.z = pos[2];
-
-		if ((cmd->flags & 0x2000) || (cmd->flags & 0x4000))
+		/* in the release: NO_SNAP leaves the node where the last step put it (0x1bb358 (release)) */
+		if (((cmd->flags & 0x418) || (move != NULL && (move->flags & 0x2))) && !(cmd->flags & 0x2000) && move != NULL)
 		{
-			reinterpret_cast<CZAnimFromToAcc*>(cmd + 1)->Tick(step, &p);
+			CPnt3D to = move->to;
+
+			if (cmd->flags & 0x1)
+				move->from.Add(&move->to, &to);
+
+			node->SetPosition(to.x, to.y, to.z);
 		}
-		else
+	}
+	else
+	{
+		/* quirk of the target: with three valves (0x400) the node does not move until the end */
+		if ((cmd->flags & 0x18) || (move != NULL && (move->flags & 0x2)))
 		{
-			p.x += cmd->velocity[0] * step;
-			p.y += cmd->velocity[1] * step;
-			p.z += cmd->velocity[2] * step;
+			const f32* pos = node->m_matrix.m_matrix[3];
+			CPnt3D p;
+			p.x = pos[0];
+			p.y = pos[1];
+			p.z = pos[2];
+
+			if ((cmd->flags & 0x800) || (cmd->flags & 0x1000))
+			{
+				at_offset<CZAnimFromToAcc>(header, cmd->accelerator)->Tick(step, &p);
+			}
+			else if (move != NULL)
+			{
+				CPnt3D way;
+				move->velocity.Scale(step, &way);
+				p.Add(&way, &p);
+			}
+
+			node->SetPosition(p.x, p.y, p.z);
 		}
 
-		node->SetPosition(p.x, p.y, p.z);
+		if (cmd->flags & 0x40)
+		{
+			CQuat from;
+			CQuat to;
+			CQuat rotation;
+			load_quat(cmd->rot_from, &from);
+			motion_from_to_end(cmd, &to);
+			from.Slerp(&to, elapsed / cmd->duration, &rotation);
+			node->SetRotation(rotation);
+		}
+
+		if ((cmd->flags & 0x200) && cmd->scale != 0)
+		{
+			CPnt3D scale;
+			node->GetScale(&scale);
+			CPnt3D way;
+			at_offset<_zanim_from_to_scale>(header, cmd->scale)->rate.Scale(step, &way);
+			scale.Add(&way, &scale);
+			node->SetScale(&scale);
+		}
 	}
 
-	if (cmd->flags & 0x200)
-	{
-		CPnt3D rot;
-		rot.x = cmd->rot_from[0] + cmd->rot_rate[0] * elapsed;
-		rot.y = cmd->rot_from[1] + cmd->rot_rate[1] * elapsed;
-		rot.z = cmd->rot_from[2] + cmd->rot_rate[2] * elapsed;
-		node->SetRotation(&rot);
-	}
-
-	if (cmd->flags & 0x800)
-	{
-		CPnt3D scale;
-		node->GetScale(&scale);
-		scale.x += cmd->scale_rate[0] * step;
-		scale.y += cmd->scale_rate[1] * step;
-		scale.z += cmd->scale_rate[2] * step;
-		node->SetScale(&scale);
-	}
-
-	return false;
+	return done;
 }
 
 /* @socom-skeleton stub zAnimObjectOpacityFromToBegin__FP14_zanim_cmd_hdr */
+/* s2_proto 0x1dc310: deviating; compiler only; the instructions are the same; ZAnim stands elsewhere */
 void zAnimObjectOpacityFromToBegin(_zanim_cmd_hdr *header)
 {
 	/* 0x1ba280: start the node at the "from" opacity */
@@ -2464,6 +3229,7 @@ void zAnimObjectOpacityFromToBegin(_zanim_cmd_hdr *header)
 }
 
 /* @socom-skeleton stub zAnimObjectOpacityFromToTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1dc230: deviating; compiler only; the instructions are the same; ZAnim stands elsewhere */
 bool zAnimObjectOpacityFromToTick(_zanim_cmd_hdr *header, float *dT)
 {
 	/* 0x1ba1c0: fade at the given rate; at the end of the duration land on "to" and give
@@ -2492,6 +3258,7 @@ bool zAnimObjectOpacityFromToTick(_zanim_cmd_hdr *header, float *dT)
 }
 
 /* @socom-skeleton stub apply_script_frame__FP27_zanim_object_motion_scriptP16_zanim_si_scriptPQ23zdb5CNodeP25zanim_script_frame_headerfPf */
+/* s2_proto 0x1dbd70: deviating; with the new flag 0x10 of an object the frame is held: its first position and rotation, no motion in it */
 f32 apply_script_frame(_zanim_object_motion_script *entry, _zanim_si_script *script, zdb::CNode *node, zanim_script_frame_header *frame, float time, float *dt)
 {
 	/* 0x1b9d90: plays one script frame on the node for up to *dt seconds (from the script
@@ -2566,7 +3333,22 @@ f32 apply_script_frame(_zanim_object_motion_script *entry, _zanim_si_script *scr
 		f32 t = entry->frame_time;
 		f32 x, y, z;
 
-		if (script->spline_interp)
+		if (entry->flags & 0x10) /* SOCOM 2: held */
+		{
+			if (script->spline_interp)
+			{
+				x = block[8];
+				y = block[12];
+				z = block[16];
+			}
+			else
+			{
+				x = block[0];
+				y = block[1];
+				z = block[2];
+			}
+		}
+		else if (script->spline_interp)
 		{
 			x = block[8] + t * (block[9] + t * (block[10] + t * block[11]));
 			y = block[12] + t * (block[13] + t * (block[14] + t * block[15]));
@@ -2592,6 +3374,19 @@ f32 apply_script_frame(_zanim_object_motion_script *entry, _zanim_si_script *scr
 
 	if (frame->flags & 0x2)
 	{
+		/* port: the record's quaternion copied out first: the command data need not be 16-aligned
+		 * as CQuat is (the ELF passes block itself) */
+		CQuat base;
+		memcpy(&base, block, sizeof(base));
+
+		if (entry->flags & 0x10) /* SOCOM 2: held */
+		{
+			node->SetRotation(base);
+			used += step;
+			*dt = *dt - step;
+			return used;
+		}
+
 		CPnt3D exponent;
 
 		if (script->spline_interp)
@@ -2613,10 +3408,6 @@ f32 apply_script_frame(_zanim_object_motion_script *entry, _zanim_si_script *scr
 		CQuat spin;
 		spin.Exp(&exponent);
 		CQuat rotation;
-		/* port: the record's quaternion copied out first: the command data need not be 16-aligned
-		 * as CQuat is (the ELF passes block itself) */
-		CQuat base;
-		memcpy(&base, block, sizeof(base));
 		spin.Mul(&base, &rotation);
 		rotation.Normalize();
 		node->SetRotation(rotation);
@@ -2629,6 +3420,7 @@ f32 apply_script_frame(_zanim_object_motion_script *entry, _zanim_si_script *scr
 
 /* @socom-skeleton stub zAnimObjectMotionScriptTick__FP14_zanim_cmd_hdrPf */
 /* release 0x1baa90: deviating; source unchanged; CZAnim's bit-field word 8 bytes on (+0x34; part A) */
+/* s2_proto 0x1dbb60: deviating; source unchanged; the data of a script stands four bytes further (_zanim_si_script), ZAnim elsewhere */
 bool zAnimObjectMotionScriptTick(_zanim_cmd_hdr *header, float *dt)
 {
 	/* 0x1b9b80: one object of an SI script command: plays frames from its data offset while
@@ -2688,6 +3480,7 @@ bool zAnimObjectMotionScriptTick(_zanim_cmd_hdr *header, float *dt)
 }
 
 /* @socom-skeleton stub zAnimMultiObjectMotionScriptBegin__FP14_zanim_cmd_hdr */
+/* s2_proto 0x1dbaf0: deviating; compiler only; registers and order of the instructions */
 void zAnimMultiObjectMotionScriptBegin(_zanim_cmd_hdr *header)
 {
 	/* 0x1b9b10: every object starts at the script's first frame */
@@ -2710,6 +3503,7 @@ void zAnimMultiObjectMotionScriptBegin(_zanim_cmd_hdr *header)
 }
 
 /* @socom-skeleton stub zAnimMultiObjectMotionScriptTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1dba00: deviating; compiler only; registers and order of the instructions */
 bool zAnimMultiObjectMotionScriptTick(_zanim_cmd_hdr *header, float *dt)
 {
 	/* 0x1b9a30: ticks every object with the same time; done when all are, and the time left
@@ -2740,6 +3534,7 @@ bool zAnimMultiObjectMotionScriptTick(_zanim_cmd_hdr *header, float *dt)
 }
 
 /* @socom-skeleton stub zAnimObjectAddChildTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1db8f0: deviating; compiler only; the point goes through CMatrix::Transform, which is a call (was inline) */
 bool zAnimObjectAddChildTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1b98b0: makes child a child of parent; flag 1 keeps its world position (the old world
@@ -2780,6 +3575,7 @@ bool zAnimObjectAddChildTick(_zanim_cmd_hdr *header, float *)
 }
 
 /* @socom-skeleton stub zAnimObjectDeleteChildTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1db870: deviating; compiler only; the instructions are the same; ZAnim stands elsewhere */
 bool zAnimObjectDeleteChildTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1b9830: takes child off parent's children */
@@ -2794,6 +3590,7 @@ bool zAnimObjectDeleteChildTick(_zanim_cmd_hdr *header, float *)
 }
 
 /* @socom-skeleton body zAnimLoopTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1db790: deviating; compiler only; ZAnim stands elsewhere; `count == loop_counter` is tested in another way */
 bool zAnimLoopTick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x1b9750: record { header; u32 flags (+0x4: 1 counted, 2 timed); count or time
@@ -2823,6 +3620,7 @@ bool zAnimLoopTick(_zanim_cmd_hdr* header, f32* dT)
 }
 
 /* @socom-skeleton stub zAnimWaitBegin__FP14_zanim_cmd_hdr */
+/* s2_proto 0x1db700: deviating; compiler only; registers and order of the instructions */
 void zAnimWaitBegin(_zanim_cmd_hdr *header)
 {
 	/* 0x1b96c0: reset the count; a random wait picks base + range * rand() / 2^31 */
@@ -2839,6 +3637,7 @@ void zAnimWaitBegin(_zanim_cmd_hdr *header)
 }
 
 /* @socom-skeleton body zAnimWaitTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1db600: deviating; compiler only; the second test is done in another way */
 bool zAnimWaitTick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x1b95c0: a timed wait ends when its clock passes the time (giving back the rest of
@@ -2886,17 +3685,7 @@ bool zAnimWaitTick(_zanim_cmd_hdr* header, f32* dT)
 }
 
 /* @socom-skeleton body IsOperator__16CZAnimExpressionFPCc */
-bool CZAnimExpression::IsOperator(const char* operation)
-{
-    /* 0x1b9530: the first match ends the tests (each strcmp only when the ones before failed) */
-    if (strcmp(operation, "!") == 0 || strcmp(operation, "&&") == 0 || strcmp(operation, "||") == 0
-        || strcmp(operation, "(") == 0 || strcmp(operation, ")") == 0)
-    {
-        return true;
-    }
-
-    return false;
-}
+/* s2_proto: removed; the scripts come compiled, no text is read */
 
 /* port: what the ELF's result register holds when ProcExpr starts. The ELF never sets its result
  * (s3, 0x1b9230 / 0x1ba140 (release)) before the first operand, so an operator in front of the first
@@ -2907,6 +3696,7 @@ bool CZAnimExpression::IsOperator(const char* operation)
 static bool expr_entry_result = true;
 
 /* @socom-skeleton body ProcExpr__16CZAnimExpressionFPf */
+/* s2_proto 0x1db310: deviating; compiler only; the instructions are the same; ZAnim stands elsewhere */
 bool CZAnimExpression::ProcExpr(f32* dT)
 {
 	/* 0x1b9230: evaluate the expression at the program counter - operand commands (their
@@ -3023,46 +3813,36 @@ bool CZAnimExpression::ProcExpr(f32* dT)
 
 /* @socom-skeleton body NewCmd__16CZAnimExpressionFPCc */
 /* release 0x1b9ff0: deviating; line tag only (4235) */
-_zanim_cmd_hdr* CZAnimExpression::NewCmd(const char* operation)
+/* s2_proto: removed; the scripts come compiled, no text is read */
+
+/* The IF level of the running sequence, checked. Our helpers: SOCOM 2 has the test inline at every use. A level
+ * outside 0..255 marks the anim as faulty instead of being stored (CZAnimSet::Start then takes the mark over into
+ * m_invalid); the test on reading can not fail, the member is a byte */
+static inline int if_nest_level()
 {
-	/* 0x1b90e0: a timeless 8-byte EXPRESSION command for an operator: "!" 1, "&&" 2, "||" 3,
-	 * "(" 4, ")" 5, any other name 0. ELF quirk kept: the EXPRESSION entry is not NULL-checked. */
-	_zanim_cmd_expression* cmd = NULL;
+	int level = ZAnim.m_CurSeq->m_IF_NestLevel;
 
-	if (operation != NULL)
-	{
-		zanim_cmd* entry = ZAnim.GetCmdEntry("EXPRESSION", false);
-		cmd = static_cast<_zanim_cmd_expression*>(_calloc(1, 8, "zanim_cmd_tick.cpp", 4235)); /* prototype 4153 */
-		s8 op;
+	if (level < 0 || level > 255)
+		ZAnim.m_CurAnim->m_start_invalid = true;
 
-		if (strcmp(operation, "!") == 0)
-			op = 1;
-		else if (strcmp(operation, "&&") == 0)
-			op = 2;
-		else if (strcmp(operation, "||") == 0)
-			op = 3;
-		else if (strcmp(operation, "(") == 0)
-			op = 4;
-		else if (strcmp(operation, ")") == 0)
-			op = 5;
-		else
-			op = 0;
+	return level;
+}
 
-		cmd->op = op;
-		cmd->header.data_type = entry->cmd_val.val;
-		cmd->header.data_size = 8;
-		cmd->header.timeless = 1;
-	}
-
-	return &cmd->header;
+static inline void set_if_nest_level(int level)
+{
+	if (level < 0 || level >= 256)
+		ZAnim.m_CurAnim->m_start_invalid = true;
+	else
+		ZAnim.m_CurSeq->m_IF_NestLevel = level;
 }
 
 /* @socom-skeleton body zAnimIfTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1db030: deviating; an IF level outside 0..255 marks the anim as faulty (m_start_invalid) and is not stored */
 bool zAnimIfTick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x1b8f20: test the condition after the IF (then ELSEIF) record; on false skip to
 	 * this level's next ELSEIF (test again), ELSE or ENDIF (leaving the level) */
-	ZAnim.m_CurSeq->m_IF_NestLevel++;
+	set_if_nest_level(ZAnim.m_CurSeq->m_IF_NestLevel + 1);
 
 	while (true)
 	{
@@ -3087,12 +3867,12 @@ bool zAnimIfTick(_zanim_cmd_hdr* header, f32* dT)
 				u16 type = cmd->header.data_type;
 
 				if ((type == ZAnim.m_cmd_else.data_type || type == ZAnim.m_cmd_elseif.data_type || type == ZAnim.m_cmd_endif.data_type)
-					&& cmd->nest_level == ZAnim.m_CurSeq->m_IF_NestLevel)
+					&& cmd->nest_level == if_nest_level())
 				{
 					found = true;
 
 					if (type == ZAnim.m_cmd_endif.data_type)
-						ZAnim.m_CurSeq->m_IF_NestLevel--;
+						set_if_nest_level(ZAnim.m_CurSeq->m_IF_NestLevel - 1);
 				}
 			}
 		} while (!found);
@@ -3103,6 +3883,7 @@ bool zAnimIfTick(_zanim_cmd_hdr* header, f32* dT)
 }
 
 /* @socom-skeleton body zAnimGoToEndIf__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1daec0: deviating; an IF level outside 0..255 marks the anim as faulty (m_start_invalid) and is not stored */
 bool zAnimGoToEndIf(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x1b8e70: ELSE/ELSEIF reached from a taken branch: skip to this level's ENDIF */
@@ -3120,10 +3901,10 @@ bool zAnimGoToEndIf(_zanim_cmd_hdr* header, f32* dT)
 		{
 			_zanim_cmd_if* cmd = reinterpret_cast<_zanim_cmd_if*>(ZAnim.m_CurSeq->cmd_pc);
 
-			if (cmd->header.data_type == ZAnim.m_cmd_endif.data_type && cmd->nest_level == ZAnim.m_CurSeq->m_IF_NestLevel)
+			if (cmd->header.data_type == ZAnim.m_cmd_endif.data_type && cmd->nest_level == if_nest_level())
 			{
 				found = true;
-				ZAnim.m_CurSeq->m_IF_NestLevel--;
+				set_if_nest_level(ZAnim.m_CurSeq->m_IF_NestLevel - 1);
 			}
 		}
 	} while (!found);
@@ -3132,20 +3913,22 @@ bool zAnimGoToEndIf(_zanim_cmd_hdr* header, f32* dT)
 }
 
 /* @socom-skeleton body zAnimEndIfTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1dae40: deviating; an IF level outside 0..255 marks the anim as faulty (m_start_invalid) and is not stored */
 bool zAnimEndIfTick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x1b8e50 */
-	ZAnim.m_CurSeq->m_IF_NestLevel--;
+	set_if_nest_level(ZAnim.m_CurSeq->m_IF_NestLevel - 1);
 	return true;
 }
 
 /* @socom-skeleton body zAnimWhileTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1dadd0: deviating; the skip is one bit (was the whole word); the offset is unsigned */
 bool zAnimWhileTick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x1b8de0: a false condition jumps to the END_WHILE (stepped over next) */
 	_zanim_cmd_while* cmd = reinterpret_cast<_zanim_cmd_while*>(header);
 
-	if (cmd->skip_test == 0)
+	if (!cmd->skip_test)
 	{
 		ZAnim.CmdNext(8);
 
@@ -3157,6 +3940,7 @@ bool zAnimWhileTick(_zanim_cmd_hdr* header, f32* dT)
 }
 
 /* @socom-skeleton stub zAnimEndWhileTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1dada0: deviating; the offset is unsigned */
 bool zAnimEndWhileTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1b8db0: back to the WHILE (not done: the WHILE runs next, without CmdNext) */
@@ -3165,6 +3949,7 @@ bool zAnimEndWhileTick(_zanim_cmd_hdr *header, float *)
 }
 
 /* @socom-skeleton stub zAnimBreakTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1dac20: deviating; an IF level outside 0..255 marks the anim as faulty (m_start_invalid) and is not stored */
 bool zAnimBreakTick(_zanim_cmd_hdr *, float *)
 {
 	/* 0x1b8ce0: step to the END_WHILE (the caller's CmdNext steps over it); an ENDIF of the
@@ -3178,8 +3963,8 @@ bool zAnimBreakTick(_zanim_cmd_hdr *, float *)
 			_zanim_cmd_hdr* next = reinterpret_cast<_zanim_cmd_hdr*>(ZAnim.m_CurSeq != NULL ? ZAnim.m_CurSeq->cmd_pc : NULL);
 
 			if (next->data_type == ZAnim.m_cmd_endif.data_type
-				&& reinterpret_cast<_zanim_cmd_if*>(next)->nest_level == ZAnim.m_CurSeq->m_IF_NestLevel)
-				ZAnim.m_CurSeq->m_IF_NestLevel--;
+				&& reinterpret_cast<_zanim_cmd_if*>(next)->nest_level == if_nest_level())
+				set_if_nest_level(ZAnim.m_CurSeq->m_IF_NestLevel - 1);
 		}
 	} while (ZAnim.CmdValid()
 		&& reinterpret_cast<_zanim_cmd_hdr*>(ZAnim.m_CurSeq != NULL ? ZAnim.m_CurSeq->cmd_pc : NULL)->data_type != ZAnim.m_cmd_endwhile.data_type);
@@ -3187,7 +3972,76 @@ bool zAnimBreakTick(_zanim_cmd_hdr *, float *)
 	return true;
 }
 
+/* s2_proto 0x1da9e0: new; the FOR_CHILDREN starts at the first child */
+void zAnimForChildrenBegin(_zanim_cmd_hdr *header)
+{
+	reinterpret_cast<_zanim_cmd_for_children *>(header)->restart = true;
+}
+
+/* s2_proto 0x1daa00: new; the node reference of the loop gets the next child of the parent, NULL after the last. The
+ * count only goes on while the last child still is one: a child that the loop's body took away makes room for
+ * the next */
+zdb::CNode *zAnimForChildrenNext(_zanim_cmd_for_children *cmd, CZAnim *anim)
+{
+	if (cmd->restart)
+	{
+		cmd->index = 0;
+		cmd->restart = false;
+	}
+	else
+	{
+		zdb::CNode *parent = anim->GetNode(cmd->parent, false);
+		_zanim_node_ref *ref = anim->GetNodeRef(cmd->child);
+
+		/* quirk of the target: the parent is not tested here */
+		if (ref->node_ptr != NULL && parent->FindChild(ref->node_ptr, false) != NULL)
+			cmd->index++;
+	}
+
+	zdb::CNode *next = NULL;
+	zdb::CNode *parent = anim->GetNode(cmd->parent, false);
+
+	if (parent != NULL)
+	{
+		zdb::CNodeVector children = parent->m_child; /* a copy */
+
+		if (cmd->index < children.size())
+			next = children.at(cmd->index);
+	}
+
+	anim->GetNodeRef(cmd->child)->node_ptr = next;
+	return next;
+}
+
+/* s2_proto 0x1da970: new; the next child, or on to the END_FOR_CHILDREN */
+bool zAnimForChildrenTick(_zanim_cmd_hdr *header, float *)
+{
+	_zanim_cmd_for_children *cmd = reinterpret_cast<_zanim_cmd_for_children *>(header);
+	CZAnim *anim = ZAnim.m_CurAnim;
+	zAnimForChildrenNext(cmd, anim);
+
+	if (anim->GetNode(cmd->child, false) == NULL)
+		ZAnim.CmdSet(cmd->jump);
+
+	return true;
+}
+
+/* s2_proto 0x1da8e0: new; back to the FOR_CHILDREN, which takes the next child, or stays here */
+bool zAnimEndForChildrenTick(_zanim_cmd_hdr *header, float *)
+{
+	ZAnim.CmdSet(reinterpret_cast<_zanim_cmd_end_for_children *>(header)->jump);
+	CZAnim *anim = ZAnim.m_CurAnim;
+	_zanim_cmd_for_children *cmd = reinterpret_cast<_zanim_cmd_for_children *>(ZAnim.m_CurSeq != NULL ? ZAnim.m_CurSeq->cmd_pc : NULL);
+	zAnimForChildrenNext(cmd, anim);
+
+	if (anim->GetNode(cmd->child, false) == NULL)
+		ZAnim.CmdSet(cmd->jump);
+
+	return true;
+}
+
 /* @socom-skeleton stub zAnimNodeActiveTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1da840: deviating; compiler only; the instructions are the same; ZAnim stands elsewhere */
 bool zAnimNodeActiveTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1b8c50: the node is active (1) / inactive (2) */
@@ -3207,6 +4061,7 @@ bool zAnimNodeActiveTick(_zanim_cmd_hdr *header, float *)
 }
 
 /* @socom-skeleton stub zAnimNodeRenderedTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1da7e0: deviating; compiler only; the instructions are the same; ZAnim stands elsewhere */
 bool zAnimNodeRenderedTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1b8c00: the node was drawn */
@@ -3215,6 +4070,7 @@ bool zAnimNodeRenderedTick(_zanim_cmd_hdr *header, float *)
 }
 
 /* @socom-skeleton stub zAnimRangeTestTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1da4a0: deviating; compiler only; the squared distance is summed with other registers */
 bool zAnimRangeTestTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1b88d0: the squared distance between two points (each an offset, plus the
@@ -3293,6 +4149,7 @@ bool zAnimRangeTestTick(_zanim_cmd_hdr *header, float *)
 }
 
 /* @socom-skeleton stub zAnimHealthTestTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1da410: deviating; compiler only; the instructions are the same; ZAnim stands elsewhere */
 bool zAnimHealthTestTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1b8840: the current anim's health in min..max (flag 1), else at most min */
@@ -3311,6 +4168,7 @@ bool zAnimHealthTestTick(_zanim_cmd_hdr *header, float *)
 }
 
 /* @socom-skeleton stub zAnimLODTestTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1da350: deviating; compiler only; the instructions are the same; ZAnim stands elsewhere */
 bool zAnimLODTestTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1b8790: the current LOD (ZAnim.m_Lod) against the record's */
@@ -3337,6 +4195,7 @@ bool zAnimLODTestTick(_zanim_cmd_hdr *header, float *)
 }
 
 /* @socom-skeleton stub zAnimRandomWeightTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1da300: deviating; compiler only; registers and order of the instructions */
 bool zAnimRandomWeightTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1b8730: true with the record's probability (rand() * 2^-31 <= weight) */
@@ -3351,13 +4210,25 @@ bool zAnimFailTick(_zanim_cmd_hdr *, float *)
 	return false;
 }
 
+/* A direction in a node's space, turned into the world's; as it was without a node. Our helper, inline in the target */
+static inline void turn_by_node(zdb::CNode *node, CPnt3D *direction)
+{
+	if (node == NULL)
+		return;
+
+	CMatrix matrix = CMatrix::identity;
+	node->BuildMTW(matrix);
+	matrix.Rotate(direction, direction, 1);
+}
+
 /* @socom-skeleton stub zAnimCallAnimBegin__FP14_zanim_cmd_hdr */
+/* s2_proto 0x1d9bd0: deviating; the points stand behind the record, at an offset each (was one inline); a normal (flag 0x40, turned by node[3] with 0x80) and a velocity (with 0x400 by chance from ranges of azimuth, zenith and speed; turned by its own node) go to the called anim as arguments; the flag for stopping is 0x100 (was 0x40) */
 void zAnimCallAnimBegin(_zanim_cmd_hdr *header)
 {
 	/* 0x1b8380: activate the called anim, remembering it for the tick and StopAnims. Flag 1
 	 * passes copies of this anim's arguments, 2 / 4 a root-node / node argument (node refs
 	 * +0x8 / +0x9), 8 the world position of node +0xa (plus the offset with 0x10), 0x20 adds
-	 * the offset; any arguments go as one list (ActivateArg type 9). */
+	 * the offset; SOCOM 2: 0x40 a normal, a velocity when there is one; any arguments go as one list (ActivateArg type 9). */
 	_zanim_cmd_call_anim* cmd = reinterpret_cast<_zanim_cmd_call_anim*>(header);
 	CZAnim* anim = ZAnim.m_CurAnim;
 	CZAnimArgList args;
@@ -3410,21 +4281,17 @@ void zAnimCallAnimBegin(_zanim_cmd_hdr *header)
 
 		if (node != NULL)
 		{
-			if (cmd->flags & 0x10)
-			{
-				pos.x = cmd->position[0];
-				pos.y = cmd->position[1];
-				pos.z = cmd->position[2];
-			}
+			if ((cmd->flags & 0x10) && cmd->position != 0)
+				pos = *at_offset<CPnt3D>(header, cmd->position);
 
 			node->TransformToWorld(pos);
 			positioned = true;
 		}
 	}
 
-	if (cmd->flags & 0x20)
+	if ((cmd->flags & 0x20) && cmd->position != 0)
 	{
-		pos.Add(reinterpret_cast<const CPnt3D*>(cmd->position), &pos);
+		pos.Add(at_offset<CPnt3D>(header, cmd->position), &pos);
 		positioned = true;
 	}
 
@@ -3434,21 +4301,62 @@ void zAnimCallAnimBegin(_zanim_cmd_hdr *header)
 		count++;
 	}
 
+	if ((cmd->flags & 0x40) && cmd->normal != 0)
+	{
+		CPnt3D normal = *at_offset<CPnt3D>(header, cmd->normal);
+
+		if (cmd->flags & 0x80)
+			turn_by_node(anim->GetNode(cmd->node[3], false), &normal);
+
+		args.push_back(new CZAnimArgPnt3D(CZAnimArg::ARG_NORMAL, &normal));
+		count++;
+	}
+
+	if (cmd->velocity != 0)
+	{
+		const f32 *v = at_offset<f32>(header, cmd->velocity);
+		CPnt3D velocity;
+
+		if (cmd->flags & 0x400)
+		{
+			/* azimuth, zenith and speed, then the range of each */
+			f32 azimuth = v[0] + v[3] * (f32)rand() * 4.65661287e-10f; /* 0x30000000 */
+			f32 zenith = v[1] + v[4] * (f32)rand() * 4.65661287e-10f;
+			f32 speed = v[2] + v[5] * (f32)rand() * 4.65661287e-10f;
+			CPnt3D direction;
+			zAnimGetDirectionFromAzimuthZenith(azimuth, zenith, &direction);
+			direction.Scale(speed, &velocity);
+		}
+		else
+		{
+			velocity.x = v[0];
+			velocity.y = v[1];
+			velocity.z = v[2];
+		}
+
+		if (cmd->velocity_node != 0)
+			turn_by_node(anim->GetNode(cmd->velocity_node, false), &velocity);
+
+		args.push_back(new CZAnimArgPnt3D(CZAnimArg::ARG_VELOCITY, &velocity));
+		count++;
+	}
+
 	if (count > 0)
 		ref->executing_anim = ref->base_anim->ActivateArg(count, CZAnimArg::ARG_LIST, &args, 0);
 	else
 		ref->executing_anim = ref->base_anim->Activate(NULL);
 
-	ref->stop_on_exit = (cmd->flags & 0x40) != 0;
+	ref->stop_on_exit = (cmd->flags & 0x100) != 0;
 }
 
 /* @socom-skeleton stub zAnimCallAnimTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1d9b60: deviating; the flag for waiting is 0x200 (was 0x80) */
 bool zAnimCallAnimTick(_zanim_cmd_hdr *header, float *)
 {
-	/* 0x1b8310: done at once, or (flag 0x80) when the called anim has finished */
+	/* 0x1b8310: done at once, or (flag 0x200) when the called anim has finished */
 	_zanim_cmd_call_anim* cmd = reinterpret_cast<_zanim_cmd_call_anim*>(header);
 
-	if ((cmd->flags & 0x80) == 0)
+	if ((cmd->flags & 0x200) == 0)
 		return true;
 
 	_zanim_call_anim_ref* ref = ZAnim.m_CurAnim->GetCallAnimRef(cmd->name_index, cmd->local_name_index);
@@ -3460,6 +4368,7 @@ bool zAnimCallAnimTick(_zanim_cmd_hdr *header, float *)
 }
 
 /* @socom-skeleton stub zAnimStopAnimTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1d9ac0: deviating; compiler only; the instructions are the same; ZAnim stands elsewhere */
 bool zAnimStopAnimTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1b8280 */
@@ -3485,6 +4394,7 @@ bool zAnimStopAnimTick(_zanim_cmd_hdr *header, float *)
 }
 
 /* @socom-skeleton stub zAnimPauseAnimTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1d9a10: deviating; compiler only; the instructions are the same; ZAnim stands elsewhere */
 bool zAnimPauseAnimTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1b81d0: pauses this anim (index 0) or a called anim (its running copy, else its
@@ -3517,6 +4427,7 @@ bool zAnimPauseAnimTick(_zanim_cmd_hdr *header, float *)
 }
 
 /* @socom-skeleton stub zAnimResumeAnimTick__FP14_zanim_cmd_hdrPf */
+/* s2_proto 0x1d9970: deviating; compiler only; the instructions are the same; ZAnim stands elsewhere */
 bool zAnimResumeAnimTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1b8140: resumes a called anim (its running copy, else its base) when it runs */
@@ -3541,6 +4452,7 @@ bool zAnimResumeAnimTick(_zanim_cmd_hdr *header, float *)
 
 /* @socom-skeleton stub zAnimInvalidateAnimTick__FP14_zanim_cmd_hdrPf */
 /* release 0x1b8fd0: deviating; source unchanged; CZAnim's m_invalid word 8 bytes on (+0x34; the two new members, part A) */
+/* s2_proto 0x1d98f0: deviating; compiler only; the instructions are the same; ZAnim stands elsewhere */
 bool zAnimInvalidateAnimTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1b80c0: marks this anim (index 0) or a called anim's base invalid */
@@ -3577,38 +4489,13 @@ bool zAnimStopSequenceTick(_zanim_cmd_hdr *header, float *)
 	return true;
 }
 
-/* SOCOM 1's CZWeapon::Fire(CZProjectile &), which SOCOM 2 does not have: the projectile's instance joins the world, the
- * projectile takes its DI and a loud weapon makes an AI noise event. Its network test always passed here: in a network game
- * the projectile is not the player's */
-static void FireScriptedProjectile(CZProjectile &projectile)
-{
-	zdb::CNode *instance = projectile.GetInstance();
-
-	if (instance != NULL && instance->m_parent != zdb::CWorld::m_world)
-		zdb::CWorld::m_world->AddChild(instance);
-
-	projectile.PreFireProjectile();
-
-	if (projectile.m_weapon->m_soundradius <= 1.0f)
-		return;
-
-	f32 radius = projectile.m_weapon->m_soundradius;
-	CAiEvent *ev = CAiEvent::Acquire();
-	ev->m_pos = projectile.m_framestartpos;
-	ev->m_rangeSq = radius * radius;
-	ev->m_duration = 0.100000002f /* 0x3dcccccd */;
-	ev->m_type = CAiEvent::AIE_WEPFIRE;
-	ev->m_owner = projectile.m_shooterID;
-	CAiEvent::Create(ev);
-}
-
 /* @socom-skeleton stub zAnimFireWeaponTick__FP14_zanim_cmd_hdrPf */
 /* release 0x1b8b80: deviating; a network game clears the projectile's m_isplayer (the prototype set it) and calls SetAnimFired(true) after Fire; CZProjectile's members moved (zWeapon) */
+/* s2_proto 0x1d9390: deviating; the model is the weapon's own and goes to the instance, which is a character of the common set when the weapon does not fire directly; fired through the weapon's virtual Fire, whose velocity takes the place of 1 + the muzzle velocity; the two times count when they are not -1; a flag lets the blast pass walls */
 bool zAnimFireWeaponTick(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1b7c90: fires a projectile of the named weapon and ammo from the offset / argument /
-	 * AT_NODE point, with the given model and times, along the direction (relative to a node
-	 * when given) at 1 + the weapon's muzzle velocity */
+	 * AT_NODE point, with the weapon's model, along the direction (relative to a node when given) */
 	_zanim_cmd_fire_weapon* cmd = reinterpret_cast<_zanim_cmd_fire_weapon*>(header);
 	CZAnim* anim = ZAnim.m_CurAnim;
 	CZWeaponList* weapons = &CZWeapon::m_listWeapons;
@@ -3622,6 +4509,7 @@ bool zAnimFireWeaponTick(_zanim_cmd_hdr *header, float *)
 	pos.x = 0.0f;
 	pos.y = 0.0f;
 	pos.z = 0.0f;
+	CPnt3D still(0.0f, 0.0f, 0.0f);
 
 	if (weapons != NULL)
 		weapon = weapons->GetWeapon(anim->GetName(cmd->weapon));
@@ -3636,17 +4524,6 @@ bool zAnimFireWeaponTick(_zanim_cmd_hdr *header, float *)
 		return true;
 
 	projectile->Reset();
-	projectile->m_weapon = weapon;
-
-	if (projectile->m_weapon != NULL)
-	{
-		projectile->m_currange = projectile->m_weapon->GetMaxRange();
-
-		if (projectile->m_weapon->IsDirectFire())
-			projectile->m_shottype = static_cast<PROJECTILE_TYPE>(1);
-	}
-
-	projectile->m_ammo = ammo;
 
 	if (cmd->flags & 0x1)
 	{
@@ -3685,10 +4562,27 @@ bool zAnimFireWeaponTick(_zanim_cmd_hdr *header, float *)
 		projectile->m_startpos = pos;
 	}
 
-	zdb::CModel* model = cmd->model != 0 ? zdb::CWorld::GetModel(anim->GetName(cmd->model)) : NULL;
+	zdb::CModel* model = NULL;
+
+	if (weapon->GetModelName() != NULL)
+	{
+		model = zdb::CWorld::GetModel(weapon->GetModelName());
+		zdb::CNode* instance = projectile->GetInstance();
+		instance->SetModel(model);
+		instance->SetActive(false);
+		instance->SetModel(model);
+		instance->SetPosition(pos.x, pos.y, pos.z);
+
+		if (!weapon->IsDirectFire())
+		{
+			instance->m_character = 1;
+			instance->m_is_character = 1;
+			zdb::CWorld::m_world->AddTextureAssetCharacter(zdb::CHARSETCOMMON, instance);
+		}
+	}
+
 	projectile->m_instance->SetModel(model);
-	projectile->m_time = cmd->time;
-	projectile->m_removaltime = cmd->removal_time;
+	CPnt3D dir(0.0f, 0.0f, 0.0f); /* port: initialised (the target leaves it as it is when dir_node is missing) */
 
 	if (cmd->dir_node != 0)
 	{
@@ -3696,29 +4590,37 @@ bool zAnimFireWeaponTick(_zanim_cmd_hdr *header, float *)
 
 		if (node != NULL)
 		{
-			CPnt3D dir = cmd->direction;
-			CZAnimMain::GetDirectionRelativeToNode(&dir, node);
-
-			if (projectile->m_weapon != NULL)
-				dir.Scale(1.0f + projectile->m_weapon->GetMuzzleVelocity(), &projectile->m_vel);
+			CPnt3D relative = cmd->direction;
+			CZAnimMain::GetDirectionRelativeToNode(&relative, node);
+			dir = relative;
 		}
 	}
-	else if (projectile->m_weapon != NULL)
+	else
 	{
-		cmd->direction.Scale(1.0f + projectile->m_weapon->GetMuzzleVelocity(), &projectile->m_vel);
+		dir = cmd->direction;
 	}
-
-	projectile->m_owner = NULL;
-	projectile->m_shooterID = 0;
 
 	/* in the release: a network game clears m_isplayer (0x1b8ec4 (release)); the prototype set it
 	 * (0x1b7fdc) */
 	if (theNetwork.m_bNetwork)
 		projectile->m_isplayer = 0;
 
-	projectile->m_fired_by_player = 0;
+	projectile->m_fired_by_player = 0; /* 0x1d9740 (s2) */
 	projectile->m_state = static_cast<PROJECTILE_STATE>(1);
-	FireScriptedProjectile(*projectile);
+
+	if (theNetwork.m_bNetwork)
+		projectile->SetAnimFired(true);
+
+	weapon->Fire(NULL, ammo, &pos, &dir, &still, projectile, 0, model);
+
+	if (cmd->time != -1.0f)
+		projectile->m_time = cmd->time;
+
+	if (cmd->removal_time != -1.0f)
+		projectile->m_removaltime = cmd->removal_time;
+
+	if (cmd->ignore_blast_los)
+		projectile->SetIgnoreBlastLOS(true);
 
 	/* in the release: a network game's scripted projectile is marked (0x1b8f08 (release)) */
 	if (theNetwork.m_bNetwork)
@@ -3743,3 +4645,11 @@ bool zAnimDebugTick(_zanim_cmd_hdr *, float *)
 	/* 0x1b7c80: nothing in the release build */
 	return true;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x462140 "EXPRESSION", 0x462168 "!", 0x462170 "&&", 0x462178 "||", 0x462180 "(", 0x462188 ")" */
+/* s2_proto 0x517258: new; the string "*" of zAnimRippleNodeGroupTick */
+/* s2_proto 0x557d00: new; 0.0, the lower limit of the shadow in zAnimUpdateShadowMapLightingTick */
+/* s2_proto 0x557d04: new; 1.0, the upper limit */
+/* s2_proto 0x5d8b10: new; zTexture's object: the texture effects (CTextureFX) that zAnimScrollMotionTick and Begin ask; the map gives it to this unit */
+/* s2_proto 0x1dabb0: new; library instance; std::__vector_pod<unsigned_int,std::allocator<unsigned_int>>::~__vector_pod */

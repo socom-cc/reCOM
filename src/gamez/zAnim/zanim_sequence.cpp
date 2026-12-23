@@ -29,6 +29,7 @@ class ACTIVE_ANIM;
 /* @socom-skeleton end forward */
 
 /* @socom-skeleton stub QFromRot__FP5CQuatPC6CPnt3D */
+/* s2_proto 0x204420: deviating; compiler only; operations and constants are the same */
 CQuat * QFromRot(CQuat *out, const CPnt3D *rot)
 {
 	/* 0x1dd080: the euler rotation as z * y * x */
@@ -42,6 +43,7 @@ CQuat * QFromRot(CQuat *out, const CPnt3D *rot)
 }
 
 /* @socom-skeleton stub quadW__Ff */
+/* s2_proto 0x2043c0: deviating; compiler only; operations and constants are the same */
 float quadW(float w)
 {
 	/* 0x1dd020: ease in-out */
@@ -68,11 +70,14 @@ static inline f32 ClampedAcos(f32 x)
 
 /* @socom-skeleton stub GetFractionalRotations__FPC6CPnt3DPfPf */
 /* release 0x1de4d0: deviating; each arc cosine is clamped (0 at 1 and above, pi at -1 and below, ClampedAcos) where the prototype called acosf directly; the flat length's sqrtf inline (compiler) */
+/* s2_proto 0x2040e0: deviating; the yaw is 0 within a cosine of 0.999 of the vertical, up or down (the test was above 0.99 and only up) */
 void GetFractionalRotations(const CPnt3D *dir, float *yaw, float *pitch)
 {
 	/* 0x1dcde0: a direction as fractions of the look range: yaw = angle from -z over 90
 	 * degrees (negative when x < 0), pitch = angle from the horizontal over 80 degrees
-	 * (negative when y < 0), each at most 1. Near vertical (y > 0.99) the yaw is 0. */
+	 * (negative when y < 0), each at most 1. Near vertical the yaw is 0: SOCOM 2 takes the
+	 * cosine's absolute value against 0.999 (SOCOM 1: y > 0.99; its fabsf got the test's
+	 * 0 or 1, so a look straight down had a yaw). */
 	f32 yaw_angle;
 	f32 pitch_angle = 0.0f;
 
@@ -89,12 +94,7 @@ void GetFractionalRotations(const CPnt3D *dir, float *yaw, float *pitch)
 		else
 			pitch_angle = ClampedAcos(flat);
 
-		u32 vertical = 1;
-
-		if (dir->x * CPnt3D::unit_y.x + dir->y * CPnt3D::unit_y.y + dir->z * CPnt3D::unit_y.z <= 0.99000001f /* 0x3f7d70a4 */)
-			vertical = 0;
-
-		if (fabsf((f32)vertical) == 0.0f)
+		if (fabsf(dir->x * CPnt3D::unit_y.x + dir->y * CPnt3D::unit_y.y + dir->z * CPnt3D::unit_y.z) <= 0.999000013f /* 0x3f7fbe77 */)
 			yaw_angle = ClampedAcos(-dir->z / flat);
 		else
 			yaw_angle = 0.0f;
@@ -120,6 +120,7 @@ void GetFractionalRotations(const CPnt3D *dir, float *yaw, float *pitch)
 }
 
 /* @socom-skeleton stub ClipToBox__FRC6CPnt3DRC6CPnt3DR6CPnt3Dffff */
+/* s2_proto 0x203d20: deviating; compiler only; operations and constants are the same */
 int ClipToBox(const CPnt3D &from, const CPnt3D &to, CPnt3D &out, float ymax, float ymin, float xmax, float xmin)
 {
 	/* 0x1dca40: to inside the box [xmin, xmax] x [ymin, ymax] is out (1). Otherwise the
@@ -278,6 +279,7 @@ float PlaneConstant(const CPnt3D &normal, const CPnt3D &point)
 }
 
 /* @socom-skeleton stub LineIntersectPlane__FfRC6CPnt3DRC6CPnt3DRC6CPnt3D */
+/* s2_proto 0x203c80: deviating; compiler only; operations and constants are the same */
 float LineIntersectPlane(float d, const CPnt3D &normal, const CPnt3D &a, const CPnt3D &b)
 {
 	/* 0x1dc9a0: the fraction t along a..b where n . p + d = 0 */
@@ -316,6 +318,7 @@ void CSequence::Clear()
 }
 
 /* @socom-skeleton stub Tick__9CSequenceFf */
+/* s2_proto 0x203bc0: deviating; compiler only; operations and constants are the same */
 float CSequence::Tick(float dT)
 {
 	/* 0x1dc8e0: counts down to 0 */
@@ -328,6 +331,7 @@ float CSequence::Tick(float dT)
 }
 
 /* @socom-skeleton stub LinearWeight__9CSequenceFv */
+/* s2_proto 0x203b10: deviating; compiler only; operations and constants are the same */
 float CSequence::LinearWeight()
 {
 	/* 0x1dc820: 0 -> 1 over the down time, 1 while held, 1 -> 0 over the up time (the time
@@ -350,6 +354,7 @@ float CSequence::LinearWeight()
 }
 
 /* @socom-skeleton stub Weight__9CSequenceFv */
+/* s2_proto 0x203a00: deviating; compiler only; operations and constants are the same */
 float CSequence::Weight()
 {
 	/* 0x1dc710: LinearWeight eased in and out (quadW) */
@@ -357,6 +362,7 @@ float CSequence::Weight()
 }
 
 /* @socom-skeleton stub RenormAnims__FP15CActiveAnimListf */
+/* s2_proto 0x209a90: deviating; source unchanged; the weight stands elsewhere in SOCOM 2's ACTIVE_ANIM */
 void RenormAnims(CActiveAnimList *list, float scale)
 {
 	/* 0x1dc6b0: every weight scaled */
@@ -365,9 +371,12 @@ void RenormAnims(CActiveAnimList *list, float scale)
 }
 
 /* @socom-skeleton stub PushAnim__FP15CActiveAnimListP11ACTIVE_ANIMf */
+/* s2_proto 0x209a80: deviating; source unchanged; the weight stands elsewhere in SOCOM 2's ACTIVE_ANIM */
 void PushAnim(CActiveAnimList *list, ACTIVE_ANIM *active, float wt)
 {
 	/* 0x1dc6a0: the anim, at weight wt, appended (RTList::Add inline; dropped when full) */
 	active->m_wt = wt;
 	list->Add(active);
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */

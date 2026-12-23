@@ -3181,7 +3181,8 @@ bool CTSpecial::Tick(_zanim_cmd_hdr* header, f32* dT)
 	TASK_SPECIAL *task = reinterpret_cast<TASK_SPECIAL *>(header);
 	CZAnimArgList *args = ZAnim.m_CurAnim->m_arg_list;
 	_zanim_cmd_hdr *cmd = args != NULL ? args->GetCmd(task->m_index) : NULL;
-	zanim_cmd *entry = cmd != NULL ? ZAnim.GetCmdEntry((unsigned short)cmd->data_type) : NULL;
+	/* CZAnimMain::GetCmdEntry(Us) is gone in SOCOM 2: the entry straight from the command's set */
+	zanim_cmd *entry = cmd != NULL ? &ZAnim.m_cmdset_list[(cmd->data_type >> 8) & 0xff].cmd_list[cmd->data_type & 0xff] : NULL;
 	bool done = true;
 
 	if (entry != NULL)

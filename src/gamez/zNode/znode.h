@@ -391,7 +391,9 @@ public:
 		/* new in the release: a virtual at +0x10 (0x1d0770 (release), returns false); CZAnimEx
 		   overrides it (0x1c9770 (release): its health > 0). name: the user's decision (name sheet row
 		   26); guess: the bool return and no arguments (neither body reads one) */
-		virtual bool IsAlive() { return false; } /* release: new member; vtable slot +0x10 */
+		/* SOCOM 2: one argument, a damage (CZAnimEx::IsAlive 0x1ef920 (s2)). guess: the name. The default lets the callers of
+		   the modules not worked yet (zSeal, the HUD) ask for the health alone, as before */
+		virtual bool IsAlive(float damage = 3.40282347e+38f) { return false; } /* release: new member; vtable slot +0x10 */
 	};
 }
 
@@ -422,6 +424,7 @@ inline bool CNode::SetActive(bool active)
 }
 
 /* @socom-skeleton body GetBBox__Q23zdb5CNodeCFv */
+/* s2_proto 0x1dee50: deviating; compiler only; the same tests, taken in line eight times (was five) */
 /* held from src/gamez/zNode/node_main.cpp:715 */
 namespace zdb {
 inline CBBox* CNode::GetBBox() const /* port: the ELF has only GetBBox__Q23zdb5CNodeCFv */

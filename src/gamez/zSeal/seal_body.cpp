@@ -1286,7 +1286,7 @@ CZBodyAnimBlend * CZSealBody::StandStill(float, float strafe, float)
 	if (m_CurrentBlendAnimType != m_animset->BaseAnim(AnimType::animTypeStand))
 	{
 		f32 side = 0.0f;
-		CBlendable *set = strafe >= 0.0f ? m_animset->m_strafeR_anims : m_animset->m_strafeL_anims;
+		CBlendable *set = strafe >= 0.0f ? &m_animset->m_strafeR_anims : &m_animset->m_strafeL_anims;
 
 		for (ACTIVE_ANIM *active = top->m_anims.Begin(); active != NULL; active = top->m_anims.Next())
 		{
@@ -1515,7 +1515,7 @@ bool CZSealBody::CanCrouch()
 	if (m_animset->AnimId(AnimType::animTypeCrouch) < 0)
 		return false;
 
-	if (m_animset->AnimId((AnimType)87) < 0)
+	if (m_animset->AnimId(AnimType::animTypeCrouch_P) < 0)
 		return false;
 
 	if (!m_inwater)
@@ -1604,7 +1604,7 @@ CZBodyAnimBlend * CZSealBody::InStateCrouch(float fb, float lr, float strafe)
 			if (m_CurrentBlendAnimType != m_animset->BaseAnim(AnimType::animTypeCrouch))
 			{
 				f32 side = 0.0f;
-				CBlendable *set = m_animset->m_crouchstrafeR_anims;
+				CBlendable *set = &m_animset->m_crouchstrafeR_anims;
 
 				for (ACTIVE_ANIM *active = top->m_anims.Begin(); active != NULL; active = top->m_anims.Next())
 				{
@@ -2191,12 +2191,12 @@ CZBodyAnimBlend * CZSealBody::MoveControl(float fb, float strafe)
 	{
 		if (fb >= 0.0f)
 		{
-			MixAnims(&newanims, m_animset->m_move_anims, speed, 1.0f, true);
+			MixAnims(&newanims, &m_animset->m_move_anims, speed, 1.0f, true);
 		}
 		else
 		{
-			MixAnims(&newanims, m_animset->m_moveback_anims, -speed, 1.0f, true);
-			AnimsScaleTS(&newanims, m_animset->m_moveback_anims, -1.0f);
+			MixAnims(&newanims, &m_animset->m_moveback_anims, -speed, 1.0f, true);
+			AnimsScaleTS(&newanims, &m_animset->m_moveback_anims, -1.0f);
 		}
 	}
 
@@ -2204,12 +2204,12 @@ CZBodyAnimBlend * CZSealBody::MoveControl(float fb, float strafe)
 	{
 		if (strafe >= 0.0f)
 		{
-			MixAnims(&newanims, m_animset->m_strafeR_anims, speed, share, true);
+			MixAnims(&newanims, &m_animset->m_strafeR_anims, speed, share, true);
 		}
 		else
 		{
-			MixAnims(&newanims, m_animset->m_strafeL_anims, -speed, share, true);
-			AnimsScaleTS(&newanims, m_animset->m_strafeL_anims, -1.0f);
+			MixAnims(&newanims, &m_animset->m_strafeL_anims, -speed, share, true);
+			AnimsScaleTS(&newanims, &m_animset->m_strafeL_anims, -1.0f);
 		}
 	}
 
@@ -2219,7 +2219,7 @@ CZBodyAnimBlend * CZSealBody::MoveControl(float fb, float strafe)
 		return m_blends.Top();
 	}
 
-	CBlendable *strafes = strafe >= 0.0f ? m_animset->m_strafeR_anims : m_animset->m_strafeL_anims;
+	CBlendable *strafes = strafe >= 0.0f ? &m_animset->m_strafeR_anims : &m_animset->m_strafeL_anims;
 
 	for (ACTIVE_ANIM *active = newanims.Begin(); active != NULL; active = newanims.Next())
 	{
@@ -2287,18 +2287,18 @@ CZBodyAnimBlend * CZSealBody::CrouchMoveControl(float, float fb, float strafe)
 	switch (m_throttleQuadrant)
 	{
 	case 3:
-		MixAnims(&newanims, m_animset->m_crouchmoveback_anims, -speed, 1.0f, true);
-		AnimsScaleTS(&newanims, m_animset->m_crouchmoveback_anims, -1.0f);
+		MixAnims(&newanims, &m_animset->m_crouchmoveback_anims, -speed, 1.0f, true);
+		AnimsScaleTS(&newanims, &m_animset->m_crouchmoveback_anims, -1.0f);
 		break;
 	case 2:
-		MixAnims(&newanims, m_animset->m_crouchstrafeL_anims, -speed, 1.0f, true);
-		AnimsScaleTS(&newanims, m_animset->m_crouchstrafeL_anims, -1.0f);
+		MixAnims(&newanims, &m_animset->m_crouchstrafeL_anims, -speed, 1.0f, true);
+		AnimsScaleTS(&newanims, &m_animset->m_crouchstrafeL_anims, -1.0f);
 		break;
 	case 1:
-		MixAnims(&newanims, m_animset->m_crouchmove_anims, speed, 1.0f, true);
+		MixAnims(&newanims, &m_animset->m_crouchmove_anims, speed, 1.0f, true);
 		break;
 	case 0:
-		MixAnims(&newanims, m_animset->m_crouchstrafeR_anims, speed, 1.0f, true);
+		MixAnims(&newanims, &m_animset->m_crouchstrafeR_anims, speed, 1.0f, true);
 		break;
 	default:
 		break;
@@ -2317,7 +2317,7 @@ CZBodyAnimBlend * CZSealBody::CrouchMoveControl(float, float fb, float strafe)
 		return m_blends.Top();
 	}
 
-	CBlendable *strafes = m_animset->m_crouchstrafeR_anims;
+	CBlendable *strafes = &m_animset->m_crouchstrafeR_anims;
 
 	for (ACTIVE_ANIM *active = newanims.Begin(); active != NULL; active = newanims.Next())
 	{
@@ -2365,7 +2365,7 @@ bool CZSealBody::CheckAnim()
 	bool forward = (top->m_flags & 0x20) == 0;
 	s16 type = (s16)TypeOfAnim(BaseAnim(top->m_animType));
 
-	if (type == 0x3a || type == 0x39 || type == (s16)AnimType::animTypeRifle2Pistol)
+	if (type == (s16)AnimType::animTypeProneRifle2Pistol || type == (s16)AnimType::animTypeCrouchRifle2Pistol || type == (s16)AnimType::animTypeRifle2Pistol)
 		PostChangeWeapon(forward ? SEAL_ITEM::itemPistol : SEAL_ITEM::itemRifle);
 	else if (type == (s16)AnimType::animTypeStand2Ladder)
 		m_fwdhit->m_node = NULL;
@@ -2762,8 +2762,8 @@ CZBodyAnimBlend * CZSealBody::Hang_0(int from, int dir)
 
 	if (from == 0)
 	{
-		PushBlend((AnimType)36, 4, false);
-		blend = PushBlend((AnimType)(dir > 0 ? 35 : 39), 4, false);
+		PushBlend(AnimType::animTypeHang, 4, false);
+		blend = PushBlend(dir > 0 ? AnimType::animTypeStand2Hang : AnimType::animTypeLedge2HangBw, 4, false);
 	}
 	else if (from == 1 || from == 2)
 	{
@@ -3474,7 +3474,7 @@ CZBodyAnimBlend * CZSealBody::RaiseBinoculars()
 	 * down) with the binoculars as its item, shown. Other states: none */
 	s16 top = (s16)m_blends.Top()->m_animType;
 
-	if (top == 59 || top == 60 || top == 61)
+	if (top == (s16)AnimType::animTypeStand2Binocular || top == (s16)AnimType::animTypeCrouch2Binocular || top == (s16)AnimType::animTypeProne2Binocular)
 		return NULL;
 
 	CZBodyAnimBlend *blend = NULL;
@@ -3482,16 +3482,16 @@ CZBodyAnimBlend * CZSealBody::RaiseBinoculars()
 	switch ((s8)m_state)
 	{
 	case 0:
-		PushBlend((AnimType)59, 0, true);
-		blend = PushBlend((AnimType)59, 0, false);
+		PushBlend(AnimType::animTypeStand2Binocular, 0, true);
+		blend = PushBlend(AnimType::animTypeStand2Binocular, 0, false);
 		break;
 	case 1:
-		PushBlend((AnimType)60, 1, true);
-		blend = PushBlend((AnimType)60, 1, false);
+		PushBlend(AnimType::animTypeCrouch2Binocular, 1, true);
+		blend = PushBlend(AnimType::animTypeCrouch2Binocular, 1, false);
 		break;
 	case 2:
-		PushBlend((AnimType)61, 2, true);
-		blend = PushBlend((AnimType)61, 2, false);
+		PushBlend(AnimType::animTypeProne2Binocular, 2, true);
+		blend = PushBlend(AnimType::animTypeProne2Binocular, 2, false);
 		break;
 	default:
 		break;
@@ -3525,7 +3525,7 @@ CZBodyAnimBlend * CZSealBody::LowerBinoculars()
 
 	s16 anim = (s16)top->m_animType;
 
-	if (anim != 59 && anim != 60 && anim != 61)
+	if (anim != (s16)AnimType::animTypeStand2Binocular && anim != (s16)AnimType::animTypeCrouch2Binocular && anim != (s16)AnimType::animTypeProne2Binocular)
 		return NULL;
 
 	CZBodyAnimBlend *blend = PopBlend();
@@ -3635,6 +3635,9 @@ void CZSealBody::UpdatePeek()
 	s8 peek = (s8)m_desiredPeek;
 	s16 ppl = AnimTypes::PronePeekLeft;
 	s16 ppr = AnimTypes::PronePeekRight;
+	/* SOCOM 2 has no up peek: the two types are not built in any more, animset.rdr may still name them */
+	s16 up = (s16)FindAnimType("Stand -> Peek up");
+	s16 crouch_up = (s16)FindAnimType("Crouch -> Peek up");
 
 	if (m_state == 3)
 	{
@@ -3647,7 +3650,7 @@ void CZSealBody::UpdatePeek()
 		if (peek == -1)
 			keep = t == 31 || t == 29 || t == ppl;
 		else if (peek == 0)
-			keep = t == 34 || t == 33;
+			keep = t >= 0 && (t == crouch_up || t == up);
 		else if (peek == 1)
 			keep = t == 32 || t == 30 || t == ppr;
 		else if (peek != 2)
@@ -3656,7 +3659,7 @@ void CZSealBody::UpdatePeek()
 		if (keep)
 			return;
 
-		if ((t >= 29 && t <= 34) || t == ppl || t == ppr)
+		if ((t >= 29 && t <= 32) || (t >= 0 && (t == up || t == crouch_up)) || t == ppl || t == ppr)
 		{
 			CZBodyAnimBlend *popped = PopBlend();
 			BodySetState(3); /* ELF quirk kept: the state stays statePeek */
@@ -3681,7 +3684,13 @@ void CZSealBody::UpdatePeek()
 		anim = stance == 1 ? 31 : (stance == 2 ? ppl : 29);
 		break;
 	case 0:
-		anim = stance == 1 ? 34 : 33;
+		anim = stance == 1 ? crouch_up : up;
+
+		if (anim < 0)
+		{
+			BodySetState(3);
+			return;
+		}
 		break;
 	case 1:
 		anim = stance == 1 ? 32 : (stance == 2 ? ppr : 30);
