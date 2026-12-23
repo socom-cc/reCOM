@@ -697,6 +697,20 @@ def test_a_removed_function_without_a_fence_may_stay_inline_under_its_mark(tmp_p
         assert code == 1 and any(f.startswith("__ct__4CTagFi: removed, but") for f in result["findings"])
 
 
+def test_a_removed_constructor_the_source_never_wrote_may_be_asked_of_the_compiler(tmp_path, capsys, monkeypatch):
+    gone = ("-", "removed", "0x2f7180", "__ct__4CTagFv")
+    monkeypatch.setattr(sys.modules[__name__], "EXTRA_ROWS", [*EXTRA_ROWS, gone])
+    use = "void UseTag()\n{\n\tTake(CTag());\n}\n"
+    path = "src/gamez/zValve/tag.cpp"
+    code, result = fenceless_check(tmp_path / "a", capsys, files={path: "class CTag : public CBase\n{\npublic:\n\tint m_n;\n};\n" + use})
+    assert (code, result["findings"]) == (0, [])
+    assert any(n.startswith("__ct__4CTagFv: removed; src/ writes no such member") for n in result["notes"])
+    # declared (defined or not), or the class unknown: the use is a finding
+    for number, head in enumerate(("class CTag\n{\npublic:\n\tCTag();\n};\n", "class CTag\n{\npublic:\n\tCTag() {}\n};\n", "")):
+        code, result = fenceless_check(tmp_path / str(number), capsys, files={path: head + use})
+        assert code == 1 and any(f.startswith("__ct__4CTagFv: removed, but") for f in result["findings"])
+
+
 def test_a_template_member_in_readable_spelling():
     assert srcmarks.split_symbol("RTArray<zdb::CMeshDecal>::GetNext") == ("GetNext", "RTArray")
     assert srcmarks.split_symbol("zdb::RTArray<int>::~RTArray") == ("~RTArray", "zdb::RTArray")

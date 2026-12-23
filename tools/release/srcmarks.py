@@ -780,6 +780,33 @@ def check_inlined(tree: Tree, row, live_names, own_files, findings, notes, fence
     return True
 
 
+def compiler_made(tree: Tree, symbol: str) -> bool:
+    """Whether the symbol is a class's default constructor or destructor that src/ neither declares nor defines.
+
+    The class itself must be defined in src/ or port/; then ``CName()`` in the source asks the
+    compiler for its own member, not for a removed function.
+    """
+    if not re.match(r"__(?:ct|dt)__.+Fv$", symbol):
+        return False
+    name, cls = split_symbol(symbol)
+    if not cls or "<" in cls or definitions(tree, name, cls):
+        return False
+    parts, known = cls.split("::"), False
+    word = re.compile((r"~\s*" if name.startswith("~") else r"(?<![\w~:.>])") + re.escape(parts[-1]) + r"\s*\(")
+    for rel in tree.files:
+        text = tree.stripped(rel)
+        if parts[-1] not in text:
+            continue
+        scopes = scopes_of(text)
+        known = known or any(s_name.split("::")[-1] == parts[-1] and kind != "namespace"
+                             for kind, s_name in ((m.group(1), re.sub(r"\s", "", m.group(2))) for m in SCOPE.finditer(text)))
+        for match in word.finditer(text):
+            chain, in_class = enclosing(scopes, match.start())
+            if in_class and chain[-len(parts):] == parts:
+                return False
+    return known
+
+
 def inlined_without_fence(tree: Tree, row, live_names, own_files) -> list[tuple[str, int, int]]:
     """(file, line, 0-based mark line) of a removed function's definitions when it never had a fence and was inlined.
 
@@ -1057,6 +1084,10 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
                         marks_above[(rel, above)] = row
                         notes.append(f"{symbol}: removed as a function, inlined: defined inline at {rel}:{line}")
                     counts["removed"] += 1
+                    continue
+                if compiler_made(tree, symbol):
+                    notes.append(f"{symbol}: removed; src/ writes no such member, the compiler makes it: its uses are not checked")
+                    counts["without source"] += 1
                     continue
                 check_uses(tree, row, live_names, module_scope, findings, notes)
             if where:
