@@ -2,7 +2,12 @@
 
 Files: `src/gamez/zNode/` (twelve units and their headers). Map rows: 187 deviating, 76 new, 8 removed, 35 exact. Written 2026-12-22.
 
-Second agent: pending.
+Second agent: 2026-12-22, a reader who had not written the module compared the units with the target, first what the emulator had not
+reached, and every bit of the node's parameters. Two faults, corrected. `CLightMap::SetTexture` had the position and the up vector of
+its camera changed round, since SOCOM 1's source: the matrix lost u and v, so a light map (the flashlight's, an animation's) was one
+colour over a surface; run in the emulator, 40 of 40 matrices were wrong before and none after. The buffer of a character's textures
+has the bare name (0x51d668 is `"%s"`; the data map pairs it with `"Tex%s"`). `UpdateMeshMatrices` writes past the cache now, as the target.
+None of the 28345 nodes on SOCOM 1's disc has one of the bits that changed their meaning set.
 
 Method: as for zSystem (`stage4-zSystem.md`): every function read in the instructions, then the parts named under Checks
 compared by an emulated R5900. Addresses here are SOCOM 2's unless tagged.
@@ -84,11 +89,15 @@ No marks, behaviour kept but for what is listed.
 ## Owed by other modules
 
 - **zVisual, zCamera:** nothing any more; put together when the three branches were merged.
-- **zAnim:** `SetDynamicMotion` in 0x1e1fe0; `ScrollTexture`'s id in 0x1dd960.
+- **zAnim:** `SetDynamicMotion` in 0x1e1fe0; `ScrollTexture`'s id in 0x1dd960; both character flags in `zAnimFireWeaponTick` (0x1d9630,
+  with 0x262880) and from the root to the instance in `CreateInstanceNode` (0x1ebae0); `Activate` (0x1ef684) puts a character node into
+  the phase 2 sets and `State` (0x1ecc70) takes it out.
 - **zUI:** `CGameMenu::LoadFromDesign` (0x3eb490) calls `LoadDesignLibs`; `HUDRegisterCommands` (0x224a60) registers more.
 - **zSeal, zCharacter:** `SetDescendantRenderGroup` in 0x2832d0 and 0x2fe3d0; `m_placed_explosive` (0x2f4b8c, 0x2fd154, 0x3850d0,
-  0x385128); `m_projectedmap` in `SealProcessAltitude` (0x2ee820).
-- **Apps:** zBone's calls in `LoadWorld` and `UnloadTheWorld` (`stage4-zBone.md`).
+  0x385128); `m_projectedmap` in `SealProcessAltitude` (0x2ee820); both
+  character flags in the new `CZSealBody::PlantSatchel` (0x2da530).
+- **Apps:** zBone's calls in `LoadWorld` and `UnloadTheWorld` (`stage4-zBone.md`); `LoadWorld` adds
+  `m_specMapTexture` to both common buffers and every character set after the light map (0x4b0a50).
 
 ## Checks
 

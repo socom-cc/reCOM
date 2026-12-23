@@ -1663,11 +1663,11 @@ int zdb::CTextureAssetCharacters::TestFOV(zdb::CCamera *camera)
 }
 
 /* @socom-skeleton stub __ct__Q23zdb23CTextureAssetCharactersFPQ23zdb9CAssetLibPQ23zdb5CNodePQ23zdb11CDynTexList */
-/* s2_proto 0x261640: deviating; compiler only; the empty vector and the string in line */
+/* s2_proto 0x261640: deviating; the buffer is named after the node or the library alone ("Tex" and the name before) */
 zdb::CTextureAssetCharacters::CTextureAssetCharacters(zdb::CAssetLib *lib, zdb::CNode *node, zdb::CDynTexList *textures)
 {
 	/* 0x22d6d0: a set of the library holding the node, with its own GS buffer
-	   "Tex<name>" over [P0, P1) (RenderWorld re-ranges it each frame): the given texture
+	   of its name ("Tex<name>" before SOCOM 2) over [P0, P1) (RenderWorld re-ranges it each frame): the given texture
 	   list (named after the node), else the library's textures (named after its root
 	   name). Without a node the set stays empty and bufferless (the common set). */
 	m_numInFOV = 0;
@@ -1685,7 +1685,7 @@ zdb::CTextureAssetCharacters::CTextureAssetCharacters(zdb::CAssetLib *lib, zdb::
 
 	if (textures != NULL)
 	{
-		sprintf(name, "Tex%s", node->m_name);
+		sprintf(name, "%s", node->m_name);
 		u32 index = texmanager.doAddBuffer(name, CTexManager::TexBufParams[0], CTexManager::TexBufParams[1]);
 		m_texBuffer = reinterpret_cast<CGSTexBuffer*>(texmanager[index]); /* port: see doAddBuffer */
 		m_texBuffer->SetDynTexList(textures);
@@ -1694,7 +1694,7 @@ zdb::CTextureAssetCharacters::CTextureAssetCharacters(zdb::CAssetLib *lib, zdb::
 
 	if (m_texBuffer == NULL)
 	{
-		sprintf(name, "Tex%s", lib->RootName());
+		sprintf(name, "%s", lib->RootName());
 		u32 index = texmanager.doAddBuffer(name, CTexManager::TexBufParams[0], CTexManager::TexBufParams[1]);
 		m_texBuffer = reinterpret_cast<CGSTexBuffer*>(texmanager[index]); /* port: see doAddBuffer */
 		m_texBuffer->Add(lib, true);

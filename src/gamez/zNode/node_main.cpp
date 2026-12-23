@@ -1045,17 +1045,16 @@ zdb::CLightMap::~CLightMap()
 }
 
 /* @socom-skeleton stub SetTexture__Q23zdb9CLightMapFPQ23zdb8CTexture */
-/* s2_proto 0x25a610: deviating; compiler only; the zero up vector is cleared in place (was copied from a bss qword) */
+/* s2_proto 0x25a610: deviating; compiler only; the zero position is cleared in place (was copied from a bss qword) */
 void zdb::CLightMap::SetTexture(zdb::CTexture *texture)
 {
 	/* 0x226750: the texture, and the world-to-UV matrix: a camera looking down -y from the
-	   origin (sceVu0CameraMatrix with a zero up vector, an all-zero bss qword in the ELF),
-	   then x / y scaled by (1 - 1 / width) / sqrt 2 / (2 * m_maxRange) and offset by 0.5.
-	   ELF quirk kept: the zero up vector (the camera matrix is degenerate). */
-	/* s2_proto 0x50abf0: new; the values of `position` and `direction`, as at 0x44af30 (release) */
-	static const sceVu0FVECTOR position = { 0.0f, 0.0f, -1.0f, 1.0f }; /* 0x43a120 */
+	   origin (an all-zero bss qword in the ELF) with -z up, then x / y scaled by
+	   (1 - 1 / width) / sqrt 2 / (2 * m_maxRange) and offset by 0.5. */
+	/* s2_proto 0x50abf0: new; the values of `up` and `direction`, as at 0x44af30 (release) */
+	static const sceVu0FVECTOR up = { 0.0f, 0.0f, -1.0f, 1.0f };        /* 0x43a120 */
 	static const sceVu0FVECTOR direction = { 0.0f, -1.0f, 0.0f, 1.0f }; /* 0x43a130 */
-	static const sceVu0FVECTOR up = { 0.0f, 0.0f, 0.0f, 0.0f };        /* 0x4d95b0 (bss) */
+	static const sceVu0FVECTOR position = { 0.0f, 0.0f, 0.0f, 0.0f };   /* 0x4d95b0 (bss) */
 
 	m_pTex = texture;
 
@@ -1591,7 +1590,7 @@ void zdb::CNode::UpdateMeshMatrices(zdb::CMesh* mesh)
 {
 	/* an active node's matrix goes onto the stack; a node with a mesh takes that mesh on and starts
 	   again from identity; a node with a sub-mesh puts its matrix into the mesh's; only children with
-	   either are walked. The ELF writes through the uncached address (| 0x20000000). ELF quirk
+	   either are walked. Written through the uncached address, as CPipe does. ELF quirk
 	   kept: a sub-mesh above any mesh would write through NULL. */
 	/* s2_proto 0x5594cc: new; the guard of `stack` */
 	/* s2_proto 0x5594d0: new; `stack` */
@@ -1619,7 +1618,7 @@ void zdb::CNode::UpdateMeshMatrices(zdb::CMesh* mesh)
 #else
 	if (submesh != NULL)
 #endif
-		sceVu0CopyMatrix(mesh->m_matrices[submesh->m_matrix_id]->m_matrix, matrix->m_matrix);
+		sceVu0CopyMatrix(reinterpret_cast<f32(*)[4]>(reinterpret_cast<u32>(mesh->m_matrices[submesh->m_matrix_id]) | 0x20000000), matrix->m_matrix);
 
 	for (CNodeVector::iterator it = m_child.begin(); it != m_child.end(); ++it)
 	{
