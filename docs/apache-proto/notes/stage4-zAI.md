@@ -156,7 +156,10 @@ In modules not worked yet; the behaviour is kept unless said:
 Files: `ai_maps.cpp`, `ai_astar.cpp`, `ai_path.cpp`, `ai_events.cpp`, `ai_main.cpp`, `ai_search.cpp`, and their declarations in `zai.h`. Map rows: 153
 deviating, 63 new, 52 removed functions. Written 2026-12-23.
 
-Second agent: pending.
+Second agent (2026-12-23): two faults, corrected. `GetSporeLocation` took its remainder signed; the target (0x1c9284) and the release divide unsigned, so an index of -1 gave another id's
+spore (run on MP2: 16 of 24 calls differed; the tests here had only asked for positive ones). Two texts of `PrintPath` ("pt%2d", " LEG START"; its line is dropped). The mark of
+`CAiEvent::Tick` was wrong. Fresh seeds of the tests and new ones for what was not reached (events' constructor, `Initalize`, `elevate`, `Extrapolate`, `Open` over a full pool,
+`PathPlanExecute` without legs, a mission change on M53): 0 differ.
 
 ## What SOCOM 2 changed (part 2)
 
@@ -209,7 +212,7 @@ A seal's handle of an event is the id alone.
 - `PathPlanImmediate` while the queue's front path is in the middle of its search mixes the nodes of both: they share the lists.
 - `find_path`: after a failure one more node is taken off the heap; "no open nodes" overwrites a failure found with the last node.
 - `ResetPathPlan` goes back to leg 0, not to the leg that was running. A path in the state ABORT at the front of the queue holds it for the whole tick.
-- `GetSporeLocation` takes the remainder signed. `FindTraversableNeighbor` counts each neighbour twice and asks the global set.
+- `FindTraversableNeighbor` counts each neighbour twice and asks the global set.
 - `ReadMapSet` leaves a path of 512 or more characters without an end. A map that fails to read is dropped but not deleted.
 - `Close` leaves the persistent events where they are.
 - `PrintPath` builds a line of text for every point and drops it.
@@ -230,6 +233,8 @@ Not port only:
 - Three classes of guard are in every build: a NULL own cell counts as shade 0 (`GetInterpolatedShadow`; the target reads address 2 or 3), a point past the last leg is passed over
   (`UpdatePathWidth`; the target calls through NULL), and places where the target reads an unset local get a value.
 - The port's library takes nodes of equal cost off a heap in another order than Metrowerks', so the port may take the other of two paths of one cost.
+- Further guards where the target reads or writes a bad address: port only: a NULL cell in `CAiPlanner::fcost` and `~CAiStar`, a NULL map in `FindTraversableNeighbor`; in every
+  build: a node that is not in the open list (`find_path`), an empty path in `AddAvoidPoints`, a NULL list in `GetNextEvent`.
 - `CAiEventHandle` keeps the state and the data zSeal's `HandleEvent` wants. `CAiMaps` keeps its shape with the port's lists.
 - `Rfloat`'s and `CAiPath::point`'s constructors and `CAiEvent`'s destructor are in `zai.h`: the target has them in line everywhere.
 - One template with several rows (`ReadCellTable`, `_saturate`) has one mark that names all instances. The release marks 0x182660 and 0x182090 stood above functions
@@ -264,6 +269,10 @@ kept their meaning. No table is indexed by the type but `m_event_time` (15 entri
     (0x3261ec), `SetPlanner` (0x325f00); `SetRoute`: `CopyFrom` (0x2a2970).
   - `PostSoundEvent`, `PlayAiSound`, `CAiSBreach::Tick` and `ActTestIntimidate` (0x4ee540) take their radius from `GetEventRadius`. The orders to surrender and to get down
     without their events. The event handle of 4 bytes.
+  - `UpdateAiMapLoc`'s boundary warning compares the new cell with the old `m_mapLoc` (0x2f0738 to 0x2f0750); ours with the old `m_mapLocValid`, so a warning can repeat or fail to come.
+  - `PathFollowTick`'s ladder (0x2a7480): the climb is skipped only when the next point has the same action. Ours skips it also when the next point has none, as the release did.
+  - `PathFollowTick` and `SetRoute` end with `CSealCtrlAi::SetPathSegment` (0x2aa3c0) and use `PopPoint`; ours stores `m_last_loc` through `next_path_point`.
+  - `STATE_SHOTAT` calls the form of `AddNoise` with three arguments; the target's 0x1af360 has one caller only, the form with two. What stands there instead was not read.
 - **zFTS:** `findAlign` asks `GetSporeCount` (0x2302bc).
 - **zVehicle:** the turret's line between two points (0x1d6690, there since part 1).
 

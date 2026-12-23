@@ -71,6 +71,9 @@ class MAP_LINEWALK_STRUCT;
 /* @socom-skeleton stub invalid__9CAiMapLoc */
 /* s2_proto 0x516a40: deviating; the map id is 63 as well (0 in the release): __sinit_ai_path.cpp fills all 32 bits. Our source had 0 in all
  * of it until now, which is a cell of map 0 */
+#ifdef SOCOM_PORT
+__attribute__((aligned(4))) /* read as one word; GCC aligns a byte array to 1 */
+#endif
 const unsigned char CAiMapLoc::invalid[4] = {0xff, 0xff, 0xff, 0xff};
 
 /* @socom-skeleton stub max_value__9CAiMapLoc */
@@ -1100,7 +1103,7 @@ void CAiPath::PrintPath(const char *) const
 		--p;
 		char line[128];
 		sprintf(loc_text, "%2d:%4d,%4d", (int)p->m_loc.m_mapid, (int)p->m_loc.x, (int)p->m_loc.y);
-		sprintf(line, "  pt %2d:  %s width=%d", (int)(m_points.size() - 1) - k, loc_text, (int)p->m_width);
+		sprintf(line, "  pt%2d:  %s width=%d", (int)(m_points.size() - 1) - k, loc_text, (int)p->m_width);
 
 		if (p->m_flags & 2)
 			strcat(line, " LINK");
@@ -1109,7 +1112,7 @@ void CAiPath::PrintPath(const char *) const
 			strcat(line, " ACTION");
 
 		if (start.x == p->m_loc.x && start.y == p->m_loc.y)
-			strcat(line, " LEG_START");
+			strcat(line, " LEG START");
 
 		if (goal.x == p->m_loc.x && goal.y == p->m_loc.y)
 		{

@@ -1074,7 +1074,7 @@ bool CAiMaps::GetSporeLocation(unsigned int id, unsigned int n, CPnt3D *pos, CPn
 		return false;
 
 	if (!(n < (u32)range.m_count))
-		n = (s32)n % range.m_count; /* ELF quirk kept: signed */
+		n %= (u32)range.m_count; /* divu, 0x1c9284 (s2) */
 
 	const CAiMap::spore &spore = m_spores[n + range.m_first];
 

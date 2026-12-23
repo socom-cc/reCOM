@@ -304,7 +304,7 @@ void CAiEvent::Release(CAiEvent *event)
 
 /* @socom-skeleton stub Tick__8CAiEventFfPv */
 /* release 0x17e900: deviating; the time is summed in a new static (0x48d304 (release), in nextId's row) and spent at once: the vis maps and events tick with the sum */
-/* s2_proto 0x1b0080: deviating; compiler only; the sum at 0x55906c (s2); its compare with itself is gone */
+/* s2_proto 0x1b0080: deviating; the release's call before the events (0x1a27a0 (release)) is gone; the sum at 0x55906c (s2) */
 bool CAiEvent::Tick(float dT, void *)
 {
 	/* 0x17f780 (task CAiEventTick 4.5; SOCOM 1 ticked its vis maps first): every in-use event counts down;

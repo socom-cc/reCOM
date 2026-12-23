@@ -1237,7 +1237,7 @@ void CZProjectile::HandleDelayedDetonate()
 
 	if (!(radius <= 1.0f))
 	{
-		/* an AIE_EXPLOSION AI event (0x317e40; the halfword 18 is type 9 in m_type's bits) at
+		/* an AIE_EXPLOSION AI event (0x317e40; the halfword 18 is type 9 in m_type's bits; 8 in SOCOM 2) at
 		 * the frame start, range radius^2, 0.5 s, owner the shooter */
 		CAiEvent *ev = CAiEvent::Acquire();
 		ev->m_pos = m_framestartpos;
