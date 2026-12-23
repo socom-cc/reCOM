@@ -975,8 +975,7 @@ int WeaponPUPacketHandler(int, int, int, void *data)
 	CQuat rot;
 	rot.MakeYXZRot(ay, ax, az); /* ELF: f12 bits 10-19, f13 bits 20-29, f14 bits 0-9 */
 
-	CEntity *e = CEntity::m_list.GetEntityById(CPickup::GetEntityIDFromNetID(packet->pickup));
-	CZSealBody *seal = e != NULL && (u8)e->m_type == 2 ? static_cast<CZSealBody *>(e) : NULL;
+	CZSealBody *seal = CZSealState::GetBodyFromObjectIndex(CPickup::GetEntityIDFromNetID(packet->pickup));
 
 	if (seal != NULL)
 		seal->CreateNetWeaponPickup(packet->weapon, packet->pickup, &pos, &rot);
@@ -1014,8 +1013,7 @@ int AmmoPUPacketHandler(int, int, int, void *data)
 	pos.y = packet->pos.y;
 	pos.z = packet->pos.z;
 
-	CEntity *e = CEntity::m_list.GetEntityById(CPickup::GetEntityIDFromNetID(packet->pickup));
-	CZSealBody *seal = e != NULL && (u8)e->m_type == 2 ? static_cast<CZSealBody *>(e) : NULL;
+	CZSealBody *seal = CZSealState::GetBodyFromObjectIndex(CPickup::GetEntityIDFromNetID(packet->pickup));
 
 	if (seal != NULL)
 		seal->CreateNetAmmoPickup(packet->host, packet->ammo, packet->rounds, packet->pickup, &pos);
@@ -1025,7 +1023,7 @@ int AmmoPUPacketHandler(int, int, int, void *data)
 
 /* @socom-skeleton stub SendMayIPickupMessage__FiUsPUsUcUc */
 /* release 0x204d30: deviating; source unchanged; CZSealBody::m_ClientIndex 48 bytes further (zSeal's layout) */
-void SendMayIPickupMessage(int host, unsigned int pickup, unsigned short *items, unsigned char type, unsigned char seal_id)
+void SendMayIPickupMessage(int host, unsigned int pickup, unsigned short *items, int asker, int owner)
 {
 	/* 0x202850: ask the client owning the seal whether the pickup may be taken */
 	PickupMayIPacket packet;
@@ -1035,13 +1033,11 @@ void SendMayIPickupMessage(int host, unsigned int pickup, unsigned short *items,
 	for (int i = 0; i < 8; i++) /* ELF: unrolled */
 		packet.items[i] = items[i];
 
-	packet.type = type;
+	packet.type = (u16)asker;
+	CZSealBody *seal = CZSealState::GetBodyFromObjectIndex(owner);
 
-	CEntity *e = CEntity::m_list.GetEntityById(seal_id);
-	CZSealBody *seal = e != NULL && (u8)e->m_type == 2 ? static_cast<CZSealBody *>(e) : NULL;
-
-	if (seal != NULL) /* ELF: the client is the low byte of m_ClientIndex (lbu +0xeb8) */
-		theNetwork.zNetSendApplicationMessage(64, theNetwork.m_GameConnectionIndex, (u8)seal->m_ClientIndex, PacketTypePUMayI, sizeof(packet), (unsigned char *)&packet, false);
+	if (seal != NULL)
+		theNetwork.zNetSendApplicationMessage(64, theNetwork.m_GameConnectionIndex, seal->m_ClientIndex, PacketTypePUMayI, sizeof(packet), (unsigned char *)&packet, false);
 }
 
 /* @socom-skeleton stub PickupMayIPacketHandler__FiiiPv */
@@ -1049,8 +1045,7 @@ int PickupMayIPacketHandler(int, int, int, void *data)
 {
 	/* 0x2027c0: answer a pickup request on the pickup's seal; 24 bytes (was void) */
 	PickupMayIPacket *packet = (PickupMayIPacket *)data;
-	CEntity *e = CEntity::m_list.GetEntityById(CPickup::GetEntityIDFromNetID(packet->pickup));
-	CZSealBody *seal = e != NULL && (u8)e->m_type == 2 ? static_cast<CZSealBody *>(e) : NULL;
+	CZSealBody *seal = CZSealState::GetBodyFromObjectIndex(CPickup::GetEntityIDFromNetID(packet->pickup));
 
 	if (seal != NULL)
 		seal->CanPickupNetItem(packet->host, packet->pickup, packet->items, packet->type);
@@ -1059,13 +1054,13 @@ int PickupMayIPacketHandler(int, int, int, void *data)
 }
 
 /* @socom-skeleton stub SendPickupAckMessage__FiUsUc8AckUnion */
-void SendPickupAckMessage(int host, unsigned int pickup, unsigned char seal_id, AckUnion ack)
+void SendPickupAckMessage(int host, unsigned int pickup, int seal_id, AckUnion ack)
 {
 	/* 0x202760: broadcast a pickup answer */
 	PickupAckPacket packet;
 	packet.host = host;
 	packet.pickup = pickup;
-	packet.seal = seal_id;
+	packet.seal = (u16)seal_id;
 	packet.ack = ack;
 	theNetwork.zNetSendApplicationMessage(64, theNetwork.m_GameConnectionIndex, -1, PacketTypePUAck, sizeof(packet), (unsigned char *)&packet, false);
 }
@@ -1073,16 +1068,13 @@ void SendPickupAckMessage(int host, unsigned int pickup, unsigned char seal_id, 
 /* @socom-skeleton stub PickupAckPacketHandler__FiiiPv */
 int PickupAckPacketHandler(int, int, int, void *data)
 {
-	/* 0x2026d0: hand a pickup answer to its seal; 8 bytes, but 0 when the entity is no seal
-	   (ELF quirk, unlike the other handlers) (was void) */
+	/* 0x2026d0: hand a pickup answer to its seal; 8 bytes, for an unknown seal too (the release answered 0) */
 	PickupAckPacket *packet = (PickupAckPacket *)data;
-	CEntity *e = CEntity::m_list.GetEntityById(packet->seal);
-	CZSealBody *seal = e != NULL && (u8)e->m_type == 2 ? static_cast<CZSealBody *>(e) : NULL;
+	CZSealBody *seal = CZSealState::GetBodyFromObjectIndex(packet->seal);
 
-	if (seal == NULL)
-		return 0;
+	if (seal != NULL)
+		seal->HandlePickupAck(packet->host, packet->pickup, &packet->ack);
 
-	seal->HandlePickupAck(packet->host, packet->pickup, &packet->ack);
 	return sizeof(PickupAckPacket);
 }
 

@@ -44,7 +44,7 @@ class CCameraParams;
 
 class CEntityList;
 
-class CTargetList : public std::vector<CTarget> { /* DWARF: vector<CTarget> (40-byte CTargets by value; was CTarget*) */
+class CTargetList : public std::vector<CTarget> { /* DWARF: vector<CTarget> (40-byte CTargets by value, 48 in SOCOM 2; was CTarget*) */
 	/* @socom-skeleton decl 11CTargetList */
 public:
 	CTarget * FindTarget(CEntity *);

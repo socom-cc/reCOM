@@ -382,8 +382,8 @@ void SendVoteMessage(int, int, bool); /* fts_remote.cpp 0x202660 (the orders men
 /* fts_remote.cpp, the network pickups (the first int is the item count) */
 void SendWeaponPUMessage(unsigned short, unsigned int, CPnt3D *, CQuat *);
 void SendAmmoPUMessage(int, unsigned short *, unsigned short *, unsigned int, CPnt3D *);
-void SendMayIPickupMessage(int, unsigned int, unsigned short *, unsigned char, unsigned char);
-void SendPickupAckMessage(int, unsigned int, unsigned char, AckUnion);
+void SendMayIPickupMessage(int, unsigned int, unsigned short *, int, int);
+void SendPickupAckMessage(int, unsigned int, int, AckUnion);
 void SaveFireMessage(CZSealBody *, const CPnt3D *); /* fts_remote.cpp (CZKit::Fire, network) */
 void PlayRemoteMsg(CEntity *, int); /* seal_unit.cpp 0x2cf330 */
 class CAiSBreach;
@@ -1617,7 +1617,7 @@ public:
 	static void FillNetworkAmmoPickupValues(CZAmmoPickupInstance *, int *, unsigned short *, unsigned short *);
 	void CreateNetWeaponPickup(unsigned short, unsigned int, CPnt3D *, CQuat *);
 	void CreateNetAmmoPickup(unsigned short, unsigned short *, unsigned short *, unsigned int, CPnt3D *);
-	void CanPickupNetItem(unsigned short, unsigned int, unsigned short *, unsigned char);
+	void CanPickupNetItem(unsigned short, unsigned int, unsigned short *, int);
 	void CheckForAmmoPickups(int, CZAmmoPickupInstance *, unsigned short *, AckUnion *);
 	void HandlePickupAck(int, unsigned int, AckUnion *);
 	void EnableMPBombGear(bool);

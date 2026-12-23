@@ -71,7 +71,8 @@ gets 60 (was 60 more), and without a point nothing happens. The type is a whole 
 - `CRobin::setup` is inline in `zentity.h`: the target has it only inside `UpdateTargetList`.
 - `CSaferStr`'s default constructor (0x1f0550 (release)) was one of this unit's and is gone as a function. Our source never wrote it:
   the compiler makes it, and the two `CSaferStr()` in `Apps/FTS/hud/hud_scorepopup.cpp` ask for that.
-- `Apps/FTS/state/st_core.cpp`: the task `entity_preposttick` at 4.7; `ai_direg_tick` at 4.8, was 4.7, as in SOCOM 2. Our seal's
+- `Apps/FTS/state/st_core.cpp`: the task `entity_preposttick` at 4.7; `ai_direg_tick` at 4.8, was 4.7: the time as in SOCOM 2, which
+  names the task `target_pretick`. Our seal's
   `PrePostTick` is empty, so nothing else runs yet.
 - `zSeal/seal.cpp`, `zseal.h`: `PostPreTick` is gone, and `PreTick` sets `curChord` to 0 instead, for every seal before the first `Tick`.
   Both `TeleportTo` leave `UpdateAiMapLoc` to `CEntity`'s. `GetFirepointNode` is an override now.
@@ -79,7 +80,8 @@ gets 60 (was 60 more), and without a point nothing happens. The type is a whole 
   no longer send or set the time. `UpdateAiMapLoc` without its argument, which every caller gave as false.
 - `zSeal/seal_ai.cpp`, `seal_sensors.cpp`: `m_last_seen` for what was `m_aware`, three places.
 - `zFTS/fts_mission.cpp`: the map's own weapons and ammo boxes belong to the player and never run out, as in SOCOM 2.
-- `zFTS/fts_remote.cpp`: the four pickup packets as SOCOM 2 lays them out (8, 24, 52 and 24 bytes). Behaviour changes: a machine
+- `zFTS/fts_remote.cpp`: the four pickup packets as SOCOM 2 lays them out (8, 24, 52 and 24 bytes); the handlers find the seal by its
+  network object (`GetBodyFromObjectIndex`), and entity ids go through whole, here and in `zSeal`. Behaviour changes: a machine
   with an older build does not understand them.
 - Behaviour changes through this module, as in the target: thrown and placed explosives now have an owner without a network too, so
   `DestroyNetPickups` at the end of a mission takes each with its owner. Before, all of them had the net id 0 and went with entity 0.
@@ -91,6 +93,13 @@ gets 60 (was 60 more), and without a point nothing happens. The type is a whole 
   clears `m_check_player_collision` and `m_can_be_pushed` for the port, because the release left them to the heap. `CEntity`'s constructor
   sets both now, so these two lines have to go when zSeal is worked. Until then the new default does not reach a seal, and only a
   seal reads the flags.
+- zSeal, about pickups: `PickupAmmo` (0x2f3ff8) also acknowledges own entries that were taken; `CanPickupNetItem` (0x2d9548) calls
+  `CleanupAmmoPickup` once more; `CreateNetAmmoPickup` (0x2d97c0) keeps the drop animation in the box; `CAiSGrenade` (0x29c74c) and
+  `CAiSPickup` (0x329568) compare `GetId()`, ours `m_id`; `PlantSatchel` (0x2da530) makes a pickup of type 9; `SensorTick` (0x300e10)
+  writes the rate too.
+- zFTS: `HandleRemotePlaceExplosive` maps item 0x9e to type 6 as well.
+- Apps/FTS, `CCoreState::Init`: the names `target_pretick` (4.8) and `target_post_tick` (10.6); the tasks `ai_posttick` (0x302f60, 10.7) and
+  `appCamera_tick` (0x215480, 12.0).
 - zVehicle: the turret's `UpdateAiMapLoc`, `IsUsable`, `GetFirePos`, `GetFirepointNode` and `GetAimDir`.
 - zWeapon: `Fire` takes the node from the virtual `GetFirepointNode`.
 
@@ -114,6 +123,10 @@ gets 60 (was 60 more), and without a point nothing happens. The type is a whole 
 - Only read, not run against the target: `CEntityCtrl`'s functions, `SetController`, `GetEntityIndex`, `CEntityList::GetEntity`, `OnDeath`,
   `CTarget`'s constructor, `DestroyMPBombNode` and `DebugPickups` as functions of their own (their inline copies were run), the four plain
   answers (`IsUsable` to `GetAimDir`), the lists' destructors, the exact functions that no operation calls, and the edits in zSeal and zFTS.
+- Second agent: 2026-12-22, a reader who had not written the module ran what is listed above as only read (18 comparisons, no
+  difference), read every other deviating and new function, and found no fault in the module. Four in the forced edits, corrected: the
+  task `entity_preposttick` was never removed (0x4b1090); the pickup packets found the seal by its entity id instead of the network
+  object; `PickupAckPacketHandler` answered 0 for an unknown seal; ids were cut to 8 bits. These corrections were read, not run.
 - Every directory of `src/` compiled with the port's compiler: no failure. The test hooks and port sources that use these headers: 31 of 33
   compile. `spawn/hook_spawn.cpp` reads private members of `CDynTexList`, and `wall/hook_wall.cpp` wants two macros that its own script
   gives it; neither comes from this module.

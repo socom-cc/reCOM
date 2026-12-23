@@ -8387,7 +8387,7 @@ void CZSealBody::HandlePickupAmmoInstance(CPickup *pickup)
 void CZSealBody::HandlePickupEquip(CPickup *pickup)
 {
 	/* 0x28e2f0 (PickupObject, a weapon): a living seal takes it (PickupItem); a network game
-	 * asks the pickup's owner (the seal whose id is the net id's high byte) with the one item:
+	 * asks the pickup's owner (the seal whose id is the pickup's m_owner) with the one item:
 	 * answered here when this seal is the owner (CanPickupNetItem), else by message
 	 * (SendMayIPickupMessage). port: the seven unused items are zero (the ELF sends stack
 	 * garbage) */
@@ -8410,9 +8410,9 @@ void CZSealBody::HandlePickupEquip(CPickup *pickup)
 	items[0] = (u8)weapon->m_ID;
 
 	if (owner == (s32)m_id)
-		CanPickupNetItem(1, pickup->GetId(), items, (u8)m_id);
+		CanPickupNetItem(1, pickup->GetId(), items, (s32)m_id);
 	else
-		SendMayIPickupMessage(1, pickup->GetId(), items, (u8)m_id, (u8)owner);
+		SendMayIPickupMessage(1, pickup->GetId(), items, (s32)m_id, owner);
 }
 
 /* @socom-skeleton stub PickupItem__10CZSealBodyFP7CPickup */
@@ -8830,7 +8830,7 @@ void CZSealBody::CreateNetAmmoPickup(unsigned short count, unsigned short *items
 
 /* @socom-skeleton stub CanPickupNetItem__10CZSealBodyFUsUsPUsUc */
 /* release 0x298bb0: deviating; source unchanged; CPickup's members at the release's offsets (m_data +0x8, the type bits +0xc; zEntity) */
-void CZSealBody::CanPickupNetItem(unsigned short count, unsigned int netid, unsigned short *items, unsigned char asker)
+void CZSealBody::CanPickupNetItem(unsigned short count, unsigned int netid, unsigned short *items, int asker)
 {
 	/* 0x28d0a0 (PickupMayIPacketHandler, on the dropping seal's machine): the answer to a seal
 	 * (asker: its entity id) that wants a pickup with the given items: for an ammo box the

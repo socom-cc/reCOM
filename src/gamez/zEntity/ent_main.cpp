@@ -416,7 +416,7 @@ int CEntity::GetEntityIndex(const CEntity *entity) /* port: static (no C qualifi
 
 /* @socom-skeleton body __ct__7CEntityFQ27CEntity4TYPEPQ23zdb5CNode */
 /* release 0x1f0190: deviating; the new cached position m_posW zeroed after m_velR; the layout (the node at +0x28, the velocities 12 further on) */
-/* s2_proto 0x2199c0: deviating; m_check_player_collision and the new m_can_be_pushed are set; the two map locations are copied field by field (compiler); m_isAlive is bit 12 now (+0xdd bit 4), behind the new flag; the ten CSaferStr are 12 bytes each and set up inline */
+/* s2_proto 0x2199c0: deviating; m_check_player_collision and the new m_can_be_pushed are set; the two map locations are copied field by field (compiler); m_isAlive is bit 12 now (+0xdd bit 4), behind the new flag; the ten CSaferStr are 12 bytes each, still constructed as an array */
 CEntity::CEntity(TYPE type, zdb::CNode* node)
 {
 	/* 0x1ee870 */

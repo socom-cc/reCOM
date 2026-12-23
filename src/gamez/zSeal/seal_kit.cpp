@@ -4515,7 +4515,7 @@ void CZKit::PickupAmmo(CPickup *pickup)
 		CPickup::Destroy(pickup);
 
 	if (theNetwork.m_bNetwork && num_asked > 0)
-		SendMayIPickupMessage(num_asked, pickup->GetId(), asked, (u8)m_body->m_id, (u8)owner);
+		SendMayIPickupMessage(num_asked, pickup->GetId(), asked, (s32)m_body->m_id, owner);
 }
 
 /* @socom-skeleton stub PickupAmmo__5CZKitFP11CZFTSWeaponP6CZAmmoPi */

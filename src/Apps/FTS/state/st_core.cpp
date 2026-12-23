@@ -724,6 +724,7 @@ void CCoreState::auxUnload()
 	zTaskScheduler.RemoveTask("ai_direg_tick", false);
 	zTaskScheduler.RemoveTask("entity_post_tick", false);
 	zTaskScheduler.RemoveTask("entity_tick", false);
+	zTaskScheduler.RemoveTask("entity_preposttick", false); /* SOCOM 2: new */
 	zTaskScheduler.RemoveTask("weapon_post_tick", false);
 	zTaskScheduler.RemoveTask("ai_route_planner", false);
 	zTaskScheduler.RemoveTask("sound_post_tick", false);
