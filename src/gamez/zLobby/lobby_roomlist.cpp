@@ -48,7 +48,7 @@ void RoomGame::Take(const MediusGameList_ExtraInfoResponse* info)
 		SetMission(m_stats.m_missions[0]);
 }
 
-/* in line in BriefingRoomDB::Add (0x434270 (s2)) */
+/* s2_proto 0x434270: new; BriefingRoomDB::Add below, with this constructor in line */
 BriefingRoom::BriefingRoom(const MediusChannelListResponse *info) /* the other name of the same record */
 {
 	/* 0x327190: a room of the server's list, or none */
@@ -61,7 +61,7 @@ BriefingRoom::BriefingRoom(const MediusChannelListResponse *info) /* the other n
 		UpdateInfo(info);
 }
 
-/* s2_proto 0x434270: new; the room's constructor in line */
+/* 0x434270 (s2); its mark is above, at the room's constructor */
 void BriefingRoomDB::Add(const MediusChannelList_ExtraInfoResponse *info)
 {
 	m_rooms.push_back(new BriefingRoom(info));
@@ -348,6 +348,7 @@ void AddRanks(CRdrEditor& editor, unsigned int mask)
 /* s2_proto 0x434140: new; library instance; std::__vector_imp<BriefingRoom*,std::allocator<BriefingRoom*>,1>::clear */
 /* s2_proto 0x434150: new; library instance; std::__vector_imp<BriefingRoom*,std::allocator<BriefingRoom*>,1>::__vector_imp */
 /* s2_proto 0x434430: new; library instance; std::__vector_imp<RoomGame*,std::allocator<RoomGame*>,1>::__vector_imp */
+/* s2_proto 0x4320b0: new; MediusGameList_ExtraInfoResponse's assignment, made by the compiler: RoomGame::Take copies the record */
 /* s2_proto 0x4348f0: new; BriefingRoom::SetPassword, empty in the target, called with each new room and ""; not written. guess: the name */
 /* s2_proto 0x434ae0: new; library instance; std::sort<RoomGame**,compare_game>. The list's columns of icons went with GetGameList's own sort: their strings, 0x472228, 0x472238, 0x472240, 0x472248, 0x472250, 0x472258, 0x472260, 0x472268, 0x472270 (release), are gone */
 /* s2_proto 0x435190: new; library instance; std::sort<BriefingRoom**,compare_room> */
