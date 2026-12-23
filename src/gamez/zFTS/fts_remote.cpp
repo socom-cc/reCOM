@@ -250,7 +250,6 @@ void zRemoteClientConnectsCallback(int connection, int client, const char *)
 		return;
 	}
 
-	theNetwork.zNetGetClient(connection, client); /* ELF: result unused */
 
 	if (client == theNetwork.zNetGetMyGameClientIndex())
 		return;
@@ -329,7 +328,6 @@ void zRemoteClientJoinsCallback(int connection, int client)
 	if (connection == theLobby.MediusConnectionIndex())
 		return;
 
-	theNetwork.zNetGetClient(connection, client); /* ELF: result unused */
 	int count = theNetwork.zNetGetValidGameClientCount();
 
 	CValve *valve = theMission.m_pNetGame->m_pPlayerJoinCountValve;
@@ -396,7 +394,6 @@ void zDoClientLeavesCallback(int)
 		}
 
 		theLobby.ForceStatusReport(); /* 0x20674c (release) */
-		theVoice.IAmNewSessionMaster();
 		CZPersonaState::PermitAllVoice(); /* 0x206760 (release) */
 
 		if (netGame->m_mp_major_game_state >= CZNetGame::MP_MAJOR_INPLAY && netGame->m_mp_major_game_state < CZNetGame::MP_MAJOR_GAMEOVER) /* 0x206768 (release): 3..5 */

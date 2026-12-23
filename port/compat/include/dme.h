@@ -35,50 +35,169 @@ typedef struct NetConnectionInfo
     char AccessKey[17];          /* +0x89 */
 } NetConnectionInfo;
 
-/* NetInitialize's parameters (CZNetwork::zNetInitialize 0x321ca0, 32 bytes) */
+/* The parameter and result blocks below have the layouts of SOCOM 2's library (addresses: its prototype;
+ * member names guessed): zNetDme.cpp is the only user. */
+
+/* a piece of a text the server sends (CZNetwork::zNetServerMessageCallback 0x392970) */
+typedef struct NetServerMessage
+{
+    int Unknown_00;
+    unsigned char Severity;      /* +0x4 */
+    unsigned char Unknown_05[11];
+    unsigned char LastPiece;     /* +0x10 the text is complete */
+    unsigned char Unknown_11[3];
+    char *Text;                  /* +0x14 */
+} NetServerMessage;
+
+/* NetInitialize's parameters (CZNetwork::zNetInitialize 0x392870, 32 bytes) */
 typedef struct NetInitializeParams
 {
     int Unknown_00;
-    int Unknown_04;              /* +0x4 256 */
-    int Unknown_08;              /* +0x8 10020 */
-    unsigned char *KeyPair;      /* +0xc CZOnlineLobby::GetKeyPair */
-    unsigned char Unknown_10[16];
+    int ApplicationId;           /* +0x4 10200 */
+    unsigned char *KeyPair;      /* +0x8 CZOnlineLobby::GetKeyPair */
+    int Unknown_0c;
+    int Unknown_10;
+    void (*ServerMessageCallback)(NetServerMessage *); /* +0x14 */
+    void *ServerMessageUserData; /* +0x18 0 */
+    int Unknown_1c;
 } NetInitializeParams;
 
-/* the result blocks of NetInitialize / NetConnect: the error code at +0x4 (and the connection
- * index at +0x8) */
+/* NetInitialize's result (24 bytes, cleared by the game) */
+typedef struct NetInitializeOutParams
+{
+    int Unknown_00;
+    int ErrorCode;               /* +0x4 0 = success */
+    int Unknown_08[4];
+} NetInitializeOutParams;
+
+/* the result blocks of NetConnect / NetHostPeerToPeer: the error code at +0x4 and the connection
+ * index at +0x8 */
 typedef struct NetOutParams
 {
     int Unknown_00;
     int ErrorCode;               /* +0x4 0 = success */
-    int ConnectionIndex;         /* +0x8 (NetConnect) */
+    int ConnectionIndex;         /* +0x8 */
     int Unknown_0c;
 } NetOutParams;
 
-/* NetConnect's parameters (CZNetwork::zNetConnect 0x321630, 208 bytes) */
+/* a voice frame that came in, given to CZNetVoice::PlaybackCallback 0x394560 */
+typedef struct NetVoicePlayback
+{
+    int Format;                  /* +0x0 1 = compressed */
+    int ClientIndex;             /* +0x4 who talks */
+    unsigned char *Data;         /* +0x8 */
+    int Length;                  /* +0xc bytes */
+    int UsedLength;              /* +0x10 out */
+} NetVoicePlayback;
+
+/* the frame the library wants to send, asked for with CZNetVoice::RecordCallback 0x3946f0 */
+typedef struct NetVoiceRecord
+{
+    int Format;                  /* +0x0 out */
+    unsigned char *Buffer;       /* +0x4 */
+    int BufferSize;              /* +0x8 */
+    int Length;                  /* +0xc out: the bytes put there */
+} NetVoiceRecord;
+
+/* the voice part of the connection's parameters (CZNetVoice::SetupConnection 0x394ff0, 84 bytes) */
+typedef struct NetVoiceParams
+{
+    int Unknown_00;
+    int Enabled;                 /* +0x4 1 */
+    int ChannelCount;            /* +0x8 12 */
+    int Unknown_0c;
+    int Unknown_10;              /* 0 */
+    int Unknown_14[6];           /* +0x14 */
+    void (*RecordCallback)(NetVoiceRecord *);    /* +0x2c */
+    int Unknown_30;
+    void (*PlaybackCallback)(NetVoicePlayback *); /* +0x34 */
+    int Unknown_38[7];
+} NetVoiceParams;
+
+/* NetConnect's parameters (CZNetwork::zNetConnect 0x392070, 296 bytes) */
 typedef struct NetConnectParams
 {
     int Unknown_00;
-    NetConnectionInfo ConnectInfo;                         /* +0x4 */
-    unsigned char Unknown_a0[24];
-    int Unknown_b8;                                        /* +0xb8 0 */
-    int Unknown_bc;                                        /* +0xbc 0 */
-    void (*ConnectCallback)(int, int, const char *);       /* +0xc0 */
-    void (*DisconnectCallback)(int, int, const char *);    /* +0xc4 */
-    unsigned char Unknown_c8[8];
+    int Unknown_04;
+    NetConnectionInfo ConnectInfo;                         /* +0x8 */
+    unsigned char Unknown_a4[16];
+    void (*ConnectCallback)(int, int, const char *);       /* +0xb4 */
+    int Unknown_b8;
+    void (*DisconnectCallback)(int, int, const char *);    /* +0xbc */
+    unsigned char Unknown_c0[12];
+    NetVoiceParams Voice;                                  /* +0xcc */
+    unsigned int UserFlags;                                /* +0x120 what the host's connect callback gets of this client */
+    int Unknown_124;
 } NetConnectParams;
 
-/* NetJoin's 50-byte parameter block (CZNetwork::zNetJoin 0x3215b0 copies a zeroed one) */
+/* NetHostPeerToPeer's parameters (CZNetwork::zNetHost 0x391eb0, 128 bytes) */
+typedef struct NetHostPeerToPeerParams
+{
+    int Unknown_00;
+    int Unknown_04;                                        /* 0 */
+    int Unknown_08;
+    void (*ConnectCallback)(int, int, const char *);       /* +0xc */
+    int Unknown_10;
+    void (*DisconnectCallback)(int, int, const char *);    /* +0x14 */
+    int Unknown_18;
+    int Port;                                              /* +0x1c */
+    NetVoiceParams Voice;                                  /* +0x20 */
+    unsigned int UserFlags;                                /* +0x74 */
+    int Unknown_78[2];
+} NetHostPeerToPeerParams;
+
+/* what NetJoin's callback is told (CZNetwork::zNetJoinCallback 0x391e10) */
+typedef struct NetJoinEvent
+{
+    int Event;                   /* +0x0 0 joined, 1 left, 0xffffff neither */
+    int ConnectionIndex;         /* +0x4 */
+    int ClientIndex;             /* +0x8 */
+    void *UserData;              /* +0xc */
+} NetJoinEvent;
+
+/* NetJoin's parameters (CZNetwork::zNetJoin 0x391d60, 56 bytes) */
 typedef struct NetJoinParams
 {
-    unsigned char Data[50];
+    int Unknown_00;
+    int ConnectionIndex;         /* +0x4 */
+    char ClientName[12];         /* +0x8 */
+    int ObjectCount;             /* +0x14 */
+    int StreamCount;             /* +0x18 */
+    int Unknown_1c;              /* +0x1c 2 */
+    int Unknown_20;
+    int Unknown_24;
+    void (*JoinCallback)(NetJoinEvent *); /* +0x28 */
+    void *UserData;              /* +0x2c */
+    int Unknown_30[2];
 } NetJoinParams;
+
+typedef struct NetJoinOutParams
+{
+    int Unknown_00[2];
+} NetJoinOutParams;
+
+/* how the join stands (CZNetwork::zNetCheckJoin 0x391ac0; the library's 0x458a78 fills it) */
+typedef struct NetJoinStatus
+{
+    int Status;                  /* +0x0 */
+    int ValidClientCount;        /* +0x4 */
+    int ClientCount;             /* +0x8 the valid ones and those still joining */
+} NetJoinStatus;
+
+/* a client's voice channel (0x467268, CZNetVoice::PlaybackCallback 0x394560) */
+typedef struct NetClientVoiceChannel
+{
+    int ConnectionIndex;         /* +0x0 */
+    int ClientIndex;             /* +0x4 */
+    int Joined;                  /* +0x8 */
+    int Channel;                 /* +0xc */
+} NetClientVoiceChannel;
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 int NetSetDefaultInitializeParams(NetInitializeParams *params);
-int NetInitialize(NetInitializeParams *params, NetOutParams *out);
+int NetInitialize(NetInitializeParams *params, NetInitializeOutParams *out);
 int NetGetMyIpAddress(char *address);
 int NetClose(void);
 /* release (SCUS-971.34): zNetInitialize 0x33cc20 calls it (0x4173b8: the message layer's send and
@@ -89,8 +208,7 @@ int NetUpdate(void);
 int NetSetDefaultConnectParams(NetConnectParams *params);
 int NetConnect(NetConnectParams *params, NetOutParams *out);
 int NetDisconnect(int connection);
-int NetJoin(int connection, NetJoinParams *params, int numObjects, int numStreams, int unknown_t0, int unknown_t1,
-    void (*joinCallback)(int, int), void (*leaveCallback)(int, int));
+int NetJoin(NetJoinParams *params, NetJoinOutParams *out);
 int NetLeave(int connection);
 int NetGetValidClientCount(int *count, int connection);
 int NetGetSessionMasterClientIndex(int *index, int connection);
@@ -138,6 +256,32 @@ int NetObjectField(int *fieldId, int offset, int size, int type, int count, void
 int NetRegisterStructure(int *index, const char *name, int size);
 int NetFreeObject(int index);
 int NetSendObjectFullUpdate(int client, int index);
+#ifdef __cplusplus
+}
+#endif
+
+/* ---- SOCOM 2's further calls (zNetDme.cpp, zNetVoice.cpp; addresses: its prototype, the wrappers that
+ * take the library's lock). Names with a (g) are guesses from what the callee does. */
+#ifdef __cplusplus
+extern "C" {
+#endif
+int NetRegisterMallocFreeCallbacks(void *(*allocate)(unsigned int), int (*release)(void *)); /* 0x464d80 */
+int NetSetDefaultJoinParams(NetJoinParams *params);                                          /* 0x465480 (g) */
+int NetSetDefaultHostPeerToPeerParams(NetHostPeerToPeerParams *params);                      /* 0x464f80 */
+int NetHostPeerToPeer(NetHostPeerToPeerParams *params, NetOutParams *out);                   /* 0x465018 */
+int NetGetConnectStatus(int *status, int connection);                                        /* 0x4666b0: 2 = still connecting */
+int NetGetJoinStatus(NetJoinStatus *status, int connection);                                 /* 0x466800 (g) */
+int NetGetCurrentUDPSourceBinaryIP(unsigned char *address);                                  /* 0x4662f0 */
+int NetSendMessageByUDPToIP(int transport, const unsigned char *address, int messageClass, int type, int length, void *data); /* 0x464840 */
+int NetRequestObjectPrivateOwnership(int object);                                            /* 0x466c58 (g) */
+int NetReleaseObjectPrivateOwnership(int object);                                            /* 0x466cf0 (g) */
+/* voice (all g): a client's own channel, who holds a channel, a client's channel, the end of a sent
+ * frame, whether a frame may be sent */
+int NetJoinVoiceChannel(int connection, int channel);                                        /* 0x467060 */
+int NetGetVoiceChannelStatus(int connection, int channel, int *status);                      /* 0x4671b0 */
+int NetGetClientVoiceChannel(int connection, int client, NetClientVoiceChannel *out);        /* 0x467268 */
+int NetStopVoice(int connection, int format);                                                /* 0x467320 */
+int NetCanSendVoice(int connection, int *canSend);                                 /* 0x4673c8 */
 #ifdef __cplusplus
 }
 #endif

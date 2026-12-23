@@ -8,7 +8,7 @@
  *   - MediusInitializeBare / VersionClient / GetBuildTimeStamp / SetDefaultConnectInfo: done, empty
  *     strings (the game does not read their results);
  *   - requests (MediusGetChannels): an error and no callback (nothing is listed);
- *   - MediusUpdate: 0 (no error; only ticked while connected, which never happens);
+ *   - MediusUpdate, MediusUpdateBare: 0 (no error; only ticked while connected, which never happens);
  *   - MediusDisconnect / MediusCloseBare: nothing to close (0). */
 #include <string.h>
 #include <medius.h>
@@ -69,6 +69,11 @@ int MediusDisconnect(void)
 }
 
 int MediusUpdate(void)
+{
+    return 0;
+}
+
+int MediusUpdateBare(void)
 {
     return 0;
 }

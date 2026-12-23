@@ -2221,11 +2221,11 @@ unsigned char UICheckJoinMP(C2DAnimCmdHdr *, float *)
 	if (count != a)
 		a = count;
 
-	CZNetwork::NetCheckJoinInfo info;
+	NetJoinStatus info;
 	theNetwork.zNetCheckJoin(&info);
 
-	if (info.m_joined != b)
-		b = info.m_joined;
+	if (info.ClientCount != b)
+		b = info.ClientCount;
 
 	if (a == b && a == 1)
 	{
@@ -2244,10 +2244,13 @@ unsigned char UIVCButton(C2DAnimCmdHdr *cmd, float *)
 		const char* arg = UiArgument(cmd);
 		char button = arg != NULL ? arg[0] : '\0'; /* port: the ELF reads through NULL, undefined for GCC */
 
-		if (button == '1' && !theVoice.IsPushed())
-			theVoice.SetPushed(true);
+		if (theVoice == NULL)
+			return true; /* port: no voice without a network; the ELF does not test */
+
+		if (button == '1' && !theVoice->IsPushed())
+			theVoice->SetPushed(true);
 		else if (button == '0')
-			theVoice.SetPushed(false);
+			theVoice->SetPushed(false);
 	}
 
 	return true;
@@ -2645,11 +2648,12 @@ unsigned char UICheckForcedLaunch(C2DAnimCmdHdr *, float *)
 	if (game == NULL || game->m_late_joiner)
 		return true;
 
-	theVoice.UpdateTalkingValve();
+	if (theVoice != NULL) /* port: the ELF does not test */
+		theVoice->UpdateTalkingValve();
 
-	if (theVoice.IsChannelBusy())
+	if (theVoice != NULL && theVoice->IsChannelBusy())
 	{
-		const char* name = CZPersonaState::GetPersonaName(theVoice.ChannelClient());
+		const char* name = CZPersonaState::GetPersonaName(theVoice->ChannelClient());
 
 		if (name != NULL)
 			*theUIVarManager.Add("PLAYERTACOVAR", NULL, UIVL_TEMPORARY) = name;
@@ -2730,9 +2734,14 @@ unsigned char UISetMenuState(C2DAnimCmdHdr *, float *)
 	CZNetGame* game = theMission.m_pNetGame;
 	CZPersonaState::SetRadioChannel(9);
 	CZPersonaState::SetJoinRound(-1);
-	theVoice.DisableVoiceFont(true);
-	theVoice.m_whisper_off = false;
-	theVoice.m_robo_off = false;
+
+	if (theVoice != NULL) /* port: the ELF does not test */
+	{
+		theVoice->DisableVoiceFont(true);
+		theVoice->m_whisper_off = false;
+		theVoice->m_robo_off = false;
+	}
+
 	game->MyMajorGameState(CZNetGame::MP_MAJOR_MENUS);
 	game->MyMinorGameState(CZNetGame::MP_MINOR_NOTREADY);
 
@@ -3789,7 +3798,7 @@ unsigned char UIChangeCharacterType(C2DAnimCmdHdr *cmd, float *)
 	theNetwork.m_charType[30] = '\0';
 	CCharacterType* type = CCharacterType::GetByNameMod(name);
 
-	if (type != NULL)
+	if (type != NULL && theVoice != NULL) /* port: the ELF does not test theVoice */
 	{
 		/* a factor below 0 is not set: no robot voice, half a whisper, and the menus say so */
 		CVoiceFont font = type->m_voice_font;
@@ -3798,16 +3807,16 @@ unsigned char UIChangeCharacterType(C2DAnimCmdHdr *cmd, float *)
 		{
 			font.m_robo_offset = 0.0f;
 			font.m_robo_squash = 0.0f;
-			theVoice.m_robo_off = true;
+			theVoice->m_robo_off = true;
 		}
 
 		if (font.m_whisper_factor < 0.0f)
 		{
 			font.m_whisper_factor = 0.5f;
-			theVoice.m_whisper_off = true;
+			theVoice->m_whisper_off = true;
 		}
 
-		theVoice.SetVoiceFont(&font);
+		theVoice->SetVoiceFont(&font);
 	}
 
 	return true;

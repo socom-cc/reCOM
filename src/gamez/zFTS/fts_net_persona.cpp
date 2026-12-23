@@ -239,18 +239,7 @@ void CZPersonaState::RemotePersonaCreationCallback(int client, int index)
 		}
 	}
 
-	if (client == theNetwork.zNetGetGameSessionMasterClientIndex())
-		theVoice.Init(persona->PersonaServerIP);
-
-	if (persona->PersonaMyIP[0] != 0)
-	{
-		theVoice.Init(NULL);
-		theVoice.Permit(persona->PersonaMyIP);
-
-		if (theNetwork.m_bSessionMaster)
-			theVoice.ServerPermit(persona->PersonaMyIP);
-	}
-
+	/* SOCOM 2: the voice goes through the game's own connection; no address is given to it any more */
 	RemotePersonaUpdateCallback(client, index, -1); /* 0x20cc84 (release) */
 	UpdatePersonaLists();
 	UpdateLocalPersona();
@@ -259,8 +248,8 @@ void CZPersonaState::RemotePersonaCreationCallback(int client, int index)
 /* @socom-skeleton stub RemotePersonaUpdateCallback__14CZPersonaStateFiii */
 void CZPersonaState::RemotePersonaUpdateCallback(int client, int index, int field)
 {
-	/* 0x209220: a sent team (not 0) and slot are taken over; a new address goes to the voice
-	 * code, the session master's server address too */
+	/* 0x209220: a sent team (not 0) and slot are taken over (a new address went to the voice
+	 * code, the session master's server address too: SOCOM 2's voice has none) */
 	NetObjectRec* object = theNetwork.zNetGetObject(index);
 
 	if (object == NULL)
@@ -276,13 +265,6 @@ void CZPersonaState::RemotePersonaUpdateCallback(int client, int index, int fiel
 
 	if (field == m_E3IndexFieldID || field == -1)
 		persona->E3Slot = (u8)persona->E3Index;
-
-	if (field == m_PersonaMyIPFieldID || field == -1)
-		theVoice.HandleNewIPBuf(client, persona->PersonaMyIP);
-
-	if ((field == m_PersonaServerIPFieldID || field == -1)
-		&& client == theNetwork.zNetGetGameSessionMasterClientIndex())
-		theVoice.RemoteSMUpdateCallback(persona->PersonaServerIP);
 }
 
 /* @socom-skeleton stub RemotePersonaPostUpdateCallback__14CZPersonaStateFiii */
@@ -344,7 +326,6 @@ int CZPersonaState::CreateLocalPersona()
 		persona->Team = 0x40000001;
 	}
 
-	theVoice.Init(NULL);
 	persona->ClientIndex = (u8)theNetwork.zNetGetMyGameClientIndex();
 	m_PersonaList.push_back(index);
 	return index;
@@ -424,8 +405,8 @@ void CZPersonaState::UpdateLocalPersona()
 
 	for (s32 i = 0; i < 4; i++)
 	{
-		persona.PersonaMyIP[i] = theVoice.m_PortBuf[i];
-		persona.PersonaServerIP[i] = theVoice.m_ServerPortBuf[i];
+		persona.PersonaMyIP[i] = 0; /* SOCOM 2: the voice has no addresses of its own */
+		persona.PersonaServerIP[i] = 0;
 	}
 
 	unsigned int* ip = persona.PersonaMyIP;
@@ -1078,14 +1059,8 @@ bool CZNetGame::OnTerrTeam()
 void CZPersonaState::PermitAllVoice()
 {
 	/* 0x20adc0 (release; zDoClientLeavesCallback, the new session master): every persona
-	 * with a voice address is permitted on the voice server */
-	for (std::list<int>::iterator it = m_PersonaList.begin(); it != m_PersonaList.end(); ++it)
-	{
-		TypePersonaState* persona = PersonaOf(*it);
-
-		if (persona != NULL && persona->PersonaMyIP[0] != 0)
-			theVoice.ServerPermit(persona->PersonaMyIP);
-	}
+	 * with a voice address was permitted on the voice server. SOCOM 2's voice has no server:
+	 * nothing is left to do */
 }
 
 /* @socom-skeleton stub ClearPersonaList__14CZPersonaStateFv */

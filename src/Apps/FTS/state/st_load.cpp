@@ -268,7 +268,8 @@ bool CLoadState::Tick(float dT)
 					CZNetGame *game = theMission.m_pNetGame;
 					game->OnSealTeam(); /* the ELF discards this first result */
 
-					if (strcmp(theNetwork.m_charType, "0") == 0)
+					/* none chosen: empty since CZNetwork's constructor no longer writes "0" (0x54f0a0 (s2)); CMission::Close still does */
+					if (theNetwork.m_charType[0] == '\0' || strcmp(theNetwork.m_charType, "0") == 0)
 					{
 						strncpy(theNetwork.m_charType, GetCustomCharTypeName(game->OnSealTeam() ? 0 : 4), 31);
 						theNetwork.m_charType[30] = '\0';

@@ -913,12 +913,16 @@ void CZStaticRadioBitmap::HudTick(MENU_STATE)
 
 	s32 channel = 0;
 
-	if (!theVoice.m_isOn || (channel = theVoice.m_channel & 7) == 5) /* release: & 7, 5 (were & 3) */
+	/* in the release channel & 7, 5 = off (were & 3); SOCOM 2: the voice's own test, the channel without the
+	 * team's bit (port: no voice without a network) */
+	if (theVoice == NULL || !theVoice->IsChannelOpen())
 	{
 		texture = m_pRadioOffTexture;
 	}
 	else
 	{
+		channel = theVoice->m_radio_channel;
+
 		if (channel == 0)
 			texture = m_pRadioChannelTeamTexture;
 		else if (channel == 1)
@@ -983,12 +987,12 @@ void CZDynamicRadioBitmap::HudTick(MENU_STATE)
 	 * received the "channel busy" icon (kept 1 s past the last frame received), 32 x 32 at
 	 * the net game's dynamic radio location; otherwise off. ELF: a std::string names the
 	 * choice ("none" / "talk texture" / "listen texture") and is never read. */
-	if (theVoice.m_isReceiving)
+	if (theVoice != NULL && theVoice->IsChannelBusy()) /* port: no voice without a network */
 		off_time = 1.0f + zVid.runTime;
 
 	zdb::CTexHandle *texture = NULL;
 
-	if (theVoice.m_isTalking)
+	if (theVoice != NULL && theVoice->UpdateTalkingValve())
 		texture = m_pRadioChannelCanTalkTexture;
 	else if (!(off_time < zVid.runTime))
 		texture = m_pRadioChannelInUseTexture;

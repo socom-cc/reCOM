@@ -22,432 +22,1095 @@
  * socom-owner-annotations end socom:work:source-segment-047 */
 
 #include "znet.h"
-#include <stdio.h>
 #include <string.h>
-#include <eekernel.h> /* CreateThread, StartThread, RotateThreadReadyQueue, ExitDeleteThread */
-#include <ptt.h> /* libptt (provider; port/compat/ptt_offline.cpp) */
-#include "gamez/zSound/zsnd.h" /* CSnd::WaitForCDRead */
+#include <lgaud.h> /* lgAud (provider; port/compat/lgaud_offline.c) */
+#include <sase.h> /* the speech coder (provider; port/compat/sase_offline.c) */
+#include "gamez/zUI/zui.h" /* theUIVarManager */
+#include "gamez/zUtil/zutil.h" /* saturate */
+#include "gamez/zValve/zvalve.h"
 
-/* port: the worker thread's entry: the ELF passes CZNetVoice::WorkerThread itself (its `this` is
- * the thread argument, 0; the function only uses theVoice and statics), which C++ cannot name as a
- * thread entry */
-static void VoiceWorkerEntry(void *)
-{
-	theVoice.WorkerThread();
-}
-
-/* release 0x545290: new; the worker thread's stack, 128000 bytes up to 0x564690 (release), 16-aligned (the prototype took a new block for every start, __nwa 0x333960) */
-static unsigned char s_workerStack[0x1f400] __attribute__((aligned(16))); /* guess: the name */
-
-/* the worker thread started (inline twice in Init 0x3337a0): priority 5, a 128000-byte stack told
- * as 8000 bytes (ELF quirk kept; never freed). 0x34fce0 (release): the stack is the static
- * s_workerStack */
-void VoiceStartWorker(CZNetVoice *voice) /* port: a friend of CZNetVoice (znet.h) */
-{
-	ThreadParam param;
-	memset(&param, 0, sizeof(param));
-	param.entry = (void *)VoiceWorkerEntry;
-	param.stack = s_workerStack;
-	param.stackSize = 8000;
-	param.gpReg = &_gp;
-	param.initPriority = 5;
-	StartThread(CreateThread(&param), NULL);
-	voice->m_isOn = true;
-	voice->m_thread_going = true;
-}
+/* SOCOM 2 replaced this file: libptt with its worker thread and voice server (SOCOM 1) is gone. The
+ * network library carries the voice, on 12 channels a channel at a time: it asks for a coded frame of
+ * the headset's (RecordCallback) and gives what comes in (PlaybackCallback). Who may talk on a channel
+ * is the session master's word (RadioHandler, ChannelStatusHandler). */
 
 /* @socom-skeleton stub m_lastChannel__10CZNetVoice */
-int CZNetVoice::m_lastChannel = -1;
+/* s2_proto: removed; (0x48cfdc) SOCOM 2 has no libptt */
 
 /* @socom-skeleton stub m_uninited__10CZNetVoice */
-unsigned char CZNetVoice::m_uninited = 1;
+/* s2_proto: removed; (0x48cfe0) SOCOM 2 has no libptt (m_inited) */
 
 /* @socom-skeleton stub g_status */
-signed char g_status[2] = {0};
+/* s2_proto: removed; (0x48cfe4) SOCOM 2 has no libptt */
 
 /* @socom-skeleton stub m_done_with_thread__10CZNetVoice */
-unsigned char CZNetVoice::m_done_with_thread;
-
-/* release 0x48e6c4: new; set when a libptt request was given up (WorkerThread); UnInit then reports net error 33 instead of shutting libptt down */
-unsigned char CZNetVoice::m_ptt_timeout;
-
-/* release 0x48e6c8: new; set by RemoteSMUpdateCallback (and IAmNewSessionMaster) when the session master's address changed: the worker leaves the voice game and joins the new one */
-unsigned char CZNetVoice::m_sm_changed;
+/* s2_proto: removed; (0x48e6c0) no worker thread, nor its stack (0x545290), its zeroed address and port arrays (0x48e6d0, 0x48e6d8), m_ptt_timeout (0x48e6c4) and m_sm_changed (0x48e6c8), below */
 
 /* @socom-skeleton stub theVoice */
-CZNetVoice theVoice;
+/* s2_proto 0x5636d0: deviating; a pointer now, at 0x559b04; the object is made by CZNetwork::zNetEnableVoice (0x391e70). The paired 0x5636d0 holds other data */
+CZNetVoice *theVoice;
+
+/* release 0x48e6c4: new; set when a libptt request was given up (WorkerThread); UnInit then reports net error 33 instead of shutting libptt down */
+/* SOCOM 2: removed; (0x48e6c4) m_ptt_timeout: no libptt */
+
+/* release 0x48e6c8: new; set by RemoteSMUpdateCallback (and IAmNewSessionMaster) when the session master's address changed: the worker leaves the voice game and joins the new one */
+/* SOCOM 2: removed; (0x48e6c8) m_sm_changed: no voice server of the session master */
+
+/* SOCOM 2: removed; (0x48e6d0, 0x48e6d8) WorkerThread's zeroed address and port arrays */
+
+/* release 0x545290: new; the worker thread's stack, 128000 bytes up to 0x564690 (release), 16-aligned (the prototype took a new block for every start, __nwa 0x333960) */
+/* SOCOM 2: removed; (0x545290) the worker thread's stack s_workerStack */
 
 /* release 0x34fe20: new; name: the user's decision (the name sheet's row 468) */
-CZNetVoice::CZNetVoice()
+/* SOCOM 2: removed; (release 0x34fe20) the constructor inside the object's initialiser; the new one is 0x394ff0 */
+
+/* s2_proto 0x50c140: new; the radio's beep, 2000 unsigned samples (8000 a second). guess: the name */
+static const unsigned char g_RadioBeep[CZNetVoice::BEEP_SAMPLES + 1] = {
+	0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0x00, 0x04, 0xfe, 0xf3, 0x04, 0x13, 0xf8, 0xf3,
+	0x13, 0x05, 0xe2, 0xf7, 0x17, 0x06, 0xf5, 0x0d, 0x12, 0xf3, 0xef, 0x01, 0xf6, 0xf8, 0x11, 0x08, 0xfe, 0x12, 0x06, 0xe8,
+	0xf9, 0x0a, 0xf3, 0xf5, 0x13, 0x08, 0xf1, 0x06, 0x12, 0xf8, 0xf7, 0x10, 0x01, 0xe9, 0xfc, 0x0a, 0xf9, 0xf9, 0x0f, 0x0f,
+	0xfe, 0xfd, 0x03, 0xff, 0xf5, 0xf4, 0x00, 0x07, 0xfe, 0xfc, 0x0c, 0x0d, 0xfa, 0xf9, 0x09, 0x02, 0xef, 0xf7, 0x08, 0x02,
+	0xf7, 0x04, 0x12, 0x06, 0xf8, 0x00, 0x08, 0xf9, 0xef, 0xfd, 0x09, 0xfe, 0xf9, 0x0a, 0x11, 0xff, 0xf7, 0x05, 0x06, 0xf3,
+	0xf2, 0x04, 0x07, 0xf9, 0xfd, 0x0f, 0x0c, 0xfa, 0xfb, 0x08, 0x00, 0xef, 0xf7, 0x08, 0x02, 0xf7, 0x04, 0x12, 0x05, 0xf7,
+	0x00, 0x08, 0xf8, 0xef, 0xfe, 0x09, 0xfd, 0xf9, 0x0b, 0x10, 0xfe, 0xf8, 0x05, 0x05, 0xf2, 0xf2, 0x05, 0x06, 0xf9, 0xfe,
+	0x10, 0x0b, 0xf9, 0xfc, 0x08, 0xff, 0xef, 0xf8, 0x08, 0x02, 0xf7, 0x05, 0x12, 0x04, 0xf7, 0x01, 0x08, 0xf7, 0xef, 0x00,
+	0x09, 0xfc, 0xfa, 0x0c, 0x0f, 0xfd, 0xf8, 0x06, 0x04, 0xf1, 0xf3, 0x06, 0x06, 0xf8, 0xff, 0x11, 0x0a, 0xf8, 0xfd, 0x09,
+	0xfd, 0xef, 0xfa, 0x09, 0x01, 0xf7, 0x06, 0x11, 0x03, 0xf7, 0x02, 0x08, 0xf6, 0xef, 0x01, 0x09, 0xfb, 0xfa, 0x0d, 0x0f,
+	0xfc, 0xf9, 0x07, 0x03, 0xf1, 0xf4, 0x06, 0x05, 0xf8, 0x00, 0x11, 0x09, 0xf8, 0xfd, 0x09, 0xfc, 0xee, 0xfb, 0x09, 0x00,
+	0xf8, 0x07, 0x11, 0x02, 0xf7, 0x03, 0x07, 0xf5, 0xf0, 0x02, 0x08, 0xfb, 0xfb, 0x0e, 0x0e, 0xfb, 0xf9, 0x07, 0x02, 0xf0,
+	0xf5, 0x07, 0x04, 0xf8, 0x01, 0x11, 0x08, 0xf8, 0xfe, 0x09, 0xfb, 0xee, 0xfc, 0x09, 0xff, 0xf8, 0x09, 0x11, 0x01, 0xf7,
+	0x04, 0x06, 0xf4, 0xf1, 0x03, 0x08, 0xfa, 0xfc, 0x0f, 0x0d, 0xfb, 0xfa, 0x08, 0x01, 0xf0, 0xf6, 0x08, 0x03, 0xf7, 0x03,
+	0x11, 0x07, 0xf7, 0xff, 0x09, 0xfa, 0xee, 0xfd, 0x09, 0xfe, 0xf8, 0x0a, 0x11, 0xff, 0xf7, 0x05, 0x06, 0xf3, 0xf1, 0x04,
+	0x07, 0xf9, 0xfd, 0x0f, 0x0c, 0xfa, 0xfb, 0x08, 0x00, 0xef, 0xf7, 0x08, 0x03, 0xf7, 0x04, 0x12, 0x05, 0xf7, 0x00, 0x08,
+	0xf9, 0xef, 0xfe, 0x09, 0xfd, 0xf9, 0x0b, 0x10, 0xfe, 0xf8, 0x05, 0x05, 0xf2, 0xf2, 0x05, 0x07, 0xf9, 0xfe, 0x10, 0x0b,
+	0xf9, 0xfc, 0x08, 0xff, 0xef, 0xf8, 0x08, 0x02, 0xf7, 0x05, 0x12, 0x04, 0xf7, 0x01, 0x08, 0xf8, 0xef, 0xff, 0x09, 0xfc,
+	0xfa, 0x0c, 0x0f, 0xfd, 0xf8, 0x06, 0x04, 0xf2, 0xf3, 0x05, 0x06, 0xf8, 0xff, 0x10, 0x0a, 0xf9, 0xfc, 0x09, 0xfe, 0xef,
+	0xf9, 0x09, 0x01, 0xf7, 0x06, 0x12, 0x03, 0xf7, 0x02, 0x08, 0xf6, 0xef, 0x00, 0x09, 0xfb, 0xfa, 0x0d, 0x0f, 0xfc, 0xf9,
+	0x07, 0x03, 0xf1, 0xf4, 0x06, 0x05, 0xf8, 0x00, 0x11, 0x09, 0xf8, 0xfd, 0x09, 0xfc, 0xee, 0xfb, 0x09, 0x00, 0xf8, 0x07,
+	0x11, 0x02, 0xf7, 0x03, 0x07, 0xf5, 0xf0, 0x02, 0x08, 0xfb, 0xfb, 0x0e, 0x0e, 0xfb, 0xf9, 0x07, 0x02, 0xf0, 0xf5, 0x07,
+	0x04, 0xf8, 0x01, 0x11, 0x08, 0xf8, 0xfe, 0x09, 0xfb, 0xee, 0xfc, 0x09, 0xff, 0xf8, 0x08, 0x11, 0x01, 0xf7, 0x04, 0x06,
+	0xf4, 0xf1, 0x03, 0x08, 0xfa, 0xfc, 0x0e, 0x0d, 0xfb, 0xfa, 0x08, 0x01, 0xf0, 0xf6, 0x07, 0x04, 0xf7, 0x02, 0x11, 0x07,
+	0xf7, 0xff, 0x09, 0xfa, 0xee, 0xfd, 0x09, 0xfe, 0xf8, 0x09, 0x11, 0x00, 0xf7, 0x04, 0x06, 0xf3, 0xf1, 0x04, 0x07, 0xf9,
+	0xfd, 0x0f, 0x0c, 0xfa, 0xfb, 0x08, 0x00, 0xef, 0xf7, 0x08, 0x03, 0xf7, 0x04, 0x12, 0x06, 0xf7, 0x00, 0x08, 0xf9, 0xef,
+	0xfe, 0x09, 0xfd, 0xf9, 0x0b, 0x10, 0xff, 0xf8, 0x05, 0x05, 0xf2, 0xf2, 0x04, 0x07, 0xf9, 0xfe, 0x10, 0x0b, 0xf9, 0xfc,
+	0x08, 0xff, 0xef, 0xf8, 0x08, 0x02, 0xf7, 0x05, 0x12, 0x04, 0xf7, 0x01, 0x08, 0xf8, 0xef, 0xff, 0x09, 0xfc, 0xf9, 0x0c,
+	0x10, 0xfe, 0xf8, 0x06, 0x04, 0xf2, 0xf3, 0x05, 0x06, 0xf8, 0xff, 0x10, 0x0a, 0xf9, 0xfc, 0x09, 0xfe, 0xef, 0xf9, 0x09,
+	0x01, 0xf7, 0x06, 0x12, 0x03, 0xf7, 0x02, 0x08, 0xf7, 0xef, 0x00, 0x09, 0xfc, 0xfa, 0x0d, 0x0f, 0xfd, 0xf9, 0x07, 0x03,
+	0xf1, 0xf4, 0x06, 0x05, 0xf8, 0x00, 0x11, 0x09, 0xf8, 0xfd, 0x09, 0xfd, 0xee, 0xfa, 0x09, 0x00, 0xf8, 0x07, 0x11, 0x02,
+	0xf7, 0x03, 0x07, 0xf6, 0xf0, 0x01, 0x08, 0xfb, 0xfb, 0x0d, 0x0e, 0xfc, 0xf9, 0x07, 0x02, 0xf0, 0xf5, 0x07, 0x05, 0xf8,
+	0x01, 0x11, 0x08, 0xf8, 0xfe, 0x09, 0xfb, 0xee, 0xfc, 0x09, 0xff, 0xf8, 0x08, 0x11, 0x01, 0xf7, 0x04, 0x07, 0xf4, 0xf0,
+	0x02, 0x08, 0xfa, 0xfc, 0x0e, 0x0d, 0xfb, 0xfa, 0x08, 0x01, 0xf0, 0xf6, 0x07, 0x04, 0xf7, 0x02, 0x11, 0x07, 0xf7, 0xff,
+	0x09, 0xfa, 0xee, 0xfd, 0x09, 0xfe, 0xf8, 0x09, 0x11, 0x00, 0xf7, 0x04, 0x06, 0xf4, 0xf1, 0x03, 0x07, 0xfa, 0xfd, 0x0f,
+	0x0c, 0xfa, 0xfb, 0x08, 0x00, 0xef, 0xf7, 0x08, 0x03, 0xf7, 0x03, 0x12, 0x06, 0xf7, 0x00, 0x08, 0xf9, 0xef, 0xfe, 0x09,
+	0xfd, 0xf9, 0x0a, 0x10, 0xff, 0xf8, 0x05, 0x05, 0xf3, 0xf2, 0x04, 0x07, 0xf9, 0xfe, 0x10, 0x0b, 0xf9, 0xfb, 0x08, 0xff,
+	0xef, 0xf8, 0x08, 0x02, 0xf7, 0x05, 0x12, 0x05, 0xf7, 0x01, 0x08, 0xf8, 0xef, 0xff, 0x09, 0xfd, 0xf9, 0x0b, 0x10, 0xfe,
+	0xf8, 0x06, 0x04, 0xf2, 0xf3, 0x05, 0x06, 0xf8, 0xff, 0x10, 0x0a, 0xf9, 0xfc, 0x08, 0xfe, 0xef, 0xf9, 0x09, 0x01, 0xf7,
+	0x06, 0x12, 0x03, 0xf7, 0x02, 0x08, 0xf7, 0xef, 0x00, 0x09, 0xfc, 0xfa, 0x0c, 0x0f, 0xfd, 0xf9, 0x06, 0x03, 0xf1, 0xf4,
+	0x06, 0x05, 0xf8, 0x00, 0x11, 0x09, 0xf8, 0xfd, 0x09, 0xfd, 0xee, 0xfa, 0x09, 0x00, 0xf8, 0x07, 0x11, 0x02, 0xf7, 0x03,
+	0x07, 0xf6, 0xf0, 0x01, 0x08, 0xfb, 0xfb, 0x0d, 0x0e, 0xfc, 0xf9, 0x07, 0x02, 0xf0, 0xf5, 0x07, 0x05, 0xf8, 0x01, 0x11,
+	0x08, 0xf8, 0xfe, 0x09, 0xfc, 0xee, 0xfb, 0x09, 0xff, 0xf8, 0x08, 0x11, 0x01, 0xf7, 0x03, 0x07, 0xf5, 0xf0, 0x02, 0x08,
+	0xfa, 0xfc, 0x0e, 0x0d, 0xfb, 0xfa, 0x07, 0x01, 0xf0, 0xf6, 0x07, 0x04, 0xf7, 0x02, 0x11, 0x07, 0xf7, 0xff, 0x09, 0xfa,
+	0xee, 0x02, 0x0c, 0xe8, 0xfa, 0x34, 0xfd, 0xc9, 0x1f, 0x2f, 0xc3, 0xe3, 0x50, 0x09, 0xad, 0x0a, 0x47, 0xd3, 0xd1, 0x4f,
+	0x22, 0xbc, 0xf4, 0x1c, 0xdb, 0xe9, 0x32, 0x14, 0xfc, 0x1b, 0xf1, 0xca, 0x03, 0x0f, 0xe8, 0x16, 0x38, 0xf8, 0xda, 0x00,
+	0xf7, 0xd9, 0x09, 0x2d, 0x0d, 0x0a, 0x0d, 0xe8, 0xdf, 0xf4, 0xf6, 0x06, 0x1f, 0x19, 0x08, 0xfd, 0xf0, 0xe5, 0xe9, 0x00,
+	0x12, 0x13, 0x16, 0x10, 0xf4, 0xe8, 0xee, 0xed, 0xfe, 0x17, 0x15, 0x11, 0x0c, 0xf2, 0xe6, 0xee, 0xf1, 0x02, 0x18, 0x16,
+	0x11, 0x06, 0xef, 0xe8, 0xed, 0xf3, 0x08, 0x18, 0x15, 0x11, 0x01, 0xeb, 0xea, 0xee, 0xf6, 0x0e, 0x18, 0x13, 0x10, 0xfc,
+	0xe9, 0xeb, 0xee, 0xfa, 0x12, 0x18, 0x13, 0x0d, 0xf7, 0xe7, 0xec, 0xef, 0xff, 0x16, 0x16, 0x12, 0x0a, 0xf1, 0xe8, 0xed,
+	0xf1, 0x05, 0x18, 0x15, 0x12, 0x05, 0xed, 0xe9, 0xee, 0xf3, 0x0a, 0x19, 0x14, 0x11, 0x00, 0xea, 0xea, 0xee, 0xf7, 0x0f,
+	0x18, 0x13, 0x0f, 0xfa, 0xe8, 0xeb, 0xef, 0xfc, 0x14, 0x17, 0x12, 0x0c, 0xf5, 0xe7, 0xec, 0xf0, 0x01, 0x16, 0x16, 0x12,
+	0x08, 0xf0, 0xe8, 0xed, 0xf2, 0x07, 0x18, 0x15, 0x11, 0x04, 0xec, 0xe9, 0xee, 0xf4, 0x0c, 0x19, 0x14, 0x10, 0xfe, 0xe9,
+	0xea, 0xee, 0xf8, 0x11, 0x18, 0x13, 0x0e, 0xf9, 0xe8, 0xec, 0xef, 0xfd, 0x15, 0x17, 0x12, 0x0b, 0xf3, 0xe7, 0xed, 0xf0,
+	0x03, 0x17, 0x16, 0x12, 0x07, 0xef, 0xe8, 0xed, 0xf2, 0x08, 0x18, 0x14, 0x11, 0x02, 0xeb, 0xe9, 0xee, 0xf6, 0x0e, 0x18,
+	0x13, 0x10, 0xfc, 0xe9, 0xeb, 0xee, 0xfa, 0x12, 0x18, 0x13, 0x0d, 0xf7, 0xe8, 0xec, 0xef, 0xff, 0x16, 0x17, 0x12, 0x0a,
+	0xf2, 0xe8, 0xed, 0xf1, 0x04, 0x18, 0x15, 0x12, 0x05, 0xed, 0xe8, 0xed, 0xf3, 0x0a, 0x19, 0x14, 0x11, 0x00, 0xea, 0xea,
+	0xee, 0xf7, 0x0f, 0x18, 0x13, 0x0f, 0xfb, 0xe8, 0xeb, 0xef, 0xfb, 0x13, 0x17, 0x12, 0x0c, 0xf5, 0xe7, 0xec, 0xf0, 0x01,
+	0x16, 0x16, 0x12, 0x09, 0xf0, 0xe8, 0xed, 0xf1, 0x06, 0x18, 0x15, 0x11, 0x04, 0xec, 0xe9, 0xee, 0xf4, 0x0c, 0x19, 0x14,
+	0x10, 0xff, 0xe9, 0xea, 0xee, 0xf8, 0x11, 0x18, 0x13, 0x0e, 0xf9, 0xe8, 0xeb, 0xef, 0xfd, 0x14, 0x17, 0x12, 0x0b, 0xf4,
+	0xe7, 0xed, 0xf0, 0x02, 0x17, 0x16, 0x12, 0x07, 0xef, 0xe8, 0xed, 0xf2, 0x08, 0x18, 0x14, 0x11, 0x02, 0xeb, 0xe9, 0xee,
+	0xf5, 0x0d, 0x19, 0x13, 0x10, 0xfd, 0xe9, 0xeb, 0xee, 0xfa, 0x12, 0x18, 0x13, 0x0d, 0xf7, 0xe8, 0xec, 0xef, 0xff, 0x15,
+	0x17, 0x12, 0x0a, 0xf2, 0xe8, 0xed, 0xf1, 0x04, 0x18, 0x15, 0x12, 0x06, 0xee, 0xe8, 0xed, 0xf3, 0x0a, 0x19, 0x14, 0x11,
+	0x01, 0xea, 0xea, 0xee, 0xf7, 0x0f, 0x18, 0x13, 0x0f, 0xfb, 0xe8, 0xeb, 0xee, 0xfb, 0x13, 0x17, 0x13, 0x0c, 0xf5, 0xe7,
+	0xec, 0xf0, 0x00, 0x16, 0x16, 0x12, 0x09, 0xf0, 0xe8, 0xed, 0xf1, 0x06, 0x18, 0x15, 0x11, 0x04, 0xec, 0xe9, 0xee, 0xf4,
+	0x0b, 0x19, 0x14, 0x10, 0xff, 0xe9, 0xea, 0xee, 0xf8, 0x10, 0x18, 0x13, 0x0e, 0xf9, 0xe8, 0xeb, 0xef, 0xfd, 0x14, 0x17,
+	0x12, 0x0b, 0xf4, 0xe7, 0xec, 0xf0, 0x02, 0x17, 0x16, 0x12, 0x07, 0xef, 0xe8, 0xed, 0xf2, 0x08, 0x18, 0x14, 0x11, 0x03,
+	0xeb, 0xe9, 0xee, 0xf5, 0x0d, 0x18, 0x13, 0x10, 0xfd, 0xe9, 0xea, 0xee, 0xf9, 0x12, 0x18, 0x13, 0x0e, 0xf8, 0xe8, 0xec,
+	0xef, 0xfe, 0x15, 0x17, 0x12, 0x0a, 0xf2, 0xe8, 0xed, 0xf1, 0x04, 0x17, 0x15, 0x12, 0x06, 0xee, 0xe8, 0xed, 0xf3, 0x09,
+	0x18, 0x14, 0x11, 0x01, 0xea, 0xea, 0xee, 0xf6, 0x0f, 0x18, 0x13, 0x0f, 0xfb, 0xe8, 0xeb, 0xee, 0xfb, 0x13, 0x17, 0x12,
+	0x0d, 0xf6, 0xe7, 0xec, 0xef, 0x00, 0x16, 0x16, 0x12, 0x09, 0xf1, 0xe8, 0xed, 0xf1, 0x06, 0x18, 0x15, 0x11, 0x04, 0xed,
+	0xe9, 0xee, 0xf4, 0x0b, 0x19, 0x14, 0x10, 0xff, 0xea, 0xea, 0xee, 0xf8, 0x10, 0x18, 0x13, 0x0e, 0xfa, 0xe8, 0xeb, 0xef,
+	0xfc, 0x14, 0x17, 0x12, 0x0c, 0xf4, 0xe7, 0xec, 0xf0, 0x02, 0x17, 0x16, 0x12, 0x08, 0xef, 0xe8, 0xed, 0xf2, 0x07, 0x18,
+	0x14, 0x11, 0x03, 0xeb, 0xe9, 0xee, 0xf5, 0x0d, 0x19, 0x13, 0x10, 0xfd, 0xe9, 0xea, 0xee, 0xf9, 0x11, 0x18, 0x13, 0x0e,
+	0xf8, 0xe8, 0xec, 0xef, 0xfe, 0x15, 0x17, 0x12, 0x0a, 0xf2, 0xe8, 0xed, 0xf0, 0x03, 0x17, 0x15, 0x12, 0x06, 0xee, 0xe8,
+	0xed, 0xf3, 0x09, 0x18, 0x14, 0x11, 0x01, 0xeb, 0xe9, 0xee, 0xf6, 0x0e, 0x18, 0x13, 0x0f, 0xfc, 0xe8, 0xeb, 0xee, 0xfa,
+	0x13, 0x18, 0x13, 0x0d, 0xf6, 0xe8, 0xec, 0xef, 0x00, 0x16, 0x16, 0x12, 0x09, 0xf1, 0xe8, 0xed, 0xf1, 0x05, 0x18, 0x15,
+	0x11, 0x05, 0xed, 0xe9, 0xee, 0xf4, 0x0b, 0x19, 0x14, 0x10, 0x00, 0xea, 0xea, 0xee, 0xf7, 0x10, 0x18, 0x13, 0x0f, 0xfa,
+	0xe8, 0xeb, 0xef, 0xfc, 0x14, 0x17, 0x12, 0x0c, 0xf4, 0xe7, 0xec, 0xf0, 0x01, 0x17, 0x16, 0x12, 0x08, 0xf0, 0xe8, 0xed,
+	0xf2, 0x07, 0x18, 0x15, 0x11, 0x03, 0xec, 0xe9, 0xee, 0xf5, 0x0c, 0x19, 0x13, 0x10, 0xfe, 0xe9, 0xea, 0xee, 0xf9, 0x11,
+	0x18, 0x13, 0x0e, 0xf8, 0xe8, 0xec, 0xef, 0xfe, 0x15, 0x17, 0x12, 0x0b, 0xf3, 0xe7, 0xed, 0xf0, 0x03, 0x17, 0x15, 0x12,
+	0x06, 0xee, 0xe8, 0xed, 0xf3, 0x09, 0x18, 0x14, 0x11, 0x02, 0xeb, 0xe9, 0xee, 0xf6, 0x0e, 0x18, 0x13, 0x0f, 0xfc, 0xe8,
+	0xeb, 0xee, 0xfa, 0x12, 0x18, 0x13, 0x0d, 0xf6, 0xe7, 0xec, 0xef, 0xff, 0x16, 0x16, 0x12, 0x0a, 0xf1, 0xe8, 0xed, 0xf1,
+	0x05, 0x18, 0x15, 0x12, 0x05, 0xed, 0xe9, 0xee, 0xf4, 0x0a, 0x19, 0x14, 0x10, 0x00, 0xea, 0xea, 0xee, 0xf7, 0x0f, 0x18,
+	0x13, 0x0f, 0xfa, 0xe8, 0xeb, 0xef, 0xfc, 0x14, 0x17, 0x12, 0x0c, 0xf5, 0xe7, 0xec, 0xf0, 0x01, 0x17, 0x16, 0x12, 0x08,
+	0xf0, 0xe8, 0xed, 0xf2, 0x07, 0x18, 0x15, 0x11, 0x03, 0xec, 0xe9, 0xee, 0xf5, 0x0c, 0x19, 0x14, 0x10, 0xfe, 0xe9, 0xea,
+	0xee, 0xf9, 0x11, 0x18, 0x13, 0x0e, 0xf8, 0xe8, 0xec, 0xef, 0xfd, 0x15, 0x17, 0x12, 0x0b, 0xf3, 0xe7, 0xed, 0xf0, 0x03,
+	0x17, 0x16, 0x12, 0x07, 0xee, 0xe8, 0xed, 0xf2, 0x08, 0x18, 0x14, 0x11, 0x02, 0xeb, 0xe9, 0xee, 0xf6, 0x0e, 0x18, 0x13,
+	0x0f, 0xfc, 0xe9, 0xeb, 0xee, 0xfa, 0x12, 0x18, 0x13, 0x0d, 0xf7, 0xe8, 0xec, 0xef, 0xff, 0x16, 0x16, 0x12, 0x0a, 0xf2,
+	0xe8, 0xed, 0xf1, 0x05, 0x18, 0x15, 0x12, 0x05, 0xed, 0xe8, 0xed, 0xf3, 0x0a, 0x19, 0x14, 0x11, 0x00, 0xea, 0xea, 0xee,
+	0xf7, 0x0f, 0x18, 0x13, 0x0f, 0xfb, 0xe8, 0xeb, 0xef, 0xfb, 0x13, 0x17, 0x12, 0x0c, 0xf5, 0xe7, 0xec, 0xf0, 0x01, 0x16,
+	0x16, 0x12, 0x08, 0xf0, 0xe8, 0xed, 0xf2, 0x06, 0x18, 0x15, 0x11, 0x04, 0xec, 0xe9, 0xee, 0xf4, 0x0c, 0x19, 0x14, 0x10,
+	0xfe, 0xe9, 0xea, 0xee, 0xf8, 0x11, 0x18, 0x13, 0x0e, 0xf9, 0xe8, 0xec, 0xef, 0xfd, 0x15, 0x17, 0x12, 0x0b, 0xf4, 0xe7,
+	0xec, 0xf0, 0x04, 0x17, 0x15, 0x13, 0x07, 0xed, 0xe8, 0xee, 0xf3, 0x09, 0x19, 0x15, 0x11, 0xff, 0xea, 0xea, 0xed, 0xf8,
+	0x10, 0x18, 0x14, 0x0e, 0xf9, 0xe8, 0xeb, 0xef, 0xfd, 0x13, 0x17, 0x13, 0x0a, 0xf4, 0xe8, 0xec, 0xf1, 0x03, 0x15, 0x16,
+	0x12, 0x06, 0xf0, 0xe9, 0xec, 0xf4, 0x08, 0x16, 0x15, 0x10, 0x01, 0xee, 0xea, 0xed, 0xf8, 0x0c, 0x16, 0x14, 0x0d, 0xfc,
+	0xec, 0xeb, 0xef, 0xfd, 0x0f, 0x16, 0x13, 0x09, 0xf8, 0xec, 0xec, 0xf2, 0x01, 0x11, 0x15, 0x11, 0x05, 0xf4, 0xec, 0xed,
+	0xf6, 0x06, 0x12, 0x13, 0x0e, 0x01, 0xf2, 0xed, 0xf0, 0xfa, 0x09, 0x12, 0x12, 0x0a, 0xfd, 0xf1, 0xee, 0xf3, 0xfe, 0x0b,
+	0x11, 0x0f, 0x06, 0xfa, 0xf1, 0xf0, 0xf6, 0x02, 0x0c, 0x0f, 0x0c, 0x02, 0xf7, 0xf2, 0xf3, 0xfa, 0x05, 0x0c, 0x0d, 0x08,
+	0xff, 0xf7, 0xf4, 0xf7, 0xfe, 0x07, 0x0b, 0x0a, 0x04, 0xfc, 0xf7, 0xf7, 0xfa, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+	0x18, /* not the table's: the byte behind it, which PlayBeep reads backwards (there the next object's first) */
+};
+
+/* s2_proto 0x559b08: new; the frames coded so far (the recording volume follows every fifth). guess: the names of these six */
+static int g_iFramesCoded;
+/* s2_proto 0x559b0c: new; the bytes in g_RecordBuffer */
+static int g_iRecordFill;
+/* s2_proto 0x559b10: new; the bytes in g_PlayBuffer (0 between two calls) */
+static int g_iPlayFill;
+/* s2_proto 0x559b14: new; the ticks without a headset (read by nothing) */
+static int g_iNoHeadsetTicks;
+/* s2_proto 0x5da340: new; lgAudEnumerate's record of the first device (336 bytes; read by nothing) */
+static struct lgAudDeviceDesc { unsigned char m_data[0x150]; } g_HeadsetDevice;
+/* s2_proto 0x5da490: new; the recorded samples until there are four frames of them */
+static unsigned char g_RecordBuffer[0x500] __attribute__((aligned(16)));
+/* s2_proto 0x5da990: new; a decoded frame */
+static unsigned char g_PlayBuffer[0x500] __attribute__((aligned(16))); /* guess: the size (one frame of 0x140 bytes is used) */
+
+extern "C" int lgAudEnumerate(int index, lgAudDeviceDesc *desc); /* as headset.cpp declares it */
+
+/* the speech coder's state (malloc 0x38; VoiceCodecCreate 0x395530). guess: the members' names */
+struct VoiceCodec
 {
-	/* reached only from __sinit_zNetVoice.cpp 0x4863a0 (release), which passes theVoice; the
-	 * prototype's __sinit_zNetVoice.cpp 0x46ec50 set the same members inline, m_ptt_failed aside */
-	m_channel = 1;
-	m_do_voice = false;
-	m_isOn = false;
-	m_isOn_save = false;
-	m_isNetDown = true;
-	m_isPushed = false;
-	m_isServer = false;
-	m_isTalking = false;
-	m_isReceiving = false;
-	m_isDebug = false;
-	m_server_started = false;
-	m_new_session_master = false;
-	m_ptt_inited = false;
-	m_ptt_failed = false;
-	m_block_talk = false;
-}
+	SaseEncoder *m_encoder; /* +0x0 */
+	SaseDecoder *m_decoder; /* +0x4 */
+	SaseFrame m_encode;     /* +0x8 */
+	SaseFrame m_decode;     /* +0x20 */
+};
 
 /* @socom-skeleton stub Init__10CZNetVoiceFPUi */
 /* release 0x34fb50: deviating; no PTT_DebugForceVolume and no PTT_Sync after PTT_Init; m_ptt_failed cleared; PTTServer_Start gets theLobby.GetMediusWorldID(); the worker's stack is the static s_workerStack */
-void CZNetVoice::Init(unsigned int *sessionMaster)
-{
-	/* 0x3337a0 (voice on): the session master runs the voice server; libptt is set up once (its
-	 * failure turns voice off), the WAN addresses are queried and the worker thread started.
-	 * ELF quirk kept: the thread gets a 128000-byte stack but is told 8000 bytes (and it is not
-	 * freed); returns 1 on a failure, 0 else (port: void, no caller reads it) */
-	if (!m_do_voice)
-		return;
-
-	CSnd::WaitForCDRead();
-	m_isServer = theNetwork.zNetGetGameSessionMasterClientIndex() == theNetwork.zNetGetMyGameClientIndex();
-	if (!m_ptt_inited)
-	{
-		m_isOn = false;
-		m_server_started = false;
-		m_thread_going = false;
-		m_ptt_failed = false;
-		if (PTT_Init("natservice.pdonline.scea.com", 10070) != 0)
-		{
-			m_do_voice = false;
-			return;
-		}
-		m_ptt_inited = true;
-		PTTServer_Init();
-		if (m_isServer)
-		{
-			if (PTTServer_Start(theLobby.GetMediusWorldID(), "natservice.pdonline.scea.com", 10070) < 0)
-				return;
-			if (PTTServer_Sync(NULL, 0, 1) != 0)
-				return;
-			if (PTTServer_QueryWANAddress() < 0)
-				return;
-			if (PTTServer_Sync(m_ServerPortBuf, 16, 1) != 0)
-				return;
-			m_SMIPExt = m_ServerPortBuf[0];
-			m_SMIPInt = m_ServerPortBuf[2];
-			m_SMPortExt = (u16)m_ServerPortBuf[1];
-			m_SMPortInt = (u16)m_ServerPortBuf[3];
-			if (m_do_voice && PTT_QueryWANAddress() >= 0)
-				PTT_Sync(m_PortBuf, 16, 1);
-			if (!m_thread_going)
-				VoiceStartWorker(this);
-		}
-	}
-
-	if (!m_isServer && sessionMaster != NULL)
-	{
-		m_SMIPExt = sessionMaster[0];
-		m_SMIPInt = sessionMaster[2];
-		m_SMPortExt = (u16)sessionMaster[1];
-		m_SMPortInt = (u16)sessionMaster[3];
-		if (m_do_voice && PTT_QueryWANAddress() >= 0)
-			PTT_Sync(m_PortBuf, 16, 1);
-		if (!m_thread_going)
-			VoiceStartWorker(this);
-	}
-	m_uninited = 0;
-}
+/* s2_proto: removed; Init(unsigned int) 0x394d90 */
 
 /* @socom-skeleton stub UnInit__10CZNetVoiceFv */
 /* release 0x34fa60: deviating; the worker is waited for by sleeping 1/6 s at most 62 times (then m_ptt_failed); after a given-up libptt request net error 33 goes to theLobby.RecoverFromNetError in place of the shutdown */
-void CZNetVoice::UnInit()
-{
-	/* 0x333710 (voice on, once): the worker thread is told to stop and waited for, libptt shut
-	 * down (returns 1 / 0 in the ELF; no caller reads it). 0x34fa60 (release): the wait sleeps
-	 * and gives up after 62 turns (the thread is not stopped then); when the worker gave up on
-	 * libptt (m_ptt_timeout) the lobby recovers from error 33 and libptt is left as it is */
-	if (!m_do_voice)
-		return;
-	if (m_uninited)
-		return;
-	m_done_with_thread = 1;
-	for (int tries = 0; m_done_with_thread; )
-	{
-		zSysSleep(zSys.timerTicksPerSecond / 6);
-		if (tries++ >= 61)
-		{
-			m_ptt_failed = true;
-			m_done_with_thread = 0;
-		}
-	}
-	if (m_ptt_timeout)
-	{
-		theLobby.RecoverFromNetError(33);
-	}
-	else
-	{
-		PTTServer_Shutdown();
-		PTT_Destroy();
-	}
-	m_ptt_inited = false;
-	m_uninited = 1;
-}
+/* s2_proto: removed; UnInit 0x394b60, another function, is new */
 
 /* @socom-skeleton body PreTick__10CZNetVoiceFv */
-bool CZNetVoice::PreTick()
-{
-	/* 0x3336d0 */
-	if (theNetwork.m_bNetwork && m_isOn)
-		PTT_HeartbeatPrepare();
-	return false;
-}
+/* s2_proto: removed; no libptt heartbeat */
 
 /* @socom-skeleton body Tick__10CZNetVoiceFf */
 /* release 0x34f990: deviating; when libptt was given up (m_ptt_failed) theLobby.RecoverFromNetError(32) every tick */
-bool CZNetVoice::Tick(f32)
-{
-	/* 0x333660: networked with voice on, the worker gets a turn and libptt its heartbeat (its
-	 * time kept, the HUD status line shows it); true when there is nothing to do. 0x34f9c0
-	 * (release): a failed voice library reports net error 32 (the lobby reboots, part A) */
-	if (!theNetwork.m_bNetwork || !m_isOn)
-		return true;
-	if (m_ptt_failed)
-		theLobby.RecoverFromNetError(32);
-	RotateThreadReadyQueue(5);
-	if (g_status[0] != 0) /* port: lb/sb g_status+0 at 0x333698/0x3336a4 */
-		g_status[0] = 0;
-	m_timeTaken = PTT_Heartbeat(1000000);
-	return false;
-}
-
-/* port: no symbol - inline three times in WorkerThread 0x34f3d0 (release): a libptt request's
- * answer (no result block) asked for without waiting (PTT_Sync's third argument 0) and asked
- * again every 1/6 s while libptt answers 1 (busy); true when the 16th retry was reached (the
- * worker then gives libptt up, whatever that retry answered) */
-static bool VoiceSyncGaveUp(int (*sync)(void *, int, int))
-{
-	int result = sync(NULL, 0, 0);
-	int tries = 1;
-	while (tries++ < 60 && result == 1)
-	{
-		zSysSleep(zSys.timerTicksPerSecond / 6);
-		result = sync(NULL, 0, 0);
-		if (tries++ >= 31)
-			return true;
-	}
-	return result == 1; /* the release's test; false here */
-}
+/* s2_proto: removed; Tick() 0x393990 is new, called by the network library through RecordCallback */
 
 /* @socom-skeleton stub WorkerThread__10CZNetVoiceFv */
 /* release 0x34f3d0: deviating; PTT_JoinGame gets the world id; its answer waited for 1/6 s at a time (at most 62 retries, then m_ptt_timeout / m_ptt_failed); a changed session master (m_sm_changed) makes it leave and join again; who is talking for a receive too (status & 0xf); the leaves and the server stop waited for the same way; no text (@1559, @1560 0x45bbc0, 0x45bbe0 gone); the address and port arrays from zeroed initializers 0x48e6d0, 0x48e6d8 (release; were @1254 0x4767b8, @1255 0x4767c0) */
-void CZNetVoice::WorkerThread()
-{
-	/* 0x3332f0 (its own thread): while voice is on, join the session master's voice game, then
-	 * follow the radio channel, push-to-talk (unless talking is blocked) and libptt's status (net
-	 * down, talking / receiving and who) 30 times a second; on the stop request the server is
-	 * stopped and the game left. ELF quirks kept: a failed join is retried at once, and the outer
-	 * loop spins while voice is off. 0x34f3d0 (release): the join is waited for (net down is
-	 * cleared even when the wait gave up), the inner loop also ends when the session master
-	 * moved (RemoteSMUpdateCallback), and then the game is left so that the outer loop joins the
-	 * new one */
-	bool talking = false;
-	int status[9];
-	int joined;
-
-	m_done_with_thread = 0;
-	while (!m_done_with_thread)
-	{
-		if (!theVoice.m_isOn || m_done_with_thread)
-			continue;
-
-		joined = -1;
-		int worldId = theLobby.GetMediusWorldID();
-		unsigned int addresses[2] = { theVoice.m_SMIPExt, theVoice.m_SMIPInt };
-		unsigned int ports[2] = { theVoice.m_SMPortExt, theVoice.m_SMPortInt };
-		theVoice.m_isNetDown = true;
-		if (PTT_JoinGame(worldId, addresses, ports, (unsigned short)theVoice.m_channel) != 1)
-			continue;
-
-		int result = PTT_Sync(&joined, 4, 0);
-		for (int tries = 0; !m_done_with_thread && result == 1;)
-		{
-			zSysSleep(zSys.timerTicksPerSecond / 6);
-			result = PTT_Sync(&joined, 4, 0);
-			if (tries++ >= 61)
-			{
-				m_ptt_timeout = 1;
-				theVoice.m_ptt_failed = true;
-				result = -1;
-			}
-		}
-
-		theVoice.m_isNetDown = false;
-		m_lastChannel = theVoice.m_channel;
-		while (!m_sm_changed && theVoice.m_isOn && !m_done_with_thread)
-		{
-			if (theVoice.m_channel != m_lastChannel)
-			{
-				if (PTT_SetChannel(theVoice.m_channel) == 1)
-					PTT_Sync(NULL, 0, 1);
-				m_lastChannel = theVoice.m_channel;
-			}
-
-			if (theVoice.m_isPushed && !theVoice.m_block_talk && !talking)
-			{
-				if (PTT_PushToTalk(theVoice.m_channel) == 1)
-					PTT_Sync(NULL, 0, 1);
-				talking = true;
-			}
-			else if (talking && (!theVoice.m_isPushed || theVoice.m_block_talk))
-			{
-				if (PTT_ReleaseTalk() == 1)
-					PTT_Sync(NULL, 0, 1);
-				talking = false;
-			}
-
-			if (PTT_Status() >= 0 && PTT_Sync(status, 36, 1) == 0)
-			{
-				theVoice.m_isNetDown = status[0] == 0;
-				theVoice.m_isTalking = false;
-				theVoice.m_isReceiving = false;
-				theVoice.m_whosTalking = -1;
-				int state = status[7] & 0xf;
-				if (state == 1)
-				{
-					theVoice.m_isReceiving = true;
-					theVoice.m_whosTalking = (u16)status[8];
-				}
-				else if (state == 2)
-				{
-					theVoice.m_isTalking = true;
-					theVoice.m_whosTalking = (u16)status[8];
-				}
-			}
-			zSysSleep(zSys.timerTicksPerSecond / 30);
-		}
-
-		if (m_sm_changed)
-		{
-			if (PTT_LeaveGame() != -1 && VoiceSyncGaveUp(PTT_Sync))
-			{
-				theVoice.m_ptt_failed = true;
-				m_ptt_timeout = 1;
-			}
-			m_sm_changed = 0;
-		}
-	}
-
-	if (theVoice.m_isServer && PTTServer_Stop() != -1 && VoiceSyncGaveUp(PTTServer_Sync))
-	{
-		theVoice.m_ptt_failed = true;
-		m_ptt_timeout = 1;
-	}
-	if (PTT_LeaveGame() != -1 && VoiceSyncGaveUp(PTT_Sync))
-	{
-		theVoice.m_ptt_failed = true;
-		m_ptt_timeout = 1;
-	}
-	m_done_with_thread = 0;
-	ExitDeleteThread();
-}
+/* s2_proto: removed; no worker thread */
 
 /* @socom-skeleton stub RemoteSMUpdateCallback__10CZNetVoiceFPUi */
 /* release 0x34f350: deviating; the new address is only stored and m_sm_changed set (the worker leaves and joins); no text (@1495 0x45bb80 and the initializers @1319 0x4767c8, @1320 0x4767d0 gone) */
-void CZNetVoice::RemoteSMUpdateCallback(unsigned int *buf)
-{
-	/* 0x333190 (voice on): a new session master address: the voice game is left and joined again
-	 * there, on the current channel. 0x34f350 (release): the worker thread does the leave and the
-	 * join (WorkerThread, m_sm_changed) */
-	if (!m_do_voice)
-		return;
-	if (m_SMIPExt == buf[0] && m_SMIPInt == buf[2] && m_SMPortExt == buf[1] && m_SMPortInt == buf[3])
-		return;
-
-	m_SMIPExt = buf[0];
-	m_SMIPInt = buf[2];
-	m_SMPortExt = (u16)buf[1];
-	m_SMPortInt = (u16)buf[3];
-	m_sm_changed = 1;
-}
+/* s2_proto: removed; no voice server */
 
 /* @socom-skeleton stub IAmNewSessionMaster__10CZNetVoiceFv */
 /* release 0x34f1f0: deviating; PTTServer_Start gets theLobby.GetMediusWorldID(); the text gives the WAN and LAN addresses (0x4727d0 (release); was @1470 0x45bb40); RemoteSMUpdateCallback inline */
-void CZNetVoice::IAmNewSessionMaster()
-{
-	/* 0x3330d0 (voice on): this client took over: the voice server starts here and the clients
-	 * (this one too) join it */
-	char text[512];
-	if (!m_do_voice)
-		return;
-	if (PTTServer_Start(theLobby.GetMediusWorldID(), "natservice.pdonline.scea.com", 10070) != -1)
-		PTTServer_Sync(NULL, 0, 1);
-	if (PTTServer_QueryWANAddress() < 0)
-		return;
-	if (PTTServer_Sync(m_ServerPortBuf, 16, 1) != 0)
-		return;
-	int wan = (int)m_ServerPortBuf[0];
-	int lan = (int)m_ServerPortBuf[2];
-	sprintf(text, " and we are the new SM: %d.%d.%d.%d:%d WAN; %d.%d.%d.%d:%d LAN\n", (wan >> 24) & 0xff,
-		(wan >> 16) & 0xff, (wan >> 8) & 0xff, wan & 0xff, (u16)m_ServerPortBuf[1], (lan >> 24) & 0xff,
-		(lan >> 16) & 0xff, (lan >> 8) & 0xff, lan & 0xff, (u16)m_ServerPortBuf[3]);
-	RemoteSMUpdateCallback(m_ServerPortBuf); /* inline at 0x34f2cc (release) */
-}
+/* s2_proto: removed; no voice server */
 
 /* @socom-skeleton stub Channel__10CZNetVoiceFiUi */
-int CZNetVoice::Channel(int channel, unsigned int flags)
-{
-	/* 0x333090: -1 without voice; the flags are added unless debugging */
-	if (!m_do_voice)
-		return -1;
-	if (!m_isDebug)
-		channel |= flags;
-	m_channel = channel;
-	return channel;
-}
+/* s2_proto: removed; Channel 0x3949f0, another function, is new */
 
 /* @socom-skeleton stub Permit__10CZNetVoiceFPUi */
 /* release 0x34f1a0: deviating; empty (no PTT_PermitWANAddress) */
-void CZNetVoice::Permit(unsigned int *)
-{
-	/* 0x333050 (the client permitted the address) */
-}
+/* s2_proto: removed; no addresses to permit */
 
 /* @socom-skeleton stub ServerPermit__10CZNetVoiceFPUi */
-void CZNetVoice::ServerPermit(unsigned int *buf)
-{
-	/* 0x333010 */
-	if (m_do_voice && PTTServer_PermitWANAddress(buf[0], buf[1]) >= 0)
-		PTTServer_Sync(NULL, 0, 1);
-}
+/* s2_proto: removed; no voice server */
 
 /* @socom-skeleton stub HandleNewIPBuf__10CZNetVoiceFiPUi */
 /* release 0x34f060: deviating; only the voice server permits the address (no PTT_PermitWANAddress of the client) */
-void CZNetVoice::HandleNewIPBuf(int client, unsigned int *buf)
+/* s2_proto: removed; no voice server */
+
+/* s2_proto 0x395670: new; the speech coder's memory, cleared */
+static void *SaseAlloc(unsigned int count, unsigned int size)
 {
-	/* 0x332ee0: a client's addresses: permitted by this client's voice, and by the voice server
-	 * when this is the session master (theVoice's flag, not this one's). 0x34f060 (release): by
-	 * the server only */
-	char text[512];
-	sprintf(text, "RCI %02d MyIPBuf (WAN %d.%d.%d.%d:%d/%d, LAN %d.%d.%d.%d:%d/%d)\n", client,
-		buf[0] >> 24, (buf[0] >> 16) & 0xff, (buf[0] >> 8) & 0xff, buf[0] & 0xff, buf[1] & 0xffff, buf[1] >> 16,
-		buf[2] >> 24, (buf[2] >> 16) & 0xff, (buf[2] >> 8) & 0xff, buf[2] & 0xff, buf[3] & 0xffff, buf[3] >> 16);
-	if (buf[0] == 0)
+	return calloc(count, size);
+}
+
+/* s2_proto 0x395660: new; the speech coder's free */
+static void SaseFree(void *block)
+{
+	free(block);
+}
+
+/* s2_proto 0x395530: new; the coder and its frames' buffers, after the library's default sizes; NULL without memory */
+static VoiceCodec *VoiceCodecCreate()
+{
+	/* the library's answers and the buffers' addresses are not tested (0x395560) */
+	saseSetMalloc(SaseAlloc);
+	saseSetFree(SaseFree);
+
+	VoiceCodec *codec = (VoiceCodec *)malloc(sizeof(VoiceCodec));
+	if (codec == NULL)
+		return NULL;
+	memset(codec, 0, sizeof(VoiceCodec));
+
+	SaseParams params;
+	saseGetDefaultParams(&params);
+	int bytes = (int)(params.frame_bits >> 3);
+	if ((params.frame_bits & 7) != 0)
+		bytes++;
+	bytes += 2;
+
+	SaseFrame *frames[2] = { &codec->m_encode, &codec->m_decode };
+	for (int i = 0; i < 2; i++)
+	{
+		frames[i]->samples = (short *)malloc(params.frame_samples * 2);
+		frames[i]->sample_count = params.frame_samples;
+		frames[i]->packet = (char *)malloc(bytes);
+		frames[i]->packet_size = (unsigned short)bytes;
+		frames[i]->unk_0e = 0;
+		frames[i]->unk_10 = 0;
+		frames[i]->length = 0;
+		frames[i]->more = 0;
+	}
+	saseDecoderCreate(&codec->m_decoder);
+	saseEncoderCreate(&codec->m_encoder);
+	return codec;
+}
+
+/* s2_proto 0x3954d0: new; the coder and its buffers freed */
+static void VoiceCodecDestroy(VoiceCodec *codec)
+{
+	if (codec == NULL)
 		return;
-	if (theNetwork.m_bSessionMaster && theVoice.m_do_voice && PTTServer_PermitWANAddress(buf[0], buf[1]) >= 0)
-		PTTServer_Sync(NULL, 0, 1);
+	saseDecoderDestroy(&codec->m_decoder);
+	saseEncoderDestroy(&codec->m_encoder);
+	free(codec->m_encode.packet);
+	free(codec->m_encode.samples);
+	free(codec->m_decode.packet);
+	free(codec->m_decode.samples);
+	free(codec);
 }
 
-/* s2_proto 0x393490: new; talk or stop talking; never on channel 11 */
-void CZNetVoice::SetPushed(bool on)
+/* s2_proto 0x395450: new; 160 samples to a packet; its length */
+static unsigned int VoiceCodecEncode(VoiceCodec *codec, const unsigned char *samples, unsigned char *packet)
 {
-	m_isPushed = m_channel == 11 ? false : on;
+	SaseFrame &frame = codec->m_encode;
+	memcpy(frame.samples, samples, 320);
+	saseEncode(codec->m_encoder, &frame);
+	unsigned int length = frame.length;
+	memcpy(packet, frame.packet, length);
+	if (frame.more != 0)
+		frame.packet[0] = frame.packet[length];
+	frame.length = 0;
+	return length;
 }
 
-/* s2_proto 0x393540: new; whether somebody else talks on this channel */
+/* s2_proto 0x3953a0: new; an 8-byte packet to samples; the ELF adds an untouched 0 up as their count and answers that */
+static int VoiceCodecDecode(VoiceCodec *codec, const unsigned char *packet, unsigned char *samples)
+{
+	SaseFrame &frame = codec->m_decode;
+	unsigned char done;
+	memcpy(frame.packet, packet, 8);
+	frame.packet_size = 8;
+	do
+	{
+		saseDecode(codec->m_decoder, &frame);
+		if (frame.sample_count != 0)
+		{
+			memcpy(samples, frame.samples, frame.sample_count * 2);
+			samples += frame.sample_count * 2;
+		}
+		saseDecoderIsDone(codec->m_decoder, &done);
+	} while (done == 0);
+	return 0;
+}
+
+/* s2_proto 0x395330: new; a voice font's first three values */
+static void SaseSetPitch(VoiceCodec *codec, const f32 *font)
+{
+	if (codec == NULL || font == NULL || codec->m_encoder == NULL)
+		return;
+	saseSetPitch(codec->m_encoder, font[0]);
+	saseSetPitchRange(codec->m_encoder, font[1]);
+	saseSetTract(codec->m_encoder, font[2]);
+}
+
+/* s2_proto 0x395300: new; the voice font used */
+static void SaseFontOn(VoiceCodec *codec)
+{
+	if (codec != NULL && codec->m_encoder != NULL)
+		saseFontOn(codec->m_encoder);
+}
+
+/* s2_proto 0x3952d0: new; the voice font not used */
+static void SaseFontOff(VoiceCodec *codec)
+{
+	if (codec != NULL && codec->m_encoder != NULL)
+		saseFontOff(codec->m_encoder);
+}
+
+/* s2_proto 0x395290: new; the robot voice, with a font's fourth and fifth value */
+static void SaseSetRobo(VoiceCodec *codec, const f32 *font)
+{
+	if (codec != NULL && codec->m_encoder != NULL)
+		saseRoboOn(codec->m_encoder, font[3], font[4]);
+}
+
+/* s2_proto 0x395260: new; no robot voice */
+static void SaseRoboOff(VoiceCodec *codec)
+{
+	if (codec != NULL && codec->m_encoder != NULL)
+		saseRoboOff(codec->m_encoder);
+}
+
+/* s2_proto 0x395230: new; the whispering voice, with a font's sixth value */
+static void SaseSetWhisper(VoiceCodec *codec, const f32 *font)
+{
+	if (codec != NULL && font != NULL) /* ELF quirk kept: the encoder is not tested here (0x395244) */
+		saseWhisperOn(codec->m_encoder, font[5]);
+}
+
+/* s2_proto 0x395200: new; no whispering voice */
+static void SaseWhisperOff(VoiceCodec *codec)
+{
+	if (codec != NULL && codec->m_encoder != NULL)
+		saseWhisperOff(codec->m_encoder);
+}
+
+/* s2_proto 0x395190: new; the voice detection's four numbers */
+static void SaseConfigureVad(VoiceCodec *codec, int threshold)
+{
+	if (codec == NULL || codec->m_encoder == NULL)
+		return;
+	saseVadSetA(codec->m_encoder, 0x1e);
+	saseVadSetB(codec->m_encoder, 0x96);
+	saseVadSetC(codec->m_encoder, 0);
+	saseVadSetThreshold(codec->m_encoder, (short)threshold);
+}
+
+/* s2_proto 0x395120: new; the voice detection and the gain's measuring on, or with the second argument off */
+static void SaseSetVad(VoiceCodec *codec, int off)
+{
+	if (codec == NULL || codec->m_encoder == NULL)
+		return;
+	if (off)
+	{
+		saseVadOff(codec->m_encoder);
+		saseGainOff(codec->m_encoder);
+	}
+	else
+	{
+		saseVadOn(codec->m_encoder);
+		saseGainOn(codec->m_encoder);
+	}
+}
+
+/* s2_proto 0x3950e0: new; below 0: record quieter, above: louder */
+static int SaseGetGainHint(VoiceCodec *codec)
+{
+	short level;
+	short hint;
+	saseGetLevel(codec->m_encoder, &level);
+	saseGetGainHint(codec->m_encoder, &hint);
+	return hint;
+}
+
+/* s2_proto 0x394ff0: new; the constructor (SOCOM 1's class, whose constructor was 0x34fe20 (release), is gone) */
+CZNetVoice::CZNetVoice()
+{
+	/* the members it leaves (m_receiving, m_font_on, m_muted...) are Init's or stay as the memory was */
+	m_state = VOICE_IDLE;
+	m_channel = 0;
+	m_joined_channel = 0;
+	m_radio_channel = 0;
+	m_headset = -1;
+	m_device_hint = 2;
+	m_recording = false;
+	m_playing = false;
+	m_pushed = false;
+	m_unk_4b = false;
+	m_inited = false;
+	m_unk_4d = false;
+	m_whisper_off = false;
+	m_robo_off = false;
+	m_beep = g_RadioBeep;
+	m_can_talk_valve = NULL;
+	m_codec = NULL;
+	m_unk_1080 = 0;
+	m_unk_109c = -1;
+	m_vad_threshold = 0xb4;
+	m_record_channels = 1;
+	m_play_channels = 2;
+	m_record_bits = 16;
+	m_play_bits = 16;
+	m_record_rate = 8000;
+	m_play_rate = 8000;
+	m_record_buffer = 2000;
+	m_play_buffer = 2000;
+	for (int i = 0; i < CHANNEL_COUNT; i++)
+	{
+		m_owners[i].m_client = NOBODY;
+		m_owners[i].m_end_time = 0;
+	}
+}
+
+/* s2_proto 0x394f20: new; the two messages of the channels' owners registered (DMERegister) */
+void CZNetVoice::RegisterMessages()
+{
+	unsigned char radio[3];
+	NetRegisterMessageStart();
+	NetMessageField(radio, &radio[0], 1, 1);
+	NetMessageField(radio, &radio[1], 1, 1);
+	NetMessageField(radio, &radio[2], 1, 1);
+	theNetwork.zNetRegisterApplicationMessage(&m_radio_message, RadioHandler, "Radio");
+
+	short clients[CHANNEL_COUNT];
+	NetRegisterMessageStart();
+	NetMessageField(clients, clients, 2, CHANNEL_COUNT);
+	theNetwork.zNetRegisterApplicationMessage(&m_channel_message, ChannelStatusHandler, "Channel Status");
+	m_state = VOICE_IDLE;
+}
+
+/* s2_proto 0x394d90: new; the class made ready for a game: nobody talks or is muted, the coder made, the headset opened */
+void CZNetVoice::Init(unsigned int maxTalkTime)
+{
+	for (int i = 0; i < CHANNEL_COUNT; i++)
+	{
+		m_owners[i].m_client = NOBODY;
+		m_owners[i].m_end_time = 0;
+	}
+	m_unk_109c = -1;
+	m_device_hint = 2;
+	m_unk_4b = true;
+	m_recording_volume = 50;
+	m_playback_volume = 60;
+	m_max_talk_time = maxTalkTime;
+	m_channel_time = maxTalkTime + 5000;
+	m_unk_5c = 0;
+	m_robo_off = false;
+	m_whisper_off = false;
+	m_format = 1;
+	for (int i = 0; i < MAX_CLIENTS; i++)
+		SetMuted(i, false);
+
+	m_can_talk_valve = CValve::GetByName("can_talk");
+	if (m_can_talk_valve != NULL)
+		m_can_talk_valve->Set(0);
+
+	if (m_format == 1)
+	{
+		m_codec = NULL;
+		m_codec = VoiceCodecCreate();
+		for (int i = 0; i < 6; i++)
+			m_font[i] = 0.0f;
+		SaseSetPitch(m_codec, m_font);
+		SaseSetVad(m_codec, 0);
+		SaseConfigureVad(m_codec, m_vad_threshold);
+		m_font_on = true;
+	}
+	OpenHeadset(); /* its answer is not read */
+	m_inited = true;
+}
+
+/* s2_proto 0x394c10: new; the first USB audio device opened, its volumes set; false without one */
+bool CZNetVoice::OpenHeadset()
+{
+	m_pushed = false;
+	m_recording = false;
+	m_playing = false;
+	m_state = VOICE_IDLE;
+	m_headset = -1;
+	if (lgAudEnumerate(0, &g_HeadsetDevice) != 0)
+		return false;
+
+	lgAudOpenParam param;
+	param.mode = 3;
+	param.play_channels = (unsigned char)m_play_channels;
+	param.play_bits = (unsigned char)m_play_bits;
+	param.play_rate = (unsigned short)m_play_rate;
+	param.play_buffer = (unsigned short)m_play_buffer;
+	param.record_channels = (unsigned char)m_record_channels;
+	param.record_bits = (unsigned char)m_record_bits;
+	param.record_rate = (unsigned short)m_record_rate;
+	param.record_buffer = (unsigned short)m_record_buffer;
+	if (lgAudOpen(0, &param, (int *)&m_headset) != 0)
+		return false;
+
+	CUIVariable *volume = theUIVarManager.Find("headset_controller");
+	if (volume != NULL && volume->type == ZRDR_REAL)
+	{
+		f32 percent = volume->real * 100.0f;
+		if (percent < 0.0f)   /* 0x558a88, 0x558a8c: _saturate<float> */
+			percent = 0.0f;
+		if (percent > 100.0f)
+			percent = 100.0f;
+		m_playback_volume = (int)percent;
+	}
+	lgAudSetPlaybackVolume(m_headset, 0, (unsigned char)m_playback_volume);
+	lgAudSetRecordingVolume(m_headset, 0, (unsigned char)m_recording_volume);
+	return true;
+}
+
+/* inline in UnInit and Tick (0x394b84, 0x393e74) */
+void CZNetVoice::StopRecording()
+{
+	if (m_recording && m_headset != -1)
+	{
+		lgAudStopRecording(m_headset);
+		m_recording = false;
+	}
+}
+
+/* s2_proto 0x394b60: new; the headset closed, the coder freed */
+void CZNetVoice::UnInit()
+{
+	if (m_headset != -1)
+	{
+		StopRecording();
+		if (m_playing)
+		{
+			lgAudStopPlayback(m_headset);
+			m_playing = false;
+		}
+		lgAudClose(m_headset);
+		m_headset = -1;
+	}
+	if (m_format == 1)
+	{
+		SaseFontOff(m_codec);
+		if (m_codec != NULL)
+		{
+			VoiceCodecDestroy(m_codec);
+			m_codec = NULL;
+		}
+	}
+	m_inited = false;
+}
+
+/* s2_proto 0x394ab0: new; the library's voice channel changed; the channel asked for */
+int CZNetVoice::JoinChannel(int channel)
+{
+	NetClientVoiceChannel mine; /* ELF quirk kept: read though the call may have failed (0x394af4) */
+#ifdef SOCOM_PORT
+	memset(&mine, 0, sizeof(mine));
+#endif
+	NetGetClientVoiceChannel(theNetwork.m_GameConnectionIndex, theNetwork.zNetGetMyGameClientIndex(), &mine);
+	if (((mine.Channel != channel && mine.Joined != 0) || mine.Joined == 0)
+		&& NetJoinVoiceChannel(theNetwork.m_GameConnectionIndex, channel) == 0)
+	{
+		m_joined_channel = channel;
+		m_channel = channel;
+	}
+	return channel;
+}
+
+/* s2_proto 0x3949f0: new; the radio's channel, with the team's bit */
+int CZNetVoice::Channel(int channel, unsigned int team)
+{
+	m_radio_channel = channel;
+	return JoinChannel(channel | team); /* inline in the ELF */
+}
+
+/* s2_proto 0x394990: new; the voice part of the parameters of a connection */
+void CZNetVoice::SetupConnection(NetVoiceParams *params)
+{
+	params->Enabled = 1;
+	params->ChannelCount = CHANNEL_COUNT;
+	params->Unknown_10 = 0;
+	params->RecordCallback = RecordCallback;
+	params->PlaybackCallback = PlaybackCallback;
+	params->Unknown_14[0] = m_record_channels;
+	params->Unknown_14[3] = m_play_channels;
+	params->Unknown_14[1] = m_record_bits;
+	params->Unknown_14[4] = m_play_bits;
+	params->Unknown_14[2] = m_record_rate;
+	params->Unknown_14[5] = m_play_rate;
+}
+
+/* inline twice in RecordCallback (0x394774, 0x3948f8): what the headset recorded, at most length bytes */
+int CZNetVoice::ReadRecording(unsigned char *data, int length)
+{
+	int read = 0;
+	if (m_headset != -1 && m_recording && length > 0 && data != NULL)
+	{
+		read = length;
+		if (lgAudRead(m_headset, 1, data, &read) != 0)
+			read = 0;
+	}
+	return read;
+}
+
+/* inline twice in RecordCallback (0x394888, 0x3948b8): 20 .. 100 */
+void CZNetVoice::SetRecordingVolume(int volume)
+{
+	if (volume < 20)
+		volume = 20;
+	if (volume > 100)
+		volume = 100;
+	lgAudSetRecordingVolume(m_headset, 0, (unsigned char)volume);
+	m_recording_volume = volume;
+}
+
+/* s2_proto 0x3946f0: new; the library asks for voice to send (every frame of the game: it ticks the class too): four coded frames once they are recorded */
+void CZNetVoice::RecordCallback(NetVoiceRecord *record)
+{
+	if (record == NULL)
+		return;
+	record->Length = 0;
+	record->Format = theVoice->m_format;
+	theVoice->Tick();
+	if (theVoice->m_state != VOICE_TALKING)
+		return;
+
+	if (record->Format != 1)
+	{
+		record->Length = theVoice->ReadRecording((unsigned char *)record->Buffer, record->BufferSize);
+		return;
+	}
+
+	if (theVoice->m_codec == NULL)
+		return;
+	unsigned char *packet = (unsigned char *)record->Buffer;
+	int length = 0;
+	if (g_iRecordFill < (int)sizeof(g_RecordBuffer))
+		g_iRecordFill += theVoice->ReadRecording(g_RecordBuffer + g_iRecordFill, sizeof(g_RecordBuffer) - g_iRecordFill);
+	if (g_iRecordFill < (int)sizeof(g_RecordBuffer))
+		return;
+
+	for (int i = 0; i < 4; i++)
+		length += VoiceCodecEncode(theVoice->m_codec, g_RecordBuffer + i * 320, packet + length);
+	g_iRecordFill = 0;
+	if (g_iFramesCoded++ % 5 == 0)
+	{
+		int hint = SaseGetGainHint(theVoice->m_codec);
+		if (hint < 0)
+			theVoice->SetRecordingVolume(theVoice->m_recording_volume - 5);
+		else if (hint > 0)
+			theVoice->SetRecordingVolume(theVoice->m_recording_volume + 5);
+	}
+	record->Length = length;
+}
+
+/* s2_proto 0x394560: new; a client's voice came in: played when it is on the own channel and the client is not muted */
+void CZNetVoice::PlaybackCallback(NetVoicePlayback *playback)
+{
+	NetClientVoiceChannel sender;
+	if (playback == NULL || playback->Length == 0)
+		return;
+	if (NetGetClientVoiceChannel(theNetwork.m_GameConnectionIndex, playback->ClientIndex, &sender) != 0
+		|| sender.Channel != theVoice->m_channel)
+		return;
+
+	theVoice->m_receiving = true;
+	if (theVoice->IsMuted(playback->ClientIndex))
+	{
+		playback->UsedLength = playback->Length;
+		return;
+	}
+
+	if (playback->Format == 1)
+	{
+		if (theVoice->m_codec == NULL)
+		{
+			theVoice->m_receiving = false;
+			return;
+		}
+		const unsigned char *data = (const unsigned char *)playback->Data;
+		unsigned int used = 0;
+		while (used < (unsigned int)playback->Length)
+		{
+			VoiceCodecDecode(theVoice->m_codec, data + used, g_PlayBuffer + g_iPlayFill);
+			g_iPlayFill += 320;
+			used += 8;
+			theVoice->Play((const short *)g_PlayBuffer, g_iPlayFill);
+			g_iPlayFill = 0;
+		}
+		playback->UsedLength = used;
+	}
+	else
+	{
+		playback->UsedLength = theVoice->Play((const short *)playback->Data, playback->Length);
+	}
+	theVoice->m_talking_client = playback->ClientIndex;
+}
+
+/* s2_proto 0x394460: new; bytes to the headset, 1024 at a time (the first ones start it); how many it took */
+int CZNetVoice::WritePlayback(const unsigned char *data, int length)
+{
+	int written = 0;
+	int part = 0;
+	if (m_headset == -1)
+		return 0;
+	if (!m_playing && lgAudStartPlayback(m_headset) == 0)
+		m_playing = true;
+	if (!m_playing)
+		return 0;
+	while (length > 0)
+	{
+		part = length;
+		if (part > 1024)
+			part = 1024;
+		lgAudWrite(m_headset, 1, data, &part);
+		if (part <= 0)
+			break;
+		data += part;
+		written += part;
+		length -= part;
+	}
+	return written;
+}
+
+/* s2_proto 0x394370: new; samples (length in bytes) played on both sides; the bytes the headset took */
+int CZNetVoice::Play(const short *samples, int length)
+{
+	short stereo[512];
+	memset(stereo, 0, sizeof(stereo));
+	int written = 0;
+	int done = 0;
+	while (length - done > 0)
+	{
+		int count = 0;
+		for (; count < 256 && length - done > 0; count++)
+		{
+			short sample = *samples++;
+			done += 2;
+			stereo[count * 2 + 1] = sample;
+			stereo[count * 2] = sample;
+		}
+		written += WritePlayback((unsigned char *)stereo, count * 4);
+	}
+	return written;
+}
+
+/* inline in Tick (0x393c80): 0: recording */
+int CZNetVoice::StartRecording()
+{
+	if (m_headset == -1)
+		return (int)0x80000000;
+	if (m_recording)
+		return 0;
+	if (lgAudStartRecording(m_headset) != 0)
+		return (int)0x80000000;
+	m_recording = true;
+	return 0;
+}
+
+/* inline four times in Tick: a word about a channel to the session master (or to the own handler) */
+void CZNetVoice::SendRadio(int channel, int message)
+{
+	int master = theNetwork.zNetGetGameSessionMasterClientIndex();
+	unsigned char data[3];
+	data[0] = (unsigned char)theNetwork.zNetGetMyGameClientIndex();
+	data[1] = (unsigned char)channel;
+	data[2] = (unsigned char)message;
+	if (master == theNetwork.zNetGetMyGameClientIndex() || master == -1)
+		RadioHandler(0, 0, master, data);
+	if (master != theNetwork.zNetGetMyGameClientIndex())
+		theNetwork.zNetSendApplicationMessage('@', theNetwork.m_GameConnectionIndex, master, m_radio_message, 3, data, false);
+}
+
+/* inline three times in Tick: the first channel this client has, -1: none */
+int CZNetVoice::FindMyChannel()
+{
+	for (int i = 0; i < CHANNEL_COUNT; i++)
+	{
+		if (m_owners[i].m_client == theNetwork.zNetGetMyGameClientIndex())
+			return i;
+	}
+	return -1;
+}
+
+/* inline in Tick, RadioHandler and ResetChannels: the channels' owners to every client */
+void CZNetVoice::SendChannels()
+{
+	short clients[CHANNEL_COUNT];
+	for (int i = 0; i < CHANNEL_COUNT; i++)
+		clients[i] = (short)m_owners[i].m_client;
+	theNetwork.zNetSendApplicationMessage('@', theNetwork.m_GameConnectionIndex, -1, m_channel_message, sizeof(clients),
+		(unsigned char *)clients, false);
+}
+
+/* inline three times in Tick */
+void CZNetVoice::PlayBeep(bool backwards)
+{
+	/* ELF quirk kept: backwards starts one byte behind the table (0x393e90: +2000) and leaves its
+	 * first byte out */
+	for (int i = 0; i < BEEP_SAMPLES; i++)
+		m_beep_samples[i] = (short)((backwards ? m_beep[BEEP_SAMPLES - i] : m_beep[i]) << 8);
+	Play(m_beep_samples, sizeof(m_beep_samples));
+}
+
+/* s2_proto 0x393990: new; the talk button's states, a headset plugged in, the session master's channel times; the state (0 before Init) */
+int CZNetVoice::Tick()
+{
+	if (!m_inited)
+		return 0;
+	NetGetVoiceChannelStatus(theNetwork.m_GameConnectionIndex, m_channel, (int *)m_channel_status);
+
+	int result = 0;
+	if (m_recording || IsChannelBusy())
+	{
+		result = lgAudEnumHint((int *)&m_device_hint);
+	}
+	else
+	{
+		lgAudASync(0);
+		if (m_device_hint != 1)
+			result = lgAudAEnumHint((int *)&m_device_hint);
+	}
+	if (result == 0 && m_device_hint == 1)
+	{
+		m_device_hint = 2;
+		if (m_headset != -1)
+			lgAudClose(m_headset);
+		OpenHeadset();
+	}
+
+	if (m_headset == -1)
+	{
+		g_iNoHeadsetTicks++;
+	}
+	else
+	{
+		g_iNoHeadsetTicks = 0;
+		if (m_pushed)
+		{
+			int canSend; /* ELF quirk kept: read whether the call worked or not (0x393ac8) */
+#ifdef SOCOM_PORT
+			canSend = 0;
+#endif
+			NetCanSendVoice(theNetwork.m_GameConnectionIndex, &canSend);
+			if (m_state == VOICE_IDLE && canSend != 0)
+			{
+				m_state = VOICE_ASKING;
+				SendRadio(m_channel, RADIO_ASK);
+				m_ask_time = theNetwork.zNetGetLocalTime() + 1000;
+			}
+			else if (m_state == VOICE_ASKING)
+			{
+				if (FindMyChannel() != -1)
+				{
+					PlayBeep(false);
+					if (StartRecording() == 0)
+					{
+						m_state = VOICE_TALKING;
+						m_talk_end_time = theNetwork.zNetGetLocalTime() + m_max_talk_time;
+					}
+				}
+				else if (m_ask_time < (u32)theNetwork.zNetGetLocalTime())
+				{
+					SendRadio(m_channel, RADIO_ASK);
+					m_ask_time = theNetwork.zNetGetLocalTime() + 1000;
+				}
+			}
+			else if (m_state == VOICE_TALKING)
+			{
+				if (FindMyChannel() == -1 || m_talk_end_time < (u32)theNetwork.zNetGetLocalTime())
+				{
+					NetStopVoice(theNetwork.m_GameConnectionIndex, m_format);
+					StopRecording();
+					PlayBeep(true);
+					m_beep = g_RadioBeep;
+					SendRadio(m_channel, RADIO_RELEASE);
+					m_talk_end_time = theNetwork.zNetGetLocalTime() + m_max_talk_time;
+					m_state = VOICE_WAITING;
+				}
+			}
+			else if (m_state == VOICE_WAITING && m_talk_end_time < (u32)theNetwork.zNetGetLocalTime())
+			{
+				m_state = VOICE_IDLE;
+			}
+		}
+		else
+		{
+			int channel = FindMyChannel();
+			if (channel != -1)
+			{
+				SendRadio(channel, RADIO_RELEASE);
+				m_owners[channel].m_client = NOBODY;
+			}
+			if (m_state == VOICE_TALKING)
+			{
+				NetStopVoice(theNetwork.m_GameConnectionIndex, m_format);
+				StopRecording();
+				PlayBeep(true);
+				m_beep = g_RadioBeep;
+				m_state = VOICE_IDLE;
+			}
+			else if (m_state == VOICE_ASKING)
+			{
+				m_state = VOICE_IDLE;
+			}
+		}
+	}
+
+	if (theNetwork.m_bSessionMaster)
+	{
+		for (int i = 0; i < CHANNEL_COUNT; i++)
+		{
+			if (m_owners[i].m_client != NOBODY && m_owners[i].m_end_time < (u32)theNetwork.zNetGetTime())
+			{
+				m_owners[i].m_client = NOBODY;
+				m_owners[i].m_end_time = 0;
+				SendChannels();
+			}
+		}
+	}
+	return m_state;
+}
+
+/* s2_proto 0x393900: new; the session master's list of the channels' owners; the bytes used */
+int CZNetVoice::ChannelStatusHandler(int, int, int, void *data)
+{
+	const short *clients = (const short *)data;
+	for (int i = 0; i < CHANNEL_COUNT; i++)
+		theVoice->m_owners[i].m_client = clients[i];
+	return CHANNEL_COUNT * 2;
+}
+
+/* s2_proto 0x393690: new; a word about a channel; the bytes used */
+int CZNetVoice::RadioHandler(int, int, int client, void *data)
+{
+	const unsigned char *message = (const unsigned char *)data;
+	switch (message[2])
+	{
+	case RADIO_CLEAR:
+		theVoice->m_owners[message[1]].m_client = NOBODY;
+		break;
+	case RADIO_RELEASE:
+		if (theNetwork.m_bSessionMaster && theVoice->m_owners[message[1]].m_client == message[0])
+		{
+			theVoice->m_owners[message[1]].m_client = NOBODY;
+			theVoice->SendChannels();
+		}
+		break;
+	case RADIO_GRANT:
+		theVoice->m_owners[message[1]].m_client = message[0];
+		theVoice->m_owners[message[1]].m_end_time = theNetwork.zNetGetTime() + theVoice->m_channel_time;
+		break;
+	case RADIO_ASK:
+		if (theNetwork.m_bSessionMaster && theVoice->m_owners[message[1]].m_client == NOBODY)
+		{
+			theVoice->m_owners[message[1]].m_client = client; /* the sender as the library names it, not message[0] */
+			theVoice->m_owners[message[1]].m_end_time = theNetwork.zNetGetTime() + theVoice->m_channel_time;
+			theVoice->SendChannels();
+		}
+		break;
+	}
+	return 3;
+}
+
+/* s2_proto 0x3935a0: new; the session master takes every channel back */
+void CZNetVoice::ResetChannels()
+{
+	if (!theNetwork.m_bSessionMaster)
+		return;
+	for (int i = 0; i < CHANNEL_COUNT; i++)
+	{
+		m_owners[i].m_client = NOBODY;
+		m_owners[i].m_end_time = 0;
+	}
+	SendChannels();
+}
+
+/* s2_proto 0x393540: new; another client talks on the own channel */
 bool CZNetVoice::IsChannelBusy()
 {
-	s32 client = ChannelClient();
-	return client != 256 && client != theNetwork.zNetGetMyGameClientIndex(); /* 256: nobody */
+	return m_owners[m_channel].m_client != NOBODY
+		&& m_owners[m_channel].m_client != theNetwork.zNetGetMyGameClientIndex();
 }
+
+/* s2_proto 0x3934c0: new; the valve can_talk follows whether this client may talk now; the same as the answer */
+bool CZNetVoice::UpdateTalkingValve()
+{
+	bool talking = m_state == VOICE_TALKING;
+	if (m_can_talk_valve != NULL)
+		m_can_talk_valve->Set(talking);
+	return talking;
+}
+
+/* s2_proto 0x393490: new; the talk button (never held with the radio off) */
+void CZNetVoice::SetPushed(bool pushed)
+{
+	if (m_channel == CHANNEL_OFF)
+		m_pushed = false;
+	else
+		m_pushed = pushed;
+}
+
+/* s2_proto 0x393450: new; a character's voice font (six values, CVoiceFont's) */
+void CZNetVoice::SetVoiceFont(const CVoiceFont *font)
+{
+	m_font[0] = font->m_pitch_offset;
+	m_font[1] = font->m_spectral_factor;
+	m_font[2] = font->m_spectral_ledge;
+	m_font[3] = font->m_robo_offset;
+	m_font[4] = font->m_robo_squash;
+	m_font[5] = font->m_whisper_factor;
+	SaseSetPitch(m_codec, m_font);
+}
+
+/* s2_proto 0x393350: new; the voice font, the whispering and the robot voice off, or on again */
+void CZNetVoice::DisableVoiceFont(bool disable)
+{
+	if (disable != m_font_on)
+		return;
+	if (!disable)
+	{
+		SaseFontOn(m_codec);
+		SaseSetPitch(m_codec, m_font);
+	}
+	else
+	{
+		SaseFontOff(m_codec);
+	}
+
+	if (disable || m_whisper_off)
+		SaseWhisperOff(m_codec);
+	else
+		SaseSetWhisper(m_codec, m_font);
+
+	if (disable || m_robo_off)
+		SaseRoboOff(m_codec);
+	else
+		SaseSetRobo(m_codec, m_font);
+	m_font_on = !disable;
+}
+
+/* s2_proto 0x393330: new; a client's voice is not played */
+void CZNetVoice::SetMuted(int client, bool muted)
+{
+	if (client >= 0 && client < MAX_CLIENTS)
+		m_muted[client] = muted;
+}
+
+/* s2_proto 0x393300: new; whether a client's voice is not played (true for a number outside 0 .. 23) */
+bool CZNetVoice::IsMuted(int client)
+{
+	if (client < 0 || client >= MAX_CLIENTS)
+		return true;
+	return m_muted[client];
+}
+
+/* s2_proto 0x3932f0: new; the radio is on */
+bool CZNetVoice::IsChannelOpen()
+{
+	return m_channel != CHANNEL_OFF;
+}
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x528c00: new; the string "headset_controller" */
+/* s2_proto 0x528c18: new; the string "can_talk" */
+/* s2_proto 0x528c28: new; the string "Radio" */
+/* s2_proto 0x528c30: new; the string "Channel Status" */
+/* s2_proto: removed; (0x472760) the string "RCI %02d MyIPBuf (WAN %d.%d.%d.%d:%d/%d, LAN %d.%d.%d.%d:%d/%d)\n" */
+/* s2_proto: removed; (0x4727b0) the string "natservice.pdonline.scea.com"; (0x4727d0) the string " and we are the new SM: %d.%d.%d.%d:%d WAN; %d.%d.%d.%d:%d LAN\n" */
+/* s2_proto 0x558a88: new; the least loudness, 0.0f (saturate takes its address) */
+/* s2_proto 0x558a8c: new; the greatest, 100.0f */

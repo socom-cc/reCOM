@@ -123,6 +123,7 @@ class sceNetcnfifData;
 #include <eznetctl.h> /* ezNetCtl (provider; port/compat/libnet_offline.c) */
 #include <eznetcnf.h> /* release: the ezNetCnf client (provider; port/compat/eznetcnf_offline.c) */
 #include "gamez/zSystem/zsys.h" /* zSys */
+#include "gamez/zTwoD/ztwod.h" /* C2DString::FormatText */
 #include "gamez/zUtil/zutil.h" /* theIOPManager */
 
 int zSysLoadIRX(char *, int, char *, bool); /* zsys_init.cpp (0x2f4d60) */
@@ -159,6 +160,8 @@ unsigned char CNetCnf::m_isinit;
 
 /* @socom-skeleton stub libnetBuffer__7CNetCnf */
 /* release 0x57e840: deviating; 2048 bytes (was 5184): the libnet buffer only sceInet* calls use (no reg_handler) */
+/* s2_proto: removed; (0x57e840) not paired in the data map, but the same object: next line */
+/* s2_proto 0x5e2500: new; the libnet buffer, source unchanged */
 unsigned char CNetCnf::libnetBuffer[2048];
 
 /* @socom-skeleton stub libnetCd__7CNetCnf */
@@ -166,9 +169,14 @@ unsigned char CNetCnf::libnetBuffer[2048];
 unsigned char CNetCnf::libnetCd[60];
 
 /* release 0x48eb48: new; eznetcnf.irx's module id (Init stores zSysLoadIRX's answer; nothing reads it). name: the user's decision, row M140 */
+/* s2_proto 0x559cac: new; source unchanged */
 static int modid_EZNETCNF;
 
 /* release 0x57fe80: new; CNetCnf::m_combo, the selected combination's settings at 0x57f080 (release), 4928 bytes: UINetCnfSelectCombo has ezNetCnf fill them (0x1d1c78 (release)), InitFromCombo gives them to ezNetCtl; LoadConfigModules reads vendor 0x57fe80, ifc_type 0x580380, dev_type 0x58038c and pppoe 0x5803a5, InitFromCombo's message vendor and product 0x57ff80 (release). guess: the name */
+/* s2_proto 0x5e3c40: new; m_combo's vendor and product, source unchanged */
+/* s2_proto 0x5e4040: new; its interface's type */
+/* s2_proto 0x5e404c: new; its device's type */
+/* s2_proto 0x5e4065: new; its pppoe */
 sceNetcnfifData CNetCnf::m_combo;
 
 /* release 0x5803c0: new; ezNetCtl's interface state (272 bytes): id 0x5803c4 (ezNetCtlSetProperties's answer), state 0x5803cc, message 0x5803d0 (release). guess: the name */
@@ -185,6 +193,7 @@ char CNetCnf::m_path[256] = "mc0:";
 
 /* @socom-skeleton stub Init__7CNetCnfFb */
 /* release 0x404640: deviating; no argument, no CSnd::Close: CHNetCnf::LibNETSetup, then eznetcnf.irx (0x47e260 (release)) loaded and the ezNetCnf client bound (ezNetCnfInit 0x431a40 (release), not sceNetcnfifSetup); the netcnf / inet / inetctl / an986 / smap / libnet loads are LibNETSetup's; netcnfif.irx @2329 0x4680d0 and "" @2249 0x468060 gone */
+/* s2_proto 0x420bb0: deviating; compiler only; the addresses of the statics; the module id is still only stored and tested */
 bool CNetCnf::Init()
 {
 	/* 0x3ffa40: the sound system is closed (IOP memory), then the network modules are loaded;
@@ -288,6 +297,7 @@ void CNetCnf::Uninit()
 /* release: removed; UINetCnfGetDispNames 0x1d1b90 (release) is a stub */
 
 /* release 0x403e30: new; name: the user's decision (the second name sheet's row 318) */
+/* s2_proto 0x420270: deviating; compiler only; the addresses of the libinet buffers */
 int CNetCnf::GetInterfaceList(CNetCnfInterface *list, int max)
 {
 	/* the network interfaces libinet reports, at most `max`, each record cleared and given its
@@ -314,11 +324,14 @@ int CNetCnf::GetInterfaceList(CNetCnfInterface *list, int max)
 }
 
 /* release 0x403f80: new; name: the user's decision (the second name sheet's row 319); its switch's table 0x47e0b0 (release), the event "MP_MEDIUS_ERROR" 0x47e0a0 (release) */
+/* s2_proto 0x4203b0: deviating; an error (5) answers true as well; then the event ezNetCtl reports: 1 sets the network's m_link_up (0x5d8dfa), 0 clears it, tells the lobby's event handler that the cable is out and answers true */
 bool CNetCnf::PollStatus()
 {
 	/* every zNetUpdate (0x33ca54 (release)), once ezNetCtl has an interface (m_status.id > 0):
 	 * its state asked for; 3 (up) answers true, 5 (an error) gives its message to the lobby's
-	 * event handler as MP_MEDIUS_ERROR; else false */
+	 * event handler as MP_MEDIUS_ERROR; else false. 0x4203b0 (s2): an error answers true too, so
+	 * that InitFromCombo's wait ends; and the event in m_status is looked at, 1 (the link is
+	 * there) or 0 (the cable is out: reported as MP_MEDIUS_ERROR, too) */
 	bool up = false;
 	if (m_status.id > 0)
 	{
@@ -331,7 +344,19 @@ bool CNetCnf::PollStatus()
 		case 5:
 			if (theLobby.m_event_handler != NULL)
 				theLobby.m_event_handler("MP_MEDIUS_ERROR", m_status.message);
+			up = true;
 			break;
+		}
+		if (m_status.event == 1)
+		{
+			theNetwork.m_link_up = true;
+		}
+		else if (m_status.event == 0)
+		{
+			up = true;
+			if (theLobby.m_event_handler != NULL)
+				theLobby.m_event_handler("MP_MEDIUS_ERROR", "The network cable is disconnected.  \xa6 Continue");
+			theNetwork.m_link_up = false;
 		}
 	}
 	return up;
@@ -352,6 +377,7 @@ bool CNetCnf::CloseInterface()
 
 /* @socom-skeleton stub InitFromCombo__7CNetCnfFPci */
 /* release 0x404050: deviating; no arguments, no combination chosen here: LoadConfigModules (the modules for m_combo), eznetctl.irx, ezNetCtl down, m_combo's properties, then up; refused hardware: the message 0x47e0f0 (release) to the lobby's MP_MEDIUS_ERROR event and ezNetCtl let go; no machines to clean up */
+/* s2_proto 0x420500: deviating; the message is the text 0x429 with the vendor and the product (FormatText); after the interface was told to come up it waits in PollStatus until that answers true */
 bool CNetCnf::InitFromCombo()
 {
 	/* 0x3feb80 (CZNetwork::zNetLoadIRX): the modules for the combination (index, else the selected
@@ -359,7 +385,9 @@ bool CNetCnf::InitFromCombo()
 	 * the interface brought up with ezNetCtl from the SetInit settings (SelectCombo's copy); every
 	 * machine's Cleanup at the end. A modem combination (type 2) without PPPoE is refused.
 	 * 0x404050 (release): the settings are m_combo (UINetCnfSelectCombo's); ezNetCtl's answer is
-	 * the interface id (m_status.id), below 0 for hardware it cannot use */
+	 * the interface id (m_status.id), below 0 for hardware it cannot use. 0x420500 (s2): it does
+	 * not return before the interface is up or has failed (PollStatus). ELF quirk kept: it
+	 * answers true in both cases */
 	char text[256];
 	bool ok = false;
 
@@ -372,8 +400,8 @@ bool CNetCnf::InitFromCombo()
 	m_status.id = ezNetCtlSetProperties(&m_combo);
 	if (m_status.id < 0)
 	{
-		sprintf(text, "The hardware \"%s/%s\" is not supported or not connected.\nPress the X button to continue.",
-			m_combo.vendor, m_combo.product);
+		const char *names[2] = { m_combo.vendor, m_combo.product };
+		C2DString::FormatText(text, sizeof(text), 0x429, names, 2);
 		if (theLobby.m_event_handler != NULL)
 			theLobby.m_event_handler("MP_MEDIUS_ERROR", text);
 		exitEzNetCtl();
@@ -381,10 +409,14 @@ bool CNetCnf::InitFromCombo()
 	}
 	ezNetCtlUpInterface(0);
 	ok = true;
+	while (!PollStatus())
+	{
+	}
 	return ok;
 }
 
 /* release 0x404130: new; name: the user's decision, row 68 */
+/* s2_proto 0x420640: deviating; compiler only; the addresses of the strings; the texts are the same */
 bool CNetCnf::LoadConfigModules()
 {
 	/* InitFromCombo's modules for the selected combination (m_combo): netcnf, inet and inetctl,
@@ -422,6 +454,7 @@ bool CNetCnf::LoadConfigModules()
 }
 
 /* release 0x4043c0: deviating; every network module loaded first (netcnf, inet, inetctl, ppp, pppoe, smap unchecked, an986), no reg_handler (its caller is now Init) */
+/* s2_proto 0x4208f0: deviating; compiler only; the addresses of the strings and of libnet's buffer */
 bool CHNetCnf::LibNETSetup()
 {
 	/* 0x3ff0f0: the libnet client over msifrpc (as at the end of CNetCnf::Init). 0x4043c0
@@ -447,6 +480,7 @@ bool CHNetCnf::LibNETSetup()
 }
 
 /* release 0x4045c0: deviating; ezNetCtl's interface taken down and let go first (when it has one); no unreg_handler */
+/* s2_proto 0x420b20: deviating; compiler only; the addresses of the statics */
 bool CHNetCnf::IOPRebootHandler(CIOPManager::RebootPhase, CIOPManager::RebootMode, void *)
 {
 	/* 0x3ff1b0: the libnet client goes before an IOP reboot. 0x4045c0 (release): the interface
@@ -527,3 +561,16 @@ bool CHNetCnf::IOPRebootHandler(CIOPManager::RebootPhase, CIOPManager::RebootMod
 
 /* @socom-skeleton stub DeleteAllTick__7CNetCnfFPv */
 /* release: removed; with the editor */
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x5310b0: new; the string "run/irx/inet.irx" */
+/* s2_proto 0x5310d0: new; the string "run/irx/inetctl.irx" */
+/* s2_proto 0x531120: new; the string "run/irx/smap.irx" */
+/* s2_proto 0x531160: new; the string "run/irx/msifrpc.irx" */
+/* s2_proto 0x531180: new; the string "run/irx/libnetb.irx" */
+/* s2_proto: removed; (0x47e170) the string "run/irx/inet.irx"; (0x47e0f0) the string "The hardware \"%s/%s\" is not supported or not connected.\nPress the X button to continue." */
+/* s2_proto: removed; (0x47e190) the string "run/irx/inetctl.irx" */
+/* s2_proto: removed; (0x47e1e0) the string "run/irx/smap.irx" */
+/* s2_proto: removed; (0x47e220) the string "run/irx/msifrpc.irx" */
+/* s2_proto: removed; (0x47e240) the string "run/irx/libnetb.irx"; (0x48eb48) modid_EZNETCNF: not paired in the data map, 0x559cac (s2) is the same; (0x57ff80) m_combo's parts: the vendor and the product; (0x580380) the interface's type; (0x58038c) the device's type; (0x5803a5) pppoe: not paired in the data map, 0x5e3c40 to 0x5e4065 (s2) are the same */
+/* s2_proto 0x531020: new; the string "The network cable is disconnected.  \xa6 Continue" */

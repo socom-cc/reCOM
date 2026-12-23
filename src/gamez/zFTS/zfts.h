@@ -787,8 +787,8 @@ public:
 		char PersonaSoup3[128];            /* +0x129 */
 		char PersonaSoup4[128];            /* +0x1a9 */
 		char PersonaSoup5[128];            /* +0x229 */
-		unsigned int PersonaMyIP[4];       /* +0x2ac: theVoice.m_PortBuf */
-		unsigned int PersonaServerIP[4];   /* +0x2bc: theVoice.m_ServerPortBuf */
+		unsigned int PersonaMyIP[4];       /* +0x2ac: the voice's address (always 0 with SOCOM 2's voice) */
+		unsigned int PersonaServerIP[4];   /* +0x2bc: the voice server's (always 0) */
 		unsigned int Team;                 /* +0x2cc: the team mask in use */
 		unsigned char E3Slot;              /* +0x2d0: the slot in use */
 		unsigned char ClientIndex;         /* +0x2d1 */

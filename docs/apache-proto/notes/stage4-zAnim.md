@@ -184,7 +184,7 @@ seven files that are not there yet, with a placeholder as description, and `Does
 
 - Members made up: `m_command_id`, `m_text_number` of `C2DAnimCmdHdr`; `loader` of the table; all members of the nine `_zui_cmd_*` records, from the
   parsers' tags; `m_input_suspend_time`; `m_whisper_off`, `m_robo_off`; `m_voiceFont`; `CSPCareerStats` and its members; `CMissionEntry`'s and
-  `CMissionList`'s; the new members of the cinematic state; `NetCheckJoinInfo`.
+  `CMissionList`'s; the new members of the cinematic state.
 - Names made up: `g_ReplacedEquip1`, `g_ReplacedEquip2`, `g_nInitNetworkState`, `s_netcnfList`, `alternate`, `bFireModeSwapped`, `theMissionList`,
   `theUniverse`, `IsSwitchTeamsOK`, `CMissionList::DeleteEntries` (the approved name says `~CMissionEntry`, but it takes the list), the headers `zlobby.h` and
   the file `lobby_offline.cpp`.
@@ -227,13 +227,12 @@ Behaviour kept, no mark:
 - `zui_2d.cpp`: the text parsers make a command's record as large as the class is now.
 - `CGameMenu` has `m_input_suspend_time`; nothing reads it yet. `hud_pausemenu.cpp` has `bFireModeSwapped`.
 - **`port/compat/lobby_offline.cpp`**: answers for the online functions that no module has yet, so that the build links: the LAN's list, the server
-  information, friends, clan ladders, the voice font, `SetRadioChannel`, `SetJoinRound`, `NetSendSwapSides`, the network's thread, `GetServerList`. Nothing
-  connects, lists are empty. Each goes when its module writes the function.
+  information, friends, clan ladders, `SetRadioChannel`, `SetJoinRound`, `NetSendSwapSides`, `GetServerList`. Nothing connects, lists are empty. Each goes when
+  its module writes the function; zNetwork has written its own (the thread, the voice, `RegisterUIVariables`, `IsJoiningAsSpectator`, `LobbyInitialize`).
 
 ## Owed by other modules, for the menus
 
-- **zLobby, zNetwork:** all functions in `lobby_offline.cpp`. Differences where ours is still SOCOM 1's: `theVoice` is a pointer there, made and
-  deleted by `zNetEnableVoice`; the net library has a heap of its own; `CZOnlineLobby::SendChat` takes the player the text is for; `GetClanMessages` has no argument
+- **zLobby:** all functions in `lobby_offline.cpp`. Differences where ours is still SOCOM 1's: `CZOnlineLobby::SendChat` takes the player the text is for; `GetClanMessages` has no argument
   (ours is called with the release's); a mission sequence has 32 entries (ours 12, so the port cuts it to 11); `ezNetCnfGetCombinationList` has a further
   argument, 0. The save module `CZUniversInformationServer::CAcctDB` (table 0x5568f8) is registered by nobody yet.
 - **zNetwork, zLobby, before anything goes online:** `CZOnlineLobby::Open` (0x430310) takes the chosen server's host and port (0x1f2620); ours has no argument and

@@ -142,8 +142,9 @@ void ftsNetworkGameUninit()
 	/* 0x201290: drop the persona list and shut the voice down. Also called by
 	   CCoreState::auxUnload in single player: offline both are harmless (ClearPersonaList
 	   0x207b30 erases only a non-empty list; CZNetVoice::UnInit 0x333710 returns at once:
-	   process_arguments sets m_do_voice, but m_uninited stays 1 until CZNetVoice::Init). */
+	   without a network there is no voice). */
 	CZPersonaState::ClearPersonaList();
-	theVoice.UnInit();
+	if (theVoice != NULL)
+		theVoice->UnInit();
 	CPickup::CleanupMPBomb(); /* 0x2037a0 (release) */
 }

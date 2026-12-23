@@ -25,7 +25,7 @@ int NetSetDefaultInitializeParams(NetInitializeParams *params)
     return 0;
 }
 
-int NetInitialize(NetInitializeParams *params, NetOutParams *out)
+int NetInitialize(NetInitializeParams *params, NetInitializeOutParams *out)
 {
     (void)params;
     memset(out, 0, sizeof(*out));
@@ -86,11 +86,10 @@ int NetDisconnect(int connection)
     return 0;
 }
 
-int NetJoin(int connection, NetJoinParams *params, int numObjects, int numStreams, int unknown_t0, int unknown_t1,
-    void (*joinCallback)(int, int), void (*leaveCallback)(int, int))
+int NetJoin(NetJoinParams *params, NetJoinOutParams *out)
 {
-    (void)connection; (void)params; (void)numObjects; (void)numStreams; (void)unknown_t0; (void)unknown_t1;
-    (void)joinCallback; (void)leaveCallback;
+    (void)params;
+    memset(out, 0, sizeof(*out));
     return NET_OFFLINE_ERROR;
 }
 
@@ -239,6 +238,105 @@ int NetFreeObject(int index)
 int NetSendObjectFullUpdate(int client, int index)
 {
     (void)client; (void)index;
+    return NET_OFFLINE_ERROR;
+}
+
+/* ---- SOCOM 2's further calls (dme.h): nothing to host, no address, no voice: not available. The answers
+ * of NetGetConnectStatus and NetGetJoinStatus leave their block cleared; NetCanSendVoice says no. The
+ * malloc hooks and the default blocks succeed, as the library's do. */
+int NetRegisterMallocFreeCallbacks(void *(*allocate)(unsigned int), int (*release)(void *))
+{
+    (void)allocate; (void)release;
+    return 0;
+}
+
+int NetSetDefaultJoinParams(NetJoinParams *params)
+{
+    memset(params, 0, sizeof(*params));
+    return 0;
+}
+
+int NetSetDefaultHostPeerToPeerParams(NetHostPeerToPeerParams *params)
+{
+    memset(params, 0, sizeof(*params));
+    return 0;
+}
+
+int NetHostPeerToPeer(NetHostPeerToPeerParams *params, NetOutParams *out)
+{
+    (void)params;
+    memset(out, 0, sizeof(*out));
+    out->ErrorCode = NET_OFFLINE_ERROR;
+    out->ConnectionIndex = -1;
+    return NET_OFFLINE_ERROR;
+}
+
+int NetGetConnectStatus(int *status, int connection)
+{
+    (void)connection;
+    *status = 0;
+    return NET_OFFLINE_ERROR;
+}
+
+int NetGetJoinStatus(NetJoinStatus *status, int connection)
+{
+    (void)connection;
+    memset(status, 0, sizeof(*status));
+    return NET_OFFLINE_ERROR;
+}
+
+int NetGetCurrentUDPSourceBinaryIP(unsigned char *address)
+{
+    (void)address;
+    return NET_OFFLINE_ERROR;
+}
+
+int NetSendMessageByUDPToIP(int transport, const unsigned char *address, int messageClass, int type, int length, void *data)
+{
+    (void)transport; (void)address; (void)messageClass; (void)type; (void)length; (void)data;
+    return NET_OFFLINE_ERROR;
+}
+
+int NetRequestObjectPrivateOwnership(int object)
+{
+    (void)object;
+    return NET_OFFLINE_ERROR;
+}
+
+int NetReleaseObjectPrivateOwnership(int object)
+{
+    (void)object;
+    return NET_OFFLINE_ERROR;
+}
+
+int NetJoinVoiceChannel(int connection, int channel)
+{
+    (void)connection; (void)channel;
+    return NET_OFFLINE_ERROR;
+}
+
+int NetGetVoiceChannelStatus(int connection, int channel, int *status)
+{
+    (void)connection; (void)channel; (void)status;
+    return NET_OFFLINE_ERROR;
+}
+
+int NetGetClientVoiceChannel(int connection, int client, NetClientVoiceChannel *out)
+{
+    (void)connection; (void)client; (void)out;
+    return NET_OFFLINE_ERROR;
+}
+
+int NetStopVoice(int connection, int format)
+{
+    (void)connection; (void)format;
+    return NET_OFFLINE_ERROR;
+}
+
+int NetCanSendVoice(int connection, int *canSend)
+{
+    (void)connection;
+    *canSend = 0;
     return NET_OFFLINE_ERROR;
 }
 

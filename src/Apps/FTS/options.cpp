@@ -57,7 +57,6 @@ void process_arguments(int argc, char** argv)
 
 	zSys.cdSounds = false;
 	gopt.LoadZAnimFromZAR = true;
-	theVoice.m_do_voice = true; /* offline: CZNetVoice::Init is never reached; UnInit returns (m_uninited) */
 
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("M1: process_arguments argc %d argv[0] %s", argc, argc > 0 && argv[0] != NULL ? argv[0] : "(none)");

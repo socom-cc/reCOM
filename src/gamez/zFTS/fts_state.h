@@ -57,6 +57,9 @@ public:
 	virtual void UnInit() {}
 	virtual void OnPush(int) {}
 	virtual void OnPop(int) {}
+	/* s2_proto 0x180ec0: new; a text of the network (CZNetwork::zNetServerMessageCallback, the chat): the message, who
+	 * it is from, five numbers. CCoreState's (0x4b2110 (s2)) and CMenuState's (0x4b8940 (s2)) are not written yet */
+	virtual void OnChatMessage(const char*, const char*, int, int, int, int, int) {}
 public:
 	void SetName(const char* name)
 	{

@@ -60,7 +60,11 @@ void DMEinit()
 {
 	/* 0x201fd0: initialise the network once */
 	if (!theNetwork.m_network_init)
-		theNetwork.zNetInitEx();
+	{
+		/* SOCOM 2: zNetInitEx is gone; the IOP modules, then the library */
+		if (theNetwork.zNetLoadIRX())
+			theNetwork.zNetInitialize();
+	}
 }
 
 /* @socom-skeleton stub DMERegister__Fv */
@@ -210,6 +214,10 @@ bool DMERegister()
 	NetMessageField(signal, signal + 8, 1, 5);
 	NetRegisterApplicationMessage(&PacketTypeGameSignal, GameSignalPacketHandler);
 
+	/* SOCOM 2 (0x2305f0 (s2)): the voice's messages */
+	if (theVoice != NULL)
+		theVoice->RegisterMessages();
+
 	return true;
 }
 
@@ -241,6 +249,14 @@ bool DMEJoinGameServer()
 
 	theNetwork.m_bSessionMaster = theNetwork.zNetGetGameSessionMasterClientIndex() == theNetwork.zNetGetMyGameClientIndex();
 	theNetwork.m_sessionmaster_index = theNetwork.zNetGetGameSessionMasterClientIndex();
+
+	/* SOCOM 2 (0x230400 (s2)): the voice starts with the game, its radio off (port: NULL without a voice) */
+	if (theVoice != NULL)
+	{
+		theVoice->Init(10000);
+		theVoice->JoinChannel(CZNetVoice::CHANNEL_OFF);
+	}
+
 	return true;
 }
 
@@ -252,6 +268,9 @@ void DMEDisconnectFromGameServer()
 	   offline m_bConnected is clear, so nothing happens) */
 	if (theNetwork.m_bConnected)
 	{
+		if (theVoice != NULL)
+			theVoice->UnInit(); /* SOCOM 2 (0x2303b0 (s2)) */
+
 		theNetwork.zNetLeaveAndDisconnect();
 		theUIVarManager.CollectGarbage(); /* 0x203d24 (release) */
 	}

@@ -42,13 +42,9 @@ class CValve;
 
 class CUIVariable;
 
-extern signed char g_status[2]; /* port: symtab g_status size 2; CZNetVoice::Tick uses +0 with lb/sb */
-
 extern CZNetwork theNetwork;
-extern CZNetVoice theVoice;
+extern CZNetVoice* theVoice; /* 0x559b04 (s2): made by CZNetwork::zNetEnableVoice, NULL without a network */
 extern CZOnlineLobby theLobby;
-
-int PTT_HeartbeatPrepare(); /* 0x3f02c0: 1 sent, -1 not (libptt; port: port/compat/ptt_offline.cpp) */
 
 /* port: the global MP_MINOR_GAME_STATE / MP_MAJOR_GAME_STATE duplicates were removed; the binary's types are CZNetGame::MP_*_GAME_STATE (Q29CZNetGame19MP_MAJOR_GAME_STATE) */
 
@@ -143,22 +139,20 @@ public:
 public:
 	/* inline in __sinit_zNetDme.cpp (0x46e860): the members it sets (the rest is zero).
 	 * release: 14 objects and no data stream (were 12 and 2; __sinit_zNetDme.cpp 0x485fc0 (release),
-	 * as zNetLeaveAndDisconnect 0x33c43c (release)) */
-	CZNetwork() : m_SealIndex(0), m_TerrIndex(0), m_bSessionMaster(false), m_bNetwork(false), m_bConnected(false),
+	 * as zNetLeaveAndDisconnect 0x33c43c (release)). SOCOM 2 (__sinit_zNetDme.cpp 0x54f0a0 (s2)):
+	 * 100 objects, the link taken as there; the character's name and type are left empty (the type
+	 * was "0"; CLoadState::Tick takes both for "none chosen") */
+	CZNetwork() : m_bSessionMaster(false), m_bNetwork(false), m_bConnected(false),
 		m_bJoined(false), m_network_init(false), m_monitor_ok(false), m_WorldID(10), m_ClientIndex(256),
-		m_NetObjectCount(14), m_DataStreamCount(0), m_bMediusEnabled(false), m_bNetCnfRequired(true)
+		m_NetObjectCount(100), m_DataStreamCount(0), m_bMediusEnabled(false), m_bNetCnfRequired(true), m_link_up(true),
+		m_lan_query_message(0), m_lan_info_message(0)
 	{
-		m_charName[0] = '\0';
-		strncpy(m_charType, "0", 31);
-		m_charType[30] = '\0';
 	}
 	int zNetGetTime(); /* port: 0x321700 returns lw 0xdc(a0) in v0, not $f0 */
 	int zNetUpdate(); /* 0x3219f0: NetUpdate's error code in v0 (0 without a network or with Medius) */
-	void zNetRequestObjectPrivateOwnership();
 public:
-	s32 m_SealIndex;
-	s32 m_TerrIndex;
-
+	/* the layout is SOCOM 2's (4680 bytes and three members behind them); m_SealIndex and m_TerrIndex,
+	 * the first two, are gone (written, never read) */
 	bool m_bSessionMaster;
 	bool m_bNetwork;
 	bool m_bConnected;
@@ -170,11 +164,14 @@ public:
 	s8 m_ServerIP[32];
 	s8 m_ServerPort[32];
 	s8 m_MediusIP[64];
-	s8 m_MediusPort[32];
+	s32 m_MediusPort;         /* +0x88 (s2): a number (was the text) */
+	s8 m_MuisIP[64];          /* +0x8c (s2), new: network.rdr's "muis_ip"; read by nothing in this unit */
+	s32 m_MuisPort;           /* +0xcc (s2), new: "muis_port" */
 	s8 m_MyInternalIP[16];
 
 	s32 m_WorldID;
 	s32 m_ClientIndex;
+	u32 m_password_flags;     /* +0xe8 (s2), new: the CRC32 of the game's password (bits 1-7 and 24-30), what the host and a client of a LAN game must share. guess: the name */
 	s32 m_NetObjectCount;
 	s32 m_DataStreamCount;
 	s32 m_GameConnectionIndex;
@@ -185,12 +182,25 @@ public:
 
 	bool m_bMediusEnabled;
 	bool m_bNetCnfRequired;
+	bool m_link_up;           /* +0x10a (s2), new: the network cable is in (CNetCnf::PollStatus), read by CSealCtrl::PreTick (0x2d0438 (s2)). guess: the name */
 
 	s8 m_ObjectFieldUpdate[4096];
+	/* +0x110c, +0x1110 (s2), new: who is told that a client joined or left (zNetJoin; the library now
+	 * reports both through zNetJoinCallback). guess: the names */
+	void (*m_join_callback)(int, int);
+	void (*m_leave_callback)(int, int);
 	/* DWARF subroutine pointers; port: the signatures from their calls (zNetRemoteObjectUpdateCallback
 	 * 0x321340: owner, object, fields; zNetUpdate 0x321c24: owner, object, -1) */
 	void (*m_ObjectUpdateCallbackList[16])(int, int, int);
 	void (*m_ObjectPostUpdateCallbackList[16])(int, int, int);
+
+	/* +0x1194 .. +0x11a0 (s2), new: LAN games. The first word is touched by nothing in this unit; then
+	 * who gets a LAN game's record (zNetRegisterLanMessages) and the two messages' types. guess: the
+	 * names */
+	s32 m_unk_1194;
+	void (*m_lan_game_callback)(void *);
+	s32 m_lan_query_message;
+	s32 m_lan_info_message;
 
 	MP_CONNECTION m_connection_type;
 
@@ -201,35 +211,26 @@ public:
 	
 	s8 m_SessionKey[17];
 	s8 m_AccessKey[17];
-	RSA_KEY m_PubKey;
+	/* m_PubKey, the last member before the lists, is gone (used by nothing) */
 
 	/* port: element types from their use (DWARF names only the list type): the queued application
 	 * messages (zNetSendApplicationMessage 0x321440, sent by zNetUpdate) and the delayed fixes
 	 * (TypeRTimeFixStruct*, AddToFixList 0x321940) */
 	std::list<void *> m_message_list;
 	std::list<void *> m_fix_list;
+	char m_server_message[1000]; /* +0x1260 (s2), new: the server's text, put together from its pieces (zNetServerMessageCallback). guess: the name */
 	/* @socom-skeleton decl 9CZNetwork */
 public:
 	class TypeRTimeFixStruct;
 	bool zNetLoadIRX();
-	int zNetInitEx(); /* 0x321d60: zNetInitialize's error code, 0 when the modules did not load (30 in the release, 0x33ccb0) */
+	int zNetInitEx(const char *, char *, int); /* 0x392ab0 (s2): only the name lookup is left: the host, its address as text, that text's size; 0 or 30 */
 	int zNetInitialize(); /* 0x321ca0: NetInitialize's error code (0 = DME up) */
-	/* SOCOM 2, for zAnim's menus (zNetDme.cpp there; not written yet, zNetwork's part: port/compat/lobby_offline.cpp) */
-	struct NetCheckJoinInfo { int m_unk_00[2]; int m_joined; int m_unk_0c; }; /* name: guess */
-	void zNetStartThread(); /* 0x391640 (s2): a thread reads the configuration and loads the modules */
-	bool zNetIsThreadDone(); /* 0x391630 (s2) */
-	void zNetStopThread(); /* 0x3915d0 (s2) */
-	void zNetCheckJoin(NetCheckJoinInfo *info); /* 0x391ac0 (s2) */
-	void zNetShutdown(); /* 0x392450 (s2); written */
-	void zNetEnableVoice(bool on); /* 0x393170 (s2): also sets m_bNetwork; written */
-	int zNetHost(void (*)(int, int, const char *), void (*)(int, int, const char *)); /* 0x391eb0 (s2): 0 = the LAN game runs */
 	int zNetTick(); /* 0x3219e0: tail call of NetTick (NetTickThreadEntry reads v0) */
 	void AddToFixList(CZNetwork::TypeRTimeFixStruct *);
 	void zNetClose();
 	int zNetCreateObject(int *, NetOwnershipStatus, NetObjectLifespan, unsigned int, int, unsigned int, int, void *, char *, int); /* 0x321860: NetCreateObject's result, 0 = made */
 	NetObjectRec * zNetGetObject(int); /* 0x321820: NULL on error */
 	NetClientRec * zNetGetGameClient(int); /* 0x3217d0: NULL on error */
-	NetClientRec * zNetGetClient(int, int); /* 0x321790: NetGetClient's record, NULL on error */
 	int zNetGetMyGameClientIndex();
 	int zNetGetGameSessionMasterClientIndex();
 	int zNetGetLocalTime();
@@ -237,9 +238,30 @@ public:
 	int zNetConnect(void (*)(int, int, const char *), void (*)(int, int, const char *)); /* 0x321630: the NetConnect error code in v0 (0 = connected) */
 	int zNetJoin(void (*)(int, int), void (*)(int, int)); /* 0x3215b0: the NetJoin error code in v0 (0 = joined) */
 	void zNetLeaveAndDisconnect();
-	void zNetSendApplicationMessage(char, int, int, int, int, unsigned char *, bool);
+	int zNetSendApplicationMessage(char, int, int, int, int, unsigned char *, bool); /* the library's answer, 0 for a queued message */
 	void zNetRegisterRemoteObjectCallback(int, void (*)(int, int), void (*)(int, int, int), void (*)(int, int, int), void (*)(int, int));
 	static void zNetRemoteObjectUpdateCallback(int, int, int); /* static: the DME callback 0x321340 uses theNetwork, not a0 */
+	/* SOCOM 2's new methods */
+	void zNetStartThread();
+	bool zNetIsThreadDone();
+	void zNetStopThread();
+	void zNetReadConfig();
+	void zNetEnableVoice(bool);
+	void zNetShutdown();
+	void zNetRunDelayedActions();
+	void zNetSendQueuedMessages();
+	int zNetHost(void (*)(int, int, const char *), void (*)(int, int, const char *)); /* 0, or the library's error */
+	static void zNetJoinCallback(NetJoinEvent *);
+	static void zNetServerMessageCallback(NetServerMessage *);
+	int zNetGetClientObjectIndex(int); /* -1 on error */
+	int zNetCheckJoin(NetJoinStatus *);
+	int zNetSetMyClientObject(int);
+	int zNetSendObjectFullUpdate(int);
+	int zNetRequestObjectPrivateOwnership(int);
+	int zNetReleaseObjectPrivateOwnership(int);
+	int zNetRegisterApplicationMessage(int *, int (*)(int, int, int, void *), const char *);
+	void zNetSendLanQuery(const unsigned char *, int);
+	void zNetRegisterLanMessages(void (*)(void *));
 	/* @socom-skeleton end 9CZNetwork */
 };
 
@@ -435,79 +457,167 @@ public:
 	bool OnTerrTeam(); /* SOCOM 2, 0x239eb0 (s2) (fts_net_persona.cpp) */
 };
 
+/* SOCOM 2's voice chat goes over the game's own connection (the DME library), with the headset's
+ * lgAud library and a speech coder; the push-to-talk library of SOCOM 1 and its servers are gone, and so
+ * are all the class's old functions and members. 4316 bytes; no debug data: the members' names are guesses */
+struct VoiceCodec; /* zNetVoice.cpp */
+
 class CZNetVoice
 {
 public:
-	friend class OrdersMenu; /* port: the orders menu sets m_isPushed (push-to-talk, 0x52cb50) */
-	friend class CMPExitState; /* port: the multiplayer debrief sets m_block_talk (Init 0x3dcf28, UnInit 0x3dcaf4) */
-	friend class CZPersonaState; /* port: UpdateLocalPersona 0x208b80 sends m_PortBuf / m_ServerPortBuf */
-	friend class CZStaticRadioBitmap; /* port: HudTick 0x3d55f0 reads m_isOn / m_channel */
-	friend class CZDynamicRadioBitmap; /* port: HudTick 0x3d5340 reads m_isTalking / m_isReceiving */
-	friend void VoiceStartWorker(CZNetVoice *); /* port: zNetVoice.cpp, the worker start inline in Init 0x3337a0 */
-	friend class CHUD; /* port: StatusLine 0x3d9bb8 reads m_timeTaken (push-to-talk time) */
-	friend class CSealCtrl; /* port: PostMortemPreTick 0x283fd0 sets m_block_talk (a dead player cannot talk) */
-	friend class CSealUnit; /* port: IssueCommand 0x2d0b44 toggles m_isOn / m_isOn_save (CMD 32, unit 24) */
-	friend void process_arguments(int, char **); /* port: 0x173e80 / 0x174638 / 0x174660 set m_do_voice, m_isDebug */
-	CZNetVoice(); /* release: new, out of line 0x34fe20 (release); the prototype's __sinit_zNetVoice.cpp 0x46ec50 set the same members inline */
-	bool PreTick();
-	bool Tick(f32 dT);
-private:
-	s32 m_channel;
-	s32 m_timeTaken;
-	s32 m_whosTalking;
+	enum
+	{
+		CHANNEL_COUNT = 12,
+		CHANNEL_OFF = 11,    /* no channel: the radio is off */
+		MAX_CLIENTS = 24,
+		NOBODY = 256,        /* a free channel's owner */
+		BEEP_SAMPLES = 2000
+	};
+	enum STATE : unsigned char
+	{
+		VOICE_IDLE = 1,
+		VOICE_ASKING = 2,    /* the session master was asked for the channel */
+		VOICE_TALKING = 3,
+		VOICE_WAITING = 4    /* talked for too long */
+	};
+	/* RadioHandler's message: the client, the channel and one of these */
+	enum
+	{
+		RADIO_ASK = 1,
+		RADIO_RELEASE = 2,
+		RADIO_GRANT = 3,
+		RADIO_CLEAR = 4
+	};
 
-	bool m_do_voice;
-	bool m_isOn;
-	bool m_isOn_save;
-	bool m_isNetDown;
-	bool m_isPushed;
-	bool m_block_talk;
-	bool m_isServer;
-	bool m_isTalking;
-	bool m_isReceiving;
-	bool m_isDebug;
-	bool m_server_started;
-	bool m_new_session_master;
-	bool m_ptt_inited;
-	bool m_thread_going;
-	bool m_ptt_failed; /* release: new member; +0x1a, set when libptt stops answering (WorkerThread 0x34f4d8, UnInit 0x34fadc (release)), read by Tick 0x34f9c0 (release); cleared by the constructor and Init. name: the user's decision, row M154 */
-
-	u32 m_SMIPExt;
-	u32 m_SMIPInt;
-	u16 m_SMPortExt;
-	u16 m_SMPortInt;
-
-	u32 m_PortBuf[4];
-	u32 m_ServerPortBuf[4];
-	/* @socom-skeleton decl 10CZNetVoice */
-public:
-	void Init(unsigned int *);
+	CZNetVoice();
+	void RegisterMessages();
+	void Init(unsigned int maxTalkTime);
+	bool OpenHeadset();
 	void UnInit();
-	void WorkerThread();
-	void RemoteSMUpdateCallback(unsigned int *);
-	void IAmNewSessionMaster();
-	int Channel(int, unsigned int);
-	void Permit(unsigned int *);
-	void ServerPermit(unsigned int *);
-	void HandleNewIPBuf(int, unsigned int *);
-	static unsigned char m_done_with_thread;
-	static int m_lastChannel;
-	static unsigned char m_uninited;
-	static unsigned char m_ptt_timeout; /* release: new; 0x48e6c4 (release). name: the user's decision, row M155; guess: the class */
-	static unsigned char m_sm_changed; /* release: new; 0x48e6c8 (release). name: the user's decision, row M156; guess: the class */
+	int JoinChannel(int channel);
+	int Channel(int channel, unsigned int team);
+	void SetupConnection(NetVoiceParams *params);
+	int Tick();
+	int WritePlayback(const unsigned char *data, int length);
+	int Play(const short *samples, int length);
+	void ResetChannels();
+	bool IsChannelBusy();
+	bool UpdateTalkingValve();
+	void SetPushed(bool pushed);
+	bool IsPushed() const { return m_pushed; }
+	void SetVoiceFont(const CVoiceFont *font);
+	int ChannelClient() const { return m_owners[m_channel].m_client; } /* port: no symbol - read in place: who talks on this channel, NOBODY */
+	void DisableVoiceFont(bool disable);
+	void SetMuted(int client, bool muted);
+	bool IsMuted(int client);
+	bool IsChannelOpen();
+	static void RecordCallback(NetVoiceRecord *record);
+	static void PlaybackCallback(NetVoicePlayback *playback);
+	static int ChannelStatusHandler(int connection, int transport, int client, void *data);
+	static int RadioHandler(int connection, int transport, int client, void *data);
+
+	STATE m_state;                   /* +0x0 */
+	bool m_receiving;                /* +0x1: a frame of the own channel came in (set, never cleared but for a missing coder) */
+	s32 m_unk_04;
+	s32 m_talking_client;            /* +0x8: whose frame was played last */
+	s32 m_unk_0c[6];
+	s32 m_channel;                   /* +0x24: with the team's bit (4) */
+	s32 m_joined_channel;            /* +0x28: the same */
+	s32 m_radio_channel;             /* +0x2c: as chosen, without the team's bit */
+	u32 m_max_talk_time;             /* +0x30: ms */
+	u32 m_channel_time;              /* +0x34: 5 s more: a channel's owner loses it after that */
+	s32 m_headset;                   /* +0x38: the device's handle, -1: none */
+	s32 m_recording_volume;          /* +0x3c */
+	s32 m_playback_volume;           /* +0x40 */
+	s32 m_device_hint;               /* +0x44: 1 when a device was plugged in, 2 seen */
+	bool m_recording;                /* +0x48 */
+	bool m_playing;                  /* +0x49 */
+	bool m_pushed;                   /* +0x4a: the talk button is held */
+	bool m_unk_4b;                   /* set by Init */
+	bool m_inited;                   /* +0x4c */
+	bool m_unk_4d;                   /* read by CZPersonaState::SetRadioChannel (0x239a70 (s2)): the team's bit is left out */
+	bool m_font_on;                  /* +0x4e */
+	bool m_whisper_off;              /* +0x4f */
+	bool m_robo_off;                 /* +0x50 */
+	s32 m_channel_status[2];         /* +0x54: the library's answer for the own channel */
+	s32 m_unk_5c;
+	s32 m_radio_message;             /* +0x60: the messages' types */
+	s32 m_channel_message;           /* +0x64 */
+	u32 m_ask_time;                  /* +0x68: when to ask again */
+	u32 m_talk_end_time;             /* +0x6c */
+	struct
+	{
+		s32 m_client;                /* +0x0 */
+		u32 m_end_time;              /* +0x4 */
+	} m_owners[CHANNEL_COUNT];       /* +0x70 */
+	const unsigned char *m_beep;     /* +0xd0 */
+	short m_beep_samples[BEEP_SAMPLES]; /* +0xd4 */
+	CValve *m_can_talk_valve;        /* +0x1074 */
+	s32 m_format;                    /* +0x1078: 1: coded, 2000 bytes/s (guess); else plain samples */
+	VoiceCodec *m_codec;             /* +0x107c */
+	s32 m_unk_1080;
+	f32 m_font[6];                   /* +0x1084: a CVoiceFont's values, in its order */
+	s32 m_unk_109c;
+	s32 m_vad_threshold;             /* +0x10a0. guess: what it is */
+	bool m_muted[MAX_CLIENTS];       /* +0x10a4 */
+	s32 m_record_channels;           /* +0x10bc: 1 */
+	s32 m_play_channels;             /* +0x10c0: 2 */
+	s32 m_record_bits;               /* +0x10c4: 16 */
+	s32 m_play_bits;                 /* +0x10c8: 16 */
+	s32 m_record_rate;               /* +0x10cc: 8000 */
+	s32 m_play_rate;                 /* +0x10d0: 8000 */
+	s32 m_record_buffer;             /* +0x10d4: 2000 */
+	s32 m_play_buffer;               /* +0x10d8: 2000 */
+	/* @socom-skeleton decl 10CZNetVoice */
 	/* @socom-skeleton end 10CZNetVoice */
-	/* SOCOM 2, for zAnim's menus (zNetVoice.cpp there; not written yet, zNetwork's part: the port answers in
-	 * port/compat/lobby_offline.cpp). In SOCOM 2 theVoice is a pointer, made by CZNetwork::zNetEnableVoice */
-	void DisableVoiceFont(bool disable); /* 0x393350 (s2) */
-	void SetVoiceFont(const CVoiceFont *font); /* 0x393450 (s2) */
-	void SetPushed(bool on); /* 0x393490 (s2): not on channel 11; written */
-	bool IsPushed() const { return m_isPushed; } /* port: no symbol - SOCOM 2 reads the byte +0x4a itself */
-	void UpdateTalkingValve(); /* 0x3934c0 (s2) */
-	bool IsChannelBusy(); /* 0x393540 (s2): somebody else talks on this channel; written */
-	int ChannelClient(); /* SOCOM 2 reads the word [channel] at +0x70 itself: who talks on this channel, 256 = nobody */
-	bool m_whisper_off; /* +0x4f (s2): DisableVoiceFont leaves the whisper off. name: guess */
-	bool m_robo_off;    /* +0x50 (s2): the same for the robot effect. name: guess */
+
+private:
+	int StartRecording();
+	void StopRecording();
+	int ReadRecording(unsigned char *data, int length);
+	void SetRecordingVolume(int volume);
+	void SendRadio(int channel, int message);
+	int FindMyChannel();
+	void SendChannels();
+	void PlayBeep(bool backwards);
 };
+
+/* a LAN game as its host tells it (400 bytes; no debug data: SOCOM 2's zNetRegisterLanMessages 0x391890
+ * and LanSetGameValves 0x4518a0. guess: the names) */
+struct LanGameInfo
+{
+	char m_name[24];         /* +0x0: 21 bytes are sent */
+	int m_unk_18;
+	int m_address;           /* +0x1c: the query's */
+	short m_client_count;    /* +0x20 */
+	short m_unk_22;
+	unsigned short m_port;   /* +0x24 */
+	int m_map;               /* +0x28: the map's number (its name from the third character on) */
+	int m_unk_2c;
+	int m_unk_30;
+	int m_query_value;       /* +0x34: the query's */
+	int m_unk_38;
+	int m_unk_3c;
+	int m_unk_40;
+	int m_status;            /* +0x44: 1 .. 3 */
+	int m_unk_48;
+	char m_text[64];         /* +0x4c */
+	unsigned char m_stats[256]; /* +0x8c: EncodeGameStats's */
+	char m_unk_18c;
+};
+
+/* SOCOM 2's lobby (gamez/zLobby, not worked yet): what this module calls of it. In zNetMedius.cpp, but
+ * ComeFromLan (zLobby/lobby_lan.cpp) */
+void LobbyDisconnect();
+int LobbyUpdate();
+bool LobbyConnect(int type, MediusConnectRequest *request);
+const char *GetAccountName();
+unsigned char LobbyInitialize();
+int LobbyDMEJoinedCount(); /* port: no symbol - for CZOnlineLobby::GetDMEJoinedCount */
+bool ComeFromLan();
+bool IsClanGame();
+void ResetTeamGame();
+void LanSetGameValves(LanGameInfo *info);
 
 class CZOnlineLobby
 {
@@ -541,13 +651,14 @@ public:
 	};
 	/* inline in __sinit_zNetMedius.cpp (0x46e960): the members it sets (0x4860a0 (release): also
 	 * m_encryption, true) */
+	/* s2_proto 0x4309e0: new; the constructor, out of line there (the map's InitLobbyStateFIFO); the variables below are left unset by it */
 	CZOnlineLobby() : m_event_handler(NULL), m_net_error_handler(NULL), m_isinit(false), m_isopen(false), m_curr_seq_idx(-1),
 		m_encryption(true)
 	{
-		for (int i = 0; i < 12; i++)
+		for (int i = 0; i < 32; i++)
 			m_MissionSequence[i] = 0;
 	}
-	void Init();
+	bool Init(); /* 0x430720 (s2): whether it is up */
 	/* @socom-skeleton decl 13CZOnlineLobby */
 public:
 	enum LOBBY_STATE_FLAG
@@ -576,13 +687,16 @@ public:
 	void GetSurroundingLadderPosition(int, int, bool);
 	void GetLadderInfo();
 	void GetLadderRanking();
-	void UpdateLadderRating(int);
 	void SetPlayerDescription(const char *);
 	unsigned char * GetKeyPair(); /* 0x328b50: the 128-byte RSA key pair (zNetInitialize) */
-	bool Open(); /* UIInitNetwork returns its v0 */
+	bool Open(const char *, int); /* 0x430310 (s2): the server's name and its port */
+	bool Open(); /* not the game's: for SOCOM 1's menus (zNetMedius.cpp) */
 	void Tick();
-	void Close();
+	void Close() { theNetwork.zNetClose(); } /* gone in SOCOM 2, whose menus call zNetClose; for SOCOM 1's */
 	void ReleaseUIResources();
+	void RegisterUIVariables();  /* 0x42fa50 (s2) */
+	void RegisterStateHandlers(); /* 0x43cfa0 (s2) */
+	void CallStateHandler(LOBBY_STATE state, LOBBY_STATE_FLAG flag); /* 0x4300f0 (s2) */
 	void UnInit();
 	bool Login(const char *, const char *); /* UILobbyLogin returns its v0 */
 	void Logout();
@@ -620,7 +734,7 @@ public:
 	int MediusConnectionIndex(); /* 0x3226f0: myConnectionIndex in v0 */
 	void RecoverFromNetError(int);
 	void SyncGameClock(int);
-	int GetDMEJoinedCount(); /* 0x322470 returns dme_joined_count (CLoadState::Tick tests it) */
+	int GetDMEJoinedCount() { int count = LobbyDMEJoinedCount(); return count < 0 ? 0 : count; } /* gone in SOCOM 2; for the loading state and the menus (CLoadState::Tick tests it) */
 	void SendEndGameReport();
 	/* @socom-skeleton end 13CZOnlineLobby */
 
@@ -635,30 +749,52 @@ public:
 	unsigned char (*m_net_error_handler)(int);
 	LOBBY_STATE m_current_state;                    /* +0x60 (UILobbyLogout 0x1d4f70 reads it) */
 	std::queue<LOBBY_STATE> m_state_change_fifo;    /* +0x64 the states Tick enters next */
-	bool m_isinit;                                  /* +0x80 */
-	bool m_isopen;                                  /* +0x81 */
-	CValve *socom_online_state;                     /* +0x84 the valve the menus read the state from */
-	unsigned char m_MissionSequence[12];            /* +0x88 */
-	int m_curr_seq_idx;                             /* +0x94 */
+	/* the offsets from here on are SOCOM 2's */
+	bool m_isinit;                                  /* +0x7c */
+	bool m_isopen;                                  /* +0x7d */
+	CValve *socom_online_state;                     /* +0x80 the valve the menus read the state from */
+	unsigned char m_MissionSequence[32];            /* +0x84 (12 missions in SOCOM 1; Get / SetMissionSequence still move 12) */
+	int m_curr_seq_idx;                             /* +0xa4 */
 	/* The byte below (the object 160 bytes in the release, was 152; GCC: 168, the byte at +0xa4,
 	 * its std::queue 12 bytes larger than MSL's) switches on the lobby connection's encryption
 	 * keys: Init 0x343c6c and GetKeyPair 0x343df4 make the client RSA key pair once (guard
 	 * 0x48e65c), AuxInitNetwork 0x343f38 fills the connect info's 64-byte ServerKey from 0x432590,
 	 * or zeros when it is clear (release). Only __sinit_zNetMedius.cpp 0x486130 (release) sets it
 	 * (true) */
-	bool m_encryption; /* release: new member; +0x98 (release). name: the user's decision, row M157; guess: the type */
+	bool m_encryption; /* release: new member; +0x98 (release), +0xa8 (s2). name: the user's decision, row M157; guess: the type */
+	/* SOCOM 2: the lobby's UI variables, statics of zNetMedius.cpp before (uiv_...). Init makes the first
+	 * two and the last two, RegisterUIVariables the others; the clock is SyncGameClock's. New are the clan's
+	 * messages and the clans' ladder. guess: the members' names, from the statics' */
+	CUIVariable *m_uiv_GameList;            /* +0xb0 GAMELISTVAR */
+	CUIVariable *m_uiv_RoomList;            /* +0xb4 ROOMLISTVAR */
+	CUIVariable *m_uiv_RoomPlayerList;      /* +0xb8 ROOMPLAYERLISTVAR */
+	CUIVariable *m_uiv_MediusChatRecvVar;   /* +0xbc MEDIUS_CHAT_RECV_VAR */
+	CUIVariable *m_uiv_LobbyWorldNameVar;   /* +0xc0 MEDIUS_LOBBY_NAME */
+	CUIVariable *m_uiv_GameNameVar;         /* +0xc4 GAMENAMEVAR */
+	CUIVariable *m_uiv_MediusMOTD;          /* +0xc8 MEDIUS_MOTD */
+	CUIVariable *m_uiv_ClanMessages;        /* +0xcc MEDIUS_CLAN_MESSAGES */
+	CUIVariable *m_uiv_MediusMyInvites;     /* +0xd0 MY_CLAN_INVITES */
+	CUIVariable *m_uiv_ClanInvitations;     /* +0xd4 INVITED_PLAYERS */
+	CUIVariable *m_uiv_ClanRoster;          /* +0xd8 CLAN_ROSTER */
+	CUIVariable *m_uiv_MediusLadderTop10;   /* +0xdc LADDER_LEADERS (was LADDER_TOP_10) */
+	CUIVariable *m_uiv_MediusLadderRanking; /* +0xe0 LADDER_RANKING */
+	CUIVariable *m_uiv_ClanLadderLeaders;   /* +0xe4 CLAN_LADDER_LEADERS */
+	CUIVariable *m_uiv_ClanLadderRanking;   /* +0xe8 CLAN_LADDER_RANKING */
+	/* s2_proto 0x5e8d2c: new; this member of theLobby (SyncGameClock reads it at its own address) */
+	CUIVariable *m_uiv_GameClock;           /* +0xec the game clock (Tick counts it down) */
+	CUIVariable *m_uiv_ClanNameVar;         /* +0xf0 CLANNAMEVAR */
+	CUIVariable *m_uiv_ClanDescription;     /* +0xf4 Clan_Description */
 	/* the release's new methods */
-	int GetMediusWorldID();              /* 0x33d270 (release): MediusWorldID (the CZNetVoice functions) */
-	bool RefreshGameInfo(C2D *);         /* 0x341e40 (release): the UI command 0x1d1050 (release) */
+	bool IsJoiningAsSpectator();
+	void PushState(LOBBY_STATE); /* 0x43f5c0 (s2) */
+	bool RefreshGameInfo(C2D *) { return m_isopen; } /* gone in SOCOM 2; for SOCOM 1's menu command 0x1d1050 (release): there is nothing to ask for any more */
 	void GetClanMessages(bool);          /* 0x345b10 (release): the UI command 0x1d2ab0 (release) */
 	void GetUsagePolicy();               /* 0x349040 (release): the UI command 0x1d2ae0 (release) */
 	/* SOCOM 2, for zAnim's menus (gamez/zLobby there; not written yet: port/compat/lobby_offline.cpp) */
-	void RegisterUIVariables();                /* 0x42fa50 (s2) */
 	bool CanJoinRoom(const char *);            /* 0x433540 (s2) */
 	bool HasSpectatorPassword(const char *);   /* 0x447c40 (s2) */
 	bool GameRejectsRank(const char *);        /* 0x447ab0 (s2) */
 	bool ClanGameClosed(const char *);         /* 0x447b50 (s2) */
-	bool IsJoiningAsSpectator();               /* 0x446080 (s2) */
 	void FindClanMember(const char *);         /* 0x4360b0 (s2) */
 	void GetPlayerInfo(const char *, int);     /* 0x43f5f0 (s2) */
 	void GetLeaderMessages();                  /* 0x4363c0 (s2) */
@@ -693,10 +829,6 @@ public:
 	BriefingRoom(); /* inline in BriefingRoomDB::Parse */
 	BriefingRoom(MediusChannelListResponse *); /* 0x327190 */
 	~BriefingRoom(); /* 0x327af0 (not virtual: not in the ELF's vtable) */
-	virtual int CloneIndex(); /* 0x32e800: 0 */
-	virtual BriefingRoom * IsAClone(); /* 0x32fea0: NULL (a clone answers its source room; port: type from BriefingRoomClone 0x32fe70) */
-	virtual BriefingRoom * BaseSrc(); /* 0x32e4b0: this */
-	BriefingRoom * LastClone();
 	RoomGame * FindGame(const char *); /* 0x325a80 */
 	static bool deltrans(RoomGame *); /* 0x32ecb0: not persistent (GetGameList's remove_if); 0x34a420 (release): and empty, deleted */
 	static bool delstale(RoomGame *); /* release: new; 0x34a3b0 (release): GetGameList's second remove_if. name: the user's decision (sheet 2 row 325) */
@@ -707,9 +839,7 @@ public:
 	MediusChannelListResponse m_channel;                           /* +0x28 (LobbyName = the room's name) */
 	int m_limit;                                                   /* +0x90 LIMIT (16) */
 	int m_playerCount;                                             /* +0x94 (shown in the room list) */
-	int m_lastInfoTime;                                            /* +0x98 when its channel info was last asked for (cbRoomList) */
 	char *m_password;                                              /* +0x9c (freed by the dtor; port: name guessed) */
-	BriefingRoom *m_clone;                                         /* +0xa0 the next clone (LastClone 0x32fdd0 follows them) */
 };
 /* @socom-skeleton end 12BriefingRoom */
 /* @socom-skeleton decl 7CNetCnf */
@@ -753,12 +883,12 @@ public:
 class CZBroadcastSchedule
 {
 public:
-	CZBroadcastSchedule(unsigned int, NetThresholdMethod, double);
+	CZBroadcastSchedule(unsigned int, NetThresholdMethod, double, bool);
 	/* port: members from the constructor 0x322300 (no DWARF; names guessed) */
 	unsigned int m_interval;     /* +0x0 */
 	NetThresholdMethod m_method; /* +0x4 */
-	double m_threshold;          /* +0x8 */
-	bool m_sent;                 /* +0x10 */
+	f32 m_threshold;             /* +0x8: a float in SOCOM 2 (was a double) */
+	bool m_sent;                 /* +0xc: the constructor's fourth argument (was false). guess: the name, from SOCOM 1 */
 };
 /* @socom-skeleton end 19CZBroadcastSchedule */
 #endif

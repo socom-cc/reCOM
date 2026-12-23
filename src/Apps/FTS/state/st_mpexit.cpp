@@ -223,7 +223,7 @@ void SetMpStatUiVars()
 
 	s32 points = ftsGetPlayer()->m_stats.m_sMvpScore;
 	setInt("PointsEarned", points);
-	theLobby.UpdateLadderRating(points);
+	/* SOCOM 2 sends no rating from here any more (CZOnlineLobby::UpdateLadderRating is gone) */
 
 	CZNetGame *net = theMission.m_pNetGame;
 	s32 terrs = net->m_mpe3_score08;
@@ -358,7 +358,8 @@ bool CMPExitState::Init()
 	ZAnim.FreeNetworkPacketBuffer();
 	CZNetGame *net = theMission.m_pNetGame;
 	s32 winner = net != NULL ? net->m_mpe3_round_winner : 0;
-	theVoice.m_block_talk = true;
+	if (theVoice != NULL)
+		theVoice->SetPushed(false); /* was m_block_talk, which SOCOM 2's voice does not have */
 	CZSealBody *player = ftsGetPlayer();
 
 	if (((1 << winner) & player->m_team) != 0)
@@ -531,7 +532,6 @@ void CMPExitState::UnInit()
 	}
 
 	m_menu = NULL;
-	theVoice.m_block_talk = false;
 	CZNetGame *net = theMission.m_pNetGame;
 
 	if (net->m_am_a_ghost)

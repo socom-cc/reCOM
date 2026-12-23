@@ -2256,7 +2256,7 @@ int OrdersMenu::HandlePad(CPad *pad, float dT)
 	 * Port deviation: moving up in the first column wraps before the team is tested (the ELF
 	 * tests team_table[-1] first) */
 	/* 0x174e70 (release): push-to-talk goes through the file flag ptt_pushed: cleared on entry,
-	 * set while the button is held long enough, and copied to theVoice.m_isPushed only at the
+	 * set while the button is held long enough, and given to theVoice only at the
 	 * end, in a network game whose player is in no menu (cleared otherwise, and whenever the
 	 * voice's first word has 5 in its low three bits: guess: m_channel); a closing menu clears
 	 * m_isPushed on every frame of its fade; the collapse fades over 5 x m_order_speed */
@@ -2281,7 +2281,10 @@ int OrdersMenu::HandlePad(CPad *pad, float dT)
 	if (m_shutdown)
 	{
 		if (theNetwork.m_bNetwork)
-			theVoice.m_isPushed = false; /* both branches of the release's (m_channel & 7) == 5 test store 0 */
+		{
+			if (theVoice != NULL) /* SOCOM 2: theVoice is made with the network only (port: NULL without one) */
+				theVoice->SetPushed(false); /* both branches of the release's (m_channel & 7) == 5 test store 0 */
+		}
 
 		m_fade_time -= dT;
 
@@ -2492,7 +2495,8 @@ int OrdersMenu::HandlePad(CPad *pad, float dT)
 	if (theNetwork.m_bNetwork) /* 0x175b50 (release) */
 	{
 		bool talk = static_cast<CSealCtrl *>(ftsGetPlayer()->m_control)->GetMenuState() == stateNone;
-		theVoice.m_isPushed = talk && (theVoice.m_channel & 7) != 5 ? ptt_pushed : false;
+		if (theVoice != NULL)
+			theVoice->SetPushed(talk ? ptt_pushed : false); /* tests the radio's being off itself */
 	}
 
 	return result;

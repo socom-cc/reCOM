@@ -32,3 +32,90 @@ int lgAudEnumerate(int index, void *desc)
     (void)desc;
     return (int)0x80000000;
 }
+
+/* the calls of SOCOM 2's voice class (include/lgaud.h; src/gamez/zNetwork/zNetVoice.cpp): without a
+ * device none is opened, so only the two hint calls and lgAudASync are ever reached, and they
+ * report nothing new. */
+#include <lgaud.h>
+
+#define LGAUD_OFFLINE_ERROR ((int)0x80000000)
+
+int lgAudOpen(int index, lgAudOpenParam *param, int *handle)
+{
+    (void)index; (void)param; (void)handle;
+    return LGAUD_OFFLINE_ERROR;
+}
+
+int lgAudClose(int handle)
+{
+    (void)handle;
+    return LGAUD_OFFLINE_ERROR;
+}
+
+int lgAudEnumHint(int *hint)
+{
+    (void)hint;
+    return LGAUD_OFFLINE_ERROR;
+}
+
+int lgAudASync(int wait)
+{
+    (void)wait;
+    return LGAUD_OFFLINE_ERROR;
+}
+
+int lgAudAEnumHint(int *hint)
+{
+    (void)hint;
+    return LGAUD_OFFLINE_ERROR;
+}
+
+int lgAudStartRecording(int handle)
+{
+    (void)handle;
+    return LGAUD_OFFLINE_ERROR;
+}
+
+int lgAudStopRecording(int handle)
+{
+    (void)handle;
+    return LGAUD_OFFLINE_ERROR;
+}
+
+int lgAudStartPlayback(int handle)
+{
+    (void)handle;
+    return LGAUD_OFFLINE_ERROR;
+}
+
+int lgAudStopPlayback(int handle)
+{
+    (void)handle;
+    return LGAUD_OFFLINE_ERROR;
+}
+
+int lgAudRead(int handle, int mode, void *data, int *length)
+{
+    (void)handle; (void)mode; (void)data;
+    *length = 0;
+    return LGAUD_OFFLINE_ERROR;
+}
+
+int lgAudWrite(int handle, int mode, const void *data, int *length)
+{
+    (void)handle; (void)mode; (void)data;
+    *length = 0; /* nothing taken: the caller stops */
+    return LGAUD_OFFLINE_ERROR;
+}
+
+int lgAudSetPlaybackVolume(int handle, int channel, unsigned char volume)
+{
+    (void)handle; (void)channel; (void)volume;
+    return LGAUD_OFFLINE_ERROR;
+}
+
+int lgAudSetRecordingVolume(int handle, int channel, unsigned char volume)
+{
+    (void)handle; (void)channel; (void)volume;
+    return LGAUD_OFFLINE_ERROR;
+}

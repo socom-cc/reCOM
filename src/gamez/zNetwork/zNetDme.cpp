@@ -47,7 +47,14 @@
 #include "gamez/zReader/zrdr.h"
 #include "gamez/zSound/zsnd.h" /* CSnd (zNetLoadIRX) */
 #include "gamez/zUtil/util_systemio.h" /* CFileIO::PS2FileName */
+#include "gamez/zUtil/util_statemachine.h" /* CSMHash::CRC32 */
+#include "gamez/zGame/zgame.h" /* theGame */
+#include "gamez/zUI/zui.h" /* theUIVarManager */
+#include <eekernel.h> /* CreateThread, StartThread, ExitDeleteThread, ThreadParam, _gp */
+#include <strings.h> /* strcasecmp */
 
+static int zNetLanQueryCallback(int, int, int, void *);
+static int zNetLanGameInfoCallback(int, int, int, void *);
 int zSysLoadIRX(char *, int, char *, bool); /* zsys_init.cpp (0x2f4d60) */
 void zRemoteDelayedAction(CZNetwork::TypeRTimeFixStruct *); /* fts_remote.cpp (zNetUpdate) */
 
@@ -64,19 +71,120 @@ struct ZNetQueuedMessage
 };
 
 /* @socom-skeleton stub gIRXLoaded */
+/* s2_proto 0x559af4: deviating; compiler only; its address */
 static bool gIRXLoaded;
 
+/* s2_proto 0x559af8: new; the DME library's own memory (zNetReadConfig makes it, zNetShutdown gives it back). guess: the name */
+static CFirstFitHeap *g_pNetHeap;
+
+/* s2_proto 0x559afc: new; NetThreadEntry's stack. guess: the name */
+static void *g_pNetThreadStack;
+
+/* s2_proto 0x559b00: new; NetThreadEntry's thread, 0: none. guess: the name */
+static int g_NetThreadId;
+
 /* @socom-skeleton stub theNetwork */
+/* s2_proto 0x5d8cf0: deviating; SOCOM 2's layout (znet.h); its destructor record is 0x5d8ce0 */
+/* s2_proto 0x5d8ce0: new; the destructor's record of theNetwork */
 CZNetwork theNetwork;
 
 /* @socom-skeleton stub __ct__19CZBroadcastScheduleFUi18NetThresholdMethodd */
-CZBroadcastSchedule::CZBroadcastSchedule(unsigned int interval, NetThresholdMethod method, double threshold)
+/* s2_proto 0x393220: deviating; the threshold is kept as a float; a fourth argument is stored as the flag (it was false) */
+CZBroadcastSchedule::CZBroadcastSchedule(unsigned int interval, NetThresholdMethod method, double threshold, bool sent)
 {
 	/* 0x322300 */
 	m_interval = interval;
 	m_method = method;
-	m_threshold = threshold;
-	m_sent = false;
+	m_threshold = (f32)threshold;
+	m_sent = sent;
+}
+
+/* s2_proto 0x393210: new; the DME library's allocator: its own heap */
+static void *zNetDmeMalloc(unsigned int size)
+{
+	return g_pNetHeap->Alloc(size);
+}
+
+/* s2_proto 0x393200: new; the DME library's memory given back */
+static int zNetDmeFree(void *block)
+{
+	return (int)g_pNetHeap->Free(block);
+}
+
+/* s2_proto 0x393170: new; the voice chat made or deleted; the network is on or off */
+void CZNetwork::zNetEnableVoice(bool on)
+{
+	if (on && theVoice == NULL)
+		theVoice = new CZNetVoice;
+	if (!on && theVoice != NULL)
+	{
+		delete theVoice;
+		theVoice = NULL;
+	}
+	m_bNetwork = on;
+}
+
+/* s2_proto 0x392f10: new; network.rdr is read again: the servers, this machine's id, the connection's kind and the encryption; the DME library gets its memory */
+void CZNetwork::zNetReadConfig()
+{
+#ifdef SOCOM_PORT
+	if (g_pNetHeap == NULL) /* port: offline the library never starts, so zNetShutdown never gives the old one back; the ELF loses it then too */
+#endif
+	g_pNetHeap = new CFirstFitHeap(450000);
+	NetRegisterMallocFreeCallbacks(zNetDmeMalloc, zNetDmeFree);
+	CRdrFile *file = zrdr_read("network.rdr");
+#ifdef SOCOM_PORT
+	/* port: the file is not in SOCOM 1's data; the ELF does not test it and faults in the strcpy of a missing "server_ip" */
+	if (file == NULL)
+		return;
+#endif
+
+	if (m_bMediusEnabled)
+	{
+		strcpy((char *)m_MediusIP, "Meggan2.scea.com");
+		m_MediusPort = 2000;
+		strcpy((char *)m_MuisIP, "dummy");
+		m_MuisPort = 0;
+
+		const char *text = zrdr_findstring(file, "medius_ip");
+		if (text != NULL)
+			strcpy((char *)m_MediusIP, text);
+		zrdr_findint(file, "medius_port", &m_MediusPort, 1);
+		text = zrdr_findstring(file, "muis_ip");
+		if (text != NULL)
+			strcpy((char *)m_MuisIP, text);
+		zrdr_findint(file, "muis_port", &m_MuisPort, 1);
+	}
+	else
+	{
+		/* ELF quirk kept: neither text is tested */
+		const char *ip = zrdr_findstring(file, "server_ip");
+		const char *port = zrdr_findstring(file, "server_port");
+		strcpy((char *)m_ServerIP, ip);
+		strcpy((char *)m_ServerPort, port);
+
+		s32 id;
+		if (!zrdr_findint(file, "personal_id", &id, 1))
+			m_WorldID = 1;
+		else if (id < 0 || id > 31)
+			m_WorldID = 1;
+		else
+			m_WorldID = id;
+	}
+
+	s32 connection = 1;
+	zrdr_findint(file, "connection_id", &connection, 1);
+	m_connection_type = (MP_CONNECTION)connection;
+
+	const char *encryption = zrdr_findstring(file, "encryption");
+	if (encryption != NULL)
+	{
+		if (strcasecmp(encryption, "enabled") == 0)
+			theLobby.m_encryption = true;
+		else if (strcasecmp(encryption, "disabled") == 0)
+			theLobby.m_encryption = false;
+	}
+	zrdr_free(file);
 }
 
 /* @socom-skeleton stub zNetInit__9CZNetworkFv */
@@ -94,12 +202,13 @@ static bool IOPRebootHandler(CIOPManager::RebootPhase, CIOPManager::RebootMode, 
 
 /* @socom-skeleton stub zNetLoadIRX__9CZNetworkFv */
 /* release 0x33cda0: deviating; no early return when loaded; InitFromCombo() without arguments ("mc0:" @2141 0x45ab28 no longer passed); netcnf.irx loaded after inet.irx with the disc's icon files (strings 0x4713d0, 0x4713f0, 0x471400, 0x471420, 0x471430 (release)); no reg_handler */
+/* s2_proto 0x392b60: deviating; the voice modules pttclnt.irx and pttsrvr.irx are not loaded any more; the strings' addresses */
 bool CZNetwork::zNetLoadIRX()
 {
 	/* 0x321e20: with sound closed, the network modules - from the memory card's network
 	 * configuration (CNetCnf::InitFromCombo) when one is required, else by the connection type
 	 * (inetctl with a configuration file of the disc, ppp for a modem, an986 for USB Ethernet,
-	 * smap for the network adaptor) and libnet - then the voice-chat modules; sound reopened.
+	 * smap for the network adaptor) and libnet - then (not in SOCOM 2) the voice-chat modules; sound reopened.
 	 * True when the network modules are up. 0x33cda0 (release): every call loads them (the
 	 * prototype returned at once when gIRXLoaded was set) */
 	CSnd::WaitForCDRead();
@@ -187,44 +296,60 @@ bool CZNetwork::zNetLoadIRX()
 		gIRXLoaded = true;
 	}
 
-	zSysLoadIRX((char *)"run/irx/pttclnt.irx", 0, NULL, true);
-	zSysLoadIRX((char *)"run/irx/pttsrvr.irx", 0, NULL, true);
 	CSnd::UIOpen();
 	return gIRXLoaded;
 }
 
 /* @socom-skeleton stub zNetInitEx__9CZNetworkFv */
 /* release 0x33ccb0: deviating; no zNetInit: the Medius address "socom2002-prod.pdonline.scea.com" and port "10075" written here (0x471380, 0x4713a8 (release)); 30 when the modules do not load or the address cannot be resolved; no lookup after a DME error */
-int CZNetwork::zNetInitEx()
+/* s2_proto 0x392ab0: deviating; only the lookup of a server's name is left, for the caller's host and into the caller's buffer; the settings, the modules and DME are its callers' (NetThreadEntry, the menus); the address and the port written here are gone */
+int CZNetwork::zNetInitEx(const char *host, char *text, int size)
 {
-	/* 0x321d60: the settings, the modules, DME up; the Medius address resolved to a dotted
-	 * address when libinet can. 0x33ccb0 (release): the result 30 when the modules or the lookup
-	 * fail; a DME error is returned without the lookup. Any nonzero result makes the lobby's
-	 * AuxInitNetwork 0x343e84 (release) queue CONNECT_ERROR; DMEinit 0x204588 (release) ignores it */
-	int result = 30;
-	strcpy((char *)m_MediusIP, "socom2002-prod.pdonline.scea.com");
-	strcpy((char *)m_MediusPort, "10075");
-	if (zNetLoadIRX())
+	/* 0x392ab0 (s2): 0 when libinet knows the name's address, else 30 (0x321d60 and 0x33ccb0
+	 * (release) set up the network first and looked m_MediusIP up). ELF quirk kept: a host's name
+	 * of 64 characters or more is not terminated */
+	char name[256];
+	unsigned char address[16];
+	strncpy(name, host, 64);
+	if (sceInetName2Address(CNetCnf::libnetCd, CNetCnf::libnetBuffer, 0, address, name, 6000, 4) != 0)
+		return 30;
+	if (sceInetAddress2String(CNetCnf::libnetCd, CNetCnf::libnetBuffer, text, size, address) != 0)
+		return 30;
+	return 0;
+}
+
+/* s2_proto 0x392970: new; a text from the server, in pieces: put together in m_server_message, given to the game's state when it is complete */
+void CZNetwork::zNetServerMessageCallback(NetServerMessage *message)
+{
+	const char *text = message->Text;
+	if (strlen(theNetwork.m_server_message) + strlen(text) < sizeof(theNetwork.m_server_message))
 	{
-		result = zNetInitialize();
-		if (result == 0)
-		{
-			char name[64];
-			unsigned char address[16];
-			char text[256];
-			strncpy(name, (const char *)m_MediusIP, sizeof(name));
-			if (sceInetName2Address(CNetCnf::libnetCd, CNetCnf::libnetBuffer, 0, address, name, 6000, 4) == 0
-				&& sceInetAddress2String(CNetCnf::libnetCd, CNetCnf::libnetBuffer, text, 64, address) == 0)
-				strcpy((char *)m_MediusIP, text);
-			else
-				result = 30;
-		}
+		strcat(theNetwork.m_server_message, text);
 	}
-	return result;
+	else
+	{
+		if (strlen(text) >= sizeof(theNetwork.m_server_message))
+			text = "[Server message too long]";
+		strcpy(theNetwork.m_server_message, text); /* what came before is lost */
+	}
+
+	if (message->LastPiece)
+	{
+		int severity = 0;
+		if (message->Severity < 128)
+			severity = 2;
+		else if (message->Severity < 192)
+			severity = 1;
+		/* ELF quirk kept: the state is not tested */
+		CGameState *state = theGame.m_CurrentState < 16 ? theGame.m_Stack[theGame.m_CurrentState] : NULL;
+		state->OnChatMessage(theNetwork.m_server_message, "Server", 0, 0, 0, severity, 0);
+		theNetwork.m_server_message[0] = '\0';
+	}
 }
 
 /* @socom-skeleton stub zNetInitialize__9CZNetworkFv */
 /* release 0x33cbd0: deviating; application id 97134 (was 10020); NetSetBufferSize(8192, 32768) after NetInitialize; a failure closes DME */
+/* s2_proto 0x392870: deviating; the application id 10200; the block's layout (dme.h): no 256, the texts of the server go to zNetServerMessageCallback */
 int CZNetwork::zNetInitialize()
 {
 	/* 0x321ca0: DME up (256 and 10020 in its parameters, the lobby's key pair); this machine's
@@ -232,11 +357,13 @@ int CZNetwork::zNetInitialize()
 	 * A's LOBBY_APPLICATION_ID, zNetMedius.cpp), the message buffer sizes set, and NetClose when
 	 * NetInitialize failed */
 	NetInitializeParams params;
-	NetOutParams out;
+	NetInitializeOutParams out;
+	memset(&out, 0, sizeof(out));
 	NetSetDefaultInitializeParams(&params);
-	params.Unknown_08 = 97134;
-	params.Unknown_04 = 256;
+	params.ApplicationId = 10200; /* 97134 in the release */
 	params.KeyPair = theLobby.GetKeyPair();
+	params.ServerMessageUserData = NULL;
+	params.ServerMessageCallback = zNetServerMessageCallback;
 	NetInitialize(&params, &out);
 	NetSetBufferSize(8192, 0x8000);
 	if (out.ErrorCode == 0)
@@ -251,6 +378,7 @@ int CZNetwork::zNetInitialize()
 
 /* @socom-skeleton body zNetUpdate__9CZNetworkFv */
 /* release 0x33c910: deviating; CNetCnf::PollStatus() (0x403f80 (release)) after the lobby / DME update; _free lines 531, 550 */
+/* s2_proto 0x3926e0: deviating; the queued messages and the delayed fixes each in a function of their own; with Medius LobbyUpdate */
 int CZNetwork::zNetUpdate()
 {
 	/* 0x3219f0 (every frame): while networked, the queued application messages are sent, the
@@ -263,18 +391,12 @@ int CZNetwork::zNetUpdate()
 
 	if (!m_message_list.empty())
 	{
-		for (std::list<void *>::iterator it = m_message_list.begin(); it != m_message_list.end(); ++it)
-		{
-			ZNetQueuedMessage *msg = (ZNetQueuedMessage *)*it;
-			zNetSendApplicationMessage(msg->m_class, msg->m_connection, msg->m_client, msg->m_type, msg->m_length, msg->m_data, true);
-			_free(msg, "zNetDme.cpp", 531); /* 497 in the prototype */
-		}
-		m_message_list.clear();
+		zNetSendQueuedMessages();
 	}
 
 	if (m_bMediusEnabled)
 	{
-		if (MediusUpdate() < 0)
+		if (LobbyUpdate() < 0)
 		{
 			result = MediusGetLastNetUpdateError();
 			theLobby.RecoverFromNetError(result);
@@ -289,12 +411,7 @@ int CZNetwork::zNetUpdate()
 
 	if (!m_fix_list.empty())
 	{
-		for (std::list<void *>::iterator it = m_fix_list.begin(); it != m_fix_list.end(); ++it)
-		{
-			zRemoteDelayedAction((CZNetwork::TypeRTimeFixStruct *)*it);
-			delete (CZNetwork::TypeRTimeFixStruct *)*it; /* port: the ELF frees the new'd fix with _free (line 550; 516 in the prototype) */
-		}
-		m_fix_list.clear();
+		zNetRunDelayedActions();
 	}
 
 	for (int i = 0; i < 4096; i++)
@@ -321,6 +438,7 @@ int CZNetwork::zNetUpdate()
 
 /* @socom-skeleton stub zNetTick__9CZNetworkFv */
 /* release 0x33c8b0: deviating; NetTick's error goes to theLobby.RecoverFromNetError; with Medius the lobby is ticked */
+/* s2_proto 0x392680: deviating; compiler only; the member's place and the library's and the lobby's addresses */
 int CZNetwork::zNetTick()
 {
 	/* 0x3219e0 (was a tail call of NetTick). 0x33c8b0 (release): a nonzero error is handed to the
@@ -333,59 +451,85 @@ int CZNetwork::zNetTick()
 	return result;
 }
 
+/* s2_proto 0x3925d0: new; was in line in zNetUpdate */
+void CZNetwork::zNetSendQueuedMessages()
+{
+	for (std::list<void *>::iterator it = m_message_list.begin(); it != m_message_list.end(); ++it)
+	{
+		ZNetQueuedMessage *msg = (ZNetQueuedMessage *)*it;
+		NetSendApplicationMessage(msg->m_class, msg->m_connection, msg->m_client, msg->m_type, msg->m_length, msg->m_data);
+		_zfree(msg, "zNetDme.cpp", 682);
+	}
+	m_message_list.clear();
+}
+
 /* @socom-skeleton stub AddToFixList__9CZNetworkFPQ29CZNetwork18TypeRTimeFixStruct */
+/* s2_proto 0x392540: deviating; compiler only; the member's place; the copy without the constructor's test */
 void CZNetwork::AddToFixList(CZNetwork::TypeRTimeFixStruct *fix)
 {
 	/* 0x321940: a copy at the end of the list (zNetUpdate runs it) */
 	m_fix_list.push_back(new CZNetwork::TypeRTimeFixStruct(*fix));
 }
 
-/* @socom-skeleton stub zNetClose__9CZNetworkFv */
-/* release 0x33c7d0: deviating; then CNetCnf::CloseInterface() (0x404010 (release)) takes the interface down */
-void CZNetwork::zNetClose()
+/* s2_proto 0x3924a0: new; was in line in zNetUpdate */
+void CZNetwork::zNetRunDelayedActions()
 {
-	/* 0x321900 */
-	if (m_bNetwork)
+	for (std::list<void *>::iterator it = m_fix_list.begin(); it != m_fix_list.end(); ++it)
 	{
-		NetClose();
-		m_network_init = false;
-		m_bConnected = false;
-		CNetCnf::CloseInterface();
+		zRemoteDelayedAction((CZNetwork::TypeRTimeFixStruct *)*it);
+		delete (CZNetwork::TypeRTimeFixStruct *)*it; /* (s2) _zfree, line 701: its stand-in here does not know operator new's small blocks */
 	}
+	m_fix_list.clear();
 }
 
-/* s2_proto 0x392450: new; the library, its heap and the interface go down. Ours has no heap for the library: SOCOM 2's zNetInitialize (not worked yet) makes it */
+/* s2_proto 0x392450: new; DME closed, its memory given back, the interface taken down; the release's zNetClose did it */
 void CZNetwork::zNetShutdown()
 {
 	if (m_bNetwork)
 	{
-		NetClose(); /* 0x463ed8 (s2), the library's own function for it */
+		NetClose();
+		delete g_pNetHeap;
+		g_pNetHeap = NULL;
 		m_network_init = false;
 		m_bConnected = false;
 		CNetCnf::CloseInterface();
 	}
 }
 
-/* s2_proto 0x393170: new; the network flag, and the voice object made or deleted with it. Ours is still the object theVoice, which stays */
-void CZNetwork::zNetEnableVoice(bool on)
+/* @socom-skeleton stub zNetClose__9CZNetworkFv */
+/* release 0x33c7d0: deviating; then CNetCnf::CloseInterface() (0x404010 (release)) takes the interface down */
+/* s2_proto 0x4300b0: deviating; closes the lobby's connection and its variables (it stands among the lobby's functions and works on theLobby; CZOnlineLobby::Close calls it); what it did is zNetShutdown's now */
+void CZNetwork::zNetClose()
 {
-	m_bNetwork = on;
+	/* 0x321900 closed DME; 0x4300b0 (s2): the lobby, once. guess: that the two are one function; the
+	 * target's gets theLobby */
+	if (theLobby.m_isopen)
+	{
+		theLobby.m_isopen = false;
+		LobbyDisconnect();
+		theLobby.ReleaseUIResources();
+	}
 }
 
 /* @socom-skeleton stub zNetCreateObject__9CZNetworkFPi18NetOwnershipStatus17NetObjectLifespanUiiUiiPvPci */
+/* s2_proto 0x392350: deviating; without a place in the game (client 256) nothing is made and the answer is 8; an index of 256 and more is no error any more */
 int CZNetwork::zNetCreateObject(int *index, NetOwnershipStatus ownership, NetObjectLifespan lifespan, unsigned int a, int b, unsigned int c, int d, void *data, char *name, int e)
 {
-	/* 0x321860: a DME object; a failure or an index of 256 and more is a network error (333).
-	 * ELF quirk kept: this client's index is read and not used */
-	int error = NetCreateObject(index, ownership, lifespan, a, b, c, d, data, name, e);
+	/* 0x321860: a DME object; a failure is a network error (333). 0x392350 (s2): this client's
+	 * index is read first, and 256 (not in the game yet) makes nothing */
 	int me = -1;
-	NetGetMyClientIndex(&me, m_GameConnectionIndex);
-	if (error != 0 || *index >= 256)
+	if (NetGetMyClientIndex(&me, theNetwork.m_GameConnectionIndex) != 0)
+		me = -1;
+	if (me == 256)
+		return 8;
+	int error = NetCreateObject(index, ownership, lifespan, a, b, c, d, data, name, e);
+	if (error != 0)
 		theLobby.RecoverFromNetError(333);
 	return error;
 }
 
 /* @socom-skeleton stub zNetGetObject__9CZNetworkFi */
+/* s2_proto 0x392310: deviating; compiler only; the library's address, the branch */
 NetObjectRec * CZNetwork::zNetGetObject(int index)
 {
 	/* 0x321820 */
@@ -395,7 +539,14 @@ NetObjectRec * CZNetwork::zNetGetObject(int index)
 	return (NetObjectRec *)object;
 }
 
+/* s2_proto 0x392300: new; the object is sent to every client (-1) */
+int CZNetwork::zNetSendObjectFullUpdate(int index)
+{
+	return NetSendObjectFullUpdate(-1, index);
+}
+
 /* @socom-skeleton stub zNetGetGameClient__9CZNetworkFi */
+/* s2_proto 0x3922c0: deviating; compiler only; the library's address, the connection's place, the branch */
 NetClientRec * CZNetwork::zNetGetGameClient(int client)
 {
 	/* 0x3217d0: a client of the game connection */
@@ -406,16 +557,10 @@ NetClientRec * CZNetwork::zNetGetGameClient(int client)
 }
 
 /* @socom-skeleton stub zNetGetClient__9CZNetworkFii */
-NetClientRec * CZNetwork::zNetGetClient(int connection, int client)
-{
-	/* 0x321790 */
-	void *rec = NULL;
-	if (NetGetClient(&rec, connection, client) != 0)
-		return NULL;
-	return (NetClientRec *)rec;
-}
+/* s2_proto: removed; its two callers (fts_remote.cpp) never read its answer; zNetGetClientObjectIndex asks for a client's record now */
 
 /* @socom-skeleton stub zNetGetMyGameClientIndex__9CZNetworkFv */
+/* s2_proto 0x392280: deviating; compiler only; the library's address */
 int CZNetwork::zNetGetMyGameClientIndex()
 {
 	/* 0x321750 */
@@ -426,6 +571,7 @@ int CZNetwork::zNetGetMyGameClientIndex()
 }
 
 /* @socom-skeleton stub zNetGetGameSessionMasterClientIndex__9CZNetworkFv */
+/* s2_proto 0x392240: deviating; compiler only; the library's address */
 int CZNetwork::zNetGetGameSessionMasterClientIndex()
 {
 	/* 0x321710 */
@@ -436,6 +582,7 @@ int CZNetwork::zNetGetGameSessionMasterClientIndex()
 }
 
 /* @socom-skeleton stub zNetGetTime__9CZNetworkFv */
+/* s2_proto 0x392230: deviating; compiler only; the member's place */
 int CZNetwork::zNetGetTime()
 {
 	/* 0x321700 */
@@ -443,6 +590,7 @@ int CZNetwork::zNetGetTime()
 }
 
 /* @socom-skeleton stub zNetGetLocalTime__9CZNetworkFv */
+/* s2_proto 0x392220: deviating; compiler only; the member's place */
 int CZNetwork::zNetGetLocalTime()
 {
 	/* 0x3216f0 */
@@ -450,6 +598,7 @@ int CZNetwork::zNetGetLocalTime()
 }
 
 /* @socom-skeleton stub zNetGetValidGameClientCount__9CZNetworkFv */
+/* s2_proto 0x3921f0: deviating; compiler only; the library's address, the member's place */
 int CZNetwork::zNetGetValidGameClientCount()
 {
 	/* 0x3216c0 (the error code is not read) */
@@ -458,20 +607,45 @@ int CZNetwork::zNetGetValidGameClientCount()
 	return count;
 }
 
+/* the game's password as the host and a client compare it, in m_password_flags (in line in zNetConnect and
+ * zNetHost): bits 0 and 24 and the top bit are left out, bit 0 says "spectator" */
+static void NetReadPasswordFlags()
+{
+	theNetwork.m_password_flags = 0;
+	CUIVariable *password = theUIVarManager.Find("PlayerGamePassword");
+	if (password != NULL && password->type == ZRDR_STRING)
+		theNetwork.m_password_flags = CSMHash::CRC32(password->string) & 0x7f0000fe;
+}
+
 /* @socom-skeleton stub zNetConnect__9CZNetworkFPFiiPCc_vPFiiPCc_v */
 /* release 0x33c4f0: deviating; a failed NetConnect is disconnected (NetDisconnect of its connection) */
+/* s2_proto 0x392070: deviating; the whole block is cleared; the voice's part (theVoice); what the host learns of this client (UserFlags): the password's CRC32 for a LAN game, bit 1 for a clan's game, bit 0 for a spectator */
 int CZNetwork::zNetConnect(void (*connectCallback)(int, int, const char *), void (*disconnectCallback)(int, int, const char *))
 {
 	/* 0x321630: the game server (the lobby's game connection); connected when NetConnect
 	 * answers 0, not joined yet. 0x33c4f0 (release): on an error the connection is dropped */
 	NetConnectParams params;
 	NetOutParams out;
+	memset(&params, 0, sizeof(params));
 	NetSetDefaultConnectParams(&params);
 	theLobby.SetConnectionInfo(&params.ConnectInfo);
+#ifdef SOCOM_PORT
+	if (theVoice != NULL) /* port: SOCOM 1's menus connect without zNetEnableVoice; the ELF reads the voice's members through NULL then */
+#endif
+	theVoice->SetupConnection(&params.Voice);
 	params.ConnectCallback = connectCallback;
 	params.DisconnectCallback = disconnectCallback;
-	params.Unknown_b8 = 0;
-	params.Unknown_bc = 0;
+	if (ComeFromLan())
+	{
+		NetReadPasswordFlags();
+		params.UserFlags = m_password_flags;
+	}
+	else if (theLobby.IsTeamGame() && IsClanGame())
+	{
+		params.UserFlags |= 2;
+	}
+	if (theLobby.IsJoiningAsSpectator())
+		params.UserFlags |= 1;
 	NetConnect(&params, &out);
 	m_GameConnectionIndex = out.ConnectionIndex;
 	if (out.ErrorCode != 0)
@@ -482,13 +656,95 @@ int CZNetwork::zNetConnect(void (*connectCallback)(int, int, const char *), void
 	return out.ErrorCode;
 }
 
+/* s2_proto 0x391eb0: new; a LAN game hosted by this machine; waits until the library has connected it to its own game */
+int CZNetwork::zNetHost(void (*connectCallback)(int, int, const char *), void (*disconnectCallback)(int, int, const char *))
+{
+	NetHostPeerToPeerParams params;
+	NetOutParams out;
+	int error = NetSetDefaultHostPeerToPeerParams(&params);
+	if (error != 0)
+		return error;
+
+	NetConnectionInfo info;
+	theLobby.SetConnectionInfo(&info); /* ELF: not used */
+	LanGameInfo game;
+	LanSetGameValves(&game);
+	params.Port = game.m_port;
+#ifdef SOCOM_PORT
+	if (theVoice != NULL) /* port: as in zNetConnect */
+#endif
+	theVoice->SetupConnection(&params.Voice);
+	params.Unknown_04 = 0;
+	params.ConnectCallback = connectCallback;
+	params.DisconnectCallback = disconnectCallback;
+	NetReadPasswordFlags();
+	params.UserFlags = m_password_flags;
+	if (theLobby.IsJoiningAsSpectator())
+		params.UserFlags |= 1;
+	error = NetHostPeerToPeer(&params, &out);
+	if (error != 0)
+		return error;
+
+	m_bConnected = true;
+	m_bJoined = false;
+	m_GameConnectionIndex = out.ConnectionIndex;
+	int status = 2; /* still connecting */
+	do
+	{
+		error = NetUpdate();
+		if (error != 0 && error != 12)
+		{
+			NetDisconnect(m_GameConnectionIndex);
+			return error;
+		}
+		error = NetGetConnectStatus(&status, m_GameConnectionIndex);
+		if (error != 0)
+		{
+			NetDisconnect(m_GameConnectionIndex);
+			return error;
+		}
+	} while (status == 2);
+	return 0;
+}
+
+/* s2_proto 0x391e10: new; the library's one callback for a joined (0) and a left client (1), given on to zNetJoin's two; the lobby's connection is not a game */
+void CZNetwork::zNetJoinCallback(NetJoinEvent *event)
+{
+	CZNetwork *network = (CZNetwork *)event->UserData;
+	int connection = event->ConnectionIndex;
+	if (connection == theLobby.MediusConnectionIndex() || event->Event == 0xffffff)
+		return;
+	switch (event->Event)
+	{
+	case 0:
+		network->m_join_callback(connection, event->ClientIndex);
+		break;
+	case 1:
+		network->m_leave_callback(connection, event->ClientIndex);
+		break;
+	}
+}
+
 /* @socom-skeleton stub zNetJoin__9CZNetworkFPFii_vPFii_v */
+/* s2_proto 0x391d60: deviating; the callbacks are kept and called by zNetJoinCallback; the library takes one block, with the player's account name in it */
 int CZNetwork::zNetJoin(void (*joinCallback)(int, int), void (*leaveCallback)(int, int))
 {
 	/* 0x3215b0: the game session (the default join block, the object and stream counts) */
-	static NetJoinParams s_joinParams; /* port: the ELF copies a zeroed 50-byte block (@1635) */
-	NetJoinParams params = s_joinParams;
-	int error = NetJoin(m_GameConnectionIndex, &params, m_NetObjectCount, m_DataStreamCount, 2, 0, joinCallback, leaveCallback);
+	NetJoinParams params;
+	NetJoinOutParams out;
+	m_join_callback = joinCallback;
+	m_leave_callback = leaveCallback;
+	NetSetDefaultJoinParams(&params);
+	m_bJoined = false;
+	params.ConnectionIndex = m_GameConnectionIndex;
+	strncpy(params.ClientName, GetAccountName(), sizeof(params.ClientName));
+	params.ClientName[sizeof(params.ClientName) - 1] = '\0';
+	params.ObjectCount = m_NetObjectCount;
+	params.StreamCount = m_DataStreamCount;
+	params.Unknown_1c = 2;
+	params.JoinCallback = zNetJoinCallback;
+	params.UserData = this;
+	int error = NetJoin(&params, &out);
 	if (error == 0)
 		m_bJoined = true;
 	return error;
@@ -496,35 +752,48 @@ int CZNetwork::zNetJoin(void (*joinCallback)(int, int), void (*leaveCallback)(in
 
 /* @socom-skeleton stub zNetLeaveAndDisconnect__9CZNetworkFv */
 /* release 0x33c410: deviating; the defaults are 14 objects and no data stream (were 12 and 2) */
+/* s2_proto 0x391d20: deviating; it disconnects whatever NetLeave answers; the counts stay */
 void CZNetwork::zNetLeaveAndDisconnect()
 {
-	/* 0x321550: the session left (disconnected when that worked), the defaults back */
-	int left = NetLeave(m_GameConnectionIndex);
+	/* 0x321550: the session left (disconnected when that worked, the counts back at their
+	 * defaults; 0x391d20 (s2): in any case, and the counts keep their values) */
+	NetLeave(m_GameConnectionIndex);
 	m_bJoined = false; /* 0x32156c: after NetLeave */
-	if (left == 0)
-	{
-		NetDisconnect(m_GameConnectionIndex);
-		m_bConnected = false;
-	}
-	m_NetObjectCount = 14;
-	m_DataStreamCount = 0;
+	NetDisconnect(m_GameConnectionIndex);
+	m_bConnected = false;
 	m_bSessionMaster = false;
-	m_SealIndex = 0;
-	m_TerrIndex = 0;
 	m_monitor_ok = false;
+}
+
+/* s2_proto 0x391d10: new; a tail call of the library */
+int CZNetwork::zNetRequestObjectPrivateOwnership(int object)
+{
+	return NetRequestObjectPrivateOwnership(object);
+}
+
+/* s2_proto 0x391d00: new; a tail call of the library */
+int CZNetwork::zNetReleaseObjectPrivateOwnership(int object)
+{
+	return NetReleaseObjectPrivateOwnership(object);
+}
+
+/* s2_proto 0x391cf0: new; a packet's type word and its handler; the name is not used */
+int CZNetwork::zNetRegisterApplicationMessage(int *packetType, int (*handler)(int, int, int, void *), const char *)
+{
+	return NetRegisterApplicationMessage(packetType, handler);
 }
 
 /* @socom-skeleton stub zNetSendApplicationMessage__9CZNetworkFciiiiPUcb */
 /* release 0x33c300: deviating; _malloc line 936 */
-void CZNetwork::zNetSendApplicationMessage(char messageClass, int connection, int client, int type, int length, unsigned char *data, bool now)
+/* s2_proto 0x391be0: deviating; the library's answer is given back, 0 for a queued message; _malloc's line */
+int CZNetwork::zNetSendApplicationMessage(char messageClass, int connection, int client, int type, int length, unsigned char *data, bool now)
 {
 	/* 0x321440: sent at once, or queued (a copy) for the next zNetUpdate */
 	if (now)
 	{
-		NetSendApplicationMessage(messageClass, connection, client, type, length, data);
-		return;
+		return NetSendApplicationMessage(messageClass, connection, client, type, length, data);
 	}
-	ZNetQueuedMessage *msg = (ZNetQueuedMessage *)_malloc(length + 23, "zNetDme.cpp", 936); /* 856 in the prototype */
+	ZNetQueuedMessage *msg = (ZNetQueuedMessage *)_malloc(length + 23, "zNetDme.cpp", 1243);
 	msg->m_class = messageClass;
 	msg->m_connection = connection;
 	msg->m_client = client;
@@ -532,9 +801,11 @@ void CZNetwork::zNetSendApplicationMessage(char messageClass, int connection, in
 	msg->m_length = length;
 	memcpy(msg->m_data, data, length);
 	m_message_list.push_back(msg);
+	return 0;
 }
 
 /* @socom-skeleton stub zNetRegisterRemoteObjectCallback__9CZNetworkFiPFii_vPFiii_vPFiii_vPFii_v */
+/* s2_proto 0x391b70: deviating; compiler only; the members' places, the library's address */
 void CZNetwork::zNetRegisterRemoteObjectCallback(int type, void (*createCallback)(int, int), void (*updateCallback)(int, int, int), void (*postCallback)(int, int, int), void (*destroyCallback)(int, int))
 {
 	/* 0x3213d0: DME calls zNetRemoteObjectUpdateCallback, which calls the type's update callback */
@@ -544,6 +815,7 @@ void CZNetwork::zNetRegisterRemoteObjectCallback(int type, void (*createCallback
 }
 
 /* @socom-skeleton stub zNetRemoteObjectUpdateCallback__9CZNetworkFiii */
+/* s2_proto 0x391ae0: deviating; compiler only; the members' places, the library's address */
 void CZNetwork::zNetRemoteObjectUpdateCallback(int, int index, int fields)
 {
 	/* 0x321340: a remote object changed: its type's update callback, and the object is marked
@@ -555,3 +827,184 @@ void CZNetwork::zNetRemoteObjectUpdateCallback(int, int index, int fields)
 		theNetwork.m_ObjectUpdateCallbackList[rec->m_unk_00[0]](rec->m_owner, index, fields);
 	theNetwork.m_ObjectFieldUpdate[index] = 1;
 }
+
+/* s2_proto 0x391ad0: new; a tail call of the library */
+int CZNetwork::zNetSetMyClientObject(int object)
+{
+	return NetSetMyClientObject(object);
+}
+
+/* s2_proto 0x391ac0: new; how the join of the game stands and how many clients there are */
+int CZNetwork::zNetCheckJoin(NetJoinStatus *status)
+{
+	return NetGetJoinStatus(status, m_GameConnectionIndex);
+}
+
+/* s2_proto 0x391a80: new; the object a client of the game owns (zNetSetMyClientObject), -1 without its record */
+int CZNetwork::zNetGetClientObjectIndex(int client)
+{
+	void *rec = NULL;
+	NetGetClient(&rec, m_GameConnectionIndex, client);
+	if (rec == NULL)
+		return -1;
+	return ((NetClientRec *)rec)->m_object_index;
+}
+
+/* what a machine that looks for LAN games sends to all (8 bytes); the answer is a LanGameInfo (znet.h).
+ * guess: the names */
+struct LanQuery
+{
+	int m_address;           /* +0x0: the address it was sent to */
+	int m_value;             /* +0x4: goes back in the answer */
+};
+
+/* s2_proto 0x391890: new; the two messages of a LAN search; callback gets every game's record */
+void CZNetwork::zNetRegisterLanMessages(void (*callback)(void *))
+{
+	LanQuery query;
+	NetRegisterMessageStart();
+	NetMessageField(&query, &query.m_address, 4, 1);
+	NetMessageField(&query, &query.m_value, 4, 1);
+	NetRegisterApplicationMessage(&m_lan_query_message, zNetLanQueryCallback);
+
+	LanGameInfo info;
+	NetRegisterMessageStart();
+	NetMessageField(&info, info.m_name, 21, 21); /* ELF quirk kept: size and count are both the length, here and below */
+	NetMessageField(&info, &info.m_unk_18, 4, 1);
+	NetMessageField(&info, &info.m_address, 4, 1);
+	NetMessageField(&info, &info.m_client_count, 2, 1);
+	NetMessageField(&info, &info.m_unk_22, 2, 1);
+	NetMessageField(&info, &info.m_port, 2, 1);
+	NetMessageField(&info, &info.m_map, 4, 1);
+	NetMessageField(&info, &info.m_unk_2c, 4, 1);
+	NetMessageField(&info, &info.m_unk_30, 4, 1);
+	NetMessageField(&info, &info.m_query_value, 4, 1);
+	NetMessageField(&info, &info.m_unk_38, 4, 1);
+	NetMessageField(&info, &info.m_unk_3c, 4, 1);
+	NetMessageField(&info, &info.m_unk_40, 4, 1);
+	NetMessageField(&info, &info.m_status, 4, 1);
+	NetMessageField(&info, &info.m_unk_48, 4, 1);
+	NetMessageField(&info, info.m_text, 64, 64);
+	NetMessageField(&info, info.m_stats, 256, 256);
+	NetMessageField(&info, &info.m_unk_18c, 1, 1);
+	NetRegisterApplicationMessage(&m_lan_info_message, zNetLanGameInfoCallback);
+	m_lan_game_callback = callback;
+}
+
+/* s2_proto 0x391820: new; asks the machine at an address (or all) for its LAN game */
+void CZNetwork::zNetSendLanQuery(const unsigned char *address, int value)
+{
+	LanQuery query;
+	int word;
+	memcpy(&word, address, 4);
+	query.m_address = word;
+	query.m_value = value;
+	NetSendMessageByUDPToIP(64, address, 2, m_lan_query_message, sizeof(query), &query);
+}
+
+/* s2_proto 0x391780: new; somebody looks for LAN games: this machine's record goes back to him; the bytes it used */
+static int zNetLanQueryCallback(int, int, int, void *data)
+{
+	unsigned char address[4];
+	const LanQuery *query = (const LanQuery *)data;
+	if (NetGetCurrentUDPSourceBinaryIP(address) == 0)
+	{
+		LanGameInfo info;
+		memset(&info, 0, sizeof(info));
+		LanSetGameValves(&info);
+		info.m_address = query->m_address;
+		info.m_query_value = query->m_value;
+		NetSendMessageByUDPToIP(64, address, 2, theNetwork.m_lan_info_message, sizeof(info), &info);
+	}
+	return sizeof(LanQuery);
+}
+
+/* s2_proto 0x391750: new; a LAN game answered; the bytes it used */
+static int zNetLanGameInfoCallback(int, int, int, void *data)
+{
+	theNetwork.m_lan_game_callback(data);
+	return sizeof(LanGameInfo);
+}
+
+/* s2_proto 0x3916f0: new; the thread the network is started on: network.rdr, then the modules; without them the lobby gets its error state */
+static void NetThreadEntry(void *)
+{
+	theNetwork.zNetReadConfig();
+	if (!theNetwork.zNetLoadIRX())
+	{
+		theLobby.PushState(CZOnlineLobby::CONNECT_ERROR);
+		theLobby.Tick();
+	}
+	g_NetThreadId = 0;
+	ExitDeleteThread();
+}
+
+/* s2_proto 0x391640: new; NetThreadEntry on a stack of 0x19000 bytes; the word behind it is never looked at */
+void CZNetwork::zNetStartThread()
+{
+	if (g_pNetThreadStack == NULL)
+		g_pNetThreadStack = _memalign(16, 0x19004, "zNetDme.cpp", 1514);
+	*(u32 *)((u8 *)g_pNetThreadStack + 0x19000) = 0xfeedfade;
+
+	ThreadParam param;
+	param.gpReg = &_gp;
+	param.entry = (void *)NetThreadEntry;
+	param.stackSize = 0x19000;
+	param.initPriority = 0;
+	param.option = 0;
+	param.stack = g_pNetThreadStack;
+	g_NetThreadId = CreateThread(&param);
+	if (g_NetThreadId != 0)
+		StartThread(g_NetThreadId, NULL);
+}
+
+/* s2_proto 0x391630: new; the thread has ended (or never ran) */
+bool CZNetwork::zNetIsThreadDone()
+{
+	return g_NetThreadId == 0;
+}
+
+/* s2_proto 0x3915d0: new; the thread's stack given back (its callers wait for the thread first) */
+void CZNetwork::zNetStopThread()
+{
+	if (g_NetThreadId != 0)
+		g_NetThreadId = 0;
+	if (g_pNetThreadStack != NULL)
+		_zfree(g_pNetThreadStack, "zNetDme.cpp", 1559);
+	g_pNetThreadStack = NULL;
+}
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x528930: new; the string "PlayerGamePassword" */
+/* s2_proto 0x528950: new; the string "[Server message too long]" */
+/* s2_proto 0x528970: new; the string "Server" */
+/* s2_proto 0x528980: new; the string "run/irx/inet.irx" */
+/* s2_proto 0x5289a0: new; the string "RUN/ICONS/NETCNF/SYS_NET.ICO" */
+/* s2_proto 0x5289c0: new; the string "icon=%s" */
+/* s2_proto 0x5289d0: new; the string "RUN/ICONS/NETCNF/ICON.SYS" */
+/* s2_proto 0x528ad0: new; the string "run/irx/smap.irx" */
+/* s2_proto 0x528af0: new; the string "run/irx/msifrpc.irx" */
+/* s2_proto 0x528b10: new; the string "run/irx/libnetb.irx" */
+/* s2_proto 0x528b28: new; the string "network.rdr" */
+/* s2_proto 0x528b40: new; the string "Meggan2.scea.com" */
+/* s2_proto 0x528b58: new; the string "dummy" */
+/* s2_proto 0x528b60: new; the string "medius_ip" */
+/* s2_proto 0x528b70: new; the string "medius_port" */
+/* s2_proto 0x528b80: new; the string "muis_ip" */
+/* s2_proto 0x528b88: new; the string "muis_port" */
+/* s2_proto 0x528b98: new; the string "server_ip" */
+/* s2_proto 0x528ba8: new; the string "server_port" */
+/* s2_proto 0x528bb8: new; the string "personal_id" */
+/* s2_proto 0x528bc8: new; the string "connection_id" */
+/* s2_proto 0x528bd8: new; the string "encryption" */
+/* s2_proto 0x528be8: new; the string "enabled" */
+/* s2_proto 0x528bf0: new; the string "disabled" */
+/* s2_proto: removed; (0x4713b0) the string "run/irx/inet.irx"; (0x471380) the string "socom2002-prod.pdonline.scea.com"; (0x4713a8) the string "10075"; (0x4713d0) the string "RUN/ICONS/NETCNF/SYS_NET.ICO"; (0x4713f0) the string "icon=%s"; (0x471400) the string "RUN/ICONS/NETCNF/ICON.SYS" */
+/* s2_proto: removed; (0x471500) the string "run/irx/smap.irx" */
+/* s2_proto: removed; (0x471520) the string "run/irx/msifrpc.irx" */
+/* s2_proto: removed; (0x471540) the string "run/irx/libnetb.irx" */
+/* s2_proto: removed; (0x471560) the string "run/irx/pttclnt.irx" */
+/* s2_proto: removed; (0x471580) the string "run/irx/pttsrvr.irx" */
+/* s2_proto: removed; (0x471598) the string "0" */
+/* s2_proto: removed; (0x52a590) the record of theNetwork's destructor: not paired in the data map; (0x52b810) the 256 bytes zNetLoadIRX read a module's answer into */
+/* s2_proto: removed; (0x52b910) the zeros zNetJoin filled its record from (50 bytes) */

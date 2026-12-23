@@ -87,9 +87,12 @@ struct MediusInitializeBareParams
 struct MediusConnectRequest
 {
     NetConnectionInfo ConnectInfo;   /* +0x0 */
-    void (*Callback)(int);           /* +0x9c the lobby connection index, -1 on failure (cbConnect) */
+    unsigned char Unknown_9c[84];    /* SOCOM 2 (CZOnlineLobby::Open 0x430310): not set by the game */
+    int Unknown_f0;                  /* +0xf0 0x100 there */
+    void (*Callback)(int);           /* +0xf4 (was +0x9c) the lobby connection index, -1 on failure (cbConnect) */
     /* +0xa0 / +0xa4: 0 in AuxInitNetwork; cbClientConnect / cbClientDisconnect in
-     * LobbyServerConnectStateHandler 0x32d420 (socom-port-mod-znet2: typed from there) */
+     * LobbyServerConnectStateHandler 0x32d420 (socom-port-mod-znet2: typed from there). +0xf8 / +0xfc in
+     * SOCOM 2, always 0 */
     void (*ClientConnectCallback)(int, int, const char *);
     void (*ClientDisconnectCallback)(int, int, const char *);
 };
@@ -144,6 +147,7 @@ int MediusSetDefaultConnectInfo(NetConnectionInfo *info, int type, const char *a
 int MediusConnect(struct MediusConnectRequest *request, int *result);
 int MediusDisconnect(void);
 int MediusUpdate(void);
+int MediusUpdateBare(void); /* SOCOM 2 (LobbyUpdate 0x44fd40): the library without a server's connection */
 int MediusGetLastNetUpdateError(void);
 int MediusCreateMessageID(const char *sessionKey, int type, void *request);
 int MediusGetChannels(struct MediusChannelListRequest *request, void (*callback)(int, int, int, struct MediusChannelListResponse *));
