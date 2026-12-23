@@ -145,7 +145,8 @@ Behaviour kept, no marks but the one named.
 
 Map rows: 134 deviating, 76 new, 41 removed, 45 exact. Written 2026-12-23.
 
-Menus: second agent: pending.
+Menus: second agent: 2026-12-23. No fault in the code, inside the file or outside it; two comments corrected. It repeated the runs, compared every UI command's
+record size in the prototype's archives with our structs (all agree), and found the seven differences to other modules that "Owed by other modules" now names.
 
 ## Which data the menus load
 
@@ -193,7 +194,7 @@ seven files that are not there yet, with a placeholder as description, and `Does
 ## Quirks kept in the menus
 
 - `RestoreLinkedEquipment` empties the first remembered item twice and the second never.
-- `HostLANGame` answers 0 off a LAN, so the command makes a net game every frame there.
+- `HostLANGame` answers 0 off a LAN, so the command standing alone would make a net game every frame there. The data has it as an IF condition, asked once.
 - `CompareValues` with COMPARE_AFTER_FORMATTING compares what the two format strings give.
 - `CharacterProfile` for a player on no side hands on what a register held; ours is -1.
 - `ListSavedGames` does not test whether the header could be read. The paths in `SysLoadIRX` and `Unload_MissionReader` are built and not used.
@@ -235,6 +236,15 @@ Behaviour kept, no mark:
   deleted by `zNetEnableVoice`; the net library has a heap of its own; `CZOnlineLobby::SendChat` takes the player the text is for; `GetClanMessages` has no argument
   (ours is called with the release's); a mission sequence has 32 entries (ours 12, so the port cuts it to 11); `ezNetCnfGetCombinationList` has a further
   argument, 0. The save module `CZUniversInformationServer::CAcctDB` (table 0x5568f8) is registered by nobody yet.
+- **zNetwork, zLobby, before anything goes online:** `CZOnlineLobby::Open` (0x430310) takes the chosen server's host and port (0x1f2620); ours has no argument and
+  goes to `m_MediusIP`. It connects on the caller's thread, with DME and Medius up already, and registers handlers and UI variables; ours starts a thread and
+  does all of it itself, so Medius would be started twice. The lobby's close (0x4300b0; the map calls it `zNetClose`) acts only on an open lobby (+0x7d) and
+  disconnects Medius (0x44fd00); ours always releases the lists and never disconnects. `UIGetServerList` (0x449680) makes the valve that its argument names
+  and sets it; the stand-in leaves it alone. `JoinGame` knows the name "RANDOM"; ours was not compared.
+- **zFTS, zNetwork:** `CZPersonaState::GetPersonaName` (0x23a860) takes an index into the 24 personas, ours a client's number; whether the two are the same here is open.
+- **zUI, records:** `CRenderableString::TickZAnimCmd` (0x3f3030) takes the text's number at +0xc before the name, and has a second sub-command (a valve's value).
+  `CUIListBox::TickZAnimCmd` (0x3f5c70) has sub-commands with a 20-byte record and a second name at +0x10. `UIGetTextFromUser` reads the whole 172-byte
+  record. `CWrappedText`'s constructor (0x1fa140) also clears a byte at +0xcc; the pop-up is 0xbc0 bytes.
 - **zFTS:** a player on no side is "(unknown)" in `UpdateCharWeaponUiVars` (0x227e00); the late joiners' entries (24, two bits at the top; ours 16);
   `SendGameSignalMessage` without the last argument; the own team's word 0x5593f4 (ours `m_net_team`); the character type's name in the net game at +0x124 (ours in
   `theNetwork`); the controller functions past the twelfth, without which `SwapControllerMappings` does nothing; nothing fills `m_career_stats` yet.

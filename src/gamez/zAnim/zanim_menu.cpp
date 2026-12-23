@@ -2124,7 +2124,8 @@ unsigned char UIUnInitNetwork(C2DAnimCmdHdr *, float *)
 /* s2_proto 0x1f94a0: new; the command "HostLANGame": a net game on this console's own server */
 unsigned char UIHostLANGame(C2DAnimCmdHdr *, float *)
 {
-	/* ELF quirk kept: off a LAN the answer is 0, so the command makes a net game every frame */
+	/* ELF quirk kept: off a LAN the answer is 0, so the command standing alone would make a net game every frame
+	 * (the data has it as an IF condition, asked once) */
 	theMission.CreateNetGame();
 
 	if (!ComeFromLan())
