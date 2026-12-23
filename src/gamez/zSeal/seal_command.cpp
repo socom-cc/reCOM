@@ -32,6 +32,8 @@
 #include "gamez/zFTS/zfts.h" /* theMission, ftsGetPlayer */
 #include "gamez/zNetwork/znet.h" /* theNetwork */
 #include <string.h> /* strcasecmp */
+#include <ctype.h> /* toupper */
+#include <stdio.h> /* sprintf */
 #include <stdint.h> /* uintptr_t */
 /* @socom-skeleton end include */
 
@@ -236,6 +238,29 @@ FT_COMMAND CSealCtrl::GetCommandId(const char *name)
 	}
 
 	return CMD_UNKNOWN;
+}
+
+/* SOCOM 2 has the messages of a network game apart from the orders: "CMD_MP_..." with the numbers 36 to 70 (GetMPMessageId
+ * 0x2c9c00, GetMPMessageName 0x2ca8d0 (s2)). Until zSeal and zFTS send those numbers, this gives the number our FT_COMMAND
+ * has for the same message, 0 for none. CCharacterType::InitMultiplayerMessages calls it */
+u8 CSealCtrl::GetMPMessageId(const char *name)
+{
+	static const char prefix[] = "CMD_MP_";
+	const u32 length = sizeof(prefix) - 1;
+
+	if (name == NULL || strlen(name) >= 64)
+		return 0;
+
+	char command[64];
+
+	for (u32 i = 0; i < length; i++)
+	{
+		if (toupper((u8)name[i]) != prefix[i])
+			return 0;
+	}
+
+	sprintf(command, "CMD_%s", name + length);
+	return (u8)GetCommandId(command);
 }
 
 /* @socom-skeleton stub AllowCommand__9CSealCtrlFP10CZSealBody10FT_COMMANDPv */
@@ -530,7 +555,7 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 				{
 					if (!AiMaps.CanSeeLine(from, to, NULL))
 					{
-						PlayAiSound((CHARACTER_SOUND)52, false);
+						PlayAiSound(CHRSND_COVER_CANT_SEE, false);
 						quiet = true;
 						hold->m_option_flags |= 0x80000000;
 						hold->m_option_flags &= ~0x20u;
@@ -548,7 +573,7 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 
 		if (seal->m_team & 0x20000)
 		{
-			PlayAiSound((CHARACTER_SOUND)53, false);
+			PlayAiSound(CHRSND_YES, false);
 			CSealUnit::GetUnitByTeam(17)->SealJoinUnit(seal);
 			break;
 		}
@@ -566,7 +591,7 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 		}
 
 		if (!quiet && m_unit->FrontSeal() == seal)
-			PlayAiSound((CHARACTER_SOUND)53, false);
+			PlayAiSound(CHRSND_YES, false);
 
 		SetStance((SEAL_STANCE)1);
 		break;
@@ -591,7 +616,7 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 		if (join && sourceUnit != NULL)
 		{
 			sourceUnit->EscorteeJoinUnit(seal);
-			PlayAiSound((CHARACTER_SOUND)53, false);
+			PlayAiSound(CHRSND_YES, false);
 
 			if (theNetwork.m_bNetwork) /* 0x282140: the remote message 40 */
 				PlayRemoteMsg(source, 40);
@@ -761,7 +786,7 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 		if (!AiStateIs(STATE_HOSTAGE) && !PushAiState(STATE_HOSTAGE, false)) /* the release: false */
 			break;
 
-		PlayAiSound((CHARACTER_SOUND)53, false);
+		PlayAiSound(CHRSND_YES, false);
 		CAiState *state = GetAiState();
 		CAiSHostage *hostage = state->m_state == STATE_HOSTAGE ? static_cast<CAiSHostage *>(state) : NULL;
 

@@ -1906,7 +1906,7 @@ void CSealCtrlAi::OnStunDamage(STUN_TYPE type, float amount, const CPnt3D *from)
 				anim = AnimTypes::ProneCover;
 		}
 
-		sound = seal->GetCharacter()->GetSound((CHARACTER_SOUND)66);
+		sound = seal->GetCharacter()->GetSound(CHRSND_PANIC_CRY);
 		break;
 
 	case 1:
@@ -1930,7 +1930,7 @@ void CSealCtrlAi::OnStunDamage(STUN_TYPE type, float amount, const CPnt3D *from)
 		m_audiofactor.m_value *= 0.100000002f /* 0x3dcccccd */;
 		m_visrange.m_value *= 0.100000002f /* 0x3dcccccd */;
 		m_courage.m_value *= 0.899999977f /* 0x3f666666 */;
-		sound = seal->GetCharacter()->GetSound((CHARACTER_SOUND)66);
+		sound = seal->GetCharacter()->GetSound(CHRSND_PANIC_CRY);
 		m_dicipline.m_value *= stun_discipline_factor;
 		break;
 
@@ -1987,7 +1987,7 @@ void CSealCtrlAi::OnSetHealth(float health, float old)
 	if (!(old <= health))
 	{
 		CSndInstance::Remove(m_entity->m_id, true, true, false); /* the fourth argument zSound's (0x273c2c (release)) */
-		PlayAiSound((CHARACTER_SOUND)58); /* the release's number (CHRSND_ shifted by one from 57 on); the prototype's 0x39 */
+		PlayAiSound(CHRSND_DAMAGE);
 	}
 }
 
@@ -2045,16 +2045,16 @@ void CSealCtrlAi::OnDeath()
 
 	case 1:
 	case 2:
-		PlayAiSound((CHARACTER_SOUND)60); /* the release's number (CHRSND_ shifted by one from 57 on); the prototype's 59 */
+		PlayAiSound(CHRSND_DEATH_QUIET);
 		break;
 
 	case 3:
-		PlayAiSound((CHARACTER_SOUND)60);
+		PlayAiSound(CHRSND_DEATH_QUIET);
 		PostSoundEvent(15.0f, 0.5f); /* 0x273a14 .. 0x273a68 (release): new, inline; a voice event, range 15 */
 		break;
 
 	default:
-		PlayAiSound((CHARACTER_SOUND)59); /* the release's number (CHRSND_ shifted by one from 57 on); the prototype's 58 */
+		PlayAiSound(CHRSND_DEATH);
 		PostSoundEvent(50.0f, 0.5f); /* 0x273abc .. 0x273b14 (release): new, inline; a voice event, range 50 */
 		break;
 	}
@@ -4481,7 +4481,7 @@ void CSealCtrlAi::SetTarget(CTarget *target)
 				CSealUnit *unit = body != NULL ? static_cast<CSealCtrl *>(body->m_control)->m_unit : NULL;
 
 				if (unit != NULL)
-					unit->PlayUnitResponse((CHARACTER_SOUND)19);
+					unit->PlayUnitResponse(CHRSND_ENEMY_AWARE);
 
 				unit_spotted = true;
 			}
@@ -4969,7 +4969,7 @@ unsigned char CSealCtrlAi::AttackTick(float dT, bool allowFire)
 	if (fired)
 	{
 		if (throwing)
-			PlayAiSound((CHARACTER_SOUND)11, false);
+			PlayAiSound(CHRSND_DEPLOY_GENERIC_COMPLETE, false);
 
 		m_dicipline.m_value *= shot_discipline_factor;
 	}
@@ -5997,7 +5997,7 @@ void CSealCtrlAi::ConfirmAiState(CAiState *state, bool yes)
 	}
 
 	CZSealBody* seal = static_cast<CZSealBody *>(m_entity);
-	CHARACTER_SOUND sound = (CHARACTER_SOUND)(yes ? 53 : 54);
+	CHARACTER_SOUND sound = yes ? CHRSND_YES : CHRSND_NO;
 	seal->GetCharacter()->PlayAt(sound, seal->m_id, m_navyseal ? NULL : seal->GetPosW());
 	SOCOM_PORT_TRACE("ORDER: %s confirms: %s", seal->m_node->m_name, yes ? "right away" : "not a chance");
 	state->m_unk_0c_1 = 1;
@@ -6012,7 +6012,7 @@ void CSealCtrlAi::PlayAiSound(CHARACTER_SOUND sound, bool event)
 	CCharacterType *ct = seal->GetCharacter();
 
 	/* 0x268030 (release): a dead seal says nothing but its death sounds */
-	if (!seal->m_isAlive && (s8)sound != 59 && (s8)sound != 60)
+	if (!seal->m_isAlive && sound != CHRSND_DEATH && sound != CHRSND_DEATH_QUIET)
 		return;
 
 	if (m_navyseal)
@@ -6973,7 +6973,7 @@ bool CAiSDeploy::Tick(float dT, CSealCtrlAi *ai)
 
 		if (!CanDeployItem(kit, item))
 		{
-			ai->PlayAiSound((CHARACTER_SOUND)54);
+			ai->PlayAiSound(CHRSND_NO);
 			next = 11;
 			break;
 		}
@@ -7009,7 +7009,7 @@ bool CAiSDeploy::Tick(float dT, CSealCtrlAi *ai)
 
 		ai->SetAiMode(AIM_PATH);
 		ai->ConfirmAiState(this, true);
-		ai->PlayAiSound((CHARACTER_SOUND)15, false);
+		ai->PlayAiSound(CHRSND_MOVING_OUT, false);
 		next = 3;
 
 		/* the release (0x264ef4 (release)): a prone seal rises to a crouch */
@@ -7123,7 +7123,7 @@ bool CAiSDeploy::Tick(float dT, CSealCtrlAi *ai)
 	case 4:
 		if (!CanDeployItem(kit, item) || !kit->SetCurItemEnum(item) || (fp.m_flags & 0x2000000))
 		{
-			ai->PlayAiSound((CHARACTER_SOUND)54, false);
+			ai->PlayAiSound(CHRSND_NO, false);
 			next = 11;
 			break;
 		}
@@ -7176,7 +7176,7 @@ bool CAiSDeploy::Tick(float dT, CSealCtrlAi *ai)
 		if (!(fp.m_flags & 0x100000))
 		{
 			next = 11; /* the release: no Output line */
-			ai->PlayAiSound((CHARACTER_SOUND)48, false);
+			ai->PlayAiSound(CHRSND_DEPLOY_TOO_FAR, false);
 			break;
 		}
 
@@ -7213,7 +7213,7 @@ bool CAiSDeploy::Tick(float dT, CSealCtrlAi *ai)
 			 * 30 s), its weapon timer started on m_lase_timer */
 			m_time = ai->m_stateTimer + CZKit::GetLaseDelay();
 			m_lase_timer = 0.0f;
-			ai->PlayAiSound((CHARACTER_SOUND)13, false);
+			ai->PlayAiSound(CHRSND_LASE_STARTED, false);
 			CZWeapon::RegisterTimer(&m_lase_timer, CZKit::GetLaseDelay(), true);
 			next = 9;
 			break;
@@ -7252,7 +7252,7 @@ bool CAiSDeploy::Tick(float dT, CSealCtrlAi *ai)
 			break;
 		}
 
-		ai->PlayAiSound((CHARACTER_SOUND)48, false);
+		ai->PlayAiSound(CHRSND_DEPLOY_TOO_FAR, false);
 		next = 11;
 		break;
 
@@ -7284,7 +7284,7 @@ bool CAiSDeploy::Tick(float dT, CSealCtrlAi *ai)
 
 		f32 clock = ai->m_stateTimer;
 		m_time = clock + (1.0f - (clock - m_time));
-		ai->PlayAiSound((CHARACTER_SOUND)14, false);
+		ai->PlayAiSound(CHRSND_LASE_COMPLETE, false);
 		next = 10;
 		break;
 	}
@@ -7331,7 +7331,7 @@ bool CAiSDeploy::Tick(float dT, CSealCtrlAi *ai)
 			}
 		}
 
-		ai->PlayAiSound((CHARACTER_SOUND)11, false);
+		ai->PlayAiSound(CHRSND_DEPLOY_GENERIC_COMPLETE, false);
 		next = 10;
 		break;
 	}
@@ -7697,7 +7697,7 @@ bool CAiSGrenade::Tick(float dT, CSealCtrlAi *ctrl)
 				}
 
 				pickup->m_locked = 1;
-				ctrl->PlayAiSound((CHARACTER_SOUND)50, false);
+				ctrl->PlayAiSound(CHRSND_GRENADE_I_GOT_IT, false);
 				CSealCtrlAi::SetReturnVelocity(this, ctrl); /* the release: decided here (0x263218 (release)) */
 
 				if (ctrl->ClearRoute() /* inline at 0x263220 (release) */ && ctrl->m_path.InsertPathLoc(m_dest, NULL))
@@ -7815,7 +7815,7 @@ bool CAiSGrenade::Tick(float dT, CSealCtrlAi *ctrl)
 
 		if (!routed)
 		{
-			ctrl->PlayAiSound((CHARACTER_SOUND)51, false);
+			ctrl->PlayAiSound(CHRSND_GRENADE_OH_HECK, false);
 			phase = 6; /* the release's 6 (was 9) */
 		}
 #ifdef SOCOM_PORT
@@ -8858,7 +8858,7 @@ bool CSealCtrlAi::OnSeeCorpse(CEntity *entity)
 	f32 chance = 0.5f;
 
 	if ((f32)rand() * 4.656613e-10f * 1.0f + 0.0f <= chance)
-		PlayAiSound((CHARACTER_SOUND)64, true);
+		PlayAiSound(CHRSND_SURPRISED, true);
 
 	ev->m_setup = 1;
 	return true;

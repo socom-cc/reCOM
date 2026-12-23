@@ -26,7 +26,89 @@ public:
 	s16 m_ammoCount;
 	s16 m_magCount;
 };
-enum CHARACTER_SOUND : signed char { }; /* not in DWARF; a signed byte: GetCharacterSoundType(String) 0x248110/0x248190 sign-extend it from 8 bits and use -1 for none; values 0-65 index the CHRSND_ names. release: 0-66, CHRSND_PLAYER_DOWN is the new 57 and the old 57-65 are 58-66 (GetCharacterSoundTypeString 0x24bd80 (release)) */
+/* The character sounds. Not in DWARF; a signed byte (-1 none); the names are the reader names of GetCharacterSoundTypeString
+ * (0x282a70 (s2)): 75, SOCOM 1's release had 67 and the prototype 66. SOCOM 2 dropped DROP_YOUR_WEAPONS_SHOUT, GET_DOWN_SHOUT,
+ * ENEMY_SUSPICIOUS, DUMB_ESCORTEE and TANGO_SIGHTED, added twelve and gave most of the others new numbers */
+enum CHARACTER_SOUND : signed char
+{
+	CHRSND_NONE = -1,
+	CHRSND_ABORT_PLAYER_TOO_FAR = 0,
+	CHRSND_WAITING_FOR_PLAYER,
+	CHRSND_PLAYER_WARN_TOO_FAR,
+	CHRSND_AREA_CLEARED,
+	CHRSND_BREACH_COMPLETE,
+	CHRSND_INTIMIDATE,
+	CHRSND_CLAYMORE_PLACED,
+	CHRSND_CLEARING_BABBLE,
+	CHRSND_PLACE_C4_COMPLETE,
+	CHRSND_GOTO_COMPLETE,
+	CHRSND_DEPLOY_GENERIC_COMPLETE,
+	CHRSND_CLAYMORE_ERROR,
+	CHRSND_LASE_STARTED,
+	CHRSND_LASE_COMPLETE,
+	CHRSND_BRAVO_IS_DISTANT,
+	CHRSND_DEFUSE_BOMB_COMPLETE,
+	CHRSND_MOVING_OUT,
+	CHRSND_SATCHEL_PLACED,
+	CHRSND_UNDER_FIRE,
+	CHRSND_TANGO_DOWN,
+	CHRSND_TANGO_ONE_OCLOCK,
+	CHRSND_TANGO_TWO_OCLOCK,
+	CHRSND_TANGO_THREE_OCLOCK,
+	CHRSND_TANGO_FOUR_OCLOCK,
+	CHRSND_TANGO_FIVE_OCLOCK,
+	CHRSND_TANGO_SIX_OCLOCK,
+	CHRSND_TANGO_SEVEN_OCLOCK,
+	CHRSND_TANGO_EIGHT_OCLOCK,
+	CHRSND_TANGO_NINE_OCLOCK,
+	CHRSND_TANGO_TEN_OCLOCK,
+	CHRSND_TANGO_ELEVEN_OCLOCK,
+	CHRSND_TANGO_TWELVE_OCLOCK,
+	CHRSND_TANGO_ONE_OCLOCK_HIGH,
+	CHRSND_TANGO_TWO_OCLOCK_HIGH,
+	CHRSND_TANGO_THREE_OCLOCK_HIGH,
+	CHRSND_TANGO_FOUR_OCLOCK_HIGH,
+	CHRSND_TANGO_FIVE_OCLOCK_HIGH,
+	CHRSND_TANGO_SIX_OCLOCK_HIGH,
+	CHRSND_TANGO_SEVEN_OCLOCK_HIGH,
+	CHRSND_TANGO_EIGHT_OCLOCK_HIGH,
+	CHRSND_TANGO_NINE_OCLOCK_HIGH,
+	CHRSND_TANGO_TEN_OCLOCK_HIGH,
+	CHRSND_TANGO_ELEVEN_OCLOCK_HIGH,
+	CHRSND_TANGO_TWELVE_OCLOCK_HIGH,
+	CHRSND_TANGO_MOVING,
+	CHRSND_WAIT_UP,
+	CHRSND_DEPLOY_TOO_FAR,
+	CHRSND_GRENADE_ALERT,
+	CHRSND_GRENADE_I_GOT_IT,
+	CHRSND_GRENADE_OH_HECK,
+	CHRSND_COVER_CANT_SEE,
+	CHRSND_YES,
+	CHRSND_NO,
+	CHRSND_TEAMMATE_DOWN,
+	CHRSND_PLAYER_DOWN,
+	CHRSND_DAMAGE,
+	CHRSND_DEATH,
+	CHRSND_DEATH_QUIET,
+	CHRSND_ENEMY_SIGHTED,
+	CHRSND_ENEMY_AWARE,
+	CHRSND_ENEMY_HOSTILE,
+	CHRSND_ENEMY_CLOSE,
+	CHRSND_ENGAGING,
+	CHRSND_NOAMMO,
+	CHRSND_RELOAD,
+	CHRSND_SUSPICIOUS,
+	CHRSND_SURPRISED,
+	CHRSND_BATTLE_CRY,
+	CHRSND_PANIC_CRY,
+	CHRSND_HELPME,
+	CHRSND_THANKYOU,
+	CHRSND_GREETING,
+	CHRSND_STATUS_OK,
+	CHRSND_STATUS_HOT,
+	CHRSND_PLAYER_IDLE,
+	CHRSND_COUNT /* 75; guess: the name */
+};
 /* @socom-skeleton end forward */
 
 struct AnimSet;
@@ -62,28 +144,86 @@ struct THROW_PARAMS
 	f32 toss_aim_threshold = 0.300000012f; /* 0x3e99999a */
 };
 
+/* SOCOM 2: three blocks of six values, each head, right arm, left arm, body, right leg, left leg: the health, the armor
+ * and the full health (Parse 0x2844a0 (s2) fills the last with memcpy); was health and full health by turns, then the armor */
 struct HEALTH_PARAMS
 {
+	/* new, built in place in CCharacterType's constructor (0x283e20 (s2)), which set the defaults itself before */
+	HEALTH_PARAMS()
+	{
+		m_head_health = 40.0f;
+		m_body_health = 80.0f;
+		m_larm_health = 50.0f;
+		m_rarm_health = 50.0f;
+		m_lleg_health = 75.0f;
+		m_rleg_health = 75.0f;
+		memset(&m_armor_head, 0, 6 * sizeof(f32));
+		memcpy(&m_head_healthMax, &m_head_health, 6 * sizeof(f32));
+	}
+
 	void Parse(_zrdr* reader);
 
 	f32 m_head_health;
-	f32 m_head_healthMax;
-	f32 m_body_health;
-	f32 m_body_healthMax;
-	f32 m_larm_health;
-	f32 m_larm_healthMax;
 	f32 m_rarm_health;
-	f32 m_rarm_healthMax;
-	f32 m_lleg_health;
-	f32 m_lleg_healthMax;
+	f32 m_larm_health;
+	f32 m_body_health;
 	f32 m_rleg_health;
-	f32 m_rleg_healthMax;
-	f32 m_armor_head;
-	f32 m_armor_body;
+	f32 m_lleg_health;
+	f32 m_armor_head; /* +0x18 (s2) */
 	f32 m_armor_rarm;
 	f32 m_armor_larm;
+	f32 m_armor_body;
 	f32 m_armor_rleg;
 	f32 m_armor_lleg;
+	f32 m_head_healthMax; /* +0x30 (s2) */
+	f32 m_rarm_healthMax;
+	f32 m_larm_healthMax;
+	f32 m_body_healthMax;
+	f32 m_rleg_healthMax;
+	f32 m_lleg_healthMax;
+};
+
+/* SOCOM 2: how a character's voice is changed in a network game (UIChangeCharacterType 0x1f4ae0 (s2) hands the values to the
+ * voice library): the VoiceFont tag of character.rdr. The names of the class and its questions are the user's; the members'
+ * are guessed after them */
+class CVoiceFont
+{
+public:
+	/* built in place in CCharacterType's constructor (0x283e20 (s2)) */
+	CVoiceFont()
+	{
+		m_pitch_offset = 0.0f;
+		m_spectral_factor = 0.0f;
+		m_spectral_ledge = 0.0f;
+		m_robo_offset = -1.0f;
+		m_robo_squash = -1.0f;
+		m_whisper_factor = -1.0f;
+	}
+
+	/* in line in CCharacterType::Parse (0x283878 .. 0x283918 (s2)); guess: that it is a function of the class */
+	void Parse(_zrdr* reader)
+	{
+		zrdr_findreal(reader, "SetPitchOffset", &m_pitch_offset, 1);
+		zrdr_findreal(reader, "SetSpectralFactor", &m_spectral_factor, 1);
+		zrdr_findreal(reader, "SetSpectralLedge", &m_spectral_ledge, 1);
+		zrdr_findreal(reader, "SetRoboOffset", &m_robo_offset, 1);
+		zrdr_findreal(reader, "SetRoboSquash", &m_robo_squash, 1);
+		zrdr_findreal(reader, "SetWhisperFactor", &m_whisper_factor, 1);
+	}
+
+	f32 GetPitchOffset() const;
+	f32 GetSpectralFactor() const;
+	f32 GetSpectralLedge() const;
+	f32 GetRoboOffset() const;
+	f32 GetRoboSquash() const;
+	f32 GetWhisperFactor() const;
+
+	f32 m_pitch_offset;
+	f32 m_spectral_factor;
+	f32 m_spectral_ledge;
+	f32 m_robo_offset;
+	f32 m_robo_squash;
+	f32 m_whisper_factor;
 };
 
 class CCharacterGear
@@ -112,9 +252,8 @@ public:
 	EQUIP_AMMO m_ammoId;
 	s32 m_ammoCount;
 	s32 m_magCount;
-	~CCharacterWeap() { m_ammoId = (EQUIP_AMMO)0xff; } /* 0x1d76b0 (no fence; the vectors' reserve 0x24ba30
-	                                                    * and assign 0x1d78f4 call it): AMMO_NONE (zweapon.h,
-	                                                    * only declared here) */
+	~CCharacterWeap() { } /* 0x1d76b0 (no fence; the vectors' reserve 0x24ba30 and assign 0x1d78f4 call it) set m_ammoId to
+	                       * AMMO_NONE; SOCOM 2's (0x285630 (s2)) does nothing */
 
 	/* @socom-skeleton decl 14CCharacterWeap */
 public:
@@ -123,7 +262,7 @@ public:
 };
 
 /* @socom-skeleton decl 18CCharacterGearList */
-class CCharacterGearList : public std::list<CCharacterGear*> /* MSL stores it as list<const void *>; the elements are CCharacterGear * (CCharacterType::Open 0x24a4c0, Acquire 0x248840) */
+class CCharacterGearList : public std::vector<CCharacterGear*> /* the elements are CCharacterGear * (CCharacterType::Open 0x24a4c0, Acquire 0x248840). SOCOM 2: a vector (FindGear 0x2856d0 (s2)), was a list */
 {
 public:
 	CCharacterGear * FindGear(const char *) const;
@@ -135,9 +274,8 @@ class CCharacterWeapList : public std::vector<CCharacterWeap>
 public:
 	void AddWeapon(EQUIP_ITEM);
 	bool RemoveWeapon(EQUIP_ITEM); /* bool: 0x247720 returns whether any entry was removed */
-	/* new in SOCOM 2 */
 	void FillSlots(); /* 0x281810 (s2) */
-	void InsertWeapon(int, EQUIP_ITEM); /* 0x2818e0 (s2) */
+	void InsertWeapon(u32 index, EQUIP_ITEM); /* 0x2818e0 (s2) */
 };
 /* @socom-skeleton end 18CCharacterWeapList */
 /* @socom-skeleton decl 20CCharacterModelCache */
@@ -162,36 +300,13 @@ class CMultiplayerMsgVec : public std::vector<MultiplayerMsg*>
 {
 };
 
-/* SOCOM 2: how a player's voice is changed on the net (CCharacterType +0x338, 24 bytes; CZNetVoice keeps a
- * copy). The members' names are the getters'. Below 0: not set (UIChangeCharacterType 0x1f4ae0 (s2)) */
-class CVoiceFont
-{
-public:
-	/* inline in CCharacterType's constructor (0x283f6c .. 0x283f90 (s2)) */
-	CVoiceFont() : m_pitch_offset(0.0f), m_spectral_factor(0.0f), m_spectral_ledge(0.0f), m_robo_offset(-1.0f),
-		m_robo_squash(-1.0f), m_whisper_factor(-1.0f) {}
-	f32 GetWhisperFactor() const;  /* 0x2817b0 (s2) */
-	f32 GetRoboSquash() const;     /* 0x2817c0 (s2) */
-	f32 GetRoboOffset() const;     /* 0x2817d0 (s2) */
-	f32 GetSpectralLedge() const;  /* 0x2817e0 (s2) */
-	f32 GetSpectralFactor() const; /* 0x2817f0 (s2) */
-	f32 GetPitchOffset() const;    /* 0x281800 (s2) */
-
-	f32 m_pitch_offset;
-	f32 m_spectral_factor;
-	f32 m_spectral_ledge;
-	f32 m_robo_offset;
-	f32 m_robo_squash;
-	f32 m_whisper_factor;
-};
-
 class CCharacterType
 {
 public:
 	CCharacterType(const char*, const CCharacterType*);
 
 	static std::vector<CCharacterType*> m_char_list; /* __vector_pod (Open 0x24a4c0 inserts at data + size) */
-	static std::list<CCharacterGear*> m_gear_list;
+	static CCharacterGearList m_gear_list; /* SOCOM 2: a vector (was a list) */
 
 	static bool Open(const char* path);
 	static void CleanupTemporary();
@@ -207,11 +322,11 @@ public:
 	char* m_model_name;
 	u32 m_parentID;
 
-	CSaferStr m_arrSoundNames[67]; /* release: retyped, 67 names (was 66): the constructor builds 67 at +0x14 (li t0,67 at 0x24d38c (release)), the destructor destroys 67 (0x24d344 (release)) */
+	const char* m_arrSoundNames[CHRSND_COUNT]; /* +0x14 (s2). SOCOM 2: they point into the characters reader, which stays loaded (ParseSounds 0x2825d0 (s2)), NULL where none is given; were 67 strings (66 in the prototype) */
 
-	CSnd* m_sounds[67]; /* release: moved from +0x11c to +0x120 and retyped, 67 handles (was 66): AcquireSoundHandles 0x24bbdc (release), memset of 268 bytes in Release 0x24c2c0 (release) */
+	CSnd* m_sounds[CHRSND_COUNT]; /* +0x140 (s2); 67 in the release */
 
-	LODVec m_LODs; /* release: moved from +0x224 to +0x22c, as every member after it (+8): CreateLODs 0x24c300, the destructor 0x24d30c (release); the class is 772 bytes (was 764: operator new in Create 0x24df8c (release)) */
+	LODVec m_LODs; /* release: moved from +0x224 to +0x22c, as every member after it (+8): CreateLODs 0x24c300, the destructor 0x24d30c (release); the class is 772 bytes (was 764: operator new in Create 0x24df8c (release)). SOCOM 2: at +0x26c, the class is 860 bytes (0x2847a4 (s2)) */
 
 	std::vector<char*> m_anim_sets; /* anim set names, pooled in m_anim_set_names (Parse 0x2489c0) */
 
@@ -228,9 +343,9 @@ public:
 	bool m_istemporary;
 
 	AI_PARAMS m_aiParams;
-	HEALTH_PARAMS m_healthParams;
-	CMultiplayerMsgVec MultiplayerMessages;
-	CVoiceFont m_voiceFont; /* SOCOM 2: new; +0x338 (s2). Parse does not read it yet (zCharacter's part). guess: the name */
+	HEALTH_PARAMS m_healthParams; /* +0x2f0 (s2) */
+	CVoiceFont m_voice_font; /* +0x338 (s2), new; guess: the name */
+	CMultiplayerMsgVec MultiplayerMessages; /* +0x350 (s2) */
 	/* @socom-skeleton decl 14CCharacterType */
 public:
 	static void KorusGetPackedWeapons(CCharacterWeapPacked *); /* static: 0x24aea0 a0 is the output (m_char_list) */
@@ -244,7 +359,7 @@ public:
 	static void AcquireSoundHandles();
 	void InitMultiplayerMessages(_zrdr *);
 	static void ClearMultiplayerMessageSounds();
-	void PlayAt(CHARACTER_SOUND, unsigned int, const CPnt3D *);
+	bool PlayAt(CHARACTER_SOUND, unsigned int, const CPnt3D *); /* SOCOM 2: whether the character has that sound (was void) */
 	static char * match_name_to_chartype(CRdrFile *, const char *, const char *);
 	static CCharacterType * RdrFetch_CharacterType(const char *);
 	char * GetBaseName();
@@ -254,6 +369,10 @@ public:
 	/* @socom-skeleton end 14CCharacterType */
 	CSnd* GetSound(CHARACTER_SOUND) const; /* 0x24b6c0 (release), new; name: the user's decision (name sheet 2 row 289) */
 	static void ResetAll(); /* 0x24edd0 (release), new; name: the user's decision (name sheet 2 row 290) */
+	void ClearMultiplayerMessages(); /* 0x282010 (s2) */
+	void ParseSounds(_zrdr* sounds); /* 0x2825d0 (s2) */
+	static char* AddGearName(const char* name); /* 0x2827e0 (s2): the user's name; the names are those of the anim sets. static: a0 is the name */
+	static void PackWeapons(CCharacterWeapPacked* out, const CCharacterType* type); /* 0x285430 (s2); static: a0 is the output */
 };
 
 class CharacterDynamics

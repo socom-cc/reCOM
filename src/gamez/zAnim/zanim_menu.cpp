@@ -3792,7 +3792,7 @@ unsigned char UIChangeCharacterType(C2DAnimCmdHdr *cmd, float *)
 	if (type != NULL)
 	{
 		/* a factor below 0 is not set: no robot voice, half a whisper, and the menus say so */
-		CVoiceFont font = type->m_voiceFont;
+		CVoiceFont font = type->m_voice_font;
 
 		if (font.m_robo_offset < 0.0f || font.m_robo_squash < 0.0f)
 		{

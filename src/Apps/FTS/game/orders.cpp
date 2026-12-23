@@ -2089,7 +2089,7 @@ void OrdersMenu::HandleRecoCmd(int, int subject, int verb, int object, char *tex
 				/* 0x1760b8 (release): the unit answers, CHARACTER_SOUND 54 (CHRSND_NO),
 				 * through CSealUnit::PlayUnitResponse (0x2e5150 (release), zSeal) */
 				if (unit != NULL)
-					unit->PlayUnitResponse((CHARACTER_SOUND)54);
+					unit->PlayUnitResponse(CHRSND_NO);
 			}
 
 			if (m_list.IsOn())

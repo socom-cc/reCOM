@@ -385,7 +385,7 @@ bool CAiSReload::Tick(float dT, CSealCtrlAi *ctrl)
 	case 1:
 		if (m_cry)
 		{
-			ctrl->PlayAiSound((CHARACTER_SOUND)62 /* the release's number; the prototype's 61 */, false); /* release: the AI's sound (vtable +0x24), was the character's PlayAt (0x2fea94 (release)) */
+			ctrl->PlayAiSound(CHRSND_RELOAD, false); /* release: the AI's sound (vtable +0x24), was the character's PlayAt (0x2fea94 (release)) */
 			m_cry = 0;
 		}
 
@@ -1297,7 +1297,7 @@ bool CAiSEvent::Tick(float dT, CSealCtrlAi *ctrl)
 		/* the release: the reaction moved here (0x2fc45c (release)) */
 		if (m_option_flags & 4)
 		{
-			ctrl->PlayAiSound((CHARACTER_SOUND)64, true); /* the release's number (CHRSND_ shifted by one from 57 on); the prototype's 63 */
+			ctrl->PlayAiSound(CHRSND_SURPRISED, true);
 			SEAL_STATE stance = body->GetStance(true);
 
 			if ((u8)stance == 0)
@@ -1311,12 +1311,12 @@ bool CAiSEvent::Tick(float dT, CSealCtrlAi *ctrl)
 		else if (m_option_flags & 8)
 		{
 			if (0.0f + 1.0f * ((f32)rand() * 4.65661288e-10f /* 0x30000000 */) <= 0.25f)
-				ctrl->PlayAiSound((CHARACTER_SOUND)63, true); /* release: was 20, always */
+				ctrl->PlayAiSound(CHRSND_SUSPICIOUS, true); /* release: was 20, always */
 		}
 		else if (m_type == CAiEvent::AIE_CORPSE)
 		{
 			if (0.0f + 1.0f * ((f32)rand() * 4.65661288e-10f /* 0x30000000 */) <= 0.25f)
-				ctrl->PlayAiSound((CHARACTER_SOUND)66, true); /* release: new */
+				ctrl->PlayAiSound(CHRSND_PANIC_CRY, true); /* release: new */
 		}
 
 		m_option_flags |= 0x80000000u;
@@ -1577,7 +1577,7 @@ bool CAiSFlee::Tick(float dT, CSealCtrlAi *ctrl)
 		f32 chance = 0.75f;
 
 		if (0.0f + 1.0f * ((f32)rand() * 4.656613e-10f) <= chance)
-			ctrl->PlayAiSound((CHARACTER_SOUND)66, true); /* the release's number (CHRSND_ shifted by one from 57 on); the prototype's 65; posted as an AI event (a2 1 at 0x2fbeb0 (release)) */
+			ctrl->PlayAiSound(CHRSND_PANIC_CRY, true); /* posted as an AI event (a2 1 at 0x2fbeb0 (release)) */
 
 		ctrl->SetStance((SEAL_STANCE)0);
 		ctrl->m_speed = 1.0f;
@@ -2077,7 +2077,7 @@ bool CAiSRush::Tick(float dT, CSealCtrlAi *ctrl)
 	}
 
 	if (cry)
-		ctrl->PlayAiSound((CHARACTER_SOUND)65, true); /* the release's number (CHRSND_ shifted by one from 57 on); the prototype's 64, then at the route's start */
+		ctrl->PlayAiSound(CHRSND_BATTLE_CRY, true); /* the prototype: at the route's start */
 
 	switch (phase)
 	{

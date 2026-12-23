@@ -2011,6 +2011,7 @@ public:
 	unsigned char AllowCommandHOLDPOS(CZSealBody *);
 	static char * GetCommandName(FT_COMMAND);
 	static FT_COMMAND GetCommandId(const char *);
+	static u8 GetMPMessageId(const char *); /* 0x2c9c00 (s2) */
 	void SetTrigger(bool, float);
 	void SetTrigger(bool);
 	bool ThrottlesPreTick(CPad *, float); /* 0x286950: 1 = the frame's input ends here (menus) */

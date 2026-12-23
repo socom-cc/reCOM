@@ -1090,7 +1090,7 @@ void CSealCtrlAi::SensorPreTick(float dT)
 
 				/* a seal does not call out its own throw unless it is a SEAL */
 				if (!mine || m_navyseal)
-					PlayAiSound((CHARACTER_SOUND)49);
+					PlayAiSound(CHRSND_GRENADE_ALERT);
 			}
 
 			if (!called && ((thrower->m_team & me->m_team) == 0 || !ally))
@@ -1699,7 +1699,7 @@ void CSealCtrlAi::NotifyTargetDown(CZSealBody *)
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("CALLOUT: %s: tango down", m_entity->m_node->m_name);
 #endif
-	PlayAiSound((CHARACTER_SOUND)18);
+	PlayAiSound(CHRSND_TANGO_DOWN);
 }
 
 /* @socom-skeleton stub NotifyTargetDown__9CSealCtrlFP10CZSealBody */
@@ -1722,7 +1722,7 @@ void CSealCtrlAi::EnemyCallout(CEntity *ent, CEntity *listener)
 	/* @socom-skeleton stub HighHeight$2905 */
 	static float HighHeight = 0.150000006f /* 0x3e19999a */; /* ELF: set on the first use (guard init$2906) */
 	/* new in the release at 0x48cb38 (inside the map's vis_rate_see row 0x48cb34): the calls without a listener, by rand() % 5 (-1 none): bytes ff ff 3f 40 41 (release). name: the user's decision, row M296 */
-	static const s8 callout_sounds[5] = { -1, -1, 63, 64, 65 };
+	static const s8 callout_sounds[5] = { CHRSND_NONE, CHRSND_NONE, CHRSND_SUSPICIOUS, CHRSND_SURPRISED, CHRSND_BATTLE_CRY }; /* SOCOM 2: ff ff 41 42 43 (0x5583a8 (s2)) */
 
 	if (ent == NULL)
 		return;
@@ -1762,8 +1762,8 @@ void CSealCtrlAi::EnemyCallout(CEntity *ent, CEntity *listener)
 	bool high = !(dir.y <= HighHeight);
 	dir.y = 0.0f;
 	dir.Normalize();
-	PlayAiSound((CHARACTER_SOUND)55);
-	int sound = ai::get_clock_direction(&dir) + 20;
+	PlayAiSound(CHRSND_ENEMY_SIGHTED);
+	int sound = ai::get_clock_direction(&dir) + CHRSND_TANGO_ONE_OCLOCK - 1; /* SOCOM 2: + 19 (0x300860 (s2)) */
 
 	if (high)
 		sound += 12;
@@ -1775,7 +1775,7 @@ void CSealCtrlAi::EnemyCallout(CEntity *ent, CEntity *listener)
 #endif
 
 	if (moving)
-		PlayAiSound((CHARACTER_SOUND)45);
+		PlayAiSound(CHRSND_TANGO_MOVING);
 }
 
 /* @socom-skeleton stub SensorTick__11CSealCtrlAiFf */

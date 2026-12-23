@@ -1514,20 +1514,20 @@ bool CAiSGoto::Tick(float, CSealCtrlAi *ai)
 
 					if (!warnedWait)
 					{
-						ai->PlayAiSound((CHARACTER_SOUND)1);
+						ai->PlayAiSound(CHRSND_WAITING_FOR_PLAYER);
 						warnedWait = 1;
 					}
 				}
 
 				if (warnDistanceAi < apart && !warnedAbort)
 				{
-					ai->PlayAiSound((CHARACTER_SOUND)2);
+					ai->PlayAiSound(CHRSND_PLAYER_WARN_TOO_FAR);
 					warnedAbort = 1;
 				}
 
 				if (abortDistanceAi < apart)
 				{
-					ai->PlayAiSound((CHARACTER_SOUND)0);
+					ai->PlayAiSound(CHRSND_ABORT_PLAYER_TOO_FAR);
 					abort = true;
 				}
 			}
@@ -1612,7 +1612,7 @@ bool CAiSGoto::Tick(float, CSealCtrlAi *ai)
 
 		if (!pushed)
 		{
-			ai->PlayAiSound((CHARACTER_SOUND)3, false);
+			ai->PlayAiSound(CHRSND_AREA_CLEARED, false);
 			m_option_flags |= 0x80000000u;
 			m_option_flags &= ~0x80u;
 			step = 0;
@@ -2384,8 +2384,8 @@ bool CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 
 		if (shout)
 		{
-			f32 r = 0.0f + 1.0f * ((f32)rand() * 4.656613e-10f);
-			ai->PlayAiSound(r <= 0.5f ? (CHARACTER_SOUND)5 : (CHARACTER_SOUND)6);
+			/* SOCOM 2 has one shout (0x327650 (s2)); was one of two by chance */
+			ai->PlayAiSound(CHRSND_INTIMIDATE);
 		}
 		break;
 	}

@@ -2131,7 +2131,7 @@ CZSealBody * CSealUnit::IssueCommand(CZSealBody *source, FT_COMMAND cmd, void *b
 				return (*i)->IssueCommand(source, cmd, buffer, quiet);
 		}
 
-		PlayUnitResponse((CHARACTER_SOUND)54); /* the release: nobody can: the unit says no (0x2e3f18 (release)) */
+		PlayUnitResponse(CHRSND_NO); /* the release: nobody can: the unit says no (0x2e3f18 (release)) */
 		return NULL;
 	}
 
@@ -2332,7 +2332,7 @@ void CSealUnit::Tick(float dT, void *buf)
 			 * cannot be here) when that one lives within 250 of the dead (the squared range a
 			 * static, 0x48e0dc (release), new, guard 0x48e0e0 (release)) */
 			static f32 call_range_sq = 62500.0f;
-			CHARACTER_SOUND call = (CHARACTER_SOUND)(dead_one == ftsGetPlayer() ? 57 : 56);
+			CHARACTER_SOUND call = dead_one == ftsGetPlayer() ? CHRSND_PLAYER_DOWN : CHRSND_TEAMMATE_DOWN;
 
 			if (!m_seals.empty())
 			{

@@ -956,7 +956,7 @@ void CSealCtrlAi::FollowTick(float dT)
 	{
 		if (waitUpTimer < 0.0f)
 		{
-			PlayAiSound((CHARACTER_SOUND)47);
+			PlayAiSound(CHRSND_WAIT_UP);
 			f32 spread = waitUpResetTime / 2.0f - 0.0f;
 			waitUpTimer = waitUpResetTime;
 

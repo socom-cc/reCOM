@@ -123,6 +123,19 @@ int BodyId(const char *name)
 	return id;
 }
 
+/* SOCOM 2's AddBodyId (0x2c9370 (s2)) gives gear a number above those of the body parts (InitBodyIds 0x2c9520 (s2)). Until zSeal
+ * has these two ranges nothing is added here: BodyId numbers a piece of gear when it is first attached, and all names of
+ * character.rdr would fill its 64 places. The callers (CCharacterType::Open) do not use the answer: the number the name
+ * has, -1 for none */
+int AddBodyId(const char *name)
+{
+	if (name == NULL || !BodyPartNamesMap_Inited)
+		return -1;
+
+	std::map<std::string, int>::iterator found = bodyPartNames_map.find(std::string(name));
+	return found != bodyPartNames_map.end() ? found->second : -1;
+}
+
 /* @socom-skeleton stub ClearBodyPartNames_Map__Fv */
 void ClearBodyPartNames_Map()
 {

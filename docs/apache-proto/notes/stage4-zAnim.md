@@ -249,7 +249,6 @@ Behaviour kept, no mark:
   `SendGameSignalMessage` without the last argument; the own team's word 0x5593f4 (ours `m_net_team`); the character type's name in the net game at +0x124 (ours in
   `theNetwork`); the controller functions past the twelfth, without which `SwapControllerMappings` does nothing; nothing fills `m_career_stats` yet.
 - **zUI:** the pop-up's record (0x3f0d80); a reader of `m_input_suspend_time`; `zAnimLoadUIGetTextInput`; `UiSetSkbPurpose` has no caller any more.
-- **zCharacter:** `Parse` does not read the voice font (0x283898 to 0x283910).
 - **Apps/FTS:** the cinematic state's use of its new members and the movie list (0x4b3120); the pause menu's own use of `bFireModeSwapped`.
 - **zUtil:** `SaveConfig` gets 9214 and `GetSaveFileSize` 0 as a further argument.
 

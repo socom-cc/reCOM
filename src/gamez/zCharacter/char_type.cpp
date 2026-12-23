@@ -84,7 +84,8 @@
 #include "gamez/zSound/zsnd.h" /* CSnd (AcquireSoundHandles, PlayAt) */
 
 int BodyId(const char *); /* seal_cfg.cpp (0x280eb0) */
-CHARACTER_SOUND GetCharacterSoundType(const char *); /* below (0x248110) */
+int AddBodyId(const char *); /* seal_cfg.cpp (0x2c9370 (s2)) */
+const char *GetCharacterSoundTypeString(CHARACTER_SOUND); /* below */
 
 /* @socom-skeleton decl include */
 #include "gamez/zMath/zmath.h"
@@ -101,10 +102,15 @@ class CCharacterWeapPacked;
 /* @socom-skeleton end forward */
 
 /* @socom-skeleton stub m_rdr_file__14CCharacterType */
+/* s2_proto: removed; the map leaves 0x48d8f8 (release) without a partner; ours is the word 0x559584 (s2), which Open alone writes */
+/* s2_proto 0x559584: new; the characters reader */
 CRdrFile* CCharacterType::m_rdr_file;
 
 /* @socom-skeleton stub _angle_units */
 static int _angle_units;
+
+/* s2_proto 0x559588: new; the length of every sound name read, added up by ParseSounds and read by nothing else; guess: the name */
+static int _sound_names_length;
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static CSTable MultiplayerMsgStrings(0, 1024); /* 0x506390: __sinit constructs CSTable(0, 1024) */
@@ -113,23 +119,31 @@ static CSTable MultiplayerMsgStrings(0, 1024); /* 0x506390: __sinit constructs C
 std::vector<CCharacterType*> CCharacterType::m_char_list;
 
 /* @socom-skeleton stub m_gear_list__14CCharacterType */
-std::list<CCharacterGear*> CCharacterType::m_gear_list;
+CCharacterGearList CCharacterType::m_gear_list; /* SOCOM 2: a vector */
 
 /* @socom-skeleton stub m_anim_set_names__14CCharacterType */
 std::list<char*> CCharacterType::m_anim_set_names;
 
 /* @socom-skeleton stub m_ModelCache__20CCharacterModelCache */
-std::vector<zdb::CModel*> CCharacterModelCache::m_ModelCache;
+static std::vector<zdb::CModel*> MakeModelCache()
+{
+	/* SOCOM 2: 0x54be54 (s2): room for 256 models; guess: that it is not the cache's constructor */
+	std::vector<zdb::CModel*> cache;
+	cache.reserve(256);
+	return cache;
+}
+
+std::vector<zdb::CModel*> CCharacterModelCache::m_ModelCache = MakeModelCache();
 
 /* port: no symbol - the inline helper whose zstrdup names char_type.cpp line 93 (line 126
- * in the release): a copy of a model file name without its extension */
+ * in the release, 109 in SOCOM 2): a copy of a model file name without its extension */
 namespace {
 char* ModelNameOf(const char* file)
 {
 	if (file == NULL)
 		return NULL;
 
-	char* name = _strdup(file, "char_type.cpp", 126); /* the release's line; the prototype's 93 */
+	char* name = _zstrdup(file, "char_type.cpp", 109);
 	char* dot = strchr(name, '.');
 
 	if (dot != NULL)
@@ -145,7 +159,44 @@ zdb::CModel* CachedModel(const char* name)
 }
 }
 
+/* s2_proto 0x2817b0: new */
+f32 CVoiceFont::GetWhisperFactor() const
+{
+	return m_whisper_factor;
+}
+
+/* s2_proto 0x2817c0: new */
+f32 CVoiceFont::GetRoboSquash() const
+{
+	return m_robo_squash;
+}
+
+/* s2_proto 0x2817d0: new */
+f32 CVoiceFont::GetRoboOffset() const
+{
+	return m_robo_offset;
+}
+
+/* s2_proto 0x2817e0: new */
+f32 CVoiceFont::GetSpectralLedge() const
+{
+	return m_spectral_ledge;
+}
+
+/* s2_proto 0x2817f0: new */
+f32 CVoiceFont::GetSpectralFactor() const
+{
+	return m_spectral_factor;
+}
+
+/* s2_proto 0x281800: new */
+f32 CVoiceFont::GetPitchOffset() const
+{
+	return m_pitch_offset;
+}
+
 /* release 0x24edd0: new; name ResetAll: the user's decision (new-function-names-2.md row 290), a loose one: the body resets the shared gear cache (every gear entry's model and references), and it walks m_gear_list (0x51e910 (release)), not m_char_list as the sheet reads */
+/* s2_proto 0x285790: deviating; the gear list is a vector */
 void CCharacterType::ResetAll()
 {
 	/* caller CMission::Close (0x1f9aa0 (release)), after CleanupTemporary: every shared gear
@@ -154,7 +205,7 @@ void CCharacterType::ResetAll()
 	 * kept as the loop it is; guess: a dropped diagnostic */
 	bool first = true;
 
-	for (std::list<CCharacterGear*>::iterator it = m_gear_list.begin(); it != m_gear_list.end(); it++)
+	for (CCharacterGearList::iterator it = m_gear_list.begin(); it != m_gear_list.end(); it++)
 	{
 		CCharacterGear* gear = *it;
 
@@ -173,6 +224,7 @@ void CCharacterType::ResetAll()
 }
 
 /* @socom-skeleton stub FindGear__18CCharacterGearListCFPCc */
+/* s2_proto 0x2856d0: deviating; the gear list is a vector */
 CCharacterGear * CCharacterGearList::FindGear(const char *name) const
 {
 	/* 0x24b0c0: by name (strcmp); NULL for a NULL name */
@@ -189,6 +241,7 @@ CCharacterGear * CCharacterGearList::FindGear(const char *name) const
 }
 
 /* @socom-skeleton stub AddWeapon__18CCharacterWeapListF10EQUIP_ITEM */
+/* s2_proto 0x281b20: deviating; source unchanged; the empty entry is made by the constructor */
 void CCharacterWeapList::AddWeapon(EQUIP_ITEM)
 {
 	/* 0x24b060: appends an empty entry (no item, no ammo). ELF quirk: the item argument is
@@ -197,55 +250,52 @@ void CCharacterWeapList::AddWeapon(EQUIP_ITEM)
 	insert(end(), 1, weap);
 }
 
-/* s2_proto 0x2856b0: new; CCharacterWeap's constructor, out of line: no item, no ammo (SOCOM 1 had it inline) */
-CCharacterWeap::CCharacterWeap() : m_wepId(EQUIP_ITEM::EQUIP_NONE), m_ammoId(EQUIP_AMMO::AMMO_NONE), m_ammoCount(0),
-	m_magCount(0)
+/* s2_proto 0x2818e0: new */
+void CCharacterWeapList::InsertWeapon(u32 index, EQUIP_ITEM item)
 {
-}
-
-/* s2_proto 0x2818e0: new; puts an item before the entry with the given index and moves the rest up by one */
-void CCharacterWeapList::InsertWeapon(int index, EQUIP_ITEM item)
-{
+	/* the item with its weapon's full load goes to that place, each entry from there on one further; past the end it is
+	 * appended */
 	CCharacterWeap weap;
 	weap.SetupCharacterWeapon(item);
-	CCharacterWeap next;
 
-	for (u32 i = (u32)index; i < size(); i++)
+	for (; index < size(); index++)
 	{
-		next = (*this)[i];
-		(*this)[i] = weap;
-		weap = next;
+		CCharacterWeap moved = (*this)[index];
+		(*this)[index] = weap;
+		weap = moved;
 	}
 
 	insert(end(), 1, weap);
 }
 
-/* s2_proto 0x281810: new; every item that takes more than one slot gets fillers (item 254) after it */
+/* s2_proto 0x281810: new */
 void CCharacterWeapList::FillSlots()
 {
+	/* a weapon that takes more than one slot (CZWeapon::GetSlotCost) gets as many entries of item 0xfe behind it.
+	 * Callers: the characters of the user interface (CreateCustomCharTypes 0x228480 (s2), not written yet, and the
+	 * menus, 0x1fd180 (s2)). guess: 0xfe stands for "covered by the entry before it" */
 	for (u32 i = 0; i < size(); i++)
 	{
 		int cost = CZWeapon::GetSlotCost((*this)[i].m_wepId);
 
-		for (int slot = 0; slot < cost - 1; slot++)
-			InsertWeapon(i + slot + 1, EQUIP_ITEM::EQUIP_END);
+		for (int j = 0; j < cost - 1; j++)
+			InsertWeapon(i + j + 1, EQUIP_ITEM::EQUIP_END);
 	}
 }
 
-/* s2_proto 0x2817b0: new; the voice font's whisper factor */
-f32 CVoiceFont::GetWhisperFactor() const { return m_whisper_factor; }
-/* s2_proto 0x2817c0: new; its robot squash */
-f32 CVoiceFont::GetRoboSquash() const { return m_robo_squash; }
-/* s2_proto 0x2817d0: new; its robot offset */
-f32 CVoiceFont::GetRoboOffset() const { return m_robo_offset; }
-/* s2_proto 0x2817e0: new; its spectral ledge */
-f32 CVoiceFont::GetSpectralLedge() const { return m_spectral_ledge; }
-/* s2_proto 0x2817f0: new; its spectral factor */
-f32 CVoiceFont::GetSpectralFactor() const { return m_spectral_factor; }
-/* s2_proto 0x281800: new; its pitch offset */
-f32 CVoiceFont::GetPitchOffset() const { return m_pitch_offset; }
+/* s2_proto 0x2856b0: new; was in line, m_wepId without a value */
+CCharacterWeap::CCharacterWeap()
+{
+	m_wepId = EQUIP_ITEM::EQUIP_NONE;
+	m_ammoId = EQUIP_AMMO::AMMO_NONE;
+	m_ammoCount = 0;
+	m_magCount = 0;
+}
+
+/* s2_proto 0x285680: new; the compiler's assignment of a CCharacterWeap, member by member */
 
 /* @socom-skeleton stub SetupCharacterWeapon__14CCharacterWeapF10EQUIP_ITEM */
+/* s2_proto 0x2855c0: deviating; source unchanged; only the addresses of the calls and of the weapon list */
 void CCharacterWeap::SetupCharacterWeapon(EQUIP_ITEM item)
 {
 	/* 0x24aff0: the item, with its weapon's full load (magazine size, magazines, default
@@ -263,27 +313,24 @@ void CCharacterWeap::SetupCharacterWeapon(EQUIP_ITEM item)
 
 /* @socom-skeleton stub KorusGetPackedWeapons__14CCharacterTypeFP20CCharacterWeapPacked */
 /* release 0x24ea90: deviating; source unchanged; m_weapons 8 bytes further (CCharacterType's release layout) */
+/* s2_proto 0x2854f0: deviating; the search of GetByNameMod, the packing in PackWeapons */
 void CCharacterType::KorusGetPackedWeapons(CCharacterWeapPacked *out)
 {
 	/* 0x24aea0 (CZSealState::UpdateLocalSeal): the network character type's (theNetwork's
-	   character type name) first eight kit items, packed */
-	CCharacterType *type = NULL;
+	   character type name) first eight kit items, packed. SOCOM 2 keeps the name in the game object
+	   (0x2854f0 (s2): the pointer 0x5845a8 (s2), +0x124) */
+	CCharacterType *type = GetByNameMod(theNetwork.m_charType);
 
-	for (std::vector<CCharacterType*>::iterator it = m_char_list.begin(); it != m_char_list.end(); ++it)
-	{
-		if (strcmp((*it)->m_name, theNetwork.m_charType) == 0)
-		{
-			type = *it;
-			break;
-		}
-	}
+	if (type != NULL)
+		PackWeapons(out, type);
+}
 
-	if (type == NULL)
-		return;
-
+/* s2_proto 0x285430: new; was in line in KorusGetPackedWeapons */
+void CCharacterType::PackWeapons(CCharacterWeapPacked *out, const CCharacterType *type)
+{
 	s32 i = 0;
 
-	for (CCharacterWeapList::iterator w = type->m_weapons.begin(); i < 8 && w != type->m_weapons.end(); ++w, i++)
+	for (std::vector<CCharacterWeap>::const_iterator w = type->m_weapons.begin(); i < 8 && w != type->m_weapons.end(); ++w, i++)
 	{
 		out[i].m_packed = CZWeapon::PackItemAndAmmoEnums(w->m_wepId, w->m_ammoId);
 		out[i].m_ammoCount = (s16)w->m_ammoCount;
@@ -293,6 +340,7 @@ void CCharacterType::KorusGetPackedWeapons(CCharacterWeapPacked *out)
 
 /* @socom-skeleton stub UnPack__14CCharacterTypeFPC20CCharacterWeapPackedP14CCharacterType */
 /* release 0x24e990: deviating; source unchanged; m_weapons 8 bytes further (CCharacterType's release layout) */
+/* s2_proto 0x285340: deviating; source unchanged; m_weapons at +0x298 */
 void CCharacterType::UnPack(const CCharacterWeapPacked *packed, CCharacterType *type)
 {
 	/* 0x24ada0 (a remote seal's creation / respawn): the type's weapons become the eight
@@ -319,6 +367,7 @@ void CCharacterType::UnPack(const CCharacterWeapPacked *packed, CCharacterType *
 
 /* @socom-skeleton body Open__14CCharacterTypeFPCc */
 /* release 0x24e0b0: deviating; the gear's _strdup line tags 349 / 351 (were 316 / 318) and the helper's 126 (was 93); operator new(772) for the larger CCharacterType (was 764) */
+/* s2_proto 0x284910: deviating; the names under gear_nodes and the gear's names go to AddBodyId, the entry "gear_nodes" of body_items is no part; the line tags 356 / 358; a leftover test for the character "m83" */
 bool CCharacterType::Open(const char* path)
 {
 	/* 0x24a4c0: read the characters reader (kept in m_rdr_file): the body part names, the
@@ -338,8 +387,21 @@ bool CCharacterType::Open(const char* path)
 			{
 				_zrdr* item = items->Get(i);
 
-				if (item->type == ZRDR_STRING)
+				if (item->type == ZRDR_STRING && strcasecmp(item->string, "gear_nodes") != 0)
 					BodyId(item->string);
+			}
+
+			_zrdr* nodes = zrdr_findtag(rdr, "gear_nodes");
+
+			if (nodes != NULL && nodes->IsArray())
+			{
+				for (u32 i = 0; i < nodes->GetArraySize(); i++)
+				{
+					_zrdr* item = nodes->Get(i);
+
+					if (item->type == ZRDR_STRING)
+						AddBodyId(item->string);
+				}
 			}
 		}
 
@@ -403,9 +465,9 @@ bool CCharacterType::Open(const char* path)
 				item->m_model_file = NULL;
 				item->m_model_name = NULL;
 				item->m_model = NULL;
-				item->m_model_file = _strdup(model, "char_type.cpp", 349); /* the release's line; the prototype's 316 */
+				item->m_model_file = _zstrdup(model, "char_type.cpp", 356);
 				item->m_model_name = ModelNameOf(model);
-				item->m_name = name != NULL ? _strdup(name, "char_type.cpp", 351) /* the release's line; the prototype's 318 */ : ModelNameOf(model);
+				item->m_name = name != NULL ? _zstrdup(name, "char_type.cpp", 358) : ModelNameOf(model);
 				item->m_offset.x = offset[0];
 				item->m_offset.y = offset[1];
 				item->m_offset.z = offset[2];
@@ -421,6 +483,7 @@ bool CCharacterType::Open(const char* path)
 				item->m_rotation.y = rotation[1];
 				item->m_rotation.z = rotation[2];
 				item->m_partid = BodyId(partname);
+				AddBodyId(name); /* ELF quirk: the name of the file, NULL when it gives none */
 				m_gear_list.insert(m_gear_list.end(), item);
 			}
 		}
@@ -486,6 +549,7 @@ bool CCharacterType::Open(const char* path)
 					name = item->type == ZRDR_STRING ? item->string : NULL;
 					state = name != NULL ? 1 : 0;
 					i++;
+					/* ELF: here strstr(name, "m83") and, when it is there, printf(""): a leftover without effect */
 				}
 			}
 			while (state >= 0);
@@ -498,30 +562,36 @@ bool CCharacterType::Open(const char* path)
 }
 
 /* @socom-skeleton body GetByNameMod__14CCharacterTypeFPCc */
+/* s2_proto 0x284860: deviating; NULL for a NULL name */
 CCharacterType* CCharacterType::GetByNameMod(const char* name)
 {
 	/* 0x24a440 */
-	for (std::vector<CCharacterType*>::iterator i = m_char_list.begin(); i != m_char_list.end(); i++)
-	{
-		CCharacterType* type = *i;
+	CCharacterType* found = NULL;
 
-		if (strcmp(type->m_name, name) == 0)
-			return type;
+	if (name != NULL)
+	{
+		for (std::vector<CCharacterType*>::iterator i = m_char_list.begin(); found == NULL && i != m_char_list.end(); i++)
+		{
+			if (strcmp((*i)->m_name, name) == 0)
+				found = *i;
+		}
 	}
 
-	return NULL;
+	return found;
 }
 
 /* @socom-skeleton body Create__14CCharacterTypeFPCcPC14CCharacterTypeb */
 /* release 0x24df50: deviating; source unchanged; operator new(772) for the larger CCharacterType (was 764) */
+/* s2_proto 0x284700: deviating; NULL for a name that exists when it is not to be replaced (was that type); the class is 860 bytes */
 CCharacterType* CCharacterType::Create(const char* name, const CCharacterType* other, bool replace)
 {
-	/* 0x24a360: the type of that name; a new one (copying other) when there is none; with
-	 * replace an existing one is rebuilt in place from other */
+	/* 0x24a360: a new type of that name (copying other); with replace an existing one is rebuilt in place from
+	 * other. SOCOM 2: without it an existing name gives NULL. ELF quirk: CreateCustomCharTypes (0x22843c, 0x228594 (s2))
+	 * writes to the answer untested; CleanupTemporary has removed its names before */
 	CCharacterType* type = GetByNameMod(name);
 
 	if (type != NULL && !replace)
-		return type;
+		return NULL;
 
 	if (type == NULL)
 	{
@@ -537,6 +607,7 @@ CCharacterType* CCharacterType::Create(const char* name, const CCharacterType* o
 
 /* @socom-skeleton body DeleteTemporaryCharType__FP14CCharacterType */
 /* release 0x24df10: deviating; source unchanged; m_istemporary 8 bytes further (+0x270, was +0x268) */
+/* s2_proto 0x2846c0: deviating; source unchanged; m_istemporary at +0x2b0 */
 bool DeleteTemporaryCharType(CCharacterType* chartype)
 {
     /* 0x24a320: m_istemporary is read without a NULL test (the port's test removed) */
@@ -548,6 +619,7 @@ bool DeleteTemporaryCharType(CCharacterType* chartype)
 }
 
 /* @socom-skeleton body CleanupTemporary__14CCharacterTypeFv */
+/* s2_proto 0x284640: deviating; compiler only; remove_if gives its answer through memory */
 void CCharacterType::CleanupTemporary()
 {
     /* 0x24a2c0: std::remove_if over the type list, then erase the tail */
@@ -555,6 +627,7 @@ void CCharacterType::CleanupTemporary()
 }
 
 /* @socom-skeleton body Parse__13HEALTH_PARAMSFP5_zrdr */
+/* s2_proto 0x2844a0: deviating; the full health is copied as a block when there is a health tag; the members' new order */
 void HEALTH_PARAMS::Parse(_zrdr* reader)
 {
     _zrdr* health = zrdr_findtag(reader, "health");
@@ -562,22 +635,12 @@ void HEALTH_PARAMS::Parse(_zrdr* reader)
     if (health)
     {
         zrdr_findreal(health, "head", &m_head_health, 1);
-        m_head_healthMax = m_head_health;
-
         zrdr_findreal(health, "body", &m_body_health, 1);
-        m_body_healthMax = m_body_health;
-
         zrdr_findreal(health, "larm", &m_larm_health, 1);
-        m_larm_healthMax = m_larm_health;
-
         zrdr_findreal(health, "rarm", &m_rarm_health, 1);
-        m_rarm_healthMax = m_rarm_health;
-
         zrdr_findreal(health, "rleg", &m_rleg_health, 1);
-        m_rleg_healthMax = m_rleg_health;
-
         zrdr_findreal(health, "lleg", &m_lleg_health, 1);
-        m_lleg_healthMax = m_lleg_health;
+        memcpy(&m_head_healthMax, &m_head_health, 6 * sizeof(f32));
     }
 
     _zrdr* armor = zrdr_findtag(reader, "armor");
@@ -595,6 +658,7 @@ void HEALTH_PARAMS::Parse(_zrdr* reader)
 
 /* @socom-skeleton body __ct__14CCharacterTypeFPCcPC14CCharacterType */
 /* release 0x24d380: deviating; 67 sound names built and copied (was 66), the members from m_LODs on 8 bytes further; the _strdup line tags 817 / 836 / 837 / 838 (were 765 / 784 / 785 / 786) */
+/* s2_proto 0x283e20: deviating; without a parent m_parentID is -1; 75 sound names, plain pointers now; the voice font; the parameter blocks have constructors of their own; the line tags 800 / 818 / 819 / 820 */
 CCharacterType::CCharacterType(const char* name, const CCharacterType* other)
 {
 	/* 0x249790: the defaults, then (with other) a copy of other's model, anim sets, gear,
@@ -603,51 +667,17 @@ CCharacterType::CCharacterType(const char* name, const CCharacterType* other)
 	m_ref_count = 0;
 	m_model_file = NULL;
 	m_model_name = NULL;
-	m_parentID = 0;
-	m_anim_sets.reserve(0);
+	m_parentID = (u32)-1; /* SOCOM 2: no parent (was 0, the first type) */
 	m_texture_asset = NULL;
 	m_model = NULL;
 	m_weapons.reserve(8);
-	m_controller_id = 0;
-	m_aiParams.mask = 0;
-	m_aiParams.accuracy = 0.800000012f /* 0x3f4ccccd */;
-	m_aiParams.courage = 0.600000024f /* 0x3f19999a */;
-	m_aiParams.surrender = 0.200000003f /* 0x3e4ccccd */;
-	m_aiParams.stealth = 0.5f;
-	m_aiParams.training = 0.5f;
-	m_aiParams.visual_sens = 0.800000012f /* 0x3f4ccccd */;
-	m_aiParams.visual_range = 400.0f;
-	m_aiParams.visual_fov = 60.0f;
-	m_aiParams.aware_decay = -0.075000003f /* 0xbd99999a */;
-	m_aiParams.thip_range = 25.0f;
-	m_aiParams.respawn = 0;
-	m_aiParams.target_delay = 0.75f;
-	m_aiParams.target_discipline = 0.5f;
-	m_aiParams.m_veh = NULL;
-	m_healthParams.m_head_healthMax = 40.0f;
-	m_healthParams.m_head_health = 40.0f;
-	m_healthParams.m_body_healthMax = 80.0f;
-	m_healthParams.m_body_health = 80.0f;
-	m_healthParams.m_larm_healthMax = 50.0f;
-	m_healthParams.m_larm_health = 50.0f;
-	m_healthParams.m_rarm_healthMax = 50.0f;
-	m_healthParams.m_rarm_health = 50.0f;
-	m_healthParams.m_lleg_healthMax = 75.0f;
-	m_healthParams.m_lleg_health = 75.0f;
-	m_healthParams.m_rleg_healthMax = 75.0f;
-	m_healthParams.m_rleg_health = 75.0f;
-	m_healthParams.m_armor_head = 0.0f;
-	m_healthParams.m_armor_body = 0.0f;
-	m_healthParams.m_armor_rarm = 0.0f;
-	m_healthParams.m_armor_larm = 0.0f;
-	m_healthParams.m_armor_rleg = 0.0f;
-	m_healthParams.m_armor_lleg = 0.0f;
-	m_anim_sets.clear();
 	m_strength = 4;
 	m_recovery_factor = 1;
-	memset(m_sounds, 0, sizeof(m_sounds));
+	m_controller_id = 0;
 	m_istemporary = false;
-	m_name = _strdup(name, "char_type.cpp", 817); /* the release's line; the prototype's 765 */
+	memset(m_sounds, 0, sizeof(m_sounds));
+	memset(m_arrSoundNames, 0, sizeof(m_arrSoundNames));
+	m_name = _zstrdup(name, "char_type.cpp", 800);
 
 	if (other == NULL)
 		return;
@@ -669,13 +699,10 @@ CCharacterType::CCharacterType(const char* name, const CCharacterType* other)
 	else
 		m_anim_sets.insert(m_anim_sets.end(), other->m_anim_sets.begin(), other->m_anim_sets.end());
 
-	/* the release's lines 836 / 837 / 838; the prototype's 784 / 785 / 786 */
-	m_model_file = other->m_model_file != NULL ? _strdup(other->m_model_file, "char_type.cpp", 836) : NULL;
-	m_model_name = other->m_model_name != NULL ? _strdup(other->m_model_name, "char_type.cpp", 837) : NULL;
-	m_texture_asset = other->m_texture_asset != NULL ? _strdup(other->m_texture_asset, "char_type.cpp", 838) : NULL;
-
-	if (&m_gear != &other->m_gear)
-		m_gear.assign(other->m_gear.begin(), other->m_gear.end());
+	m_model_file = other->m_model_file != NULL ? _zstrdup(other->m_model_file, "char_type.cpp", 818) : NULL;
+	m_model_name = other->m_model_name != NULL ? _zstrdup(other->m_model_name, "char_type.cpp", 819) : NULL;
+	m_texture_asset = other->m_texture_asset != NULL ? _zstrdup(other->m_texture_asset, "char_type.cpp", 820) : NULL;
+	m_gear = other->m_gear;
 
 	if (&m_weapons != &other->m_weapons)
 		m_weapons.assign(other->m_weapons.begin(), other->m_weapons.end());
@@ -684,11 +711,9 @@ CCharacterType::CCharacterType(const char* name, const CCharacterType* other)
 	m_strength = other->m_strength;
 	m_recovery_factor = other->m_recovery_factor;
 	m_healthParams = other->m_healthParams;
-	m_voiceFont = other->m_voiceFont; /* SOCOM 2: 0x2842d4 .. 0x284300 (s2) */
+	m_voice_font = other->m_voice_font;
 	memcpy(m_sounds, other->m_sounds, sizeof(m_sounds));
-
-	for (u32 i = 0; i < 67; i++) /* release: 67 (was 66) */
-		m_arrSoundNames[i].assign(other->m_arrSoundNames[i]);
+	memcpy(m_arrSoundNames, other->m_arrSoundNames, sizeof(m_arrSoundNames));
 
 	MultiplayerMessages.reserve(other->MultiplayerMessages.size());
 
@@ -714,30 +739,37 @@ CCharacterType::CCharacterType(const char* name, const CCharacterType* other)
 
 /* @socom-skeleton stub __dt__14CCharacterTypeFv */
 /* release 0x24d160: deviating; the _free line tags 870 / 875 / 876 / 877 (were 818 / 823 / 824 / 825); 67 sound names destroyed (was 66) and the members from m_LODs on 8 bytes further */
+/* s2_proto 0x283c40: deviating; the messages by ClearMultiplayerMessages; no sound names to destroy; the line tags 870 / 874 / 875 / 876 */
 CCharacterType::~CCharacterType()
 {
 	/* 0x249570: the strings, the multiplayer messages; the containers then free themselves */
 	if (m_name != NULL)
-		_free(m_name, "char_type.cpp", 870); /* the release's line; the prototype's 818 */
+		_zfree(m_name, "char_type.cpp", 870);
 
 	m_name = NULL;
 	m_anim_sets.clear();
 
 	if (m_texture_asset != NULL)
-		_free(m_texture_asset, "char_type.cpp", 875); /* the release's line; the prototype's 823 */
+		_zfree(m_texture_asset, "char_type.cpp", 874);
 
 	m_texture_asset = NULL;
 
 	if (m_model_name != NULL)
-		_free(m_model_name, "char_type.cpp", 876); /* the release's line; the prototype's 824 */
+		_zfree(m_model_name, "char_type.cpp", 875);
 
 	m_model_name = NULL;
 
 	if (m_model_file != NULL)
-		_free(m_model_file, "char_type.cpp", 877); /* the release's line; the prototype's 825 */
+		_zfree(m_model_file, "char_type.cpp", 876);
 
 	m_model_file = NULL;
+	ClearMultiplayerMessages();
+}
 
+/* s2_proto 0x282010: new; was in line in the destructor */
+void CCharacterType::ClearMultiplayerMessages()
+{
+	/* the messages go, and the vector's memory with them */
 	if (MultiplayerMessages.size() != 0)
 	{
 		for (std::vector<MultiplayerMsg*>::iterator i = MultiplayerMessages.begin(); i != MultiplayerMessages.end(); i++)
@@ -749,6 +781,7 @@ CCharacterType::~CCharacterType()
 
 /* @socom-skeleton stub Parse__14CCharacterTypeFP5_zrdr */
 /* release 0x24c5b0: deviating; the members from m_LODs on 8 bytes further; the line tags 1486 (the pooled set name), 1021 / 126 (the model), 1033 / 1034 (the texture) (were 1433, 969 / 93, 981 / 982) */
+/* s2_proto 0x283430: deviating; the voice font; a LOD's file name ends at its first point and is a temporary copy; the anim sets' names by AddGearName, the sounds by ParseSounds; the line tags 987 / 1004 / 1012 / 1018 / 1019 */
 bool CCharacterType::Parse(_zrdr* rdr)
 {
 	/* 0x2489c0: one character definition; always succeeds */
@@ -765,28 +798,7 @@ bool CCharacterType::Parse(_zrdr* rdr)
 		for (u32 i = 0; i < sets->GetArraySize(); i++)
 		{
 			_zrdr* item = sets->Get(i);
-			char* setname = item->type == ZRDR_STRING ? item->string : NULL;
-			char* pooled = NULL;
-
-			/* each set name is stored once in m_anim_set_names */
-			if (m_anim_set_names.size() != 0)
-			{
-				for (std::list<char*>::iterator j = m_anim_set_names.begin(); j != m_anim_set_names.end(); j++)
-				{
-					if (strcmp(setname, *j) == 0)
-					{
-						pooled = *j;
-						break;
-					}
-				}
-			}
-
-			if (pooled == NULL)
-			{
-				pooled = _strdup(setname, "char_type.cpp", 1486); /* the release's line; the prototype's 1433 */
-				m_anim_set_names.insert(m_anim_set_names.end(), pooled);
-			}
-
+			char* pooled = AddGearName(item->type == ZRDR_STRING ? item->string : NULL);
 			m_anim_sets.insert(m_anim_sets.end(), pooled);
 		}
 	}
@@ -795,7 +807,7 @@ bool CCharacterType::Parse(_zrdr* rdr)
 
 	if (gear != NULL && gear->IsArray())
 	{
-		m_gear.erase(m_gear.begin(), m_gear.end());
+		m_gear.clear();
 
 		for (u32 i = 0; i < gear->GetArraySize(); i++)
 		{
@@ -805,7 +817,7 @@ bool CCharacterType::Parse(_zrdr* rdr)
 
 			if (gearname != NULL)
 			{
-				for (std::list<CCharacterGear*>::iterator j = m_gear_list.begin(); j != m_gear_list.end(); j++)
+				for (CCharacterGearList::iterator j = m_gear_list.begin(); j != m_gear_list.end(); j++)
 				{
 					if (strcmp(gearname, (*j)->m_name) == 0)
 					{
@@ -850,29 +862,35 @@ bool CCharacterType::Parse(_zrdr* rdr)
 	zrdr_findint(rdr, "recovery_factor", &m_recovery_factor, 1);
 	m_healthParams.Parse(rdr);
 
+	if (_zrdr* voice = zrdr_findtag(rdr, "VoiceFont"))
+		m_voice_font.Parse(voice);
+
 	if (_zrdr* lods = zrdr_findtag(rdr, "lods"))
 	{
-		/* each LOD: { file distance }; m_name (+0x4) the file as given, m_file (+0x0) the
-		 * file without ".xsi" and what follows (0x249108) */
+		/* each LOD: { file distance }; m_name (+0xc (s2)) the file as given, m_file (+0x0) the file up to its first
+		 * point (was: without ".xsi" and what follows); an entry without a name is passed over */
 		m_LODs.clear();
 		s32 count = lods->GetArraySize();
-		LOD lod;
-		lod.m_dist = 0.0f;
-		std::string file;
 
 		for (s32 i = 0; i < count; i++)
 		{
 			_zrdr* item = lods->Get((u32)i);
 			_zrdr* first = item->Get(0);
 			const char* filename = first->type == ZRDR_STRING ? first->string : NULL;
-			file.assign(filename, strlen(filename));
-			lod.m_name.assign(file.c_str(), strlen(file.c_str()));
-			std::string::size_type xsi = file.find(".xsi", 0, strlen(".xsi"));
+			char* file = filename != NULL ? _zstrdup(filename, "char_type.cpp", 987) : NULL;
 
-			if ((s32)xsi >= 0 && xsi != std::string::npos)
-				file.replace(xsi, std::string::npos, "", 0);
+			if (file == NULL)
+				continue;
 
-			lod.m_file.assign(file.c_str(), strlen(file.c_str()));
+			LOD lod;
+			lod.m_dist = 0.0f;
+			lod.m_name = file;
+			char* dot = strchr(file, '.');
+
+			if (dot != NULL)
+				*dot = '\0';
+
+			lod.m_file = file;
 			_zrdr* dist = item->Get(1);
 
 			if (dist->type == ZRDR_REAL)
@@ -883,28 +901,54 @@ bool CCharacterType::Parse(_zrdr* rdr)
 				lod.m_dist = 0.0f;
 
 			m_LODs.insert(m_LODs.end(), lod);
+			_zfree(file, "char_type.cpp", 1004);
 		}
 	}
 
 	if (model != NULL)
 	{
-		m_model_file = _strdup(model, "char_type.cpp", 1021); /* the release's line; the prototype's 969 */
+		m_model_file = _zstrdup(model, "char_type.cpp", 1012);
 		m_model_name = ModelNameOf(model);
 	}
 
 	if (texture != NULL)
 	{
 		if (m_texture_asset != NULL)
-			_free(m_texture_asset, "char_type.cpp", 1033); /* the release's line; the prototype's 981 */
+			_zfree(m_texture_asset, "char_type.cpp", 1018);
 
 		m_texture_asset = NULL;
-		m_texture_asset = _strdup(texture, "char_type.cpp", 1034); /* the release's line; the prototype's 982 */
+		m_texture_asset = _zstrdup(texture, "char_type.cpp", 1019);
 	}
 
 	m_aiParams.Parse(zrdr_findtag(rdr, "ai_params"));
 
-	/* sounds: pairs of a CHRSND_ name and a { file } */
-	_zrdr* sounds = zrdr_findtag(rdr, "sounds");
+	ParseSounds(zrdr_findtag(rdr, "sounds"));
+	return true;
+}
+
+/* s2_proto 0x2827e0: new; was in line in Parse */
+char* CCharacterType::AddGearName(const char* name)
+{
+	/* the name as m_anim_set_names holds it: each is stored there once */
+	if (m_anim_set_names.size() != 0)
+	{
+		for (std::list<char*>::iterator i = m_anim_set_names.begin(); i != m_anim_set_names.end(); i++)
+		{
+			if (strcmp(name, *i) == 0)
+				return *i;
+		}
+	}
+
+	char* pooled = _zstrdup(name, "char_type.cpp", 1411);
+	m_anim_set_names.insert(m_anim_set_names.end(), pooled);
+	return pooled;
+}
+
+/* s2_proto 0x2825d0: new; was in line in Parse, with GetCharacterSoundType */
+void CCharacterType::ParseSounds(_zrdr* sounds)
+{
+	/* pairs of a CHRSND_ name and a { file }. The file's name is not copied: it stays in the characters reader.
+	 * ELF: a name that is no sound is compared with "multiplayer", without effect */
 	s32 count = sounds != NULL ? sounds->GetArraySize() : 0;
 
 	for (s32 i = 0; i < count; i += 2)
@@ -912,28 +956,36 @@ bool CCharacterType::Parse(_zrdr* rdr)
 		_zrdr* key = sounds->Get((u32)i);
 		_zrdr* value = sounds->Get((u32)i + 1);
 		const char* keyname = key == NULL ? NULL : key->type == ZRDR_STRING ? key->string : NULL;
-		s8 type = (s8)GetCharacterSoundType(keyname);
+		CHARACTER_SOUND type = CHRSND_NONE;
 
-		if (type != -1)
+		if (keyname != NULL)
+		{
+			for (s32 j = 0; j < CHRSND_COUNT; j++)
+			{
+				if (strcasecmp(keyname, GetCharacterSoundTypeString((CHARACTER_SOUND)j)) == 0)
+				{
+					type = (CHARACTER_SOUND)j;
+					break;
+				}
+			}
+		}
+
+		if (type != CHRSND_NONE)
 		{
 			_zrdr* first = value->Get(0);
 			const char* file = first->type == ZRDR_STRING ? first->string : NULL;
-
-			if (file == NULL)
-				m_arrSoundNames[type].replace(0, std::string::npos, "", 0);
-			else
-				m_arrSoundNames[type].assign(file, strlen(file));
+			m_arrSoundNames[type] = file;
+			_sound_names_length += file != NULL ? strlen(file) : 0;
 		}
 	}
 
 	if (sounds != NULL)
 		InitMultiplayerMessages(sounds);
-
-	return true;
 }
 
 /* @socom-skeleton stub Acquire__14CCharacterTypeCFv */
 /* release 0x24c430: deviating; source unchanged; m_model and m_gear 8 bytes further (CCharacterType's release layout) */
+/* s2_proto 0x2832d0: deviating; the gear models it loads and the model go to render group 2 */
 CCharacterType * CCharacterType::Acquire() const
 {
 	/* 0x248840: the first reference finds the model and the gear models (cached in
@@ -957,7 +1009,10 @@ CCharacterType * CCharacterType::Acquire() const
 					gear->m_model = zdb::CWorld::GetModel(gear->m_model_name);
 
 					if (gear->m_model != NULL)
+					{
+						zdb::CNode::SetDescendantRenderGroup(gear->m_model, 2);
 						CCharacterModelCache::m_ModelCache.push_back(gear->m_model);
+					}
 				}
 			}
 
@@ -969,12 +1024,14 @@ CCharacterType * CCharacterType::Acquire() const
 	if (m_model == NULL)
 		return NULL;
 
+	zdb::CNode::SetDescendantRenderGroup(self->m_model, 2);
 	self->m_ref_count++;
 	return self;
 }
 
 /* @socom-skeleton stub CreateLODs__14CCharacterTypeFPQ23zdb5CNode */
 /* release 0x24c2e0: deviating; source unchanged; m_LODs 8 bytes further (CCharacterType's release layout) */
+/* s2_proto 0x283150: deviating; source unchanged; m_LODs at +0x26c, a LOD is 28 bytes */
 void CCharacterType::CreateLODs(zdb::CNode *node)
 {
 	/* 0x2486f0: hook each LOD model's single mesh to the instance's single mesh */
@@ -1008,6 +1065,7 @@ void CCharacterType::CreateLODs(zdb::CNode *node)
 
 /* @socom-skeleton stub Release__14CCharacterTypeFv */
 /* release 0x24c1e0: deviating; source unchanged; 67 sound handles cleared (268 bytes, was 264) and m_model, m_gear 8 bytes further */
+/* s2_proto 0x283070: deviating; the count does not go below 0; 75 sounds (300 bytes) */
 int CCharacterType::Release()
 {
 	/* 0x2485f0: the last release drops the gear and model references and the sounds */
@@ -1015,6 +1073,9 @@ int CCharacterType::Release()
 
 	if (m_ref_count <= 0)
 	{
+		if (m_ref_count < 0)
+			m_ref_count = 0;
+
 		for (CCharacterGearList::iterator i = m_gear.begin(); i != m_gear.end(); i++)
 		{
 			CCharacterGear* gear = *i;
@@ -1023,15 +1084,11 @@ int CCharacterType::Release()
 			if (gear->m_ref_count <= 0)
 			{
 				gear->m_ref_count = 0;
-
-				if (gear->m_model != NULL)
-					gear->m_model = NULL;
+				gear->m_model = NULL;
 			}
 		}
 
-		if (m_model != NULL)
-			m_model = NULL;
-
+		m_model = NULL;
 		memset(m_sounds, 0, sizeof(m_sounds));
 	}
 
@@ -1040,6 +1097,7 @@ int CCharacterType::Release()
 
 /* @socom-skeleton stub CreateInstance__14CCharacterTypeFPCc */
 /* release 0x24c150: deviating; source unchanged; m_model 8 bytes further (+0x248, was +0x240) */
+/* s2_proto 0x282fe0: deviating; source unchanged; m_model at +0x288, m_bForceExport at +0xc0 */
 zdb::CNode * CCharacterType::CreateInstance(const char *name)
 {
 	/* 0x248560: an instance of the type's model, named; the model is marked for export */
@@ -1054,6 +1112,7 @@ zdb::CNode * CCharacterType::CreateInstance(const char *name)
 }
 
 /* @socom-skeleton stub CreateInstance__14CCharacterGearCFPCc */
+/* s2_proto 0x282f70: deviating; compiler only; the tests of the answer */
 zdb::CNode * CCharacterGear::CreateInstance(const char *name) const
 {
 	/* 0x2484f0: an instance of the gear model, named when a name is given */
@@ -1067,38 +1126,41 @@ zdb::CNode * CCharacterGear::CreateInstance(const char *name) const
 
 /* @socom-skeleton stub GetCharacterSoundTypeString__F15CHARACTER_SOUND */
 /* release 0x24bd80: deviating; 67 names, the new CHRSND_PLAYER_DOWN (its string 0x468130 (release), new) at 57 and the old 57-65 one later; the switch table 0x4688d0 (release) has 67 entries (was 66 at 0x4509d0) */
+/* s2_proto 0x282a70: deviating; 75 names in a new order: five of the old gone, twelve new, the two CHRNSD_ put right */
 const char* GetCharacterSoundTypeString(CHARACTER_SOUND type)
 {
-	/* 0x248190: the reader name of a character sound (a 67-entry switch in the release, 66
-	 * in the prototype); CHRSND_NONE outside it. The two CHRNSD_ spellings are the ELF's. */
-	static const char* const names[67] = {
+	/* 0x248190: the reader name of a character sound (a switch); CHRSND_NONE outside it. SOCOM 2 spells
+	 * the two names right that the older ones had as CHRNSD_ (TANGO_FIVE_OCLOCK) */
+	static const char* const names[CHRSND_COUNT] = {
 		"CHRSND_ABORT_PLAYER_TOO_FAR", "CHRSND_WAITING_FOR_PLAYER", "CHRSND_PLAYER_WARN_TOO_FAR",
-		"CHRSND_AREA_CLEARED", "CHRSND_BREACH_COMPLETE", "CHRSND_DROP_YOUR_WEAPONS_SHOUT",
-		"CHRSND_GET_DOWN_SHOUT", "CHRSND_CLAYMORE_PLACED", "CHRSND_CLEARING_BABBLE",
-		"CHRSND_PLACE_C4_COMPLETE", "CHRSND_GOTO_COMPLETE", "CHRSND_DEPLOY_GENERIC_COMPLETE",
-		"CHRSND_CLAYMORE_ERROR", "CHRSND_LASE_STARTED", "CHRSND_LASE_COMPLETE",
-		"CHRSND_MOVING_OUT", "CHRSND_SATCHEL_PLACED", "CHRSND_UNDER_FIRE",
-		"CHRSND_TANGO_DOWN", "CHRSND_ENEMY_AWARE", "CHRSND_ENEMY_SUSPICIOUS",
-		"CHRSND_TANGO_ONE_OCLOCK", "CHRSND_TANGO_TWO_OCLOCK", "CHRSND_TANGO_THREE_OCLOCK",
-		"CHRSND_TANGO_FOUR_OCLOCK", "CHRNSD_TANGO_FIVE_OCLOCK", "CHRSND_TANGO_SIX_OCLOCK",
-		"CHRSND_TANGO_SEVEN_OCLOCK", "CHRSND_TANGO_EIGHT_OCLOCK", "CHRSND_TANGO_NINE_OCLOCK",
-		"CHRSND_TANGO_TEN_OCLOCK", "CHRSND_TANGO_ELEVEN_OCLOCK", "CHRSND_TANGO_TWELVE_OCLOCK",
-		"CHRSND_TANGO_ONE_OCLOCK_HIGH", "CHRSND_TANGO_TWO_OCLOCK_HIGH", "CHRSND_TANGO_THREE_OCLOCK_HIGH",
-		"CHRSND_TANGO_FOUR_OCLOCK_HIGH", "CHRNSD_TANGO_FIVE_OCLOCK_HIGH", "CHRSND_TANGO_SIX_OCLOCK_HIGH",
-		"CHRSND_TANGO_SEVEN_OCLOCK_HIGH", "CHRSND_TANGO_EIGHT_OCLOCK_HIGH", "CHRSND_TANGO_NINE_OCLOCK_HIGH",
-		"CHRSND_TANGO_TEN_OCLOCK_HIGH", "CHRSND_TANGO_ELEVEN_OCLOCK_HIGH", "CHRSND_TANGO_TWELVE_OCLOCK_HIGH",
-		"CHRSND_TANGO_MOVING", "CHRSND_DUMB_ESCORTEE", "CHRSND_WAIT_UP",
-		"CHRSND_DEPLOY_TOO_FAR", "CHRSND_GRENADE_ALERT", "CHRSND_GRENADE_I_GOT_IT",
-		"CHRSND_GRENADE_OH_HECK", "CHRSND_COVER_CANT_SEE", "CHRSND_YES",
-		"CHRSND_NO", "CHRSND_TANGO_SIGHTED", "CHRSND_TEAMMATE_DOWN",
-		"CHRSND_PLAYER_DOWN", /* release: new (57) */
-		"CHRSND_DAMAGE", "CHRSND_DEATH", "CHRSND_DEATH_QUIET",
+		"CHRSND_AREA_CLEARED", "CHRSND_BREACH_COMPLETE", "CHRSND_INTIMIDATE",
+		"CHRSND_CLAYMORE_PLACED", "CHRSND_CLEARING_BABBLE", "CHRSND_PLACE_C4_COMPLETE",
+		"CHRSND_GOTO_COMPLETE", "CHRSND_DEPLOY_GENERIC_COMPLETE", "CHRSND_CLAYMORE_ERROR",
+		"CHRSND_LASE_STARTED", "CHRSND_LASE_COMPLETE", "CHRSND_BRAVO_IS_DISTANT",
+		"CHRSND_DEFUSE_BOMB_COMPLETE", "CHRSND_MOVING_OUT", "CHRSND_SATCHEL_PLACED",
+		"CHRSND_UNDER_FIRE", "CHRSND_TANGO_DOWN", "CHRSND_TANGO_ONE_OCLOCK",
+		"CHRSND_TANGO_TWO_OCLOCK", "CHRSND_TANGO_THREE_OCLOCK", "CHRSND_TANGO_FOUR_OCLOCK",
+		"CHRSND_TANGO_FIVE_OCLOCK", "CHRSND_TANGO_SIX_OCLOCK", "CHRSND_TANGO_SEVEN_OCLOCK",
+		"CHRSND_TANGO_EIGHT_OCLOCK", "CHRSND_TANGO_NINE_OCLOCK", "CHRSND_TANGO_TEN_OCLOCK",
+		"CHRSND_TANGO_ELEVEN_OCLOCK", "CHRSND_TANGO_TWELVE_OCLOCK", "CHRSND_TANGO_ONE_OCLOCK_HIGH",
+		"CHRSND_TANGO_TWO_OCLOCK_HIGH", "CHRSND_TANGO_THREE_OCLOCK_HIGH", "CHRSND_TANGO_FOUR_OCLOCK_HIGH",
+		"CHRSND_TANGO_FIVE_OCLOCK_HIGH", "CHRSND_TANGO_SIX_OCLOCK_HIGH", "CHRSND_TANGO_SEVEN_OCLOCK_HIGH",
+		"CHRSND_TANGO_EIGHT_OCLOCK_HIGH", "CHRSND_TANGO_NINE_OCLOCK_HIGH", "CHRSND_TANGO_TEN_OCLOCK_HIGH",
+		"CHRSND_TANGO_ELEVEN_OCLOCK_HIGH", "CHRSND_TANGO_TWELVE_OCLOCK_HIGH", "CHRSND_TANGO_MOVING",
+		"CHRSND_WAIT_UP", "CHRSND_DEPLOY_TOO_FAR", "CHRSND_GRENADE_ALERT",
+		"CHRSND_GRENADE_I_GOT_IT", "CHRSND_GRENADE_OH_HECK", "CHRSND_COVER_CANT_SEE",
+		"CHRSND_YES", "CHRSND_NO", "CHRSND_TEAMMATE_DOWN",
+		"CHRSND_PLAYER_DOWN", "CHRSND_DAMAGE", "CHRSND_DEATH",
+		"CHRSND_DEATH_QUIET", "CHRSND_ENEMY_SIGHTED", "CHRSND_ENEMY_AWARE",
+		"CHRSND_ENEMY_HOSTILE", "CHRSND_ENEMY_CLOSE", "CHRSND_ENGAGING",
 		"CHRSND_NOAMMO", "CHRSND_RELOAD", "CHRSND_SUSPICIOUS",
-		"CHRSND_SURPRISED", "CHRSND_BATTLE_CRY", "CHRSND_PANIC_CRY"
+		"CHRSND_SURPRISED", "CHRSND_BATTLE_CRY", "CHRSND_PANIC_CRY",
+		"CHRSND_HELPME", "CHRSND_THANKYOU", "CHRSND_GREETING",
+		"CHRSND_STATUS_OK", "CHRSND_STATUS_HOT", "CHRSND_PLAYER_IDLE"
 	};
 	u32 index = (u32)(s32)(s8)type;
 
-	if (index >= 67)
+	if (index >= CHRSND_COUNT)
 		return "CHRSND_NONE";
 
 	return names[index];
@@ -1106,24 +1168,10 @@ const char* GetCharacterSoundTypeString(CHARACTER_SOUND type)
 
 /* @socom-skeleton stub GetCharacterSoundType__FPCc */
 /* release 0x24bd00: deviating; the search runs over 67 sounds (was 66) */
-CHARACTER_SOUND GetCharacterSoundType(const char *name)
-{
-	/* 0x248110: the sound whose name matches (case-insensitive), -1 when none does */
-	if (name != NULL)
-	{
-		for (s32 i = 0; i < 67; i++)
-		{
-			CHARACTER_SOUND type = (CHARACTER_SOUND)(s8)i;
-
-			if (strcasecmp(name, GetCharacterSoundTypeString(type)) == 0)
-				return type;
-		}
-	}
-
-	return (CHARACTER_SOUND)-1;
-}
+/* s2_proto: removed; in line in ParseSounds */
 
 /* release 0x24bcf0: new; name: the user's decision, row 41 (the sheet's proposal was SetDialogMode); the body sets m_type to SND_DEATH_DAMAGE */
+/* s2_proto 0x282a60: deviating; source unchanged; m_type at +0x29 of CSnd */
 void CSnd::EnableDialog()
 {
 	/* a new CSnd virtual (slot +0x2c of the release's CSnd table 0x48a4a0, which grew from 9 to
@@ -1137,10 +1185,11 @@ void CSnd::EnableDialog()
 
 /* @socom-skeleton stub AcquireSoundHandles__14CCharacterTypeFv */
 /* release 0x24bb80: deviating; 67 sounds; type 3 through the new CSnd virtual EnableDialog (0x24bcf0 (release)) for 56-60 (was 57-59 set directly), the fallbacks are 58 and 59 (were 57 and 58) */
+/* s2_proto 0x2828d0: deviating; 75 sounds, found by names that are pointers now; EnableDialog for 53-57, the fallbacks are 55 and 56 */
 void CCharacterType::AcquireSoundHandles()
 {
 	/* 0x247fc0 (CMission::Open / ReOpen_Load): every character type with references looks
-	 * its sounds up by name (an empty name keeps the handle); found sounds get type 2, the
+	 * its sounds up by name (no name keeps the handle); found sounds get type 2, the
 	 * teammate / player down and damage / death ones type 3. Without its own, DAMAGE is
 	 * MALE_DAMAGE and DEATH is DEATH_SOUNDS. release: 67 sounds (CHRSND_PLAYER_DOWN is the new
 	 * 57); type 3 is set by the virtual EnableDialog, for 56-60 (0x24bbec (release): i - 57 < 4
@@ -1152,40 +1201,41 @@ void CCharacterType::AcquireSoundHandles()
 		if (type->m_ref_count <= 0)
 			continue;
 
-		for (u32 i = 0; i < 67; i++)
+		for (u32 i = 0; i < CHRSND_COUNT; i++)
 		{
-			if (!type->m_arrSoundNames[i].empty())
-				type->m_sounds[i] = CSnd::GetSoundByName(type->m_arrSoundNames[i].c_str());
+			if (type->m_arrSoundNames[i] != NULL)
+				type->m_sounds[i] = CSnd::GetSoundByName(type->m_arrSoundNames[i]);
 
 			if (type->m_sounds[i] != NULL)
 			{
 				type->m_sounds[i]->m_type = 2;
 
-				if (i - 57 < 4 || i == 56)
+				if (i - CHRSND_PLAYER_DOWN < 4 || i == CHRSND_TEAMMATE_DOWN) /* 0x282954 (s2): i - 54 < 4 or i == 53 */
 					type->m_sounds[i]->EnableDialog();
 			}
 		}
 
-		if (type->m_sounds[58] == NULL)
+		if (type->m_sounds[CHRSND_DAMAGE] == NULL)
 		{
-			type->m_sounds[58] = CSnd::GetSoundByName("MALE_DAMAGE");
+			type->m_sounds[CHRSND_DAMAGE] = CSnd::GetSoundByName("MALE_DAMAGE");
 
-			if (type->m_sounds[58] != NULL)
-				type->m_sounds[58]->EnableDialog();
+			if (type->m_sounds[CHRSND_DAMAGE] != NULL)
+				type->m_sounds[CHRSND_DAMAGE]->EnableDialog();
 		}
 
-		if (type->m_sounds[59] == NULL)
+		if (type->m_sounds[CHRSND_DEATH] == NULL)
 		{
-			type->m_sounds[59] = CSnd::GetSoundByName("DEATH_SOUNDS");
+			type->m_sounds[CHRSND_DEATH] = CSnd::GetSoundByName("DEATH_SOUNDS");
 
-			if (type->m_sounds[59] != NULL)
-				type->m_sounds[59]->EnableDialog();
+			if (type->m_sounds[CHRSND_DEATH] != NULL)
+				type->m_sounds[CHRSND_DEATH]->EnableDialog();
 		}
 	}
 }
 
 /* @socom-skeleton stub InitMultiplayerMessages__14CCharacterTypeFP5_zrdr */
 /* release 0x24b7f0: deviating; source unchanged; MultiplayerMessages 8 bytes further (+0x2f8, was +0x2f0) */
+/* s2_proto 0x2822b0: deviating; a name that is no command is looked up among the messages (GetMPMessageId) */
 void CCharacterType::InitMultiplayerMessages(_zrdr *sounds)
 {
 	/* 0x247c30 (Parse): the "multiplayer" list's entries { command, ?, text, [text2] }: the
@@ -1221,6 +1271,10 @@ void CCharacterType::InitMultiplayerMessages(_zrdr *sounds)
 		sprintf(last, "%s", fourth != NULL && fourth->type == ZRDR_STRING ? fourth->string : "");
 		const char *cmd = n >= 1 && v[0].type == ZRDR_STRING ? v[0].string : NULL;
 		msg->m_words[0] = (u8)CSealCtrl::GetCommandId(cmd);
+
+		if (msg->m_words[0] == 0)
+			msg->m_words[0] = (u8)CSealCtrl::GetMPMessageId(cmd);
+
 		msg->m_words[1] = (u32)(uintptr_t)MultiplayerMsgStrings.CreateString(first);
 		msg->m_words[2] = (u32)(uintptr_t)MultiplayerMsgStrings.CreateString(second);
 		msg->m_words[3] = (u32)(uintptr_t)MultiplayerMsgStrings.CreateString(last);
@@ -1233,6 +1287,7 @@ void CCharacterType::InitMultiplayerMessages(_zrdr *sounds)
 
 /* @socom-skeleton stub ClearMultiplayerMessageSounds__14CCharacterTypeFv */
 /* release 0x24b770: deviating; the word cleared is +0x10, the sound handle (was +0x4, the first string); MultiplayerMessages 8 bytes further */
+/* s2_proto 0x2821e0: deviating; source unchanged; MultiplayerMessages at +0x350 */
 void CCharacterType::ClearMultiplayerMessageSounds()
 {
 	/* 0x247bb0 (CMission::Close): every character type's multiplayer messages lose their
@@ -1248,14 +1303,15 @@ void CCharacterType::ClearMultiplayerMessageSounds()
 }
 
 /* release 0x24b6c0: new; name GetSound: the user's decision (new-function-names-2.md row 289) */
+/* s2_proto 0x281fd0: deviating; 75 sounds (was 67), m_sounds at +0x140 */
 CSnd* CCharacterType::GetSound(CHARACTER_SOUND sound) const
 {
-	/* the handle of a character sound, NULL outside 0..66 (the argument sign-extended from 8
+	/* the handle of a character sound, NULL outside 0..74 (the argument sign-extended from 8
 	 * bits). Callers: CSealCtrlAi::OnStunDamage (0x273efc, 0x273fa8 (release)), where the
 	 * prototype looked the sounds up by name */
 	s32 i = (s8)sound;
 
-	if (i < 0 || i >= 67)
+	if (i < 0 || i >= CHRSND_COUNT)
 		return NULL;
 
 	return m_sounds[i];
@@ -1263,24 +1319,35 @@ CSnd* CCharacterType::GetSound(CHARACTER_SOUND sound) const
 
 /* @socom-skeleton stub PlayAt__14CCharacterTypeF15CHARACTER_SOUNDUiPC6CPnt3D */
 /* release 0x24b5f0: deviating; the range is 0..66 (was 0..65); m_sounds at +0x120 (was +0x11c) */
-void CCharacterType::PlayAt(CHARACTER_SOUND sound, unsigned int id, const CPnt3D *pos)
+/* s2_proto 0x281e90: deviating; a line waits its turn in the queue of spoken lines (CSnd::QueueVocal), a headset stream alone plays at once; true when the character has the sound; 75 sounds */
+bool CCharacterType::PlayAt(CHARACTER_SOUND sound, unsigned int id, const CPnt3D *pos)
 {
-	/* 0x247a70: the character's sound for that line (0..65; 0..66 in the release), at a point (3D) or, without
-	 * one, as the entity id's own (2D); the instance ends with its sound. Both calls pass
-	 * the id as the entity (the 3D one in t1, 0x247a88 / 0x247ad8; was 0) */
+	/* 0x247a70: the character's sound for that line, at a point (3D) or, without one, as the entity id's own
+	 * (2D); the instance ends with its sound. SOCOM 2 (0x281ee8, 0x281f58 (s2)): only a headset stream plays at once;
+	 * every other sound joins CSnd's queue and is dropped when it has waited 3 seconds */
 	s32 i = (s8)sound;
-	CSnd* snd = i >= 0 && i < 67 ? m_sounds[i] : NULL;
+	CSnd* snd = i >= 0 && i < CHRSND_COUNT ? m_sounds[i] : NULL;
 
 	if (snd == NULL)
-		return;
+		return false;
 
-	CSndInstance* inst = pos != NULL ? snd->PlaySound3D(pos, false, 1.0f, 0, NULL, id) : snd->PlaySound(true, NULL, id);
+	if (snd->m_isHeadsetStream)
+	{
+		CSndInstance* inst = pos != NULL ? snd->PlaySound3D(pos, false, 1.0f, 0, NULL, id) : snd->PlaySound(true, NULL, id);
 
-	if (inst != NULL)
-		inst->TerminateOnFinish();
+		if (inst != NULL)
+			inst->TerminateOnFinish();
+	}
+	else
+	{
+		CSnd::QueueVocal(3.0f, snd, id, pos, 1);
+	}
+
+	return true;
 }
 
 /* @socom-skeleton stub match_name_to_chartype__14CCharacterTypeFP8CRdrFilePCcPCc */
+/* s2_proto 0x281d70: deviating; compiler only; the reader's Get and GetArraySize in line */
 char * CCharacterType::match_name_to_chartype(CRdrFile *rdr, const char *group, const char *name)
 {
 	/* 0x247940: in chartype.rdr's group list, the "character" of the entry whose "name" is
@@ -1305,6 +1372,7 @@ char * CCharacterType::match_name_to_chartype(CRdrFile *rdr, const char *group, 
 }
 
 /* @socom-skeleton stub RdrFetch_CharacterType__14CCharacterTypeFPCc */
+/* s2_proto 0x281c30: deviating; source unchanged; GetByNameMod in line, NULL for a name chartype.rdr does not have */
 CCharacterType * CCharacterType::RdrFetch_CharacterType(const char *name)
 {
 	/* 0x247880 (CreateCustomCharTypes): the character type chartype.rdr names for name in its
@@ -1328,6 +1396,7 @@ CCharacterType * CCharacterType::RdrFetch_CharacterType(const char *name)
 }
 
 /* @socom-skeleton stub GetBaseName__14CCharacterTypeFv */
+/* s2_proto 0x281ba0: deviating; NULL for a type that is its own parent */
 char * CCharacterType::GetBaseName()
 {
 	/* 0x2477e0: the name of the type this one derives from (m_parentID), else NULL */
@@ -1335,11 +1404,16 @@ char * CCharacterType::GetBaseName()
 		return NULL;
 
 	CCharacterType *parent = m_char_list[m_parentID];
+
+	if (parent == this)
+		parent = NULL;
+
 	return parent != NULL ? parent->m_name : NULL;
 }
 
 /* @socom-skeleton stub GetWeaponByIndex__14CCharacterTypeCFUi */
 /* release 0x24b320: deviating; source unchanged; m_weapons 8 bytes further (+0x258, was +0x250) */
+/* s2_proto 0x281b70: deviating; source unchanged; m_weapons at +0x298 */
 EQUIP_ITEM CCharacterType::GetWeaponByIndex(unsigned int index) const
 {
 	/* 0x2477a0 */
@@ -1350,6 +1424,7 @@ EQUIP_ITEM CCharacterType::GetWeaponByIndex(unsigned int index) const
 }
 
 /* @socom-skeleton stub RemoveWeapon__18CCharacterWeapListF10EQUIP_ITEM */
+/* s2_proto 0x281a80: deviating; compiler only; remove_if gives its answer through memory */
 bool CCharacterWeapList::RemoveWeapon(EQUIP_ITEM item)
 {
 	/* 0x247720: drops every entry of the item (remove_if with a compare_item functor, then
@@ -1368,3 +1443,52 @@ bool CCharacterWeapList::RemoveWeapon(EQUIP_ITEM item)
 	erase(first, last);
 	return removed;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x51e580: deviating; the jump table of GetCharacterSoundTypeString, 75 entries (was 67) */
+/* s2_proto 0x51e858: new; the empty string of the leftover printf in Open */
+/* s2_proto 0x51e860: deviating; compiler only; the string ":" of Open */
+/* s2_proto 0x5bcb80: new; the record of MultiplayerMsgStrings' destructor */
+/* s2_proto 0x282170: new; library instance; std::vector<MultiplayerMsg*>::swap */
+/* s2_proto 0x2821b0: new; library instance; std::vector<MultiplayerMsg*>::clear */
+/* s2_proto 0x2821c0: new; library instance; std::vector<MultiplayerMsg*>::vector */
+/* s2_proto 0x286a00: new; library instance; std::vector<zdb::CModel*>::reserve */
+/* s2_proto 0x286ba0: new; library instance; std::vector<zdb::CModel*>::vector */
+/* s2_proto 0x51db78: new; the string "VoiceFont" */
+/* s2_proto 0x51db88: new; the string "SetPitchOffset" */
+/* s2_proto 0x51dba0: new; the string "SetSpectralFactor" */
+/* s2_proto 0x51dbc0: new; the string "SetSpectralLedge" */
+/* s2_proto 0x51dbd8: new; the string "SetRoboOffset" */
+/* s2_proto 0x51dbe8: new; the string "SetRoboSquash" */
+/* s2_proto 0x51dc00: new; the string "SetWhisperFactor" */
+/* s2_proto 0x51df10: new; the string "CHRSND_BRAVO_IS_DISTANT" */
+/* s2_proto 0x51df30: new; the string "CHRSND_DEFUSE_BOMB_COMPLETE" */
+/* s2_proto 0x51dfb0: new; the string "CHRSND_INTIMIDATE" */
+/* s2_proto 0x51e310: new; the string "CHRSND_ENEMY_SIGHTED" */
+/* s2_proto 0x51e350: new; the string "CHRSND_ENEMY_HOSTILE" */
+/* s2_proto 0x51e370: new; the string "CHRSND_ENEMY_CLOSE" */
+/* s2_proto 0x51e390: new; the string "CHRSND_ENGAGING" */
+/* s2_proto 0x51e3a0: new; the string "CHRSND_THANKYOU" */
+/* s2_proto 0x51e3b0: new; the string "CHRSND_GREETING" */
+/* s2_proto 0x51e3c0: new; the string "CHRSND_STATUS_OK" */
+/* s2_proto 0x51e3e0: new; the string "CHRSND_STATUS_HOT" */
+/* s2_proto 0x51e548: new; the string "CHRSND_HELPME" */
+/* s2_proto 0x51e560: new; the string "CHRSND_PLAYER_IDLE" */
+/* s2_proto 0x51e6b0: new; the string "model_name" */
+/* s2_proto 0x51e778: new; the string "ai_params" */
+/* s2_proto 0x51e7e0: new; the string "gear_nodes" */
+/* s2_proto 0x51e850: new; the string "m83" */
+/* s2_proto 0x51e890: new; the string "vector::insert length error\n" */
+/* s2_proto 0x51e8b0: new; the string "vector::reserve length error\n" */
+/* s2_proto: removed; (0x4680f0) the string "CHRSND_TANGO_SIGHTED" */
+/* s2_proto: removed; (0x468370) the string "CHRSND_DROP_YOUR_WEAPONS_SHOUT" */
+/* s2_proto: removed; (0x468390) the string "CHRSND_GET_DOWN_SHOUT" */
+/* s2_proto: removed; (0x468410) the string "CHRSND_ENEMY_SUSPICIOUS" */
+/* s2_proto: removed; (0x468750) the string "CHRSND_DUMB_ESCORTEE" */
+/* s2_proto: removed; (0x4689e0) the string "model_name": not paired in the data map, 0x51e6b0 (s2) is the same */
+/* s2_proto: removed; (0x468aa8) the string ".xsi": a LOD's file ends at its first point */
+/* s2_proto: removed; (0x468ab0) the string "ai_params": not paired in the data map, 0x51e778 (s2) is the same */
+/* s2_proto: removed; (0x468be0) the string "vector::insert length error\n": not paired in the data map, 0x51e890 (s2) is the same */
+/* s2_proto: removed; (0x468c00) the string "vector::reserve length error\n": not paired in the data map, 0x51e8b0 (s2) is the same */
+/* s2_proto: removed; (0x48c99c) the word 0 with which the constructor filled its vector of anim sets */
+/* s2_proto: removed; (0x51e8a8) the record of MultiplayerMsgStrings' destructor: not paired in the data map, 0x5bcb80 (s2) is the same */

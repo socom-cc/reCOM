@@ -753,9 +753,9 @@ bool CSealCtrlAi::HandleEvent(const CAiEvent *ev)
 		}
 
 		if (type == CAiEvent::AIE_GETDOWN)
-			PlayAiSound((CHARACTER_SOUND)6);
+			PlayAiSound(CHRSND_INTIMIDATE);
 		else if (type == CAiEvent::AIE_SURRENDER)
-			PlayAiSound((CHARACTER_SOUND)5);
+			PlayAiSound(CHRSND_INTIMIDATE);
 
 		{
 			CAiEvent *relay = CAiEvent::Acquire();
