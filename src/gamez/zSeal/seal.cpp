@@ -3500,7 +3500,8 @@ void CZSealBody::PostComputeNextPosition(float dT)
 		f32 depth;
 		CAiMapLoc repel_loc;
 
-		if (AiMaps.GetCellRepelParams(m_mapLocValid, &next_posw, radius, repel, depth, repel_loc))
+		/* SOCOM 2 (0x28e53c (s2)): around the cell the body stands in, not the last valid one */
+		if (AiMaps.GetCellRepelParams(m_mapLoc, &next_posw, radius, repel, depth, repel_loc))
 		{
 			/* the release (0x255700 .. 0x255744 (release)): an AI whose stuck record is at
 			 * level 4 (another seal in the way) gets no push; another AI reports its map cell
@@ -3510,7 +3511,7 @@ void CZSealBody::PostComputeNextPosition(float dT)
 
 			if (repel_ai != NULL && !(repel_ai->m_stuck.m_level & 4))
 			{
-				repel_ai->m_stuck.UpdateCell(dT, repel_ai, &m_mapLocValid);
+				repel_ai->m_stuck.UpdateCell(dT, repel_ai, &repel_loc); /* SOCOM 2 (0x28e59c (s2)): the first cell that pushed */
 				push = true;
 			}
 

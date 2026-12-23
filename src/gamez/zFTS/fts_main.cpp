@@ -107,7 +107,7 @@ zdb::IntersectStruct * ftsGetAltitudeApprox(const CPnt3D *position, float offset
 			f32 altitude = 0.0f;
 
 			/* ELF 0x1f224c: the cell is not NULL-tested (AiMaps.GetLocation put loc on the map,
-			 * so GetCell answers a cell or the dummy one) */
+			 * so GetCell answers a cell, or NULL outside the row in SOCOM 2) */
 			if (!cell->m_badalt && cell->m_soil != 10)
 			{
 				CAiMapLoc local;

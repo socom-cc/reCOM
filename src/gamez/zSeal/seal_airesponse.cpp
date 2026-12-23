@@ -330,8 +330,8 @@ bool CAiSReload::Tick(float dT, CSealCtrlAi *ctrl)
 	/* 0x2e8030 (STATE_RELOAD, AttackTick: an empty magazine with ammunition left). Phases:
 	 * 0 full speed, no turning while travelling, weapon lowered; the stance is kept and three
 	 * draws made: a reload call (7%), prone rather than crouch (25%), and - with a living
-	 * target - an evade move (50%): to the target's vis map evade spot (CAiVisMap::
-	 * FindEvadeLocation) when it is within maxReloadRange cells and routed (path mode) -> 1;
+	 * target - an evade move (50%): to the target's evade spot (from SOCOM 1's
+	 * vis map, which nobody makes any more) when it is within maxReloadRange cells and routed (path mode) -> 1;
 	 * 1 the call (character sound 61) once; while evading: standing, until the route is done;
 	 *   then a standing AI crouches (or goes prone), the kit reloads, 0.5 s -> 2;
 	 * 2 the state ends after the 0.5 s.

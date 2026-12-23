@@ -354,9 +354,8 @@ void CSealCtrl::OnMissionEnd()
 /* release 0x293ac0: deviating; no vis map (CAiVisMap::RegisterDynamicVisMap is removed) */
 void CSealCtrl::Initalize()
 {
-	/* 0x288050 (CreateSeal: the controller's virtual Initalize; CSealCtrlAi has its own): a vis
-	 * map of radius 50 registered at (0, 0) of map 0 (it follows the body from its first new
-	 * cell), the aim pitch from the character dynamics, the snake trail on (75 points).
+	/* 0x288050 (CreateSeal: the controller's virtual Initalize; CSealCtrlAi has its own; the prototype
+	 * registered a vis map here): the aim pitch from the character dynamics, the snake trail on (75 points).
 	 * The release (0x293ac0 (release)) makes no vis map (the block was written by the zAI
 	 * worker; UpdateAiVisMap returns for a NULL m_vismap) */
 	m_aimPitch = theCharacterDynamics.m_initAimPitch;

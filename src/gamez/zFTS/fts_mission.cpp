@@ -1201,7 +1201,11 @@ void CMission::CreateCompassNavPoints()
 	{
 		CAiMap::name* name = &names[i];
 		CPnt3D pos;
-		AiMaps.GetCellCenter(name->m_loc, &pos); /* ELF: the result is not tested */
+
+		/* SOCOM 2 (0x225a88 (s2)): no anchor for a name outside its row */
+		if (AiMaps.GetCellCenter(name->m_loc, &pos) == NULL)
+			continue;
+
 		CCompassAnchor* anchor = CCompass::CreateAnchor(pos, name->m_name);
 		anchor->m_type = FilterNavPointString(name->m_name);
 		anchor->m_aiMapLoc = &name->m_loc;
@@ -2683,8 +2687,11 @@ void ftsFixupAiMap(CAiMap *map)
 			if (pickup == NULL)
 				continue;
 
-			CPnt3D pos = CPnt3D::zero; /* port: ELF leaves it unset for a cell off the map */
-			map->GetCellPos(r->m_loc, pos);
+			CPnt3D pos;
+
+			/* SOCOM 2 (0x220f4c, 0x221098 (s2)): nothing is placed without a cell */
+			if (!map->GetCellPos(r->m_loc, pos))
+				continue;
 
 			if (_zrdr* weapon_tag = zrdr_findtag(pickup, "WEAPON"))
 			{
@@ -2775,16 +2782,18 @@ void ftsFixupAiMap(CAiMap *map)
 			continue;
 
 		CAiCell *cell = map->GetCell(loc);
+
+		/* SOCOM 2 (0x221704, 0x221848 (s2)): an action without a cell is passed over */
+		if (cell == NULL)
+			continue;
+
 		CPnt3D pos;
 		pos.x = map->m_bbox.m_min.x + ((f32)loc.x * map->m_dx + 0.5f * map->m_dx);
 		pos.z = map->m_bbox.m_min.z + ((f32)loc.y * map->m_dy + 0.5f * map->m_dy);
 
-		if (cell != NULL)
-			pos.y = map->m_bbox.m_min.y + map->m_alt_quant * (f32)cell->m_altitude; /* 0x1f75dc (release): the map's altitude step (was its y range over 1024) */
-		else
-			pos.y = map->m_bbox.m_min.y; /* outside its row; what the dummy cell of SOCOM 1 gave */
+		pos.y = map->m_bbox.m_min.y + map->m_alt_quant * (f32)cell->m_altitude; /* 0x1f75dc (release): the map's altitude step (was its y range over 1024) */
 
-		if (cell != NULL && cell->m_action)
+		if (cell->m_action)
 		{
 			CAiMap::action *act = map->GetCellAction(loc);
 
@@ -2805,7 +2814,7 @@ void ftsFixupAiMap(CAiMap *map)
 		case 2:
 		case 3:
 		case 5:
-			if (cell != NULL && cell->m_name)
+			if (cell->m_name)
 			{
 				CAiMap::name *name = map->GetCellName(loc);
 				CNodeAction *node = CNodeAction::FindActionByValve(CValve::GetByName(name->m_name));

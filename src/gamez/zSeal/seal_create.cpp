@@ -509,7 +509,9 @@ void CZSealBody::DoRespawn()
 		if (!AiMaps.GetLocation(name, loc))
 			continue;
 
-		AiMaps.GetCellCenter(loc, &pos);
+		/* SOCOM 2 (0x2d4580 (s2)): a start outside its row is refused */
+		if (AiMaps.GetCellCenter(loc, &pos) == NULL)
+			continue;
 
 		if (player == NULL)
 		{

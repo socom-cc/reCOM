@@ -1340,8 +1340,9 @@ CAiMap::region * CAiMaps::GetClosestRegion(const CAiMapLoc &loc, CAiMap::region:
 	CPnt3D here;
 	CAiMap *map = GetMapByIndex(loc.m_mapid);
 
-	if (map != NULL)
-		map->GetCellPos(loc, here);
+	/* SOCOM 2 (0x1c8490 (s2)): no centre for the location, no region */
+	if (map == NULL || !map->GetCellPos(loc, here))
+		return NULL;
 
 	CAiMapLocVec &list = m_regions[(u8)type];
 
@@ -1364,8 +1365,9 @@ CAiMap::region * CAiMaps::GetClosestRegion(const CAiMapLoc &loc, CAiMap::region:
 		CAiMap *cmap = GetMapByIndex(centre.m_mapid);
 		CPnt3D there;
 
-		if (cmap != NULL)
-			cmap->GetCellPos(centre, there);
+		/* SOCOM 2 (0x1c868c (s2)): a region whose centre has no cell is passed over */
+		if (cmap == NULL || !cmap->GetCellPos(centre, there))
+			continue;
 
 		there.Sub(&here, &there);
 		f32 dsq = there.x * there.x + there.z * there.z;

@@ -8,7 +8,9 @@ part 2 is done. Addresses here are SOCOM 2's unless tagged.
 Files: `ai_mapio.cpp`, `ai_map.cpp`, `ai_mapdata.cpp`, `ai_mapwalk.cpp`, `ai_maplayer.cpp` (new), `ai_cell.cpp`, `ai_vismap.cpp`, and their
 declarations in `zai.h`. Map rows: 149 deviating, 57 new, 77 removed functions. Written 2026-12-23.
 
-Second agent: pending.
+Second agent: 2026-12-23. No fault in the map files. Five outside them, corrected after reading each in the target: `PostComputeNextPosition` pushes
+around the body's own cell and gives the stuck record the cell that pushed; `GetClosestRegion`, `CreateCompassNavPoints`, `DoRespawn` and
+`ftsFixupAiMap` pass over a place without a cell. It ran four of SOCOM 1's own maps through both readers (see Data and Open points).
 
 Method: as for zSystem (`stage4-zSystem.md`): every function read in the instructions, then compared by an emulated R5900 (see Checks).
 
@@ -102,19 +104,23 @@ In modules not worked yet; the behaviour is kept unless said:
   What the counters count is now SOCOM 2's.
 - `seal_airesponse.cpp`, `seal_control.cpp`, `seal_ctrl.cpp`: the uses of `m_vismap`, which nothing has set since SOCOM 1's release, are gone. The member stays.
 - `seal_sensors.cpp`: `viewer_visibility` walks between the two end points of its record, as the target does (0x33ca10).
-- `fts_mission.cpp`, `ftsFixupAiMap`: no cell gives the map's lowest height, as before.
+- `fts_mission.cpp`: `ftsFixupAiMap` passes over a pickup and an action without a cell (0x220f4c, 0x221704), `CreateCompassNavPoints` a name (0x225a88).
+  `seal_create.cpp`, `DoRespawn`: a start place without a cell is refused (0x2d4580).
+- `seal.cpp`, `PostComputeNextPosition`: the push is worked out around `m_mapLoc` (0x28e53c), and `CAiStuck::UpdateCell` gets the cell that pushed (0x28e59c).
 
 ## Owed by others
 
 - Part 2: `CAiMaps::ComputeLineVisibility` from a cell to a point with a height (0x1d6590); ours goes between two cells, looks through no heights and has SOCOM 1's
-  densities. `GetInterpolatedShadow` (0x1cb370) leaves a missing cell out and divides by the weight that is left; ours counts it as shade 0.
+  densities. `GetInterpolatedShadow` (0x1cb370) is the same (537 calls) but for a missing own cell: the target reads address 2 or 3 there, ours takes shade 0.
   `CAiMaps::GetLocation(pos)` (0x1cc130), which `CAiMaps::WalkLine` calls at each step, is SOCOM 1's still; the tests found no case where the two choose
   another cell.
 - zSeal: `FindDeployLoc` walks with a step of 0.2 cells in the target; ours keeps the 2 units. The seals' own sight (`seal_sensors.cpp`) and `HandleEvent` still use the form
-  between two cells. `m_vismap`, `UpdateAiVisMap`.
-- These callers of `GetCellCenter` do not look at its answer, and the position is now left unset for a cell outside its row (SOCOM 1 gave the dummy cell's):
-  `fts_mission.cpp` 1208, `fts_net_bomb.cpp` 448, `fts_player.cpp` 523, `seal_ai.cpp` 3851 and 3936, `seal_body.cpp` 5237, `seal_create.cpp` 512. In the data only a name could reach
-  this, and only in the release's M81.
+  between two cells. `m_vismap`, `UpdateAiVisMap`. `CAiStuck::UpdateCell` (0x299de0) has a fourth argument and level 2 where ours has 1.
+  `CTMap::Tick` (0x30c2b0) also changes the bits of a line found by `lines::FindByLocation`, by the value at +8 (3, 4, 5). `CAiSPathRecover::OnSignal`
+  (0x337930) sets the search depth to 10, ours 5. `ChooseLookDir` (0x29b080) takes 3, 5 or 8 directions by its flags and sums each count with its
+  two neighbours (0x29b128). `CAiSHold::Tick` (0x33951c) and `CAiHidePlanner::is_goal` (0x32c5fc) see along the line with heights.
+- These callers of `GetCellCenter` do not look at its answer, nor does the target: `fts_net_bomb.cpp` (0x2389a0, unset), `fts_player.cpp` (0x22b1b8, from the zero vector),
+  `seal_ai.cpp` (0x2a7940, the action keeps its position; 0x2aa4ac, now in `SetPathSegment`, keeps the members where ours has an unset local: zSeal).
 - The test hook `aimapio` sums the cells of every layer now; its self-test (`AIMAPIO_SELFTEST`) for the versions before 19 fits only older trees.
 
 ## Checks
@@ -140,5 +146,7 @@ In modules not worked yet; the behaviour is kept unless said:
 
 ## Open points
 
-- A real map set of SOCOM 1 through `read_v19`, in a boot.
+- SOCOM 1's own map set (the demo's m8, four maps, version 19): the maps themselves read the same on both sides, but three of them hold packed readers in
+  SOCOM 1's older format, on which the target's reader crashes (`_resolveB`, 0x271a58), and so does ours. That comes with zReader's new format (`stage4-zReader.md`), not with this
+  part: the older map code read them with the same function. By reading, a boot with SOCOM 1's data stops there; none was made.
 - What the bytes +0x14 of a layer and +8 of a row mean: nothing reads them.

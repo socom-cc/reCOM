@@ -2031,7 +2031,7 @@ public:
 	void TickRumbler(float);
 	float GetThrottleFromSpeed(float, int);
 	float GetSpeedFromThrottle(float, int);
-	bool UpdateAiVisMap(); /* 0x283e60: UpdateDynamicVisMap's answer, 0 without a vis map */
+	bool UpdateAiVisMap(); /* 0x283e60: always 0, SOCOM 2 has no vis maps */
 	void SetViewRange(float);
 	void TickMPBomb(float);
 	void MPBomb_TimerAvailable(bool);

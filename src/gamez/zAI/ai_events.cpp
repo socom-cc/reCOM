@@ -183,8 +183,8 @@ void CAiEvent::Open(unsigned int bits)
 void CAiEvent::Close()
 {
 	/* 0x17fca0 (CMission::Close, ReOpen_Unload2): the bit counter back to 32, every in-use
-	 * event moved to the pool, then every pooled event deleted and both lists emptied; then
-	 * the vis maps (CAiVisMap::CloseAll). ELF quirk kept: the persistent list is left as it
+	 * event moved to the pool, then every pooled event deleted and both lists emptied (then
+	 * SOCOM 1's vis maps, gone in SOCOM 2). ELF quirk kept: the persistent list is left as it
 	 * is */
 	bit_count = 32;
 
@@ -265,11 +265,11 @@ void CAiEvent::Release(CAiEvent *event)
 /* release 0x17e900: deviating; the time is summed in a new static (0x48d304 (release), in nextId's row) and spent at once: the vis maps and events tick with the sum */
 bool CAiEvent::Tick(float dT, void *)
 {
-	/* 0x17f780 (task CAiEventTick 4.5): the vis maps, then every in-use event counts down;
+	/* 0x17f780 (task CAiEventTick 4.5; SOCOM 1 ticked its vis maps first): every in-use event counts down;
 	 * the expired ones go to the pool's end (remove_if with the _tick functor 0x1800f0).
 	 * 0x17e900 (release): dT is added to a static sum, which is tested against itself (never
 	 * less: the work runs every tick; guess: a compare against an interval the compiler
-	 * folded), cleared, and handed to the vis maps and the events */
+	 * folded), cleared, and handed to the events */
 	static f32 elapsed = 0.0f; /* 0x48d304 (release) */
 	elapsed += dT;
 
