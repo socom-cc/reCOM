@@ -282,6 +282,7 @@ bool CZSealBody::ReCreate(CZSealBody *seal, const CCharacterType *type)
 
 	if (seal->m_control != NULL && static_cast<CSealCtrl *>(seal->m_control)->IsPlayer())
 	{
+		appCamera->ResetDeathCam(); /* SOCOM 2 (0x2d4d18, 0x2d4d48 (s2)): AttachTo keeps the old seal's parts while the death camera is turned by hand */
 		appCamera->AttachTo(seal);
 		seal->m_camera = appCamera;
 	}

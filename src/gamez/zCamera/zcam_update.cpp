@@ -69,7 +69,7 @@ void CCamera::Update(tag_ZCAM_TYPE type)
 		f32 invDepth = 1.0f / (farPlane - m_near_plane);
 		sceVu0UnitMatrix(m_mtxSet.mtxViewToClip);
 		m_mtxSet.mtxViewToClip[0][0] = (m_screenAspect.x * m_scrZ) / m_vecClipVolume[0];
-		m_mtxSet.mtxViewToClip[1][1] = (m_screenAspect.y * m_scrZ) / m_vecClipVolume[0]; /* ELF quirk kept: the width, 0x210bf8 (s2) (the release the height) */
+		m_mtxSet.mtxViewToClip[1][1] = (m_screenAspect.y * m_scrZ) / m_vecClipVolume[0]; /* ELF quirk kept: the width, 0x210c20 (s2) (the release the height) */
 		m_mtxSet.mtxViewToClip[2][2] = invDepth * (farPlane + m_near_plane);
 		m_mtxSet.mtxViewToClip[2][3] = 1.0f;
 		m_mtxSet.mtxViewToClip[3][2] = invDepth * ((-2.0f * farPlane) * m_near_plane);

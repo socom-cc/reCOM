@@ -1119,7 +1119,7 @@ unsigned char zdb::CCamera::InsideMidPlane(zdb::CCell *cell)
 
 /* @socom-skeleton stub InsideMidPlane__Q23zdb7CCameraFPQ23zdb5CNode */
 /* release 0x1e5d50: deviating; compiler only; sqrt.s inline for the sqrtf call (0x1e5f14 (release)) */
-/* s2_proto 0x20d310: deviating; the box centre through CMatrix::Transform (0x255100 (s2)), was inline; GetBBox at its new slot (zNode) */
+/* s2_proto 0x20d310: deviating; the box centre through CMatrix::Transform (0x255100 (s2)), was inline; GetBBox in line: the parent's box by the bit 0x40 of the node's +0x5f (zNode) */
 unsigned char zdb::CCamera::InsideMidPlane(zdb::CNode *node)
 {
 	/* 0x1e4910: the node's bbox centre, moved by the node matrix, against the mid plane

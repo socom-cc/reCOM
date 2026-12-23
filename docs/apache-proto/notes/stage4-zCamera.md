@@ -3,7 +3,9 @@
 Files: `src/gamez/zCamera/` (`camera.cpp`, `zcam_main.cpp`, `zcam_update.cpp`, `fov.cpp`, `zcam.h`).
 Map rows: 64 deviating, 18 new, 5 removed, 12 exact. Written 2026-12-22.
 
-Second agent: pending.
+Second agent: 2026-12-22, a reader who had not written the module compared every deviating and new function with the target, also
+what the emulator had not reached, and read the edits in the other modules. No fault in the module. One in zSeal, corrected: a
+respawn in a network game attached the camera without resetting it, and it kept the parts of the seal that was gone.
 
 Method: as for zSystem (`stage4-zSystem.md`): every function read in the instructions, then most of them compared by an emulated
 R5900 (see Checks). Addresses here are SOCOM 2's unless tagged.
@@ -78,6 +80,8 @@ None of this has a mark. Behaviour stays as it was, except where noted.
 - `zFTS/zfts.h`, `fts_mission.cpp`: `CSpectatorCam`, `CSpectatorCamList::GetCam` (0x223eb0), three members of `CMission`. Nothing fills them.
 - `zFTS/fts_net_persona.cpp`: `CZPersonaState::IsSpectator`, interim: nobody is one. So nothing of the spectator runs yet.
 - `zSeal/seal_sensors.cpp`: the body of `GetFogVisibility` as a local helper for `ComputeVisibility`, which SOCOM 2 no longer has.
+- `zSeal/seal_create.cpp`: `ReCreate` calls `ResetDeathCam` before `AttachTo` (0x2d4d18, 0x2d4d48). `AttachToEntity` keeps the old
+  parts while the death camera is turned by hand, and the new seal is built at the old one's address.
 - `zGrid/grid_clutter.cpp`: `CClutterList::Render` reads `m_world_pos`, as 0x24cf3c does.
 - `Apps/FTS/game/thezoom.cpp`, `hud/hud_missioncams.cpp`: the zoom is read from the aspect's x, as SOCOM 2 does; its y is no longer
   the zoom alone.
@@ -87,10 +91,15 @@ None of this has a mark. Behaviour stays as it was, except where noted.
 - zFTS: `CMission::Read` (0x2237f0) for `Free_Fly_Camera_Extents` and `Scenic_Views`, the constructor's -1 and 1 for the extents.
 - zFTS, zUI: `IsSpectator` (0x239e00): the persona's bit 0x10000, `CZOnlineLobby::IsJoiningAsSpectator` for the player.
 - zNode: `CWorld::GetIntersects` with a third argument (0x2632f0). Until then `ChordIntersects` in `camera.cpp` sets the walk's flag.
-- zSeal: a writer of `m_throttle[3]` for the player (none was found), without which the death camera's and the orbit's pitch stay;
+- zSeal: `CSealCtrl::TickAimPitch` (0x2cfbc0) sets throttle 3 (0x2cfe3c, 0x2cfedc); ours does not yet, so the death camera's and the
+  orbit's pitch stay. It matters for the player's death too: `UpdateDeathCamState` calls it (0x214cc4) and reads the element right
+  after (0x214d78); by the instructions the target may leave the death sequence there without the stick. The AI writes it as well
+  (0x2aabfc), so `CSealCtrlAi::m_throttle_goal` needs a fourth element;
+  the spectator's branches of `ReCreate` (0x239e00, `MakeGhost`, 0x295fb0);
   after getting on and off a turret (0x28bd08, 0x28b790) the blend over one second; `ComputeVisibility` out, and the helper with it.
 - zEntity: `GetMatrix` for the other entities, and its place in the vtables.
-- Apps/FTS: `CCoreState::Init` (0x4b19e0) adds `CAppCamera::Tick` as a task.
+- Apps/FTS: `CCoreState::Init` (0x4b19e0) adds `CAppCamera::Tick` as a task. `ResetZoom` (0x4b58e0), called when the HUD is set up again and
+  in its destructor: without it a camera in first person stays there after `AttachTo` until the next zoom.
 
 ## Checks
 
@@ -98,7 +107,7 @@ None of this has a mark. Behaviour stays as it was, except where noted.
   ok. `--all`: exit 0. `literals.py`: 0 off.
 - An emulated R5900 (untracked), the target's instructions against our compiled source, on random states; the result, the calls to
   other modules with their arguments and all of `CAppCamera`, `CCamera` and the unit's statics were compared.
-  - `camera.cpp`: 29 functions, 40 or 45 runs each in the last pass and at least as many before. No difference; at most 1.6e-5 relative,
+  - `camera.cpp`: 29 functions, 40 or 45 runs each in the last pass and at least as many before. No difference; at most 1.6e-5 (relative above 1, absolute below),
     where the port's own `libvu0.c` rounds otherwise than the SDK. Of the target's own instructions the runs reached at
     least 93 of 100 in each function; in `UpdateDeathCamState` 547 of 596 (runs that start in its later states).
   - `CCamera` and `fov.cpp`: 24 functions, 85 runs each, `Update` 125. No difference, bit for bit.
