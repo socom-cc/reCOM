@@ -1234,7 +1234,7 @@ const char * CClockSpec::GetType()
 /* s2_proto 0x3fffe0: new; library instance; std::basic_string<char>::assign(const char*) */
 /* s2_proto 0x400c50: new; library instance; std::vector<ActionItem>::vector */
 /* s2_proto 0x400ca0: new; library instance; std::basic_string<char>::basic_string */
-/* s2_proto 0x400cd0: new; CButtonSpec::ButtonState's copy constructor, made by the compiler (the map's name ActionItem::ActionItem is wrong: a string at +0x10 between two floats and the colour) */
+/* s2_proto 0x400cd0: new; C2DButton::ButtonState's copy constructor, made by the compiler (the map's name ActionItem::ActionItem is wrong: a string at +0, the texture +0xc, floats, a byte +0x18, the colour +0x24, the scale +0x30) */
 /* s2_proto 0x4010c0: new; CHProgressBarSpec::CHProgressBarSpec(_zrdr*) (zui.h), out of line */
 /* s2_proto 0x401530: new; library instance; std::vector<unsigned>::vector */
 /* s2_proto 0x401550: new; library instance; std::list<void_const*>::list */

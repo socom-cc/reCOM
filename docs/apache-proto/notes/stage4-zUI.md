@@ -162,7 +162,9 @@ Same behaviour, no marks.
 Files of this part: `src/gamez/zUI/zui.cpp`, `zui_spec.cpp`, `zui_cleanup.cpp`, and what belongs to them in `zui.h` and to `CGameMenu` in
 `zgame.h`. Map rows of the three files: 134 deviating, 42 new, 38 removed, 26 exact. Written 2026-12-23.
 
-Second agent: pending.
+Second agent (part 2, 2026-12-23): no fault. Fresh seeds of the tests here, and new ones: the pad with a pop-up open (20 menus), a missing font texture (10 menus, 42 missing), the fade frame
+by frame with a second switch, `POP_TO_MENU_STATE` and `Clear` (21 scenarios): 0 differ (`stage4-zUI-2/checker/emu/t_chk.py`). Read against the instructions: what the author had only read
+(below), the 52 event numbers against the target's table (0x3e9a00), `st_menu.cpp`'s order of making, resetting and freeing the buffers. Three comments corrected.
 
 ## What SOCOM 2 changed
 
@@ -175,7 +177,7 @@ Second agent: pending.
 - The anim script is loaded from the archive or from its file, no longer from both.
 - A font texture that is missing is reported and left out.
 
-**Changing the menu.** The menu fades out for half a second first; only when the fader is full do the three frames of the delay count.
+**Changing the menu.** The menu fades out for half a second first, if an anim has opened the fader; only when the fader is full do the three frames of the delay count.
 Meanwhile the pad does nothing. The name `POP_TO_MENU_STATE` leaves the running state for the menus.
 
 **Input.** While `m_input_suspend_time` (the command `SuspendMenuInput`) runs down, `Tick` keeps the pad away. The on-screen keyboards are used only
@@ -211,8 +213,8 @@ textures, for they name none, and have no size. The commands in SOCOM 1's anim a
 Names made up here: `CDesignDlgObj::m_opacity`, `CDblBufTextureRelocator::_arrLastTexHandles`, `s_szMessage` in `LoadDialog` (0x5df9f0; nothing
 found reads it) and its size, 256. The names of the new functions are the approved ones.
 
-The map calls 0x400cd0 `ActionItem::ActionItem`. It copies a string at +0x10 between floats and colours: it is the copy constructor of
-`CButtonSpec`'s button state.
+The map calls 0x400cd0 `ActionItem::ActionItem`. It copies a string at +0, a texture (+0xc), floats, a byte (+0x18), a colour (+0x24) and a scale
+(+0x30): it is the copy constructor of `C2DButton::ButtonState`.
 
 ## Quirks of the target kept in the source
 
@@ -222,12 +224,13 @@ The map calls 0x400cd0 `ActionItem::ActionItem`. It copies a string at +0x10 bet
 - `SPEED` without a value leaves the list's speed unset.
 - `CRadioStrip` takes every option for a `CCheckBox`; with another type it would read behind the object.
 - The limit for a big texture is compared without sign: with an area of less than one megabyte no texture is big.
-- `Tick` fades with `g_pFaderNode` without a test: with a switch pending after `Clear` it has none.
+- `Tick` fades with `g_pFaderNode` without a test: with a switch pending after `Clear` it has none. The game does not get
+  there: only `SwitchMenu`, `LoadFromDesign`, `Init` and the destructor call `Clear`, and they leave the fader full or make a new one.
 - `SwitchMenu` prints an empty text for `dlgHype` and `dlgNetLogin`.
 
 Where the port differs: `MakeButtonActive` and the commands 7 and 8 do nothing for a node without a 2D object (the target calls through a leftover
 register). `MakeButtonActive` with a name that is not found changes nothing; the target looks that register up in the list, so right after a command
-7 or 8 the control of that command becomes the active one. Members the target's constructors leave unset are cleared, and `snprintf` fills `s_szMessage`.
+8 the control of that command becomes the active one. Members the target's constructors leave unset are cleared, and `snprintf` fills `s_szMessage`.
 
 ## Where the source stands apart from the map
 
@@ -244,7 +247,7 @@ No marks.
 - `gamez/zGame/zgame.h`: `CGameMenu`'s new functions; `m_ReaderName` stands where the target has it.
 - `gamez/zNode/node_assetlib.cpp`: a comment (`LoadDesignLibs` has its caller now).
 - `Apps/FTS/state/st_menu.cpp`: forced by the relocator. `Init` calls `AddBuffers`, `UnInit` `ResetBuffers`, `Tick` forgets all three textures. Checked against
-  0x4b8608, 0x4b83a4 and 0x4b843c. The rest of the file is still SOCOM 1's.
+  0x4b8608, 0x4b83a4 and 0x4b843c. The rest of the file is still SOCOM 1's ("Open points").
 
 ## Checks
 
@@ -280,7 +283,8 @@ No marks.
 
 ## Open points
 
-- Part 3 (`zui_skb*.cpp`): `zAnimLoadUIGetTextInput` (0x417890), `UiSetSkbPurpose` without a caller, `_zrdr::GetInt`'s row, and who raises `ON_SKB_APPLY2`.
+- Part 3 (`zui_skb*.cpp`): `zAnimLoadUIGetTextInput` (0x417890), `UiSetSkbPurpose` without a caller, `_zrdr::GetInt`'s row, who raises `ON_SKB_APPLY2`, and `TickSkb`,
+  which takes the menu as well as dT (0x40f790 hands it to `HandleSkbNav`; `CGameMenu::Tick` passes it at 0x3e9688); ours takes dT only.
 - Apps/FTS:
   - `CExitMenu` (0x4b79a0), `CLoadMenu` (0x4b9e20) and `CMPExitMenu` (0x4e5f20) have an `AllowSkbInput` of their own that answers no. Ours use
     `CGameMenu`'s, which answers yes, as SOCOM 1 behaved.
@@ -289,3 +293,9 @@ No marks.
 - zMPEG / Apps/FTS: `st_core.cpp` still calls `CMPEG::Run` with three arguments.
 - zAnim's list (`stage4-zAnim.md`, "Owed by other modules") is settled for the pop-up's record and `CRenderableString::TickZAnimCmd` (part 1) and the reader of
   `m_input_suspend_time` (here).
+- Apps/FTS, `st_menu.cpp`, also: `CMenuState::Tick` empties a message queue after the menu's tick (0x4b82fc to 0x4b8354, queue 0x584090, each to the state's virtual at +0x28); `Init`
+  (0x4b84b0) loads the locale "UIMn", `UnInit` (0x4b80e0) unloads it; the branch of `m_skip` no longer sets up a net game.
+- With SOCOM 1's data: its archives of anims are not read (version), so in a dialog with `ANIMATIONS` nothing opens the fader and the menu stays black, as before this part; a switch still works.
+  A texture above 278,528 bytes needs a buffer of about 530 KB (SOCOM 1's halves held about 663 KB), so a larger picture is not sent; the target has the same limits.
+- Port hooks: `CGameMenu::m_ReaderName` holds the coming dialog during the fade; `port/test/fake_pad_anchors.cpp`, `hook_memcard.cpp` and `hook_state.cpp` take it for the present one and may
+  press while the pad is kept away.

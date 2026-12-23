@@ -1140,8 +1140,8 @@ void CGameMenu::MakeButtonActive(const char *name)
 	/* port: when the found node has no 2D visual the ELF calls SetActive and plays the sound
 	 * through a register left from its caller (0x381938) and matches the list against it; the
 	 * port has no such value, so it skips both and leaves the index (kept deviation). A name that
-	 * is not found is matched against that register too (0x3ea850 (s2)): after a command 7 or 8 of
-	 * the same Tick the target makes that command's control the active one */
+	 * is not found is matched against that register too (0x3ea850 (s2), s1): after a command 8 of
+	 * the same Tick (0x3e95ac) the target makes that command's control the active one */
 	C2D* control = NULL;
 	zdb::CNode* node = m_nodeTop.FindChild(name, true);
 

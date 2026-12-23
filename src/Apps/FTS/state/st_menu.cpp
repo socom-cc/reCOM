@@ -114,6 +114,7 @@ CZAnimZAR *animfile;
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static CSTable MultiplayerMsgStrings;
 
+/* 36 bytes in SOCOM 2: the third texture's handle */
 /* @socom-skeleton stub g_relocDblBuf__21@unnamed@st_menu_cpp@ */
 /* release 0x572960: deviating; 32 bytes (was 28): CDblBufTextureRelocator's new word at +0x1c (zUI's class; CMenuState::Tick clears it, PreGetSprPacket reads and writes it) */
 namespace {
