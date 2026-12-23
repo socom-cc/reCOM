@@ -116,6 +116,7 @@ public:
 	 * prototype's GetPosW__7CTurretCFv had no fence (an inline here), and src/ no longer
 	 * defines a CTurret::GetPosW, so srcmarks reports the row "without source" and no mark
 	 * stands here */
+	virtual CMatrix * GetMatrix() { return &m_mtw; } /* SOCOM 2: 0x23e6d0 (s2), see CEntity */
 	virtual void UpdatePosW() { m_posW.x = m_mtw.m_matrix[3][0]; m_posW.y = m_mtw.m_matrix[3][1]; m_posW.z = m_mtw.m_matrix[3][2]; }
 	virtual void PreTick(float);
 	virtual void Tick(float);

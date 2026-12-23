@@ -211,6 +211,22 @@ enum E3_TEAMS_ENUM
 	E3_TERR
 };
 
+/* SOCOM 2: a fixed camera of the mission a spectator can look through (mission.rdr Scenic_Views: Pos, Rot, Desc);
+ * 152 bytes. guess: the member names */
+struct CSpectatorCam
+{
+	CPnt3D m_pos;    /* +0x0 */
+	CPnt3D m_angles; /* +0xc: Euler angles */
+	char m_name[128]; /* +0x18 */
+};
+
+/* SOCOM 2 (CMission +0xd80 (s2)) */
+class CSpectatorCamList : public std::vector<CSpectatorCam>
+{
+public:
+	s32 GetCam(s32 index, s32 step, CPnt3D * pos, CPnt3D * angles, const char ** name); /* 0x223eb0 (s2) */
+};
+
 class CMission : CSaveModule
 {
 	struct AI_PARAMS
@@ -334,6 +350,13 @@ public:
 	zdb::CNode* m_terroristbombshack;
 
 	E3_TEAMS_ENUM m_e3_team; /* DWARF +0x660: CZNetGame::NetworkTeam, CZGameState version numbers; release: +0x674 */
+
+	/* SOCOM 2: new; what CAppCamera's spectator reads (+0xd68, +0xd74, +0xd80 (s2)). Nothing fills them until
+	 * CMission::Read is worked (mission.rdr Free_Fly_Camera_Extents and Scenic_Views, 0x2237f0 (s2)): no bounds
+	 * and no fixed cameras. guess: the names */
+	CPnt3D m_freefly_min;
+	CPnt3D m_freefly_max;
+	CSpectatorCamList m_spectator_cams;
 	/* @socom-skeleton decl 8CMission */
 public:
 	virtual ~CMission();
@@ -657,6 +680,7 @@ public:
 	static void UpdatePersonaLists();
 	/* NumActiveTerrorists (0x2088c0) and NumActiveSeals (0x208810) are removed in the release
 	 * (release: removed; their loops are inline in IsVotedOut) */
+	static bool IsSpectator(CZSealBody *); /* 0x239e00 (s2), new in SOCOM 2 */
 	static void PermitAllVoice(); /* release 0x20adc0, new; name: the user's decision (sheet 2 row 303) */
 	static bool IsVotedOut(); /* release 0x20ae80, new; name: the user's decision (sheet 2 row 304) */
 	static int NumVotesAgainst(); /* release 0x20b090, new; name: the user's decision (sheet 2 row 305) */

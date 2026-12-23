@@ -186,6 +186,9 @@ public:
 public:
 	/* the release's slots (__vt__7CEntity 0x489450 (release)), in order */
 	virtual ~CEntity();
+	/* SOCOM 2's new slot 1 (+0xc): the entity's matrix in the world, the node's (0x212530 (s2)); CTurret gives its
+	 * own m_mtw (0x23e6d0 (s2)). guess: the name */
+	virtual CMatrix * GetMatrix() { return &m_node->m_matrix; }
 	virtual void UpdatePosW(); /* slot 1 (+0xc): GetPosW's slot; caches the node's translation in m_posW, returns nothing (0x1effc0 (release)). guess: the name */
 	virtual void PreTick(float);
 	virtual void Tick(float);
@@ -255,7 +258,7 @@ public:
 	virtual void OnDeath() {} /* ELF 0x1ee3c0: empty */
 
 	CEntity* m_entity;
-	f32 m_throttle[3];
+	f32 m_throttle[4]; /* SOCOM 2: a fourth, the pitch (+0x14 (s2)), after the turn's; the constructor clears 16 bytes (0x21d290 (s2)), CAppCamera reads it */
 	/* @socom-skeleton decl 11CEntityCtrl */
 public:
 	virtual CRemoteCtrl *GetRemoteControl() { return NULL; } /* ELF 0x1f1fe0 (non-const) returns 0; CRemoteCtrl (zInput) answers itself (AcquireRemoteAi) */

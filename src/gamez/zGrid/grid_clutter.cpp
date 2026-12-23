@@ -148,13 +148,8 @@ void zdb::CClutterList::Render(zdb::CCell *cell)
 	CVisual::m_applyLocalLights = false;
 	CCamera* camera = thePipe.m_camera;
 
-	/* 0x24cf3c (s2) reads the position that CCamera::Update keeps at +0x2ac (0x210ac8 (s2)), a
-	   new member (zCamera); the same point */
-	CPnt3D eye;
-	eye.x = 0.0f;
-	eye.y = 0.0f;
-	eye.z = 0.0f;
-	camera->TransformToWorld(eye);
+	/* 0x24cf3c (s2): the position that CCamera::Update keeps (0x210ac8 (s2)) */
+	CPnt3D eye = camera->m_world_pos;
 
 	bool haveMid = false;
 	bool firstFade = true;

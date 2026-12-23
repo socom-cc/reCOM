@@ -1053,6 +1053,15 @@ bool CZPersonaState::IsVotedOut()
 	return !((f32)NumVotesAgainst() <= (f32)count / 2.0f);
 }
 
+/* SOCOM 2 (0x239e00 (s2)), for gamez/zCamera: whether a seal's player only watches the game: his persona's flag, for
+ * the player himself whether he joined as a spectator. This source has no spectators yet (the persona's flag and
+ * CZOnlineLobby are zFTS's and zUI's part), so nobody is one */
+bool CZPersonaState::IsSpectator(CZSealBody *seal)
+{
+	(void)seal;
+	return false;
+}
+
 /* release 0x20adc0: new; name: the user's decision (sheet 2 row 303) */
 void CZPersonaState::PermitAllVoice()
 {

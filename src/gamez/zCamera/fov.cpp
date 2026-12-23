@@ -15,6 +15,7 @@ struct PNT4D;
 /* @socom-skeleton end forward */
 
 /* @socom-skeleton stub sceVu0ClipBBox__FPA4_fP5PNT4D */
+/* s2_proto 0x211310: deviating; compiler only; the same VU0 code with other registers, no constant differs */
 unsigned int sceVu0ClipBBox(float (*m)[4], PNT4D *corners)
 {
 	/* 0x1e87e0: VU0 vclipw.xyz of the 8 corners through m. The clip flag register keeps the
@@ -51,6 +52,7 @@ unsigned int sceVu0ClipBBox(float (*m)[4], PNT4D *corners)
 }
 
 /* @socom-skeleton stub _OutsideGuardBand__FPfPfPA4_fPA4_fi */
+/* s2_proto 0x211280: deviating; compiler only; the band's two limits are loaded twice, not copied by vmove; the test is the same */
 int _OutsideGuardBand(float *bandMin, float *bandMax, float (*m)[4], float (*points)[4], int count)
 {
 	/* 0x1e8750: a point through m is outside when x or y passes the band scaled by its w,

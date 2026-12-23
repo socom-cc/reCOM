@@ -13,6 +13,8 @@ class CEntity;
 class CAppCamera;
 class CZSealBody;
 class CZBodyPart;
+class CSealCtrl;
+class CPad;
 
 extern CAppCamera* appCamera;
 
@@ -39,13 +41,17 @@ enum class CAMVIEW
 	cam_view_last
 };
 
+/* SOCOM 2: two new modes, so the values of all but the first move (Tick's jump table 0x519cc0 (s2));
+   guess: both names, after their functions APTeatherAimCam and APSpectatorCam */
 enum class PLAYER_CAM_STATE
 {
 	cam_mode_unk,
-	cam_mode_tether,
-	cam_mode_FP,
-	cam_mode_apLook,
-	cam_mode_net
+	cam_mode_aimTether, /* SOCOM 2: new, 1: the far tether */
+	cam_mode_tether,    /* 2, was 1 */
+	cam_mode_FP,        /* 3, was 2 */
+	cam_mode_apLook,    /* 4, was 3 */
+	cam_mode_net,       /* 5, was 4 */
+	cam_mode_spectator  /* SOCOM 2: new, 6: the free camera of a spectator */
 };
 
 enum class CAM_DEATH_STATE
@@ -65,6 +71,38 @@ class CCameraParams
 public:
 	CPnt3D m_cam_offset;
 	CPnt3D m_cam_aimpoint;
+};
+
+/* SOCOM 2: new; CAppCamera's record at +0x94, 40 bytes: the orbit of the right stick round the seal
+   a spectator follows (Update, 0x211390 (s2), reads and writes the first 24 bytes) and what the
+   spectator follows. guess: that all of it is one class; the member names */
+class CTetherOrbit
+{
+public:
+	CTetherOrbit() : m_angles(0.0f, 0.0f, 0.0f) { Reset(); } /* inline in CAppCamera's */
+	void Update(f32 dT, const CMatrix* base, CMatrix* out);
+
+	void Reset() /* inline in the constructor and CAppCamera::ResetDeathCam; guess: the name */
+	{
+		m_state = 0;
+		m_last_state = m_state;
+		m_cam_index = -1;
+		m_cam_name = NULL;
+		m_yaw = 0.0f;
+		m_pitch = 0.0f;
+		m_followed = NULL;
+		m_zoom = 1.0f;
+	}
+
+	u8 m_state;            /* +0x0: 0 the free camera, 1 follows a seal, 2 the mission's fixed cameras */
+	s8 m_last_state;       /* +0x1: the state CROSS goes back to from the free camera */
+	CPnt3D m_angles;       /* +0x4: pitch, yaw, 0 */
+	f32 m_yaw;             /* +0x10: the stick's yaw so far */
+	f32 m_pitch;           /* +0x14 */
+	CZSealBody* m_followed; /* +0x18: state 1 */
+	s32 m_cam_index;       /* +0x1c: state 2, -1 none (CSpectatorCamList::GetCam) */
+	const char* m_cam_name; /* +0x20: state 2, the fixed camera's name for the HUD */
+	f32 m_zoom;            /* +0x24: state 2 */
 };
 
 namespace zdb
@@ -188,8 +226,15 @@ namespace zdb
 
 		bool CanSeeRegion(u32 mask);
 
-		void SetHalfHorizontalFOVRadians(f32 radians);
-		void SetFarClip(f32 farclip);
+		/* SOCOM 2: false keeps m_tan (the plane tests), only m_cot (the projection) follows the angle; guess: the name */
+		void SetHalfHorizontalFOVRadians(f32 radians, bool setTan = true);
+		void SetFarClip(f32 farclip)
+		{
+			/* 0x1e5450: the far plane and the guard band's far limit (+0x49c; was m_farCorner[0][1]);
+			   SOCOM 2: inline only */
+			m_far_plane = farclip;
+			m_guardBand_max[3] = farclip;
+		}
 		
 		static bool m_dynamics_controlled;
 		static bool GetDynamicsControl() { return m_dynamics_controlled; } /* inline 0x1ea700 (emitted from zcamera.h) */
@@ -217,8 +262,11 @@ namespace zdb
 		u32 m_PlayerCanSeeRegions; /* DWARF uint */
 		u32 m_CameraCanSeeRegions;
 		u32 m_SeeRegions;
-		bool m_IsInside;
-		
+		CPnt3D m_world_pos; /* SOCOM 2: new member; +0x2ac (s2): the camera's place in the world, from
+		   every Update (0x210a70 (s2)); CClutterList::Render reads it. guess: the name */
+		bool m_IsInside; /* +0x2b8 (s2) */
+		s32 m_reverb_index; /* SOCOM 2: new member; +0x2bc (s2): the reverb of the ground under the camera
+		   (IntersectStruct::GetReverbIndex, CAppCamera::UpdateRegions). guess: the name */
 		s32 m_AboveMaterial;
 
 		f32 m_landmark_far_plane;
@@ -228,6 +276,10 @@ namespace zdb
 		   SAVE_PARAMS / RESTORE_PARAMS keep it (0x1e7374, 0x1e758c, 0x1e76a0 (release)), SetZoom
 		   divides it by the zoom into m_RangeScale (0x1ecca0 (release)), 1 from the constructor
 		   (0x1e8fb0 (release)). name: the user's decision, row M88 */
+
+		f32 m_guardBand_min[4]; /* SOCOM 2: both moved before m_mtxSet, +0x2d0 and +0x2e0 (s2); they
+		   followed m_Zmax */
+		f32 m_guardBand_max[4];
 
 		tag_ZCAM_MTX_SET m_mtxSet;
 		ZCAM_CLIP_DATA m_ClipSet;
@@ -240,9 +292,6 @@ namespace zdb
 
 		f32 m_Zmin;
 		f32 m_Zmax;
-
-		f32 m_guardBand_min[4];
-		f32 m_guardBand_max[4];
 
 		f32 m_vecClipVolume[4];
 		f32 m_farCorner[2][4];
@@ -265,9 +314,14 @@ namespace zdb
 		/* @socom-skeleton decl Q23zdb7CCamera */
 public:
 		virtual ~CCamera();
-		void SetHalfVerticalFOVRadians(float);
+		void SetHalfVerticalFOVRadians(float, bool setTan = true); /* SOCOM 2: the bool, as above */
 		void SetMidClip(float);
-		void SetNearClip(float);
+		void SetNearClip(float nearclip)
+		{
+			/* 0x1e5410; SOCOM 2: inline only */
+			m_near_plane = nearclip;
+			m_guardBand_min[3] = nearclip;
+		}
 		void UpdateFrustum();
 		int find_convex_hull_xz(CPnt3D *, int);
 		void theta_x_z(CPnt3D *, CPnt3D *, float *, float *);
@@ -284,13 +338,18 @@ public:
 		unsigned char TestFOG(const CPnt3D *, float);
 		unsigned char TestLandmarkFOG(const CPnt3D *, float);
 		unsigned __int128 * GetVuMtxSet();
-		float GetFogVisibility(const CPnt3D *, const CPnt3D *) const;
+		/* GetFogVisibility is gone (its user was CSealCtrl::ComputeVisibility) */
 		void UpdateDirectionalFog();
 		/* new in the release (no fence): m_vu_fog / m_vu_fog_b from the fog (0x1e9370
 		   (release), zcam_update.cpp; the constructor calls it, Update has it inline).
 		   name: the user's decision, row 40 */
 		void InitAltFog();
 		bool Project(const CPnt3D* point, CPnt4D* screen); /* new in SOCOM 2 (0x20cee0 (s2)) */
+		/* new in SOCOM 2: 0x20ce00, 0x20dc20, 0x20de60, 0x20dfc0 (s2) */
+		bool WorldToScreenPoint(const CPnt3D* point, CPnt3D* screen);
+		void SetVerticalFOVDegrees(f32 degrees);
+		void SetHorizontalFOVDegrees(f32 degrees);
+		void RestoreParams();
 		/* @socom-skeleton end Q23zdb7CCamera */
 	};
 }
@@ -309,14 +368,15 @@ public:
 	// bool AttachTo(CZSealBody* seal);
 
 	void APLookAt(f32 dT, CEntity* entity, CMatrix& matrix);
-	void APFirstPersonCam(CMatrix& matrix);
+	void APFirstPersonCam(CMatrix& matrix, f32 dT); /* SOCOM 2: dT */
 	void APTeatherCam(CMatrix& transform, float offset);
-	
+	void APTeatherAimCam(CMatrix& matrix, f32 dT); /* new in SOCOM 2 (0x212540 (s2)) */
+	void APSpectatorCam(CMatrix& matrix, f32 dT); /* new in SOCOM 2 (0x212ac0 (s2)) */
 
 	void FTSTick(f32 delta);
 	virtual void Tick(f32 dT); /* __vt__10CAppCamera +8: Tick, then AttachTo (both virtual, this order) */
+	static bool Tick(f32 dT, void* registrar); /* new in SOCOM 2 (0x215480 (s2)): appCamera's tick as a scheduler task (CCoreState::Init adds it, 0x4b1d28 (s2)) */
 
-	void UpdateDeathCamState();
 	void ResetDeathCam();
 	void TickCameraWiggle(f32 dT, zdb::CCamera* camera);
 
@@ -324,15 +384,32 @@ public:
 
 	void WiggleScalar(f32 wiggle);
 	void WiggleEcho(bool echo);
+	/* new in SOCOM 2 (0x211d40, 0x212150, 0x2155e0, 0x215d70, 0x2168d0, 0x216f50 (s2)) */
+	void AttachToEntity(CEntity* entity, const char* part);
+	void ReattachToEntity(CEntity* entity, const char* part);
+	void FirstToThirdPersonTransition();
+	CPnt3D GetFarThirdPersonCamPos(CPnt3D* aim, f32* dist);
+	void SetViewMode(PLAYER_CAM_STATE mode);
+	void UpdateLookAt();
+	/* new in SOCOM 2 (0x2115d0, 0x2118f0 (s2)): both take the orbit record first */
+	static void SpectateNearestInView(CTetherOrbit* orbit, CAppCamera* camera);
+	static void SpectatorTick(CTetherOrbit* orbit, CAppCamera* camera, CPad* pad);
 public:
-	PLAYER_CAM_STATE m_camera_mode;
-	PLAYER_CAM_STATE m_camera_last_mode;
-
+	/* SOCOM 2: the order and offsets are its constructor's (0x216b70 (s2)); the two modes and what
+	   the wiggle needs moved back, eleven new members */
 	CPnt3D m_cameraAim;
 	CPnt3D m_cameraTie;
 	CPnt3D m_camGoalPos;
 
 	f32 m_goal_t_len;
+
+	CPnt3D m_last_eye;     /* SOCOM 2: new; +0x2c (s2): last frame's eye and the point looked at, which */
+	CPnt3D m_last_aim;     /* SOCOM 2: new; +0x38 (s2): the next frame's are blended from. guess: the names, to m_blend_factor */
+	bool m_attach_changed; /* SOCOM 2: new; +0x44 (s2): another entity since the last look (AttachToEntity) */
+	bool m_blend_view;     /* SOCOM 2: new; +0x45 (s2): the blend is running */
+	bool m_blend_slow;     /* SOCOM 2: new; +0x46 (s2): over one second, else by 6 dT a frame */
+	f32 m_blend_factor;    /* SOCOM 2: new; +0x48 (s2) */
+
 	f32 m_short_tether_timer;
 	u32 m_padid;
 
@@ -340,6 +417,9 @@ public:
 	zdb::CNode* m_camera_effects;
 
 	CZSealBody* m_entity;
+	CEntity* m_attached;   /* SOCOM 2: new; +0x60 (s2): the entity the camera hangs on (a turret too); m_entity
+	                          is the seal, or the one who controls the entity. guess: the name */
+	CSealCtrl* m_control;  /* SOCOM 2: new; +0x64 (s2): m_entity's control (AttachToEntity). guess: the name */
 	CZBodyPart* m_skel_root;
 
 	CPnt3D m_rPos;
@@ -351,6 +431,7 @@ public:
 	f32 m_z_nominal;
 
 	f32 m_switch_time;
+	CTetherOrbit m_orbit;  /* SOCOM 2: new; +0x94 (s2). guess: the name */
 	f32 m_wiggle_amp;
 	f32 m_wiggle_duration;
 	f32 m_wiggle_inv_duration;
@@ -360,6 +441,9 @@ public:
 	f32 m_wiggle_scalar;
 	bool m_wiggle_echo;
 
+	PLAYER_CAM_STATE m_camera_mode;
+	PLAYER_CAM_STATE m_camera_last_mode;
+
 	CEntity* m_track;
 
 	SEAL_PEEK m_save_peek;
@@ -368,6 +452,7 @@ public:
 	bool m_auto_death_cam;
 	bool m_allow_player_death_cam_control;
 	CAM_DEATH_STATE m_cam_death_state;
+	f32 m_death_time; /* SOCOM 2: new; +0xe8 (s2): how long the death camera has run. guess: the name */
 	f32 m_death_state_timer;
 	CZSealBody* m_killed;
 	CZSealBody* m_killer;

@@ -77,8 +77,8 @@ path with `strcat`. `CGrid::Read` zeroes the parameters first. A cell is 288 byt
   clutter. The port does it the other way round (`SOCOM_PORT`).
 - `NodeCheck` is "removed" in the data map, but the object is at 0x55946c, which has no row. The definition stands above
   its fence, which has the `removed` mark.
-- `CClutterList::Render` asks the camera's node for its position. The target reads the copy that `CCamera::Update`
-  (0x210ac8) keeps at +0x2ac; our camera has no such member yet.
+- `CClutterList::Render` reads the camera's position from the copy that `CCamera::Update` (0x210ac8) keeps at +0x2ac
+  (`m_world_pos`), since zCamera was worked.
 - The compiler's own functions without a fence have no mark: `~CStack` (0x248360), the two vector destructors (0x24b1d0,
   0x24b250) and the unit's static initialiser (0x54b3e0).
 
@@ -97,7 +97,7 @@ path with `strcat`. `CGrid::Read` zeroes the parameters first. A cell is 288 byt
   the vtable of `CCell` (0x553e40) one entry longer.
 - zRender: `RenderWorld` calls `SetClutterActive` with true before and false after the cells; the caller of `RenderClutter`
   (0x27e580) tests the fog.
-- zCamera: the stored position.
+- zCamera: the stored position (done with that module).
 
 ## Checks
 

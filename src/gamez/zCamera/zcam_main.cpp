@@ -74,7 +74,8 @@ struct _zanim_cmd_hdr;
 
 /* The camera commands' records: DWARF class types of this unit (zcam_main.cpp), members,
    order, offsets and bitfields as DWARF has them (bit numbers from bit 0 of the word, as the
-   handlers' masks show). CAMERA_PARAMS is a timeless 36-byte record with six key tracks
+   handlers' masks show). CAMERA_PARAMS is a timeless 36-byte record (SOCOM 2: 40, FOG_COLOR new) with
+   six (seven) key tracks
    appended after it: each track is an offset into the record (0: none) and a key count; a key
    is its time followed by its values (_camera_param_<n>d_data, the DWARF types of
    CmdParseParams' and CmdTickParams' fov / clip / clip_all / fog / lod locals). */
@@ -95,11 +96,13 @@ public:
 	u32 clip_count : 16;
 	u32 clip_all_offset : 16;         /* +0x14 CLIP_ALL: time, near, mid, far plane */
 	u32 clip_all_count : 16;
-	u32 fog_range_offset : 16;        /* +0x18 FOG_RANGE: time, fog near, fog far */
+	u32 fog_color_offset : 16;        /* SOCOM 2: new; +0x18 FOG_COLOR: time, red, green, blue */
+	u32 fog_color_count : 16;
+	u32 fog_range_offset : 16;        /* +0x18 (+0x1c (s2)) FOG_RANGE: time, fog near, fog far */
 	u32 fog_range_count : 16;
-	u32 fog_altitude_offset : 16;     /* +0x1c FOG_ALTITUDE: time, fog bottom, fog top */
+	u32 fog_altitude_offset : 16;     /* +0x1c (+0x20 (s2)) FOG_ALTITUDE: time, fog bottom, fog top */
 	u32 fog_altitude_count : 16;
-	u32 lod_multiplier_offset : 16;   /* +0x20 LOD_MULTIPLIER: time, range scale */
+	u32 lod_multiplier_offset : 16;   /* +0x20 (+0x24 (s2)) LOD_MULTIPLIER: time, range scale */
 	u32 lod_multiplier_count : 16;
 };
 
@@ -118,7 +121,7 @@ public:
 	f32 b;
 };
 
-class _camera_param_3d_data /* DWARF byte_size 16: a CLIP_ALL key */
+class _camera_param_3d_data /* DWARF byte_size 16: a CLIP_ALL (SOCOM 2: or FOG_COLOR) key */
 {
 public:
 	f32 time;
@@ -157,6 +160,7 @@ static bool fogCheck = 1; /* DWARF uchar = MW bool */
 
 /* @socom-skeleton body __ct__Q23zdb7CCameraFv */
 /* release 0x1e8ba0: deviating; the fields of view first, then fixed planes (near 4, far, mid and landmark far 300; were 1 and 150 times CWorld::m_scale, set last, mid and landmark far not at all), so the fog range comes from the far plane; m_lod_multiplier 1; the two new fog blocks (InitAltFog) */
+/* s2_proto 0x210480: deviating; the fields of view through the new degree setters (70 and 49, the same half angles), the screen rectangle and the clip volume from zVid instead of 640 x 448; fewer parts inline */
 namespace zdb {
 CCamera::CCamera() : CNode()
 	{
@@ -165,21 +169,8 @@ CCamera::CCamera() : CNode()
 		   The release's order: the inline SetHalfHorizontalFOVRadians / SetHalfVerticalFOVRadians
 		   first, so m_scrZ is taken from m_vecClipVolume[0] before the constructor sets it
 		   (0x1e8d74 (release); the world's load sets the field of view again) */
-		m_hfov = 0.61086524f;
-		f32 hfov = m_hfov;
-		m_sin.x = sinf(hfov);
-		m_cos.x = cosf(hfov);
-		m_tan.x = m_sin.x / m_cos.x;
-		m_cot.x = 1.0f / m_tan.x;
-		m_scrZ = m_vecClipVolume[0] * m_cot.x;
-
-		m_vfov = 0.42760566f;
-		m_vfov = (448.0f * m_hfov) / 640.0f;
-		f32 vfov = m_vfov;
-		m_sin.y = sinf(vfov);
-		m_cos.y = cosf(vfov);
-		m_tan.y = m_sin.y / m_cos.y;
-		m_cot.y = 1.0f / m_tan.y;
+		SetHorizontalFOVDegrees(70.0f);
+		SetVerticalFOVDegrees(49.0f);
 
 		/* the inline SetNearClip(4), SetFarClip(300), SetMidClip(300) (0x1e8e44..0x1e8e6c
 		   (release)) */
@@ -258,12 +249,12 @@ CCamera::CCamera() : CNode()
 		m_screenCenter.y = 2048.0f;
 		m_screenOffset.x = 0.0f;
 		m_screenOffset.y = 0.0f;
-		m_screen.left = 0x6c0;
-		m_screen.right = 0x940;
-		m_screen.top = 0x720;
-		m_screen.bottom = 0x8e0;
-		m_screenConstant.x = (f32)((m_screen.right - m_screen.left) / 640);
-		m_screenConstant.y = (f32)((m_screen.bottom - m_screen.top) / 448);
+		m_screen.left = zVid.screenLeft;
+		m_screen.right = zVid.screenRight;
+		m_screen.top = zVid.screenTop;
+		m_screen.bottom = zVid.screenBottom;
+		m_screenConstant.x = (f32)((m_screen.right - m_screen.left) / zVid.renderWidth); /* unsigned (0x210748 (s2)) */
+		m_screenConstant.y = (f32)((m_screen.bottom - m_screen.top) / zVid.renderHeight);
 
 		m_guardBand_min[0] = 0.0f;
 		m_guardBand_min[1] = 0.0f;
@@ -274,8 +265,8 @@ CCamera::CCamera() : CNode()
 		m_guardBand_max[2] = 0.0f;
 		m_guardBand_max[3] = m_far_plane;
 
-		m_vecClipVolume[0] = 320.0f;
-		m_vecClipVolume[1] = 448.0f;
+		m_vecClipVolume[0] = (f32)(zVid.renderWidth >> 1);
+		m_vecClipVolume[1] = (f32)zVid.renderHeight;
 		m_vecClipVolume[2] = m_Zmin;
 		m_vecClipVolume[3] = m_Zmax;
 
@@ -287,6 +278,7 @@ CCamera::CCamera() : CNode()
 }
 
 /* @socom-skeleton stub __dt__Q23zdb7CCameraFv */
+/* s2_proto 0x2103b0: deviating; compiler only; the two vectors' destructors are inline, their storage (+0x1e8, +0x29c) goes to operator delete */
 zdb::CCamera::~CCamera()
 {
 	/* 0x1e76e0: nothing of its own - the two vectors (+0x294 m_lensflare_vec, +0x1e0
@@ -308,6 +300,7 @@ void CCamera::RegisterAnimCommands()
 
 /* @socom-skeleton body CmdParseRelease__Q23zdb7CCameraFP5_zrdr */
 /* release 0x1e8950: deviating; the allocation line tag 171 (was 162) */
+/* s2_proto 0x210200: deviating; compiler only; the calloc's arguments in another order, line 171 as before */
 namespace zdb {
 _zanim_cmd_hdr* CCamera::CmdParseRelease(_zrdr* reader)
 	{
@@ -326,6 +319,7 @@ _zanim_cmd_hdr* CCamera::CmdParseRelease(_zrdr* reader)
 
 /* @socom-skeleton body CmdParseAcquire__Q23zdb7CCameraFP5_zrdr */
 /* release 0x1e88d0: deviating; the allocation line tag 187 (was 178) */
+/* s2_proto 0x210170: deviating; compiler only; as CmdParseRelease, line 187 as before */
 namespace zdb {
 _zanim_cmd_hdr* CCamera::CmdParseAcquire(_zrdr* reader)
 	{
@@ -342,6 +336,7 @@ _zanim_cmd_hdr* CCamera::CmdParseAcquire(_zrdr* reader)
 }
 
 /* @socom-skeleton body CmdTickControlSwitch__Q23zdb7CCameraFP14_zanim_cmd_hdrPf */
+/* s2_proto 0x210130: deviating; compiler only; only the two flags' addresses */
 namespace zdb {
 bool CCamera::CmdTickControlSwitch(_zanim_cmd_hdr* header, f32* dT)
 	{
@@ -361,6 +356,7 @@ bool CCamera::CmdTickControlSwitch(_zanim_cmd_hdr* header, f32* dT)
 
 /* @socom-skeleton body CmdParseIndoorsTest__Q23zdb7CCameraFP5_zrdr */
 /* release 0x1e8820: deviating; the allocation line tag 216 (was 207) */
+/* s2_proto 0x2100b0: deviating; the allocation line tag 217 */
 namespace zdb {
 _zanim_cmd_hdr* CCamera::CmdParseIndoorsTest(_zrdr* reader)
 	{
@@ -368,7 +364,7 @@ _zanim_cmd_hdr* CCamera::CmdParseIndoorsTest(_zrdr* reader)
 		if (reader == NULL)
 			return NULL;
 
-		_zanim_cmd_hdr* cmd = static_cast<_zanim_cmd_hdr*>(_calloc(1, sizeof(_zanim_cmd_hdr), "zcam_main.cpp", 216)); /* release line; the prototype 207 */
+		_zanim_cmd_hdr* cmd = static_cast<_zanim_cmd_hdr*>(_calloc(1, sizeof(_zanim_cmd_hdr), "zcam_main.cpp", 217)); /* SOCOM 2 line; the release 216, the prototype 207 */
 		cmd->data_size = sizeof(_zanim_cmd_hdr);
 		cmd->timeless = true;
 		return cmd;
@@ -376,6 +372,7 @@ _zanim_cmd_hdr* CCamera::CmdParseIndoorsTest(_zrdr* reader)
 }
 
 /* @socom-skeleton body CmdTickIndoorsTest__Q23zdb7CCameraFP14_zanim_cmd_hdrPf */
+/* s2_proto 0x2100a0: deviating; source unchanged; the world's camera (+0x128) and m_IsInside (+0x2b8) further */
 namespace zdb {
 bool CCamera::CmdTickIndoorsTest(_zanim_cmd_hdr* header, f32* dT)
 	{
@@ -387,6 +384,7 @@ bool CCamera::CmdTickIndoorsTest(_zanim_cmd_hdr* header, f32* dT)
 
 /* @socom-skeleton body CmdParseSetRegions__Q23zdb7CCameraFP5_zrdr */
 /* release 0x1e8740: deviating; the allocation line tag 241 (was 232) */
+/* s2_proto 0x20ffc0: deviating; the allocation line tag 243 */
 namespace zdb {
 _zanim_cmd_hdr* CCamera::CmdParseSetRegions(_zrdr* reader)
 	{
@@ -395,7 +393,7 @@ _zanim_cmd_hdr* CCamera::CmdParseSetRegions(_zrdr* reader)
 		if (reader == NULL)
 			return NULL;
 
-		_camera_set_regions_cmd* cmd = static_cast<_camera_set_regions_cmd*>(_calloc(1, sizeof(_camera_set_regions_cmd), "zcam_main.cpp", 241)); /* release line; the prototype 232 */
+		_camera_set_regions_cmd* cmd = static_cast<_camera_set_regions_cmd*>(_calloc(1, sizeof(_camera_set_regions_cmd), "zcam_main.cpp", 243)); /* SOCOM 2 line; the release 241, the prototype 232 */
 		cmd->hdr.data_size = sizeof(_camera_set_regions_cmd);
 		cmd->hdr.timeless = true;
 
@@ -409,6 +407,7 @@ _zanim_cmd_hdr* CCamera::CmdParseSetRegions(_zrdr* reader)
 }
 
 /* @socom-skeleton body CmdTickSetRegions__Q23zdb7CCameraFP14_zanim_cmd_hdrPf */
+/* s2_proto 0x20ff90: deviating; compiler only; the flag test built from other instructions, no constant differs */
 namespace zdb {
 bool CCamera::CmdTickSetRegions(_zanim_cmd_hdr* header, f32* dT)
 	{
@@ -420,6 +419,7 @@ bool CCamera::CmdTickSetRegions(_zanim_cmd_hdr* header, f32* dT)
 
 /* @socom-skeleton body CmdParseGetRegions__Q23zdb7CCameraFP5_zrdr */
 /* release 0x1e86a0: deviating; the allocation line tag 273 (was 264) */
+/* s2_proto 0x20ff10: deviating; the allocation line tag 276 */
 namespace zdb {
 _zanim_cmd_hdr* CCamera::CmdParseGetRegions(_zrdr* reader)
 	{
@@ -427,7 +427,7 @@ _zanim_cmd_hdr* CCamera::CmdParseGetRegions(_zrdr* reader)
 		if (reader == NULL)
 			return NULL;
 
-		_zanim_cmd_hdr* cmd = static_cast<_zanim_cmd_hdr*>(_calloc(1, sizeof(_zanim_cmd_hdr), "zcam_main.cpp", 273)); /* release line; the prototype 264 */
+		_zanim_cmd_hdr* cmd = static_cast<_zanim_cmd_hdr*>(_calloc(1, sizeof(_zanim_cmd_hdr), "zcam_main.cpp", 276)); /* SOCOM 2 line; the release 273, the prototype 264 */
 		cmd->data_size = sizeof(_zanim_cmd_hdr);
 		cmd->timeless = true;
 		return cmd;
@@ -445,14 +445,15 @@ bool CCamera::CmdTickGetRegions(_zanim_cmd_hdr* header, f32* dT)
 
 /* @socom-skeleton body CmdParseParams__Q23zdb7CCameraFP5_zrdr */
 /* release 0x1e7720: deviating; the allocation line tag 343 (was 334) */
+/* s2_proto 0x20edd0: deviating; a new track FOG_COLOR (parts over 1 are taken as 0..255), a LOD_MULTIPLIER key without a value gets 1, the allocation line tag 352, the record 40 bytes (was 36) */
 /* element count of a reader array (the inline _zrdr::Get's bound) */
 static u32 ParamsLength(_zrdr* tag)
 {
 	return tag->GetArraySize();
 }
 
-/* the record's six {offset, count} track pairs (+0xc + 4 * track: FOV, CLIP, CLIP_ALL,
-   FOG_RANGE, FOG_ALTITUDE, LOD_MULTIPLIER); the track is a constant at each use */
+/* the record's seven (six before SOCOM 2) {offset, count} track pairs (+0xc + 4 * track: FOV, CLIP, CLIP_ALL,
+   FOG_COLOR, FOG_RANGE, FOG_ALTITUDE, LOD_MULTIPLIER); the track is a constant at each use */
 static void ParamsSetTrackOffset(_camera_params_cmd* cmd, int track, u32 offset)
 {
 	switch (track)
@@ -460,8 +461,9 @@ static void ParamsSetTrackOffset(_camera_params_cmd* cmd, int track, u32 offset)
 	case 0: cmd->fov_offset = offset; break;
 	case 1: cmd->clip_offset = offset; break;
 	case 2: cmd->clip_all_offset = offset; break;
-	case 3: cmd->fog_range_offset = offset; break;
-	case 4: cmd->fog_altitude_offset = offset; break;
+	case 3: cmd->fog_color_offset = offset; break;
+	case 4: cmd->fog_range_offset = offset; break;
+	case 5: cmd->fog_altitude_offset = offset; break;
 	default: cmd->lod_multiplier_offset = offset; break;
 	}
 }
@@ -473,8 +475,9 @@ static void ParamsCountTrackKey(_camera_params_cmd* cmd, int track)
 	case 0: cmd->fov_count++; break;
 	case 1: cmd->clip_count++; break;
 	case 2: cmd->clip_all_count++; break;
-	case 3: cmd->fog_range_count++; break;
-	case 4: cmd->fog_altitude_count++; break;
+	case 3: cmd->fog_color_count++; break;
+	case 4: cmd->fog_range_count++; break;
+	case 5: cmd->fog_altitude_count++; break;
 	default: cmd->lod_multiplier_count++; break;
 	}
 }
@@ -482,7 +485,7 @@ static void ParamsCountTrackKey(_camera_params_cmd* cmd, int track)
 /* one key track of K keys (time, then the values: as many reals as K holds); the record grows
    by each key (zAnimCmdAddData). As the ELF: the track's offset (the record size at its first
    key) and its key count are written into the record before each key is appended (the copy
-   carries them). The ELF expands this six times (no symbol). */
+   carries them). The ELF expands this once a track (no symbol). */
 template <class K, int TRACK>
 static _camera_params_cmd* ParamsParseTrack(_camera_params_cmd* cmd, _zrdr* tag)
 {
@@ -499,10 +502,25 @@ static _camera_params_cmd* ParamsParseTrack(_camera_params_cmd* cmd, _zrdr* tag)
 		/* ELF: an element missing from a short last group is Get's NULL, read as a node
 		   (low memory; the disc's CAMERA_PARAMS records are compiled, never parsed) */
 		for (int k = 0; k < width; k++)
-			field[k] = tag->Get(i + k)->GetFloat();
+		{
+			/* SOCOM 2: a LOD_MULTIPLIER key may leave its value out (0x20fdc8, 0x20fe40 (s2)) */
+			if (TRACK == 6 && k == 1 && !(i + k < ParamsLength(tag)))
+				field[k] = 1.0f;
+			else
+				field[k] = tag->Get(i + k)->GetFloat();
+		}
 
 		if (!(key.time <= cmd->run_time))
 			cmd->run_time = key.time;
+
+		if (TRACK == 3) /* SOCOM 2: FOG_COLOR, 0x20f848 .. 0x20f8d4 (s2) */
+		{
+			for (int k = 1; k < width; k++)
+			{
+				if (!(field[k] <= 1.0f))
+					field[k] *= 0.00392156980f /* 0x3b808083 */;
+			}
+		}
 
 		if (i == 0)
 			ParamsSetTrackOffset(cmd, TRACK, cmd->hdr.data_size);
@@ -518,11 +536,12 @@ namespace zdb {
 _zanim_cmd_hdr* CCamera::CmdParseParams(_zrdr* reader)
 	{
 		/* 0x1e6300: SAVE_PARAMS, RESTORE_PARAMS, FOG_ON / FOG_OFF, FOG_ALTITUDE_ON / _OFF and
-		   the key tracks FOV, CLIP, CLIP_ALL, FOG_RANGE, FOG_ALTITUDE, LOD_MULTIPLIER */
+		   the key tracks FOV, CLIP, CLIP_ALL, FOG_COLOR (SOCOM 2), FOG_RANGE, FOG_ALTITUDE,
+		   LOD_MULTIPLIER */
 		if (reader == NULL)
 			return NULL;
 
-		_camera_params_cmd* cmd = static_cast<_camera_params_cmd*>(_calloc(1, sizeof(_camera_params_cmd), "zcam_main.cpp", 343)); /* release line; the prototype 334 */
+		_camera_params_cmd* cmd = static_cast<_camera_params_cmd*>(_calloc(1, sizeof(_camera_params_cmd), "zcam_main.cpp", 352)); /* SOCOM 2 line; the release 343, the prototype 334 */
 		cmd->hdr.data_size = sizeof(_camera_params_cmd);
 		cmd->hdr.timeless = true;
 		cmd->run_time = 0.0f;
@@ -558,9 +577,10 @@ _zanim_cmd_hdr* CCamera::CmdParseParams(_zrdr* reader)
 		cmd = ParamsParseTrack<_camera_param_2d_data, 0>(cmd, zrdr_findtag(reader, "FOV"));
 		cmd = ParamsParseTrack<_camera_param_2d_data, 1>(cmd, zrdr_findtag(reader, "CLIP"));
 		cmd = ParamsParseTrack<_camera_param_3d_data, 2>(cmd, zrdr_findtag(reader, "CLIP_ALL"));
-		cmd = ParamsParseTrack<_camera_param_2d_data, 3>(cmd, zrdr_findtag(reader, "FOG_RANGE"));
-		cmd = ParamsParseTrack<_camera_param_2d_data, 4>(cmd, zrdr_findtag(reader, "FOG_ALTITUDE"));
-		cmd = ParamsParseTrack<_camera_param_1d_data, 5>(cmd, zrdr_findtag(reader, "LOD_MULTIPLIER"));
+		cmd = ParamsParseTrack<_camera_param_3d_data, 3>(cmd, zrdr_findtag(reader, "FOG_COLOR"));
+		cmd = ParamsParseTrack<_camera_param_2d_data, 4>(cmd, zrdr_findtag(reader, "FOG_RANGE"));
+		cmd = ParamsParseTrack<_camera_param_2d_data, 5>(cmd, zrdr_findtag(reader, "FOG_ALTITUDE"));
+		cmd = ParamsParseTrack<_camera_param_1d_data, 6>(cmd, zrdr_findtag(reader, "LOD_MULTIPLIER"));
 
 		return &cmd->hdr;
 	}
@@ -568,6 +588,7 @@ _zanim_cmd_hdr* CCamera::CmdParseParams(_zrdr* reader)
 
 /* @socom-skeleton body CmdBeginParams__Q23zdb7CCameraFP14_zanim_cmd_hdr */
 /* release 0x1e75e0: deviating; SAVE_PARAMS keeps the LOD multiplier (m_lod_multiplier, new), not m_RangeScale */
+/* s2_proto 0x20ec70: deviating; SAVE_PARAMS keeps the fog colour too */
 namespace zdb {
 void CCamera::CmdBeginParams(_zanim_cmd_hdr* header)
 	{
@@ -590,6 +611,10 @@ void CCamera::CmdBeginParams(_zanim_cmd_hdr* header)
 			save.m_near_plane = camera->m_near_plane;
 			save.m_mid_plane = camera->m_mid_plane;
 			save.m_far_plane = camera->m_far_plane;
+			save.m_fog_color.x = camera->m_fog_color.x; /* SOCOM 2: the colour, 0x20ed08 .. 0x20ed24 (s2) */
+			save.m_fog_color.y = camera->m_fog_color.y;
+			save.m_fog_color.z = camera->m_fog_color.z;
+			save.m_fog_color.w = camera->m_fog_color.w;
 			save.m_fog_near = camera->m_fog_near;
 			save.m_fog_far = camera->m_fog_far;
 			save.m_fog_mid = camera->m_fog_mid;
@@ -608,6 +633,7 @@ void CCamera::CmdBeginParams(_zanim_cmd_hdr* header)
 
 /* @socom-skeleton body CmdTickParams__Q23zdb7CCameraFP14_zanim_cmd_hdrPf */
 /* release 0x1e6990: deviating; LOD_MULTIPLIER and RESTORE_PARAMS set the LOD multiplier (m_lod_multiplier, new), not m_RangeScale (SetZoom takes it over) */
+/* s2_proto 0x20e280: deviating; the new track FOG_COLOR, after CLIP; the fields of view through the new degree setters; RESTORE_PARAMS is RestoreParams (0x20dfc0 (s2)) */
 /* one track (its offset and key count in the record) of K keys at the command time: false
    without keys or before the first; else the key values (a[, b[, c]]) between the two keys
    around the time, or the last key's */
@@ -652,7 +678,8 @@ static bool ParamsSample(const _camera_params_cmd* cmd, u32 offset, u32 track_co
 }
 
 /* the altitude fog's bottom and top with the fog bands' altitude rows (inline in the ELF,
-   no symbol: CmdTickParams expands it for FOG_ALTITUDE and RESTORE_PARAMS) */
+   no symbol: CmdTickParams expands it for FOG_ALTITUDE and RESTORE_PARAMS, SOCOM 2's
+   RestoreParams too) */
 static void ParamsUpdateFogAlt(zdb::CCamera* camera)
 {
 	camera->m_fog_alt[1].y = 1.0f / (camera->m_fog_top - camera->m_fog_bottom);
@@ -710,11 +737,8 @@ bool CCamera::CmdTickParams(_zanim_cmd_hdr* header, f32* dT)
 
 		if (ParamsSample<_camera_param_2d_data>(cmd, cmd->fov_offset, cmd->fov_count, time, v))
 		{
-			camera->SetHalfHorizontalFOVRadians(0.0174532924f /* 0x3c8efa35 */ * (0.5f * v[0]));
-			/* ELF: stores the vertical half angle, then SetHalfVerticalFOVRadians' inline body
-			   replaces it with the horizontal one scaled to the screen */
-			camera->m_vfov = 0.0174532924f /* 0x3c8efa35 */ * (0.5f * v[1]);
-			camera->SetHalfVerticalFOVRadians(camera->m_vfov);
+			camera->SetHorizontalFOVDegrees(v[0]);
+			camera->SetVerticalFOVDegrees(v[1]);
 		}
 
 		if (ParamsSample<_camera_param_3d_data>(cmd, cmd->clip_all_offset, cmd->clip_all_count, time, v))
@@ -728,6 +752,14 @@ bool CCamera::CmdTickParams(_zanim_cmd_hdr* header, f32* dT)
 		{
 			camera->SetNearClip(v[0]);
 			camera->SetMidClip(v[1]);
+		}
+
+		if (ParamsSample<_camera_param_3d_data>(cmd, cmd->fog_color_offset, cmd->fog_color_count, time, v))
+		{
+			camera->m_fog_color.x = v[0];
+			camera->m_fog_color.y = v[1];
+			camera->m_fog_color.z = v[2];
+			camera->m_fog_color.w = 0.0f;
 		}
 
 		if (ParamsSample<_camera_param_2d_data>(cmd, cmd->fog_range_offset, cmd->fog_range_count, time, v))
@@ -746,64 +778,95 @@ bool CCamera::CmdTickParams(_zanim_cmd_hdr* header, f32* dT)
 			camera->m_lod_multiplier = v[0]; /* 0x1e7374 (release); the prototype m_RangeScale */
 
 		if (done && cmd->restore_params)
-		{
-			tag_CAMERA_PARAMS& save = camera->m_saveParams.m_CameraParams;
-
-			camera->m_fog_enabled = save.m_fog_enabled != 0;
-			camera->m_fog_alt_enabled = save.m_fog_alt_enabled != 0;
-			camera->SetHalfHorizontalFOVRadians(save.m_hfov);
-			camera->SetHalfVerticalFOVRadians(save.m_vfov);
-			camera->SetNearClip(save.m_near_plane);
-			camera->SetMidClip(save.m_mid_plane);
-			camera->SetFarClip(save.m_far_plane);
-			camera->m_fog_near = save.m_fog_near;
-			camera->m_fog_far = save.m_fog_far;
-			camera->m_fog_mid = save.m_fog_mid;
-			ParamsSetFogBottom(camera, save.m_fog_bottom);
-			ParamsSetFogTop(camera, save.m_fog_top);
-			camera->m_lod_multiplier = camera->m_saveParams.m_RangeScale; /* 0x1e758c (release) */
-		}
+			camera->RestoreParams();
 
 		return done;
 	}
 }
 
+/* s2_proto 0x20dfc0: new; what CmdTickParams did itself for RESTORE_PARAMS, with the fog colour */
+void zdb::CCamera::RestoreParams()
+{
+	/* what SAVE_PARAMS (CmdBeginParams) kept is put back */
+	tag_CAMERA_PARAMS& save = m_saveParams.m_CameraParams;
+
+	m_fog_enabled = save.m_fog_enabled != 0;
+	m_fog_alt_enabled = save.m_fog_alt_enabled != 0;
+	SetHalfHorizontalFOVRadians(save.m_hfov);
+	SetHalfVerticalFOVRadians(save.m_vfov);
+	SetNearClip(save.m_near_plane);
+	SetMidClip(save.m_mid_plane);
+	SetFarClip(save.m_far_plane);
+	m_fog_color = save.m_fog_color;
+	m_fog_near = save.m_fog_near;
+	m_fog_far = save.m_fog_far;
+	m_fog_mid = save.m_fog_mid;
+	ParamsSetFogBottom(this, save.m_fog_bottom);
+	ParamsSetFogTop(this, save.m_fog_top);
+	m_lod_multiplier = m_saveParams.m_RangeScale; /* 0x1e758c (release) */
+}
+
+/* s2_proto 0x20de60: new; the horizontal field of view as a full angle in degrees */
+void zdb::CCamera::SetHorizontalFOVDegrees(f32 degrees)
+{
+	m_hfov = 0.0174532924f /* 0x3c8efa35 */ * (0.5f * degrees);
+	SetHalfHorizontalFOVRadians(m_hfov);
+}
+
 /* @socom-skeleton body SetHalfHorizontalFOVRadians__Q23zdb7CCameraFf */
+/* s2_proto 0x20df00: deviating; a second argument: false leaves m_tan as it is */
 namespace zdb {
-void CCamera::SetHalfHorizontalFOVRadians(f32 radians)
+void CCamera::SetHalfHorizontalFOVRadians(f32 radians, bool setTan)
 	{
 		m_hfov = radians;
 		m_sin.x = sinf(radians);
 		m_cos.x = cosf(radians);
-		m_tan.x = m_sin.x / m_cos.x;
-		m_cot.x = 1.0f / m_tan.x;
+
+		if (setTan)
+		{
+			m_tan.x = m_sin.x / m_cos.x;
+			m_cot.x = 1.0f / m_tan.x;
+		}
+		else
+			m_cot.x = 1.0f / (m_sin.x / m_cos.x);
+
 		m_scrZ = m_vecClipVolume[0] * m_cot.x; /* 0x1e5548: +0x4a0 (was m_farCorner[0][2], 0: every point projected to the centre) */
 	}
 }
 
 /* @socom-skeleton stub SetHalfVerticalFOVRadians__Q23zdb7CCameraFf */
-void zdb::CCamera::SetHalfVerticalFOVRadians(float)
+/* s2_proto 0x20dd30: deviating; the horizontal angle scaled to zVid's screen (was 448 / 640); a second argument: false leaves m_tan as it is */
+void zdb::CCamera::SetHalfVerticalFOVRadians(float, bool setTan)
 {
-	/* 0x1e5460. ELF quirk kept: the argument is ignored - the vertical half angle is the
-	   horizontal one scaled to the 448/640 screen */
-	m_vfov = (448.0f * m_hfov) / 640.0f;
+	/* 0x1e5460. ELF quirk kept: the angle is ignored - the vertical half angle is the
+	   horizontal one scaled to the screen */
+	m_vfov = (m_hfov * (f32)zVid.renderHeight) / (f32)zVid.renderWidth;
 	m_sin.y = sinf(m_vfov);
 	m_cos.y = cosf(m_vfov);
-	m_tan.y = m_sin.y / m_cos.y;
-	m_cot.y = 1.0f / m_tan.y;
+
+	if (setTan)
+	{
+		m_tan.y = m_sin.y / m_cos.y;
+		m_cot.y = 1.0f / m_tan.y;
+	}
+	else
+		m_cot.y = 1.0f / (m_sin.y / m_cos.y);
+}
+
+/* s2_proto 0x20dc20: new; the vertical field of view as a full angle in degrees */
+void zdb::CCamera::SetVerticalFOVDegrees(f32 degrees)
+{
+	/* ELF quirk kept: the angle set here is replaced at once, SetHalfVerticalFOVRadians' body
+	   (inline) takes the horizontal one */
+	m_vfov = 0.0174532924f /* 0x3c8efa35 */ * (0.5f * degrees);
+	SetHalfVerticalFOVRadians(m_vfov);
 }
 
 /* @socom-skeleton body SetFarClip__Q23zdb7CCameraFf */
-namespace zdb {
-void CCamera::SetFarClip(f32 farclip)
-	{
-		/* 0x1e5450: the far plane and the guard band's far limit (+0x49c; was m_farCorner[0][1]) */
-		m_far_plane = farclip;
-		m_guardBand_max[3] = farclip;
-	}
-}
+/* s2_proto: removed; inlined at every caller (zcam.h) */
 
 /* @socom-skeleton stub SetMidClip__Q23zdb7CCameraFf */
+/* s2_proto 0x20dbf0: deviating; source unchanged; m_guardBand_max further forward (+0x2ec, was +0x49c) */
 void zdb::CCamera::SetMidClip(float mid)
 {
 	/* 0x1e5420: a mid plane beyond the far plane pushes the far plane (and the guard band) out */
@@ -817,15 +880,11 @@ void zdb::CCamera::SetMidClip(float mid)
 }
 
 /* @socom-skeleton stub SetNearClip__Q23zdb7CCameraFf */
-void zdb::CCamera::SetNearClip(float nearclip)
-{
-	/* 0x1e5410 */
-	m_near_plane = nearclip;
-	m_guardBand_min[3] = nearclip;
-}
+/* s2_proto: removed; inlined at every caller (zcam.h) */
 
 /* @socom-skeleton stub UpdateFrustum__Q23zdb7CCameraFv */
 /* @socom-skeleton stub UpdateFrustum__Q23zdb7CCameraFv */
+/* s2_proto 0x20dac0: deviating; compiler only; CMatrix::Transform called (0x255100 (s2)), it was inline twice; m_frustum zeroed as integers */
 void zdb::CCamera::UpdateFrustum()
 {
 	/* 0x1e5180: the view pyramid out to the far plane in world space - m_frustum is the
@@ -854,6 +913,7 @@ void zdb::CCamera::UpdateFrustum()
 
 /* @socom-skeleton stub find_convex_hull_xz__Q23zdb7CCameraFP6CPnt3Di */
 /* @socom-skeleton stub find_convex_hull_xz__Q23zdb7CCameraFP6CPnt3Di */
+/* s2_proto 0x20d860: deviating; compiler only; the point's address from shifts, not a multiply by 12 */
 int zdb::CCamera::find_convex_hull_xz(CPnt3D *points, int count)
 {
 	/* 0x1e4f00: gift wrapping in x/z with theta_x_z's pseudo-angle. Starts from the point
@@ -910,6 +970,7 @@ int zdb::CCamera::find_convex_hull_xz(CPnt3D *points, int count)
 
 /* @socom-skeleton stub theta_x_z__Q23zdb7CCameraFP6CPnt3DP6CPnt3DPfPf */
 /* release 0x1e6240: deviating; compiler only; fabs of a float resolves to fabsf and the length is summed in float (0x1e627c, 0x1e6288 (release)), as across the unit */
+/* s2_proto 0x20d780: deviating; compiler only; other register and delay slot choices, no constant differs */
 /* @socom-skeleton stub theta_x_z__Q23zdb7CCameraFP6CPnt3DP6CPnt3DPfPf */
 void zdb::CCamera::theta_x_z(CPnt3D *from, CPnt3D *to, float *theta, float *dist)
 {
@@ -937,6 +998,7 @@ void zdb::CCamera::theta_x_z(CPnt3D *from, CPnt3D *to, float *theta, float *dist
 
 /* @socom-skeleton stub TestFOV__Q23zdb7CCameraFP5PNT4DPUib */
 /* release 0x1e6160: deviating; source unchanged; m_fovMask 64 bytes further (+0x554, was +0x514: CCamera grew) */
+/* s2_proto 0x20d6a0: deviating; source unchanged; CCamera's members at other offsets: mtxWorldToClip, the guard band, m_vu, m_fovMask */
 zdb::tag_ZVIS_FOV zdb::CCamera::TestFOV(PNT4D *corners, unsigned int *clipWord, bool guardBand)
 {
 	/* 0x1e4d20: clip the 8 bbox corners against mtxWorldToClip: out when every corner is
@@ -986,6 +1048,7 @@ void zdb::CCamera::SetPlayerCanSeeRegions(unsigned int regions)
 }
 
 /* @socom-skeleton body CanSeeRegion__Q23zdb7CCameraFUi */
+/* s2_proto 0x20d5f0: deviating; compiler only; the mask's default 1 set in a delay slot */
 namespace zdb {
 bool CCamera::CanSeeRegion(u32 mask)
 	{
@@ -1002,6 +1065,7 @@ bool CCamera::CanSeeRegion(u32 mask)
 }
 
 /* @socom-skeleton stub PlayerCanSeeRegion__Q23zdb7CCameraFUi */
+/* s2_proto 0x20d5a0: deviating; compiler only; other branches for the same tests, no constant differs */
 unsigned char zdb::CCamera::PlayerCanSeeRegion(unsigned int mask)
 {
 	/* 0x1e4c40: true without the region test, else whether the player's regions (bit 0
@@ -1025,6 +1089,7 @@ unsigned int zdb::CCamera::GetPlayerCanSeeRegion()
 }
 
 /* @socom-skeleton stub GetScaledRangeSquared__Q23zdb7CCameraFP6CPnt3D */
+/* s2_proto 0x20d520: deviating; source unchanged; m_RangeScale further (+0x2c8) */
 float zdb::CCamera::GetScaledRangeSquared(CPnt3D *point)
 {
 	/* 0x1e4bc0: m_RangeScale times the squared distance to the camera position */
@@ -1034,6 +1099,7 @@ float zdb::CCamera::GetScaledRangeSquared(CPnt3D *point)
 }
 
 /* @socom-skeleton stub InsideMidPlane__Q23zdb7CCameraFPQ23zdb5CCell */
+/* s2_proto 0x20d470: deviating; compiler only; the point is no longer copied for the VU */
 unsigned char zdb::CCamera::InsideMidPlane(zdb::CCell *cell)
 {
 	/* 0x1e4b10: the cell reaches inside the mid plane when its view depth minus its
@@ -1053,6 +1119,7 @@ unsigned char zdb::CCamera::InsideMidPlane(zdb::CCell *cell)
 
 /* @socom-skeleton stub InsideMidPlane__Q23zdb7CCameraFPQ23zdb5CNode */
 /* release 0x1e5d50: deviating; compiler only; sqrt.s inline for the sqrtf call (0x1e5f14 (release)) */
+/* s2_proto 0x20d310: deviating; the box centre through CMatrix::Transform (0x255100 (s2)), was inline; GetBBox at its new slot (zNode) */
 unsigned char zdb::CCamera::InsideMidPlane(zdb::CNode *node)
 {
 	/* 0x1e4910: the node's bbox centre, moved by the node matrix, against the mid plane
@@ -1061,11 +1128,8 @@ unsigned char zdb::CCamera::InsideMidPlane(zdb::CNode *node)
 	CPnt3D mid;
 	bbox->m_min.Interp(&bbox->m_max, 0.5f, &mid);
 
-	const f32 (*m)[4] = node->m_matrix.m_matrix;
 	CPnt3D pos;
-	pos.x = m[0][0] * mid.x + m[1][0] * mid.y + m[2][0] * mid.z + m[3][0];
-	pos.y = m[0][1] * mid.x + m[1][1] * mid.y + m[2][1] * mid.z + m[3][1];
-	pos.z = m[0][2] * mid.x + m[1][2] * mid.y + m[2][2] * mid.z + m[3][2];
+	node->m_matrix.Transform(&mid, &pos, 1);
 
 	f32 depth = (m_matrix.m_matrix[3][0] - pos.x) * m_matrix.m_matrix[2][0]
 	          + (m_matrix.m_matrix[3][1] - pos.y) * m_matrix.m_matrix[2][1]
@@ -1080,6 +1144,7 @@ unsigned char zdb::CCamera::InsideMidPlane(zdb::CNode *node)
 }
 
 /* @socom-skeleton stub GetZ__Q23zdb7CCameraFP6CPnt3D */
+/* s2_proto 0x20d2b0: deviating; compiler only; the point is no longer copied for the VU */
 float zdb::CCamera::GetZ(CPnt3D *point)
 {
 	/* 0x1e48a0: the view depth (position - point) . z axis (VU0 vsub/vmul and a w sum; the
@@ -1095,6 +1160,7 @@ float zdb::CCamera::GetZ(CPnt3D *point)
 /* @socom-skeleton stub GetLandmarkFarPlane__Q23zdb7CCameraFPQ23zdb6CWorld */
 /* release 0x1e5bc0: deviating; compiler only; sqrt.s inline for both sqrtf calls (0x1e5c38, 0x1e5c74 (release)); the world's landmarks and grid 16 bytes further (CWorld, by name) */
 /* @socom-skeleton stub GetLandmarkFarPlane__Q23zdb7CCameraFPQ23zdb6CWorld */
+/* s2_proto 0x20d180: deviating; source unchanged; the landmarks, the grid's extents and m_landmark_far_plane at other offsets; the iterators' != as the xor of two words */
 void zdb::CCamera::GetLandmarkFarPlane(zdb::CWorld *world)
 {
 	/* 0x1e4710 (CCoreState::Init): the landmark far plane reaches twice the largest
@@ -1125,6 +1191,7 @@ void zdb::CCamera::GetLandmarkFarPlane(zdb::CWorld *world)
 }
 
 /* @socom-skeleton stub TestFOG__Q23zdb7CCameraFPC6CPnt3Df */
+/* s2_proto 0x20d090: deviating; compiler only; the point is no longer copied for the VU */
 unsigned char zdb::CCamera::TestFOG(const CPnt3D *worldPos, float radius)
 {
 	/* 0x1e4610: below the fog top (altitude fog), or fogged when fogCheck is set and the
@@ -1148,6 +1215,32 @@ unsigned char zdb::CCamera::TestFOG(const CPnt3D *worldPos, float radius)
 	return (below | (fogged & fogCheck)) != 0;
 }
 
+/* s2_proto 0x20ce00: new; a point of the world on the screen */
+bool zdb::CCamera::WorldToScreenPoint(const CPnt3D* point, CPnt3D* screen)
+{
+	/* x and y in pixels from the screen's centre (GS coordinates less 2048), z the distance in
+	   front of the camera; false, nothing written, for a point at or behind the camera */
+	CMatrix worldToScreen;
+	CPnt4D world;
+	CPnt4D out;
+
+	world.x = point->x;
+	world.y = point->y;
+	world.z = point->z;
+	world.w = 1.0f;
+	sceVu0CopyMatrix(worldToScreen.m_matrix, m_mtxSet.m_vu->mtxWorldToScreen);
+	worldToScreen.Transform(&world, &out, 1);
+
+	if (out.w <= 0.00001f /* 0x3727c5ac */)
+		return false;
+
+	f32 inv = 1.0f / out.w;
+	screen->x = out.x * inv - 2048.0f;
+	screen->y = out.y * inv - 2048.0f;
+	screen->z = out.w;
+	return true;
+}
+
 /* s2_proto 0x20cee0: new; written with zRender, whose CPipe::IsPointVisible calls it */
 bool zdb::CCamera::Project(const CPnt3D* point, CPnt4D* screen)
 {
@@ -1164,6 +1257,7 @@ bool zdb::CCamera::Project(const CPnt3D* point, CPnt4D* screen)
 
 /* @socom-skeleton body TestLandmarkFOG__Q23zdb7CCameraFPC6CPnt3Df */
 /* release 0x1e59a0: deviating; compiler only; sqrt.s inline for the sqrtf call (0x1e5a64 (release)) and CMatrix::operator() inline (removed as a function) */
+/* s2_proto 0x20cf80: deviating; compiler only; the flags are kept as bytes, one mask less */
 unsigned char zdb::CCamera::TestLandmarkFOG(const CPnt3D *pos, float radius)
 	{
 		/* 0x1e44c0: two flags. below (s1): the altitude fog is on (bit 7 of +0x14f,
@@ -1194,8 +1288,12 @@ unsigned char zdb::CCamera::TestLandmarkFOG(const CPnt3D *pos, float radius)
 	}
 
 /* @socom-skeleton stub GetVuMtxSet__Q23zdb7CCameraFv */
+/* s2_proto 0x20cf70: deviating; source unchanged; m_mtxSet.m_vu further (+0x3f0) */
 unsigned __int128 * zdb::CCamera::GetVuMtxSet()
 {
 	/* 0x1e44b0 */
 	return (unsigned __int128*)m_mtxSet.m_vu;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x553a00: deviating; one entry more, CNode's third FindChild at +0x2c (zNode); IsCell to UpdateBBoxFromDI one place on */

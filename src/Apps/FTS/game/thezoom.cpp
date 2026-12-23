@@ -396,13 +396,13 @@ unsigned char CameraZoom::Tick(float dT)
 
 	if (ctrl != NULL && ctrl->GetMenuState() == stateFullScreenMapAnim) /* 5 in both executables (CZHudMissionCams::PlayCamera sets it; settled with zSeal) */
 	{
-		m_current = appCamera->m_camera->m_screenAspect.y;
+		m_current = appCamera->m_camera->m_screenAspect.x; /* SOCOM 2: x (0x4b4df0 (s2)), y has the picture's aspect in it */
 		appCamera->SetZoom(m_current);
 		return false;
 	}
 
 	f32 step = dT * m_increment;
-	m_current = appCamera->m_camera->m_screenAspect.y;
+	m_current = appCamera->m_camera->m_screenAspect.x; /* 0x4b4e10 (s2) */
 
 	if (goal < m_current)
 	{

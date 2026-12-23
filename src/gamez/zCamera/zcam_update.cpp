@@ -24,44 +24,11 @@ namespace zdb
 
 /* @socom-skeleton stub GetFogVisibility__Q23zdb7CCameraCFPC6CPnt3DPC6CPnt3D */
 /* release 0x1e9be0: deviating; compiler only; sqrt.s inline for the sqrtf call (0x1e9c4c (release)) */
-float zdb::CCamera::GetFogVisibility(const CPnt3D *from, const CPnt3D *to) const
-{
-	/* 0x1e85f0: the fog term between two points, 0..1 (1/255 of the GS fog value): the
-	   distance fog fogA + fogB * |to - from| clamped to 0..255, scaled with the altitude fog
-	   (the lower point's height over m_fog_bottom, times 1 / (top - bottom), clamped to
-	   0..1) when that is enabled. */
-	CPnt3D d;
-
-	to->Sub(from, &d);
-
-	f32 dist = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
-	f32 fog = m_fogA + m_fogB * dist;
-
-	if (!(0.0f <= fog)) /* 0x1e8668: c.le 0, fog */
-		fog = 0.0f;
-
-	if (fog > 255.0f)
-		fog = 255.0f;
-
-	if (m_fog_alt_enabled)
-	{
-		f32 y = (to->y < from->y) ? to->y : from->y;
-		f32 alt = (y - m_fog_bottom) * m_fog_alt[1].y;
-
-		if (!(0.0f <= alt)) /* 0x1e86e8 */
-			alt = 0.0f;
-
-		if (alt > 1.0f)
-			alt = 1.0f;
-
-		fog *= alt;
-	}
-
-	return 0.00392156886f /* 0x3b808081: the ELF's folded 1.0f / 255.0f (GCC r5900 folds toward zero: 0x3b808080) */ * fog;
-}
+/* s2_proto: removed; its caller CSealCtrl::ComputeVisibility is gone (zSeal; until that module is worked, a helper of the same behaviour stands there) */
 
 /* @socom-skeleton body Update__Q23zdb7CCameraFQ23zdb13tag_ZCAM_TYPE */
 /* release 0x1e9450: deviating; the near plane point is pushed by a fixed 0.05 along the near normal (a guarded static), not by the near plane distance; InitAltFog inline after the altitude fog rows; m_type at +0x550 */
+/* s2_proto 0x210a70: deviating; the statics are gone with their guards (0x48d470, 0x48d474, 0x48d478, 0x48d47c, 0x48d480, 0x48d484 (release)); the camera's place in the world is kept (m_world_pos); the mid matrix and the plane tests open with the screen offset, from a near plane of 0.05 of the real one, and the side planes follow zVid's screen (no hardClip, no verticalFov, no nearPush); the clip matrix's y divides by the volume's width; InitAltFog called */
 namespace zdb {
 void CCamera::Update(tag_ZCAM_TYPE type)
 	{
@@ -70,8 +37,13 @@ void CCamera::Update(tag_ZCAM_TYPE type)
 		   view, clip and screen matrices, the clip planes and the fog terms. */
 		m_type = type;
 
+		f32 nearClip = 0.0500000008f /* 0x3d4ccccd */ * m_near_plane; /* SOCOM 2: the near plane of the mid matrix and of the plane tests */
+
 		if (type == ZCAM_NORMAL)
 			UpdateFrustum();
+
+		m_world_pos = CPnt3D::zero;
+		TransformToWorld(m_world_pos);
 
 		tag_FrameSetup* vu = m_mtxSet.m_vu;
 		vu->dmaTag.u32[0] = 0x10000018;
@@ -97,7 +69,7 @@ void CCamera::Update(tag_ZCAM_TYPE type)
 		f32 invDepth = 1.0f / (farPlane - m_near_plane);
 		sceVu0UnitMatrix(m_mtxSet.mtxViewToClip);
 		m_mtxSet.mtxViewToClip[0][0] = (m_screenAspect.x * m_scrZ) / m_vecClipVolume[0];
-		m_mtxSet.mtxViewToClip[1][1] = (m_screenAspect.y * m_scrZ) / m_vecClipVolume[1];
+		m_mtxSet.mtxViewToClip[1][1] = (m_screenAspect.y * m_scrZ) / m_vecClipVolume[0]; /* ELF quirk kept: the width, 0x210bf8 (s2) (the release the height) */
 		m_mtxSet.mtxViewToClip[2][2] = invDepth * (farPlane + m_near_plane);
 		m_mtxSet.mtxViewToClip[2][3] = 1.0f;
 		m_mtxSet.mtxViewToClip[3][2] = invDepth * ((-2.0f * farPlane) * m_near_plane);
@@ -105,14 +77,15 @@ void CCamera::Update(tag_ZCAM_TYPE type)
 
 		/* the same projection to the mid plane, for m_mtxSet.mtxWorldToClip */
 		sceVu0FMATRIX midToClip;
-		f32 invMid = 1.0f / (m_mid_plane - m_near_plane);
+		f32 invMid = 1.0f / (m_mid_plane - nearClip);
 		sceVu0UnitMatrix(midToClip);
-		midToClip[0][0] = (m_screenAspect.x * m_scrZ) / m_vecClipVolume[0];
-		midToClip[1][1] = (m_screenAspect.y * m_scrZ) / m_vecClipVolume[1];
+		/* SOCOM 2: wider by the screen offset (the wiggle), the quotient in double */
+		midToClip[0][0] = (f32)((f64)(m_screenAspect.x * m_scrZ) / ((f64)m_vecClipVolume[0] + fabs((f64)m_screenOffset.x)));
+		midToClip[1][1] = (f32)((f64)(m_screenAspect.y * m_scrZ) / ((f64)m_vecClipVolume[1] + fabs((f64)m_screenOffset.y)));
 		midToClip[2][3] = 1.0f;
-		midToClip[2][2] = invMid * (m_mid_plane + m_near_plane);
+		midToClip[2][2] = invMid * (m_mid_plane + nearClip);
 		midToClip[3][3] = 0.0f;
-		midToClip[3][2] = invMid * ((-2.0f * m_mid_plane) * m_near_plane);
+		midToClip[3][2] = invMid * ((-2.0f * m_mid_plane) * nearClip);
 
 		sceVu0UnitMatrix(vu->mtxClipToScreen);
 		vu->mtxClipToScreen[0][0] = m_screenAspect.x * m_vecClipVolume[0];
@@ -150,16 +123,15 @@ void CCamera::Update(tag_ZCAM_TYPE type)
 		m_ClipSet.NearPlaneNormal.z = -1.0f;
 		m_ClipSet.NearPlaneNormal.w = 0.0f;
 
-		static f32 hardClip = 1.3f; /* hardClip$1111, guarded init (init$1112) */
-		f32 angle = (320.0f * hardClip) / (m_screenAspect.x * m_scrZ);
-		m_ClipSet.LeftPlaneNormal.Rotate_AxisY(angle);
+		/* SOCOM 2: half the screen and its offset over the projection's scale, in double (the prototype
+		   and the release: 320 times a static 1.3, and 0.785 of that angle for the top plane) */
+		m_ClipSet.LeftPlaneNormal.Rotate_AxisY((f32)(((f64)(0.5f * (f32)zVid.renderWidth) + fabs((f64)m_screenOffset.x)) / (f64)(m_screenAspect.x * m_scrZ)));
 		m_ClipSet.RightPlaneNormal.x = -m_ClipSet.LeftPlaneNormal.x;
 		m_ClipSet.RightPlaneNormal.y = m_ClipSet.LeftPlaneNormal.y;
 		m_ClipSet.RightPlaneNormal.z = m_ClipSet.LeftPlaneNormal.z;
 		m_ClipSet.RightPlaneNormal.w = m_ClipSet.LeftPlaneNormal.w;
 
-		static f32 verticalFov = 0.785000027f /* 0x3f48f5c3 */; /* verticalFov$1114, guarded init (init$1115) */
-		m_ClipSet.TopPlaneNormal.Rotate_AxisX(angle * verticalFov);
+		m_ClipSet.TopPlaneNormal.Rotate_AxisX((f32)(((f64)(0.5f * (f32)zVid.renderHeight) + fabs((f64)m_screenOffset.y)) / (f64)(m_screenAspect.y * m_scrZ)));
 		m_ClipSet.BottomPlaneNormal.x = m_ClipSet.TopPlaneNormal.x;
 		m_ClipSet.BottomPlaneNormal.y = -m_ClipSet.TopPlaneNormal.y;
 		m_ClipSet.BottomPlaneNormal.z = m_ClipSet.TopPlaneNormal.z;
@@ -179,10 +151,10 @@ void CCamera::Update(tag_ZCAM_TYPE type)
 		sceVu0FVECTOR nearOffset;
 		sceVu0FVECTOR pushed;
 		sceVu0FVECTOR nearPoint;
-		/* release 0x48d480: new; the static below, the near point's push (guess: its name); the prototype scaled by m_near_plane */
+		/* release 0x48d480: new; the near point's push, a static 0.05 (guess: its name, nearPush); the prototype scaled by m_near_plane */
 		/* release 0x48d484: new; its guard */
-		static f32 nearPush = 0.0500000008f; /* 0x3d4ccccd, guarded init (0x1e9938..0x1e9954 (release)) */
-		sceVu0ScaleVector(nearOffset, (f32*)&m_ClipSet.NearPlaneNormal, nearPush);
+		/* SOCOM 2: nearPush is gone, 0.05 of the near plane */
+		sceVu0ScaleVector(nearOffset, (f32*)&m_ClipSet.NearPlaneNormal, nearClip);
 		sceVu0ScaleVector(pushed, nearOffset, 1.00010002f /* 0x3f800347 */);
 		sceVu0AddVector(nearPoint, (f32*)&m_ClipSet.ViewPlanePoint, pushed);
 		m_ClipSet.NearPlanePoint.x = nearPoint[0];
@@ -209,7 +181,7 @@ void CCamera::Update(tag_ZCAM_TYPE type)
 			m_landmark_fog_alt[0].y = m_landmark_fog_bottom;
 		}
 
-		InitAltFog(); /* inline in the release (0x1e9acc..0x1e9b98 (release)) */
+		InitAltFog(); /* inline in the release (0x1e9acc..0x1e9b98 (release)), called in SOCOM 2 */
 
 		if (m_directional_fog_enabled)
 			UpdateDirectionalFog();
@@ -217,6 +189,7 @@ void CCamera::Update(tag_ZCAM_TYPE type)
 }
 
 /* release 0x1e9370: new; name: the user's decision, row 40 */
+/* s2_proto 0x210990: deviating; source unchanged; m_fog_alt, m_vu_fog and m_vu_fog_b further (+0x4e0, +0x520, +0x540) */
 void zdb::CCamera::InitAltFog()
 {
 	/* the particle fog's qwords (m_vu_fog, and the same into m_vu_fog_b): the altitude fog
@@ -244,6 +217,7 @@ void zdb::CCamera::InitAltFog()
 }
 
 /* @socom-skeleton stub UpdateDirectionalFog__Q23zdb7CCameraFv */
+/* s2_proto 0x2108c0: deviating; compiler only; other registers and branch forms, no constant differs */
 void zdb::CCamera::UpdateDirectionalFog()
 {
 	/* 0x1e7e60 (Update, directional fog on): the fog colour blended from the +/-x and +/-z

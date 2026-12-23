@@ -212,6 +212,44 @@ static CEntity* viewer;
 static CPnt3D viewer_eye;
 static bool viewer_eye_valid;
 
+/* The body of zdb::CCamera::GetFogVisibility (0x1e9be0 (release)), which SOCOM 2 does not have any more; kept here for
+   ComputeVisibility until zSeal is worked. */
+static f32 FogVisibility(const zdb::CCamera *cam, const CPnt3D *from, const CPnt3D *to)
+{
+	/* 0x1e85f0: the fog term between two points, 0..1 (1/255 of the GS fog value): the
+	   distance fog fogA + fogB * |to - from| clamped to 0..255, scaled with the altitude fog
+	   (the lower point's height over m_fog_bottom, times 1 / (top - bottom), clamped to
+	   0..1) when that is enabled. */
+	CPnt3D d;
+
+	to->Sub(from, &d);
+
+	f32 dist = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+	f32 fog = cam->m_fogA + cam->m_fogB * dist;
+
+	if (!(0.0f <= fog)) /* 0x1e8668: c.le 0, fog */
+		fog = 0.0f;
+
+	if (fog > 255.0f)
+		fog = 255.0f;
+
+	if (cam->m_fog_alt_enabled)
+	{
+		f32 y = (to->y < from->y) ? to->y : from->y;
+		f32 alt = (y - cam->m_fog_bottom) * cam->m_fog_alt[1].y;
+
+		if (!(0.0f <= alt)) /* 0x1e86e8 */
+			alt = 0.0f;
+
+		if (alt > 1.0f)
+			alt = 1.0f;
+
+		fog *= alt;
+	}
+
+	return 0.00392156886f /* 0x3b808081: the ELF's folded 1.0f / 255.0f (GCC r5900 folds toward zero: 0x3b808080) */ * fog;
+}
+
 /* port: CDiPool has no DWARF record. Layout from __sinit_seal_sensors.cpp 0x46d2d0 and the
  * users below; member names invented. The pool owns diPoolSize sight-line DiIntersects (32
  * hits each); a `dir` is one queued request. Requests wait in m_active (state 3), get a
@@ -2054,7 +2092,7 @@ float CSealCtrl::ComputeVisibility(zdb::DiIntersect *di, CTarget *target)
 	}
 
 	k *= (1.0f - w) + 2.0f * w;
-	f32 fog = zoom * cam->GetFogVisibility(target->m_ent != NULL ? target->m_ent->GetPosW() : NULL, me->GetPosW());
+	f32 fog = zoom * FogVisibility(cam, target->m_ent != NULL ? target->m_ent->GetPosW() : NULL, me->GetPosW());
 	seenRange *= ff_min * (1.0f - fog) + ff_max * fog;
 
 	if (!target->m_visible)

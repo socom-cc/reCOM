@@ -3726,3 +3726,34 @@ void CMission::Sample_ExtractionLoc()
 	SOCOM_PORT_TRACE("MISSION: %u extraction anchors", (u32)m_anchor_extraction.size());
 #endif
 }
+
+/* SOCOM 2 (0x223eb0 (s2)), for gamez/zCamera: the fixed camera `step` places after `index` (before it when negative; 0:
+ * the same one), round the list: its place, angles and name through the pointers, its index returned. Without cameras
+ * nothing is written and the index comes back as it was */
+s32 CSpectatorCamList::GetCam(s32 index, s32 step, CPnt3D *pos, CPnt3D *angles, const char **name)
+{
+	u32 count = size();
+
+	if (count == 0)
+		return index;
+
+	if (step > 0)
+	{
+		index = (u32)(index + step) % count;
+	}
+	else
+	{
+		if (index < 0)
+			index = 0;
+
+		index += step;
+
+		if (index < 0)
+			index += count;
+	}
+
+	*pos = (*this)[index].m_pos;
+	*angles = (*this)[index].m_angles;
+	*name = (*this)[index].m_name;
+	return index;
+}

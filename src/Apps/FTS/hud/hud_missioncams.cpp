@@ -332,7 +332,7 @@ void CZHudMissionCams::PlayCamera(CMissionCam *cam, bool lens)
 
 	if (cur_camzoom == 1.0f)
 	{
-		cur_camzoom = appCamera->m_camera->m_screenAspect.y;
+		cur_camzoom = appCamera->m_camera->m_screenAspect.x; /* SOCOM 2: x (0x4e9000 (s2)), y has the picture's aspect in it */
 		appCamera->SetZoom(1.0f);
 	}
 
