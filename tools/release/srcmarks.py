@@ -82,6 +82,10 @@ The check, per module (the map rows whose owner file lies in ``src/<module>/``):
   that name in ``src/`` and ``port/`` stands directly under this lane's own ``new`` mark, and the
   removed mark names that mark's address (or the new mark names the removed function's, for a row
   without a fence). Without that statement the uses stay findings;
+- the one definition of a template carries one mark; the other instances' deviating rows are accepted
+  when that mark's comment names their addresses too (a note);
+- a removed row with a readable name (``Class::name``, no signature) whose class has a live function of
+  that name is an overload: its uses are not checked (a note), as with a mangled name;
 - in the release lane, the mark of a deviating function that had no fence at the base may stay after a
   later build dropped the function: nothing in ``src/`` or ``port/`` defines it any more and the comment
   directly below the mark begins with ``SOCOM 2: removed;`` (a note);
@@ -582,6 +586,12 @@ def check_uses(tree: Tree, row, live_names, module_scope, findings, notes):
     if READABLE_MEMBER.fullmatch(symbol) and any(s == symbol for s, _ in live_names.get(live_name(symbol)[0], [])):
         notes.append(f"{symbol}: another function of this readable name is live; its uses are not checked")
         return
+    if READABLE_MEMBER.fullmatch(symbol):
+        scope, _, member = symbol.rpartition("::")
+        overload = [s for s, n_c in live_names.get(member, []) if n_c == scope]
+        if overload:
+            notes.append(f"{symbol}: overloaded ({overload[0]} is live); its uses are not checked")
+            return
     others = [s for s, n_c in live_names.get(name, []) if s != symbol]
     same = [s for s, n_c in live_names.get(name, []) if s != symbol and n_c == cls]
     if same:
@@ -782,6 +792,14 @@ def new_of_that_name(tree: Tree, row, removed_mark: str = "") -> str | None:
         if not names(removed_mark, mark[2]) and not names(tree.lines(rel)[mark[0]], row["prototype_address"]):
             return None
     return f"{found[0][0]}:{found[0][1]}" if found else None
+
+
+def names_instance(tree: Tree, rel: str, number: int, symbol: str, address: str) -> bool:
+    """Whether the mark on a line (0-based) above a template's definition also names this instance's address."""
+    if "<" not in symbol:
+        return False
+    text = "\n".join(tree.lines(rel)[number:]).split("*/")[0]
+    return norm(address) in {norm(a) for a in re.findall(r"0x[0-9a-fA-F]+", text)}
 
 
 def dropped_later(tree: Tree, row, lines, number: int) -> bool:
@@ -1157,6 +1175,9 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
                 if above and above[1] == "deviating" and above[2] == norm(release):
                     # its mark stands directly above the definition: the mark loop checks it like one under a fence
                     marks_above[(rel, above[0])] = row
+                    counts["deviating"] += 1
+                elif above and above[1] == "deviating" and names_instance(tree, rel, above[0], symbol, release):
+                    notes.append(f"{label}: an instance of one template, named in the mark at {rel}:{above[0] + 1}")
                     counts["deviating"] += 1
                 elif above and above[1] == "deviating":
                     findings.append(f"{label}: the mark above its definition at {rel}:{above[0] + 1} names "

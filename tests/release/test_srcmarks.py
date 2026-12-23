@@ -288,6 +288,14 @@ def test_a_removed_library_member_is_checked_qualified_only(tmp_path):
     assert findings == [] and "C++ library" in notes[0]
 
 
+def test_a_removed_readable_name_is_an_overload_of_the_live_member(tmp_path):
+    source = "float CValve::Look(int n)\n{\n\treturn 0.0f;\n}\n"
+    findings, notes = uses_of(tmp_path, "CValve::Look", ["Look__6CValveFi"], source)
+    assert findings == [] and "overloaded" in notes[0]
+    findings, _ = uses_of(tmp_path / "b", "CValve::Look", ["Look__7CValvesFi"], source)
+    assert findings
+
+
 def test_a_readable_live_name_is_an_overload_of_the_same_member(tmp_path):
     source = "zar::CKey::~CKey()\n{\n}\n"
     findings, notes = uses_of(tmp_path, "__dt__Q23zar4CKeyFv", ["zar::CKey::~CKey"], source)
@@ -1061,3 +1069,23 @@ def test_a_use_of_the_removed_function_without_a_new_one_stays_a_finding(tmp_pat
     source = LANE_SOURCE + "void Caller(CValve& valve)\n{\n\tvalve.DeleteCallbacks();\n}\n"
     assert srcmarks.main(lane_tree(tmp_path, source)) == 1
     assert "DeleteCallbacks__6CValveFv: removed, but" in capsys.readouterr().out
+
+
+# one template, several rows
+
+INSTANCES = [("0x352200", "deviating", "0x30d900", "Clamp<i>__FPi", "src/gamez/zValve/a.cpp"), ("0x352300", "deviating", "0x30d980", "Clamp<f>__FPf", "src/gamez/zValve/a.cpp")]
+
+
+def instances(tmp_path, monkeypatch, comment):
+    monkeypatch.setattr(sys.modules[__name__], "LANE_MAP_ROWS", LANE_MAP_ROWS + INSTANCES)
+    source = LANE_SOURCE + f"/* s2_proto 0x352200: deviating; compiler only; {comment} */\n" + "template <class T> bool Clamp(T *value)\n{\n\treturn false;\n}\n"
+    return srcmarks.main(lane_tree(tmp_path, source))
+
+
+def test_a_templates_mark_names_its_other_instances(tmp_path, capsys, lane_restored, monkeypatch):
+    assert instances(tmp_path, monkeypatch, "for int; the float one, 0x352300, the same") == 0, capsys.readouterr().out
+
+
+def test_an_instance_the_templates_mark_does_not_name_is_a_finding(tmp_path, capsys, lane_restored, monkeypatch):
+    assert instances(tmp_path, monkeypatch, "for int") == 1
+    assert "names 0x352200, not 0x352300" in capsys.readouterr().out
