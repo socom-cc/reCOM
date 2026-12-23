@@ -57,12 +57,13 @@ struct HEALTH_PARAMS;
 
 enum class DAMAGE_LOCATION
 {
+	/* the values: ReadDeathAnimations' table (0x28f1a0 family), HEALTH_PARAMS' order, SOCOM 2's per-region arrays */
 	HEAD,
-	BODY,
-	LARM,
 	RARM,
-	LLEG,
-	RLEG
+	LARM,
+	BODY,
+	RLEG,
+	LLEG
 };
 
 /* not in DWARF; values from ftsCreateSeal 0x1fdfc0 (a byte: andi 0xff): 0 CSealCtrl (the

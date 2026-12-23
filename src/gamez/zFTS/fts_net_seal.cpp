@@ -811,12 +811,12 @@ void CZSealState::UpdateLocalSeal(CZSealBody *body)
 	state.StanceState = (u8)body->m_desiredState;
 	state.PeekState = (u8)body->m_desiredPeek;
 	state.ActionState = control->m_action != 0;
-	state.HeadHealth = (u8)body->GetHeadDamage(body->m_head_health, body->m_head_healthMax);
-	state.BodyHealth = (u8)body->GetBodyDamage(body->m_body_health, body->m_body_healthMax);
-	state.LLegHealth = (u8)body->GetLegDamage(body->m_lleg_health, body->m_lleg_healthMax);
-	state.RLegHealth = (u8)body->GetLegDamage(body->m_rleg_health, body->m_rleg_healthMax);
-	state.LArmHealth = (u8)body->GetArmDamage(body->m_larm_health, body->m_larm_healthMax);
-	state.RArmHealth = (u8)body->GetArmDamage(body->m_rarm_health, body->m_rarm_healthMax);
+	state.HeadHealth = (u8)body->GetHeadDamage(body->m_loc_health[(int)DAMAGE_LOCATION::HEAD], body->m_loc_healthMax[(int)DAMAGE_LOCATION::HEAD]);
+	state.BodyHealth = (u8)body->GetBodyDamage(body->m_loc_health[(int)DAMAGE_LOCATION::BODY], body->m_loc_healthMax[(int)DAMAGE_LOCATION::BODY]);
+	state.LLegHealth = (u8)body->GetLegDamage(body->m_loc_health[(int)DAMAGE_LOCATION::LLEG], body->m_loc_healthMax[(int)DAMAGE_LOCATION::LLEG]);
+	state.RLegHealth = (u8)body->GetLegDamage(body->m_loc_health[(int)DAMAGE_LOCATION::RLEG], body->m_loc_healthMax[(int)DAMAGE_LOCATION::RLEG]);
+	state.LArmHealth = (u8)body->GetArmDamage(body->m_loc_health[(int)DAMAGE_LOCATION::LARM], body->m_loc_healthMax[(int)DAMAGE_LOCATION::LARM]);
+	state.RArmHealth = (u8)body->GetArmDamage(body->m_loc_health[(int)DAMAGE_LOCATION::RARM], body->m_loc_healthMax[(int)DAMAGE_LOCATION::RARM]);
 	s32 killer = body->m_killer_index; /* 0x2070e0 (release): _saturate<int> (0, 255) */
 
 	if (killer > 255)

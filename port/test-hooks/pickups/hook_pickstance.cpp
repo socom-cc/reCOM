@@ -399,8 +399,8 @@ extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *bo
             if (state == 0 && frame == 90 && g_enemy != NULL && g_enemy->m_isAlive)
             {
                 /* socom-port-stance: the enemy dies (body health 0 -> UpdateHealth: death anim, items dropped) */
-                g_enemy->m_body_health = 0.0f;
-                g_enemy->UpdateHealth((DAMAGE_LOCATION)3, (SEAL_DEATH_TYPE)1);
+                g_enemy->m_loc_health[(int)DAMAGE_LOCATION::BODY] = 0.0f;
+                g_enemy->UpdateHealth(DAMAGE_LOCATION::BODY, (SEAL_DEATH_TYPE)1);
                 SOCOM_PORT_TRACE("HOOK: f%d %s killed by the hook (alive %d)", frame, g_enemy->m_node->m_name, (int)g_enemy->m_isAlive);
             }
 

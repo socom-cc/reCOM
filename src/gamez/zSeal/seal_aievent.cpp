@@ -600,7 +600,7 @@ bool CSealCtrlAi::HandleEvent(const CAiEvent *ev)
 			break;
 
 		GetAiAware(); /* ELF: the answer is dropped */
-		SetValve((SEAL_VALVE)1, 2);
+		SetValve(SEAL_VALVE::VALVE_SHOTAT, 2);
 
 		if (ev_target_stale(this, 3.0f) && owner != NULL && CanAttack(owner)) /* release: 3 s (was 0.5) */
 		{
@@ -778,7 +778,7 @@ bool CSealCtrlAi::HandleEvent(const CAiEvent *ev)
 			break;
 
 		{
-			CValve *valve = GetValve((SEAL_VALVE)0);
+			CValve *valve = GetValve(SEAL_VALVE::VALVE_HOLDFIRE);
 			u16 blocked = valve != NULL ? (u16)valve->m_value : 0;
 
 			if (blocked != 0)

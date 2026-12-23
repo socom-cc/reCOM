@@ -436,6 +436,44 @@ u32 orders_rdr_count(const _zrdr *array)
 	return array != NULL ? array->GetArraySize() : 0;
 }
 
+FT_COMMAND orders_command_id(const char *name)
+{
+	/* interim: the orders of SOCOM 1's orders.rdr that SOCOM 2 names otherwise or no more (CSealCtrl::GetCommandId and
+	 * GetMPMessageId know SOCOM 2's names only), until this file is worked */
+	static const struct { const char *name; FT_COMMAND cmd; } old_names[12] = {
+		{ "CMD_GOTONODE", CMD_MOVETO }, { "CMD_BREACHBANGCLEAR", CMD_BREACHBANGCLEAR },
+		{ "CMD_BREACHFRAGCLEAR", CMD_BREACHFRAGCLEAR }, { "CMD_BREACHNONECLEAR", CMD_BREACHNONECLEAR },
+		{ "CMD_BOMB", CMD_BOMB }, { "CMD_AWARE", CMD_AWARE }, { "CMD_RADIO_CHANNEL_ZERO", CMD_RADIO_CHANNEL_ZERO },
+		{ "CMD_RADIO_CHANNEL_ONE", CMD_RADIO_CHANNEL_ONE }, { "CMD_RADIO_CHANNEL_TWO", CMD_RADIO_CHANNEL_TWO },
+		{ "CMD_RADIO_CHANNEL_THREE", CMD_RADIO_CHANNEL_THREE }, { "CMD_RADIO_CHANNEL_RESET", CMD_RADIO_CHANNEL_RESET },
+		{ "CMD_RADIO_CHANNEL_ONOFF", CMD_RADIO_CHANNEL_ONOFF }
+	};
+	FT_COMMAND cmd = CSealCtrl::GetCommandId(name);
+
+	if (cmd != CMD_UNKNOWN || name == NULL)
+		return cmd;
+
+	for (u32 i = 0; i < 12; i++)
+	{
+		if (strcasecmp(old_names[i].name, name) == 0)
+			return old_names[i].cmd;
+	}
+
+	if (strcasecmp(name, "CMD_SOP6") == 0)
+		return CMD_MP_SOP6;
+
+	if (strcasecmp(name, "CMD_SOP7") == 0)
+		return CMD_MP_SOP7;
+
+	char message[64];
+
+	if (strlen(name) < 4 || strlen(name) >= 56)
+		return CMD_UNKNOWN;
+
+	sprintf(message, "CMD_MP_%s", name + 4);
+	return (FT_COMMAND)CSealCtrl::GetMPMessageId(message);
+}
+
 const char *orders_rdr_string(const _zrdr *entry)
 {
 	return entry != NULL && entry->type == ZRDR_STRING ? entry->string : NULL;
@@ -832,7 +870,7 @@ void OrdersMenu::RefreshContext(CMD_TABLE *cmd)
 		break;
 	}
 
-	case CMD_GOTONODE:
+	case CMD_MOVETO:
 	case CMD_STEALTHTO:
 	case CMD_RUNTO:
 	case CMD_LEADTO:
@@ -933,7 +971,7 @@ void OrdersMenu::RefreshContext(CMD_TABLE *cmd)
 		break;
 	}
 
-	case CMD_VOTE_OFF:
+	case CMD_MP_VOTE_OFF:
 	{
 		/* 0x17b8b4 (multiplayer, untested): an entry per other entity sharing a team bit
 		 * with the player and without team bit 0x20000 (the dead), its display name, its
@@ -1237,7 +1275,7 @@ void OrdersMenu::SetupTuples(int col)
 			case CMD_RUNTO:
 			case CMD_STEALTHTO:
 			case CMD_LEADTO:
-			case CMD_GOTONODE:
+			case CMD_MOVETO:
 			{
 				CAiMap::names &navs = AiMaps.m_names[1];
 				int count = (int)navs.size();
@@ -1567,11 +1605,11 @@ void OrdersMenu::SetupCommandDisplay()
 			orders_item_load(item, ui.c_str(), text, m_ordersfont, x);
 			item->m_Explanation = cmd->explanation;
 		}
-		else if (command >= CMD_SOP1 && command < CMD_TAUNT1)
+		else if ((command >= CMD_MP_SOP1 && command <= CMD_MP_SOP5) || command == CMD_MP_SOP6 || command == CMD_MP_SOP7)
 		{
 			/* 0x178848 (release): the SOP rows show the cmdtable explanation as their text and
 			 * the persona's message as their explanation (the prototype showed the message) */
-			sprintf(cmd->display, "%s", CZPersonaState::GetSOUPString(ftsGetPlayer(), command - CMD_SOP1));
+			sprintf(cmd->display, "%s", CZPersonaState::GetSOUPString(ftsGetPlayer(), command <= CMD_MP_SOP5 ? command - CMD_MP_SOP1 : command - CMD_MP_SOP6 + 5));
 			orders_item_load(item, cmd->explanation, text, m_ordersfont, x);
 			item->m_Explanation = cmd->display;
 		}
@@ -1717,7 +1755,7 @@ OrdersMenu::OrdersMenu()
 			sprintf(cmd->display, "%s", orders_rdr_string(count > 0 ? row->Get(0) : NULL));
 			sprintf(cmd->vuiword, "%s", orders_rdr_string(count > 1 ? row->Get(1) : NULL));
 			cmd->vuiID = recoGetWordID(cmd->vuiword);
-			cmd->command = CSealCtrl::GetCommandId(orders_rdr_string(count > 2 ? row->Get(2) : NULL));
+			cmd->command = orders_command_id(orders_rdr_string(count > 2 ? row->Get(2) : NULL));
 			cmd->mask = ParseTeamBlock(count > 3 ? row->Get(3) : NULL);
 			sprintf(cmd->explanation, "%s", orders_rdr_string(count > 4 ? row->Get(4) : NULL));
 			CHUD::HudText_to_upper(cmd->explanation);
@@ -2667,7 +2705,7 @@ unsigned char OrdersMenu::ScrollForward()
 			int taunt = LastTauntSent;
 
 			while (taunt == LastTauntSent)
-				taunt = rand() % 7 + CMD_TAUNT1;
+				taunt = rand() % 7 + CMD_MP_TAUNT1;
 
 			LastTauntSent = taunt;
 
@@ -2696,12 +2734,12 @@ unsigned char OrdersMenu::ScrollForward()
 		int t = orders_team_by_index(m_selection[0]);
 		CSealUnit *unit = t != -1 ? team_table[t].unit : NULL;
 
-		if (unit != NULL || m_command->command == CMD_VOTE_OFF)
+		if (unit != NULL || m_command->command == CMD_MP_VOTE_OFF)
 		{
 			if (m_selected_col == 2)
 				m_submenu = &m_command->submenu[m_selected_row];
 
-			if (m_command->command == CMD_VOTE_OFF)
+			if (m_command->command == CMD_MP_VOTE_OFF)
 			{
 				/* 0x175714 / 0x175794 (multiplayer, untested): the vote against the chosen
 				 * player (the context entry's data is its entity name) goes to its client.

@@ -24,6 +24,7 @@
 
 /* @socom-skeleton body StopRumbler__9CSealCtrlFv */
 /* release 0x28f8e0: deviating; source unchanged; the rumble members 8 bytes further (+0x140 ..) */
+/* s2_proto 0x2ce2a0: deviating; compiler only; the places of CPad's two actuator bytes and of the rumble members */
 void CSealCtrl::StopRumbler()
 {
     CPad* pad;
@@ -53,6 +54,7 @@ void CSealCtrl::StopRumbler()
 
 /* @socom-skeleton stub TickRumbler__9CSealCtrlFf */
 /* release 0x28f820: deviating; source unchanged; the rumble members 8 bytes further; the float-to-int conversions inline (cvt.w.s, was fptosi: compiler) */
+/* s2_proto 0x2ce180: deviating; the strength goes to the pad's byte through an unsigned int (was a signed one: the same from 0 to 2^31) */
 void CSealCtrl::TickRumbler(float dT)
 {
 	/* 0x284180: the controller pad's actuators: the small motor at the rumble strength while
@@ -64,13 +66,13 @@ void CSealCtrl::TickRumbler(float dT)
 
 	if (!(m_rumbletime <= 0.0f))
 	{
-		pad->m_ActData[1] = (u8)(s32)m_rumblestr;
+		pad->m_ActData[1] = (u8)(u32)m_rumblestr;
 		m_rumbletime -= dT;
 	}
 	else
 	{
 		m_rumblestr = 0.0f;
-		pad->m_ActData[1] = (u8)(s32)m_rumblestr;
+		pad->m_ActData[1] = (u8)(u32)m_rumblestr;
 	}
 
 	if (!(m_highrumbletime <= 0.0f))
@@ -86,10 +88,11 @@ void CSealCtrl::TickRumbler(float dT)
 
 /* @socom-skeleton stub GetThrottleFromSpeed__9CSealCtrlFfi */
 /* release 0x28f770: deviating; source unchanged; CZSealBody's m_movespeedmod at the release's offset */
+/* s2_proto 0x2ce0f0: deviating; the seal's move speed modifier is gone */
 float CSealCtrl::GetThrottleFromSpeed(float speed, int axis)
 {
 	/* 0x2840d0: the throttle that gives a speed (GetSpeedFromThrottle's inverse): forward (0)
-	 * and strafe (1) over the seal's maximum motion times its move speed modifier, turn (2)
+	 * and strafe (1) over the seal's maximum motion, turn (2)
 	 * over the character dynamics' maximum turn rate. ELF: another axis divides by an unset
 	 * local (kept as 1 here). */
 	CZSealBody* seal = static_cast<CZSealBody *>(m_entity);
@@ -97,100 +100,119 @@ float CSealCtrl::GetThrottleFromSpeed(float speed, int axis)
 	f32 other;
 
 	if (axis == 1)
-	{
 		seal->GetMaxXMotion(max, other);
-		max *= seal->m_movespeedmod;
-	}
 	else if (axis == 0)
-	{
 		seal->GetMaxZMotion(max, other);
-		max *= seal->m_movespeedmod;
-	}
 	else if (axis == 2)
-	{
 		max = theCharacterDynamics.m_turn_maxRate;
-	}
 
 	return speed / max;
 }
 
 /* @socom-skeleton stub GetSpeedFromThrottle__9CSealCtrlFfi */
 /* release 0x28f6c0: deviating; source unchanged; CZSealBody's m_movespeedmod at the release's offset */
+/* s2_proto 0x2ce060: deviating; the seal's move speed modifier is gone */
 float CSealCtrl::GetSpeedFromThrottle(float throttle, int axis)
 {
 	/* 0x284020: the speed a throttle gives: forward (0) and strafe (1) scale the seal's
-	 * maximum motion (x its move speed modifier), turn (2) the character dynamics' maximum
+	 * maximum motion, turn (2) the character dynamics' maximum
 	 * turn rate. ELF: another axis multiplies an unset local (kept as 0 here). */
 	CZSealBody* seal = static_cast<CZSealBody *>(m_entity);
 	f32 max = 0.0f;
 	f32 other;
 
 	if (axis == 1)
-	{
 		seal->GetMaxXMotion(max, other);
-		max *= seal->m_movespeedmod;
-	}
 	else if (axis == 0)
-	{
 		seal->GetMaxZMotion(max, other);
-		max *= seal->m_movespeedmod;
-	}
 	else if (axis == 2)
-	{
 		max = theCharacterDynamics.m_turn_maxRate;
-	}
 
 	return throttle * max;
 }
 
 /* @socom-skeleton stub PostMortemPreTick__9CSealCtrlFf */
 /* release 0x28f600: deviating; no talk block for a dead network player, no SELECT+X respawn request */
+/* s2_proto 0x2cdd70: deviating; a network game only (single player reads the throttles and no more): the spectator camera without respawns, for a ghost and for a spectator; with respawns the button of function 0 brings the player back 5 s after his death, once his body has faded; the seal's state is sent */
 void CSealCtrl::PostMortemPreTick(float dT)
 {
-	/* 0x283f20 (CZSealBody::PreTick while dead; ELF returns 1): the pad still drives the
-	 * throttles (the death camera's rotate stick), right / left (rising, outside the
-	 * weapon menu) ask to move the spectator camera on / back. The prototype then blocked a
-	 * dead network player's talk (theVoice) and, in single player, let SELECT+X ask for a
-	 * respawn; the release has neither (0x28f6a0 (release)). ELF: the pad is not NULL-tested. */
+	/* 0x2cdd70 (s2) (CZSealBody::PreTick while dead; returns 1): the pad still drives the
+	 * throttles (the death camera's rotate stick). In a network game right / left (rising,
+	 * outside the weapon menu) ask to move the spectator camera on / back, where nobody comes
+	 * back, for a ghost and for a spectator. Where players come back the button of function 0,
+	 * pressed outside every menu 5 s after the death, switches the body's node by its opacity,
+	 * puts its transparency into the AI net state and, at opacity 0,
+	 * asks for the respawn. ELF: the pad is not NULL-tested. */
 	CZSealBody *seal = static_cast<CZSealBody *>(m_entity);
 	CPad *pad = m_padid == 0 ? CInput::m_pads[0] : NULL;
+	zdb::CNode *node = seal->GetNode();
+	bool pressed = false;
 	ThrottlesPreTick(pad, dT);
 	MENU_STATE menu = m_menustate;
-	seal->m_advance_camera = pad->m_state[static_cast<u8>(PAD_BUTTON::PAD_RIGHT)] == KEY_RISING && menu != stateWeaponSel;
-	seal->m_retreat_camera = pad->m_state[static_cast<u8>(PAD_BUTTON::PAD_LEFT)] == KEY_RISING && menu != stateWeaponSel;
+
+	if (menu == stateNone)
+		pressed = CCtrlrConfigs::GetButtonState((PadBtnFunc::_)0, *pad) == KEY_FALLING;
+
+	if (!theNetwork.m_bNetwork)
+		return;
+
+	CZNetGame *game = theMission.m_pNetGame;
+	f32 dead = theMission.m_timer - seal->m_time_of_death;
+
+	if (!game->m_allow_respawn || game->m_am_a_ghost || CZPersonaState::IsSpectator())
+	{
+		seal->m_advance_camera = pad->m_state[static_cast<u8>(PAD_BUTTON::PAD_RIGHT)] == KEY_RISING && menu != stateWeaponSel;
+		seal->m_retreat_camera = pad->m_state[static_cast<u8>(PAD_BUTTON::PAD_LEFT)] == KEY_RISING && menu != stateWeaponSel;
+	}
+
+	if (pressed && !game->m_am_a_ghost && !CZPersonaState::IsSpectator() && game->m_allow_respawn && !(dead <= 5.0f))
+	{
+		f32 opacity = node->m_Opacity;
+		bool visible = opacity != 0.0f;
+		node->SetActive(visible);
+		SealAiNetState state;
+		memset(&state, 0, sizeof(state));
+
+		if (visible && !(opacity <= 0.0f))
+			state.m_transparency = (u32)floorf(15.0f * (1.0f - opacity));
+		else
+			state.m_transparency = 15;
+
+		u32 word;
+		memcpy(&word, &state, 4);
+		SetAiNetState(word);
+
+		if (!visible)
+			seal->m_needs_respawn = true;
+	}
+
+	CZSealState::UpdateLocalSeal(seal);
 }
 
 /* @socom-skeleton stub UpdateAiVisMap__9CSealCtrlFv */
-bool CSealCtrl::UpdateAiVisMap()
-{
-	/* 0x283e60 (CZSealBody::UpdateAiMapLoc on a new cell): the vis map follows the body's
-	 * valid AI map location; 0 without a vis map, and nobody makes one any more (the class is gone in SOCOM 2) */
-	return false;
-}
-
+/* s2_proto: removed; no vis maps (its caller was CZSealBody::UpdateAiMapLoc) */
 /* @socom-skeleton stub SetViewRange__9CSealCtrlFf */
+/* s2_proto 0x2cdd20: deviating; the range is also kept in the AI parameters; without a camera a range of zero or less is stored as it is */
 void CSealCtrl::SetViewRange(float range)
 {
-	/* 0x283e00: the view range (value and decay goal); zero or less: 0.95 of the camera's
-	 * mid plane */
-	if (!(range <= 0.0f))
+	/* 0x283e00: the view range (value, decay goal and the AI parameter); zero or less: 0.95 of
+	 * the camera's mid plane */
+	if (range <= 0.0f)
 	{
-		m_visrange.m_value = range;
-		m_visrange.m_goal = range;
-		return;
+		zdb::CCamera* cam = zdb::CWorld::m_world->m_camera;
+
+		if (cam != NULL)
+			range = 0.949999989f /* 0x3f733333 */ * cam->m_mid_plane;
 	}
 
-	zdb::CCamera* cam = zdb::CWorld::m_world->m_camera;
-
-	if (cam != NULL)
-	{
-		m_visrange.m_value = 0.95f * cam->m_mid_plane;
-		m_visrange.m_goal = m_visrange.m_value;
-	}
+	m_visrange.m_value = range;
+	m_visrange.m_goal = range;
+	m_aiParams.visual_range = range;
 }
 
 /* @socom-skeleton stub PerturbAimVector__9CSealCtrlFP6CPnt3D */
 /* release 0x28f2e0: deviating; source unchanged; CZSealBody's m_accuracy at the release's offset */
+/* s2_proto 0x2cda30: deviating; compiler only; CPnt3D's constructors, products and sums called out of line; m_accuracy's place */
 void CSealCtrl::PerturbAimVector(CPnt3D *dir)
 {
 	/* 0x283c00 (HandleFireWeapon): the shot direction spread by the body's accuracy: its
@@ -218,6 +240,7 @@ void CSealCtrl::PerturbAimVector(CPnt3D *dir)
 
 /* @socom-skeleton stub TickMPBomb__9CSealCtrlFf */
 /* release 0x28f160: deviating; no search for the dropped bomb's node (GetClosestNode); the timer runs on the reticle's action node or the last reticle node; the site test is CanPerformAction (was CanPlaceBomb and the kit's bomb) */
+/* s2_proto 0x2cd8a0: deviating; compiler only; the members' places */
 void CSealCtrl::TickMPBomb(float dT)
 {
 	/* 0x2838f0 (PostTick-side, network: the action button held on the MP bomb): while a bomb
@@ -298,9 +321,4 @@ void CSealCtrl::MPBomb_TimerAvailable(bool available)
  * it lies between seal_command.cpp (AllowCommandFOLLOW 0x28ed80 (release)) and this file's
  * lowest function MPBomb_TimerAvailable 0x28f140 (release), so it is either this file's last
  * function or seal_command.cpp's first; placed with the other small CSealCtrl helpers */
-bool CSealCtrl::MenuStateIs(MENU_STATE state)
-{
-	/* 0x28f120 (release): the menu-state byte (+0x221) against the argument's low byte;
-	 * callers CMission::Tick and 0x1f9210 (release) on the player's controller */
-	return (u8)state == (u8)m_menustate;
-}
+/* SOCOM 2: gone (0x28f120 (release)): the test is written out where it is needed */

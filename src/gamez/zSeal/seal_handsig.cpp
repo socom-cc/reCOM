@@ -23,48 +23,57 @@
 static unsigned char MultiplayerMsgStrings[28];
 
 /* @socom-skeleton stub m_handSignal */
-static int m_handSignal[24];
+/* s2_proto: removed; (0x5220b0) now an array of CHandSignal: 0x5c1c20 (s2), its second element 0x5c1c26 */
+/* s2_proto 0x5c1c20: new; the anim types by signal: SOCOM 1's m_handSignal, 24 words, as six CHandSignal of three s16; the first one (none) stays -1 */
+static CHandSignal m_handSignal[6];
+/* s2_proto 0x5c1c26: new; that array's second element, where InitHandSignals starts */
+
+/* s2_proto 0x50b1b0: new; the signals' names in motion.rdr (SOCOM 1 had two tables of four in InitHandSignals, with "Wave", "Shrug" and "Radio"). guess: the name */
+static const char *handSignalNames[6] = {"null", "follow", "holdposition", "fireatwill", "deploy", "Point"};
 
 /* @socom-skeleton stub __ct__11CHandSignalFv */
+/* s2_proto 0x333bf0: deviating; three s16 (were words) */
 CHandSignal::CHandSignal()
 {
-	/* 0x2e3bd0: three words set to -1 */
+	/* 0x2e3bd0: the three set to -1 */
 	m_value[0] = -1;
 	m_value[1] = -1;
 	m_value[2] = -1;
 }
 
 /* @socom-skeleton body InitHandSignals__10CZSealBodyFv */
+/* s2_proto 0x333b00: deviating; one loop over the signals 1 to 5; "Point" standing and crouched only, "Wave", "Shrug" and "Radio" are gone */
 void CZSealBody::InitHandSignals()
 {
-	/* 0x2e38c0: the hand-signal anim types per signal and body state (stand, crouch, prone):
-	 * follow, holdposition, fireatwill, deploy ("Signal %s", "Crouch signal %s", "Prone signal
-	 * %s"), then Point, Wave, Shrug, Radio (one anim for all three) */
-	static const char *const signals[4] = {"follow", "holdposition", "fireatwill", "deploy"};
-	static const char *const formats[3] = {"Signal %s", "Crouch signal %s", "Prone signal %s"};
-	static const char *const others[4] = {"Point", "Wave", "Shrug", "Radio"};
+	/* 0x2e38c0: the hand-signal anim types per signal and body state (stand, crouch, prone) */
 	char buf[256];
 
-	for (int s = 0; s < 4; s++)
+	for (int i = 1; i < 6; i++)
 	{
-		for (int f = 0; f < 3; f++)
-		{
-			sprintf(buf, formats[f], signals[s]);
-			m_handSignal[s * 3 + f] = (s16)FindAnimType(buf);
-		}
-	}
+		const char *name = handSignalNames[(u8)i];
 
-	for (int s = 0; s < 4; s++)
-	{
-		s32 type = (s16)FindAnimType(others[s]);
-		m_handSignal[(4 + s) * 3] = type;
-		m_handSignal[(4 + s) * 3 + 1] = type;
-		m_handSignal[(4 + s) * 3 + 2] = type;
+		if (i == HANDSIGNAL_POINT)
+		{
+			AnimType type = FindAnimType(name);
+			m_handSignal[i].m_value[0] = (s16)type;
+			m_handSignal[i].m_value[1] = (s16)type;
+			m_handSignal[i].m_value[2] = -1;
+		}
+		else
+		{
+			sprintf(buf, "Signal %s", name);
+			m_handSignal[i].m_value[0] = (s16)FindAnimType(buf);
+			sprintf(buf, "Crouch signal %s", name);
+			m_handSignal[i].m_value[1] = (s16)FindAnimType(buf);
+			sprintf(buf, "Prone signal %s", name);
+			m_handSignal[i].m_value[2] = (s16)FindAnimType(buf);
+		}
 	}
 }
 
 /* @socom-skeleton stub DoHandSignal__10CZSealBodyF15SEAL_HANDSIGNAL */
 /* release 0x2f8470: deviating; no signal unless the top blend cycles (flag 0x40); body states other than standing, crouched and prone give none (were the standing column) */
+/* s2_proto 0x333950: deviating; the signal read unsigned; the anim type is a s16 of the CHandSignal */
 int CZSealBody::DoHandSignal(SEAL_HANDSIGNAL signal)
 {
 	/* 0x2e3760: the signal's anim for the body state (crouched 1, prone 2, else standing)
@@ -104,13 +113,14 @@ int CZSealBody::DoHandSignal(SEAL_HANDSIGNAL signal)
 		column = 0;
 	else
 		return -1;
-	int type = m_handSignal[(s8)signal * 3 + column];
+	s16 type = m_handSignal[(u8)signal].m_value[column];
 
 	if (type == -1)
 		return -1;
 
-	if ((int)m_blends.Top()->m_animType != type)
+	if ((s16)m_blends.Top()->m_animType != type)
 		PushBlend((AnimType)type, (u8)state, false);
 
 	return type;
 }
+/* s2_proto: removed; the strings 0x46eb60 "follow" (0x51f388 (s2)), 0x46ebe0 "Radio" (0x5246e0 (s2)) */

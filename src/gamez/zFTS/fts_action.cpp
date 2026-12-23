@@ -163,6 +163,7 @@ void CNodeAction::Reset()
 
 		action->m_handle = NULL;
 		action->m_done_count = 0; /* 0x201c24 (release) */
+		action->m_reserved_by = CEntity::invalidId;
 	}
 }
 
@@ -290,15 +291,15 @@ CNodeAction * CNodeAction::GetActionById(unsigned int id)
 
 /* @socom-skeleton stub GetClosestAction__11CNodeActionFPC6CPnt3Df */
 /* release 0x201430: deviating; the height test in float (fabsf, c.lt.s; was fabs and a compare in double) */
-int CNodeAction::GetClosestAction(const CPnt3D *point, float height)
+CNodeAction *CNodeAction::GetClosestAction(const CPnt3D *point, float height, f32 *distance)
 {
-	/* 0x1fee40 (ftsFixupAiMap): the id of the action whose node is nearest the point in x/z,
-	 * among those within height of it in y (any height when -1); -1 when none. ELF quirk
+	/* 0x1fee40 (ftsFixupAiMap): the action whose node is nearest the point in x/z,
+	 * among those within height of it in y (any height when -1), and its distance; NULL when none. ELF quirk
 	 * kept: a first unit matrix is made and unused. */
 	CMatrix unused;
 	sceVu0UnitMatrix(unused.m_matrix);
 	f32 best = -1.0f;
-	int id = -1;
+	CNodeAction *found = NULL;
 
 	for (Container::iterator it = m_actions.begin(); it != m_actions.end(); ++it)
 	{
@@ -324,12 +325,15 @@ int CNodeAction::GetClosestAction(const CPnt3D *point, float height)
 
 		if (best == -1.0f || dist < best)
 		{
-			id = action->m_id;
+			found = action;
 			best = dist;
 		}
 	}
 
-	return id;
+	if (found != NULL)
+		*distance = sqrtf(best);
+
+	return found;
 }
 
 /* @socom-skeleton stub __ct__11CNodeActionFPQ23zdb5CNodeP6CZAnimP6CValvePQ23zdb10CTexHandle */
@@ -350,6 +354,9 @@ CNodeAction::CNodeAction(zdb::CNode *node, CZAnim *anim, CValve *valve, zdb::CTe
 	m_network_log = 1;
 	m_descriptor = NULL;
 	m_done_count = 0; /* 0x201408 (release) */
+	m_team_mask = (u32)-1;
+	m_reserved_by = CEntity::invalidId;
+	m_once = false;
 }
 
 /* @socom-skeleton stub __dt__11CNodeActionFv */
@@ -456,6 +463,29 @@ bool CNodeAction::IsReady()
 	/* 0x200f80 (release): no running copy (OnActionDone cleared it); caller
 	 * CSealCtrlAi::AllowCommand on the reticule's action (zSeal) */
 	return m_handle == NULL;
+}
+
+/* s2_proto 0x22ce60: new; no running copy, and a once-only action not done yet */
+bool CNodeAction::IsAvailable()
+{
+	return m_handle == NULL && (!m_once || m_done_count == 0);
+}
+
+/* s2_proto 0x22cf70: new; the seal's while nobody else has it */
+bool CNodeAction::Reserve(u32 id)
+{
+	if (m_reserved_by != (u32)CEntity::invalidId && m_reserved_by != id)
+		return false;
+
+	m_reserved_by = id;
+	return true;
+}
+
+/* s2_proto 0x22cfa0: new; the seal gives it back */
+void CNodeAction::Unreserve(u32 id)
+{
+	if (m_reserved_by == id)
+		m_reserved_by = CEntity::invalidId;
 }
 
 /* release 0x200f50: new; name: the user's decision, row 51 */

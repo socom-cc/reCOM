@@ -32,6 +32,7 @@ class sceNetcnfifData;
 // #include "gamez/zValve/zvalve.h"
 
 class CZAnim;
+class CZSealBody;
 class CZNetwork;
 class CZOnlineLobby;
 class ClanMemberItem;
@@ -411,6 +412,7 @@ public:
 	 * No zNetwork function reads or writes them */
 	bool m_join_checked;   /* release: new member; +0xb0 (release). name: the user's decision, row M152; guess: the type (zFTS part B's) */
 	bool m_join_collision; /* release: new member; +0xb1 (release). name: the user's decision, row M153; guess: the type (zFTS part B's) */
+	bool m_allow_respawn; /* +0xd4 (s2), new: dead players come back (0x2201f0 (s2) sets it by the major state, not written yet; Initialize clears it). name: after the valve mp_allow_respawn */
 
 	CNetClock m_clock; /* release: moved; +0xb4 (release), was +0xa0; 28 bytes (was 32) */
 
@@ -454,6 +456,7 @@ public:
 	 * (inline, emitted in hud_scorepopup.cpp's unit: the score popup's team score getters) */
 	int GetE3ScoreTeam00() const { return m_mpe3_score00; }
 	int GetE3ScoreTeam08() const { return m_mpe3_score08; }
+	static bool OnTerrTeam(CZSealBody *); /* SOCOM 2, 0x239ee0 (s2) (fts_net_persona.cpp) */
 	bool OnTerrTeam(); /* SOCOM 2, 0x239eb0 (s2) (fts_net_persona.cpp) */
 };
 

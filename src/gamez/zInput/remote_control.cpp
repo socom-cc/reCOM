@@ -55,18 +55,18 @@ CRemoteCtrl::~CRemoteCtrl()
 
 /* @socom-skeleton stub GetRemoteAiState__11CRemoteCtrlFv */
 /* s2_proto 0x31b940: deviating; virtual (slot +0xa4); the same body */
-u8 CRemoteCtrl::GetRemoteAiState()
+AI_STATE CRemoteCtrl::GetRemoteAiState()
 {
 	/* 0x2ce860: the low byte of the AI net state (vtable GetAiNetState) of a seal in a vehicle
 	 * slot, else 0 */
 	if (m_entity->m_vehicle_index == 0)
-		return 0;
+		return STATE_UNKNOWN;
 	u32 state = GetAiNetState();
-	return (u8)(state & 0xff);
+	return (AI_STATE)(u8)(state & 0xff);
 }
 
 /* @socom-skeleton stub GetRemoteAiFollowMaster__11CRemoteCtrlFv */
-/* s2_proto: removed; nothing asks a remote seal for its follow master any more; its two callers in zSeal/seal_command.cpp keep the look-up there until zSeal is worked */
+/* s2_proto: removed; nothing asks a remote seal for its follow master any more */
 
 /* s2_proto 0x31b990: new; IsInVehicle: whether the seal sits in a vehicle slot (caller CZSealBody::InvalidateFollowParams) */
 bool CRemoteCtrl::IsInVehicle() const
@@ -76,7 +76,7 @@ bool CRemoteCtrl::IsInVehicle() const
 
 /* @socom-skeleton stub OnCommand__11CRemoteCtrlFP10CZSealBody10FT_COMMANDPvb */
 /* s2_proto 0x31b8f0: deviating; the order goes out without the point (NULL) */
-void CRemoteCtrl::OnCommand(CZSealBody *commander, FT_COMMAND command, void *, bool)
+void CRemoteCtrl::OnCommand(CZSealBody *commander, FT_COMMAND command, FT_TARGET, bool)
 {
 	/* 0x2ce740: HOLDPOS (5) and FOLLOW (4) go to the remote seal's owner over the network */
 	u8 cmd = (u8)command;
@@ -86,7 +86,7 @@ void CRemoteCtrl::OnCommand(CZSealBody *commander, FT_COMMAND command, void *, b
 
 /* @socom-skeleton stub AllowCommand__11CRemoteCtrlFP10CZSealBody10FT_COMMANDPv */
 /* s2_proto 0x31b890: deviating; source unchanged; the two tests are written out at other places of CSealCtrl */
-bool CRemoteCtrl::AllowCommand(CZSealBody *commander, FT_COMMAND command, void *)
+bool CRemoteCtrl::AllowCommand(CZSealBody *commander, FT_COMMAND command, FT_TARGET)
 {
 	/* 0x2ce6e0: only HOLDPOS (5) and FOLLOW (4), as CSealCtrl decides them */
 	u8 cmd = (u8)command;

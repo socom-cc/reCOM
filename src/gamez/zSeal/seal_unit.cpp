@@ -308,6 +308,115 @@ CZSealBody * CSealUnit::CanExtractEscortee(CZSealBody *seal)
 	return NULL;
 }
 
+/* port: interim (part 9): the units still give SOCOM 1's orders, whose data is the pointer; the seals take SOCOM 2's, a
+ * FT_TARGET with the data in the unit. The two functions stand at every place where a unit asks or orders one seal. The
+ * data goes to the seal's own unit, where his controller reads it (OnCommand). */
+static bool IsMoveOrder(FT_COMMAND cmd)
+{
+	return cmd == CMD_RUNTO || cmd == CMD_MOVETO || cmd == CMD_STEALTHTO || cmd == CMD_ATTACKTO || cmd == CMD_LEADTO;
+}
+
+static FT_TARGET OrderTarget(CSealCtrl *ctrl, FT_COMMAND *cmd, void *data)
+{
+	CSealUnit *unit = ctrl->m_unit;
+
+	switch (*cmd)
+	{
+	case CMD_BREACHBANGCLEAR:
+	case CMD_BREACHFRAGCLEAR:
+	case CMD_BREACHNONECLEAR:
+	{
+		FT_TARGET target = *cmd == CMD_BREACHBANGCLEAR ? TGT_BR_BANG : *cmd == CMD_BREACHFRAGCLEAR ? TGT_BR_FRAG : TGT_BR_CLEAR;
+		*cmd = CMD_BREACH;
+
+		if (data != NULL && unit != NULL)
+			unit->SetCommandData(data); /* the template */
+
+		return target;
+	}
+
+	case CMD_ACTION:
+	case CMD_DEPLOY:
+		if (data == NULL || unit == NULL)
+			return TGT_UNKNOWN;
+
+		unit->SetCommandData(data); /* the node action; the EQUIP_ITEM */
+		return TGT_UNIT;
+
+	default:
+		break;
+	}
+
+	if (IsMoveOrder(*cmd) && data != NULL && unit != NULL)
+	{
+		/* the packed cell (map id, x, y from the top) as a CAiMapLoc */
+		u32 packed = (u32)(uintptr_t)data;
+		CAiMapLoc loc;
+		u32 word = 0;
+		memcpy(&loc, &word, 4);
+		loc.m_mapid = (packed >> 26) & 0x3f;
+		loc.x = (packed >> 13) & 0x1fff;
+		loc.y = packed & 0x1fff;
+		memcpy(&word, &loc, 4);
+		unit->SetCommandData((const void *)(uintptr_t)word);
+		return TGT_UNIT;
+	}
+
+	return IsMoveOrder(*cmd) ? TGT_CROSSHAIRS : TGT_UNKNOWN;
+}
+
+static bool SealAllows(CSealCtrl *ctrl, CZSealBody *source, FT_COMMAND cmd, void *data)
+{
+	if (IsMoveOrder(cmd))
+		return ctrl->AllowCommand(source, cmd, TGT_CROSSHAIRS); /* always, as without data */
+
+	if (cmd == CMD_DEPLOY && data == NULL)
+	{
+		/* any item: SOCOM 1's controller went through the list itself */
+		for (int i = 0; (u8)CSealCtrlAi::aiDeployList[i] != 0xff; i++)
+		{
+			if (SealAllows(ctrl, source, cmd, (void *)(uintptr_t)(u8)CSealCtrlAi::aiDeployList[i]))
+				return true;
+		}
+
+		return false;
+	}
+
+	FT_TARGET target = OrderTarget(ctrl, &cmd, data);
+	return ctrl->AllowCommand(source, cmd, target);
+}
+
+void OrderSeal(CZSealBody *seal, CZSealBody *source, FT_COMMAND cmd, void *data, bool quiet)
+{
+	CSealCtrl *ctrl = static_cast<CSealCtrl *>(seal->m_control);
+
+	if ((cmd == CMD_FOLLOW || cmd == CMD_REGROUP) && source != NULL && ctrl->GetSealCtrlAi() != NULL)
+	{
+		/* the place beside the master, which SOCOM 1's OnCommand took from the data and its
+		 * follow functions (part 6) read from the controller */
+		CPnt3D offset(15.0f, 0.0f, -15.0f);
+
+		if (data != NULL)
+			offset = *(const CPnt3D *)data;
+
+		ctrl->GetSealCtrlAi()->SetFollowOffset(&offset);
+	}
+
+	bool regroup = cmd == CMD_REGROUP;
+
+	if (regroup)
+		cmd = CMD_FOLLOW; /* a seal has no REGROUP any more */
+
+	FT_TARGET target = OrderTarget(ctrl, &cmd, data);
+	seal->IssueCommand(source, cmd, target, quiet);
+
+	/* SOCOM 1: a seal who followed already confirms a REGROUP all the same */
+	CSealCtrlAi *ai = ctrl->GetSealCtrlAi();
+
+	if (regroup && source != NULL && ai != NULL && ai->AiStateIs(STATE_FOLLOW))
+		ai->GetAiState()->m_unk_0c_1 = quiet || ai->m_unit->FrontSeal() != seal;
+}
+
 /* @socom-skeleton stub AllowCommand__9CSealUnitFP10CZSealBody10FT_COMMANDPv */
 /* release 0x2ea200: deviating; EXTRACT by CanExtractEscortee; the breaches need the unit together (500) and the source's reticle point within 1500 (GetCenter, GetMaxDistSq) */
 bool CSealUnit::AllowCommand(CZSealBody *source, FT_COMMAND cmd, void *data)
@@ -370,7 +479,7 @@ bool CSealUnit::AllowCommand(CZSealBody *source, FT_COMMAND cmd, void *data)
 	for (std::list<CZSealBody *>::iterator i = m_seals.begin(); i != m_seals.end() && !allow; ++i)
 	{
 		CSealCtrl *ctrl = *i != NULL ? static_cast<CSealCtrl *>((*i)->m_control) : NULL;
-		allow = ctrl != NULL ? ctrl->AllowCommand(source, cmd, data) : false;
+		allow = ctrl != NULL ? SealAllows(ctrl, source, cmd, data) : false;
 	}
 
 	switch (cmd)
@@ -427,7 +536,7 @@ bool CSealUnit::AllowCommand(CZSealBody *source, FT_COMMAND cmd, void *data)
 			CSealCtrl *ctrl = static_cast<CSealCtrl *>(target->m_control);
 
 			if (ctrl != NULL && ctrl->m_unit != this)
-				allow = ctrl->AllowCommand(source, cmd, data);
+				allow = SealAllows(ctrl, source, cmd, data);
 		}
 	}
 
@@ -454,6 +563,9 @@ CSealUnit::CSealUnit(unsigned int num)
 	m_follow_source = NULL;
 	m_ambush = 0;
 	m_hold_up = 0;
+	m_formation = 1;
+	m_command_data.m_size = 0;
+	memset(m_command_data.m_data, 0, sizeof(m_command_data.m_data));
 	m_unit_in_point = 0;
 	m_point_ticks = 0;
 	m_compassanchor = NULL;
@@ -689,7 +801,7 @@ void CSealUnit::PrivateNotify(CZSealBody *sender, UNIT_MESSAGE message, void *da
 			if (ai == NULL)
 				continue;
 
-			CValve *holdfire = ai->GetValve((SEAL_VALVE)0);
+			CValve *holdfire = ai->GetValve(SEAL_VALVE::VALVE_HOLDFIRE);
 
 			if (holdfire == NULL || holdfire->m_value == 0)
 				continue;
@@ -1014,7 +1126,7 @@ bool CanUseAction(f32 pressure, CZSealBody *body, CNodeAction *action)
 }
 
 /* release 0x2e6880: new; name: the user's decision (sheet 2 row 390, CanDeployAtAction) */
-bool CanDeployAtAction(CZSealBody *source, CZSealBody *seal, CNodeAction *action, FT_COMMAND cmd)
+bool CanDeployAtAction(CZSealBody *source, CZSealBody *seal, CNodeAction *action, FT_TARGET target)
 {
 	/* 0x2e6880 (release) (CSealCtrlAi::AllowCommand's breach orders, 0x28e4a4 (release)):
 	 * never for an AI already breaching; BREACHNONECLEAR always, BREACHFRAGCLEAR with a
@@ -1024,16 +1136,17 @@ bool CanDeployAtAction(CZSealBody *source, CZSealBody *seal, CNodeAction *action
 	 * source's position, dot <= 0) or the action's first extra cell is inside */
 	CSealCtrlAi *ai = static_cast<CSealCtrl *>(seal->m_control)->GetSealCtrlAi();
 
-	if (ai != NULL && ai->FindAiState(STATE_BREACH) != NULL)
+	/* SOCOM 2: nor without an action or for a seal that is no AI */
+	if (action == NULL || ai == NULL || ai->FindAiState(STATE_BREACH) != NULL)
 		return false;
 
 	bool ok;
 
-	if (cmd == CMD_BREACHNONECLEAR)
+	if (target == TGT_BR_CLEAR)
 		ok = true;
-	else if (cmd == CMD_BREACHFRAGCLEAR)
+	else if (target == TGT_BR_FRAG)
 		ok = CanDeploy(&seal->m_kit, (EQUIP_ITEM)121, action);
-	else if (cmd == CMD_BREACHBANGCLEAR)
+	else if (target == TGT_BR_BANG)
 		ok = CanDeploy(&seal->m_kit, (EQUIP_ITEM)123, action);
 	else
 		ok = false;
@@ -1213,7 +1326,7 @@ CZSealBody * CSealUnit::SetFormation(CZSealBody *source, CPnt3D *offset)
 
 		if (seal != source)
 		{
-			seal->IssueCommand(source, CMD_FOLLOW, &off, true);
+			OrderSeal(seal, source, CMD_FOLLOW, &off, true);
 			off.x = off.x < 0.0f ? off.x - Xoff : off.x + Xoff;
 			off.z = off.z + Zoff;
 		}
@@ -1226,7 +1339,7 @@ CZSealBody * CSealUnit::SetFormation(CZSealBody *source, CPnt3D *offset)
 			{
 				off.x = off.x - Xoff;
 				off.z = off.z - Zoff * (1.0f - EoffMult);
-				(*e)->IssueCommand(source, CMD_FOLLOW, &off, true);
+				OrderSeal(*e, source, CMD_FOLLOW, &off, true);
 				off.x = off.x + Xoff;
 				off.z = off.z + Zoff;
 			}
@@ -1271,7 +1384,7 @@ void CSealUnit::VoiceHandSignal(CZSealBody *source, FT_COMMAND cmd, void *, bool
 	if (quiet || source == NULL)
 		return;
 
-	s8 signal = -1;
+	SEAL_HANDSIGNAL signal = HANDSIGNAL_NONE;
 
 	switch (cmd)
 	{
@@ -1279,22 +1392,22 @@ void CSealUnit::VoiceHandSignal(CZSealBody *source, FT_COMMAND cmd, void *, bool
 	case CMD_LEADTO:
 	case CMD_RUNTO:
 	case CMD_STEALTHTO:
-		signal = 0;
+		signal = HANDSIGNAL_FOLLOW;
 		break;
 	case CMD_FIREATWILL:
-		signal = 2;
+		signal = HANDSIGNAL_FIREATWILL;
 		break;
 	case CMD_HOLDPOS:
 	case CMD_HOLDFIRE:
-		signal = 1;
+		signal = HANDSIGNAL_HOLDPOSITION;
 		break;
 	case CMD_FOLLOW:
 		if (FrontCommand() != CMD_FOLLOW)
-			signal = 0;
+			signal = HANDSIGNAL_FOLLOW;
 		break;
 	case CMD_LASETARGET:
 	case CMD_DEPLOY:
-		signal = 3;
+		signal = HANDSIGNAL_DEPLOY;
 		break;
 	default:
 		break;
@@ -1302,7 +1415,7 @@ void CSealUnit::VoiceHandSignal(CZSealBody *source, FT_COMMAND cmd, void *, bool
 
 	CSealCtrl *ctrl = static_cast<CSealCtrl *>(source->m_control);
 	bool player = ctrl != NULL && ctrl->IsPlayer();
-	bool test = signal != -1 && player && m_unit_num == 3;
+	bool test = signal != HANDSIGNAL_NONE && player && m_unit_num == 3;
 
 	if (!test && m_unit_num == 1)
 	{
@@ -1326,7 +1439,7 @@ void CSealUnit::VoiceHandSignal(CZSealBody *source, FT_COMMAND cmd, void *, bool
 
 		if (lead == NULL)
 		{
-			signal = -1;
+			signal = HANDSIGNAL_NONE;
 		}
 		else
 		{
@@ -1334,12 +1447,12 @@ void CSealUnit::VoiceHandSignal(CZSealBody *source, FT_COMMAND cmd, void *, bool
 			CAiMapLoc to = lead->m_mapLocValid;
 
 			if (!AiMaps.CanSeeLine(from, to, NULL))
-				signal = -1;
+				signal = HANDSIGNAL_NONE;
 		}
 	}
 
-	if (signal != -1)
-		source->DoHandSignal((SEAL_HANDSIGNAL)signal);
+	if (signal != HANDSIGNAL_NONE)
+		source->DoHandSignal(signal);
 }
 
 /* @socom-skeleton stub HandleSupport__9CSealUnitFP10CZSealBody10FT_COMMANDPvb */
@@ -1463,20 +1576,28 @@ void GetUnitNameStringFromUnitNum(int unit, char *out)
 void GetSoundNameStringFromCmd(int unit, FT_COMMAND cmd, char *out, int leader)
 {
 	/* 0x2d2730: the confirmation sound of an order: SND_<unit>_<leader handle>_WILL_<order> */
-	static const char *const verbs[26] = {
-		NULL, "DEFAULT_ACTION", "DEPLOY", "FIREATWILL", "FOLLOW", "HOLDPOS", "HOLDFIRE", "REGROUP",
-		"REMOVEKILLS", "AMBUSH", "RESTRAIN", "GETDOWN", "ESCORT", "GOTO", "STEALTHTO", "RUNTO", "LEADTO",
-		"ATTACKTO", "BREACHBANGCLEAR", "BREACHFRAGCLEAR", "BREACHNONECLEAR", "BOMB", "EXTRACT",
-		"COVERTARGET", "LASETARGET", "CLEARAREA"
+	/* by the order, not its number: SOCOM 2 numbers the orders anew */
+	static const struct { FT_COMMAND cmd; const char *name; } verbs[25] = {
+		{ CMD_ACTION, "DEFAULT_ACTION" }, { CMD_DEPLOY, "DEPLOY" }, { CMD_FIREATWILL, "FIREATWILL" },
+		{ CMD_FOLLOW, "FOLLOW" }, { CMD_HOLDPOS, "HOLDPOS" }, { CMD_HOLDFIRE, "HOLDFIRE" },
+		{ CMD_REGROUP, "REGROUP" }, { CMD_REMOVEKILLS, "REMOVEKILLS" }, { CMD_AMBUSH, "AMBUSH" },
+		{ CMD_RESTRAIN, "RESTRAIN" }, { CMD_GETDOWN, "GETDOWN" }, { CMD_ESCORT, "ESCORT" },
+		{ CMD_MOVETO, "GOTO" }, { CMD_STEALTHTO, "STEALTHTO" }, { CMD_RUNTO, "RUNTO" },
+		{ CMD_LEADTO, "LEADTO" }, { CMD_ATTACKTO, "ATTACKTO" }, { CMD_BREACHBANGCLEAR, "BREACHBANGCLEAR" },
+		{ CMD_BREACHFRAGCLEAR, "BREACHFRAGCLEAR" }, { CMD_BREACHNONECLEAR, "BREACHNONECLEAR" },
+		{ CMD_BOMB, "BOMB" }, { CMD_EXTRACT, "EXTRACT" }, { CMD_COVERTARGET, "COVERTARGET" },
+		{ CMD_LASETARGET, "LASETARGET" }, { CMD_CLEARAREA, "CLEARAREA" }
 	};
 	char name[20] = "unknown";
 	GetUnitNameStringFromUnitNum(unit, name);
-	u32 c = (u8)cmd;
 
-	if (c < 26 && verbs[c] != NULL)
+	for (u32 i = 0; i < 25; i++)
 	{
-		sprintf(out, "SND_%s_%d_WILL_%s", name, leader, verbs[c]);
-		return;
+		if (cmd == verbs[i].cmd)
+		{
+			sprintf(out, "SND_%s_%d_WILL_%s", name, leader, verbs[i].name);
+			return;
+		}
 	}
 
 	/* the command's name; ELF quirk: its 5th character (a char, sign-extended) is passed as
@@ -1567,7 +1688,7 @@ void CSealUnit::ConfirmCommand(CZSealBody *, FT_COMMAND cmd, char *sr)
 		GetWeaponNameStringFromSRString(sr, item);
 		sprintf(buf, "SND_%s_%d_WILL_DEPLOY_%s", name, leader, item);
 	}
-	else if (c == CMD_GOTONODE || c == CMD_STEALTHTO || c == CMD_RUNTO || c == CMD_LEADTO || c == CMD_ATTACKTO || c == CMD_LASETARGET)
+	else if (c == CMD_MOVETO || c == CMD_STEALTHTO || c == CMD_RUNTO || c == CMD_LEADTO || c == CMD_ATTACKTO || c == CMD_LASETARGET)
 	{
 		char verb[32] = "";
 		char node[80];
@@ -1578,7 +1699,7 @@ void CSealUnit::ConfirmCommand(CZSealBody *, FT_COMMAND cmd, char *sr)
 		case CMD_LASETARGET: sprintf(verb, "LASETARGET"); break;
 		case CMD_LEADTO: sprintf(verb, "LEADTO"); break;
 		case CMD_RUNTO: sprintf(verb, "RUNTO"); break;
-		case CMD_GOTONODE: sprintf(verb, "GOTO"); break;
+		case CMD_MOVETO: sprintf(verb, "GOTO"); break;
 		case CMD_STEALTHTO: sprintf(verb, "STEALTHTO"); break;
 		default: break;
 		}
@@ -1718,17 +1839,17 @@ CZSealBody * CSealUnit::IssueCommand(CZSealBody *source, FT_COMMAND cmd, void *b
 			u8 base = (source->m_team & 0x100) != 0 ? 8 : 0;
 			u8 order = (u8)cmd;
 
-			if (order < 28 || order > 33)
+			if (order < CMD_RADIO_CHANNEL_ZERO || order > CMD_RADIO_CHANNEL_ONOFF)
 				return NULL;
 
 			u32 channel;
 
-			if (order == 32)
+			if (order == CMD_RADIO_CHANNEL_RESET)
 				channel = theMission.m_pNetGame->m_am_a_ghost ? 3 : m_radio_channel;
-			else if (order == 33)
+			else if (order == CMD_RADIO_CHANNEL_ONOFF)
 				channel = 5;
 			else
-				channel = order - 28;
+				channel = order - CMD_RADIO_CHANNEL_ZERO;
 
 			CValve *valve = m_radio_channel_valve;
 			u32 value = base | channel;
@@ -1749,7 +1870,7 @@ CZSealBody * CSealUnit::IssueCommand(CZSealBody *source, FT_COMMAND cmd, void *b
 					theVoice->Channel((int)channel, base != 0 ? 4 : 0);
 			}
 
-			if (order != 31 && order != 32)
+			if (order != CMD_RADIO_CHANNEL_THREE && order != CMD_RADIO_CHANNEL_RESET)
 				m_radio_channel = channel;
 
 			return NULL;
@@ -1770,7 +1891,7 @@ CZSealBody * CSealUnit::IssueCommand(CZSealBody *source, FT_COMMAND cmd, void *b
 	case CMD_LEADTO:
 	case CMD_RUNTO:
 	case CMD_STEALTHTO:
-	case CMD_GOTONODE:
+	case CMD_MOVETO:
 	case CMD_GETDOWN:
 	case CMD_REGROUP:
 	case CMD_HOLDPOS:
@@ -1802,14 +1923,14 @@ CZSealBody * CSealUnit::IssueCommand(CZSealBody *source, FT_COMMAND cmd, void *b
 		CZSealBody *target = source->GetReticuleSeal();
 
 		if (target != NULL && target->m_control != NULL
-			&& static_cast<CSealCtrl *>(target->m_control)->AllowCommand(source, cmd, buffer))
+			&& SealAllows(static_cast<CSealCtrl *>(target->m_control), source, cmd, buffer))
 		{
 			CPnt3D offset(15.0f, 0.0f, -15.0f);
 
 			if (cmd == CMD_FOLLOW && buffer == NULL)
 				buffer = &offset;
 
-			target->IssueCommand(source, cmd, buffer, true);
+			OrderSeal(target, source, cmd, buffer, true);
 			return target;
 		}
 	}
@@ -1824,7 +1945,7 @@ CZSealBody * CSealUnit::IssueCommand(CZSealBody *source, FT_COMMAND cmd, void *b
 		case CMD_BREACHBANGCLEAR:
 		case CMD_ATTACKTO:
 		case CMD_RUNTO:
-		case CMD_GOTONODE:
+		case CMD_MOVETO:
 		case CMD_LEADTO:
 		case CMD_STEALTHTO:
 		case CMD_FIREATWILL:
@@ -1847,10 +1968,10 @@ CZSealBody * CSealUnit::IssueCommand(CZSealBody *source, FT_COMMAND cmd, void *b
 			{
 				CSealCtrl *ctrl = static_cast<CSealCtrl *>((*i)->m_control);
 
-				if (ctrl != NULL && ctrl->AllowCommand(source, cmd, buffer))
+				if (ctrl != NULL && SealAllows(ctrl, source, cmd, buffer))
 				{
 					CPnt3D offset(15.0f, 0.0f, -15.0f);
-					(*i)->IssueCommand(source, cmd, &offset, quiet);
+					OrderSeal(*i, source, cmd, &offset, quiet);
 					return *i;
 				}
 			}
@@ -1869,7 +1990,7 @@ CZSealBody * CSealUnit::IssueCommand(CZSealBody *source, FT_COMMAND cmd, void *b
 	case CMD_LEADTO:
 	case CMD_RUNTO:
 	case CMD_STEALTHTO:
-	case CMD_GOTONODE:
+	case CMD_MOVETO:
 	{
 		/* 0x2d1528: the fireteam passes it to Bravo. The destination: the buffer's packed
 		 * map location ((map id << 26) | (x << 13) | y), else the cell under the source's
@@ -1922,7 +2043,7 @@ CZSealBody * CSealUnit::IssueCommand(CZSealBody *source, FT_COMMAND cmd, void *b
 			if (seal == source)
 				continue;
 
-			seal->IssueCommand(source, cmd, buffer, quiet);
+			OrderSeal(seal, source, cmd, buffer, quiet);
 			m_follow_source = seal;
 			SetFormation(seal, NULL);
 			return seal;
@@ -1984,7 +2105,7 @@ CZSealBody * CSealUnit::IssueCommand(CZSealBody *source, FT_COMMAND cmd, void *b
 			if (seal == source)
 				continue;
 
-			seal->IssueCommand(source, cmd, buffer, quiet);
+			OrderSeal(seal, source, cmd, buffer, quiet);
 			m_follow_source = seal;
 			SetFormation(seal, NULL);
 			return seal;
@@ -2006,7 +2127,7 @@ CZSealBody * CSealUnit::IssueCommand(CZSealBody *source, FT_COMMAND cmd, void *b
 		if ((target->m_team & 0x20000) != 0 && !m_seals.empty())
 		{
 			EscorteeJoinUnit(target);
-			target->IssueCommand(m_seals.front(), CMD_FOLLOW, NULL, false);
+			OrderSeal(target, m_seals.front(), CMD_FOLLOW, NULL, false);
 #ifdef SOCOM_PORT
 			SOCOM_PORT_TRACE("UNIT: %d: escort %s (follows %s)", m_unit_num, target->m_node->m_name, m_seals.front()->m_node->m_name);
 #endif
@@ -2035,12 +2156,12 @@ CZSealBody * CSealUnit::IssueCommand(CZSealBody *source, FT_COMMAND cmd, void *b
 			if (actor == NULL)
 			{
 				actor = seal;
-				seal->IssueCommand(source, cmd, buffer, quiet);
+				OrderSeal(seal, source, cmd, buffer, quiet);
 			}
 			else if (actor == front)
 			{
 				CPnt3D offset(5.0f, 0.0f, 10.0f);
-				seal->IssueCommand(front, CMD_FOLLOW, &offset, false);
+				OrderSeal(seal, front, CMD_FOLLOW, &offset, false);
 			}
 		}
 
@@ -2108,7 +2229,7 @@ CZSealBody * CSealUnit::IssueCommand(CZSealBody *source, FT_COMMAND cmd, void *b
 			last = *i;
 
 			if (last != source)
-				last->IssueCommand(source, cmd, buffer, quiet);
+				OrderSeal(last, source, cmd, buffer, quiet);
 		}
 
 		return last;
@@ -2126,9 +2247,9 @@ CZSealBody * CSealUnit::IssueCommand(CZSealBody *source, FT_COMMAND cmd, void *b
 			if (seal == source)
 				continue;
 
-			if (static_cast<CSealCtrl *>(seal->m_control)->AllowCommand(source, cmd, buffer))
+			if (SealAllows(static_cast<CSealCtrl *>(seal->m_control), source, cmd, buffer))
 			{
-				seal->IssueCommand(source, cmd, buffer, quiet);
+				OrderSeal(seal, source, cmd, buffer, quiet);
 				return seal;
 			}
 		}
@@ -2205,7 +2326,7 @@ CZSealBody * CSealUnit::IssueCommand(CZSealBody *source, FT_COMMAND cmd, void *b
 		result = *it;
 
 		if (result != source)
-			result->IssueCommand(source, cmd, buffer, quiet);
+			OrderSeal(result, source, cmd, buffer, quiet);
 	}
 
 	for (std::list<CSealUnit*>::iterator it = m_sub_units.begin(); it != m_sub_units.end(); ++it)
@@ -2420,7 +2541,7 @@ void CSealUnit::Tick(float dT, void *buf)
 
 				if (dead != NULL && ctrl != NULL)
 				{
-					ctrl->OnCommand(dead, CMD_HOLDPOS, NULL, false);
+					ctrl->OnCommand(dead, CMD_HOLDPOS, TGT_UNKNOWN, false);
 
 					if (ctrl->IsRemote())
 						m_escortees.erase(it);
@@ -2479,7 +2600,7 @@ void CSealUnit::Tick(float dT, void *buf)
 
 			if (prev != NULL)
 			{
-				seal->IssueCommand(prev, CMD_FOLLOW, &offset, true);
+				OrderSeal(seal, prev, CMD_FOLLOW, &offset, true);
 				offset.x = -offset.x;
 			}
 
@@ -2605,12 +2726,14 @@ void PlayRemoteMsg(CEntity *entity, int msg)
 	/* the release (0x2e16bc .. 0x2e1758 (release)): messages 46-52 are SOUP strings, written
 	 * "<name> : <text>" (the format 0x46df28 (release), new, after @4657's "unknown"); the
 	 * prototype took 47-51 and used the SOUP string as the format */
-	if (msg >= 46 && msg < 53)
+	bool soup_msg = (msg >= CMD_MP_SOP1 && msg <= CMD_MP_SOP5) || msg == CMD_MP_SOP6 || msg == CMD_MP_SOP7;
+
+	if (soup_msg)
 	{
 		if (entity == NULL)
 			return;
 
-		const char *soup = CZPersonaState::GetSOUPString(seal, msg - 46);
+		const char *soup = CZPersonaState::GetSOUPString(seal, msg <= CMD_MP_SOP5 ? msg - CMD_MP_SOP1 : msg - CMD_MP_SOP6 + 5);
 		text = soup != NULL ? soup : "";
 		sprintf(line, "%s : %s", name, text);
 	}
@@ -2660,7 +2783,7 @@ void PlayRemoteMsg(CEntity *entity, int msg)
 	if (strlen(line) == 0)
 		return;
 
-	theMission.m_messenger.Add_Message(line, msg < 53 ? 3 : msg < 65 ? 5 : 0, false, 0, 0.0f);
+	theMission.m_messenger.Add_Message(line, soup_msg || msg < CMD_MP_USERTAUNT1 ? 3 : msg < CMD_MP_BOMB_DEFUSED ? 5 : 0, false, 0, 0.0f);
 }
 
 /* @socom-skeleton stub GetAwareCounter__9CSealUnitCFv */
@@ -2948,4 +3071,76 @@ float CSealUnit::GetCenter(CPnt3D *out, int depth)
 		out->Scale(1.0f / count, out);
 
 	return count;
+}
+
+/* s2_proto 0x31bc50: new; the pointer kept with the unit for its order, NULL without one */
+const void *CSealUnit::GetCommandData()
+{
+	const void *data = NULL;
+
+	if (m_command_data.m_size == 4)
+		memcpy(&data, m_command_data.m_data, 4);
+
+	return data;
+}
+
+/* s2_proto 0x323be0: new; the order's data, when it is of that size */
+bool CSealUnit::GetCommandData(void *data, int size)
+{
+	if (data == NULL || size == 0 || m_command_data.m_size != size)
+		return false;
+
+	memcpy(data, m_command_data.m_data, size);
+	return true;
+}
+
+/* s2_proto 0x31bcc0: new; keeps the pointer itself with the unit for its order */
+bool CSealUnit::SetCommandData(const void *data)
+{
+	memcpy(m_command_data.m_data, &data, 4);
+	m_command_data.m_size = 4;
+	return true;
+}
+
+/* s2_proto 0x31d1a0: new; a seal's radio line; that an escortee follows goes to the other players too, unless it came from them (own: 1) */
+void SendRemoteMsg(CZSealBody *seal, u8 msg, int own)
+{
+	if (seal == NULL)
+		return;
+
+	if (msg == CMD_MP_ESCORTEE_FOLLOWING && own != 1)
+		SendMessageMessage((int)seal->m_id, (R_SEND_TO)-1, msg);
+
+	PlayRemoteMsg(seal, msg);
+}
+
+/* s2_proto 0x323d50: new; two seals of one unit */
+bool IsSameUnit(CZSealBody *a, CZSealBody *b)
+{
+	if (a == NULL || b == NULL)
+		return false;
+
+	CSealUnit *unit = static_cast<CSealCtrl *>(a->m_control)->m_unit;
+	return unit != NULL && unit == static_cast<CSealCtrl *>(b->m_control)->m_unit;
+}
+
+/* s2_proto 0x558798: new; the scale of a formation's places, then the side and the depth of the first two. guess: the names */
+static f32 formation_scale = 1.5f;
+/* s2_proto 0x55879c: new; see above */
+static f32 formation_side = 15.0f;
+/* s2_proto 0x5587a0: new; see above */
+static f32 formation_back = -15.0f;
+
+/* s2_proto 0x3205e0: new; a place in the formation behind the leader. Quirks kept: the kind of formation is not read, the third and the fourth place are the same, the last four are his own */
+void GetFormationOffset(int, int place, CPnt3D *offset)
+{
+	/* s2_proto 0x5c1880: new; the eight places, its guard 0x5597a0 */
+	static CPnt3D places[8] = {
+		CPnt3D(formation_side, 0.0f, formation_back),
+		CPnt3D(-formation_side, 0.0f, formation_back),
+		CPnt3D(2.0f * -formation_side, 0.0f, 2.0f * formation_back),
+		CPnt3D(2.0f * -formation_side, 0.0f, 2.0f * formation_back),
+		CPnt3D::zero, CPnt3D::zero, CPnt3D::zero, CPnt3D::zero
+	};
+	places[place].Scale(formation_scale, offset);
 }

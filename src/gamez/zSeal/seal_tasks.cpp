@@ -542,15 +542,15 @@ bool CTComm::Tick(_zanim_cmd_hdr* header, f32* dT)
 		return true;
 	}
 
-	if (cmd == 26 || cmd == 27)
+	if (cmd == CMD_AWARE || cmd == CMD_AWAKE)
 	{
 		CEntity *cur = ai != NULL ? ai->m_target.m_target.m_ent : NULL;
 
 		/* the release (0x2cf680 (release)): CAiTarget::IsTargetValid (0x300940 (release)) */
-		if (cmd == 26 && !(ai != NULL && ai->m_target.IsTargetValid()))
+		if (cmd == CMD_AWARE && !(ai != NULL && ai->m_target.IsTargetValid()))
 			goto issue;
 
-		if (cmd == 26)
+		if (cmd == CMD_AWARE)
 			target = cur;
 
 		for (std::list<CEntity*>::iterator it = CEntity::m_list.begin(); it != CEntity::m_list.end(); ++it)
@@ -566,7 +566,7 @@ bool CTComm::Tick(_zanim_cmd_hdr* header, f32* dT)
 			if (ctrl == NULL || !ctrl->IsAi())
 				continue;
 
-			if (cmd == 26)
+			if (cmd == CMD_AWARE)
 			{
 				/* the release: the Debug line is gone */
 				ctrl->GetSealCtrlAi()->SetAiAware(AIA_GENERAL, NULL);
@@ -3792,7 +3792,7 @@ bool CTTeam::Tick(_zanim_cmd_hdr* header, f32* dT)
 /* release 0x2c5d50: deviating; compiler only; the float-to-int conversion inline (cvt.w.s, was fptosi) */
 _zanim_cmd_hdr* CTValve::Parse(_zrdr* reader)
 {
-	/* 0x2b4510 (written, untested): values: the AI's own valve (CSealCtrlAi::get_valve; 5
+	/* 0x2b4510 (written, untested): values: the AI's own valve (CSealCtrlAi::get_valve; VALVE_ERROR
 	 * none: no record), then an operator (alone: that compare with 0; none: "!=" 0), then
 	 * the operand: a number, or a valve name (ParseValveName: an input valve's index, else
 	 * the anim's valve of that name; flags 0x8 | 0x10, 0x4 for an input valve) */
@@ -3804,7 +3804,7 @@ _zanim_cmd_hdr* CTValve::Parse(_zrdr* reader)
 	_zrdr *v = reader->array;
 	const char *name = v[0].type == ZRDR_STRING ? v[0].string : NULL;
 
-	if ((u8)CSealCtrlAi::get_valve(name) == 5)
+	if (CSealCtrlAi::get_valve(name) == SEAL_VALVE::VALVE_ERROR)
 		return NULL;
 
 	TASK_VALVE *task = (TASK_VALVE *)task_alloc(24, *(u16 *)&ai_cmdid[0]);

@@ -18,63 +18,18 @@
 static unsigned char MultiplayerMsgStrings[28];
 
 /* @socom-skeleton stub FootInSpace__10CZSealBodyFP10CZBodyAnimP6CPnt3DP6CPnt3Dffb */
-void CZSealBody::FootInSpace(CZSIScriptCommon *, CPnt3D *footL, CPnt3D *footR, float rotA, float rotB, bool notMirrored)
-{
-	/* 0x2a4dd0: each foot part is pitched by -rot (rotA on the left foot of an unmirrored
-	   anim, else on the right; rotB on the other), then the toe (seal_foot_bone along x) of
-	   the left / right foot is placed in space. The anim is not read. */
-	CZBodyPart *a;
-	CZBodyPart *b;
-	if (notMirrored)
-	{
-		b = m_rfoot;
-		a = m_lfoot;
-	}
-	else
-	{
-		a = m_rfoot;
-		b = m_lfoot;
-	}
-
-	CQuat q;
-	CQuat r;
-	if (rotA != 0.0f)
-	{
-		q.MakeXRot(-rotA);
-		q.Mul(&a->m_rot, &r);
-		a->m_rot.vec = r.vec;
-		a->m_rot.w = r.w;
-	}
-	if (rotB != 0.0f)
-	{
-		q.MakeXRot(-rotB);
-		q.Mul(&b->m_rot, &r);
-		b->m_rot.vec = r.vec;
-		b->m_rot.w = r.w;
-	}
-
-	CPnt3D toe;
-	if (footL)
-	{
-		toe = CPnt3D::zero;
-		toe.x = seal_foot_bone;
-		PartInSpace(m_lfoot, &toe, footL, NULL);
-	}
-	if (footR)
-	{
-		toe = CPnt3D::zero;
-		toe.x = seal_foot_bone;
-		PartInSpace(m_rfoot, &toe, footR, NULL);
-	}
-}
-
+/* s2_proto: removed; TurnSetup was its only caller; ApplyFootPlant works from the character's places */
 /* @socom-skeleton stub TurnSetup__10CZSealBodyFi */
 /* release 0x2b37c0: deviating; source unchanged; the foot members 48 bytes further (m_footL +0xea4, m_twist_back +0xeb0, m_footR +0xeb4, m_local_drot +0xec0) */
-void CZSealBody::TurnSetup(int)
+/* s2_proto: removed; TurnSetup 0x2f09c0 (s2) has no argument */
+
+/* s2_proto 0x2f09c0: new; the turn starts with neither foot planted (was: with the feet's places, 0x2b37c0 (release)); nothing without both feet */
+void CZSealBody::TurnSetup()
 {
-	/* 0x2a4d30: the turn starts from the feet's current positions (mirrored anim: left) */
-	ACTIVE_ANIM *rep = m_blends.Top()->Representative();
-	m_local_drot = 0.0f;
-	m_twist_back = 0.0f;
-	FootInSpace(rep->m_anim, &m_footL, &m_footR, 0.0f, 0.0f, true); /* SOCOM 2 has no mirrored anims (flag 0x40) */
+	if (m_lfoot == NULL || m_rfoot == NULL)
+		return;
+
+	m_footR_planted = 0;
+	m_footL_planted = 0;
 }
+/* s2_proto: removed; 0x468c30: seal_foot_bone, with FootInSpace */

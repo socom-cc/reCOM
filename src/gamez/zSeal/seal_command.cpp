@@ -40,198 +40,486 @@
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static unsigned char MultiplayerMsgStrings[28];
 
-/* the body of CRemoteCtrl::GetRemoteAiFollowMaster (0x2ce790), which SOCOM 2 does not have
- * (zInput): in AI state 9 (following) the seal whose id is bits 8..23 of the net state */
-static CZSealBody *RemoteFollowMaster(CRemoteCtrl *remote)
+/* s2_proto 0x5595dc: new; the satchel may be deployed anywhere, not only at an action of type 6; nothing sets it. guess: the name */
+static bool g_bSatchelAnywhere;
+/* s2_proto 0x5596b8: new; every seal is in reach of an order; nothing sets it. guess: the name */
+static bool g_bAlwaysInReach;
+
+/* s2_proto 0x2cb0e0: new; a cell of the walk back from the reticule: the first one that can be walked on ends it and is
+ * the answer */
+struct WALK_LINE_RESULT /* guess: every name */
 {
-	if (remote->GetRemoteAiState() != STATE_FOLLOW)
-		return NULL;
+	bool m_found;
+	CAiMapLoc m_loc; /* +0x4 (s2) */
+};
 
-	u32 state = remote->GetAiNetState();
-	CEntity *master = CEntity::m_list.GetEntityById((state >> 8) & 0xffff);
+static bool _walk_line_cell(const MAP_LINEWALK_STRUCT &walk, void *data)
+{
+	WALK_LINE_RESULT *result = (WALK_LINE_RESULT *)data;
 
-	if (master != NULL && master->m_type == CEntity::ENT_TYPE_SEAL)
-		return (CZSealBody *)master;
+	if (!CAiMap::IsWalkable(walk.m_cell))
+		return true;
 
-	return NULL;
+	result->m_found = true;
+	result->m_loc = walk.m_loc;
+	return false;
+}
+
+/* s2_proto 0x2cb070: new; the first cell from one point to another that can be walked on (steps of 0.2 cells) */
+bool _walk_line(const CPnt3D *from, const CPnt3D *to, CAiMapLoc *loc)
+{
+	WALK_LINE_RESULT result;
+	result.m_found = false;
+	AiMaps.WalkLine(from, to, _walk_line_cell, &result, 0.200000005f /* 0x3e4ccccd */);
+
+	if (result.m_found)
+		*loc = result.m_loc;
+
+	return result.m_found;
+}
+
+/* port: inline in the range tests below: the cells between two seals, x and y added */
+static s32 CellsApart(const CZSealBody *a, const CZSealBody *b)
+{
+	u32 ax = a->m_mapLocValid.x;
+	u32 bx = b->m_mapLocValid.x;
+	s32 ay = a->m_mapLocValid.y;
+	s32 by = b->m_mapLocValid.y;
+	return (s32)(ax < bx ? bx - ax : ax - bx) + (ay < by ? by - ay : ay - by);
+}
+
+/* port: inline in GetClosestReticuleAction, CanPullOut and the three tests of GETDOWN, HOLDPOS and FOLLOW: a living seal is
+ * in reach of the source's order when it is under his reticule (only with aimed) and, if they share a team, less than 30
+ * cells away. A seal of no common team is in reach however far it is */
+static bool InReach(CZSealBody *seal, CZSealBody *source, bool aimed)
+{
+	if (seal == NULL || !seal->m_isAlive)
+		return false;
+
+	bool friendly = source != NULL ? (source->m_team & seal->m_team) != 0 : true;
+
+	if (g_bAlwaysInReach)
+		return true;
+
+	if (source == NULL)
+		return false;
+
+	if (aimed && source->GetReticuleSeal() != seal)
+		return false;
+
+	return !friendly || CellsApart(source, seal) < 30;
+}
+
+/* s2_proto 0x2cd630: new; an escortee takes the order: restrained and not rescued, or any in a network game; from a source of the same team only under his reticule and less than 20 cells away */
+bool AllowCommandInRange(CZSealBody *seal, CZSealBody *source)
+{
+	/* s2_proto 0x5596b4: new; nothing sets it; SOCOM 1's always_allow$2300, then in AllowCommand's ESCORT */
+	static bool always_allow_escort;
+
+	if (seal == NULL || !seal->m_isAlive)
+		return false;
+
+	bool restrained = seal->m_restrained;
+	bool escortee = (seal->m_team & 0x20000) != 0;
+	bool friendly = source != NULL ? (source->m_team & seal->m_team) != 0 : true;
+	CSealCtrlAi *ai = static_cast<CSealCtrl *>(seal->m_control)->GetSealCtrlAi();
+	bool rescued = ai != NULL && ai->AiStateIs(STATE_RESCUED);
+
+	if (always_allow_escort)
+		return true;
+
+	bool ok = escortee && restrained && !rescued;
+
+	if (!ok)
+		ok = escortee && IsNetworkGame();
+
+	if (!ok || source == NULL)
+		return ok;
+
+	return friendly && source->GetReticuleSeal() == seal && CellsApart(source, seal) < 20;
 }
 
 /* @socom-skeleton stub AllowCommandFOLLOW__9CSealCtrlFP10CZSealBody */
 /* release 0x28ed80: deviating; an escortee outside the escortee unit may switch masters only in a network game; GetPosW inline */
+/* s2_proto 0x2cd2d0: deviating; not for an escortee alone: a hostage (team bit 0x40000) of unit 18 in reach may follow too, and a team mate (bit 2) only in a single player game; the reach is AllowCommandInRange's or 30 cells, no other master is asked for */
 unsigned char CSealCtrl::AllowCommandFOLLOW(CZSealBody *source)
 {
 	/* @socom-skeleton stub rangeSqThreshold$2333 */
-	static float rangeSqThreshold = 250000.0f;
+	/* s2_proto: removed; the reach counts in cells */
 	/* @socom-skeleton stub rangeScale$2336 */
-	static float rangeScale = 0.9f;
-
-	/* 0x283350: a seal (team bit 1; an escortee only when restrained and at the source's
-	 * reticle) that is not the player, not rescued and not team 0x10000000 may be told to
-	 * follow when it is not following already. An escortee: in the escortee unit (or, single
-	 * player, Bravo) when within 50 cells; else when it follows someone else and the source is
-	 * nearer than 0.9 x that master and 500 units. A remote seal (0x283474) reads its state and
-	 * master from the received net state (GetRemoteAiState / RemoteFollowMaster). */
+	/* s2_proto: removed; with the comparison to the other master */
 	if (source == NULL || IsPlayer())
 		return false;
 
+	bool net = IsNetworkGame();
 	CZSealBody *seal = static_cast<CZSealBody *>(m_entity);
-	bool aimed = seal == source->GetReticuleSeal();
-	bool net = theNetwork.m_bNetwork;
-	bool escortee = (seal->m_team & 0x20000) != 0;
-	bool other = (seal->m_team & 0x10000000) != 0;
-	AI_STATE state = (AI_STATE)0;
-	CZSealBody *master = NULL;
-	bool ok = escortee && seal->m_restrained ? aimed : false;
 
-	if (IsAi())
+	if (seal->m_team & 0x20000)
+	{
+		if (!AllowCommandInRange(seal, source))
+			return false;
+
+		if (CSealUnit::IsMemberOfUnit(17, seal, true))
+			return true;
+
+		return !net && CSealUnit::IsMemberOfUnit(3, seal, true);
+	}
+
+	if (seal->m_team & 0x40000)
+	{
+		if (!InReach(seal, source, true) || !CSealUnit::IsMemberOfUnit(18, seal, true))
+			return false;
+
+		CSealCtrlAi *ai = GetSealCtrlAi();
+
+		if (ai == NULL)
+			return true;
+
+		return !(ai->m_stateStack.m_state_mask & (1 << STATE_SCRIPT)) && !ai->AiStateIs(STATE_FOLLOW) && ai->CanPushAiState(STATE_FOLLOW, 0);
+	}
+
+	if ((seal->m_team & 2) && !net)
 	{
 		CSealCtrlAi *ai = GetSealCtrlAi();
-		state = ai->GetAiStateEnum();
-		master = ai->GetFollowMaster(NULL);
-
-		if (!net && !ok)
-			ok = (seal->m_team & 2) != 0;
-	}
-	else if (IsRemote())
-	{
-		CRemoteCtrl *remote = GetRemoteControl();
-		state = (AI_STATE)remote->GetRemoteAiState();
-		master = RemoteFollowMaster(remote);
+		return ai != NULL && !ai->AiStateIs(STATE_FOLLOW);
 	}
 
-	if (ok)
-		ok = state != STATE_RESCUED;
-
-	if (ok)
-		ok = !other;
-
-	if (!ok)
-		return false;
-
-	if (!escortee)
-		return state != STATE_FOLLOW;
-
-	if (CSealUnit::IsMemberOfUnit(17, seal, true) || (!net && CSealUnit::IsMemberOfUnit(3, seal, true)))
-	{
-		u32 dx = source->m_mapLocValid.x > seal->m_mapLocValid.x ? source->m_mapLocValid.x - seal->m_mapLocValid.x : seal->m_mapLocValid.x - source->m_mapLocValid.x;
-		s32 sy = (s32)source->m_mapLocValid.y;
-		s32 ey = (s32)seal->m_mapLocValid.y;
-		s32 dy = ey < sy ? sy - ey : ey - sy;
-		return (s32)(dx + dy) < 50;
-	}
-
-	/* the release: only in a network game (0x28efdc (release)) */
-	if (!net || master == NULL || master == source || state != STATE_FOLLOW)
-		return false;
-
-	CPnt3D d;
-	master->GetPosW()->Sub(seal->GetPosW(), &d);
-	f32 masterSq = d.x * d.x + d.y * d.y + d.z * d.z;
-	source->GetPosW()->Sub(seal->GetPosW(), &d);
-	f32 sourceSq = d.x * d.x + d.y * d.y + d.z * d.z;
-	return sourceSq < masterSq * rangeScale && sourceSq < rangeSqThreshold;
+	return false;
 }
 
 /* @socom-skeleton stub AllowCommandHOLDPOS__9CSealCtrlFP10CZSealBody */
 /* release 0x28eac0: deviating; source unchanged; CAiState's m_option_flags (+8) and the body's flags at the release's offsets */
+/* s2_proto 0x2ccfd0: deviating; an escortee in AllowCommandInRange who is not in unit 17 (in a network game: and in the source's unit), a hostage (team bit 0x40000) in reach who is not in unit 18, a team mate (bit 2) only in a single player game */
 unsigned char CSealCtrl::AllowCommandHOLDPOS(CZSealBody *source)
 {
-	/* 0x283090: a seal that is not the player or team 0x10000000 may be told to hold unless
-	 * it already holds a plain hold (a hold without option 0x20); an escortee only when
-	 * restrained and at the source's reticle, in the source's unit (single player: or in
-	 * Bravo) and within 50 cells. A remote seal: an escortee whose net state has an AI state. */
 	if (source == NULL || IsPlayer())
 		return false;
 
+	bool net = IsNetworkGame();
 	CZSealBody *seal = static_cast<CZSealBody *>(m_entity);
-	bool aimed = seal == source->GetReticuleSeal();
-	bool net = theNetwork.m_bNetwork;
-	bool escortee = (seal->m_team & 0x20000) != 0;
-	bool other = (seal->m_team & 0x10000000) != 0;
-	bool ok = false;
 
-	if (IsAi())
+	if (seal->m_team & 0x20000)
 	{
-		CSealCtrlAi *ai = GetSealCtrlAi();
-		AI_STATE state = ai->GetAiStateEnum();
-		ai->GetFollowMaster(NULL);
+		if (!AllowCommandInRange(seal, source))
+			return false;
 
-		if (escortee)
-			ok = seal->m_restrained;
-		else if (state == STATE_HOLD)
-			ok = (ai->GetAiState()->m_option_flags & 0x20) != 0;
-		else
-			ok = true;
-	}
-	else if (IsRemote())
-	{
-		/* 0x2831b8: a remote seal: only an escortee with an AI state in its net state */
-		CRemoteCtrl *remote = GetRemoteControl();
-		u8 state = remote->GetRemoteAiState();
-		ok = state != 0 && escortee;
+		return !CSealUnit::IsMemberOfUnit(17, seal, true) && (!net || IsSameUnit(seal, source));
 	}
 
-	if (ok)
-		ok = !other;
+	if (seal->m_team & 0x40000)
+		return InReach(seal, source, false) && !CSealUnit::IsMemberOfUnit(18, seal, true);
 
-	if (ok)
-		ok = !escortee || aimed;
+	if ((seal->m_team & 2) && !net)
+	{
+		/* not to one who holds already, but for a hold with option 0x20 */
+		CSealCtrlAi *ai = GetSealCtrlAi(); /* ELF: not NULL-tested */
 
-	if (!ok)
+		if (!ai->AiStateIs(STATE_HOLD))
+			return true;
+
+		return (ai->GetAiState()->m_option_flags & 0x20) != 0;
+	}
+
+	return false;
+}
+
+/* s2_proto 0x2ccd70: new; whether the seal may be told to get down: always when it may be told to hold; else one who does not lie yet: an escortee who is a hostage already, a hostage (team bit 0x40000) under the reticule in reach, a team mate who holds */
+bool CSealCtrl::AllowCommandGETDOWN(CZSealBody *source)
+{
+	CSealCtrlAi *ai = GetSealCtrlAi();
+
+	if (ai == NULL)
 		return false;
 
-	if (!escortee)
+	CZSealBody *seal = static_cast<CZSealBody *>(ai->m_entity);
+
+	if (AllowCommandHOLDPOS(source))
 		return true;
 
-	if (static_cast<CSealCtrl *>(source->m_control)->m_unit != m_unit)
-	{
-		if (net)
-			return false;
+	if (ai->StanceIs((SEAL_STANCE)2, true))
+		return false;
 
-		if (!CSealUnit::IsMemberOfUnit(3, seal, true))
-			return false;
+	if (seal->m_team & 0x20000)
+		return ai->AiStateIs(STATE_HOSTAGE);
+
+	if ((seal->m_team & 0x40000) && InReach(seal, source, true))
+		return true;
+
+	return (seal->m_team & 2) && ai->AiStateIs(STATE_HOLD);
+}
+
+/* s2_proto 0x2ccb90: new; the seal in reach has a script with a sequence "on_pullout" */
+bool CSealCtrl::CanPullOut(CZSealBody *source)
+{
+	CSealCtrlAi *ai = GetSealCtrlAi();
+
+	if (ai == NULL)
+		return false;
+
+	CZSealBody *seal = static_cast<CZSealBody *>(m_entity);
+
+	if (!InReach(seal, source, true) && !AllowCommandInRange(seal, source))
+		return false;
+
+	CAiState *state = ai->FindAiState(STATE_SCRIPT);
+	CAiSScript *script = state != NULL && state->m_state == STATE_SCRIPT ? static_cast<CAiSScript *>(state) : NULL;
+	return script != NULL && script->HasSequence("on_pullout");
+}
+
+/* s2_proto 0x2cc9a0: new; the action an order is for: the one under the source's reticule or the unit's own (TGT_UNIT); without one the action nearest to the seal, up to 250 away and 20 in height, when the seal is in reach */
+CNodeAction *CSealCtrl::GetClosestReticuleAction(CZSealBody *seal, CZSealBody *source, FT_TARGET target)
+{
+	CSealCtrlAi *ai = static_cast<CSealCtrl *>(seal->m_control)->GetSealCtrlAi();
+
+	if (ai == NULL || source == NULL)
+		return NULL;
+
+	CNodeAction *action = NULL;
+
+	switch (target)
+	{
+	case TGT_UNKNOWN:
+		action = source->GetReticuleAction(false);
+		break;
+	case TGT_UNIT:
+		action = (CNodeAction *)ai->m_unit->GetCommandData();
+		break;
+	default:
+		break;
 	}
 
-	u32 dx = source->m_mapLocValid.x > seal->m_mapLocValid.x ? source->m_mapLocValid.x - seal->m_mapLocValid.x : seal->m_mapLocValid.x - source->m_mapLocValid.x;
-	s32 sy = (s32)source->m_mapLocValid.y;
-	s32 ey = (s32)seal->m_mapLocValid.y;
-	s32 dy = ey < sy ? sy - ey : ey - sy;
-	return (s32)(dx + dy) < 50;
+	if (action != NULL)
+		return action;
+
+	if (!InReach(seal, source, false))
+		return NULL;
+
+	f32 dist = 0.0f;
+	action = CNodeAction::GetClosestAction(seal->GetPosW(), 20.0f, &dist);
+	return action != NULL && !(dist <= 250.0f) ? NULL : action;
+}
+
+/* s2_proto 0x2cc810: new; the action order: an action for the seal's team that is free and that nobody has reserved, of type 3 on the AI map, for a navy seal also of type 1 or 2; it is kept with the unit for the order */
+bool CSealCtrl::AllowActionCommand(CZSealBody *source, FT_TARGET target)
+{
+	CSealCtrlAi *ai = GetSealCtrlAi();
+
+	if (ai == NULL || source == NULL)
+		return false;
+
+	CZSealBody *seal = static_cast<CZSealBody *>(m_entity);
+	CSealUnit *unit = ai->m_unit;
+	CNodeAction *action = GetClosestReticuleAction(seal, source, target);
+
+	if (action == NULL || !(action->m_team_mask & seal->m_team) || !action->IsAvailable())
+		return false;
+
+	if (action->m_reserved_by != (u32)CEntity::invalidId || !ai->CanPushAiState(STATE_ACTION, 0))
+		return false;
+
+	CAiMapLoc loc;
+	CAiMap::action *record = NULL;
+
+	if (!AiMaps.GetActionById(action->m_id, loc, &record))
+		return false;
+
+	bool ok = false;
+
+	switch (record->m_type_invalid ? 0 : record->m_type)
+	{
+	case 1:
+	case 2:
+		ok = ai->m_navyseal;
+		break;
+	case 3:
+		ok = true;
+		break;
+	default:
+		break;
+	}
+
+	if (ok)
+		unit->SetCommandData(action);
+
+	return ok;
+}
+
+/* s2_proto 0x2c9780: new; the line the orders menu shows for a fireteam */
+const char *GetFireteamPrompt(FIRETEAM team)
+{
+	switch ((u8)team)
+	{
+	case (u8)FIRETEAM::FT_FIRETEAM:
+		return "Issue an order to the entire team . . .";
+	case (u8)FIRETEAM::FT_ALPHA:
+		return "Issue an order to team Able . . .";
+	case (u8)FIRETEAM::FT_BRAVO:
+		return "Issue an order to team Bravo . . .";
+	case (u8)FIRETEAM::FT_ESCORTEE:
+		return "Issue an order to an Escortee . . .";
+	case (u8)FIRETEAM::FT_SUPPORT:
+		return "Call in for air support";
+	default:
+		return GetFireteamName(team);
+	}
+}
+
+/* s2_proto 0x2c9940: new; a fireteam's name */
+const char *GetFireteamName(FIRETEAM team)
+{
+	switch ((u8)team)
+	{
+	case (u8)FIRETEAM::FT_FIRETEAM:
+		return "FIRETEAM";
+	case (u8)FIRETEAM::FT_ALPHA:
+		return "ABLE";
+	case (u8)FIRETEAM::FT_BRAVO:
+		return "BRAVO";
+	case (u8)FIRETEAM::FT_ESCORTEE:
+		return "ESCORTEE";
+	case (u8)FIRETEAM::FT_FRIENDLY:
+		return "FRIENDLY";
+	case (u8)FIRETEAM::FT_NEUTRAL:
+		return "NEUTRAL";
+	case (u8)FIRETEAM::FT_TURRETS:
+		return "TURRETS";
+	case (u8)FIRETEAM::FT_SUPPORT:
+		return "SUPPORT";
+	case (u8)FIRETEAM::FT_HOSTAGE:
+		return "HOSTAGE";
+	case (u8)FIRETEAM::FT_ENEMIES:
+		return "ENEMIES";
+	case (u8)FIRETEAM::FT_ALLIES:
+		return "ALLIES";
+	default:
+		return "FT_UNKNOWN";
+	}
+}
+
+/* s2_proto 0x2c9a80: new; the end of the targets an order can have (not one of them any more), 0 for an order without */
+FT_TARGET GetLastCommand(FT_COMMAND cmd)
+{
+	switch (cmd)
+	{
+	case CMD_DEPLOY:
+		return TGT_DEPLOY_MAX;
+	case CMD_BREACH:
+		return TGT_BREACH_MAX;
+	case CMD_RUNTO:
+	case CMD_MOVETO:
+	case CMD_STEALTHTO:
+	case CMD_ATTACKTO:
+	case CMD_LEADTO:
+		return TGT_PLACE_MAX;
+	default:
+		return TGT_UNKNOWN;
+	}
+}
+
+/* s2_proto 0x2c9b00: new; the first target an order can have, 0 for an order without */
+FT_TARGET GetFirstCommand(FT_COMMAND cmd)
+{
+	switch (cmd)
+	{
+	case CMD_DEPLOY:
+		return TGT_FRAG;
+	case CMD_BREACH:
+		return TGT_BR_BANG;
+	case CMD_RUNTO:
+	case CMD_MOVETO:
+	case CMD_STEALTHTO:
+	case CMD_ATTACKTO:
+	case CMD_LEADTO:
+		return TGT_CROSSHAIRS;
+	default:
+		return TGT_UNKNOWN;
+	}
+}
+
+/* s2_proto 0x2c9b80: new; whether an order has targets to choose from */
+bool HasCommands(FT_COMMAND cmd)
+{
+	return GetFirstCommand(cmd) != TGT_UNKNOWN;
 }
 
 /* @socom-skeleton stub GetCommandName__9CSealCtrlF10FT_COMMAND */
+/* s2_proto 0x2caaf0: deviating; SOCOM 2's orders and numbers (zai.h), the messages of a network game apart (GetMPMessageName), "CMD_UNKNOWN" for any other number (SOCOM 1: "BOGUS COMMAND") */
 char * CSealCtrl::GetCommandName(FT_COMMAND cmd)
 {
-	/* 0x282d40: the order's name (jump table 0x452ef0), "BOGUS COMMAND" past the last */
 	/* release 0x46a2d0: deviating; @3679, the jump table, the same 66 cases; "CMD_VOTE_ON" @3676 0x452ec0 removed (no text in the release); its entries 32 and 33 name "CMD_RADIO_CHANNEL_RESET" and "CMD_RADIO_CHANNEL_ONOFF" (the prototype's ONOFF and VOTE_ON) */
 	/* release 0x469fe0: new; the string "CMD_RADIO_CHANNEL_RESET" (entry 32) */
-	static const char* const names[66] = {
-		"CMD_UNKNOWN", "CMD_ACTION", "CMD_DEPLOY", "CMD_FIREATWILL", "CMD_FOLLOW", "CMD_HOLDPOS",
-		"CMD_HOLDFIRE", "CMD_REGROUP", "CMD_REMOVEKILLS", "CMD_AMBUSH", "CMD_RESTRAIN", "CMD_GETDOWN",
-		"CMD_ESCORT", "CMD_GOTONODE", "CMD_STEALTHTO", "CMD_RUNTO", "CMD_LEADTO", "CMD_ATTACKTO",
-		"CMD_BREACHBANGCLEAR", "CMD_BREACHFRAGCLEAR", "CMD_BREACHNONECLEAR", "CMD_BOMB", "CMD_EXTRACT",
-		"CMD_COVERTARGET", "CMD_LASETARGET", "CMD_CLEARAREA", "CMD_AWARE", "CMD_AWAKE",
-		"CMD_RADIO_CHANNEL_ZERO", "CMD_RADIO_CHANNEL_ONE", "CMD_RADIO_CHANNEL_TWO", "CMD_RADIO_CHANNEL_THREE",
-		"CMD_RADIO_CHANNEL_RESET", "CMD_RADIO_CHANNEL_ONOFF", "CMD_VOTE_OFF", /* the release's names 32 and 33 (table @3679 0x46a2d0, the string 0x469fe0 (release), new); the prototype's were ONOFF and VOTE_ON */ "CMD_GRENADE_THROWN", "CMD_ENEMY_DEAD",
-		"CMD_FRIEND_DEAD", "CMD_UNDER_FIRE", "CMD_GOT_ONE", "CMD_ESCORTEE_FOLLOWING", "CMD_PLAYER_HAS_KILLED",
-		"CMD_COVER_ME", "CMD_DEFUSE", "CMD_PROTECT", "CMD_POINT", "CMD_SOP1", "CMD_SOP2", "CMD_SOP3",
-		"CMD_SOP4", "CMD_SOP5", "CMD_SOP6", "CMD_SOP7", "CMD_TAUNT1", "CMD_TAUNT2", "CMD_TAUNT3",
-		"CMD_TAUNT4", "CMD_TAUNT5", "CMD_TAUNT6", "CMD_TAUNT7", "CMD_SEALS_WINNING",
-		"CMD_TERRORISTS_WINNING", "CMD_HOSTAGE_KILLED", "CMD_BOMB_PLANTED", "CMD_TARGET_DESTROYED",
-		"CMD_BOMB_DEFUSED"
-	};
-	u32 i = (u8)cmd;
-	return (char *)(i < 66 ? names[i] : "BOGUS COMMAND");
+	switch (cmd)
+	{
+	case CMD_UNKNOWN:
+		return (char *)"CMD_UNKNOWN";
+	case CMD_ACTION:
+		return (char *)"CMD_ACTION";
+	case CMD_DEPLOY:
+		return (char *)"CMD_DEPLOY";
+	case CMD_FIREATWILL:
+		return (char *)"CMD_FIREATWILL";
+	case CMD_FOLLOW:
+		return (char *)"CMD_FOLLOW";
+	case CMD_HOLDPOS:
+		return (char *)"CMD_HOLDPOS";
+	case CMD_HOLDFIRE:
+		return (char *)"CMD_HOLDFIRE";
+	case CMD_REGROUP:
+		return (char *)"CMD_REGROUP";
+	case CMD_ESCORT:
+		return (char *)"CMD_ESCORT";
+	case CMD_RUNTO:
+		return (char *)"CMD_RUNTO";
+	case CMD_MOVETO:
+		return (char *)"CMD_MOVETO";
+	case CMD_STEALTHTO:
+		return (char *)"CMD_STEALTHTO";
+	case CMD_ATTACKTO:
+		return (char *)"CMD_ATTACKTO";
+	case CMD_LEADTO:
+		return (char *)"CMD_LEADTO";
+	case CMD_COVERTARGET:
+		return (char *)"CMD_COVERTARGET";
+	case CMD_LASETARGET:
+		return (char *)"CMD_LASETARGET";
+	case CMD_BREACH:
+		return (char *)"CMD_BREACH";
+	case CMD_GETDOWN:
+		return (char *)"CMD_GETDOWN";
+	case CMD_PULLOUT:
+		return (char *)"CMD_PULLOUT";
+	case CMD_OVERWATCH:
+		return (char *)"CMD_OVERWATCH";
+	case CMD_SUPPORT:
+		return (char *)"CMD_SUPPORT";
+	case CMD_EXTRACT:
+		return (char *)"CMD_EXTRACT";
+	case CMD_CLEARAREA:
+		return (char *)"CMD_CLEARAREA";
+	case CMD_RESTRAIN:
+		return (char *)"CMD_RESTRAIN";
+	case CMD_REMOVEKILLS:
+		return (char *)"CMD_REMOVEKILLS";
+	case CMD_AWAKE:
+		return (char *)"CMD_AWAKE";
+	case CMD_SLEEP:
+		return (char *)"CMD_SLEEP";
+	case CMD_AMBUSH:
+		return (char *)"CMD_AMBUSH";
+	default:
+		return (char *)"CMD_UNKNOWN";
+	}
 }
 
 /* @socom-skeleton stub GetCommandId__9CSealCtrlFPCc */
+/* s2_proto 0x2c9c80: deviating; 71 numbers (were 66) */
 FT_COMMAND CSealCtrl::GetCommandId(const char *name)
 {
 	/* 0x282cd0: the order of that name (case ignored), CMD_UNKNOWN if none */
 	if (name == NULL)
 		return CMD_UNKNOWN;
 
-	for (int i = 0; i < 66; i++)
+	for (int i = 0; i < CMD_MAX; i++)
 	{
 		if (strcasecmp(GetCommandName((FT_COMMAND)i), name) == 0)
 			return (FT_COMMAND)i;
@@ -240,37 +528,578 @@ FT_COMMAND CSealCtrl::GetCommandId(const char *name)
 	return CMD_UNKNOWN;
 }
 
-/* SOCOM 2 has the messages of a network game apart from the orders: "CMD_MP_..." with the numbers 36 to 70 (GetMPMessageId
- * 0x2c9c00, GetMPMessageName 0x2ca8d0 (s2)). Until zSeal and zFTS send those numbers, this gives the number our FT_COMMAND
- * has for the same message, 0 for none. CCharacterType::InitMultiplayerMessages calls it */
+/* s2_proto 0x2c9c00: new; the number of a message by its name (case ignored), 0 for none; GetCommandId's twin */
 u8 CSealCtrl::GetMPMessageId(const char *name)
 {
-	static const char prefix[] = "CMD_MP_";
-	const u32 length = sizeof(prefix) - 1;
-
-	if (name == NULL || strlen(name) >= 64)
+	if (name == NULL)
 		return 0;
 
-	char command[64];
-
-	for (u32 i = 0; i < length; i++)
+	for (int i = 0; i < CMD_MAX; i++)
 	{
-		if (toupper((u8)name[i]) != prefix[i])
-			return 0;
+		if (strcasecmp(GetMPMessageName((u8)i), name) == 0)
+			return (u8)i;
 	}
 
-	sprintf(command, "CMD_%s", name + length);
-	return (u8)GetCommandId(command);
+	return 0;
+}
+
+/* s2_proto 0x2ca8d0: new; the name of a message of a network game, "CMD_UNKNOWN" for any other number */
+char *CSealCtrl::GetMPMessageName(u8 message)
+{
+	switch ((FT_COMMAND)message)
+	{
+	case CMD_MP_VOTE_OFF:
+		return (char *)"CMD_MP_VOTE_OFF";
+	case CMD_MP_GRENADE_THROWN:
+		return (char *)"CMD_MP_GRENADE_THROWN";
+	case CMD_MP_ENEMY_DEAD:
+		return (char *)"CMD_MP_ENEMY_DEAD";
+	case CMD_MP_FRIEND_DEAD:
+		return (char *)"CMD_MP_FRIEND_DEAD";
+	case CMD_MP_UNDER_FIRE:
+		return (char *)"CMD_MP_UNDER_FIRE";
+	case CMD_MP_GOT_ONE:
+		return (char *)"CMD_MP_GOT_ONE";
+	case CMD_MP_ESCORTEE_FOLLOWING:
+		return (char *)"CMD_MP_ESCORTEE_FOLLOWING";
+	case CMD_MP_PLAYER_HAS_KILLED:
+		return (char *)"CMD_MP_PLAYER_HAS_KILLED";
+	case CMD_MP_COVER_ME:
+		return (char *)"CMD_MP_COVER_ME";
+	case CMD_MP_DEFUSE:
+		return (char *)"CMD_MP_DEFUSE";
+	case CMD_MP_PROTECT:
+		return (char *)"CMD_MP_PROTECT";
+	case CMD_MP_POINT:
+		return (char *)"CMD_MP_POINT";
+	case CMD_MP_SOP1:
+		return (char *)"CMD_MP_SOP1";
+	case CMD_MP_SOP2:
+		return (char *)"CMD_MP_SOP2";
+	case CMD_MP_SOP3:
+		return (char *)"CMD_MP_SOP3";
+	case CMD_MP_SOP4:
+		return (char *)"CMD_MP_SOP4";
+	case CMD_MP_SOP5:
+		return (char *)"CMD_MP_SOP5";
+	case CMD_MP_TAUNT1:
+		return (char *)"CMD_MP_TAUNT1";
+	case CMD_MP_TAUNT2:
+		return (char *)"CMD_MP_TAUNT2";
+	case CMD_MP_TAUNT3:
+		return (char *)"CMD_MP_TAUNT3";
+	case CMD_MP_TAUNT4:
+		return (char *)"CMD_MP_TAUNT4";
+	case CMD_MP_TAUNT5:
+		return (char *)"CMD_MP_TAUNT5";
+	case CMD_MP_TAUNT6:
+		return (char *)"CMD_MP_TAUNT6";
+	case CMD_MP_TAUNT7:
+		return (char *)"CMD_MP_TAUNT7";
+	case CMD_MP_SEALS_WINNING:
+		return (char *)"CMD_MP_SEALS_WINNING";
+	case CMD_MP_TERRORISTS_WINNING:
+		return (char *)"CMD_MP_TERRORISTS_WINNING";
+	case CMD_MP_HOSTAGE_KILLED:
+		return (char *)"CMD_MP_HOSTAGE_KILLED";
+	case CMD_MP_BOMB_PLANTED:
+		return (char *)"CMD_MP_BOMB_PLANTED";
+	case CMD_MP_TARGET_DESTROYED:
+		return (char *)"CMD_MP_TARGET_DESTROYED";
+	case CMD_MP_BOMB_DEFUSED:
+		return (char *)"CMD_MP_BOMB_DEFUSED";
+	default:
+		return (char *)"CMD_UNKNOWN";
+	}
+}
+
+/* s2_proto 0x2c9d00: new; what an order is for, in words; the code name where it has none */
+char *CSealCtrl::GetItemDisplayName(FT_TARGET target)
+{
+	switch (target)
+	{
+	case TGT_UNIT:
+		return (char *)"UNIT";
+	case TGT_FRAG:
+		return (char *)"Frag grenade";
+	case TGT_HE:
+		return (char *)"High explosive grenade";
+	case TGT_BANG:
+		return (char *)"Flashbang";
+	case TGT_SMOKE:
+		return (char *)"Smoke grenade";
+	case TGT_SATCHEL:
+		return (char *)"Explosive satchel";
+	case TGT_FRAG2:
+		return (char *)"Frag grenade";
+	case TGT_HE2:
+		return (char *)"High explosive grenade";
+	case TGT_SMOKE2:
+		return (char *)"Smoke grenade";
+	case TGT_GL_HE:
+		return (char *)"High explosive grenade";
+	case TGT_GL_SMOKE:
+		return (char *)"Smoke grenade";
+	case TGT_GL_FRAG:
+		return (char *)"Frag grenade (launcher)";
+	case TGT_REDSMOKE:
+		return (char *)"Red smoke grenade";
+	case TGT_BLUECHEM:
+		return (char *)"Blue chem-light";
+	case TGT_C4:
+		return (char *)"C4";
+	case TGT_CLAYMORE:
+		return (char *)"Claymore";
+	case TGT_BR_BANG:
+		return (char *)"Throw flashbang, then clear the room";
+	case TGT_BR_FRAG:
+		return (char *)"Throw frag, then clear the room";
+	case TGT_BR_CLEAR:
+		return (char *)"Clear out room behind crosshairs";
+	case TGT_CROSSHAIRS:
+		return (char *)"Targeting reticule";
+	case TGT_CHARLIE:
+		return (char *)"Nav point Charlie";
+	case TGT_DELTA:
+		return (char *)"Nav point Delta";
+	case TGT_ECHO:
+		return (char *)"Nav point Echo";
+	case TGT_FOXTROT:
+		return (char *)"Nav point Foxtrot";
+	case TGT_JULIET:
+		return (char *)"Nav point Juliet";
+	case TGT_ROMEO:
+		return (char *)"Nav point Romeo";
+	case TGT_SIERRA:
+		return (char *)"Nav point Sierra";
+	case TGT_WHISKEY:
+		return (char *)"Nav point Whiskey";
+	case TGT_XRAY:
+		return (char *)"Nav point X-Ray";
+	case TGT_ZULU:
+		return (char *)"Nav point Zulu";
+	case TGT_OPEN_DOOR:
+		return (char *)"Open door under reticule";
+	case TGT_CLOSE_DOOR:
+		return (char *)"Close door under reticule";
+	case TGT_DIFUSE_BOMB:
+		return (char *)"Defuse bomb under reticule";
+	case TGT_LZ_CROSSHAIRS:
+		return (char *)"Laser designate guided weapon target . . .";
+	case TGT_BUNKER_1:
+		return (char *)"Bunker One";
+	case TGT_BUNKER_2:
+		return (char *)"Bunker Two";
+	case TGT_BUNKER_3:
+		return (char *)"Bunker Three";
+	default:
+		return GetItemCodeName(target);
+	}
+}
+
+/* s2_proto 0x2c9fa0: new; the target's name in the orders menu */
+char *CSealCtrl::GetTargetDisplayName(FT_TARGET target)
+{
+	switch (target)
+	{
+	case TGT_CROSSHAIRS:
+	case TGT_RETICULE:
+		return (char *)"CROSS HAIRS";
+	default:
+		return GetItemCodeName(target);
+	}
+}
+
+/* s2_proto 0x2ca000: new; the short name of a target, without the breach orders' and the laser's prefix */
+char *CSealCtrl::GetItemCodeName(FT_TARGET target)
+{
+	switch (target)
+	{
+	case TGT_UNIT:
+		return (char *)"UNIT";
+	case TGT_FRAG:
+		return (char *)"FRAG";
+	case TGT_HE:
+		return (char *)"HE";
+	case TGT_BANG:
+		return (char *)"BANG";
+	case TGT_SMOKE:
+		return (char *)"SMOKE";
+	case TGT_SATCHEL:
+		return (char *)"SATCHEL";
+	case TGT_FRAG2:
+		return (char *)"FRAG2";
+	case TGT_HE2:
+		return (char *)"HE2";
+	case TGT_SMOKE2:
+		return (char *)"SMOKE2";
+	case TGT_GL_HE:
+		return (char *)"GL_HE";
+	case TGT_GL_IL:
+		return (char *)"GL_IL";
+	case TGT_GL_SMOKE:
+		return (char *)"GL_SMOKE";
+	case TGT_GL_FRAG:
+		return (char *)"GL_FRAG";
+	case TGT_REDSMOKE:
+		return (char *)"REDSMOKE";
+	case TGT_BLUECHEM:
+		return (char *)"BLUECHEM";
+	case TGT_C4:
+		return (char *)"C4";
+	case TGT_CLAYMORE:
+		return (char *)"CLAYMORE";
+	case TGT_BR_BANG:
+		return (char *)"BANG";
+	case TGT_BR_FRAG:
+		return (char *)"FRAG";
+	case TGT_BR_CLEAR:
+		return (char *)"CLEAR";
+	case TGT_CROSSHAIRS:
+		return (char *)"CROSSHAIRS";
+	case TGT_CHARLIE:
+		return (char *)"CHARLIE";
+	case TGT_DELTA:
+		return (char *)"DELTA";
+	case TGT_ECHO:
+		return (char *)"ECHO";
+	case TGT_FOXTROT:
+		return (char *)"FOXTROT";
+	case TGT_JULIET:
+		return (char *)"JULIET";
+	case TGT_ROMEO:
+		return (char *)"ROMEO";
+	case TGT_SIERRA:
+		return (char *)"SIERRA";
+	case TGT_WHISKEY:
+		return (char *)"WHISKEY";
+	case TGT_XRAY:
+		return (char *)"XRAY";
+	case TGT_ZULU:
+		return (char *)"ZULU";
+	case TGT_OPEN_DOOR:
+		return (char *)"OPENDOOR";
+	case TGT_CLOSE_DOOR:
+		return (char *)"CLOSEDOOR";
+	case TGT_DIFUSE_BOMB:
+		return (char *)"DIFUSEBOMB";
+	case TGT_LZ_CROSSHAIRS:
+		return (char *)"CROSSHAIRS";
+	case TGT_BUNKER_1:
+		return (char *)"BUNKER 1";
+	case TGT_BUNKER_2:
+		return (char *)"BUNKER 2";
+	case TGT_BUNKER_3:
+		return (char *)"BUNKER 3";
+	default:
+		return GetTargetName(target);
+	}
+}
+
+/* s2_proto 0x2ca640: new; the name of a target, "null" for any other number */
+char *CSealCtrl::GetTargetName(FT_TARGET target)
+{
+	switch (target)
+	{
+	case TGT_UNIT:
+		return (char *)"UNIT";
+	case TGT_FRAG:
+		return (char *)"FRAG";
+	case TGT_HE:
+		return (char *)"HE";
+	case TGT_BANG:
+		return (char *)"BANG";
+	case TGT_SMOKE:
+		return (char *)"SMOKE";
+	case TGT_SATCHEL:
+		return (char *)"SATCHEL";
+	case TGT_FRAG2:
+		return (char *)"FRAG2";
+	case TGT_HE2:
+		return (char *)"HE2";
+	case TGT_SMOKE2:
+		return (char *)"SMOKE2";
+	case TGT_GL_HE:
+		return (char *)"GL_HE";
+	case TGT_GL_IL:
+		return (char *)"GL_IL";
+	case TGT_GL_SMOKE:
+		return (char *)"GL_SMOKE";
+	case TGT_GL_FRAG:
+		return (char *)"GL_FRAG";
+	case TGT_REDSMOKE:
+		return (char *)"REDSMOKE";
+	case TGT_BLUECHEM:
+		return (char *)"BLUECHEM";
+	case TGT_C4:
+		return (char *)"C4";
+	case TGT_CLAYMORE:
+		return (char *)"CLAYMORE";
+	case TGT_BR_BANG:
+		return (char *)"BR_BANG";
+	case TGT_BR_FRAG:
+		return (char *)"BR_FRAG";
+	case TGT_BR_CLEAR:
+		return (char *)"BR_CLEAR";
+	case TGT_CROSSHAIRS:
+		return (char *)"CROSSHAIRS";
+	case TGT_CHARLIE:
+		return (char *)"CHARLIE";
+	case TGT_DELTA:
+		return (char *)"DELTA";
+	case TGT_ECHO:
+		return (char *)"ECHO";
+	case TGT_FOXTROT:
+		return (char *)"FOXTROT";
+	case TGT_JULIET:
+		return (char *)"JULIET";
+	case TGT_ROMEO:
+		return (char *)"ROMEO";
+	case TGT_SIERRA:
+		return (char *)"SIERRA";
+	case TGT_WHISKEY:
+		return (char *)"WHISKEY";
+	case TGT_XRAY:
+		return (char *)"XRAY";
+	case TGT_ZULU:
+		return (char *)"ZULU";
+	case TGT_OPEN_DOOR:
+		return (char *)"OPEN DOOR";
+	case TGT_CLOSE_DOOR:
+		return (char *)"CLOSE DOOR";
+	case TGT_DIFUSE_BOMB:
+		return (char *)"DIFUSE BOMB";
+	case TGT_LZ_CROSSHAIRS:
+		return (char *)"LZ_CROSSHAIRS";
+	case TGT_BUNKER_1:
+		return (char *)"BUNKER 1";
+	case TGT_BUNKER_2:
+		return (char *)"BUNKER 2";
+	case TGT_BUNKER_3:
+		return (char *)"BUNKER 3";
+	default:
+		return (char *)"null";
+	}
+}
+
+/* s2_proto 0x2ca2b0: new; an order's line of help */
+char *CSealCtrl::GetCommandHelp(FT_COMMAND cmd)
+{
+	switch (cmd)
+	{
+	case CMD_ACTION:
+		return (char *)"CMD_ACTION";
+	case CMD_DEPLOY:
+		return (char *)"Throw or place item at crosshairs . . .";
+	case CMD_FIREATWILL:
+		return (char *)"Take any and every open shot";
+	case CMD_FOLLOW:
+		return (char *)"Follow me";
+	case CMD_HOLDPOS:
+		return (char *)"Stay where you are";
+	case CMD_HOLDFIRE:
+		return (char *)"Shoot only when shot at";
+	case CMD_REGROUP:
+		return (char *)"Regroup at team leader's position";
+	case CMD_ESCORT:
+		return (char *)"Person under reticule will follow";
+	case CMD_RUNTO:
+		return (char *)"Run to . . .";
+	case CMD_MOVETO:
+		return (char *)"Move out to . . .";
+	case CMD_STEALTHTO:
+		return (char *)"Using shadows and coverage, move to . . .";
+	case CMD_ATTACKTO:
+		return (char *)"Take all available shots and move to . . .";
+	case CMD_LEADTO:
+		return (char *)"Escort me to . . .";
+	case CMD_COVERTARGET:
+		return (char *)"Covering fire at my crosshairs";
+	case CMD_LASETARGET:
+		return (char *)"Laser designate guided weapon target . . .";
+	case CMD_BREACH:
+		return (char *)"BREACH";
+	case CMD_GETDOWN:
+		return (char *)"Get down on the ground";
+	case CMD_PULLOUT:
+		return (char *)"PULLOUT";
+	case CMD_OVERWATCH:
+		return (char *)"Assume overwatch position";
+	case CMD_EXTRACT:
+		return (char *)"Extract escort or hostage";
+	case CMD_CLEARAREA:
+		return (char *)"Remove any hostiles";
+	default:
+		return GetCommandDisplayName(cmd);
+	}
+}
+
+/* s2_proto 0x2ca450: new; an order's name in the orders menu */
+char *CSealCtrl::GetCommandMenuName(FT_COMMAND cmd)
+{
+	return cmd == CMD_REGROUP ? (char *)"RE GROUP" : GetCommandDisplayName(cmd);
+}
+
+/* s2_proto 0x2ca4a0: new; an order's name in words */
+char *CSealCtrl::GetCommandDisplayName(FT_COMMAND cmd)
+{
+	switch (cmd)
+	{
+	case CMD_ACTION:
+		return (char *)"CMD_ACTION";
+	case CMD_DEPLOY:
+		return (char *)"DEPLOY";
+	case CMD_FIREATWILL:
+		return (char *)"FIRE AT WILL";
+	case CMD_FOLLOW:
+		return (char *)"FOLLOW";
+	case CMD_HOLDPOS:
+		return (char *)"HOLD POSITION";
+	case CMD_HOLDFIRE:
+		return (char *)"HOLD FIRE";
+	case CMD_REGROUP:
+		return (char *)"REGROUP";
+	case CMD_ESCORT:
+		return (char *)"ESCORT";
+	case CMD_RUNTO:
+		return (char *)"RUN TO";
+	case CMD_MOVETO:
+		return (char *)"MOVE TO";
+	case CMD_STEALTHTO:
+		return (char *)"STEALTH TO";
+	case CMD_ATTACKTO:
+		return (char *)"ATTACK TO";
+	case CMD_LEADTO:
+		return (char *)"LEAD TO";
+	case CMD_COVERTARGET:
+		return (char *)"COVER TARGET";
+	case CMD_LASETARGET:
+		return (char *)"LASE TARGET";
+	case CMD_BREACH:
+		return (char *)"BREACH";
+	case CMD_GETDOWN:
+		return (char *)"GET DOWN";
+	case CMD_PULLOUT:
+		return (char *)"PULLOUT";
+	case CMD_OVERWATCH:
+		return (char *)"OVERWATCH";
+	case CMD_EXTRACT:
+		return (char *)"EXTRACT";
+	case CMD_CLEARAREA:
+		return (char *)"CLEAR AREA";
+	default:
+		return GetCommandName(cmd);
+	}
+}
+
+/* s2_proto 0x2cacf0: new; the cell of a named place of the AI map */
+bool CSealCtrl::GetWaypointLoc(FT_TARGET target, CAiMapLoc *loc)
+{
+	switch (target)
+	{
+	case TGT_CHARLIE:
+		return AiMaps.GetLocation("charlie", *loc);
+	case TGT_DELTA:
+		return AiMaps.GetLocation("delta", *loc);
+	case TGT_ECHO:
+		return AiMaps.GetLocation("echo", *loc);
+	case TGT_FOXTROT:
+		return AiMaps.GetLocation("foxtrot", *loc);
+	case TGT_JULIET:
+		return AiMaps.GetLocation("juliet", *loc);
+	case TGT_ROMEO:
+		return AiMaps.GetLocation("romeo", *loc);
+	case TGT_SIERRA:
+		return AiMaps.GetLocation("sierra", *loc);
+	case TGT_WHISKEY:
+		return AiMaps.GetLocation("whiskey", *loc);
+	case TGT_XRAY:
+		return AiMaps.GetLocation("xray", *loc);
+	case TGT_ZULU:
+		return AiMaps.GetLocation("zulu", *loc);
+	default:
+		return false;
+	}
+}
+
+/* s2_proto 0x2cae80: new; the item a target of the deploy order stands for, 255 for none */
+EQUIP_ITEM CSealCtrl::GetCommandItem(FT_TARGET target)
+{
+	switch (target)
+	{
+	case TGT_FRAG:
+		return (EQUIP_ITEM)121;
+	case TGT_HE:
+		return (EQUIP_ITEM)126;
+	case TGT_BANG:
+		return (EQUIP_ITEM)123;
+	case TGT_SMOKE:
+		return (EQUIP_ITEM)122;
+	case TGT_SATCHEL:
+		return (EQUIP_ITEM)152;
+	case TGT_FRAG2:
+		return (EQUIP_ITEM)175;
+	case TGT_HE2:
+		return (EQUIP_ITEM)171;
+	case TGT_SMOKE2:
+		return (EQUIP_ITEM)173;
+	case TGT_GL_HE:
+		return (EQUIP_ITEM)176;
+	case TGT_GL_IL:
+		return (EQUIP_ITEM)177;
+	case TGT_GL_SMOKE:
+		return (EQUIP_ITEM)178;
+	case TGT_GL_FRAG:
+		return (EQUIP_ITEM)179;
+	case TGT_REDSMOKE:
+		return (EQUIP_ITEM)127;
+	case TGT_BLUECHEM:
+		return (EQUIP_ITEM)128;
+	case TGT_C4:
+		return (EQUIP_ITEM)151;
+	case TGT_CLAYMORE:
+		return (EQUIP_ITEM)153;
+	default:
+		return (EQUIP_ITEM)255;
+	}
+}
+
+/* s2_proto 0x2caf40: new; the cell an order is for: under the source's reticule (the first cell from there back to him that can be walked on), the unit's own, or a named place */
+bool CSealCtrl::GetCommandTargetLoc(CSealUnit *unit, CZSealBody *source, FT_TARGET target, CAiMapLoc *loc)
+{
+	switch (target)
+	{
+	case TGT_CROSSHAIRS:
+	case TGT_RETICULE:
+	{
+		if (source == NULL || source->GetReticuleDi() == NULL)
+			return false;
+
+		zdb::IntersectStruct *di = source->GetReticuleDi();
+
+		if (!AiMaps.GetLocation(&di->m_pos, *loc))
+			return false;
+
+		return _walk_line(&di->m_pos, source->GetPosW(), loc);
+	}
+
+	case TGT_UNIT:
+		return unit->GetCommandData(loc, 4);
+
+	default:
+		return GetWaypointLoc(target, loc);
+	}
 }
 
 /* @socom-skeleton stub AllowCommand__9CSealCtrlFP10CZSealBody10FT_COMMANDPv */
-bool CSealCtrl::AllowCommand(CZSealBody *, FT_COMMAND, void *)
+bool CSealCtrl::AllowCommand(CZSealBody *, FT_COMMAND, FT_TARGET)
 {
 	/* 0x282cc0: the player takes no orders */
 	return false;
 }
 
 /* @socom-skeleton stub CanDeploy__FP5CZKit10EQUIP_ITEMP11CNodeAction */
+/* s2_proto 0x2cc750: deviating; the satchel anywhere with g_bSatchelAnywhere */
 bool CanDeploy(CZKit *kit, EQUIP_ITEM item, CNodeAction *action)
 {
 	/* 0x282c10 (AllowCommand DEPLOY): the kit holds the item with ammo; item 152 only at an
@@ -280,27 +1109,39 @@ bool CanDeploy(CZKit *kit, EQUIP_ITEM item, CNodeAction *action)
 	if (!kit->HasItem(item) || !kit->ItemHasAmmo(kit->GetItemIndex(item)))
 		return false;
 
-	if ((u8)item == 152 && type != 6)
+	if ((u8)item == 152 && !g_bSatchelAnywhere && type != 6)
 		return false;
 
 	return true;
 }
 
+/* port: inline in AllowCommand and OnCommand: the item of a deploy order, the unit's own for TGT_UNIT */
+static EQUIP_ITEM GetDeployItem(CSealUnit *unit, FT_TARGET target)
+{
+	if (target != TGT_UNIT)
+		return CSealCtrl::GetCommandItem(target);
+
+	/* ELF: the unit's four bytes are copied over one on the stack */
+	u32 item = 255;
+	unit->GetCommandData(&item, 4);
+	return (EQUIP_ITEM)(u8)item;
+}
+
+/* port: the state on top when it is of that type, else NULL (a check-cast in the ELF) */
+template <class T> static T *TopState(CSealCtrlAi *ai, AI_STATE type)
+{
+	CAiState *state = ai->GetAiState();
+	return state != NULL && state->m_state == (u8)type ? static_cast<T *>(state) : NULL;
+}
+
 /* @socom-skeleton stub AllowCommand__11CSealCtrlAiFP10CZSealBody10FT_COMMANDPv */
 /* release 0x28e0c0: deviating; ACTION needs a pushable action state and a ready action; breaches by CanDeployAtAction; ESCORT within 150 (new static 0x48dd20, guard 0x48dd24); CLEARAREA allowed; LASETARGET needs the designator; jump table @3483 0x469d10 */
-bool CSealCtrlAi::AllowCommand(CZSealBody *source, FT_COMMAND cmd, void *data)
+/* s2_proto 0x2cc230: deviating; SOCOM 2's orders with their FT_TARGET (was a pointer): ACTION, GETDOWN and PULLOUT by the new tests, OVERWATCH for the unit's second seal; the fire orders by m_hold_fire (was the valve); a moving order or a cover needs its place; ESCORT by AllowCommandInRange; REGROUP as FOLLOW; CLEARAREA not */
+bool CSealCtrlAi::AllowCommand(CZSealBody *source, FT_COMMAND cmd, FT_TARGET target)
 {
 	/* @socom-skeleton stub always_allow$2300 */
-	static unsigned char always_allow;
+	/* s2_proto: removed; AllowCommandInRange has its own (0x5596b4 (s2)) */
 
-	/* 0x2826d0 (jump table 0x452940, orders 0..25): whether this living AI takes the order
-	 * from the source: ACTION at the source's reticle action of type 1..3; DEPLOY when a
-	 * deploy state may be pushed and an item can be deployed (data: that item, 152 only at
-	 * an action of type 6); FIREATWILL / HOLDFIRE when the hold-fire valve is set / clear;
-	 * FOLLOW / HOLDPOS their tests; REGROUP, the moving orders and COVERTARGET always;
-	 * RESTRAIN at a restrainable reticle seal; the breaches at a breach action with a
-	 * flashbang (123) and ammo; ESCORT a restrained, unrescued escortee at the reticle (not
-	 * in Bravo; network: any escortee); LASETARGET with a live lase target. The rest no */
 	CZSealBody *seal = static_cast<CZSealBody *>(m_entity);
 
 	if (seal == NULL || !seal->m_isAlive)
@@ -309,144 +1150,66 @@ bool CSealCtrlAi::AllowCommand(CZSealBody *source, FT_COMMAND cmd, void *data)
 	switch (cmd)
 	{
 	case CMD_ACTION:
-	{
-		/* the release (0x28e1d0 (release)): an action state must be pushable (CanPushAiState,
-		 * second argument 0 in the release) and the action ready (CNodeAction::IsReady) */
-		if (source == NULL || !CanPushAiState(STATE_ACTION))
-			return false;
-
-		CNodeAction *action = source->GetReticuleAction(false);
-		CAiMapLoc loc;
-		CAiMap::action *record = NULL;
-
-		if (action == NULL || !action->IsReady() || !AiMaps.GetActionById(action->m_id, loc, &record))
-			return false;
-
-		u8 type = record->m_type_invalid ? 0 : (u8)record->m_type;
-		return type == 1 || type == 2 || type == 3;
-	}
+		return AllowActionCommand(source, target);
 
 	case CMD_DEPLOY:
 	{
-		if (data == NULL)
-		{
-			if (!CanPushAiState(STATE_DEPLOY))
-				return false;
+		EQUIP_ITEM item = GetDeployItem(m_unit, target);
 
-			CNodeAction *action = source->GetReticuleAction(false);
-
-			for (int i = 0; (u8)aiDeployList[i] != 0xff; i++)
-			{
-				if (CanDeploy(&seal->m_kit, aiDeployList[i], action))
-					return true;
-			}
-
+		if ((u8)item == 255)
 			return false;
-		}
 
-		EQUIP_ITEM item = (EQUIP_ITEM)(u8)(uintptr_t)data;
-		CNodeAction *action = source->GetReticuleAction(false);
-		u8 type = action != NULL ? (u8)action->m_type : 7;
-		bool ok = false;
-
-		if (seal->m_kit.HasItem(item) && seal->m_kit.ItemHasAmmo(seal->m_kit.GetItemIndex(item)))
-			ok = (u8)item != 152 || type == 6;
-
-		return ok && CanPushAiState(STATE_DEPLOY);
+		/* ELF: the source is not NULL-tested */
+		return CanDeploy(&seal->m_kit, item, source->GetReticuleAction(false)) && CanPushAiState(STATE_DEPLOY, 0);
 	}
 
 	case CMD_FIREATWILL:
-	{
-		CValve *valve = GetValve((SEAL_VALVE)0);
-		return valve != NULL && valve->m_value != 0;
-	}
+		return m_hold_fire;
+
+	case CMD_HOLDFIRE:
+		return !m_hold_fire;
 
 	case CMD_FOLLOW:
+	case CMD_REGROUP:
 		return AllowCommandFOLLOW(source);
 
 	case CMD_HOLDPOS:
 		return AllowCommandHOLDPOS(source);
 
-	case CMD_HOLDFIRE:
-	{
-		CValve *valve = GetValve((SEAL_VALVE)0);
-		return !(valve != NULL && valve->m_value != 0);
-	}
-
-	case CMD_REGROUP:
-		return true;
-
-	case CMD_RESTRAIN:
-	{
-		CZSealBody *target = source != NULL ? source->GetReticuleSeal() : NULL;
-		return target != NULL && source->GetReticuleSeal()->m_restrainable;
-	}
-
-	case CMD_GOTONODE:
-	case CMD_STEALTHTO:
-	case CMD_RUNTO:
-	case CMD_LEADTO:
-	case CMD_ATTACKTO:
-		return true;
-
-	case CMD_BREACHBANGCLEAR:
-	case CMD_BREACHFRAGCLEAR:
-	case CMD_BREACHNONECLEAR:
-	{
-		/* the release: CanDeployAtAction (0x28e488 .. 0x28e4ac (release)), was the extra-cell
-		 * flag and a flashbang with ammo for all three */
-		CNodeAction *action = source->GetReticuleAction(false);
-
-		if (action == NULL)
-			return false;
-
-		return CanDeployAtAction(source, seal, action, cmd);
-	}
-
 	case CMD_ESCORT:
 	{
-		CZSealBody *target = source->GetReticuleSeal();
+		CZSealBody *escortee = source->GetReticuleSeal(); /* ELF: the source is not NULL-tested */
 
-		if (target == NULL)
+		if (escortee == NULL || !AllowCommandInRange(escortee, NULL) || CSealUnit::IsMemberOfUnit(3, escortee, true))
 			return false;
 
-		bool escortee = (target->m_team & 0x20000) != 0;
-		bool restrained = target->m_restrained;
-		CSealCtrlAi *ai = static_cast<CSealCtrl *>(target->m_control)->GetSealCtrlAi();
-		bool rescued = ai != NULL && ai->AiStateIs(STATE_RESCUED);
-		bool ok = always_allow != 0;
-
-		if (!ok)
-		{
-			ok = escortee && restrained;
-
-			if (ok)
-				ok = !rescued;
-		}
-
-		if (!ok)
-			ok = escortee && theNetwork.m_bNetwork;
-
-		if (!ok || CSealUnit::IsMemberOfUnit(3, target, true))
-			return false;
-
-		/* the release: the escortee within 150 of this AI (the squared range 22500 is the
-		 * static 0x48dd20 (release), new, guard 0x48dd24 (release); 0x28e59c (release)) */
+		/* s2_proto 0x558248: new; the squared range, 150 (was the guarded static 0x48dd20 (release)) */
 		static f32 escort_range_sq = 22500.0f;
 		CPnt3D d;
-		target->GetPosW()->Sub(seal->GetPosW(), &d);
+		escortee->GetPosW()->Sub(seal->GetPosW(), &d);
 		return d.x * d.x + d.y * d.y + d.z * d.z < escort_range_sq;
 	}
 
-	case CMD_COVERTARGET:
-		return true;
+	case CMD_RUNTO:
+	case CMD_MOVETO:
+	case CMD_STEALTHTO:
+	case CMD_ATTACKTO:
+	case CMD_LEADTO:
+	{
+		CAiMapLoc loc;
+		return target == TGT_CROSSHAIRS || GetWaypointLoc(target, &loc);
+	}
 
-	case CMD_CLEARAREA:
-		return true; /* the release: allowed (0x28e480 (release)), was not */
+	case CMD_COVERTARGET:
+	{
+		CAiMapLoc loc;
+		CPnt3D center;
+		return GetCommandTargetLoc(NULL, source, TGT_CROSSHAIRS, &loc) && AiMaps.GetCellCenter(loc, &center) != NULL;
+	}
 
 	case CMD_LASETARGET:
 	{
-		/* the release: the AI must carry the laser designator (item 11, 0x28e148 (release)) */
+		/* the designator (item 11) and a live lase target */
 		if (!seal->m_kit.HasItem((EQUIP_ITEM)11))
 			return false;
 
@@ -463,6 +1226,21 @@ bool CSealCtrlAi::AllowCommand(CZSealBody *source, FT_COMMAND cmd, void *data)
 		return false;
 	}
 
+	case CMD_BREACH:
+		return CanDeployAtAction(source, seal, source != NULL ? source->GetReticuleAction(false) : NULL, target);
+
+	case CMD_GETDOWN:
+		return AllowCommandGETDOWN(source);
+
+	case CMD_PULLOUT:
+		return CanPullOut(source);
+
+	case CMD_OVERWATCH:
+		return (u8)m_handle == 1;
+
+	case CMD_RESTRAIN:
+		return source != NULL && source->GetReticuleSeal() != NULL && source->GetReticuleSeal()->m_restrainable;
+
 	default:
 		return false;
 	}
@@ -470,105 +1248,109 @@ bool CSealCtrlAi::AllowCommand(CZSealBody *source, FT_COMMAND cmd, void *data)
 
 /* @socom-skeleton stub IssueCommand__10CZSealBodyFP10CZSealBody10FT_COMMANDPvb */
 /* release 0x28dfd0: deviating; source unchanged; m_order_flag at the release's offset */
-void CZSealBody::IssueCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bool quiet)
+/* s2_proto 0x2cc130: deviating; source unchanged; the order's FT_TARGET (was a pointer), OnCommand's slot */
+void CZSealBody::IssueCommand(CZSealBody *source, FT_COMMAND cmd, FT_TARGET target, bool quiet)
 {
-	/* 0x2825e0: the order goes to the seal's control (OnCommand, vtable +0x88); GETDOWN only
-	 * when the control allows it. The order flag marks the seal as ordered. ELF: the
-	 * control is not NULL-tested */
+	/* the order goes to the seal's control (OnCommand); GETDOWN only when the control allows
+	 * it. The order flag marks the seal as ordered. ELF: the control is not NULL-tested */
 	CSealCtrl* ctrl = static_cast<CSealCtrl *>(m_control);
 
 	if (cmd == CMD_GETDOWN)
 	{
-		if (ctrl->AllowCommand(source, cmd, buffer))
+		if (ctrl->AllowCommand(source, cmd, target))
 		{
-			ctrl->OnCommand(source, cmd, buffer, quiet);
+			ctrl->OnCommand(source, cmd, target, quiet);
 			m_order_flag = 1;
 		}
 
 		return;
 	}
 
-	ctrl->OnCommand(source, cmd, buffer, quiet);
+	ctrl->OnCommand(source, cmd, target, quiet);
 	m_order_flag = 1;
 }
 
 /* @socom-skeleton stub OnCommand__9CSealCtrlFP10CZSealBody10FT_COMMANDPvb */
-void CSealCtrl::OnCommand(CZSealBody *, FT_COMMAND, void *, bool)
+void CSealCtrl::OnCommand(CZSealBody *, FT_COMMAND, FT_TARGET, bool)
 {
 	/* 0x2825d0: the player ignores orders */
 }
 
 /* @socom-skeleton stub OnCommand__11CSealCtrlAiFP10CZSealBody10FT_COMMANDPvb */
 /* release 0x28c8f0: deviating; no debug output (@3213 .. @3219 removed: 0x4527b0, 0x4527d8, 0x4527e0, 0x452820, 0x452860, 0x452880, 0x4528b0); every state pushed with false; DEPLOY by FindDeployLoc (waits) and the HACK_SATCHEL fuse (string 0x469c88 new); HOLDPOS / COVERTARGET option bit 31, hold fire off for cover; REGROUP follows; CLEARAREA new; a moving order without a location falls into ACTION; LASETARGET's time GetLaseDelay; AI_LOOK 3; jump table @3224 0x469ca0 */
-void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bool quiet)
+/* s2_proto 0x2cb150: deviating; SOCOM 2's orders with their FT_TARGET (was a pointer): the places by GetCommandTargetLoc, the item, the action and the breach from the unit's data; HOLDPOS, COVERTARGET and GETDOWN first as a hostage (PushHostageState), without the look at the unit's sector; a delayed stance; FOLLOW keeps master and place in its state and signals it; PULLOUT, OVERWATCH and SLEEP new; AWARE, LASETARGET and REGROUP gone */
+void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, FT_TARGET target, bool quiet)
 {
 	/* @socom-skeleton stub HOSTAGE_ORDER_RANGE_SQUARED$2655 */
-	static float HOSTAGE_ORDER_RANGE_SQUARED;
+	/* s2_proto: removed; AllowCommandGETDOWN decides */
 
-	/* 0x281080: an order to this AI (jump table 0x4528d0 for orders 0..27). Written: the
-	 * fire orders, HOLDPOS / COVERTARGET (hold here watching the unit's sector or the
-	 * target), FOLLOW (follow the source at the given offset), the moving orders (go to a
-	 * map location). The release's (0x28c8f0 (release), jump table 0x469ca0 (release))
-	 * changes are noted at their cases. */
-	(void)HOSTAGE_ORDER_RANGE_SQUARED;
 	CZSealBody* seal = static_cast<CZSealBody *>(m_entity);
-	SOCOM_PORT_TRACE("ORDER: %s <- %s: %s (%p)%s", seal->m_node->m_name, source != NULL ? source->m_node->m_name : "-", GetCommandName(cmd), buffer, quiet ? " quiet" : "");
-	CSealCtrlAi* sourceAi = source != NULL ? static_cast<CSealCtrl *>(source->m_control)->GetSealCtrlAi() : NULL;
-	(void)sourceAi;
+	SOCOM_PORT_TRACE("ORDER: %s <- %s: %s (%d)%s", seal->m_node->m_name, source != NULL ? source->m_node->m_name : "-", GetCommandName(cmd), (int)target, quiet ? " quiet" : "");
+
+	if (source != NULL)
+		static_cast<CSealCtrl *>(source->m_control)->GetSealCtrlAi(); /* ELF: called, the answer unused */
+
+	CSealUnit *unit = m_unit;
 
 	switch (cmd)
 	{
-	case CMD_FIREATWILL:
-	case CMD_HOLDFIRE:
-		SetHoldFire(cmd == CMD_HOLDFIRE);
+	case CMD_ACTION:
+	{
+		CNodeAction *action = GetClosestReticuleAction(seal, source, target);
+
+		if (action == NULL || source == NULL || !PushAiState(STATE_ACTION, 0))
+			break;
+
+		TopState<CAiSAction>(this, STATE_ACTION)->SetAction(this, action, (u32)-1); /* ELF: not NULL-tested */
+		break;
+	}
+
+	case CMD_DEPLOY:
+		if (source != NULL)
+			DeployItem(GetDeployItem(unit, target), &source->m_aim_point, source->GetPosW());
 		break;
 
-	case CMD_HOLDPOS:
-	case CMD_COVERTARGET:
-	{
-		/* the release (0x28d50c .. 0x28d7f4 (release)): COVERTARGET first clears the hold
-		 * fire; the option words get bit 31; a target out of sight drops option 0x20; no
-		 * debug output; the look is AI_LOOK 3 (the release's number for the task look) */
-		if (cmd == CMD_COVERTARGET)
-			SetHoldFire(false);
+	case CMD_FIREATWILL:
+	case CMD_HOLDFIRE:
+		SetHoldFire(cmd == CMD_HOLDFIRE); /* ELF: m_hold_fire written here */
+		break;
 
-		bool look = true;
+	case CMD_COVERTARGET:
+		SetHoldFire(false);
+		/* fall through */
+	case CMD_HOLDPOS:
+	case CMD_GETDOWN:
+	{
 		ClearRoute();
 		AllStop(true);
 		ClearAiState(false);
 
-		if (!PopToAiState(STATE_RESTRAINED) && !PopToAiState(STATE_SURRENDER) && SetAiState(STATE_HOLD, 0)) /* flags 0 (0x28d570 (release)) */
+		if (PushHostageState(cmd == CMD_GETDOWN ? 1 : 2, 0) != NULL)
 		{
-			CAiState* state = GetAiState();
-			CAiSHold* hold = state->m_state == STATE_HOLD ? static_cast<CAiSHold *>(state) : NULL;
-			hold->m_setup = 1; /* ELF: not NULL-tested */
+			CAiSHostage *hostage = TopState<CAiSHostage>(this, STATE_HOSTAGE);
 
-			if (cmd == CMD_COVERTARGET)
+			if (hostage != NULL)
+				hostage->SetCaptor(source, false);
+		}
+		else if (!PopToAiState(STATE_SURRENDER))
+		{
+			if (SetAiState(STATE_HOLD, 0) && cmd == CMD_COVERTARGET)
 			{
-				hold->m_option_flags = 0x80000020;
-				hold->m_lookPos = source->m_aim_point;
-				look = false;
-				CAiMapLoc from = seal->m_mapLocValid;
-				CAiMapLoc to;
+				CAiSHold *hold = TopState<CAiSHold>(this, STATE_HOLD);
+				hold->m_option_flags |= 0x80000020; /* ELF: not NULL-tested */
+				CAiMapLoc loc;
+				CPnt3D center;
 
-				if (AiMaps.GetLocation(&source->m_aim_point, to))
+				if (GetCommandTargetLoc(NULL, source, TGT_CROSSHAIRS, &loc) && AiMaps.GetCellCenter(loc, &center) != NULL)
 				{
-					if (!AiMaps.CanSeeLine(from, to, NULL))
-					{
-						PlayAiSound(CHRSND_COVER_CANT_SEE, false);
-						quiet = true;
-						hold->m_option_flags |= 0x80000000;
-						hold->m_option_flags &= ~0x20u;
-					}
+					hold->m_lookPos = center;
+					hold->m_loc = source->m_mapLocValid;
+					hold->m_option_flags |= 0x80000030;
 				}
 			}
-			else
-			{
-				hold->m_option_flags = (u32)(uintptr_t)buffer | 0x80000000;
 
-				if (hold->m_option_flags & 8)
-					look = false;
-			}
+			if (cmd == CMD_GETDOWN)
+				SetStanceDelayed((SEAL_STANCE)2, -1.0f);
 		}
 
 		if (seal->m_team & 0x20000)
@@ -578,27 +1360,22 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 			break;
 		}
 
-		if (look)
+		if (seal->m_team & 0x40000)
 		{
-			CPnt3D dir;
-			m_unit->GetMyLookDir(&dir, &m_master_head, seal);
-
-			if (SetLookDirW(AIL_TASK, &dir, false)) /* the release: 3 (0x28d770 (release)), was AIL_TASK 5 */
-			{
-				ModifyLookFlags(1, 0);
-				SetLookTimer(10.0f);
-			}
+			PlayAiSound(CHRSND_YES, false);
+			CSealUnit::GetUnitByTeam(18)->SealJoinUnit(seal);
+			break;
 		}
 
-		if (!quiet && m_unit->FrontSeal() == seal)
+		if (!quiet && unit->FrontSeal() == seal)
 			PlayAiSound(CHRSND_YES, false);
 
-		SetStance((SEAL_STANCE)1);
+		if (cmd != CMD_GETDOWN)
+			SetStanceDelayed((SEAL_STANCE)1, -1.0f);
 		break;
 	}
 
-	case CMD_FOLLOW:
-	case CMD_REGROUP: /* the release: REGROUP is a follow (0x28d980 (release)), was nothing */
+	case CMD_FOLLOW: /* CMD_REGROUP has no case any more, though the end of this one asks for it */
 	{
 		if (source == NULL)
 			break;
@@ -607,387 +1384,365 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, void *buffer, bo
 		CSealUnit* sourceUnit = static_cast<CSealCtrl *>(source->m_control)->m_unit;
 		bool join = false;
 
-		if (seal->m_team & 0x20000)
-			join = theNetwork.m_bNetwork ? m_unit != sourceUnit : m_unit->m_unit_num == 17;
+		if (seal->m_team & (0x20000 | 0x40000))
+			join = IsNetworkGame() ? unit != sourceUnit : unit->m_unit_num == 17 || unit->m_unit_num == 18;
 
 		if (join)
-			following = false; /* 0x28210c: cleared in the delay slot even without a source unit */
+			following = false; /* also without a unit of the source */
 
 		if (join && sourceUnit != NULL)
 		{
 			sourceUnit->EscorteeJoinUnit(seal);
+			unit = m_unit;
 			PlayAiSound(CHRSND_YES, false);
 
-			if (theNetwork.m_bNetwork) /* 0x282140: the remote message 40 */
-				PlayRemoteMsg(source, 40);
+			if (IsNetworkGame())
+				SendRemoteMsg(source, CMD_MP_ESCORTEE_FOLLOWING, 0);
 		}
 
-		CPnt3D offset(15.0f, 0.0f, -15.0f);
-
-		if (buffer != NULL)
-			offset = *(const CPnt3D *)buffer;
-
-		SetFollowOffset(&offset);
-		SetFollowMaster(source);
 		ClearAiState(false);
 
-		if (PushAiState(STATE_FOLLOW, false)) /* the release: false */
-		{
-			CAiState* state = GetAiState();
-			/* m_setup: filled; bit 1 (no confirmation): already following (the release: not
-			 * for REGROUP, 0x28daf0 (release)), a quiet order or not the unit's first seal */
-			state->m_setup = 1;
-			state->m_unk_0c_1 = (following && cmd != CMD_REGROUP) || quiet || m_unit->FrontSeal() != seal;
-		}
+		if (!AiStateIs(STATE_FOLLOW) && !PushAiState(STATE_FOLLOW, 0))
+			break;
 
+		CAiSFollow *follow = TopState<CAiSFollow>(this, STATE_FOLLOW);
+		follow->SetMaster(this, source); /* ELF: not NULL-tested */
+		follow->SetFormation(unit->m_formation, 0);
+		/* nobody confirms: one who followed already, a quiet order, or not the unit's first seal */
+		follow->m_unk_0c_1 = (following && cmd != CMD_REGROUP) || quiet || unit->FrontSeal() != seal;
+		m_stateStack.Signal(7, this);
 		break;
 	}
 
+	case CMD_RUNTO:
+	case CMD_MOVETO:
+	case CMD_STEALTHTO:
+	case CMD_ATTACKTO:
+	case CMD_LEADTO:
 	case CMD_CLEARAREA:
 	{
-		/* the release: new (0x28db3c (release)): to the packed map location as the moving
-		 * orders, a hold (not to be confirmed) with a goto on top with option 0x80 */
-		if (buffer == NULL)
+		/* a hold, not to be confirmed, with a goto on top; CLEARAREA always goes to the
+		 * reticule */
+		CAiMapLoc loc;
+
+		if (!GetCommandTargetLoc(unit, source, cmd == CMD_CLEARAREA ? TGT_CROSSHAIRS : target, &loc))
 			break;
 
-		u32 packed = (u32)(uintptr_t)buffer;
-		CAiMapLoc dest;
-		dest.m_mapid = (packed >> 26) & 0x3f;
-		dest.x = (packed >> 13) & 0x1fff;
-		dest.y = packed & 0x1fff;
 		ClearAiState(false);
 
-		if (!PushAiState(STATE_HOLD, false))
+		if (!PushAiState(STATE_HOLD, 0))
 			break;
 
 		CAiState *hold = GetAiState();
 		hold->m_unk_0c_1 = 1;
 		hold->m_setup = 1;
 
-		if (!PushAiState(STATE_GOTO, false))
+		if (!PushAiState(STATE_GOTO, 0))
 			break;
 
-		CAiState *state = GetAiState();
-		CAiSGoto *go = state->m_state == STATE_GOTO ? static_cast<CAiSGoto *>(state) : NULL;
-		go->m_dest = dest; /* ELF: not NULL-tested */
-		go->m_option_flags |= 0x80000000;
-		go->m_option_flags |= 0x80;
+		CAiSGoto *go = TopState<CAiSGoto>(this, STATE_GOTO);
+		go->m_dest = loc; /* ELF: not NULL-tested */
 		go->m_setup = 1;
-		break;
-	}
+		go->m_option_flags |= 0x80000000;
 
-	case CMD_GOTONODE:
-	case CMD_STEALTHTO:
-	case CMD_RUNTO:
-	case CMD_LEADTO:
-	case CMD_ATTACKTO:
-	{
-		/* 0x282278: to the packed map location (buffer: (map id << 26) | (x << 13) | y): a
-		 * hold (not to be confirmed) with a goto on top - stealthy 1, run 2, lead 4, attack 8.
-		 * The release (0x28dc94 (release)): the states pushed with false, the option words
-		 * with bit 31; without a location the order falls through to CMD_ACTION's code (the
-		 * prototype did nothing) */
-		if (buffer != NULL)
+		switch (cmd)
 		{
-			u32 packed = (u32)(uintptr_t)buffer;
-			CAiMapLoc dest;
-			dest.m_mapid = (packed >> 26) & 0x3f;
-			dest.x = (packed >> 13) & 0x1fff;
-			dest.y = packed & 0x1fff;
-			ClearAiState(false);
-
-			if (!PushAiState(STATE_HOLD, false))
-				break;
-
-			CAiState *hold = GetAiState();
-			hold->m_unk_0c_1 = 1;
-			hold->m_setup = 1;
-
-			if (!PushAiState(STATE_GOTO, false))
-				break;
-
-			CAiState *state = GetAiState();
-			CAiSGoto *go = state->m_state == STATE_GOTO ? static_cast<CAiSGoto *>(state) : NULL;
-			go->m_dest = dest; /* ELF: not NULL-tested */
-			go->m_setup = 1;
-
-			switch (cmd)
-			{
-			case CMD_ATTACKTO:
-				go->m_option_flags = 0x80000008;
-				break;
-			case CMD_LEADTO:
-				go->m_option_flags = 0x80000004;
-				break;
-			case CMD_RUNTO:
-				go->m_option_flags = 0x80000002;
-				break;
-			case CMD_STEALTHTO:
-				go->m_option_flags = 0x80000001;
-				break;
-			case CMD_GOTONODE:
-				go->m_option_flags = 0x80000000;
-				break;
-			default:
-				break;
-			}
+		case CMD_ATTACKTO:
+			go->m_option_flags |= 0x10;
+			break;
+		case CMD_LEADTO:
+			go->m_option_flags |= 8;
+			break;
+		case CMD_RUNTO:
+			go->m_option_flags |= 4;
+			break;
+		case CMD_STEALTHTO:
+			go->m_option_flags |= 1;
+			break;
+		case CMD_MOVETO:
+			go->m_option_flags |= 2;
+			break;
+		case CMD_CLEARAREA:
+			go->m_option_flags |= 0x100;
+			break;
+		default:
 			break;
 		}
-	}
-	/* fall through: the release */
-
-	case CMD_ACTION:
-	{
-		/* 0x28240c: use the node action given (else the one under the source's reticle):
-		 * STATE_ACTION, done when the action's valve is 0 (a closed / unset valve: wanted 1).
-		 * The release: pushed with false (0x28de58 (release)) */
-		if (source == NULL || !PushAiState(STATE_ACTION, false))
-			break;
-
-		CNodeAction *action = buffer != NULL ? (CNodeAction *)buffer : source->GetReticuleAction(false);
-		CValve *valve = action != NULL ? action->m_valve : NULL;
-		CAiState *state = GetAiState();
-		CAiSAction *act = state->m_state == STATE_ACTION ? static_cast<CAiSAction *>(state) : NULL;
-
-		act->m_action = action; /* ELF: not NULL-tested (0x282474) */
-		act->m_value = valve != NULL ? (valve->m_value == 0) : 1;
-		act->m_setup = 1;
 		break;
 	}
 
-	case CMD_GETDOWN:
+	case CMD_BREACH:
 	{
-		/* 0x281f10: a hostage (or anybody told) gets down: from a player, only when he aims at
-		 * this AI or at somebody within HOSTAGE_ORDER_RANGE of himself. The hostage state starts
-		 * in phase 1 with the commander; an AI already in it starts over. */
-		bool obey = true;
+		CAiSBreach *breach = (CAiSBreach *)unit->GetCommandData();
 
-		if (source != NULL && source->m_control != NULL && static_cast<CSealCtrl *>(source->m_control)->IsPlayer())
-		{
-			CZSealBody *aimed = source->GetReticuleSeal();
-			obey = aimed == seal;
-
-			if (!obey && aimed != NULL)
-			{
-				/* the release sets the static once, under its guard init$2656 (0x48dd2c
-				 * (release)); the prototype stored it on every use */
-				if (HOSTAGE_ORDER_RANGE_SQUARED == 0.0f)
-					HOSTAGE_ORDER_RANGE_SQUARED = 10000.0f;
-
-				CPnt3D d;
-				aimed->GetPosW()->Sub(source->GetPosW(), &d);
-				obey = d.x * d.x + d.y * d.y + d.z * d.z < HOSTAGE_ORDER_RANGE_SQUARED;
-			}
-		}
-
-		if (!obey)
-			break;
-
-		if (!AiStateIs(STATE_HOSTAGE) && !PushAiState(STATE_HOSTAGE, false)) /* the release: false */
-			break;
-
-		PlayAiSound(CHRSND_YES, false);
-		CAiState *state = GetAiState();
-		CAiSHostage *hostage = state->m_state == STATE_HOSTAGE ? static_cast<CAiSHostage *>(state) : NULL;
-
-		hostage->m_substate = 1; /* ELF: not NULL-tested (0x282080) */
-		hostage->m_commander = source;
-		hostage->m_setup = 1;
+		if (breach != NULL)
+			AddBreachMember(breach, this);
 		break;
 	}
 
-	case CMD_DEPLOY:
+	case CMD_PULLOUT:
 	{
-		/* 0x281a80: deploy the item (the buffer: an EQUIP_ITEM) at the source's aim point from
-		 * the player's reticle cell (FindValidReticleGotoLoc; invalid: from where the AI is);
-		 * 15 s for C4 / satchel / claymore, else 5 */
-		/* the release (0x28d268 .. 0x28d4f0 (release)): pushed with false; for every item but
-		 * the satchel (152) CSealCtrlAi::FindDeployLoc (0x25f260 (release), new, seal_ai.cpp's;
-		 * name: the user's decision, row 91) looks for the deploy target and location between
-		 * the source and its aim point (option bits 0x80000000 | 0x40 when it finds them);
-		 * else the source's (was the player's) reticle cell. A satchel / C4 / claymore gets 15 s,
-		 * and inside the AI map region "HACK_SATCHEL" (0x469c88 (release), new) its fuse
-		 * (m_fuse) is 15 too (option bits 0x80000000 | 0x10); else 5 s. No unused vector. */
-		if (source == NULL || !PushAiState(STATE_DEPLOY, false))
+		if (!(m_stateStack.m_state_mask & (1 << STATE_SCRIPT)))
 			break;
 
-		CAiState *state = GetAiState();
-		CAiSDeploy *deploy = state->m_state == STATE_DEPLOY ? static_cast<CAiSDeploy *>(state) : NULL;
+		CAiState *state = FindAiState(STATE_SCRIPT);
+		CAiSScript *script = state != NULL && state->m_state == STATE_SCRIPT ? static_cast<CAiSScript *>(state) : NULL;
+
+		if (script != NULL && script->HasSequence("on_pullout") && PopToAiState(STATE_SCRIPT))
+			script->ActivateSequence("on_pullout", 3);
+		break;
+	}
+
+	case CMD_OVERWATCH:
+	{
+		/* a navy seal holds, watching the source's aim point, from a place beside him: 10 to
+		 * the right and 7 on, or as far to the left when nobody can walk there */
+		if (!m_navyseal)
+			break;
+
+		if (!AiStateIs(STATE_HOLD))
+			OnCommand(source, CMD_HOLDPOS, TGT_UNKNOWN, false);
+
+		CAiSHold *hold = TopState<CAiSHold>(this, STATE_HOLD);
+
+		if (hold == NULL)
+			break;
+
+		SetStanceDelayed((SEAL_STANCE)1, -1.0f);
+		hold->m_option_flags |= 0x80000080;
+		hold->m_lookPos = source->m_aim_point;
+		hold->m_option_flags |= 0x80000010;
+
+		/* s2_proto 0x5be5e0: new; the place beside the source, its guard 0x5596bc. Quirk kept: the side is changed for good. guess: the name */
+		static CPnt3D overwatch_offset(10.0f, 0.0f, 7.0f);
+		CPnt3D pos;
+		CAiMapLoc loc;
 		bool found = false;
+		zdb::CNode *node = source->m_node;
+		node->m_matrix.Transform(&overwatch_offset, &pos, 1);
 
-		if ((u32)(uintptr_t)buffer != 152)
-			found = FindDeployLoc(source->GetPosW(), &source->m_aim_point, &deploy->m_target, &deploy->m_dest); /* ELF: deploy not NULL-tested */
-
-		if (found)
+		if (AiMaps.GetLocation(&pos, loc))
 		{
-			deploy->m_option_flags |= 0x80000000;
-			deploy->m_option_flags |= 0x40;
+			CAiMap *map = AiMaps.GetMapByLoc(loc);
+			found = map != NULL && map->IsWalkable(loc);
 		}
-		else
-		{
-			int packed;
 
-			if (source->FindValidReticleGotoLoc(&packed))
+		if (!found)
+		{
+			overwatch_offset.x = -overwatch_offset.x;
+			node->m_matrix.Transform(&overwatch_offset, &pos, 1);
+
+			if (AiMaps.GetLocation(&pos, loc))
 			{
-				u32 p = (u32)packed;
-				deploy->m_dest.m_mapid = (p >> 26) & 0x3f;
-				deploy->m_dest.x = (p >> 13) & 0x1fff;
-				deploy->m_dest.y = p & 0x1fff;
-			}
-			else
-			{
-				memcpy(&deploy->m_dest, CAiMapLoc::invalid, 4);
+				CAiMap *map = AiMaps.GetMapByLoc(loc);
+				found = map != NULL && map->IsWalkable(loc);
 			}
 		}
 
-		deploy->m_offset = CPnt3D::zero;
-		deploy->m_item = (u32)(uintptr_t)buffer;
-		u32 code = (u8)(uintptr_t)buffer;
+		/* owed (part 8): `if (found) PushPlan(&loc, 5, -1, -1);` (0x325040 (s2)). The plan goes
+		 * on the hold's own stack of states, which nothing runs yet; until then he holds
+		 * where he is */
+		(void)found;
 
-		if (code == 153 || code == 152 || code == 151)
-		{
-			deploy->m_time = 15.0f;
-			CAiMapLoc where;
-			CAiMap::region *region = AiMaps.GetRegion("HACK_SATCHEL", where);
-
-			if (region != NULL)
-			{
-				s32 dx = (s32)deploy->m_dest.x - (s32)region->m_loc.x;
-				s32 dy = (s32)deploy->m_dest.y - (s32)region->m_loc.y;
-
-				if (dx >= 0 && dx < (s32)region->m_dx && dy >= 0 && dy < (s32)region->m_dy)
-				{
-					deploy->m_fuse = 15.0f;
-					deploy->m_option_flags |= 0x80000000;
-					deploy->m_option_flags |= 0x10;
-				}
-			}
-		}
-		else
-		{
-			deploy->m_time = 5.0f;
-		}
-
-		deploy->m_setup = 1;
-		break;
-	}
-
-	case CMD_BREACHBANGCLEAR:
-	case CMD_BREACHFRAGCLEAR:
-	case CMD_BREACHNONECLEAR:
-		/* 0x282574: the buffer is the unit's breach template (CSealUnit::IssueCommand) */
-		AddBreachMember((CAiSBreach *)buffer, this);
-		break;
-
-	case CMD_AWARE:
-	{
-		/* 0x2824b4: from an AI source: target the entity given when this AI knows it, and
-		 * take the source's awareness */
-		if (sourceAi == NULL)
-			break;
-
-		CEntity *entity = (CEntity *)buffer;
-		CTarget *target = seal->m_targets.FindTarget(entity);
-
-		/* the release: no debug output (0x28df1c (release); @3217 .. @3219 removed) */
-		if (target != NULL)
-			SetTarget(target);
-
-		if (sourceAi->GetAiAware() != 0)
-			SetAiAware(sourceAi->GetAiAware(), NULL);
+		/* everybody seen so far is to be seen anew by the two */
+		for (CEntityList::iterator i = CEntity::m_list.begin(); i != CEntity::m_list.end(); ++i)
+			(*i)->m_UnitsSeenBy &= ~(source->m_team | seal->m_team);
 		break;
 	}
 
 	case CMD_AWAKE:
-		/* 0x282588 */
-		SetSleeping(false);
+	case CMD_SLEEP:
+		SetSleeping(cmd == CMD_SLEEP);
 		break;
-
-	case CMD_LASETARGET:
-	{
-		/* 0x281148: the buffer is a packed map location; for every lase target (AiMaps names
-		 * of type 3) on that cell (x and y compared, not the map), STATE_DEPLOY with the laser
-		 * designator (item 11) aimed at the cell's centre, for 30 s, lasing from the first
-		 * walkable cell on the line from the target back towards this AI (steps of 10, at most
-		 * 100), else from where it stands. */
-		CAiMapLoc loc;
-		memcpy(&loc, CAiMapLoc::invalid, 4);
-
-		if (buffer == NULL)
-			break;
-
-		u32 p = (u32)(uintptr_t)buffer;
-		loc.m_mapid = (p >> 26) & 0x3f;
-		loc.x = (p >> 13) & 0x1fff;
-		loc.y = p & 0x1fff;
-
-		CAiMap::names &targets = AiMaps.m_names[3];
-
-		for (CAiMap::names::iterator t = targets.begin(); t != targets.end(); ++t)
-		{
-			u32 tx = t->m_loc.x;
-			u32 lx = loc.x;
-			s32 ty = (s32)t->m_loc.y;
-			s32 ly = (s32)loc.y;
-			u32 dx = lx < tx ? tx - lx : lx - tx;
-			s32 dy = ly < ty ? ty - ly : ly - ty;
-
-			if (dx + dy != 0 || !PushAiState(STATE_DEPLOY, false)) /* the release: false (0x28cafc (release)) */
-				continue;
-
-			CAiState *state = GetAiState();
-			CAiSDeploy *deploy = state->m_state == STATE_DEPLOY ? static_cast<CAiSDeploy *>(state) : NULL;
-			CAiMap *map = AiMaps.GetMapByIndex(loc.m_mapid);
-
-			if (map == NULL) /* deploy: not NULL-tested (0x2812e4) */
-				continue;
-
-			if (map->GetCellCenter(loc, &deploy->m_target) == NULL)
-				continue;
-
-			/* the release no longer stores the distance to the target (the prototype's
-			 * m_unk_40, a member the release's CAiSDeploy does not have) */
-			deploy->m_offset = CPnt3D::zero;
-			deploy->m_item = 11;
-			deploy->m_lase = loc;
-
-			bool found = false;
-			CPnt3D walk;
-			CAiMap *map2 = AiMaps.GetMapByIndex(loc.m_mapid);
-
-			if (map2 != NULL && map2->GetCellCenter(loc, &walk) != NULL)
-			{
-				CPnt3D step;
-				walk.Sub(seal->GetPosW(), &step);
-				step.Normalize();
-				step.Scale(10.0f, &step);
-
-				for (s32 i = 0; i < 100; i++)
-				{
-					CAiMapLoc cand;
-
-					if (AiMaps.GetLocation(&walk, cand) && CAiMap::IsWalkable(AiMaps.GetCell(cand)))
-					{
-						found = true;
-						deploy->m_dest = cand;
-						break;
-					}
-
-					walk.Sub(&step, &walk);
-				}
-			}
-
-			if (!found)
-				deploy->m_dest = seal->m_mapLocValid;
-
-			deploy->m_time = CZKit::GetLaseDelay(); /* the release (0x28d210 (release)); was 30 */
-			deploy->m_setup = 1;
-		}
-		break;
-	}
 
 	default:
-		/* the other orders have no case in the ELF */
+		/* the other orders have no case */
 		break;
 	}
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x51f860: new; the string "Issue an order to the entire team . . ." */
+/* s2_proto 0x51f890: new; the string "Issue an order to team Able . . ." */
+/* s2_proto 0x51f8c0: new; the string "Issue an order to team Bravo . . ." */
+/* s2_proto 0x51f8f0: new; the string "Issue an order to an Escortee . . ." */
+/* s2_proto 0x51f920: new; the string "Call in for air support" */
+/* s2_proto 0x51f938: new; the string "FIRETEAM" */
+/* s2_proto 0x51f948: new; the string "ABLE" */
+/* s2_proto 0x51f950: new; the string "BRAVO" */
+/* s2_proto 0x51f958: new; the string "ESCORTEE" */
+/* s2_proto 0x51f968: new; the string "FRIENDLY" */
+/* s2_proto 0x51f978: new; the string "NEUTRAL" */
+/* s2_proto 0x51f980: new; the string "TURRETS" */
+/* s2_proto 0x51f998: new; the string "ENEMIES" */
+/* s2_proto 0x51f9a0: new; the string "ALLIES" */
+/* s2_proto 0x51f9a8: new; the string "FT_UNKNOWN" */
+/* s2_proto 0x51f9b8: new; the string "UNIT" */
+/* s2_proto 0x51f9c0: new; the string "Frag grenade" */
+/* s2_proto 0x51f9d0: new; the string "High explosive grenade" */
+/* s2_proto 0x51f9e8: new; the string "Flashbang" */
+/* s2_proto 0x51f9f8: new; the string "Smoke grenade" */
+/* s2_proto 0x51fa10: new; the string "Explosive satchel" */
+/* s2_proto 0x51fa30: new; the string "Frag grenade (launcher)" */
+/* s2_proto 0x51fa50: new; the string "Red smoke grenade" */
+/* s2_proto 0x51fa70: new; the string "Blue chem-light" */
+/* s2_proto 0x51fa80: new; the string "C4" */
+/* s2_proto 0x51faa0: new; the string "Throw flashbang, then clear the room" */
+/* s2_proto 0x51fad0: new; the string "Throw frag, then clear the room" */
+/* s2_proto 0x51faf0: new; the string "Clear out room behind crosshairs" */
+/* s2_proto 0x51fb20: new; the string "Targeting reticule" */
+/* s2_proto 0x51fb40: new; the string "Nav point Charlie" */
+/* s2_proto 0x51fb60: new; the string "Nav point Delta" */
+/* s2_proto 0x51fb70: new; the string "Nav point Echo" */
+/* s2_proto 0x51fb80: new; the string "Nav point Foxtrot" */
+/* s2_proto 0x51fba0: new; the string "Nav point Juliet" */
+/* s2_proto 0x51fbc0: new; the string "Nav point Romeo" */
+/* s2_proto 0x51fbd0: new; the string "Nav point Sierra" */
+/* s2_proto 0x51fbf0: new; the string "Nav point Whiskey" */
+/* s2_proto 0x51fc10: new; the string "Nav point X-Ray" */
+/* s2_proto 0x51fc20: new; the string "Nav point Zulu" */
+/* s2_proto 0x51fc30: new; the string "Open door under reticule" */
+/* s2_proto 0x51fc50: new; the string "Close door under reticule" */
+/* s2_proto 0x51fc70: new; the string "Defuse bomb under reticule" */
+/* s2_proto 0x51fc90: new; the string "Laser designate guided weapon target . . ." */
+/* s2_proto 0x51fcc0: new; the string "Bunker One" */
+/* s2_proto 0x51fcd0: new; the string "Bunker Two" */
+/* s2_proto 0x51fce0: new; the string "Bunker Three" */
+/* s2_proto 0x51fcf0: new; the jump table of GetItemDisplayName */
+/* s2_proto 0x51fdb0: new; the string "FRAG" */
+/* s2_proto 0x51fdb8: new; the string "HE" */
+/* s2_proto 0x51fdc0: new; the string "BANG" */
+/* s2_proto 0x51fdc8: new; the string "SMOKE" */
+/* s2_proto 0x51fdd0: new; the string "SATCHEL" */
+/* s2_proto 0x51fdd8: new; the string "FRAG2" */
+/* s2_proto 0x51fde0: new; the string "HE2" */
+/* s2_proto 0x51fde8: new; the string "SMOKE2" */
+/* s2_proto 0x51fdf0: new; the string "GL_HE" */
+/* s2_proto 0x51fdf8: new; the string "GL_IL" */
+/* s2_proto 0x51fe00: new; the string "GL_SMOKE" */
+/* s2_proto 0x51fe10: new; the string "GL_FRAG" */
+/* s2_proto 0x51fe18: new; the string "REDSMOKE" */
+/* s2_proto 0x51fe28: new; the string "BLUECHEM" */
+/* s2_proto 0x51fe48: new; the string "CLEAR" */
+/* s2_proto 0x51fe50: new; the string "CROSSHAIRS" */
+/* s2_proto 0x51feb0: new; the string "OPENDOOR" */
+/* s2_proto 0x51fec0: new; the string "CLOSEDOOR" */
+/* s2_proto 0x51fed0: new; the string "DIFUSEBOMB" */
+/* s2_proto 0x51fee0: new; the string "BUNKER 1" */
+/* s2_proto 0x51fef0: new; the string "BUNKER 2" */
+/* s2_proto 0x51ff00: new; the string "BUNKER 3" */
+/* s2_proto 0x51ff10: new; the jump table of GetItemCodeName */
+/* s2_proto 0x51ffd0: new; the string "Take all available shots and move to . . ." */
+/* s2_proto 0x520000: new; the string "BREACH" */
+/* s2_proto 0x520010: new; the string "Remove any hostiles" */
+/* s2_proto 0x520030: new; the string "Covering fire at my crosshairs" */
+/* s2_proto 0x520050: new; the string "Throw or place item at crosshairs . . ." */
+/* s2_proto 0x520080: new; the string "Person under reticule will follow" */
+/* s2_proto 0x5200b0: new; the string "Extract escort or hostage" */
+/* s2_proto 0x5200d0: new; the string "Take any and every open shot" */
+/* s2_proto 0x5200f0: new; the string "Follow me" */
+/* s2_proto 0x520100: new; the string "Get down on the ground" */
+/* s2_proto 0x520120: new; the string "Shoot only when shot at" */
+/* s2_proto 0x520140: new; the string "Stay where you are" */
+/* s2_proto 0x520160: new; the string "Escort me to . . ." */
+/* s2_proto 0x520180: new; the string "Move out to . . ." */
+/* s2_proto 0x5201a0: new; the string "Assume overwatch position" */
+/* s2_proto 0x5201c0: new; the string "PULLOUT" */
+/* s2_proto 0x5201d0: new; the string "Regroup at team leader's position" */
+/* s2_proto 0x5201f8: new; the string "Run to . . ." */
+/* s2_proto 0x520210: new; the string "Using shadows and coverage, move to . . ." */
+/* s2_proto 0x520240: new; the jump table of GetCommandHelp */
+/* s2_proto 0x5202a0: new; the string "RE GROUP" */
+/* s2_proto 0x5202b0: new; the string "ATTACK TO" */
+/* s2_proto 0x5202c0: new; the string "CLEAR AREA" */
+/* s2_proto 0x5202d0: new; the string "COVER TARGET" */
+/* s2_proto 0x5202e0: new; the string "DEPLOY" */
+/* s2_proto 0x5202e8: new; the string "ESCORT" */
+/* s2_proto 0x5202f0: new; the string "EXTRACT" */
+/* s2_proto 0x5202f8: new; the string "FIRE AT WILL" */
+/* s2_proto 0x520308: new; the string "FOLLOW" */
+/* s2_proto 0x520310: new; the string "GET DOWN" */
+/* s2_proto 0x520320: new; the string "HOLD FIRE" */
+/* s2_proto 0x520330: new; the string "HOLD POSITION" */
+/* s2_proto 0x520340: new; the string "LASE TARGET" */
+/* s2_proto 0x520350: new; the string "LEAD TO" */
+/* s2_proto 0x520358: new; the string "MOVE TO" */
+/* s2_proto 0x520360: new; the string "OVERWATCH" */
+/* s2_proto 0x520370: new; the string "REGROUP" */
+/* s2_proto 0x520378: new; the string "RUN TO" */
+/* s2_proto 0x520380: new; the string "STEALTH TO" */
+/* s2_proto 0x520390: new; the jump table of GetCommandDisplayName */
+/* s2_proto 0x5203f0: new; the string "null" */
+/* s2_proto 0x5203f8: new; the string "BR_BANG" */
+/* s2_proto 0x520400: new; the string "BR_FRAG" */
+/* s2_proto 0x520408: new; the string "BR_CLEAR" */
+/* s2_proto 0x520418: new; the string "OPEN DOOR" */
+/* s2_proto 0x520428: new; the string "CLOSE DOOR" */
+/* s2_proto 0x520438: new; the string "DIFUSE BOMB" */
+/* s2_proto 0x520448: new; the string "LZ_CROSSHAIRS" */
+/* s2_proto 0x520460: new; the jump table of GetTargetName */
+/* s2_proto 0x520510: new; the string "CMD_MP_GRENADE_THROWN" */
+/* s2_proto 0x520530: new; the string "CMD_MP_ENEMY_DEAD" */
+/* s2_proto 0x520550: new; the string "CMD_MP_FRIEND_DEAD" */
+/* s2_proto 0x520570: new; the string "CMD_MP_UNDER_FIRE" */
+/* s2_proto 0x520588: new; the string "CMD_MP_GOT_ONE" */
+/* s2_proto 0x5205a0: new; the string "CMD_MP_SEALS_WINNING" */
+/* s2_proto 0x5205c0: new; the string "CMD_MP_TERRORISTS_WINNING" */
+/* s2_proto 0x5205e0: new; the string "CMD_MP_HOSTAGE_KILLED" */
+/* s2_proto 0x520600: new; the string "CMD_MP_ESCORTEE_FOLLOWING" */
+/* s2_proto 0x520620: new; the string "CMD_MP_BOMB_PLANTED" */
+/* s2_proto 0x520640: new; the string "CMD_MP_TARGET_DESTROYED" */
+/* s2_proto 0x520660: new; the string "CMD_MP_BOMB_DEFUSED" */
+/* s2_proto 0x520680: new; the string "CMD_MP_PLAYER_HAS_KILLED" */
+/* s2_proto 0x5206a0: new; the string "CMD_MP_COVER_ME" */
+/* s2_proto 0x5206b0: new; the string "CMD_MP_DEFUSE" */
+/* s2_proto 0x5206c0: new; the string "CMD_MP_PROTECT" */
+/* s2_proto 0x5206d0: new; the string "CMD_MP_POINT" */
+/* s2_proto 0x5206e0: new; the string "CMD_MP_SOP1" */
+/* s2_proto 0x5206f0: new; the string "CMD_MP_SOP2" */
+/* s2_proto 0x520700: new; the string "CMD_MP_SOP3" */
+/* s2_proto 0x520710: new; the string "CMD_MP_SOP4" */
+/* s2_proto 0x520720: new; the string "CMD_MP_SOP5" */
+/* s2_proto 0x520730: new; the string "CMD_MP_TAUNT1" */
+/* s2_proto 0x520740: new; the string "CMD_MP_TAUNT2" */
+/* s2_proto 0x520750: new; the string "CMD_MP_TAUNT3" */
+/* s2_proto 0x520760: new; the string "CMD_MP_TAUNT4" */
+/* s2_proto 0x520770: new; the string "CMD_MP_TAUNT5" */
+/* s2_proto 0x520780: new; the string "CMD_MP_TAUNT6" */
+/* s2_proto 0x520790: new; the string "CMD_MP_TAUNT7" */
+/* s2_proto 0x5207a0: new; the string "CMD_MP_VOTE_OFF" */
+/* s2_proto 0x5207c0: new; the jump table of GetMPMessageName */
+/* s2_proto 0x520880: new; the string "CMD_BREACH" */
+/* s2_proto 0x520950: new; the string "CMD_MOVETO" */
+/* s2_proto 0x520960: new; the string "CMD_OVERWATCH" */
+/* s2_proto 0x520970: new; the string "CMD_PULLOUT" */
+/* s2_proto 0x5209c0: new; the string "CMD_SLEEP" */
+/* s2_proto 0x5209e0: new; the string "CMD_SUPPORT" */
+/* s2_proto 0x520a68: new; the string "charlie" */
+/* s2_proto 0x520a70: new; the string "delta" */
+/* s2_proto 0x520a78: new; the string "echo" */
+/* s2_proto 0x520a80: new; the string "foxtrot" */
+/* s2_proto 0x520a88: new; the string "juliet" */
+/* s2_proto 0x520a90: new; the string "romeo" */
+/* s2_proto 0x520a98: new; the string "sierra" */
+/* s2_proto 0x520aa0: new; the string "whiskey" */
+/* s2_proto 0x520aa8: new; the string "xray" */
+/* s2_proto 0x520ab0: new; the string "zulu" */
+/* s2_proto 0x520ac0: new; the jump table of GetWaypointLoc */
+/* s2_proto 0x520af0: new; the jump table of GetCommandItem */
+/* s2_proto 0x520b30: new; the string "on_pullout" */
+/* s2_proto 0x520b40: new; the jump table of OnCommand */
+/* s2_proto 0x520bc0: deviating; the jump table of AllowCommand */
+/* s2_proto: removed; the strings 0x469e50 "CMD_BREACHBANGCLEAR", 0x469e70 "CMD_BREACHFRAGCLEAR", 0x469e90 "CMD_BREACHNONECLEAR", 0x469ea8 "CMD_GOTONODE", 0x469f18 "CMD_AWARE", 0x469f38 "CMD_BOMB" */
+/* s2_proto: removed; the strings 0x469f60 "CMD_RADIO_CHANNEL_ZERO", 0x469f80 "CMD_RADIO_CHANNEL_ONE", 0x469fa0 "CMD_RADIO_CHANNEL_TWO", 0x469fc0 "CMD_RADIO_CHANNEL_THREE", 0x46a000 "CMD_RADIO_CHANNEL_ONOFF", 0x46a020 "CMD_GRENADE_THROWN" */
+/* s2_proto: removed; the strings 0x46a038 "CMD_ENEMY_DEAD", 0x46a050 "CMD_FRIEND_DEAD", 0x46a060 "CMD_UNDER_FIRE", 0x46a070 "CMD_GOT_ONE", 0x46a080 "CMD_SEALS_WINNING", 0x46a0a0 "CMD_TERRORISTS_WINNING" */
+/* s2_proto: removed; the strings 0x46a0c0 "CMD_HOSTAGE_KILLED", 0x46a0e0 "CMD_ESCORTEE_FOLLOWING", 0x46a100 "CMD_BOMB_PLANTED", 0x46a120 "CMD_TARGET_DESTROYED", 0x46a140 "CMD_BOMB_DEFUSED", 0x46a160 "CMD_PLAYER_HAS_KILLED" */
+/* s2_proto: removed; the strings 0x46a190 "CMD_COVER_ME", 0x46a1a0 "CMD_DEFUSE", 0x46a1b0 "CMD_PROTECT", 0x46a1c0 "CMD_POINT", 0x46a1d0 "CMD_SOP1", 0x46a1e0 "CMD_SOP2" */
+/* s2_proto: removed; the strings 0x46a1f0 "CMD_SOP3", 0x46a200 "CMD_SOP4", 0x46a210 "CMD_SOP5", 0x46a220 "CMD_SOP6", 0x46a230 "CMD_SOP7", 0x46a240 "CMD_TAUNT1" */
+/* s2_proto: removed; the strings 0x46a250 "CMD_TAUNT2", 0x46a260 "CMD_TAUNT3", 0x46a270 "CMD_TAUNT4", 0x46a280 "CMD_TAUNT5", 0x46a290 "CMD_TAUNT6", 0x46a2a0 "CMD_TAUNT7" */
+/* s2_proto: removed; the strings 0x46a2b0 "CMD_VOTE_OFF", 0x469fe0 "CMD_RADIO_CHANNEL_RESET", 0x469c88 "HACK_SATCHEL" (DeployItem asks for the region now, seal_ai.cpp) */
+/* s2_proto: removed; 0x469ca0: the jump table of OnCommand, 0x520b40 (s2) */
+/* s2_proto 0x5596bc: new; the guard of overwatch_offset (OnCommand) */
+/* s2_proto 0x5be5e4: new; overwatch_offset's y */
+/* s2_proto 0x5be5e8: new; overwatch_offset's z */
+/* s2_proto: removed; objects: 0x48dd08, 0x48dd0c always_allow and its guard, 0x48dd10, 0x48dd14, 0x48dd18, 0x48dd1c rangeSqThreshold, rangeScale and their guards, 0x48dd20, 0x48dd24 ESCORT's squared range and its guard (0x558248 (s2) without one), 0x48dd28, 0x48dd2c HOSTAGE_ORDER_RANGE_SQUARED and its guard */

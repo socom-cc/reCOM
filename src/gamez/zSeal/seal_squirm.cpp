@@ -51,25 +51,31 @@ static f32 SquirmDraw(const Rfloat &r)
 	return r.m_range == 0.0f ? r.m_min : r.m_min + r.m_range * ((f32)rand() * 4.656613e-10f);
 }
 
+/* s2_proto 0x3329b0: new; the two ranges, a wait drawn and the hold after it (written out in CSealCtrlSquirm's constructor before) */
+void CWaitHold::Set(const Rfloat &hold, const Rfloat &wait)
+{
+	m_dn_time = hold;
+	m_up_time = wait;
+	m_marker = SquirmDraw(m_up_time);
+	m_timer = m_marker + SquirmDraw(m_dn_time);
+}
+
 /* @socom-skeleton stub __ct__15CSealCtrlSquirmFv */
 /* release 0x2f7ee0: deviating; the hold's end time is a float sum (was computed in double) */
+/* s2_proto 0x3328a0: deviating; the wait and hold by CWaitHold::Set; the ranges as minimum and maximum */
 CSealCtrlSquirm::CSealCtrlSquirm()
 {
 	/* 0x2e2e00 */
 	m_unk_240 = 0;
 	m_on = 0;
-	m_wait.m_min = 0.100000002f /* 0x3dcccccd */;
-	m_wait.m_range = 0.400000006f /* 0x3ecccccd */;
-	m_hold.m_min = 0.5f;
-	m_hold.m_range = 0.700000048f /* 0x3f333334 */;
-	m_timer = SquirmDraw(m_wait);
-	m_until = m_timer + SquirmDraw(m_hold); /* the release adds in float (was a double add) */
+	m_wait.Set(Rfloat(0.5f, 1.20000005f /* 0x3f99999a */), Rfloat(0.100000002f /* 0x3dcccccd */, 0.5f));
 	m_unk_260.m_min = 0.0f;
 	m_unk_260.m_range = 0.0f;
 	m_unk_268 = SquirmDraw(m_unk_260);
 }
 
 /* @socom-skeleton stub __dt__15CSealCtrlSquirmFv */
+/* s2_proto 0x332840: deviating; compiler only; the table's address */
 CSealCtrlSquirm::~CSealCtrlSquirm()
 {
 	/* 0x2e2da0: CSealCtrl's destructor */
@@ -77,6 +83,7 @@ CSealCtrlSquirm::~CSealCtrlSquirm()
 
 /* @socom-skeleton stub Initalize__15CSealCtrlSquirmFv */
 /* release 0x2f7d60: deviating; the hold's end time is a float sum (was computed in double); m_kit at +0x530 */
+/* s2_proto 0x332710: deviating; compiler only; the members' places */
 void CSealCtrlSquirm::Initalize()
 {
 	/* 0x2e2c50: on; the kit on its first item in fire mode 3; a 1 s wait and a 5 s hold
@@ -93,13 +100,13 @@ void CSealCtrlSquirm::Initalize()
 		kit->SetCurFireMode((FIREMODE)3);
 	}
 
-	m_hold.m_min = 5.0f;
-	m_hold.m_range = 0.0f;
-	m_wait.m_min = 1.0f;
-	m_wait.m_range = 0.0f;
-	m_timer = m_wait.m_min;
-	f32 hold = m_hold.m_range == 0.0f ? m_hold.m_min : m_hold.m_min + m_hold.m_range * ((f32)rand() * 4.656613e-10f);
-	m_until = m_timer + hold; /* the release adds in float (was a double add) */
+	m_wait.m_dn_time.m_min = 5.0f;
+	m_wait.m_dn_time.m_range = 0.0f;
+	m_wait.m_up_time.m_min = 1.0f;
+	m_wait.m_up_time.m_range = 0.0f;
+	m_wait.m_marker = m_wait.m_up_time.m_min;
+	f32 hold = m_wait.m_dn_time.m_range == 0.0f ? m_wait.m_dn_time.m_min : m_wait.m_dn_time.m_min + m_wait.m_dn_time.m_range * ((f32)rand() * 4.656613e-10f);
+	m_wait.m_timer = m_wait.m_marker + hold; /* the release adds in float (was a double add) */
 }
 
 /* @socom-skeleton stub OnWeaponHit__15CSealCtrlSquirmFPQ23zdb15IntersectStructP12CZProjectile */
@@ -134,14 +141,18 @@ void CSealCtrlSquirm::ResetToInitialState()
 
 /* @socom-skeleton stub PreTick__15CSealCtrlSquirmFf */
 /* release 0x2f7660: deviating; the hold's end times are float sums (were computed in double); m_kit at +0x530 */
+/* s2_proto 0x332040: deviating; the three function-local statics have their values from the start (no guards) */
 bool CSealCtrlSquirm::PreTick(float dT)
 {
 	/* @socom-skeleton stub _hackPitchFactor$2295 */
-	static float _hackPitchFactor;
+	/* s2_proto 0x558890: deviating; 1.0 from the start */
+	static float _hackPitchFactor = 1.0f;
 	/* @socom-skeleton stub item_index$2311 */
+	/* s2_proto 0x5597e0: deviating; no guard */
 	static int item_index;
 	/* @socom-skeleton stub star_scale$2314 */
-	static float star_scale;
+	/* s2_proto 0x558894: deviating; 0.5 from the start */
+	static float star_scale = 0.5f;
 	/* 0x2e24f0: the squirm test controller (a debug seal that fires bursts, changes stance
 	   at random and strafes / circles). Pad: CROSS cycles the move mode (0 still, 1
 	   strafe, 2 a circle), L1 held + TRIANGLE gives the seal a normal CSealCtrl; the right
@@ -167,27 +178,20 @@ bool CSealCtrlSquirm::PreTick(float dT)
 			return true;
 		}
 
-		static bool init_hack = false; /* init$2296 */
-		if (!init_hack)
-		{
-			_hackPitchFactor = 1.0f;
-			init_hack = true;
-		}
-
 		TickAimPitch(dT, _hackPitchFactor * CCtrlrConfigs::GetPitchStickPosDilated(*pad));
 	}
 
 	seal->SetAimDirR(&CPnt3D::unit_nz, false);
 	seal->SetWeaponState((WEAPON_STATE)1);
-	bool fire = !(m_until <= m_timer);
-	m_until -= dT;
+	bool fire = !(m_wait.m_timer <= m_wait.m_marker);
+	m_wait.m_timer -= dT;
 	SetTrigger(fire);
 
-	if (m_until <= 0.0f)
+	if (m_wait.m_timer <= 0.0f)
 	{
-		m_timer = SquirmDraw(m_wait);
-		f32 hold = SquirmDraw(m_hold);
-		m_until = m_timer + hold; /* the release adds in float (was a double add) */
+		m_wait.m_marker = SquirmDraw(m_wait.m_up_time);
+		f32 hold = SquirmDraw(m_wait.m_dn_time);
+		m_wait.m_timer = m_wait.m_marker + hold; /* the release adds in float (was a double add) */
 	}
 
 	bool stance = false;
@@ -210,33 +214,20 @@ bool CSealCtrlSquirm::PreTick(float dT)
 	if (!kit->CurMagHasAmmo() && !kit->Reload())
 	{
 		m_on = 0;
-		static bool init_item = false; /* init$2312 */
-		if (!init_item)
-		{
-			item_index = 0;
-			init_item = true;
-		}
 		kit->SetCurItemByIndex(++item_index);
-		m_hold.m_min = 0.200000003f /* 0x3e4ccccd */;
-		m_hold.m_range = 0.0f;
-		m_wait.m_min = 0.100000002f /* 0x3dcccccd */;
-		m_wait.m_range = 0.0f;
-		m_timer = m_wait.m_min;
-		f32 hold = SquirmDraw(m_hold);
-		m_until = m_timer + hold; /* the release adds in float (was a double add) */
-		m_timer = SquirmDraw(m_wait);
-		hold = SquirmDraw(m_hold);
-		m_until = m_timer + hold; /* the release adds in float (was a double add) */
+		m_wait.m_dn_time.m_min = 0.200000003f /* 0x3e4ccccd */;
+		m_wait.m_dn_time.m_range = 0.0f;
+		m_wait.m_up_time.m_min = 0.100000002f /* 0x3dcccccd */;
+		m_wait.m_up_time.m_range = 0.0f;
+		m_wait.m_marker = m_wait.m_up_time.m_min;
+		f32 hold = SquirmDraw(m_wait.m_dn_time);
+		m_wait.m_timer = m_wait.m_marker + hold; /* the release adds in float (was a double add) */
+		m_wait.m_marker = SquirmDraw(m_wait.m_up_time);
+		hold = SquirmDraw(m_wait.m_dn_time);
+		m_wait.m_timer = m_wait.m_marker + hold; /* the release adds in float (was a double add) */
 	}
 
 	m_unk_240 += dT;
-	static bool init_star = false; /* init$2315 */
-	if (!init_star)
-	{
-		star_scale = 0.5f;
-		init_star = true;
-	}
-
 	switch (m_on)
 	{
 	case 0:
@@ -262,6 +253,7 @@ bool CSealCtrlSquirm::PreTick(float dT)
 }
 
 /* @socom-skeleton stub Tick__15CSealCtrlSquirmFf */
+/* s2_proto 0x332010: deviating; UpdateLocalSeal takes a second argument, here false (sent even by a spectator; zFTS's part gives it) */
 bool CSealCtrlSquirm::Tick(float)
 {
 	/* 0x2e24d0: the seal's network state goes out (returns at once offline); v0 = 1 */
@@ -280,3 +272,6 @@ void CSealCtrlSquirm::OnActionButton()
 {
 	/* 0x2e24b0: empty in the ELF */
 }
+/* s2_proto 0x5549e0: deviating; the table of CSealCtrlSquirm: SOCOM 2's slots of CEntityCtrl and CSealCtrl (zseal.h) */
+/* s2_proto 0x5c1b30: new; the destructor-chain record of MultiplayerMsgStrings (__register_global_object) */
+/* s2_proto: removed; objects: 0x48e280, 0x48e288, 0x48e290 the guards of the three statics, 0x521fc0 the record of MultiplayerMsgStrings, 0x5c1b30 (s2) */

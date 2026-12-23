@@ -583,7 +583,7 @@ extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *bo
         if (type != last || mask != last_mask || (++frames % 15) == 0)
         {
             CPnt3D *p = body->GetPosW();
-            zdb::CHit *hit = body->m_fwdhit;
+            zdb::CHit *hit = &body->m_fwdhit;
             int flags = hit->m_node != NULL && hit->m_poly != NULL ? (int)hit->m_poly->m_appflags : -1;
             zdb::CNode *ra = body->m_last_reticule_action.m_node;
             zdb::CNode *rs = body->m_last_reticule.m_node;

@@ -515,6 +515,8 @@ CZKit::CZKit()
 		m_itemstate[i] = 0;
 	}
 
+	m_primary_firemode = 0; /* 0x2ff650 (s2) */
+	m_explosion_damage = 0.0f;
 	m_requested_item = 0;
 	m_requested_from_pickup = 0; /* 0x2bebd4 (release) */
 	m_tracercount = 0;
@@ -620,6 +622,54 @@ EQUIP_ITEM CZKit::GetCurItemIDType()
 		return (EQUIP_ITEM)0xfe;
 
 	return m_item[m_selected_item]->GetIDType();
+}
+
+/* s2_proto 0x2f0f70: new; the kind of seal item a weapon's type is (CZFTSWeapon::m_type before) */
+SEAL_ITEM CZKit::GetSealItem(EQUIP_ITEM type)
+{
+	if (CZWeapon::IsPrimaryType(type))
+		return SEAL_ITEM::itemRifle;
+
+	if (CZWeapon::IsSecondaryType(type))
+		return SEAL_ITEM::itemPistol;
+
+	if (CZWeapon::IsRocketLauncherType(type))
+		return SEAL_ITEM::itemLauncher;
+
+	if (type == EQUIP_ITEM::EQUIP_GRENADE || type == EQUIP_ITEM::EQUIP_EXPLOSIVE)
+		return SEAL_ITEM::itemThrowable;
+
+	return SEAL_ITEM::itemNone;
+}
+
+/* s2_proto 0x2fbcb0: new; for the first slot at once, and kept (ReCreate gives it back) */
+void CZKit::SetPrimaryFireMode(int mode)
+{
+	m_firemode[0] = mode;
+	m_primary_firemode = mode;
+}
+
+/* s2_proto 0x2fbcc0: new */
+int CZKit::GetPrimaryFireMode()
+{
+	return m_primary_firemode;
+}
+
+/* s2_proto 0x2fe960: new; the damage of the C4's ammunition, 0 without C4 */
+void CZKit::SetupExplosionDamage()
+{
+	/* 0x2fe9e0 (s2), which PostCreateSeal calls, only jumps here; the ammunition by
+	 * GetItemAmmo there, whose index is the slot itself for a weapon without a launcher */
+	m_explosion_damage = 0.0f;
+
+	for (s32 i = 0; i < m_num_items; i++)
+	{
+		if (m_item[i] != NULL && m_item[i]->m_ID == EQUIP_ITEM::C4)
+		{
+			m_explosion_damage = m_ammo[i]->GetExplosionDamage();
+			break;
+		}
+	}
 }
 
 /* @socom-skeleton stub GetCurItemType__5CZKitFv */
@@ -753,7 +803,7 @@ void CZKit::PostSetupItems()
 			 * its data (vtable +0xc); allowed: the detonator as above */
 			CSealUnit *unit = CSealUnit::GetUnitByTeam(1);
 
-			if (unit->AllowCommand(m_body, (FT_COMMAND)2, (void *)153) && !HasItem(EQUIP_ITEM::DETONATOR))
+			if (unit->AllowCommand(m_body, CMD_DEPLOY, (void *)153) && !HasItem(EQUIP_ITEM::DETONATOR))
 			{
 				u32 slot = m_num_items;
 				CZWeapon *detonator = CZWeapon::m_listWeapons.GetWeapon(EQUIP_ITEM::DETONATOR);
@@ -945,7 +995,7 @@ void CZKit::UseItemModel(int type, const char *name)
 {
 	/* 0x2ae0a0: the selected item's model (m_items_avail[selected + 1], after "null")
 	 * hidden under the named part's node, as the type's weapon part's node */
-	CZBodyPart *weapon = m_body->m_weapons[(u8)type];
+	CZBodyPart *weapon = m_body->m_weapons[(u8)type].m_part;
 
 	if (weapon == NULL)
 		return;
@@ -1162,10 +1212,10 @@ CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, con
 		u8 v = (u8)id;
 
 		if (v == 154)
-			PlayRemoteMsg(body, 63);
+			PlayRemoteMsg(body, CMD_MP_BOMB_PLANTED);
 		else if ((v == 121 || v == 126 || v == 122 || v == 123) && ftsGetPlayer() != body
 			&& (ftsGetPlayer()->m_team & (1u << shift)) != 0)
-			PlayRemoteMsg(body, 35);
+			PlayRemoteMsg(body, CMD_MP_GRENADE_THROWN);
 	}
 
 	zdb::CModel *model = NULL;
@@ -1455,7 +1505,7 @@ void CZKit::SetCurItemByIndex(int index)
 
 	if (current != NULL)
 	{
-		u32 level = (u32)((s32)(s8)m_body->m_zoomstate - 3);
+		u32 level = (u32)((s32)(s8)m_body->m_zoomstate - 4);
 
 		if (level < current->m_zoommode.size())
 			range = current->GetZoomRange(level);
@@ -2759,7 +2809,7 @@ bool CZKit::WillFireWeapon()
 	GetFireDelay();
 	bool down = trigger - 1 <= 1 || m_waiting_to_raise;
 
-	if (down && !m_waiting_to_raise && m_body->m_fire->Weight() < 1.0f && m_item[m_selected_item]->IsDirectFire())
+	if (down && !m_waiting_to_raise && m_body->m_fire.Weight() < 1.0f && m_item[m_selected_item]->IsDirectFire())
 	{
 		m_waiting_to_raise = 1;
 		return false;
@@ -2768,7 +2818,7 @@ bool CZKit::WillFireWeapon()
 	if (!down)
 		return false;
 
-	if (m_item[m_selected_item]->IsDirectFire() && m_body->m_fire->Weight() < 1.0f)
+	if (m_item[m_selected_item]->IsDirectFire() && m_body->m_fire.Weight() < 1.0f)
 		return false;
 
 	if (burst <= m_burst_count)
@@ -2877,12 +2927,12 @@ void CZKit::FirstTickSetup()
 		if (SealItemOf(m_item[0]) == SEAL_ITEM::itemRifle)
 		{
 			m_body->ChangeToRifleMode(true);
-			m_body->SetPartAsGear(m_body->m_pistol, m_body->m_pistol_as_gear);
+			m_body->SetPartAsGear(m_body->m_pistol, m_body->m_weapons[(int)SEAL_ITEM::itemPistol].m_gear);
 		}
 		else
 		{
 			m_body->ChangeToPistolMode(true);
-			m_body->SetPartAsGear(m_body->m_rifle, m_body->m_rifle_as_gear);
+			m_body->SetPartAsGear(m_body->m_rifle, m_body->m_weapons[(int)SEAL_ITEM::itemRifle].m_gear);
 		}
 	}
 
@@ -3426,7 +3476,7 @@ float CZKit::GetCurZoom()
 
 	if (weapon != NULL)
 	{
-		u32 index = (u32)((int)m_body->m_zoomstate - 3);
+		u32 index = (u32)((int)m_body->m_zoomstate - 4);
 
 		if (index < weapon->m_zoommode.size())
 			zoom = weapon->GetZoomRange(index);
@@ -3522,7 +3572,7 @@ int CZKit::GetReticuleByIndex(int index)
 
 	if (current != NULL)
 	{
-		u32 level = (u32)((s32)zoom - 3);
+		u32 level = (u32)((s32)zoom - 4);
 
 		if (level < current->m_zoommode.size())
 			range = current->GetZoomRange(level);
@@ -4227,7 +4277,7 @@ void CZKit::SetItemByIndex(int index, CZWeapon *weapon)
 
 		if (current != NULL)
 		{
-			u32 level = (u32)((s32)(s8)m_body->m_zoomstate - 3);
+			u32 level = (u32)((s32)(s8)m_body->m_zoomstate - 4);
 
 			if (level < current->m_zoommode.size())
 				range = current->GetZoomRange(level);
@@ -4657,7 +4707,7 @@ int CZKit::AddAmmo(int slot, int rounds)
 		/* 0x2a60ac: as in PostSetupItems, the fireteam (unchecked) asked about command 2 */
 		CSealUnit *unit = CSealUnit::GetUnitByTeam(1);
 
-		if (unit->AllowCommand(m_body, (FT_COMMAND)2, (void *)153) && !HasItem(EQUIP_ITEM::DETONATOR))
+		if (unit->AllowCommand(m_body, CMD_DEPLOY, (void *)153) && !HasItem(EQUIP_ITEM::DETONATOR))
 		{
 			u32 index = m_num_items;
 			CZWeapon *detonator = CZWeapon::m_listWeapons.GetWeapon(EQUIP_ITEM::DETONATOR);

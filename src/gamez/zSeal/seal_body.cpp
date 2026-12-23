@@ -255,14 +255,14 @@ void CZSealBody::SetPartAsGear(CZBodyPart *part, CCharacterGear *gear)
 /* @socom-skeleton stub ConfigureAuxPartAnim__10CZSealBodyFP10CZBodyAnim */
 void CZSealBody::ConfigureAuxPartAnim(CZSIScriptCommon *anim)
 {
-	/* 0x27d620: the aux slots 29-31 animate the obj-anim part whose id the anim's script
+	/* 0x27d620: the aux slots (from the record's m_aux_slot up to the rifle's place; 29-31 in SOCOM 1) animate the obj-anim part whose id the anim's script
 	 * object for that slot names (none without an object); a part that leaves its slot is
 	 * set back as gear (SetPartAsGear, inline). ELF quirk: a part leaving for another part
 	 * is set as gear even when its entry has no gear (then it reads from address 0x1c). */
 	if (anim == NULL)
 		return;
 
-	for (u32 i = 29; i < 32; i++)
+	for (u32 i = anim->m_aux_slot; i < bodyPartMax - 4; i++)
 	{
 		CZBodyPart *part = m_body_parts[i];
 		CCharacterGear *gear = NULL;
@@ -434,6 +434,31 @@ bool CZSealBody::IsBlendInStack(AnimType type)
 	return false;
 }
 
+/* s2_proto 0x2ba6e0: new; the first anim of every blend on the stack plays its type's record in that variant, else in the default one */
+bool CZSealBody::RebindAnimVariant(s16 variant)
+{
+	m_anim_variant = variant;
+
+	for (s32 i = m_blends.m_top; i >= 0; i--)
+	{
+		ACTIVE_ANIM *active = m_blends.m_stack[i]->Representative();
+		AnimType type = (AnimType)active->m_animType;
+		CZSIScriptCommon *anim = m_animset->PickVariant(type, m_anim_variant);
+
+		if (anim == NULL)
+			anim = m_animset->PickVariant(type, 0);
+
+		if (anim != NULL)
+			active->m_anim = anim;
+	}
+
+	Snap();
+	f32 blendtime = m_blends.Top()->Representative()->m_anim->m_blendtime;
+	m_interp1 = blendtime;
+	m_interp2 = blendtime;
+	return true;
+}
+
 /* @socom-skeleton stub PopBlend__10CZSealBodyFv */
 /* release 0x287e60: deviating; the old top's IsDone(m_dT) asked (result unused); a top with an action node first puts the gear back (ResetGear); a remote seal alive and landing from a fall keeps its top (no pop); UpdatePosW after every node move; ReleaseLadder after the ladder ways off, Stand2Ladder reversed, a fall (which also settles like ClimbOver) and LadderSlideLand; a landing clears the stack and gets up (GetupForward01 / GetupBackward01, blend flag 0x2) when alive and local, a dead remote one goes to state 8; BodySetState a virtual call */
 CZBodyAnimBlend * CZSealBody::PopBlend()
@@ -598,6 +623,32 @@ CZBodyAnimBlend * CZSealBody::PopBlend()
 	return blend;
 }
 
+/* port: no symbols - interim, until this file is worked (part 2): the records for the anim types that BaseAnim_0,
+ * GpAnim and FPAnim give since SOCOM 2 */
+
+/* the type as played with an item: its record, that of the type itself when there is none */
+static CZSIScriptCommon * ItemAnim(CZSealBody *body, AnimType type, SEAL_ITEM item)
+{
+	CZSIScriptCommon *anim = body->GetAnimByType(body->BaseAnim_0(type, item));
+	return anim != NULL ? anim : body->GetAnimByType(type);
+}
+
+/* an active anim's type; that of its record for one that has none (MixAnims at the ends of the range) */
+static AnimType ActiveType(CZSealBody *body, ACTIVE_ANIM *active)
+{
+	AnimType type = (AnimType)active->m_animType;
+	return type != AnimType::animTypeUndefined ? type : body->TypeOfAnim(active->m_anim);
+}
+
+/* the pistol variant for the overlay; the active anim's own record without one */
+static CZSIScriptCommon * GpRecord(CZSealBody *body, ACTIVE_ANIM *active, SEAL_ITEM item)
+{
+	AnimType type = ActiveType(body, active);
+	AnimType variant = body->GpAnim(type, item);
+	CZSIScriptCommon *anim = variant != type ? body->GetAnimByType(variant) : NULL;
+	return anim != NULL ? anim : active->m_anim;
+}
+
 /* @socom-skeleton stub PushBlend__10CZSealBodyF8AnimTypeib */
 /* release 0x287510: deviating; a state 8 top lets a falling seal through; stunned blocks only while falling or landing; LadderSlideLand cuts to one blend; falls, landings and jumps ClearToBase, get-ups PopBlendTo(1); Jump keeps the air velocity; a landing stops the root blending; LadderSlide through the virtual BodySetState; the network gets the reverse flag */
 CZBodyAnimBlend * CZSealBody::PushBlend(AnimType type, int state, bool reverse)
@@ -623,7 +674,7 @@ CZBodyAnimBlend * CZSealBody::PushBlend(AnimType type, int state, bool reverse)
 			|| IsCurrentBlend((AnimType)AnimTypes::LandBackward01) || IsCurrentBlend((AnimType)AnimTypes::LandForward01)))
 		return blend;
 
-	CZSIScriptCommon *anim = BaseAnim(type);
+	CZSIScriptCommon *anim = ItemAnim(this, type, m_item);
 
 	if (anim == NULL)
 		return blend;
@@ -1261,7 +1312,7 @@ CZBodyAnimBlend * CZSealBody::InStateStand(float fb, float lr, float strafe)
 			PushBlend(AnimType::animTypeSneak, m_state, false);
 		}
 
-		m_turnip->Clear();
+		m_turnip.Clear();
 		m_is_turning = 0;
 		m_is_moving = 1;
 		return MoveControl(z, x);
@@ -1318,7 +1369,7 @@ CZBodyAnimBlend * CZSealBody::StandStill(float, float strafe, float)
 		}
 	}
 
-	m_turnip->Clear();
+	m_turnip.Clear();
 	m_is_turning = 0;
 	m_is_moving = 0;
 	top = m_blends.Top();
@@ -1346,9 +1397,9 @@ CZBodyAnimBlend * CZSealBody::StandTurning(float fb, float, float turn)
 		if (m_last_foot == 0x20)
 			top->m_tfrac = 0.5f;
 
-		TurnSetup(foot);
-		m_turnip->Start(0.800000012f /* 0x3f4ccccd */, 3000.0f, 0.400000006f /* 0x3ecccccd */);
-		m_turnip->m_currT = m_turnip->m_holdT + m_turnip->m_downT;
+		TurnSetup();
+		m_turnip.Start(0.800000012f /* 0x3f4ccccd */, 3000.0f, 0.400000006f /* 0x3ecccccd */);
+		m_turnip.m_currT = m_turnip.m_holdT + m_turnip.m_downT;
 	}
 
 	m_is_turning = 1;
@@ -1365,7 +1416,7 @@ void CZSealBody::RestoreAnimSet()
 	if (m_animset != AnimSet::m_defuse)
 		return;
 
-	BindAnimSet(m_default_animset);
+	BindAnimSet(m_default_animset, false);
 
 	if (m_action_anim != NULL)
 		m_action_anim->Stop();
@@ -1638,7 +1689,7 @@ CZBodyAnimBlend * CZSealBody::InStateCrouch(float fb, float lr, float strafe)
 					return Local::StandUp(this); /* the CanCrouch failure tail, inline */
 			}
 
-			m_turnip->Clear();
+			m_turnip.Clear();
 			top = m_blends.Top();
 			m_is_moving = 0;
 			m_is_turning = 0;
@@ -1659,9 +1710,9 @@ CZBodyAnimBlend * CZSealBody::InStateCrouch(float fb, float lr, float strafe)
 			if (m_last_foot == 0x20)
 				top->m_tfrac = 0.5f;
 
-			TurnSetup(foot);
-			m_turnip->Start(0.800000012f /* 0x3f4ccccd */, 3000.0f, 0.400000006f /* 0x3ecccccd */);
-			m_turnip->m_currT = m_turnip->m_holdT + m_turnip->m_downT;
+			TurnSetup();
+			m_turnip.Start(0.800000012f /* 0x3f4ccccd */, 3000.0f, 0.400000006f /* 0x3ecccccd */);
+			m_turnip.m_currT = m_turnip.m_holdT + m_turnip.m_downT;
 		}
 
 		m_is_turning = 1;
@@ -1691,7 +1742,7 @@ CZBodyAnimBlend * CZSealBody::InStateCrouch(float fb, float lr, float strafe)
 			PushBlend(AnimType::animTypeSneak, m_state, false);
 		}
 
-		m_turnip->Clear();
+		m_turnip.Clear();
 		m_is_turning = 0;
 		m_is_moving = 1;
 		return MoveControl(z, x);
@@ -2363,12 +2414,12 @@ bool CZSealBody::CheckAnim()
 		return false;
 
 	bool forward = (top->m_flags & 0x20) == 0;
-	s16 type = (s16)TypeOfAnim(BaseAnim(top->m_animType));
+	s16 type = (s16)TypeOfAnim(ItemAnim(this, top->m_animType, m_item));
 
 	if (type == (s16)AnimType::animTypeProneRifle2Pistol || type == (s16)AnimType::animTypeCrouchRifle2Pistol || type == (s16)AnimType::animTypeRifle2Pistol)
 		PostChangeWeapon(forward ? SEAL_ITEM::itemPistol : SEAL_ITEM::itemRifle);
 	else if (type == (s16)AnimType::animTypeStand2Ladder)
-		m_fwdhit->m_node = NULL;
+		m_fwdhit.m_node = NULL;
 
 	/* the release puts the action node back through ResetGear (0x282918 (release)); the
 	 * prototype's inline put-back is its first half */
@@ -3501,12 +3552,12 @@ CZBodyAnimBlend * CZSealBody::RaiseBinoculars()
 		return NULL;
 
 	blend->m_ctrl = 2;
-	m_lookitem->Start(0.01f, 200.0f, 0.01f);
+	m_lookitem.Start(0.01f, 200.0f, 0.01f);
 
-	if (m_lookitem->m_binocs != NULL)
+	if (m_lookitem.m_binocs != NULL)
 	{
-		m_lookitem->m_item = m_lookitem->m_binocs;
-		m_lookitem->m_item->m_node->SetActive(true);
+		m_lookitem.m_item = m_lookitem.m_binocs;
+		m_lookitem.m_item->m_node->SetActive(true);
 	}
 
 	return blend;
@@ -3530,7 +3581,7 @@ CZBodyAnimBlend * CZSealBody::LowerBinoculars()
 
 	CZBodyAnimBlend *blend = PopBlend();
 	blend->m_ctrl = 0;
-	m_lookitem->Clear();
+	m_lookitem.Clear();
 	return blend;
 }
 
@@ -3719,7 +3770,7 @@ void CZSealBody::RePose(SEAL_ITEM item)
 	if (m_CurrentBlendAnimType == m_animset->BaseAnim((AnimType)AnimTypes::SwapRifle))
 		return;
 
-	if (item == BaseFirePose())
+	if (item == (m_blends.m_stack[0]->m_animType == AnimType::animTypeStand ? SEAL_ITEM::itemRifle : SEAL_ITEM::itemPistol)) /* BaseFirePose (0x280c90) */
 		return;
 
 	CZBodyAnimBlend *top = m_blends.Top();
@@ -3731,7 +3782,7 @@ void CZSealBody::RePose(SEAL_ITEM item)
 
 	for (; top != NULL && n < 8; n++)
 	{
-		types[n] = TypeOfAnim(BaseAnim_0((AnimType)top->Representative()->m_animType, item));
+		types[n] = TypeOfAnim(ItemAnim(this, (AnimType)top->Representative()->m_animType, item));
 		states[n] = top->m_state;
 		bool remote = m_control != NULL ? ((CSealCtrl *)m_control)->IsRemote() : false;
 
@@ -4051,8 +4102,8 @@ void CZSealBody::Tick_0(float turn)
 				slots[n] = o;
 		}
 
-		f32 fire = cycling ? m_fire->Weight() : 0.0f;
-		CZSIScriptCommon *gp = GpAnim(active->m_anim, m_item);
+		f32 fire = cycling ? m_fire.Weight() : 0.0f;
+		CZSIScriptCommon *gp = GpRecord(this, active, m_item);
 
 		if (active->m_anim == gp)
 			gp = NULL;
@@ -4083,7 +4134,7 @@ void CZSealBody::Tick_0(float turn)
 		if (cycling && fire > 0.0f)
 		{
 			ACTIVE_ANIM *target = gp != NULL ? gpov : active;
-			CZSIScriptCommon *fp = FirePosAnim(BaseAnim_0(active->m_anim, SEAL_ITEM::itemRifle), m_item);
+			CZSIScriptCommon *fp = GetAnimByType(FPAnim(BaseAnim_0(ActiveType(this, active), SEAL_ITEM::itemRifle), m_item));
 
 			if (fp == NULL)
 			{
@@ -4132,7 +4183,7 @@ void CZSealBody::Tick_0(float turn)
 		top->Propagate(m_dT, true);
 		top->Synch();
 		top->GetVelocity(&m_velM);
-		zdb::CHit *hit = m_fwdhit;
+		zdb::CHit *hit = &m_fwdhit;
 
 		if (hit != NULL && hit->m_node != NULL) /* release: the hit NULL-tested */
 			Slide(hit);
@@ -4352,13 +4403,13 @@ void CZSealBody::Tick_0(float turn)
 
 	if (top->m_state != 8)
 	{
-		f32 fire = m_fire->Weight();
+		f32 fire = m_fire.Weight();
 
 		if (m_state != 2)
 		{
-			if ((fire == 0.0f || !m_look->m_done) && CanHeadLook())
+			if ((fire == 0.0f || !m_look.m_done) && CanHeadLook())
 			{
-				m_look->LookTick(m_dT);
+				m_look.LookTick(m_dT);
 				f32 yaw, pitch;
 				GetFractionalRotations(GetLookDir(), &yaw, &pitch);
 				ApplyLookAnim(yaw, pitch);
@@ -4366,19 +4417,19 @@ void CZSealBody::Tick_0(float turn)
 
 			if (m_blink_eyes)
 			{
-				if (fire == 0.0f || !m_eyelook->m_done)
+				if (fire == 0.0f || !m_eyelook.m_done)
 				{
-					m_eyelook->LookTick(m_dT);
+					m_eyelook.LookTick(m_dT);
 					ApplyEyeLookAnim();
 				}
 
-				if (m_blink->m_nextT <= 0.0f)
+				if (m_blink.m_nextT <= 0.0f)
 				{
-					m_blink->Blink(1);
-					m_blink->m_nextT = (f32)rand() * 4.656613e-10f * 6.0f;
+					m_blink.Blink(1);
+					m_blink.m_nextT = (f32)rand() * 4.656613e-10f * 6.0f;
 				}
 
-				m_blink->BlinkTick(m_dT);
+				m_blink.BlinkTick(m_dT);
 				ApplyBlinkAnim();
 			}
 		}
@@ -5002,7 +5053,7 @@ CZBodyAnimBlend * CZSealBody::RestrainBuddy(CZSealBody *victim)
 
 	if (restrained != NULL)
 	{
-		victim->BindAnimSet(restrained);
+		victim->BindAnimSet(restrained, false);
 		victim->m_default_animset = restrained;
 	}
 
@@ -5165,7 +5216,7 @@ void CZSealBody::ResetGear()
 	action->m_node = NULL;
 
 	CZBodyPart *part = rifle ? m_rifle : m_pistol;
-	CCharacterGear *gear = rifle ? m_rifle_as_gear : m_pistol_as_gear;
+	CCharacterGear *gear = rifle ? m_weapons[(int)SEAL_ITEM::itemRifle].m_gear : m_weapons[(int)SEAL_ITEM::itemPistol].m_gear;
 
 	if (part->m_node != NULL && part->m_node->m_parent != NULL)
 		part->m_node->m_parent->DeleteChild(part->m_node);

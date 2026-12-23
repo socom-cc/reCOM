@@ -185,7 +185,6 @@
 #include "gamez/zGrid/zgrid.h" /* CGrid, CClutterAnimManager (ReOpen_Unload1) */
 #include "gamez/zNode/node_universe.h" /* NodeUniverse (CreateLadderTable) */
 #include <algorithm> /* std::min (aiMapPlaceItem) */
-void ClearBodyPartNames_Map(); /* seal_cfg.cpp (0x280e80) */
 
 char* GetDatabase(); /* zanim_menu.cpp (0x1d6770) */
 char* SetDatabase(const char*); /* zanim_menu.cpp (CMission::UnSerialize) */
@@ -1010,6 +1009,7 @@ bool CMission::Init()
 	zdb::CDIBBox::SetCDIBBox();
 	ZAnim.Open();
 	CSealCtrlAi::RegisterCommands();
+	SealRegisterCommands(); /* 0x224a80 (s2) */
 	CValve::RegisterCommands();
 	zdb::CCamera::RegisterAnimCommands();
 	CAppCamera::RegisterAnimCommands();
@@ -1047,7 +1047,6 @@ bool CMission::Init()
 
 	zBoneOpen(); /* SOCOM 2: also does zBoneInit, zBoneLoadAll and zBoneClose */
 
-	CZSealBody::InitMotionRdrFile();
 	CSnd::Init(); /* release: no CSnd::UIOpen after it (0x1fb6c4 (release)) */
 
 	m_pNetGame = new CZNetGame();
@@ -1109,6 +1108,7 @@ bool CMission::Init()
 	m_vehicleRdr = new CVehicleRdr();
 
 	AnimSet::Load();
+	InitBodyIds(); /* 0x2264d4 (s2) */
 	CCharacterType::Open("character.rdr");
 	CCtrlrConfigs::Init();
 	ZuiInit();
@@ -1735,7 +1735,6 @@ void CMission::Close()
 	CSndInstance::CleanupInstances(); /* 0x1f99f4 (release) */
 	CCharacterModelCache::m_ModelCache.clear(); /* 0x1f73e8: the cache vector's size word = 0 */
 	CCharacterType::ClearMultiplayerMessageSounds();
-	ClearBodyPartNames_Map();
 	CMaterialExArray::UnInit();
 	CZSealBody::UninitDatabaseHandles();
 	CSealCtrlAi::ReleaseDatabaseHandles();
@@ -1969,8 +1968,7 @@ bool ftsReticuleAllowed()
 {
 	/* (BitmapReticule::HudTick; CMission::Tick has the same test inline): false without a
 	 * player's controller or while its menu state is 2, 3, 4 or 5, else true. name: the user's decision
-	 * (name sheet 2 row 297); the test is CSealCtrl::MenuStateIs (0x28f120
-	 * (release)) */
+	 * (name sheet 2 row 297) */
 	CZSealBody *player = ftsGetPlayer();
 	CSealCtrl *control = player != NULL ? static_cast<CSealCtrl *>(player->m_control) : NULL;
 
@@ -1979,7 +1977,7 @@ bool ftsReticuleAllowed()
 
 	for (s32 state = 2; state <= 5; state++)
 	{
-		if (control->MenuStateIs((MENU_STATE)state))
+		if ((s32)control->m_menustate == state)
 			return false;
 	}
 
@@ -2870,7 +2868,13 @@ void ftsFixupAiMap(CAiMap *map)
 			}
 
 			if (id == -1)
-				id = CNodeAction::GetClosestAction(&pos, 25.0f);
+			{
+				f32 dist;
+				CNodeAction *closest = CNodeAction::GetClosestAction(&pos, 25.0f, &dist);
+
+				if (closest != NULL)
+					id = (u16)closest->m_id;
+			}
 
 			break;
 
@@ -2998,6 +3002,7 @@ bool CZNetGame::Initialize()
 	m_bdown = false;
 	m_join_checked = false; /* 0x1f6310 (release) */
 	m_join_collision = false;
+	m_allow_respawn = false; /* 0x22044c (s2) */
 
 	m_uiv_SealList = theUIVarManager.Add("BSEALLISTVAR", NULL, UIVL_PERMANENT);
 	m_uiv_TerrList = theUIVarManager.Add("BTERRLISTVAR", NULL, UIVL_PERMANENT);

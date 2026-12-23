@@ -226,7 +226,7 @@ public:
 	virtual void PostMortemPreTick(float);
 	virtual void OnDeath() {} /* ELF 0x2ce1d0: jr ra */
 	virtual CRemoteCtrl *GetRemoteControl() { return this; } /* ELF 0x2ce1c0: move v0,a0 */
-	virtual bool AllowCommand(CZSealBody *, FT_COMMAND, void *); /* port: bool = CSealCtrl::AllowCommand (override) */
+	virtual bool AllowCommand(CZSealBody *, FT_COMMAND, FT_TARGET); /* port: bool = CSealCtrl::AllowCommand (override) */
 	virtual bool IsPlayer() const { return false; } /* ELF 0x2ce1f0: move v0,zero */
 	virtual bool IsRemote() const { return true; } /* ELF 0x2ce200: li v0,1 */
 	virtual void PostTick(float);
@@ -236,8 +236,8 @@ public:
 	/* release 0x2e01e0: new; OnMissionEnd (name: the user's decision, row 67), slot +0x60, empty */
 	virtual void OnMissionEnd() {}
 	virtual void SetAiNetState(unsigned int);
-	virtual void OnCommand(CZSealBody *, FT_COMMAND, void *, bool);
-	virtual u8 GetRemoteAiState(); /* SOCOM 2: virtual, slot +0xa4 */
+	virtual void OnCommand(CZSealBody *, FT_COMMAND, FT_TARGET, bool);
+	virtual AI_STATE GetRemoteAiState(); /* SOCOM 2: virtual, slot +0xa4 */
 	bool IsInVehicle() const;
 	/* after CSealCtrl's bytes (PostMortemPreTick 0x2ce220); names invented */
 	f32 m_fade_min;  /* +0x240, +0x250 (s2): 0.001 */

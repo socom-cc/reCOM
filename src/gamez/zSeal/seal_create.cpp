@@ -38,6 +38,7 @@
 void findAlign(CZSealBody *, CPnt3D *, CMatrix *, int); /* fts_network.cpp 0x2016f0 (RemoteRespawn) */
 
 /* @socom-skeleton decl include */
+#include "gamez/zAnim/zanim.h" /* ZAnim (RESET_BODY_PARTS) */
 #include "gamez/zCharacter/zchar.h"
 #include "gamez/zNode/znode.h"
 /* @socom-skeleton end include */
@@ -45,7 +46,51 @@ void findAlign(CZSealBody *, CPnt3D *, CMatrix *, int); /* fts_network.cpp 0x201
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static unsigned char MultiplayerMsgStrings[28];
 
+/* RESET_BODY_PARTS's record: 8 bytes */
+struct _zanim_cmd_reset_body_parts
+{
+	_zanim_cmd_hdr hdr;
+	u8 m_node; /* +0x4: a node reference */
+};
+
+/* s2_proto 0x2d56a0: new; the seal of the node takes its parts' auxiliary poses */
+bool ResetBodyPartsTick(_zanim_cmd_hdr *hdr, f32 *)
+{
+	zdb::CNode *node = ZAnim.m_CurAnim->GetNode(((_zanim_cmd_reset_body_parts *)hdr)->m_node, false);
+
+	if (node != NULL)
+	{
+		CZSealBody *seal = CZSealBody::GetSeal(node);
+
+		if (seal != NULL)
+			seal->ApplyAuxPose();
+	}
+
+	return true;
+}
+
+/* s2_proto 0x2d5730: new; the argument names the node */
+_zanim_cmd_hdr *ResetBodyPartsParse(_zrdr *reader)
+{
+	if (reader == NULL)
+		return NULL;
+
+	_zanim_cmd_reset_body_parts *cmd = (_zanim_cmd_reset_body_parts *)_calloc(1, sizeof(_zanim_cmd_reset_body_parts), "seal_create.cpp", 63);
+	cmd->hdr.data_size = 8;
+	cmd->hdr.timeless = 1;
+	cmd->m_node = (u8)ZAnim.m_CurAnim->LoadNodeNames(reader);
+	return &cmd->hdr;
+}
+
+/* s2_proto 0x2d57d0: new; its place among the registrations is the command's number (0x3b) */
+bool SealRegisterCommands()
+{
+	ZAnim.AddCmd("RESET_BODY_PARTS", ResetBodyPartsParse, NULL, ResetBodyPartsTick, NULL);
+	return true;
+}
+
 /* @socom-skeleton stub GetSeal__10CZSealBodyFPQ23zdb5CNode */
+/* s2_proto 0x2d5820: deviating; compiler only; the address of the class record only */
 CZSealBody * CZSealBody::GetSeal(zdb::CNode *node)
 {
 	/* 0x28a510: the seal whose CSealEx extends the node */
@@ -57,6 +102,7 @@ CZSealBody * CZSealBody::GetSeal(zdb::CNode *node)
 }
 
 /* @socom-skeleton stub PreCreateSeal__10CZSealBodyFPC14CCharacterTypePCcPPQ23zdb5CNode */
+/* s2_proto 0x2d55b0: deviating; compiler only; the two flags of the node set in the other order, and their places */
 CCharacterType * CZSealBody::PreCreateSeal(const CCharacterType *type, const char *name, zdb::CNode **node)
 {
 	/* 0x28a440: reference the type and make the character's node: a named, dynamic
@@ -83,6 +129,7 @@ CCharacterType * CZSealBody::PreCreateSeal(const CCharacterType *type, const cha
 }
 
 /* @socom-skeleton body FindGear__10CZSealBodyFPCc */
+/* s2_proto 0x2d54f0: deviating; compiler only; the walk over the list in place */
 CCharacterGear* CZSealBody::FindGear(const char* name)
 {
 	for (auto i = CCharacterType::m_gear_list.begin(); i != CCharacterType::m_gear_list.end(); ++i)
@@ -98,6 +145,7 @@ CCharacterGear* CZSealBody::FindGear(const char* name)
 
 /* @socom-skeleton stub PostCreateSeal__10CZSealBodyFP10CZSealBodyP9CSealCtrl */
 /* release 0x295940: deviating; the seal node's box -12..12 x 0..20 x -14..14 (was -10..10 x 0..20 x -10..10); m_TriggerCount at +0x17d; members at the release's offsets */
+/* s2_proto 0x2d4de0: deviating; a launcher's model goes to the place "launcher"; the damage of the player's C4 is noted; one shadow, the player's, and only while the world has none (maxShadow is gone); the box of the node by GetBBox */
 void CZSealBody::PostCreateSeal(CZSealBody *seal, CSealCtrl *controller)
 {
 	/* 0x289d60: after the ctor: the node takes the seal's CSealEx and a fixed box, the
@@ -115,7 +163,8 @@ void CZSealBody::PostCreateSeal(CZSealBody *seal, CSealCtrl *controller)
 	seal->CreateAiEvent();
 	seal->m_select = CTSelect::Create(seal);
 
-	static s32 debug_uberii = 0; /* ELF local static debug_uberii$2314: counted, never read */
+	/* s2_proto 0x5596f8: new; the count without its guard (debug_uberii$2314 before) */
+	static s32 debug_uberii = 0; /* ELF: counted, never read */
 	debug_uberii++;
 
 	CCharacterGearList &gear = seal->m_charType->m_gear;
@@ -147,10 +196,13 @@ void CZSealBody::PostCreateSeal(CZSealBody *seal, CSealCtrl *controller)
 				strcpy(model, weapon->GetModelName());
 				strlen(model); /* ELF: the length is computed and dropped */
 				const char *where = "grenade";
+				SEAL_ITEM item = CZKit::GetSealItem(weapon->GetIDType());
 
-				if (SealItemOf(weapon) == SEAL_ITEM::itemPistol)
+				if (item == SEAL_ITEM::itemLauncher)
+					where = "launcher";
+				else if (item == SEAL_ITEM::itemPistol)
 					where = "pistol";
-				else if (SealItemOf(weapon) == SEAL_ITEM::itemRifle)
+				else if (item == SEAL_ITEM::itemRifle)
 					where = "rifle";
 
 				kit->InitItemModel(model, where);
@@ -168,6 +220,7 @@ void CZSealBody::PostCreateSeal(CZSealBody *seal, CSealCtrl *controller)
 		}
 
 		kit->SetCurReticule();
+		kit->SetupExplosionDamage();
 #ifdef SOCOM_PORT
 		CZFTSWeapon *first = kit->m_item[0];
 		SOCOM_PORT_TRACE("WEP: seal kit %d items (type weapons %d), slot 0 %s model %s type %d", kit->m_num_items,
@@ -186,25 +239,8 @@ void CZSealBody::PostCreateSeal(CZSealBody *seal, CSealCtrl *controller)
 
 	if (clutter != NULL)
 	{
-		/* the box the node uses (up to two m_use_parent_bbox hops, then GetBBox); the
-		 * effector radius is half the larger of |size.x| and size.z */
-		CBBox *bbox = &node->m_bbox;
-
-		if (node->m_use_parent_bbox)
-		{
-			zdb::CNode *owner = node->m_parent;
-			bbox = &owner->m_bbox;
-
-			if (owner->m_use_parent_bbox)
-			{
-				owner = owner->m_parent;
-				bbox = &owner->m_bbox;
-
-				if (owner->m_use_parent_bbox)
-					bbox = owner->m_parent->GetBBox();
-			}
-		}
-
+		/* the box the node uses; the effector radius is half the larger of |size.x| and size.z */
+		CBBox *bbox = node->m_use_parent_bbox ? node->m_parent->GetBBox() : &node->m_bbox;
 		CPnt3D size;
 		bbox->m_max.Sub(&bbox->m_min, &size);
 		f32 radius = fabsf(size.x);
@@ -215,21 +251,13 @@ void CZSealBody::PostCreateSeal(CZSealBody *seal, CSealCtrl *controller)
 		clutter->RegisterEffector(seal, (CPnt3D *)&node->m_matrix.m_matrix[3][0], radius * 0.5f, &seal->m_velW);
 	}
 
-	static s32 maxShadow = 0; /* ELF local static maxShadow$2345 */
-
 	if (m_renderShadow)
 	{
 		CEntityCtrl *ctrl = seal->m_control;
 		bool player = ctrl != NULL && ((CSealCtrl *)ctrl)->IsPlayer();
 
-		if (player && CEntity::m_list.size() == 1)
+		if (player && zdb::CWorld::m_world->m_shadows.size() == 0)
 		{
-			node->m_shadow = true;
-			zdb::CWorld::m_world->AddShadow(node);
-		}
-		else if (maxShadow != 0)
-		{
-			maxShadow--;
 			node->m_shadow = true;
 			zdb::CWorld::m_world->AddShadow(node);
 		}
@@ -241,6 +269,7 @@ void CZSealBody::PostCreateSeal(CZSealBody *seal, CSealCtrl *controller)
 
 /* @socom-skeleton stub ReCreate__10CZSealBodyFP10CZSealBodyPC14CCharacterType */
 /* release 0x2956f0: deviating; source unchanged; CZSealBody's, CEntity's and CSealCtrl's members at the release's offsets */
+/* s2_proto 0x2d4ae0: deviating; the primary weapon's fire mode is kept; m_recreated is set and the kit's items are set up again; the player is noted anew, in a network game his body fades in from nothing (a spectator becomes a ghost); lines 363, 364, 426, 427 */
 bool CZSealBody::ReCreate(CZSealBody *seal, const CCharacterType *type)
 {
 	/* 0x289b10 (DoRespawn, RemoteRespawn): the seal is rebuilt in place, keeping its entity
@@ -248,8 +277,8 @@ bool CZSealBody::ReCreate(CZSealBody *seal, const CCharacterType *type)
 	 * (so the destructor keeps the controller), the HUD redraws the weapon, the kit's weapon
 	 * info changes; then the body is destroyed and constructed again on a new node of the
 	 * same (or the given) character type, back in the target lists, the gear and controller
-	 * attached again (PostCreateSeal), the team valves refreshed and the old matrix taken; the
-	 * player's camera attaches to it again. */
+	 * attached again (PostCreateSeal), the kit's items set up, the team valves refreshed and the
+	 * old matrix taken; the player's camera attaches to it again. */
 	seal->m_respawning = 1;
 	CSealCtrl *ctrl = static_cast<CSealCtrl *>(seal->m_control);
 	ctrl->m_HudUpdateWeapon = 1; /* ELF: not NULL-tested */
@@ -259,13 +288,14 @@ bool CZSealBody::ReCreate(CZSealBody *seal, const CCharacterType *type)
 	u32 id = seal->m_id;
 	u32 team = seal->m_team;
 	u32 vehicle = seal->m_vehicle_index;
+	int firemode = seal->m_kit.GetPrimaryFireMode();
 
 	if (type == NULL)
 		type = seal->m_charType;
 
 	CCharacterType *held = type->Acquire();
-	char *name = _strdup(seal->m_node->m_name, "seal_create.cpp", 307);
-	char *display = seal->m_display_name != NULL ? _strdup(seal->m_display_name, "seal_create.cpp", 308) : NULL;
+	char *name = _zstrdup(seal->m_node->m_name, "seal_create.cpp", 363);
+	char *display = seal->m_display_name != NULL ? _zstrdup(seal->m_display_name, "seal_create.cpp", 364) : NULL;
 	seal->~CZSealBody(); /* ELF: the virtual dtor with -1 (no delete) */
 	zdb::CNode *node = NULL;
 	CCharacterType *acquired = PreCreateSeal(type, name, &node);
@@ -277,25 +307,58 @@ bool CZSealBody::ReCreate(CZSealBody *seal, const CCharacterType *type)
 	seal->m_vehicle_index = vehicle;
 	seal->SetDisplayName(display);
 	seal->m_left_game = false;
+	seal->m_recreated = true;
 	PostCreateSeal(seal, ctrl);
+	seal->m_kit.PostSetupItems();
+	seal->m_kit.SetPrimaryFireMode(firemode);
 	theMission.RefreshTeamValves();
 	seal->TeleportTo(&matrix);
 
 	if (seal->m_control != NULL && static_cast<CSealCtrl *>(seal->m_control)->IsPlayer())
 	{
-		appCamera->ResetDeathCam(); /* SOCOM 2 (0x2d4d18, 0x2d4d48 (s2)): AttachTo keeps the old seal's parts while the death camera is turned by hand */
+		ftsPlayer = seal;
+
+		/* AttachTo keeps the old seal's parts while the death camera is turned by hand */
+		if (theNetwork.m_bNetwork)
+		{
+			seal->GetNode()->m_Opacity = 0.0f;
+
+			if (CZPersonaState::IsSpectator(seal))
+				seal->MakeGhost();
+			else
+			{
+				appCamera->ResetDeathCam();
+				seal->SetFade(1.0f, 4.0f, 2);
+			}
+		}
+		else
+			appCamera->ResetDeathCam();
+
 		appCamera->AttachTo(seal);
 		seal->m_camera = appCamera;
 	}
 
 	held->Release();
-	_free(name, "seal_create.cpp", 347);
-	_free(display, "seal_create.cpp", 348);
+	_zfree(name, "seal_create.cpp", 426);
+	_zfree(display, "seal_create.cpp", 427);
 	return true;
+}
+
+/* s2_proto 0x2d5310: new; the node and all below it. ELF: the calls inline two levels deep */
+int CountNodes(zdb::CNode *node)
+{
+	int count = 1;
+	zdb::CNodeVector &children = node->GetChildren();
+
+	for (zdb::CNodeVector::iterator it = children.begin(); it != children.end(); ++it)
+		count += CountNodes(*it);
+
+	return count;
 }
 
 /* @socom-skeleton stub Create__10CZSealBodyFPC14CCharacterTypePCcP9CSealCtrl */
 /* release 0x2955a0: deviating; source unchanged; operator new gets the release's 4480 bytes (was 4416) */
+/* s2_proto 0x2d4960: deviating; the nodes of the character are counted into a text that nothing prints */
 CZSealBody * CZSealBody::Create(const CCharacterType *type, const char *name, CSealCtrl *ctrl)
 {
 	/* 0x2899c0: node, body, entity, then the controller and gear (PostCreateSeal); the
@@ -318,20 +381,24 @@ CZSealBody * CZSealBody::Create(const CCharacterType *type, const char *name, CS
 	{
 		zdb::CNode* effects = new zdb::CNode();
 
-		if (effects == NULL)
-			return body;
-
-		effects->SetName("camera_effects");
-		effects->m_hasDI = false;
-		effects->m_hasVisuals = false;
-		body->GetNode()->AddChild(effects);
+		if (effects != NULL)
+		{
+			effects->SetName("camera_effects");
+			effects->m_hasDI = false;
+			effects->m_hasVisuals = false;
+			body->GetNode()->AddChild(effects);
+		}
 	}
 
+	int nodes = CountNodes(body->GetNode());
+	char text[76]; /* ELF: what is left of a debug line */
+	sprintf(text, "CZSealBody::Create(%s) %d nodes END", body->m_node->m_name, nodes);
 	return body;
 }
 
 /* @socom-skeleton stub Destroy__10CZSealBodyFP10CZSealBody */
 /* release 0x295480: deviating; the node's name is cleared (the new "" 0x46a488 (release)); the time of death 0 (was the mission time); a seal in a unit leaves it (SealLeaveUnit) after the session master's notice */
+/* s2_proto 0x2d4830: deviating; compiler only; the members' places */
 void CZSealBody::Destroy(CZSealBody *seal)
 {
 	/* 0x2898b0 (CZSealState, a remote seal that left the game): only a remote seal with a
@@ -374,6 +441,7 @@ void CZSealBody::Destroy(CZSealBody *seal)
 }
 
 /* @socom-skeleton stub DeleteCameraEffectsNode__10CZSealBodyFv */
+/* s2_proto 0x2d47a0: deviating; compiler only; FindChild's and the destructor's slots, tests repeated */
 void CZSealBody::DeleteCameraEffectsNode()
 {
 	/* 0x289830 (~CZSealBody): the character's camera_effects child leaves its parent and is
@@ -391,6 +459,7 @@ void CZSealBody::DeleteCameraEffectsNode()
 
 /* @socom-skeleton body GetCharacter__10CZSealBodyFv */
 /* release 0x2953f0: deviating; source unchanged; m_charType at +0x478 (was +0x468) */
+/* s2_proto 0x2d4790: deviating; compiler only; the member's place */
 CCharacterType * CZSealBody::GetCharacter()
 {
     return m_charType;
@@ -398,6 +467,7 @@ CCharacterType * CZSealBody::GetCharacter()
 
 /* @socom-skeleton stub CreateRemoteSeal__10CZSealBodyFiiPCciPcUcPUc */
 /* release 0x295060: deviating; the sixth argument is the team block (a hostage team keeps the shared type; was the unit 17 / 28); no PostSetupItems; operator new 4480 */
+/* s2_proto 0x2d4620: deviating; the seal is made by Create (written out here before) */
 CZSealBody * CZSealBody::CreateRemoteSeal(int client, int id, const char *name, int vehicle, char *type_name, unsigned int team, unsigned char *packed)
 {
 	/* the release: the sixth argument is the sender's team block (CZSealState +0xc); a
@@ -424,34 +494,7 @@ CZSealBody * CZSealBody::CreateRemoteSeal(int client, int id, const char *name, 
 		CCharacterType::UnPack((const CCharacterWeapPacked *)packed, type);
 	}
 
-	CZSealBody *seal = NULL;
-
-	if (type != NULL)
-	{
-		zdb::CNode *node = NULL;
-		CCharacterType *acquired = PreCreateSeal(type, name, &node);
-
-		if (acquired != NULL)
-		{
-			seal = new CZSealBody(node, acquired);
-			CEntity::CreateEntity(seal, true);
-			PostCreateSeal(seal, ctrl);
-			bool player = seal->m_control != NULL && static_cast<CSealCtrl *>(seal->m_control)->IsPlayer();
-
-			if (player)
-			{
-				zdb::CNode *effects = new zdb::CNode();
-
-				if (effects != NULL)
-				{
-					effects->SetName("camera_effects");
-					effects->m_hasDI = false;
-					effects->m_hasVisuals = false;
-					seal->GetNode()->AddChild(effects);
-				}
-			}
-		}
-	}
+	CZSealBody *seal = Create(type, name, ctrl);
 
 	if (seal == NULL)
 		return NULL;
@@ -466,14 +509,14 @@ CZSealBody * CZSealBody::CreateRemoteSeal(int client, int id, const char *name, 
 
 /* @socom-skeleton stub DoRespawn__10CZSealBodyFv */
 /* release 0x294d90: deviating; of all usable starts the one whose squared distance from the player is nearest 250000 (a new function-local static, 0x48dde4 with its guard 0x48dde8 (release)) is taken, a start the player's cell can see is refused, without a player the first start; the respawned AI snoozes (SetSnoozing(true)) */
+/* s2_proto 0x2d44c0: deviating; the entry draws one of its respawn places (Randomize) and the AI comes back there, wherever the player is and looks; SOCOM 1's choice by distance and sight is gone; no snoozing */
 void CZSealBody::DoRespawn()
 {
-	/* 0x289260 (PostMortemPreTick, single player, after CSealCtrlAi::PostMortemPreTick asked
-	 * for it): an AI comes back at the first of its other vehicle starts (1..) that is farther
-	 * from the player than the mission's respawn range and outside the player's view cone,
-	 * facing the start's direction, with a fresh brain (m_has_respawned: InitAiBrain starts
-	 * its mission scripts again). Without such a start its respawns are used up. A body
-	 * without an AI is only re-created. */
+	/* 0x2d44c0 (s2) (PostMortemPreTick, single player, after CSealCtrlAi::PostMortemPreTick
+	 * asked for it): an AI comes back at one of its vehicle's respawn places, drawn anew,
+	 * facing the place's direction, with a fresh brain (m_has_respawned: InitAiBrain starts
+	 * its mission scripts again). Without such a place on the map its respawns are used up. A
+	 * body without an AI is only re-created. */
 	CSealCtrl *ctrl = static_cast<CSealCtrl *>(m_control);
 
 	if (ctrl == NULL || !ctrl->IsAi())
@@ -484,105 +527,57 @@ void CZSealBody::DoRespawn()
 	}
 
 	CSealCtrlAi *ai = ctrl->GetSealCtrlAi();
-	const CVehicleRdrEntry *veh = ai->m_aiParams.m_veh;
-	/* SOCOM 2: the places to come back to are a list of their own (respawn_setup; were the starts after the first).
-	 * The choice among them is still SOCOM 1's: the target (0x2d44c0 (s2)) draws one with CVehicleRdrEntry::Randomize */
-	s32 count = veh->m_respawn.m_count;
 	/* release 0x48dde4 / 0x48dde8: new; the squared distance a respawn prefers (250000, set
 	 * once under its guard byte); the start whose squared distance from the player lies nearest
 	 * to it wins (0x294e0c .. 0x294f6c (release)). name: the user's decision, row M170 */
-	static f32 ideal_dist_sq = 250000.0f;
+	/* SOCOM 2: gone (the end of this file): the entry draws the place */
+	CVehicleRdrEntry *veh = const_cast<CVehicleRdrEntry *>(ai->m_aiParams.m_veh);
 	bool found = false;
-	CZSealBody *player = ftsGetPlayer();
-	f32 range = theMission.m_ai_params.respawn_range;
-	f32 best = ideal_dist_sq;
-	int bestDir = 0;
-	CPnt3D bestPos;
+	veh->Randomize(false);
 
-	for (s32 i = 0; i < count; i++)
+	if (veh->m_respawn.m_count != 0)
 	{
-		const char *name = veh->m_respawn.m_start[i].m_name;
-		int dir = veh->m_respawn.m_start[i].m_dir;
+		const char *name = veh->GetRespawnName();
+		int dir = veh->GetRespawnDir();
 		CAiMapLoc loc;
 		CPnt3D pos;
 
-		if (!AiMaps.GetLocation(name, loc))
-			continue;
-
-		/* SOCOM 2 (0x2d4580 (s2)): a start outside its row is refused */
-		if (AiMaps.GetCellCenter(loc, &pos) == NULL)
-			continue;
-
-		if (player == NULL)
+		if (AiMaps.GetLocation(name, loc) && AiMaps.GetCellCenter(loc, &pos) != NULL)
 		{
-			/* no player: the first start found is taken (0x294f70 (release); the prototype
-			 * skipped every start) */
-			bestDir = dir;
+			CQuat quat;
+			CAiMap::GetDirQuat((CAiMap::DIR)(u8)dir, quat, true);
+			ReCreate(this, NULL);
+			TeleportTo(&pos, &quat);
+			ai->m_has_respawned = 1;
+			ai->InitAiBrain();
 			found = true;
-			bestPos = pos;
-			break;
 		}
-
-		CPnt3D d;
-		player->m_posW.Sub(&pos, &d);
-		f32 distSq = d.x * d.x + d.y * d.y + d.z * d.z;
-
-		if (distSq <= range)
-			continue;
-
-		/* the release also refuses a start the player's cell can see (0x294ef0 (release)) */
-		if (AiMaps.CanSeeLine(player->m_mapLocValid, loc, NULL))
-			continue;
-
-		CAiCone *cone = &static_cast<CSealCtrl *>(player->m_control)->m_view_cone;
-
-		if (cone->ContainsPoint(&cone->m_cone_pos, &cone->m_cone_dir, &pos))
-			continue;
-
-		f32 off = fabsf(ideal_dist_sq - distSq);
-
-		if (found && !(off < best))
-			continue;
-
-		bestDir = dir;
-		best = off;
-		found = true;
-		bestPos = pos;
 	}
 
 	if (!found)
-	{
 		ai->m_aiParams.respawn = 0;
-		m_needs_respawn = false;
-		return;
-	}
 
-	CQuat quat;
-	CAiMap::GetDirQuat((CAiMap::DIR)(u8)bestDir, quat, true);
-	ReCreate(this, NULL);
-	TeleportTo(&bestPos, &quat);
-	ai->m_has_respawned = 1;
-	ai->InitAiBrain();
-	ai->SetSnoozing(true); /* 0x295004 (release) */
 	m_needs_respawn = false;
 #ifdef SOCOM_PORT
-	SOCOM_PORT_TRACE("SPAWN: %s respawned (%u left)", m_node != NULL ? m_node->m_name : "-", ai->m_aiParams.respawn);
+	if (found)
+		SOCOM_PORT_TRACE("SPAWN: %s respawned (%u left)", m_node != NULL ? m_node->m_name : "-", ai->m_aiParams.respawn);
 #endif
 }
 
 /* @socom-skeleton stub RemoteRespawn__10CZSealBodyFb */
 /* release 0x294780: deviating; no PostSetupItems; a remote seal without a vehicle index is placed at a spawn of its group (findAlign) and its controller's goal position set to where it was placed; GetPosW inline */
-void CZSealBody::RemoteRespawn(bool round)
+/* s2_proto 0x2d3c60: deviating; the side by OnTerrTeam (was the team bit); the AI net state is kept over the re-creation of a remote seal, which in a new life (true) stays where its controller has it */
+void CZSealBody::RemoteRespawn(bool respawn)
 {
-	/* 0x288cb0 (network: PostMortemPreTick's respawn, CMPExitState's new round with false). A
-	 * remote seal that is no hostage (0x20000) or 0x10000000 member takes its packed weapons
-	 * into its (temporary) character type. The seal is re-created in place keeping both stats
-	 * blocks; the spawn group is the side (team 0x100: 3 for a respawn, 2 for a round, else 1 /
-	 * 0); the kit's items are set up. The player is placed by findAlign at a spawn of its group
-	 * and replicated (UpdateLocalSeal); an AI at its vehicle's start with a fresh brain and
-	 * replicated; a remote seal with a vehicle index at its start. The unit revives it, the
-	 * team valves are refreshed, the respawn request ends. ELF: a missing vehicle entry keeps
-	 * the old matrix. */
+	/* 0x2d3c60 (s2) (network: PostMortemPreTick's respawn with true, CMPExitState's new round
+	 * with false). A remote seal that is no hostage (0x20000) or 0x10000000 member takes its
+	 * packed weapons into its (temporary) character type. The seal is re-created in place
+	 * keeping both stats blocks; the spawn group is the side (terrorists 3 for a respawn, 2 for
+	 * a round, else 1 / 0). The player is placed by findAlign at a spawn of its group and
+	 * replicated (UpdateLocalSeal); an AI at its vehicle's start with a fresh brain and
+	 * replicated; a remote seal for a round at its vehicle's start or a spawn of its group. The
+	 * unit revives it, the team valves are refreshed, the respawn request ends. ELF: a missing
+	 * vehicle entry keeps the old matrix. */
 	if (!theNetwork.m_bNetwork)
 		return;
 
@@ -599,17 +594,17 @@ void CZSealBody::RemoteRespawn(bool round)
 	sceVu0CopyMatrix(matrix.m_matrix, m_node->m_matrix.m_matrix);
 	CSealStats stats = m_stats;
 	CSealStats mp_stats = m_mp_stats;
+	u32 net_state = static_cast<CSealCtrl *>(m_control)->GetAiNetState();
 	ReCreate(this, NULL);
 	m_stats = stats;
 	m_mp_stats = mp_stats;
 	int group;
 
-	if (round)
-		group = (m_team & 0x100) != 0 ? 3 : 1;
+	if (respawn)
+		group = CZNetGame::OnTerrTeam(this) ? 3 : 1;
 	else
-		group = (m_team & 0x100) != 0 ? 2 : 0;
+		group = CZNetGame::OnTerrTeam(this) ? 2 : 0;
 
-	/* the release no longer sets up the kit's items here (0x294ae8 (release)) */
 	CSealCtrl *ctrl = static_cast<CSealCtrl *>(m_control);
 	CVehicleRdr *vehicles = theMission.m_vehicleRdr;
 
@@ -638,37 +633,46 @@ void CZSealBody::RemoteRespawn(bool round)
 	}
 	else if (ctrl != NULL && ctrl->IsRemote())
 	{
-		/* the release: a remote seal with a vehicle index at its start (the position taken
-		 * from the matrix), else at a spawn of its group (findAlign) as the player; either way
-		 * its controller's goal position is that point (0x294c40 .. 0x294d24 (release)) */
-		if (m_vehicle_index != 0)
+		if (respawn)
 		{
-			if (vehicles != NULL)
-			{
-				CVehicleRdrEntry *entry = NULL;
-
-				if (m_vehicle_index < vehicles->size())
-					entry = &(*vehicles)[m_vehicle_index];
-
-				if (entry != NULL)
-					entry->GetStartMatrix(matrix, (unsigned int)-1);
-
-				TeleportTo(&matrix);
-				pos.x = matrix.m_matrix[3][0];
-				pos.y = matrix.m_matrix[3][1];
-				pos.z = matrix.m_matrix[3][2];
-			}
+			/* 0x2d4430 (s2): where its controller has it from its own machine */
+			TeleportTo(&ctrl->m_remote_goal_pos, &ctrl->m_remote_goal_quat);
 		}
 		else
 		{
-			findAlign(this, &pos, &matrix, group);
-			matrix.m_matrix[3][0] = pos.x;
-			matrix.m_matrix[3][1] = pos.y;
-			matrix.m_matrix[3][2] = pos.z;
-			TeleportTo(&matrix);
+			/* with a vehicle index at its start (the position taken from the matrix), else at a
+			 * spawn of its group as the player; either way its controller's goal is that point */
+			if (m_vehicle_index != 0)
+			{
+				if (vehicles != NULL)
+				{
+					CVehicleRdrEntry *entry = NULL;
+
+					if (m_vehicle_index < vehicles->size())
+						entry = &(*vehicles)[m_vehicle_index];
+
+					if (entry != NULL)
+						entry->GetStartMatrix(matrix, (unsigned int)-1);
+
+					TeleportTo(&matrix);
+					pos.x = matrix.m_matrix[3][0];
+					pos.y = matrix.m_matrix[3][1];
+					pos.z = matrix.m_matrix[3][2];
+				}
+			}
+			else
+			{
+				findAlign(this, &pos, &matrix, group);
+				matrix.m_matrix[3][0] = pos.x;
+				matrix.m_matrix[3][1] = pos.y;
+				matrix.m_matrix[3][2] = pos.z;
+				TeleportTo(&matrix);
+			}
+
+			ctrl->m_remote_goal_pos = pos;
 		}
 
-		ctrl->m_remote_goal_pos = pos;
+		ctrl->SetAiNetState(net_state);
 	}
 
 	CSealUnit *unit = static_cast<CSealCtrl *>(m_control)->m_unit;
@@ -679,3 +683,16 @@ void CZSealBody::RemoteRespawn(bool round)
 	theMission.RefreshTeamValves();
 	m_needs_respawn = false;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x520c80: new; the string "CZSealBody::Create(%s) %d nodes END" */
+/* s2_proto 0x520cc8: new; the string "grenade" */
+/* s2_proto 0x520cd0: new; the string "rifle" */
+/* s2_proto 0x520cd8: new; the string "pistol" */
+/* s2_proto 0x520ce0: new; the string "launcher" */
+/* s2_proto 0x520cf0: new; the string "clib" */
+/* s2_proto 0x520d00: new; the string "RESET_BODY_PARTS" */
+/* s2_proto: removed; the strings 0x46a4a0 "null" (0x5203f0 (s2)), 0x46a4a8 "grenade" (0x51eb68 (s2)), 0x46a4b0 "rifle" (0x51eb58 (s2)), 0x46a4b8 "pistol" (0x51eb60 (s2)), 0x46a4c0 "clib" (0x520cf0 (s2)) */
+/* s2_proto 0x51e928: deviating; compiler only; CSealEx's RTTI, its name and base at other places */
+/* s2_proto 0x557f24: new; CZSealBody::m_renderShadow, defined in seal.cpp */
+/* s2_proto: removed; objects: 0x48ddd4, 0x48ddd8 debug_uberii and its guard (0x5596f8 (s2) without one), 0x48dddc, 0x48dde0 maxShadow and its guard, 0x48dde4, 0x48dde8 (release) the squared distance a respawn preferred and its guard: DoRespawn draws a place */

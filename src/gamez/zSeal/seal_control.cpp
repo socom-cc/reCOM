@@ -333,7 +333,7 @@ void CSealCtrl::OnMissionStart()
 		CSealUnit *unit = CSealUnit::GetUnitByTeam(24);
 
 		if (unit != NULL && !theMission.m_pNetGame->m_am_a_ghost)
-			unit->IssueCommand(seal, (FT_COMMAND)32, NULL, false);
+			unit->IssueCommand(seal, CMD_RADIO_CHANNEL_RESET, NULL, false);
 	}
 
 	static_cast<CZSealBody *>(m_entity)->m_desiredState = SEAL_STATE::stateCrouch;
@@ -357,7 +357,7 @@ void CSealCtrl::Initalize()
 	/* 0x288050 (CreateSeal: the controller's virtual Initalize; CSealCtrlAi has its own; the prototype
 	 * registered a vis map here): the aim pitch from the character dynamics, the snake trail on (75 points).
 	 * The release (0x293ac0 (release)) makes no vis map (the block was written by the zAI
-	 * worker; UpdateAiVisMap returns for a NULL m_vismap) */
+	 * worker; UpdateAiVisMap is gone) */
 	m_aimPitch = theCharacterDynamics.m_initAimPitch;
 	static_cast<CZSealBody *>(m_entity)->SetSnakePathUpdate(true, 75);
 }
@@ -451,7 +451,7 @@ void CSealCtrl::OnDeath()
 	if (theNetwork.m_bNetwork)
 	{
 		/* 0x287cf8: the voice unit (24) is ordered 31 by the body: its side's radio channel 3 */
-		CSealUnit::GetUnitByTeam(24)->IssueCommand(static_cast<CZSealBody *>(m_entity), (FT_COMMAND)31, NULL, false);
+		CSealUnit::GetUnitByTeam(24)->IssueCommand(static_cast<CZSealBody *>(m_entity), CMD_RADIO_CHANNEL_THREE, NULL, false);
 	}
 }
 

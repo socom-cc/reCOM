@@ -52,22 +52,39 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub bodyPartNameCount__22@unnamed@seal_cfg_cpp@ */
+/* s2_proto: removed; (0x48dd00) not paired in the data map, but the same object: 0x558240 (s2), which counts the body parts only */
 namespace {
+/* s2_proto 0x558240: new; the next number for a body part's name (BodyId), up to bodyPartMax - 5 */
 int bodyPartNameCount;
+/* s2_proto 0x558244: new; the next number for gear and every other object (AddBodyId), from bodyPartMax + 1. guess: the name */
+int bodyPartAuxCount;
 }
 
+/* s2_proto 0x557f28: new; the fixed numbers, set by InitBodyIds: "skel_root" (0). guess: the names of the six */
+int bodyIdSkelRoot = -1;
+/* s2_proto 0x557f2c: new; "rifle" (28) */
+int bodyIdRifle = -1;
+/* s2_proto 0x557f30: new; "pistol" (29) */
+int bodyIdPistol = -1;
+/* s2_proto 0x557f34: new; "grenade" (30) */
+int bodyIdGrenade = -1;
+/* s2_proto 0x557f38: new; "weapon" (31), the part an anim moves for any weapon */
+int bodyIdWeapon = -1;
+/* s2_proto 0x557f3c: new; "rifle_out" (32), the first one behind the body parts */
+int bodyIdRifleOut = -1;
+
 /* @socom-skeleton stub BodyPartNamesMap_Inited__22@unnamed@seal_cfg_cpp@ */
+/* s2_proto: removed; (0x48dd04) not paired in the data map, but the same object: 0x5596b0 (s2) */
 namespace {
-unsigned char BodyPartNamesMap_Inited;
+/* s2_proto 0x5596b0: new; InitBodyIds has run */
+bool BodyPartNamesMap_Inited;
 }
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static unsigned char MultiplayerMsgStrings[28];
 
 /* @socom-skeleton stub bodyPartNames__22@unnamed@seal_cfg_cpp@ */
-namespace {
-char bodyPartNames[64][32]; /* 2048 bytes: up to 64 names of under 32 characters (BodyId 0x280eb0) */
-}
+/* s2_proto: removed; (0x520170) the names are in the map only */
 
 /* @socom-skeleton stub bodyPartNames_map__22@unnamed@seal_cfg_cpp@ */
 namespace {
@@ -82,226 +99,180 @@ CharacterDynamics * CZSealBody::GetDynamics()
 }
 
 /* @socom-skeleton stub InitMotionRdrFile__10CZSealBodyFv */
-CRdrFile * CZSealBody::InitMotionRdrFile()
-{
-	/* 0x281030 */
-	if (m_motionRdrFile == NULL)
-		m_motionRdrFile = zrdr_read("motion.rdr", "data/common", 0);
+/* s2_proto: removed; CScriptArchive::ReadMotionRdr 0x2044a0 (s2) reads the motion.rdr of the character */
 
-	return m_motionRdrFile;
+/* s2_proto 0x2c9520: new; the fixed numbers of the body part names, once for the whole run: "skel_root" 0, the weapons the last
+ * four of the bodyPartMax places, "rifle_out" the first number of the gear */
+void InitBodyIds()
+{
+	if (BodyPartNamesMap_Inited)
+		return;
+
+	bodyPartNameCount = 0;
+	bodyIdSkelRoot = 0;
+	bodyPartAuxCount = bodyPartMax;
+	bodyPartNames_map[std::string("skel_root")] = bodyIdSkelRoot;
+	bodyPartNameCount++;
+	bodyIdRifle = bodyPartMax - 4;
+	bodyPartNames_map[std::string("rifle")] = bodyIdRifle;
+	bodyIdPistol = bodyPartMax - 3;
+	bodyPartNames_map[std::string("pistol")] = bodyIdPistol;
+	bodyIdGrenade = bodyPartMax - 2;
+	bodyPartNames_map[std::string("grenade")] = bodyIdGrenade;
+	bodyIdWeapon = bodyPartMax - 1;
+	bodyPartNames_map[std::string("weapon")] = bodyIdWeapon;
+	bodyIdRifleOut = bodyPartMax;
+	bodyPartNames_map[std::string("rifle_out")] = bodyIdRifleOut;
+	bodyPartAuxCount++;
+	BodyPartNamesMap_Inited = true;
 }
 
 /* @socom-skeleton stub BodyId__FPCc */
+/* s2_proto 0x2c9430: deviating; fixed numbers first (InitBodyIds), the names only in the map; a new name gets the next number while that is below the weapons', else -1 (SOCOM 1: 64 names, else 0) */
 int BodyId(const char *name)
 {
-	/* 0x280eb0: the id of a body part name; a new name gets the next id (up to 64 names
-	 * shorter than 32 characters, else 0). The map is first filled from the names already
-	 * in the table. */
+	/* 0x280eb0: the id of a body part name */
 	if (!BodyPartNamesMap_Inited)
-	{
-		for (int i = 0; i < bodyPartNameCount; i++)
-			bodyPartNames_map[std::string(bodyPartNames[i])] = i;
-
-		BodyPartNamesMap_Inited = true;
-	}
+		InitBodyIds();
 
 	std::map<std::string, int>::iterator found = bodyPartNames_map.find(std::string(name));
 
 	if (found != bodyPartNames_map.end())
 		return found->second;
 
-	if (bodyPartNameCount >= 64)
-		return 0;
-
-	if (strlen(name) >= 32)
-		return 0;
-
 	int id = bodyPartNameCount;
+
+	if ((u32)id >= bodyPartMax - 4)
+		return -1;
+
 	bodyPartNames_map[std::string(name)] = id;
-	strcpy(bodyPartNames[bodyPartNameCount], name);
 	bodyPartNameCount++;
 	return id;
 }
 
-/* SOCOM 2's AddBodyId (0x2c9370 (s2)) gives gear a number above those of the body parts (InitBodyIds 0x2c9520 (s2)). Until zSeal
- * has these two ranges nothing is added here: BodyId numbers a piece of gear when it is first attached, and all names of
- * character.rdr would fill its 64 places. The callers (CCharacterType::Open) do not use the answer: the number the name
- * has, -1 for none */
+/* s2_proto 0x2c9370: new; as BodyId, but a new name gets a number behind the body parts: gear and what else hangs on a part. No bound */
 int AddBodyId(const char *name)
 {
-	if (name == NULL || !BodyPartNamesMap_Inited)
-		return -1;
+	if (!BodyPartNamesMap_Inited)
+		InitBodyIds();
 
 	std::map<std::string, int>::iterator found = bodyPartNames_map.find(std::string(name));
-	return found != bodyPartNames_map.end() ? found->second : -1;
+
+	if (found != bodyPartNames_map.end())
+		return found->second;
+
+	int id = bodyPartAuxCount;
+	bodyPartNames_map[std::string(name)] = id;
+	bodyPartAuxCount++;
+	return id;
 }
 
 /* @socom-skeleton stub ClearBodyPartNames_Map__Fv */
-void ClearBodyPartNames_Map()
-{
-	/* 0x280e80 (CMission::Close): the map is emptied and rebuilt by the next BodyId. ELF
-	 * quirk kept: bodyPartNameCount and the names table keep their entries, so the rebuild
-	 * maps the same names again. */
-	bodyPartNames_map.clear();
-	BodyPartNamesMap_Inited = false;
-}
+/* s2_proto: removed; the map stays from one mission to the next */
 
 /* @socom-skeleton stub BodyWepPart__FP10CZSealBody9SEAL_ITEM */
-CZBodyPart * BodyWepPart(CZSealBody *body, SEAL_ITEM item)
-{
-	/* 0x280e30 */
-	if (item == SEAL_ITEM::itemThrowable)
-		return body->m_grenade;
-
-	if (item == SEAL_ITEM::itemPistol)
-		return body->m_pistol;
-
-	if (item == SEAL_ITEM::itemRifle)
-		return body->m_rifle;
-
-	return NULL;
-}
+/* s2_proto: removed; m_weapons has the parts by item; the old one stands in seal_weapon.cpp until its users change */
 
 /* @socom-skeleton stub GpAnim__10CZSealBodyFP10CZBodyAnim9SEAL_ITEM */
 /* release 0x28c5f0: deviating; source unchanged; m_animset at +0x464 (was +0x45c) */
-CZSIScriptCommon * CZSealBody::GpAnim(CZSIScriptCommon *anim, SEAL_ITEM item)
+/* s2_proto 0x2c92f0: deviating; from an anim type to an anim type (was from the anim to the anim) */
+AnimType CZSealBody::GpAnim(AnimType type, SEAL_ITEM item)
 {
-	/* 0x280d80: the pistol variant of the anim (by the anim groups) with the pistol; the anim
+	/* 0x280d80: the pistol variant of the type (by the anim groups) with the pistol; the type
 	 * itself otherwise or when there is none */
-	CZSIScriptCommon *variant;
+	AnimType variant;
 
 	if (item == SEAL_ITEM::itemPistol)
-	{
-		AnimType type = m_animset->m_animgps->PistolAnim(TypeOfAnim(anim));
-		variant = m_animset != NULL ? BodyAnim(m_animset->AnimId(type)) : NULL;
-	}
+		variant = m_animset->m_animgps->PistolAnim(type);
+	else if (item == SEAL_ITEM::itemRifle)
+		variant = type;
 	else
-	{
-		if (item != SEAL_ITEM::itemRifle)
-			return anim;
+		return type;
 
-		variant = anim;
-	}
+	return (s16)variant < 0 ? type : variant;
+}
 
-	return variant != NULL ? variant : anim;
+/* s2_proto 0x2c9280: new; the type's fire-position variant for the item, -1 for none; the type itself with any other item (the former FirePosAnim's work, 0x28c530 (release)) */
+AnimType CZSealBody::FPAnim(AnimType type, SEAL_ITEM item)
+{
+	if (item == SEAL_ITEM::itemPistol)
+		return m_animset->m_animgps->PistolFPAnim(type);
+
+	if (item == SEAL_ITEM::itemRifle)
+		return m_animset->m_animgps->RifleFPAnim(type);
+
+	return type;
+}
+
+/* s2_proto 0x2c9270: new; the type as played with the item in hand (the former BaseAnim's work, 0x28c490 (release)) */
+AnimType CZSealBody::FirePosAnim(AnimType type)
+{
+	return BaseAnim_0(type, m_item);
 }
 
 /* @socom-skeleton stub FirePosAnim__10CZSealBodyFP10CZBodyAnim9SEAL_ITEM */
 /* release 0x28c530: deviating; source unchanged; m_animset at +0x464 (was +0x45c) */
-CZSIScriptCommon * CZSealBody::FirePosAnim(CZSIScriptCommon *anim, SEAL_ITEM item)
-{
-	/* 0x280cc0: the anim's fire-position variant for the item (NULL when it has none) */
-	if (item == SEAL_ITEM::itemPistol)
-	{
-		AnimType type = m_animset->m_animgps->PistolFPAnim(TypeOfAnim(anim));
-		return m_animset != NULL ? BodyAnim(m_animset->AnimId(type)) : NULL;
-	}
-
-	if (item == SEAL_ITEM::itemRifle)
-	{
-		AnimType type = m_animset->m_animgps->RifleFPAnim(TypeOfAnim(anim));
-		return m_animset != NULL ? BodyAnim(m_animset->AnimId(type)) : NULL;
-	}
-
-	return anim;
-}
+/* s2_proto: removed; FPAnim (0x2c9280 (s2)) does its work on the anim types; another function has its name (0x2c9270 (s2)) */
 
 /* @socom-skeleton stub BaseFirePose__10CZSealBodyFv */
-SEAL_ITEM CZSealBody::BaseFirePose()
-{
-	/* 0x280c90: the bottom blend's anim type 1 is a rifle pose, anything else a pistol pose */
-	return m_blends.m_stack[0]->m_animType == (AnimType)1 ? SEAL_ITEM::itemRifle : SEAL_ITEM::itemPistol;
-}
+/* s2_proto: removed; inline in BaseAnim_0 (0x2c9130 (s2)); its other user RePose compares m_item */
 
 /* @socom-skeleton stub BaseAnim__10CZSealBodyF8AnimType */
 /* release 0x28c490: deviating; source unchanged; m_animset and m_item at the release's offsets (+0x464, +0xe88) */
-CZSIScriptCommon * CZSealBody::BaseAnim(AnimType type)
-{
-	/* 0x280c20: the anim of that type, as played with the current item */
-	CZSIScriptCommon *anim = GetAnimByType(type);
-
-	if (anim == NULL)
-		return NULL;
-
-	return BaseAnim_0(anim, m_item);
-}
+/* s2_proto: removed; FirePosAnim (0x2c9270 (s2)) does it on the anim types */
 
 /* @socom-skeleton stub BaseAnim_0__10CZSealBodyF8AnimType9SEAL_ITEM */
 /* release 0x28c420: deviating; source unchanged; m_animset at +0x464 (was +0x45c) */
-CZSIScriptCommon * CZSealBody::BaseAnim_0(AnimType type, SEAL_ITEM item)
-{
-	/* 0x280bb0: the anim of that type, as played with item */
-	CZSIScriptCommon *anim = GetAnimByType(type);
-
-	if (anim == NULL)
-		return NULL;
-
-	return BaseAnim_0(anim, item);
-}
+/* s2_proto: removed; merged with the next one, which takes the type */
 
 /* @socom-skeleton stub BaseAnim_0__10CZSealBodyFP10CZBodyAnim9SEAL_ITEM */
 /* release 0x28bd70: deviating; source unchanged; m_animset at +0x464 (was +0x45c) */
-CZSIScriptCommon * CZSealBody::BaseAnim_0(CZSIScriptCommon *anim, SEAL_ITEM item)
+/* s2_proto 0x2c9130: deviating; from an anim type to an anim type; without a bottom blend the item is the one held before the launcher (m_item_before); whether a type has a pistol variant says the table's m_has_pistol (was a list of types here) */
+AnimType CZSealBody::BaseAnim_0(AnimType type, SEAL_ITEM item)
 {
-	/* 0x280500: the anim's variant for the item (anim itself when there is none). Another
-	 * item counts as the rifle when the bottom blend is a stand, else as the pistol. The
-	 * rifle plays the set's base anim; the pistol plays the CAnimsByFP pistol variant of the
-	 * stance/climb anims and of a list of action anims (separate ifs in the ELF, at most one
-	 * matches). ELF quirks kept: the bottom blend is read without a NULL check (with an empty
-	 * stack the ELF and the port read the anim type at EE address 0x30), and
-	 * m_animset->m_animgps before the set's NULL check. */
-	CZSIScriptCommon *result = NULL;
-	AnimType type = TypeOfAnim(anim);
+	/* 0x280500: the type's variant for the item (the type itself when there is none). Another
+	 * item than rifle and pistol counts as the rifle when the bottom blend is a stand, else as
+	 * the pistol. The rifle plays the set's base anim, the pistol the CAnimsByFP variant of
+	 * those types that have one. */
+	AnimType result = AnimType::animTypeUndefined;
 
 	if (item != SEAL_ITEM::itemRifle && item != SEAL_ITEM::itemPistol)
 	{
 		CZBodyAnimBlend *bottom = m_blends.m_stack[0];
-		item = bottom->m_animType == AnimType::animTypeStand ? SEAL_ITEM::itemRifle : SEAL_ITEM::itemPistol;
+
+		if (bottom == NULL)
+		{
+			if (m_item_before == SEAL_ITEM::itemRifle || m_item_before == SEAL_ITEM::itemPistol)
+				item = m_item_before;
+			else
+				item = SEAL_ITEM::itemRifle;
+		}
+		else
+		{
+			item = bottom->m_animType == AnimType::animTypeStand ? SEAL_ITEM::itemRifle : SEAL_ITEM::itemPistol;
+		}
 	}
 
 	if (item == SEAL_ITEM::itemPistol)
 	{
-		if (type == AnimType::animTypeHang2Climb || type == AnimType::animTypeStand2Hang
-			|| type == AnimType::animTypeFalling || type == AnimType::animTypeClimbLadder
-			|| type == AnimType::animTypeStep || type == AnimType::animTypeHang
-			|| type == AnimType::animTypeProne || type == AnimType::animTypeCrouch
-			|| type == AnimType::animTypeStand)
-		{
-			result = GetAnimByType(m_animset->m_animgps->PistolAnim(type));
-		}
-		else
-		{
-			static short *const pistol_types[] =
-			{
-				&AnimTypes::RifleReload, &AnimTypes::RifleCrouchReload, &AnimTypes::RifleProneReload,
-				&AnimTypes::RifleReturnThrowGrenade, &AnimTypes::Stab, &AnimTypes::CQB,
-				&AnimTypes::ApplyRestraints, &AnimTypes::BuddyCarryStand, &AnimTypes::BuddyCarryWalk,
-				&AnimTypes::BuddyCarryPickup, &AnimTypes::BuddyCarryStep, &AnimTypes::TossGrenadePeekRight,
-				&AnimTypes::TossGrenadePeekLeft, &AnimTypes::Ladder2Slide, &AnimTypes::LadderSlide,
-				&AnimTypes::LadderSlideLand, &AnimTypes::DefuseBombBegin, &AnimTypes::DefuseBombLoop,
-				&AnimTypes::DefuseBombEnd
-			};
-
-			for (u32 i = 0; i < sizeof(pistol_types) / sizeof(pistol_types[0]); i++)
-			{
-				if ((s16)type == *pistol_types[i])
-					result = GetAnimByType(m_animset->m_animgps->PistolAnim(type));
-			}
-		}
+		if (m_animset->HasPistolAnim(type))
+			result = m_animset->m_animgps->PistolAnim(type);
 	}
-	else
+	else if (item == SEAL_ITEM::itemRifle)
 	{
-		result = GetAnimByType(m_animset->BaseAnim(type));
+		result = m_animset->BaseAnim(type);
 	}
 
-	return result != NULL ? result : anim;
+	return (s16)result < 0 ? type : result;
 }
 
 /* @socom-skeleton stub ReadMotionRdr__10CZSealBodyFv */
 /* release 0x28a610: deviating; BodyAddAnim takes the archive index -1 (load by name); the script's ready flag is a byte at +0x4 (zAnim's CZSIScriptCommon); members at the release's offsets */
-/* Interim, until zSeal is worked: SOCOM 2 has one AnimSetup (0x2c8f10 (s2)). The bodies play the records of
- * the two archives, which ReadMotionRdr (0x2044a0 (s2), zBone) has set up; so nothing is read from
- * motion.rdr here any more, and the first body and the others do nearly the same. */
+/* s2_proto: removed; CScriptArchive::ReadMotionRdr (0x2044a0 (s2)) reads the records, with their flags by motion.rdr's own tags, AnimSet::Load (0x318140 (s2)) takes the transitions; the first body is set up as every other */
+
+/* Interim, until the last user is worked (parts 2 to 4 of zSeal, docs/apache-proto/notes/stage4-zSeal.md): SOCOM 2
+ * has the anim type in the active anim and takes the record of a type from the anim set (AnimSet::PickVariant), so
+ * none of these is there any more. */
 
 /* port: no symbol - the loop time and the share of it that is played (CZBodyAnim::TrueLoopTime until SOCOM 2) */
 f32 CZSealBody::LoopTime(CZSIScriptCommon *anim)
@@ -343,264 +314,169 @@ CZBodyPart * CZSealBody::BodyPartOfId(int id)
 	return NULL;
 }
 
-/* port: no symbol - the records of one archive (0x2c8f10 (s2), its two loops), each kept at its index in motion.rdr */
-void CZSealBody::AddArchiveAnims(CScriptArchive *archive)
-{
-	zBoneSetArchive(archive);
-	s32 count = archive->m_anims.size();
-
-	if (m_body_anims.size() < (u32)count)
-		m_body_anims.resize(count, NULL);
-
-	if (m_anim_types.size() < (u32)count)
-		m_anim_types.resize(count, AnimType::animTypeUndefined);
-
-	for (s32 i = 0; i < count; i++)
-	{
-		CZSIScriptCommon *anim = archive->m_anims[i];
-		bool ready = anim != NULL && anim->m_objects_ready;
-
-		BodyAddAnim(archive, i);
-
-		if (anim == NULL || i == 0)
-			continue;
-
-		m_body_anims[i] = anim;
-
-		if (!ready)
-			SetWeaponSlots(anim);
-
-		if (anim->m_has_refpt)
-		{
-			SEAL_REFPOINT *point = new SEAL_REFPOINT;
-
-			if (point != NULL)
-			{
-				point->m_anim = anim;
-				point->m_refpt = anim->m_refpt;
-			}
-
-			m_refpoints.push_back(point);
-		}
-	}
-
-	zBoneSetArchive(NULL);
-}
-
-/* port: no symbol - the slots by body part id and those behind them, as SOCOM 1 filled them. SOCOM 2 numbers the body parts in
- * InitBodyIds (0x2c9520 (s2)), the weapons last (28..31), and BodyAddAnim counts the slots of the
- * other objects down from there. BodyId here still numbers by first use, so the weapons are 25..28 and
- * ConfigureAuxPartAnim's slots 29..31, from the first one up */
-void CZSealBody::SetWeaponSlots(CZSIScriptCommon *anim)
-{
-	for (u32 i = 0; i < bodyPartMax; i++)
-		anim->m_objects_for_body[i] = NULL;
-
-	CZSIObject *object = anim->m_pObjects;
-	u32 slot = 29;
-
-	for (s32 i = 0; i < anim->m_nObjects; i++, object++)
-	{
-		if (object->m_inUse)
-		{
-			if ((u32)object->m_body_part_id < 29)
-				anim->m_objects_for_body[object->m_body_part_id] = object;
-		}
-		else if (slot < bodyPartMax && strcmp(object->m_pName, "do_not_use") != 0)
-		{
-			object->m_body_part_id = BodyId(object->m_pName);
-			anim->m_objects_for_body[slot++] = object;
-		}
-	}
-}
-
-/* port: no symbol - the records of both archives */
+/* port: no symbol - the records of both archives, each kept at its index in motion.rdr */
 void CZSealBody::AddBodyAnims()
 {
-	AddArchiveAnims(zBoneGetArchive());
-	AddArchiveAnims(zBoneGetMissionArchive());
-}
-
-bool CZSealBody::ReadMotionRdr()
-{
-	/* 0x27eda0 (the first seal; AnimSetup copies from it after): the records
-	 * of both archives, movement blendables, ref points; then the
-	 * character's first anim set is bound, flags set per type, the first blend pushed,
-	 * posed and snapped. */
-	const char *setname = m_charType->m_anim_sets[0];
-	AnimSet *set = NULL;
-
-	for (std::vector<AnimSet*>::iterator it = AnimSet::list.begin(); it != AnimSet::list.end(); ++it)
-	{
-		if (strcmp(setname, (*it)->m_name.c_str()) == 0)
-		{
-			set = *it;
-			break;
-		}
-	}
-
-	m_animset = set;
-
-	AddBodyAnims();
-
 	CScriptArchive *archives[2] = { zBoneGetArchive(), zBoneGetMissionArchive() };
 
-	for (s32 i = 0; i < 2; i++)
+	for (s32 n = 0; n < 2; n++)
 	{
-		std::vector<ANIM_TRANSITION*> &transitions = archives[i]->m_transitions;
+		s32 count = archives[n]->m_anims.size();
 
-		for (std::vector<ANIM_TRANSITION*>::iterator tr = transitions.begin(); tr != transitions.end(); ++tr)
+		if (m_body_anims.size() < (u32)count)
+			m_body_anims.resize(count, NULL);
+
+		if (m_anim_types.size() < (u32)count)
+			m_anim_types.resize(count, AnimType::animTypeUndefined);
+
+		for (s32 i = 1; i < count; i++)
 		{
-			for (std::vector<AnimSet*>::iterator it = AnimSet::list.begin(); it != AnimSet::list.end(); ++it)
-				(*it)->AddBlendable((*tr)->m_anim, (*tr)->m_speed_a, (*tr)->m_speed_b);
+			if (archives[n]->m_anims[i] != NULL)
+				m_body_anims[i] = archives[n]->m_anims[i];
 		}
 	}
-
-	m_animset = NULL;
-	BindAnimSet(set);
-	m_default_animset = set;
-
-	static const AnimType strafes[] = {
-		AnimType::animTypeStrafeRight, AnimType::animTypeStrafeRightFast, AnimType::animTypeRunR,
-		AnimType::animTypeStrafeLeft, AnimType::animTypeStrafeLeftFast, AnimType::animTypeRunL,
-		AnimType::animTypeCrouchStrafeR, AnimType::animTypeCrouchStrafeRFast };
-
-	for (u32 i = 0; i < sizeof(strafes) / sizeof(strafes[0]); i++)
-	{
-		CZSIScriptCommon *anim = GetAnimByType(strafes[i]);
-
-		if (anim != NULL)
-			anim->m_lateral = true;
-	}
-
-	CZSIScriptCommon *anim = GetAnimByType(FindAnimType("Crouch strafe left"));
-
-	if (anim != NULL)
-		anim->m_lateral = true;
-
-	const AnimType moving[] = {
-		(AnimType)AnimTypes::MovingRifleReload, (AnimType)AnimTypes::MovingPistolReload,
-		(AnimType)AnimTypes::MovingPistol2Rifle, (AnimType)AnimTypes::MovingRifle2Pistol };
-
-	for (u32 i = 0; i < sizeof(moving) / sizeof(moving[0]); i++)
-	{
-		anim = GetAnimByType(moving[i]);
-
-		if (anim != NULL)
-			anim->m_blend_overlay = true;
-	}
-
-	const AnimType climbs[] = {
-		AnimType::animTypeClimbOffLadder, AnimType::animTypeClimbOffLadder_P,
-		AnimType::animTypeClimbLadder, AnimType::animTypeClimbLadder_P,
-		AnimType::animTypeStand2Ladder, AnimType::animTypeStand2Ladder_P,
-		(AnimType)AnimTypes::StepUp, (AnimType)AnimTypes::PistolStepUp,
-		(AnimType)AnimTypes::ClimbMedium, (AnimType)AnimTypes::PistolClimbMedium,
-		AnimType::animTypeHang2Climb, AnimType::animTypeHang2Climb_P,
-		AnimType::animTypeClimbCrate, AnimType::animTypeClimbCrate_P,
-		AnimType::animTypeStand2Hang, AnimType::animTypeStand2Hang_P,
-		AnimType::animTypeHang, AnimType::animTypeHang_P,
-		AnimType::animTypeHangJumpDown, AnimType::animTypeHangJumpDown_P,
-		(AnimType)AnimTypes::ClimbOver, (AnimType)AnimTypes::PistolClimbOver,
-		(AnimType)AnimTypes::FallBackward01, (AnimType)AnimTypes::FallForward01,
-		(AnimType)AnimTypes::Ladder2Slide, (AnimType)AnimTypes::PistolLadder2Slide,
-		(AnimType)AnimTypes::LadderSlide, (AnimType)AnimTypes::PistolLadderSlide,
-		(AnimType)AnimTypes::LadderSlideLand, (AnimType)AnimTypes::PistolLadderSlideLand };
-
-	for (u32 i = 0; i < sizeof(climbs) / sizeof(climbs[0]); i++)
-	{
-		anim = GetAnimByType(climbs[i]);
-
-		if (anim != NULL)
-			anim->m_use_vel_y = true;
-	}
-
-	CZBodyAnimBlend *blend = m_blends.Top();
-	ACTIVE_ANIM *active = blend->m_anims.Begin();
-	m_interp1 = 0.0f;
-	m_interp2 = 0.0f;
-	blend->SetRepresentativeWt(1.0f);
-	m_sealanim->AnimPush(this, active);
-	m_sealanim->AnimPop(this);
-	m_take_snapshot = true;
-	Snap();
-	player_ = this;
-	return true;
 }
 
-/* @socom-skeleton stub AnimSetup__10CZSealBodyFv */
-/* release 0x28a330: deviating; BodyAddAnim takes the template script's archive index (+0xe, 0x28a478 (release)); members at the release's offsets */
-bool CZSealBody::AnimSetup()
+/* port: no symbol - each record gets the type that a new anim set gives it, those of the old set lose theirs (BindAnimSet's until SOCOM 2) */
+void CZSealBody::TypeBodyAnims(AnimSet *old, AnimSet *set)
 {
-	/* 0x27eac0: the first seal reads motion.rdr; the others take the same
-	 * records and their ref points, then bind their first anim set and pose */
-	if (player_ == NULL)
-		return ReadMotionRdr();
-
-	const char *setname = m_charType->m_anim_sets[0];
-	AnimSet *set = NULL;
-
-	for (std::vector<AnimSet*>::iterator it = AnimSet::list.begin(); it != AnimSet::list.end(); ++it)
+	if (old != NULL)
 	{
-		if (strcmp(setname, (*it)->m_name.c_str()) == 0)
+		for (s16 type = 0; type < (s16)old->m_anims.size(); type++)
 		{
-			set = *it;
-			break;
+			CZSIScriptCommon *anim = BodyAnim(old->AnimId((AnimType)type));
+
+			if (anim != NULL)
+				m_anim_types[anim->m_id] = AnimType::animTypeUndefined;
 		}
 	}
 
-	m_animset = set;
-	AddBodyAnims();
-	m_animset = NULL;
-	BindAnimSet(set);
-	m_default_animset = set;
+	for (s16 type = 0; type < (s16)set->m_anims.size(); type++)
+	{
+		CZSIScriptCommon *anim = BodyAnim(set->AnimId((AnimType)type));
 
-	CZBodyAnimBlend *blend = m_blends.Top();
-	ACTIVE_ANIM *active = blend->m_anims.Begin();
-	m_interp1 = 0.0f;
-	m_interp2 = 0.0f;
-	blend->SetRepresentativeWt(1.0f);
-	m_sealanim->AnimPush(this, active);
-	m_sealanim->AnimPop(this);
-	m_take_snapshot = true;
-	Snap();
-	return true;
+		if (anim != NULL)
+			m_anim_types[anim->m_id] = (AnimType)type;
+	}
 }
 
-/* @socom-skeleton stub GetAnimByType__10CZSealBodyF8AnimType */
-/* release 0x28a2f0: deviating; source unchanged; m_animset at +0x464 (was +0x45c) */
+/* port: no symbol - the record of a type in the bound anim set (0x27ea80) */
 CZSIScriptCommon * CZSealBody::GetAnimByType(AnimType type)
 {
-	/* 0x27ea80 */
 	if (m_animset == NULL)
 		return NULL;
 
 	return BodyAnim(m_animset->AnimId(type));
 }
 
-/* @socom-skeleton stub BindAnimSet__10CZSealBodyFPCc */
-void CZSealBody::BindAnimSet(const char *name)
+/* @socom-skeleton stub AnimSetup__10CZSealBodyFv */
+/* release 0x28a330: deviating; BodyAddAnim takes the template script's archive index (+0xe, 0x28a478 (release)); members at the release's offsets */
+/* s2_proto 0x2c8f10: deviating; every body the same: takes the records of both archives (no motion.rdr, no reference points of its own); with the new argument only the anim set is bound */
+bool CZSealBody::AnimSetup(bool rebind)
 {
-	/* 0x27e9a0: the anim set of that name is bound (nothing when there is none). port: void
-	 * (the ELF returns whether it was found) */
+	/* 0x27eac0: the records of the bone archive and of the mission's, then the character's
+	 * first anim set is bound, its first blend pushed and posed */
+	if (!rebind)
+	{
+		zBoneSetArchive(zBoneGetArchive());
+		CScriptArchive *archive = zBoneGetCurrentArchive();
+		s32 count = archive->m_anims.size();
+
+		for (s32 i = 0; i < count; i++)
+			BodyAddAnim(archive, i);
+
+		zBoneSetArchive(zBoneGetMissionArchive());
+		archive = zBoneGetCurrentArchive();
+		count = archive->m_anims.size();
+
+		for (s32 i = 0; i < count; i++)
+			BodyAddAnim(archive, i);
+
+		AddBodyAnims(); /* interim */
+	}
+
+	zBoneSetArchive(NULL);
+
+	const char *setname = m_charType->m_anim_sets[0];
+	AnimSet *set = NULL;
+
+	for (std::vector<AnimSet*>::iterator it = AnimSet::list.begin(); it != AnimSet::list.end(); ++it)
+	{
+		if (strcmp(setname, (*it)->m_name.c_str()) == 0)
+		{
+			set = *it;
+			break;
+		}
+	}
+
+	BindAnimSet(set, AnimType::animTypeStand, 0, false);
+	m_default_animset = set;
+	m_prev_animset = set;
+
+	if (!rebind)
+	{
+		ACTIVE_ANIM *active = m_blends.Top()->m_anims.Begin();
+		m_interp1 = 0.0f;
+		m_interp2 = 0.0f;
+		CSealAnim::AnimRefresh(this, active);
+		m_take_snapshot = true; /* interim, as below */
+		Snap();
+	}
+
+	return true;
+}
+
+/* s2_proto 0x2c8ee0: new; below 0: nothing, false */
+bool CZSealBody::SetAnimVariant(s16 variant)
+{
+	if (variant < 0)
+		return false;
+
+	return RebindAnimVariant(variant);
+}
+
+/* @socom-skeleton stub GetAnimByType__10CZSealBodyF8AnimType */
+/* release 0x28a2f0: deviating; source unchanged; m_animset at +0x464 (was +0x45c) */
+/* s2_proto: removed; inline: AnimSet::PickVariant of m_animset (0x318db0 (s2)); an interim one stands above */
+
+/* @socom-skeleton stub BindAnimSet__10CZSealBodyFPCc */
+/* s2_proto 0x2c8dc0: deviating; the stand in state 0, as before, are arguments now; returns whether the set is there */
+bool CZSealBody::BindAnimSet(const char *name)
+{
+	/* 0x27e9a0: the anim set of that name is bound (nothing when there is none) */
+	AnimSet *set = NULL;
+
 	for (std::vector<AnimSet*>::iterator it = AnimSet::list.begin(); it != AnimSet::list.end(); ++it)
 	{
 		if (strcmp(name, (*it)->m_name.c_str()) == 0)
 		{
-			BindAnimSet(*it);
-			return;
+			set = *it;
+			break;
 		}
 	}
+
+	if (set == NULL)
+		return false;
+
+	BindAnimSet(set, AnimType::animTypeStand, 0, false);
+	return true;
+}
+
+/* s2_proto 0x2c8db0: new; with the stand in state 0 */
+void CZSealBody::BindAnimSet(AnimSet *set, bool force)
+{
+	BindAnimSet(set, AnimType::animTypeStand, 0, force);
 }
 
 /* @socom-skeleton stub BindAnimSet__10CZSealBodyFP7AnimSet */
 /* release 0x28a020: deviating; source unchanged; m_animset and m_carry at the release's offsets (+0x464, +0xdcc) */
-void CZSealBody::BindAnimSet(AnimSet *set)
+/* s2_proto 0x2c8c60: deviating; the first blend's anim type and state are given, and whether a set that is bound already is bound again; the set before is kept (m_prev_animset), the anims' variant goes back to 0; the state becomes the wanted one; the records are not re-typed; the stack is emptied before the set changes (was after) */
+void CZSealBody::BindAnimSet(AnimSet *set, AnimType type, int state, bool force)
 {
-	/* 0x27e7b0: a new set re-types the body anims (the old set's types are cleared), then
-	 * max motion, no overlay, an empty stack and a stand blend, posed and snapped. A
-	 * carried body (+0xda8) is first returned to base and detached (states 10 / 9). */
-	if (set == NULL || set == m_animset)
+	/* 0x27e7b0: no overlay, an empty stack, the set with its max motion, then a blend of that
+	 * type, posed and snapped. A carried body is first returned to base and detached (states
+	 * 10 / 9). PushBlend has a fifth argument, 0 here (zSeal part 2). */
+	if (set == NULL || (set == m_animset && !force))
 		return;
 
 	if (m_carry != NULL)
@@ -627,94 +503,52 @@ void CZSealBody::BindAnimSet(AnimSet *set)
 		}
 	}
 
-	if (m_animset != NULL)
-	{
-		for (s16 type = 0; type < (s16)m_animset->m_anims.size(); type++)
-		{
-			s16 id = m_animset->AnimId((AnimType)type);
-
-			if (id < 0)
-				continue;
-
-			CZSIScriptCommon *anim = BodyAnim(id);
-
-			if (anim != NULL)
-				m_anim_types[anim->m_id] = AnimType::animTypeUndefined;
-		}
-	}
-
-	m_animset = set;
-
-	for (s16 type = 0; type < (s16)m_animset->m_anims.size(); type++)
-	{
-		s16 id = m_animset->AnimId((AnimType)type);
-
-		if (id < 0)
-			continue;
-
-		CZSIScriptCommon *anim = BodyAnim(id);
-
-		if (anim != NULL)
-			m_anim_types[anim->m_id] = (AnimType)type;
-	}
-
-	SetMaxMotion();
 	ClearBlendOverlay();
 	ClearStack(0, true);
-	PushBlend(AnimType::animTypeStand, 0, false);
+	m_prev_animset = m_animset;
+	m_animset = set;
+	TypeBodyAnims(m_prev_animset, m_animset); /* interim */
+	m_anim_variant = 0;
+	SetMaxMotion();
+	PushBlend(type, state & 0xff, false);
 	m_blends.Top()->SetRepresentativeWt(1.0f);
+	m_desiredState = (SEAL_STATE)(s8)state;
 	Snap();
 }
 
 /* @socom-skeleton stub RefPoint__10CZSealBodyFP10CZBodyAnimP6CPnt3D */
 /* release 0x289f80: deviating; source unchanged; m_refpoints at +0xe90 (was +0xe60) */
+/* s2_proto 0x2c8bf0: deviating; the point is in the record (was looked for in the body's list, SEAL_REFPOINT) */
 bool CZSealBody::RefPoint(CZSIScriptCommon *anim, CPnt3D *out)
 {
-	/* 0x27e710: the anim's reference point from the motion reader (zero and 0 when it has
-	 * none) */
-	CPnt3D point = CPnt3D::zero;
-	bool found = false;
-
-	for (std::vector<SEAL_REFPOINT*>::iterator rp = m_refpoints.begin(); rp != m_refpoints.end(); ++rp)
+	/* 0x27e710: the anim's reference point (zero and false when it has none) */
+	if (anim->m_has_refpt)
 	{
-		if ((*rp)->m_anim == anim)
-		{
-			found = true;
-			point = (*rp)->m_refpt;
-			break;
-		}
+		*out = anim->m_refpt;
+		return true;
 	}
 
-	*out = point;
-	return found;
+	*out = CPnt3D::zero;
+	return false;
 }
 
 /* @socom-skeleton stub RefPointY__10CZSealBodyF8AnimType */
 /* release 0x289ef0: deviating; source unchanged; m_animset and m_refpoints at the release's offsets */
+/* s2_proto 0x2c8bb0: deviating; as RefPoint: of the record. A type without a record is not tested */
 float CZSealBody::RefPointY(AnimType type)
 {
-	/* 0x27e680: the height of the type's anim reference point (0 without one; without an
-	 * anim set the search is for no anim) */
-	CZSIScriptCommon *anim = NULL;
-
-	if (m_animset != NULL)
-		anim = BodyAnim(m_animset->AnimId(type));
-
-	for (std::vector<SEAL_REFPOINT*>::iterator rp = m_refpoints.begin(); rp != m_refpoints.end(); ++rp)
-	{
-		if ((*rp)->m_anim == anim)
-			return (*rp)->m_refpt.y;
-	}
-
-	return 0.0f;
+	/* 0x27e680: the height of the type's anim reference point (0 without one) */
+	CZSIScriptCommon *anim = m_animset->PickVariant(type);
+	return anim->m_has_refpt ? anim->m_refpt.y : 0.0f;
 }
 
 /* @socom-skeleton stub MixAnims__10CZSealBodyFP15CActiveAnimListP10CBlendableffb */
 /* release 0x289a20: deviating; an anim's speed range holds its lower end (t0 <= target, was t0 < target); m_animset at +0x464 */
+/* s2_proto 0x2c86f0: deviating; the records by AnimSet::PickVariant, a new active anim in the body's variant (m_anim_variant, else the default); the time scale is the active anim's own; at the ends of the range the active anim gets no type */
 int CZSealBody::MixAnims(CActiveAnimList *list, CBlendable *set, float speed, float wt, bool)
 {
 	/* 0x27e1b0: of the set's anims (up to 4, ordered by speed range) the ones whose
-	 * (trans0, trans1] range holds the target speed (|speed| x 100 x the first anim's
+	 * [trans0, trans1] range holds the target speed (|speed| x 100 x the first anim's
 	 * throttle scale) run at that speed (taken from the top blend when it has them, overlays
 	 * cleared); none: the slowest or fastest one at its range end. With two the weight splits
 	 * across their common range; the list's earlier anims scale down by 1 - wt first.
@@ -730,54 +564,65 @@ int CZSealBody::MixAnims(CActiveAnimList *list, CBlendable *set, float speed, fl
 	s32 n = 0;
 	f32 absSpeed = fabsf(speed);
 	f32 hi = 100.0f;
-	f32 maxT1 = 0.0f;
-	CZSIScriptCommon *first = m_animset != NULL ? BodyAnim(m_animset->AnimId(b->m_animtype)) : NULL;
-	f32 target = absSpeed * 100.0f * first->m_thr_scale;
 	f32 lo = 0.0f;
 	f32 minT0 = 100.0f;
-	CZSIScriptCommon *highest = NULL;
-	CZSIScriptCommon *lowest = NULL;
+	f32 maxT1 = 0.0f;
+	AnimType slowest = AnimType::animTypeUndefined;
+	AnimType fastest = AnimType::animTypeUndefined;
+	f32 target = absSpeed * 100.0f * m_animset->PickVariant(b->m_animtype)->m_thr_scale;
 	ACTIVE_ANIM *picked[12];
 
 	for (s32 i = 0; i < 4; i++, b++)
 	{
-		if (b->m_animtype == AnimType::animTypeUndefined)
+		AnimType type = b->m_animtype;
+
+		if (type == AnimType::animTypeUndefined)
 			break;
 
-		CZSIScriptCommon *anim = m_animset != NULL ? BodyAnim(m_animset->AnimId(b->m_animtype)) : NULL;
+		CZSIScriptCommon *anim = m_animset->PickVariant(type);
 		f32 t0 = b->m_trans0;
 		f32 t1 = b->m_trans1;
 
-		if (!(minT0 <= t0))
+		if (t0 < minT0)
 		{
 			minT0 = t0;
-			lowest = anim;
+			slowest = type;
 		}
 
 		if (!(t1 <= maxT1))
 		{
 			maxT1 = t1;
-			highest = anim;
+			fastest = type;
 		}
 
-		if (t0 <= target && target <= t1) /* the release's range is closed below (c.le.s, 0x289ba0 (release); was t0 < target) */
+		if (t0 <= target && target <= t1) /* the release's range is closed below (c.le.s, 0x289ba0 (release)); the prototype's was open */
 		{
-			ACTIVE_ANIM *active = m_blends.Top()->FindAnim((int)TypeOfAnim(anim));
+			ACTIVE_ANIM *active = m_blends.Top()->FindAnim((int)type);
 
-			if (active == NULL)
+			if (active != NULL)
 			{
-				active = NewActiveAnim(anim);
+				m_blends.Top()->m_anims.Remove(active);
+				picked[n++] = active;
+				active->ClearOverlays(this);
 			}
 			else
 			{
-				m_blends.Top()->m_anims.Remove(active);
-				active->ClearOverlays(this);
+				CZSIScriptCommon *variant = m_animset->PickVariant(type, m_anim_variant);
+
+				if (variant == NULL)
+					variant = m_animset->PickVariant(type, 0);
+
+				/* ELF: without a record or a free active anim it goes on with NULL */
+				if (variant != NULL)
+					active = m_active_anim_pool.GetActiveAnim(variant, -1);
+
+				active->m_animType = type;
+				picked[n++] = active;
 			}
 
-			picked[n++] = active;
-			active->SetTimeScale(speed * anim->m_thr_scale); /* the active anim's own in SOCOM 2 (0x2c86f0 (s2)) */
+			active->SetTimeScale(speed * anim->m_thr_scale);
 
-			if (!(hi <= t1))
+			if (t1 < hi)
 				hi = t1;
 
 			if (!(t0 <= lo))
@@ -787,19 +632,22 @@ int CZSealBody::MixAnims(CActiveAnimList *list, CBlendable *set, float speed, fl
 
 	if (n == 0)
 	{
+		/* ELF quirk: these two keep the type -1, so FindAnim does not find them the next time */
 		if (target < minT0)
 		{
-			f32 s = absSpeed != speed ? -minT0 : minT0;
-			picked[0] = NewActiveAnim(lowest);
-			n = 1;
-			picked[0]->SetTimeScale(s / 100.0f);
+			if (absSpeed != speed)
+				minT0 = -minT0;
+
+			picked[n] = m_active_anim_pool.GetActiveAnim(m_animset->PickVariant(slowest), -1);
+			picked[n++]->SetTimeScale(minT0 / 100.0f);
 		}
-		else if (maxT1 < target)
+		else if (!(target <= maxT1))
 		{
-			f32 s = absSpeed != speed ? -maxT1 : maxT1;
-			picked[0] = NewActiveAnim(highest);
-			n = 1;
-			picked[0]->SetTimeScale(s / 100.0f);
+			if (absSpeed != speed)
+				maxT1 = -maxT1;
+
+			picked[n] = m_active_anim_pool.GetActiveAnim(m_animset->PickVariant(fastest), -1);
+			picked[n++]->SetTimeScale(maxT1 / 100.0f);
 		}
 	}
 
@@ -813,12 +661,12 @@ int CZSealBody::MixAnims(CActiveAnimList *list, CBlendable *set, float speed, fl
 	{
 		f32 f = (target - lo) / (hi - lo);
 
-		if (1.0f <= f)
+		if (!(f < 1.0f))
 		{
 			PushAnim(list, picked[1], wt);
 			m_active_anim_pool.PutBack(picked[0]);
 		}
-		else if (0.0f < f)
+		else if (!(f <= 0.0f))
 		{
 			PushAnim(list, picked[0], (1.0f - f) * wt);
 			PushAnim(list, picked[1], f * wt);
@@ -839,6 +687,7 @@ int CZSealBody::MixAnims(CActiveAnimList *list, CBlendable *set, float speed, fl
 
 /* @socom-skeleton stub SetMaxMotion__10CZSealBodyFv */
 /* release 0x289880: deviating; source unchanged; m_animset at +0x464 (was +0x45c) */
+/* s2_proto 0x2c85b0: deviating; the records by AnimSet::PickVariant (was GetAnimByType, inline) */
 void CZSealBody::SetMaxMotion()
 {
 	/* 0x27e010: the set's movement maxima, then prone crawl/strafe and ladder speeds from
@@ -846,7 +695,7 @@ void CZSealBody::SetMaxMotion()
 	 * read at entry even when it is NULL. */
 	m_animset->SetMaxMotion();
 	AnimSet *set = m_animset;
-	CZSIScriptCommon *anim = GetAnimByType(AnimType::animTypeProneCrawl);
+	CZSIScriptCommon *anim = set->PickVariant(AnimType::animTypeProneCrawl);
 
 	if (anim == NULL)
 	{
@@ -859,16 +708,17 @@ void CZSealBody::SetMaxMotion()
 		set->m_aparams.m_prone_max_back = CZBodyAnim::GetMaxVelocity(anim) * anim->m_thr_scale;
 	}
 
-	anim = GetAnimByType((AnimType)AnimTypes::ProneRStrafe);
+	anim = m_animset->PickVariant((AnimType)AnimTypes::ProneRStrafe);
 	set->m_aparams.m_prone_max_rt = anim == NULL ? 0.0f : CZBodyAnim::GetMaxVelocity(anim) * anim->m_thr_scale;
-	anim = GetAnimByType((AnimType)AnimTypes::ProneLStrafe);
+	anim = m_animset->PickVariant((AnimType)AnimTypes::ProneLStrafe);
 	set->m_aparams.m_prone_max_left = anim == NULL ? 0.0f : CZBodyAnim::GetMaxVelocity(anim) * anim->m_thr_scale;
-	anim = GetAnimByType(AnimType::animTypeClimbLadder);
+	anim = m_animset->PickVariant(AnimType::animTypeClimbLadder);
 	set->m_aparams.m_ladder_updn = anim == NULL ? 0.0f : CZBodyAnim::GetMaxVelocity(anim) * anim->m_thr_scale;
 }
 
 /* @socom-skeleton body GetMaxZMotion__10CZSealBodyFRfRf */
 /* release 0x2897e0: deviating; source unchanged; m_animset at +0x464 (was +0x45c) */
+/* s2_proto 0x2c8500: deviating; compiler only; m_animset and m_state at their new places, the state is 16 bits wide */
 void CZSealBody::GetMaxZMotion(f32& fwd, f32& back)
 {
 	/* 0x27df70: as GetMaxXMotion, on the body's current state (lb +0x11d; was m_desiredState),
@@ -904,6 +754,7 @@ void CZSealBody::GetMaxZMotion(f32& fwd, f32& back)
 
 /* @socom-skeleton stub GetMaxXMotion__10CZSealBodyFRfRf */
 /* release 0x289740: deviating; source unchanged; m_animset at +0x464 (was +0x45c) */
+/* s2_proto 0x2c8450: deviating; compiler only; m_animset and m_state at their new places, the state is 16 bits wide */
 void CZSealBody::GetMaxXMotion(float &left, float &right)
 {
 	/* 0x27ded0 (GetSpeedFromThrottle / GetThrottleFromSpeed, strafe): the anim set's largest
@@ -937,6 +788,7 @@ void CZSealBody::GetMaxXMotion(float &left, float &right)
 }
 
 /* @socom-skeleton stub AnimsScaleTS__10CZSealBodyFP15CActiveAnimListP10CBlendablef */
+/* s2_proto 0x2c83b0: deviating; m_animType and m_tScale are the active anim's own (was: of its anim) */
 void CZSealBody::AnimsScaleTS(CActiveAnimList *list, CBlendable *set, float scale)
 {
 	/* 0x27de30: the set's anims in the list have their time scale scaled */
@@ -948,6 +800,7 @@ void CZSealBody::AnimsScaleTS(CActiveAnimList *list, CBlendable *set, float scal
 }
 
 /* @socom-skeleton stub AddDIPolys__10CZSealBodyFv */
+/* s2_proto 0x2c82d0: deviating; the parts left out are those with a number from bodyPartMax - 4 on, the weapons and what is no body part (was: the four weapon parts by address) */
 void CZSealBody::AddDIPolys()
 {
 	/* 0x27dd50 (the constructor, after AnimSetup): the collision shapes. Every body part
@@ -959,27 +812,34 @@ void CZSealBody::AddDIPolys()
 	{
 		CZBodyPart *part = *it;
 
-		if (part == NULL || part == m_rifle || part == m_pistol || part == m_grenade || part == m_weapon)
+		if (part == NULL || (u32)part->m_id >= bodyPartMax - 4)
 			continue;
 
 		zdb::CNode *node = part->m_node;
-		SetDIBBox(node, &node->m_bbox, true);
+		SetDIBBox(node, &node->m_bbox, false);
 		SetMaterial(node, material);
 	}
 }
 
 /* @socom-skeleton stub AddItem__10CZSealBodyFP14CCharacterGear */
+/* s2_proto 0x2c8100: deviating; no part of that number: false (the number was not tested); the id by AddBodyId */
 bool CZSealBody::AddItem(CCharacterGear *gear)
 {
 	/* 0x27dc60: an instance of the gear's model on its body part, named and with the body
-	 * id of the gear, kept as an obj-anim entry with its gear */
+	 * id of the gear, kept as an obj-anim entry with its gear. ELF: without a part the
+	 * instance is left as it is */
 	zdb::CNode *node = gear->CreateInstance(gear->m_name);
 
 	if (node == NULL)
 		return false;
 
-	CZBodyPart *part = AttachAuxNode(node, m_body_parts[gear->m_partid], &gear->m_offset, &gear->m_rotation);
-	part->m_id = (s16)BodyId(gear->m_name);
+	CZBodyPart *parent = (u32)gear->m_partid < m_body_parts.size() && (s32)gear->m_partid >= 0 ? m_body_parts[gear->m_partid] : NULL;
+
+	if (parent == NULL)
+		return false;
+
+	CZBodyPart *part = AttachAuxNode(node, parent, &gear->m_offset, &gear->m_rotation);
+	part->m_id = (s16)AddBodyId(gear->m_name); /* inline there */
 	part->m_node->SetName(gear->m_name);
 	part->m_blendme = 0;
 	OBJ_ANIM *entry = new OBJ_ANIM;
@@ -995,13 +855,14 @@ bool CZSealBody::AddItem(CCharacterGear *gear)
 }
 
 /* @socom-skeleton stub AddItem__10CZSealBodyFPCc */
+/* s2_proto 0x2c7fa0: deviating; the id by AddBodyId (inline) */
 bool CZSealBody::AddItem(const char *name)
 {
 	/* 0x27dbb0: a node-less aux part with the body id of name, kept as an obj-anim entry
 	 * without gear */
 	CZBodyPart *part = NewBodyPart(NULL, NULL);
 	AttachAuxPart(part, NULL);
-	part->m_id = (s16)BodyId(name);
+	part->m_id = (s16)AddBodyId(name);
 	part->m_blendme = 0;
 	OBJ_ANIM *entry = new OBJ_ANIM;
 
@@ -1016,23 +877,101 @@ bool CZSealBody::AddItem(const char *name)
 }
 
 /* @socom-skeleton stub SetupEyes__10CZSealBodyFv */
+/* s2_proto 0x2c7b70: deviating; the parts are made empty, then get their node, their parent and an id by AddBodyId (was without an id) */
 void CZSealBody::SetupEyes()
 {
 	/* 0x27dab0: body parts (under the head) for the eye and lid nodes found below the aux
 	 * nodes */
 	zdb::CNode *node = FindAuxNode("right_eyeball", true);
-	m_reyeball = node != NULL ? NewBodyPart(node, m_head) : NULL;
+
+	if (node != NULL)
+	{
+		m_reyeball = NewBodyPart(NULL, NULL);
+		m_reyeball->m_node = node;
+		m_reyeball->m_parent = m_head;
+		m_reyeball->m_id = (s16)AddBodyId("right_eyeball"); /* inline there, as the next three */
+	}
+	else
+	{
+		m_reyeball = NULL;
+	}
+
 	node = FindAuxNode("left_eyeball", true);
-	m_leyeball = node != NULL ? NewBodyPart(node, m_head) : NULL;
+
+	if (node != NULL)
+	{
+		m_leyeball = NewBodyPart(NULL, NULL);
+		m_leyeball->m_node = node;
+		m_leyeball->m_parent = m_head;
+		m_leyeball->m_id = (s16)AddBodyId("left_eyeball");
+	}
+	else
+	{
+		m_leyeball = NULL;
+	}
+
 	node = FindAuxNode("right_lid", true);
-	m_reyelid = node != NULL ? NewBodyPart(node, m_head) : NULL;
+
+	if (node != NULL)
+	{
+		m_reyelid = NewBodyPart(NULL, NULL);
+		m_reyelid->m_node = node;
+		m_reyelid->m_parent = m_head;
+		m_reyelid->m_id = (s16)AddBodyId("right_lid");
+	}
+	else
+	{
+		m_reyelid = NULL;
+	}
+
 	node = FindAuxNode("left_lid", true);
-	m_leyelid = node != NULL ? NewBodyPart(node, m_head) : NULL;
+
+	if (node != NULL)
+	{
+		m_leyelid = NewBodyPart(NULL, NULL);
+		m_leyelid->m_node = node;
+		m_leyelid->m_parent = m_head;
+		m_leyelid->m_id = (s16)AddBodyId("left_lid");
+	}
+	else
+	{
+		m_leyelid = NULL;
+	}
 }
 
 /* @socom-skeleton body SetupGear__10CZSealBodyFv */
+/* s2_proto 0x2c7ac0: deviating; the launcher too, whose part and gear become an entry of m_obj_anims */
 void CZSealBody::SetupGear()
 {
-	m_rifle_as_gear = FindGear("rifle");
-	m_pistol_as_gear = FindGear("pistol");
+	m_weapons[(int)SEAL_ITEM::itemRifle].m_gear = FindGear("rifle");
+	m_weapons[(int)SEAL_ITEM::itemPistol].m_gear = FindGear("pistol");
+	m_weapons[(int)SEAL_ITEM::itemLauncher].m_gear = FindGear("launcher");
+
+	/* interim: the constructor makes no part for the launcher yet (zSeal part 3; 0x297c34 (s2)), and an entry
+	 * without a part would stop GetObjAnim. The ELF does not test it */
+	if (m_weapons[(int)SEAL_ITEM::itemLauncher].m_part == NULL)
+		return;
+
+	OBJ_ANIM *entry = new OBJ_ANIM;
+
+	if (entry != NULL)
+	{
+		entry->m_part = m_weapons[(int)SEAL_ITEM::itemLauncher].m_part;
+		entry->m_gear = m_weapons[(int)SEAL_ITEM::itemLauncher].m_gear;
+	}
+
+	m_obj_anims.m_obj_anims.push_back(entry);
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x51f7c8: new; the string "rifle" */
+/* s2_proto 0x51f7d0: new; the string "pistol" */
+/* s2_proto 0x51f7d8: new; the string "launcher" */
+/* s2_proto 0x51f828: new; the string "PERSON" */
+/* s2_proto 0x51f830: new; the string "skel_root" */
+/* s2_proto 0x51f840: new; the string "grenade" */
+/* s2_proto 0x51f848: new; the string "weapon" */
+/* s2_proto 0x51f850: new; the string "rifle_out" */
+/* s2_proto: removed; the strings 0x469a80 "rifle" (0x51eb58 (s2)), 0x469a88 "pistol" (0x51eb60 (s2)), 0x469ad0 "PERSON" (0x51f828 (s2)), 0x469ad8 "motion.rdr" (0x519978 (s2)), 0x469ae8 "data/common" (0x51c848 (s2)), 0x469af8 "animations" (0x5197a0 (s2)) */
+/* s2_proto: removed; the strings 0x469b08 "<empty>", 0x469b10 "anim_name" (0x5197b0 (s2)), 0x469b30 "looped" (0x5197d0 (s2)), 0x469b90 "seal_climbladder", 0x469bb0 "seal_p_climbladder", 0x469bd8 "name" (0x516be8 (s2)) */
+/* s2_proto: removed; the strings 0x469c70 "Crouch strafe left" (0x523e70 (s2)) */

@@ -193,12 +193,13 @@ enum class FIRETEAM
 {
 	FT_MP_PLAYER,
 	FT_FIRETEAM,
-	FT_ALPHA,
+	FT_ALPHA, /* "ABLE" */
 	FT_BRAVO,
 	FT_USER,
-	FT_RESERVED,
+	FT_RESERVED = 16, /* guess: the value; the ones below by the units' numbers in the code and GetFireteamName 0x2c9940 (s2) */
 	FT_ESCORTEE,
-	FT_MP_RADIO,
+	FT_FRIENDLY, /* 18: new in SOCOM 2 */
+	FT_MP_RADIO = 24,
 	FT_MP_SOP,
 	FT_NEUTRAL,
 	FT_TURRETS,
@@ -211,73 +212,138 @@ enum class FIRETEAM
 
 enum FT_COMMAND : unsigned char /* DWARF byte_size 1; lets other headers declare it opaquely */
 {
+	/* SOCOM 2's numbers, by GetCommandName 0x2caaf0 (s2): the orders to 29 (another order than SOCOM 1's), then
+	 * the voice channels, and from 36 the messages of a network game, whose names GetMPMessageName 0x2ca8d0 (s2) has */
 	CMD_UNKNOWN,
 	CMD_ACTION,
-	CMD_DEPLOY,
+	CMD_DEPLOY, /* with a FT_TARGET: the item */
 	CMD_FIREATWILL,
 	CMD_FOLLOW,
 	CMD_HOLDPOS,
 	CMD_HOLDFIRE,
 	CMD_REGROUP,
-	CMD_REMOVEKILLS,
-	CMD_AMBUSH,
-	CMD_RESTRAIN,
-	CMD_GETDOWN,
-	CMD_ESCORT,
-	CMD_GOTONODE,
-	CMD_STEALTHTO,
-	CMD_RUNTO,
-	CMD_LEADTO,
-	CMD_ATTACKTO,
-	CMD_BREACHBANGCLEAR,
-	CMD_BREACHFRAGCLEAR,
-	CMD_BREACHNONECLEAR,
-	CMD_BOMB,
-	CMD_EXTRACT,
-	CMD_COVERTARGET,
-	CMD_LASETARGET,
-	CMD_CLEARAREA,
-	CMD_AWARE,
-	CMD_AWAKE,
-	CMD_RADIO_CHANNEL_ZERO,
+	CMD_ESCORT, /* 8 (SOCOM 1: 12) */
+	CMD_RUNTO, /* 9 (15); these five with a FT_TARGET: the place */
+	CMD_MOVETO, /* 10 (13, CMD_GOTONODE) */
+	CMD_STEALTHTO, /* 11 (14) */
+	CMD_ATTACKTO, /* 12 (17) */
+	CMD_LEADTO, /* 13 (16) */
+	CMD_COVERTARGET, /* 14 (23) */
+	CMD_LASETARGET, /* 15 (24) */
+	CMD_BREACH, /* 16: one order, the way in its FT_TARGET (three orders in SOCOM 1, 18 to 20) */
+	CMD_GETDOWN, /* 17 (11) */
+	CMD_PULLOUT, /* 18: new */
+	CMD_OVERWATCH, /* 19: new */
+	CMD_SUPPORT, /* 20: new */
+	CMD_EXTRACT, /* 21 (22) */
+	CMD_CLEARAREA, /* 22 (25) */
+	CMD_RESTRAIN = 24, /* 24 (10) */
+	CMD_REMOVEKILLS, /* 25 (8) */
+	CMD_AWARE, /* 26: SOCOM 2 has no name for it any more */
+	CMD_AWAKE, /* 27 */
+	CMD_SLEEP, /* 28: new */
+	CMD_AMBUSH, /* 29 (9) */
+	CMD_RADIO_CHANNEL_ZERO, /* 30 (28); to 35 without a name in SOCOM 2, the numbers in CSealUnit::PlayCommandMsg 0x31bd30 (s2) */
 	CMD_RADIO_CHANNEL_ONE,
 	CMD_RADIO_CHANNEL_TWO,
 	CMD_RADIO_CHANNEL_THREE,
-	CMD_RADIO_CHANNEL_ONOFF,
-	CMD_VOTE_ON,
-	CMD_VOTE_OFF,
-	CMD_GRENADE_THROWN,
-	CMD_ENEMY_DEAD,
-	CMD_FRIEND_DEAD,
-	CMD_UNDER_FIRE,
-	CMD_GOT_ONE,
-	CMD_ESCORTEE_FOLLOWING,
-	CMD_PLAYER_HAS_KILLED,
-	CMD_COVER_ME,
-	CMD_DEFUSE,
-	CMD_PROTECT,
-	CMD_POINT,
-	CMD_SOP1,
-	CMD_SOP2,
-	CMD_SOP3,
-	CMD_SOP4,
-	CMD_SOP5,
-	CMD_SOP6,
-	CMD_SOP7,
-	CMD_TAUNT1,
-	CMD_TAUNT2,
-	CMD_TAUNT3,
-	CMD_TAUNT4,
-	CMD_TAUNT5,
-	CMD_TAUNT6,
-	CMD_TAUNT7,
-	CMD_SEALS_WINNING,
-	CMD_TERRORISTS_WINNING,
-	CMD_HOSTAGE_KILLED,
-	CMD_BOMB_PLANTED,
-	CMD_TARGET_DESTROYED,
-	CMD_BOMB_DEFUSED,
-	CMD_MAX
+	CMD_RADIO_CHANNEL_RESET, /* 34 (32) */
+	CMD_RADIO_CHANNEL_ONOFF, /* 35 (33); guess: SOCOM 2 does nothing with it */
+	CMD_MP_VOTE_OFF, /* 36 (34) */
+	CMD_MP_GRENADE_THROWN,
+	CMD_MP_ENEMY_DEAD,
+	CMD_MP_FRIEND_DEAD,
+	CMD_MP_UNDER_FIRE,
+	CMD_MP_GOT_ONE,
+	CMD_MP_ESCORTEE_FOLLOWING, /* 42 (40) */
+	CMD_MP_PLAYER_HAS_KILLED,
+	CMD_MP_COVER_ME,
+	CMD_MP_DEFUSE,
+	CMD_MP_PROTECT,
+	CMD_MP_POINT,
+	CMD_MP_SOP1, /* 48 (46): CZPersonaState::GetSOUPString's five */
+	CMD_MP_SOP2,
+	CMD_MP_SOP3,
+	CMD_MP_SOP4,
+	CMD_MP_SOP5,
+	CMD_MP_USERTAUNT1, /* 53: new: CZPersonaState::GetTauntString's five (PlayRemoteMsg 0x31ccb0 (s2)); no name in the program. guess: the names */
+	CMD_MP_USERTAUNT2,
+	CMD_MP_USERTAUNT3,
+	CMD_MP_USERTAUNT4,
+	CMD_MP_USERTAUNT5,
+	CMD_MP_TAUNT1, /* 58 (53) */
+	CMD_MP_TAUNT2,
+	CMD_MP_TAUNT3,
+	CMD_MP_TAUNT4,
+	CMD_MP_TAUNT5,
+	CMD_MP_TAUNT6,
+	CMD_MP_TAUNT7,
+	CMD_MP_SEALS_WINNING, /* 65 (60) */
+	CMD_MP_TERRORISTS_WINNING,
+	CMD_MP_HOSTAGE_KILLED,
+	CMD_MP_BOMB_PLANTED,
+	CMD_MP_TARGET_DESTROYED,
+	CMD_MP_BOMB_DEFUSED,
+	CMD_MAX, /* 71 */
+	/* interim (part 9 and Apps/FTS): SOCOM 1's orders that SOCOM 2 has no more, until seal_unit.cpp and orders.cpp are
+	 * worked; the numbers are ours */
+	CMD_BREACHBANGCLEAR = CMD_MAX,
+	CMD_BREACHFRAGCLEAR,
+	CMD_BREACHNONECLEAR,
+	CMD_BOMB,
+	CMD_MP_SOP6,
+	CMD_MP_SOP7
+};
+
+/* new in SOCOM 2: what an order is for: the low byte of the orders' void * argument, by CSealCtrl::GetTargetName 0x2ca640,
+ * GetItemDisplayName 0x2c9d00 and GetCommandItem 0x2cae80 (s2). An order's own range is GetFirstCommand .. GetLastCommand
+ * (0x2c9b00, 0x2c9a80 (s2)), the last one not in it. guess: the name of the enumeration; the enumerators after the texts */
+enum FT_TARGET : unsigned char
+{
+	TGT_UNKNOWN,
+	TGT_UNIT, /* 1: the unit's own data (CSealUnit::GetCommandData) */
+	TGT_RETICULE, /* 2: shown as "CROSS HAIRS", and the reticule's place as 24. guess: the name */
+	TGT_FRAG, /* 3: CMD_DEPLOY's from here */
+	TGT_HE,
+	TGT_BANG,
+	TGT_SMOKE,
+	TGT_SATCHEL,
+	TGT_FRAG2,
+	TGT_HE2,
+	TGT_SMOKE2,
+	TGT_GL_HE,
+	TGT_GL_IL,
+	TGT_GL_SMOKE,
+	TGT_GL_FRAG,
+	TGT_REDSMOKE,
+	TGT_BLUECHEM,
+	TGT_C4,
+	TGT_CLAYMORE,
+	TGT_DEPLOY_MAX, /* 19 */
+	TGT_BR_BANG, /* 20: CMD_BREACH's */
+	TGT_BR_FRAG,
+	TGT_BR_CLEAR,
+	TGT_BREACH_MAX, /* 23 */
+	TGT_CROSSHAIRS, /* 24: the moving orders' */
+	TGT_CHARLIE, /* 25: the named places of the AI map */
+	TGT_DELTA,
+	TGT_ECHO,
+	TGT_FOXTROT,
+	TGT_JULIET,
+	TGT_ROMEO,
+	TGT_SIERRA,
+	TGT_WHISKEY,
+	TGT_XRAY,
+	TGT_ZULU,
+	TGT_PLACE_MAX, /* 35 */
+	TGT_OPEN_DOOR, /* 36 */
+	TGT_CLOSE_DOOR,
+	TGT_DIFUSE_BOMB,
+	TGT_ACTION_MAX, /* 39 */
+	TGT_LZ_CROSSHAIRS, /* 40 */
+	TGT_BUNKER_1,
+	TGT_BUNKER_2,
+	TGT_BUNKER_3
 };
 
 enum AI_MODE
@@ -290,28 +356,28 @@ enum AI_MODE
 	AIM_SLIDE,
 	AIM_FOLLOW,
 	AIM_LADDER, /* release: new enumerator, 7 (the prototype's AIM_MAX): the ladder climb; PathFollowTick sets it at a ladder cell (0x26da00 (release)), PreTick runs LadderClimbTick in it, CreepTick turns while moving in it (0x26d094, 0x26d338 (release)). guess: the name */
-	AIM_MAX
+	AIM_UNKNOWN, /* 8 in SOCOM 2, new: CAiSUnknown::OnSignal sets it (0x326530 (s2)): a seal on an empty state stack. guess: the name */
+	AIM_MAX /* 9 (s2) */
 };
 
-/* The release renumbered AI_LOOK (zSeal stage 4, part F3b: every look value the release passes
- * to ClearLook / SetLookDirR / SetLookDirW / SetLookPosW and SetDefaultLookParams' jump table
- * (0, 4 .. 9), beside the prototype's at the same calls). The prototype's DWARF element_list:
- * ALL -1, NORMAL 0, TURNING 1, CURIOUS 2, EVENT 3, CORPSE 4, TASK 5, FRANTIC 6, TARGET 7, BUDDY 8,
- * DEPLOY 9. */
+/* SOCOM 2 numbers the looks anew: 4 and 10 are new, what stood behind 3 moves up by one, DEPLOY by two (every look
+ * value the callers pass, and the table 0x521a60 of SetDefaultLookParams (s2)). SOCOM 1's release: EVENT 4, FRANTIC 5,
+ * TARGET 6, BUDDY 7, LOOKAROUND 8, DEPLOY 9; its prototype's DWARF list was another one again. */
 enum AI_LOOK
 {
-	AIL_ALL = -1, /* ClearLook(-1) in both (InitAiBrain, CSealCtrl's ctor, CTLookAt::Tick, CAiSBreach::OnSignal) */
-	AIL_NORMAL = 0, /* 0 in both: IdleTick, FollowTick, CAiSHold::Tick, CAiSEvent::Tick, ScanTick's default look */
-	AIL_TURNING = 1, /* 1 in both: CSealCtrl::Tick's turn look (0x292ed8, 0x292ee8 (release)) */
-	AIL_CURIOUS = 2, /* release: no call passes 2 (the prototype's HandleEvent did, 0x2dd488); guess: kept at 2 */
-	/* AIL_CORPSE (4): gone in the release with CAiSCorpse (no corpse look; 4 is EVENT there) */
-	AIL_TASK = 3, /* release: 3 (was 5): CSealCtrl::Tick, CTLookAt::Tick, CTGoto::Begin, OnCommand, CAiSGoto / CAiSBreach / CAiSGrenade::Tick, HandleFollowTickPointMode (0x292e50, 0x2cc64c, 0x2ce0c8, 0x28d778, 0x2ed54c, 0x2eba6c, 0x263cd8, 0x2f57ac (release)) */
-	AIL_EVENT = 4, /* release: 4 (was 3): EventTick, CAiSEvent::Tick (0x2f3378, 0x2fc654 (release)) */
-	AIL_FRANTIC = 5, /* release: 5 (was 6): CAiSShotAt::Tick / OnSignal, CAiSPursue::Tick (0x2fed60, 0x2ff63c, 0x262594 (release)) */
-	AIL_TARGET = 6, /* release: 6 (was 7): PreTick's target look (0x271898, 0x2718bc (release); the prototype's EventTick set 7); guess: the same look moved */
-	AIL_BUDDY = 7, /* release: 7 (was 8): ConfirmAiState's look at the leader (0x2681c8 (release)) */
-	AIL_LOOKAROUND = 8, /* release: new enumerator, 8: LookAroundTick turns the look 15 degrees off toward a direction that opened (0x2607e8 (release)); SetDefaultLookParams' case 8. guess: the name */
-	AIL_DEPLOY = 9 /* 9 in both: FireWhenReady, CAiSDeploy::OnSignal, UpdateThrowFireParams */
+	AIL_ALL = -1, /* ClearLook(-1): every look */
+	AIL_NORMAL = 0, /* IdleTick, FollowTick, CAiSHold::Tick, CAiSEvent::Tick, ScanTick's default look */
+	AIL_TURNING = 1, /* CSealCtrl::Tick's turn look */
+	AIL_CURIOUS = 2, /* no call passes 2 (SOCOM 1's prototype did); guess: kept at 2 */
+	AIL_TASK = 3, /* CTLookAt, CTGoto, OnCommand, CAiSGoto / CAiSBreach / CAiSGrenade::Tick */
+	AIL_GROUP = 4, /* new: a group's members look at the one who acts (CAiGroup::TickEntry 0x33dd20 (s2)). guess: the name */
+	AIL_EVENT = 5, /* EventTick, CAiSEvent::Tick */
+	AIL_FRANTIC = 6, /* CAiSShotAt, CAiSPursue::Tick */
+	AIL_TARGET = 7, /* PreTick's target look */
+	AIL_BUDDY = 8, /* ConfirmAiState's look at the leader */
+	AIL_LOOKAROUND = 9, /* LookAroundTick; guess: the name */
+	AIL_VEHICLE = 10, /* new: CAiSUseVehicle::Tick (0x340250 (s2)). guess: the name */
+	AIL_DEPLOY = 11 /* FireWhenReady, CAiSDeploy::OnSignal, UpdateThrowFireParams */
 };
 
 enum LOOK_DATA_TYPE
@@ -331,7 +397,7 @@ enum AI_STATE
 	STATE_DEPLOY,
 	STATE_LASING,
 	STATE_SURRENDER,
-	STATE_RESTRAINED,
+	STATE_USEVEHICLE, /* SOCOM 2: CAiSUseVehicle; 7 was STATE_RESTRAINED, a state it has no more */
 	STATE_GOTO,
 	STATE_FOLLOW,
 	STATE_BREACH,
@@ -348,12 +414,18 @@ enum AI_STATE
 	STATE_NOAMMO,
 	STATE_PICKUP,
 	STATE_HOSTAGE,
-	STATE_CORPSE,
+	STATE_PLAN, /* SOCOM 2: CAiSPlan; 24 was STATE_CORPSE */
 	STATE_EVENT,
 	STATE_TARGETING,
 	STATE_GRENADE,
 	STATE_STUNNED,
-	STATE_RUSH
+	STATE_RUSH,
+#ifdef SOCOM_PORT
+	/* interim: SOCOM 1's names of the two numbers, until zSeal's parts 2, 7 and 8 are worked. Nothing pushes the two new
+	 * states before that */
+	STATE_RESTRAINED = STATE_USEVEHICLE,
+	STATE_CORPSE = STATE_PLAN
+#endif
 };
 
 enum AI_SEQUENCE
@@ -1247,6 +1319,42 @@ class CAiAStar
 
 };
 
+class CAiTimer
+{
+public:
+	static constexpr f32 infinite = -1.0f; /* infinite__8CAiTimer (0x448f10, read-only) is the static -1.0f (0xbf800000); a non-static member here made CAiTimer 16 bytes instead of DWARF's 12 */
+	Rfloat m_period;
+	f32 m_timer;
+};
+
+class CAiState;
+/* 32 bytes in SOCOM 2: an MSL list of the states (the top is its front) and, moved in from the controller, the flag word
+ * and the clock of the state on top. The controller's stack is at +0x40c, and every state has one of its own (+0x8): the
+ * states pushed on that state. */
+class CAiStateStack : public std::list<CAiState *>
+{
+public:
+	s32 m_allowed_mask; /* +0xc (s2): the states every stacked state allows (UpdateStackFlags; CanPushAiState reads it) */
+	u32 m_state_mask; /* +0x10 (s2): bit (1 << AI_STATE) of every stacked state */
+	u32 m_flags; /* +0x14 (s2), was the controller's m_stateFlags */
+	f32 m_time; /* +0x18 (s2), was the controller's m_stateTimer: the clock of the state on top */
+	s32 m_result; /* +0x1c (s2), new: what the last popped state's Tick answered. guess: the name */
+	CAiStateStack() : m_allowed_mask(-1), m_state_mask(0), m_flags(0), m_time(0.0f), m_result(0) { } /* 0x32c4d0 (s2) */
+	/* new in SOCOM 2, seal_aistate.cpp (part 8):
+	 *   void Clear(CSealCtrlAi *)                         0x32b8f0
+	 *   bool Pop(CSealCtrlAi *, AI_STATE)                 0x32b960
+	 *   CAiState * PopTo(CSealCtrlAi *, AI_STATE, bool)   0x32ba10
+	 *   bool PopTo(CSealCtrlAi *, CAiState *, bool)       0x32bae0
+	 *   bool Pop(CSealCtrlAi *)                           0x32bc10
+	 *   bool Set / Push(CSealCtrlAi *, CAiState *)        0x32bd40, 0x32bea0
+	 *   u32 Update(f32 dT, CSealCtrlAi *)                 0x32bff0
+	 *   bool Remove(AI_STATE)                             0x32c190
+	 *   CAiState * Find(AI_STATE), Top() (the second)     0x32c220, 0x32c310
+	 *   void clear(), the destructor                      0x32c340, 0x32c440 */
+	CAiState *Top(); /* 0x32c2e0 (s2), new: NULL for an empty stack */
+	void Signal(int signal, CSealCtrlAi *); /* 0x32b480 (s2), new: the state on top gets it; port: a CAiState::SIGNAL, not declared yet here */
+};
+
 class CAiState
 {
 public:
@@ -1262,64 +1370,48 @@ public:
 
 	static CAiState* Create(AI_STATE state);
 
-	/* The virtuals stand in the order of the release table 0x489ab0 (release) (the prototype's
-	 * 0x4721b0 has the same order without the three new ones): OnSignal, OnNotify, Tick,
-	 * GetStatus, CanPushAiState, CanSwitchAiState, CanAttack, CanScan, CanPursue,
-	 * GetScriptResponse, CanAccept, CanCheckStuck, the destructor. */
+	/* The table 0x5542a0 (s2) has 18 slots: +0x8 OnSignal, OnNotify, Tick, PostTick (new), GetStatus, CanPushAiState,
+	 * CanSwitchAiState, CanAttack, CanScan, CanPursue, GetScriptResponse, CanAccept, CanCheckStuck, then the new
+	 * CanLookAround, IsLeashed, CanCopy, CopyTarget, and the destructor at +0x4c. An override that a state gets anew
+	 * and that has no body yet stands as a comment in its class, with the part that writes it. */
 	virtual void OnSignal(SIGNAL signal, CSealCtrlAi* controller) { }
 	/* release 0x25f050: new; name: the user's decision, row 87; empty. guess: the arguments,
 	 * from the overrides CAiSAction 0x2675c0 and CAiSScript 0x2ed130 (release): an id the state
 	 * holds, a kind (a byte), the controller */
 	virtual void OnNotify(u32 id, u8 kind, CSealCtrlAi* controller) { }
-	virtual bool Tick(f32 dT, CSealCtrlAi* controller) { return true; }
+	/* SOCOM 2: Tick answers a number (was a bool), which StateTick keeps in m_result: 0 while the state goes on, 1 done,
+	 * other values another end (4 failed); a state that answers other than 0 is popped */
+	virtual int Tick(f32 dT, CSealCtrlAi* controller) { return 1; }
+	virtual int PostTick(f32 dT, CSealCtrlAi* controller) { return 0; } /* 0x2989b0 (s2), new */
 
 	void Reset(AI_STATE state);
 public: /* port: public - CSealCtrlAi fills a pushed state's parameters and reads m_state */
-	/* port: no DWARF record for CAiState; member names invented. The prototype's base was 40
-	 * bytes (derived data from +0x28), the release's is 36 (from +0x24): new(36) for a bare
-	 * CAiState in Create 0x2f0180 (release) (40 at 0x2dc4e0), and 17 states allocate 4 bytes
-	 * less (stage4-zAI.md). Layout from Reset 0x2d1e60 / 0x2e43f0 (release), StateTick 0x2da980
-	 * / 0x2ee660 (release), Signal 0x2dbdc0 / 0x2efab0 (release), the member-wise state copy in
-	 * AddBreachMember 0x2d3540 / 0x2e63e0 (release) and the states' accesses. The release
-	 * dropped the prototype's +0x0c bit field word: its bits went into the bit field word at
-	 * +0x18 (release), with the +0x1c word's (moved, repacked); m_time and m_option_flags
-	 * changed places. */
-	f32 m_time; /* +0x04 (release: moved; +0x08 in the prototype; lwc1/swc1 +8 -> +4, 34 + 25
-	             * pairs): Reset clears it; a duration (CAiSTarget) or a deadline on the state
-	             * clock (CAiSPursue) */
-	u32 m_option_flags; /* +0x08 (release: moved; +0x04 in the prototype; lw/sw +4 -> +8, 92
-	                     * pairs): per-state option bits (CAiSEvent: 4, 8); StateTick sets and
-	                     * clears bit 31 (0x2ee714 (release)) */
-	u8 m_state; /* +0x0c (release: moved; +0x10 in the prototype): AI_STATE (a byte) */
-	u32 m_substate; /* +0x10 (release: moved; +0x14 in the prototype): Reset clears it; the
-	                 * state's own phase (CAiSEvent, CAiSPursue, CAiSCorpse) */
-	f32 m_unk_18; /* +0x14 (release: moved and retyped; +0x18 in the prototype, there u32: both
-	               * copies read it with lwc1, 0x2d35bc, 0x2e6454 (release)) */
-	/* the bit field word at +0x18 (release: moved and repacked; the prototype had two words,
-	 * +0x0c (m_setup .. m_unk_0c_3) and +0x1c (m_unk_1c_0, m_ticked, m_unk_1c_10)); bits from
-	 * the release's masks: */
-	u32 m_unk_18_0 : 16; /* bits 0-15 (release: new name; no access seen, the copy moves the
-	                      * word; guess: the prototype's unused m_unk_1c_10 bits) */
-	u32 m_ticked : 1; /* bit 16, +0x1a bit 0 (release: moved; +0x1d bit 1 in the prototype):
-	                   * cleared after every Tick (StateTick 0x2ee6fc (release)) */
-	u32 m_setup : 1; /* bit 17, +0x1a bit 1 (release: moved; +0x0c bit 0 in the prototype):
-	                  * set by the code that pushed the state once its parameters are filled
-	                  * (Reset 0x2e443c (release)) */
-	u32 m_unk_0c_1 : 1; /* bit 18, +0x1a bit 2 (release: moved; +0x0c bit 1): Reset clears it */
-	u32 m_response : 1; /* bit 19, +0x1a bit 3 (release: moved; +0x0c bit 2): a script
-	                     * response sequence is running (StateTick 0x2ee750 (release)) */
-	u32 m_unk_1c_0 : 9; /* bits 20-28 (release: moved; +0x1c bits 0-8 in the prototype): what
-	                     * Signal 2 saves and 3 restores, in the same order: the travel flag
-	                     * (bit 20, 0x2efd3c (release)), the stance (21-24, 0x2efd58), the AI
-	                     * mode (25-28, 0x2efd74) */
-	u32 m_unk_1c_29 : 1; /* bit 29 (release: new name; no access seen) */
-	u32 m_unk_0c_3 : 2; /* bits 30-31, +0x1b bits 6-7 (release: moved and narrowed; +0x0c bits
-	                     * 3-31, 29 bits, in the prototype): Reset clears them (0x2e4468
-	                     * (release)) */
-	f32 m_unk_20; /* +0x1c (release: moved and retyped; +0x20 in the prototype, there u32): the
-	               * controller's speed Signal 2 saves (lwc1 +452, 0x2efd7c (release)) */
-	u32 m_unk_24; /* +0x20 (release: moved; +0x24 in the prototype): the CAiMapLoc Signal 2
-	               * saves (0x2efdf0 (release)) */
+	/* port: no DWARF record for CAiState; member names invented. 88 bytes in SOCOM 2 (derived data from +0x58), 36 in
+	 * SOCOM 1's release: Reset 0x32adf0, StateTick 0x329800, Signal 0x32b010, SetSubstate 0x32a3a0,
+	 * TickSubstateDelay 0x32a2c0, SetAnimSet 0x32a1e0, SignalStance 0x32a430 and the copy in AddBreachMember (s2) */
+	f32 m_time; /* +0x4 (s2): a duration or a deadline on the state clock; Reset clears it */
+	CAiStateStack m_stack; /* +0x8 (s2), new: the states pushed on this one */
+	s32 m_result; /* +0x28 (s2), new: what Tick answered last. guess: the name */
+	u32 m_option_flags; /* +0x2c (s2): per-state option bits; bit 31: the phase was just entered, bit 30 (new): a delayed
+	                     * change of phase waits (SetSubstate, TickSubstateDelay) */
+	u8 m_state; /* +0x30 (s2): AI_STATE (a byte) */
+	u32 m_substate; /* +0x34 (s2): the state's own phase */
+	f32 m_substate_time; /* +0x38 (s2), new: the time in the phase. guess: the name */
+	u32 m_next_substate; /* +0x3c (s2), new: the phase the delayed change goes to. guess: the name */
+	f32 m_substate_delay; /* +0x40 (s2), new: the delay before it. guess: the name */
+	f32 m_unk_18; /* +0x44 (s2): only the copy touches it */
+	u32 m_unk_18_0 : 16; /* +0x48 (s2) bits 0-15: no access seen */
+	u32 m_ticked : 1; /* bit 16: cleared after every Tick */
+	u32 m_setup : 1; /* bit 17: set by the code that pushed the state once its parameters are filled */
+	u32 m_unk_0c_1 : 1; /* bit 18 */
+	u32 m_response : 1; /* bit 19: a script response sequence is running */
+	u32 m_unk_1c_0 : 9; /* bits 20-28: what Signal 2 saves and 3 restores: the travel flag (20), the stance (21-24),
+	                     * the AI mode (25-28) */
+	u32 m_unk_1c_29 : 1;
+	u32 m_unk_0c_3 : 2; /* bits 30-31 */
+	f32 m_unk_20; /* +0x4c (s2): the controller's speed Signal 2 saves (1.0 from Reset) */
+	CAiMapLoc m_unk_24; /* +0x50 (s2): the location Signal 2 saves (invalid from Reset; was a word) */
+	s32 m_saved_animset; /* +0x54 (s2), new: the controller's anim set before SetAnimSet; -1 none (RestoreAnimSet). guess: the name */
 	/* @socom-skeleton decl 8CAiState */
 public:
 	virtual const char * GetStatus() const { return ""; } /* ELF 0x2591f0 returns "" (0x4511e8) */
@@ -1338,38 +1430,46 @@ public:
 	/* release 0x25f0b0: new; name: the user's decision, row 89; returns 1 (CAiSAction's
 	 * override 0x2676b0 (release): its status below 6). guess: no argument but `this` */
 	virtual bool CanCheckStuck() const { return true; }
+	/* new in SOCOM 2, 0x298a20 .. 0x298a50 (s2) */
+	virtual bool CanLookAround() const { return true; } /* LookAroundTick may turn the look */
+	virtual bool IsLeashed() const { return false; } /* the state keeps near its place (GetLeashPosW) */
+	virtual bool CanCopy(AI_STATE state) const { return false; } /* another seal may take the state's target over */
+	virtual bool CopyTarget(CSealCtrlAi* controller, CAiState* other) { return false; } /* guess: the arguments' kinds */
 	virtual ~CAiState() {}
 	void Signal(CAiState::SIGNAL, CSealCtrlAi *);
 	/* @socom-skeleton end 8CAiState */
+	void RestoreAnimSet(CSealCtrlAi *); /* 0x32a270 (s2), new (zSeal part 8) */
+	bool IsPeriodicTick(float, CSealCtrlAi *); /* 0x32a350 (s2), new (zSeal part 8): once each so many seconds of the state's time */
 };
 
 class CAiSScript : public CAiState
 {
 public:
-	/* port: no DWARF record; layout from CAiSScript's OnSignal 0x2d91a0, Tick 0x2d8d50 and
-	 * ActivateSequence 0x2d9570, member names invented. The release (76 bytes, Create
-	 * 0x2f0510 (release)): every member 4 bytes lower, the order kept (OnSignal 0x2ece30, Tick
-	 * 0x2eca60, KillResponse 0x2eccf0, OnNotify 0x2ed130 (release); zSeal part G) */
-	CZAnim* m_anim; /* +0x28: the seal's script anim (ActivateEx); +0x24 (release) */
-	u8 m_critical : 1; /* +0x2c bit 0: a critical sequence runs: no aware switching; +0x28 (release) */
+	/* port: no DWARF record, the names invented; 132 bytes in SOCOM 2 (OnSignal 0x3280f0, Tick 0x327d40, KillResponse
+	 * 0x327fc0, OnNotify 0x328440 (s2)). New overrides: CanAttack 0x3284d0 (s2) (part 8) */
+	CZAnim* m_anim; /* +0x58 (s2): the seal's script anim (ActivateEx) */
+	u8 m_critical : 1; /* +0x5c bit 0: a critical sequence runs: no aware switching */
 	u8 m_first_tick : 1; /* bit 1: set when (re)entered; the next Tick only clears it */
 	u8 m_keep_anim : 1; /* bit 2: a living seal's anim is not stopped when the state pops */
 	u8 m_unused_2c : 5;
-	u8 m_unk_2d;
-	u8 m_aware; /* +0x2e: the awareness the running on_aware sequence was chosen for (255 none); +0x2a (release) */
-	u8 m_seq; /* +0x2f: the AI_AWARE whose sequence was last started (255 none); +0x2b (release) */
-	f32 m_timer; /* +0x30: time at the current awareness; +0x2c (release) */
-	s8 m_mode; /* +0x34: the AI mode saved when covered; +0x30 (release) */
-	char m_response[16]; /* +0x35: the response sequence running on the anim ("" none); +0x31 (release) */
-	AnimSet* m_animset; /* +0x48: the seal's anim set saved when covered; +0x44 (release) */
-	u32 m_unk_4c; /* +0x4c: cleared by OnSignal(4); +0x48 (release) */
+	u8 m_aware; /* +0x5d (s2): the awareness the running on_aware sequence was chosen for (255 none) */
+	u8 m_seq; /* +0x5e (s2): the AI_AWARE whose sequence was last started (255 none) */
+	u8 m_prev_seq; /* +0x5f (s2), new: 255 from OnSignal 4. guess: the name */
+	f32 m_timer; /* +0x60 (s2): time at the current awareness */
+	s8 m_mode; /* +0x64 (s2): the AI mode saved when covered */
+	char m_response[16]; /* +0x65 (s2): the response sequence running on the anim ("" none) */
+	AnimSet* m_animset; /* +0x78 (s2): the seal's anim set saved when covered */
+	u32 m_unk_4c; /* +0x7c (s2): cleared by OnSignal(4) */
+	u32 m_unk_80; /* +0x80 (s2), new: cleared by OnSignal(4) */
 	bool KillResponse(CSealCtrlAi *ctrl, bool force); /* 0x2d9040 */
+	bool HasSequence(const char *); /* 0x3287a0 (s2), new */
+
 	/* @socom-skeleton decl 10CAiSScript */
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
 	virtual void OnNotify(u32 id, u8 kind, CSealCtrlAi* controller); /* release 0x2ed130, new override */
 	virtual bool CanPushAiState(AI_STATE state, CSealCtrlAi *controller); /* release 0x2ed1b0, new override */
-	virtual bool Tick(float, CSealCtrlAi *);
+	virtual int Tick(float, CSealCtrlAi *);
 	virtual const char * GetStatus() const; /* override: CAiState::GetStatus returns const char * */
 	virtual bool CanPursue(CSealCtrlAi *) const;
 	virtual ~CAiSScript() {}
@@ -1380,17 +1480,20 @@ public:
 class CAiSHold : public CAiState
 {
 public:
-	/* port: no DWARF record; 60 bytes (CAiState::Create 0x2dc590); layout from CAiSHold's
-	 * Tick 0x2e6ef0 / OnSignal 0x2e72c0 and OnCommand HOLDPOS 0x281c18, names invented.
-	 * m_option_flags: 1 play the anim m_signal, 2 the hand signal m_signal, 8 no look,
-	 * 0x10 / 0x20 watch m_lookPos (0x20 also takes cover: m_holdCover) */
-	s32 m_signal; /* +0x28 (OnSignal 4: -1) */
-	s32 m_result; /* +0x2c: the anim / hand signal started */
-	CPnt3D m_lookPos; /* +0x30 */
+	/* port: no DWARF record, names invented; 108 bytes in SOCOM 2 (the anim / hand signal started, m_result, is gone).
+	 * m_option_flags: 1 play the anim m_signal, 2 the hand signal m_signal, 8 no look, 0x10 / 0x20 watch m_lookPos (0x20
+	 * also takes cover: m_holdCover). New override: IsLeashed 0x33b920 (s2) (part 8) */
+	s16 m_signal; /* +0x58 (s2), a word in SOCOM 1 (OnSignal 4: -1) */
+	CPnt3D m_lookPos; /* +0x5c (s2) */
+	CAiMapLoc m_loc; /* +0x68 (s2), new: invalid from OnSignal 4. guess: the name */
+#ifdef SOCOM_PORT
+	s32 m_started; /* SOCOM 1's m_result (the anim / hand signal started), until seal_airesponse.cpp's Tick is worked */
+#endif
+
 	/* @socom-skeleton decl 8CAiSHold */
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
-	virtual bool Tick(float, CSealCtrlAi *);
+	virtual int Tick(float, CSealCtrlAi *);
 	virtual ~CAiSHold() {}
 	/* @socom-skeleton end 8CAiSHold */
 };
@@ -1398,23 +1501,21 @@ public:
 class CAiSAvoid : public CAiState
 {
 public:
-	/* The release (96 bytes, was 44: Create 0x2effd0 (release)) rewrote the avoid state (zSeal part
-	 * G): set up by InitAvoid 0x2f9ba0 (SensorPreTick's push) or SetAvoidGoal 0x2f9cb0
-	 * (CheckStuck's push), run by Tick 0x2f9910 with phases 0 wait, 1 go to m_goal, 2 idle,
-	 * 3 step away along m_dir, 4 wait out m_time, 5 until the other seal stops avoiding;
-	 * m_option_flags bit 1: m_goal_dir is set too. Names invented */
-	CEntity* m_avoid; /* +0x28 the entity to keep clear of (FollowTick's AVOID: the master); no DWARF; +0x24 (release: moved; InitAvoid / SetAvoidGoal store the other seal, Tick reads its alive bit and controller, OnSignal 4 clears it) */
-	u32 m_unk_28[3]; /* release: new member; +0x28 .. +0x33: no access seen (Tick, InitAvoid, SetAvoidGoal, SetAvoid, OnSignal, Create) */
-	f32 m_timer; /* release: new member; +0x34: InitAvoid stores 25 - the time (or 25), nothing reads it. name: the user's decision, row M266 */
-	CPnt3D m_dir; /* release: new member; +0x38: the way to step (InitAvoid), Tick's phase 3 looks for a cell along it (ChooseLookDir). name: the user's decision, row M267 */
-	CPnt3D m_goal; /* release: new member; +0x44: the controller's goal position taken over by SetAvoidGoal, Tick's phase 1 goes there. name: the user's decision, row M268 */
-	CPnt3D m_goal_dir; /* release: new member; +0x50: the goal direction with it (option bit 1). name: the user's decision, row M269 */
-	s8 m_goal_type; /* release: new member; +0x5c: the goal's GOAL_TYPE (CSealCtrl +0x1b0 (release)). name: the user's decision, row M270 */
+	/* 148 bytes in SOCOM 2, the members as in SOCOM 1's release: set up by InitAvoid (SensorPreTick's push) or
+	 * SetAvoidGoal (CheckStuck's push), run by Tick with phases 0 wait, 1 go to m_goal, 2 idle, 3 step away along m_dir,
+	 * 4 wait out m_time, 5 until the other seal stops avoiding; m_option_flags bit 1: m_goal_dir is set too */
+	CEntity* m_avoid; /* +0x58 (s2): the entity to keep clear of */
+	CPnt3D m_unk_28; /* +0x5c (s2): the constructor sets it to zero (three words without an access in SOCOM 1) */
+	f32 m_timer; /* +0x68 (s2) */
+	CPnt3D m_dir; /* +0x6c (s2): the way to step */
+	CPnt3D m_goal; /* +0x78 (s2): the controller's goal position taken over */
+	CPnt3D m_goal_dir; /* +0x84 (s2): the goal direction with it (option bit 1) */
+	s8 m_goal_type; /* +0x90 (s2): the goal's GOAL_TYPE */
 
 	/* @socom-skeleton decl 9CAiSAvoid */
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
-	virtual bool Tick(float, CSealCtrlAi *);
+	virtual int Tick(float, CSealCtrlAi *);
 	virtual ~CAiSAvoid() {}
 	bool InitAvoid(f32 time, CZSealBody *seal, CZSealBody *other, const CPnt3D *from, const CPnt3D *to, const CPnt3D *point); /* release 0x2f9ba0, new */
 	bool SetAvoidGoal(f32, CZSealBody *seal, CZSealBody *other); /* release 0x2f9cb0, new */
@@ -1428,35 +1529,27 @@ class CZProjectile;
 class CAiSDeploy : public CAiState
 {
 public:
-	/* port: no DWARF record; 100 bytes (CAiState::Create 0x2dc420); layout from Tick 0x25d110,
-	 * OnSignal 0x25e290 and the pushers (OnCommand DEPLOY 0x281a80, CAiSBreach::Tick's BANG,
-	 * CTFireWeapon::Tick, CZKit::Fire / HandleRemotePlaceExplosive store the projectile);
-	 * names invented. m_option_flags: 4 the fire params' flag 1, 8 no wait after the throw,
-	 * 0x10 the fuse is m_fuse, 0x20 the item is given when the kit lacks it. m_substate: 0 start,
-	 * 1 in reach?, 2 route, 3 travel, 4 prefire, 5 aim, 6 fire, 7 fire anyway?, 8 wait for the
-	 * projectile, 9 lasing, 10 complete, 11 failed */
-	/* In the release 100 bytes too; the members from +0x24 (the release's CAiState is 36 bytes), the
-	 * prototype's +0x40 word dropped and two words added before m_travel (OnSignal 0x265c90,
-	 * Tick 0x264ac0 (release); seal_ai.cpp part F1) */
-	CPnt3D m_target;           /* +0x28 where the item goes; +0x24 (release) */
-	CPnt3D m_offset;           /* +0x34 the aim offset (AI_FIREPARAMS::setup); +0x30 (release) */
-	/* The release removed the prototype's u32 m_unk_40 (+0x40, cleared on release): no store in the
-	 * release's OnSignal 4 (0x265cfc .. 0x265d18 (release)) */
-	u32 m_item;                /* +0x44 the EQUIP_ITEM (read as its low byte); +0x3c (release) */
-	CAiMapLoc m_dest;          /* +0x48 where to deploy from (invalid: from here); +0x40 (release) */
-	CAiMapLoc m_lase;          /* +0x4c a designator's lase target cell; +0x44 (release) */
-	CZWeapon *m_weapon;        /* +0x50 the item's weapon; +0x48 (release) */
-	CZProjectile *m_projectile; /* +0x54 the thrown / placed item (the kit stores it); +0x4c (release) */
-	f32 m_fuse;                /* +0x58; +0x50 (release) */
-	f32 m_flight_time;              /* release: new member; +0x54: a time Tick stores (0x265734 (release)) and reads (0x2659c4); OnSignal 4 clears it (0x265d18 (release)). name: the user's decision, row M38 */
-	f32 m_lase_timer;          /* release: new member; +0x58: a weapon timer (CZWeapon::ClearTimer(&m_lase_timer) at the pop and the abort, 0x265d64 / 0x265d94 (release)); OnSignal 4 clears it. name: the user's decision, row M39 */
-	f32 m_travel;              /* +0x5c time on the way */
-	u32 m_unk_60;              /* +0x60 cleared with m_travel */
+	/* port: no DWARF record, names invented; 152 bytes in SOCOM 2, the order unchanged. m_option_flags: 4 the fire params'
+	 * flag 1, 8 no wait after the throw, 0x10 the fuse is m_fuse, 0x20 the item is given when the kit lacks it.
+	 * m_substate: 0 start, 1 in reach?, 2 route, 3 travel, 4 prefire, 5 aim, 6 fire, 7 fire anyway?, 8 wait for the
+	 * projectile, 9 lasing, 10 complete, 11 failed. New override: CanLookAround 0x2b2cb0 (s2), false (part 7) */
+	CPnt3D m_target;           /* +0x58 (s2) where the item goes */
+	CPnt3D m_offset;           /* +0x64 (s2) the aim offset (AI_FIREPARAMS::setup) */
+	u32 m_item;                /* +0x70 (s2) the EQUIP_ITEM (read as its low byte) */
+	CAiMapLoc m_dest;          /* +0x74 (s2) where to deploy from (invalid: from here) */
+	CAiMapLoc m_lase;          /* +0x78 (s2) a designator's lase target cell */
+	CZWeapon *m_weapon;        /* +0x7c (s2) the item's weapon */
+	CZProjectile *m_projectile; /* +0x80 (s2) the thrown / placed item (the kit stores it) */
+	f32 m_fuse;                /* +0x84 (s2) */
+	f32 m_flight_time;         /* +0x88 (s2) */
+	f32 m_lase_timer;          /* +0x8c (s2) a weapon timer (CZWeapon::ClearTimer) */
+	f32 m_travel;              /* +0x90 (s2) time on the way */
+	u32 m_unk_60;              /* +0x94 (s2) cleared with m_travel */
 
 	/* @socom-skeleton decl 10CAiSDeploy */
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
-	virtual bool Tick(float, CSealCtrlAi *);
+	virtual int Tick(float, CSealCtrlAi *);
 	virtual bool CanAttack() const { return false; } /* ELF: move v0,zero */
 	virtual bool CanPushAiState(AI_STATE, CSealCtrlAi *); /* release: new override (0x265e00 (release), seal_ai.cpp) */
 	virtual ~CAiSDeploy() {}
@@ -1467,18 +1560,17 @@ public:
 class CAiSSurrender : public CAiState
 {
 public:
-	/* port: no DWARF record; 60 bytes (Create 0x2dc8f8); layout from Tick 0x2e7340 and
-	 * OnSignal 0x2e7640; names invented */
-	s32 m_anim; /* +0x28: "Surrender" (an AnimType, read as a half word) */
-	s32 m_loop_anim; /* +0x2c: "Surrender loop", the idle afterwards */
-	u8 m_drop; /* +0x30: the gear is still to be dropped */
-	CSealUnit *m_unit; /* +0x34: the unit left, rejoined on pop */
-	u32 m_team; /* +0x38: the team before surrendering */
+	/* port: no DWARF record, names invented; 108 bytes in SOCOM 2 */
+	s32 m_anim; /* +0x58 (s2): "Surrender" (an AnimType, read as a half word) */
+	s32 m_loop_anim; /* +0x5c (s2): "Surrender loop", the idle afterwards */
+	u8 m_drop; /* +0x60 (s2): the gear is still to be dropped */
+	CSealUnit *m_unit; /* +0x64 (s2): the unit left, rejoined on pop */
+	u32 m_team; /* +0x68 (s2): the team before surrendering */
 
 	/* @socom-skeleton decl 13CAiSSurrender */
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
-	virtual bool Tick(float, CSealCtrlAi *);
+	virtual int Tick(float, CSealCtrlAi *);
 	virtual bool CanPushAiState(AI_STATE state, CSealCtrlAi *controller); /* release 0x2fdc90, new override */
 	virtual bool CanAttack() const { return false; } /* ELF: move v0,zero */
 	virtual const char * GetScriptResponse() const { return "on_surrender"; } /* ELF returns "on_surrender" (0x458238) */
@@ -1486,6 +1578,8 @@ public:
 	/* @socom-skeleton end 13CAiSSurrender */
 };
 
+/* interim: SOCOM 2 has no CAiSRestrained; a restrained seal is a CAiSHostage (STATE_HOSTAGE) there. Goes with parts 2, 7
+ * and 8 (CZSealBody::RestrainBuddy, CSealCtrlAi::InitAiBrain, seal_airesponse.cpp) */
 class CAiSRestrained : public CAiState
 {
 public:
@@ -1495,7 +1589,7 @@ public:
 	/* @socom-skeleton decl 14CAiSRestrained */
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
-	virtual bool Tick(float, CSealCtrlAi *);
+	virtual int Tick(float, CSealCtrlAi *);
 	virtual bool CanPushAiState(AI_STATE state, CSealCtrlAi *controller); /* release 0x2fd030, new override */
 	virtual bool CanAttack() const { return false; } /* ELF: move v0,zero */
 	virtual bool CanScan() const { return false; } /* ELF: move v0,zero */
@@ -1504,38 +1598,77 @@ public:
 	/* @socom-skeleton end 14CAiSRestrained */
 };
 
+/* new in SOCOM 2 (CAiSRestrained's number, 7): a seal goes to a turret and mans it; 108 bytes, vtable 0x554f50, Create
+ * 0x32a630, OnSignal 0x340860, Tick 0x340250, Mount 0x3406e0, SetUseTime 0x340840, CanPushAiState 0x340850 (s2)
+ * (seal_aiturret.cpp, part 8). Names: approved for the class and its functions, guess for the members */
 class CAiSUseVehicle : public CAiState
 {
-
+public:
+	enum USE_MODE { USE_GOTO, USE_MOUNT, USE_ACTIVE, USE_DONE }; /* m_substate */
+	CAiMapLoc m_loc; /* +0x58 (s2): the cell to mount from */
+	u32 m_vehicle_id; /* +0x5c (s2): the turret's entity id (invalidId none) */
+	CAiTimer m_use_time; /* +0x60 (s2): how long it is manned */
 };
 
 class CAiSGoto : public CAiState
 {
 public:
-	/* port: no DWARF record; layout from CAiSGoto::Tick 0x2d9780 / OnSignal 0x2da1d0 and
-	 * OnCommand's moving orders (0x282278), names invented. m_option_flags: 1 stealth (crouch,
-	 * stealth route), 2 run, 4 lead (wait for the player, point out), 8 attack, 0x10 take cover
-	 * at the destination (m_coverDir), 0x20 stop within m_dist cells. m_substate: 0 plan,
-	 * 1 planning, 2 travel, 3 done */
-	u32 m_dist; /* +0x28 */
-	CPnt3D m_coverDir; /* +0x2c */
-	CAiMapLoc m_dest; /* +0x38 */
+	/* port: no DWARF record, names invented; 120 bytes in SOCOM 2. m_option_flags: 1 stealth (crouch, stealth route), 2
+	 * move (new), 4 run, 8 lead (wait for the player, point out), 0x10 attack, 0x20 take cover at the destination
+	 * (m_coverDir), 0x40 stop within m_dist cells, 0x100 clear the area (0x80 in SOCOM 1; 2 to 0x20 there one bit lower). m_substate: 0 plan, 1 planning, 2 travel, 3 done. New overrides: IsLeashed 0x32c9f0, CanLookAround
+	 * 0x32ca00 (s2) (part 8) */
+	u32 m_dist; /* +0x58 (s2) */
+	CPnt3D m_coverDir; /* +0x5c (s2) */
+	CAiMapLoc m_dest; /* +0x68 (s2) */
+	f32 m_speed; /* +0x6c (s2), new: 1.0 from OnSignal 4. guess: the name */
+	u32 m_unk_70; /* +0x70 (s2), new */
+	f32 m_leash; /* +0x74 (s2), new: 400.0 from OnSignal 4. guess: the name */
 
 	/* @socom-skeleton decl 8CAiSGoto */
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
-	virtual bool Tick(float, CSealCtrlAi *);
+	virtual int Tick(float, CSealCtrlAi *);
 	virtual ~CAiSGoto() {}
 	/* @socom-skeleton end 8CAiSGoto */
 };
 
 class CAiSFollow : public CAiState
 {
+public:
+	/* SOCOM 2 keeps the follow parameters in the state (272 bytes), not in the controller: SetMaster 0x330980, SetFormation
+	 * 0x3309c0, OnSignal 0x331690, Tick 0x330a20, UpdateLook 0x3313d0, CheckMaster 0x331520 (s2) (part 6). guess: every name */
+	CZSealBody *m_master; /* +0x58 (s2) */
+	CPnt3D m_offset; /* +0x5c (s2): the place beside the master, in his frame */
+	f32 m_offset_len; /* +0x68 (s2) */
+	f32 m_scan_time; /* +0x6c (s2) */
+	u32 m_scan_count; /* +0x70 (s2): 8 from OnSignal 4 */
+	s32 m_place; /* +0x74 (s2): SetFormation's place in the formation */
+	s8 m_formation; /* +0x78 (s2): SetFormation's kind; 1 from OnSignal 4 */
+	u8 m_flags_79[9]; /* +0x79 .. +0x81 (s2): one-byte flags and stances, written by Tick and OnSignal */
+	u32 m_unk_84; /* +0x84 (s2) */
+	CPnt3D m_unk_88; /* +0x88 (s2) */
+	f32 m_unk_94; /* +0x94 (s2) */
+	f32 m_unk_98; /* +0x98 (s2) */
+	CPnt3D m_unk_9c; /* +0x9c (s2) */
+	CPnt3D m_unk_a8; /* +0xa8 (s2) */
+	CPnt3D m_unk_b4; /* +0xb4 (s2) */
+	f32 m_unk_c0; /* +0xc0 (s2) */
+	CPnt3D m_unk_c4; /* +0xc4 (s2) */
+	CPnt3D m_unk_d0; /* +0xd0 (s2) */
+	f32 m_unk_dc; /* +0xdc (s2) */
+	CPnt3D m_unk_e0; /* +0xe0 (s2) */
+	f32 m_unk_ec; /* +0xec (s2) */
+	CPnt3D m_unk_f0; /* +0xf0 (s2) */
+	CAiMapLoc m_unk_fc; /* +0xfc (s2) */
+	CPnt3D m_unk_100; /* +0x100 (s2) */
+	f32 m_unk_10c; /* +0x10c (s2) */
+	void SetMaster(CSealCtrlAi *, CZSealBody *); /* 0x330980 (s2), new */
+	void SetFormation(int formation, int place); /* 0x3309c0 (s2), new */
 
 	/* @socom-skeleton decl 10CAiSFollow */
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
-	virtual bool Tick(float, CSealCtrlAi *);
+	virtual int Tick(float, CSealCtrlAi *);
 	virtual const char * GetStatus() const; /* override: CAiState::GetStatus returns const char * */
 	virtual ~CAiSFollow() {}
 	/* @socom-skeleton end 10CAiSFollow */
@@ -1544,33 +1677,29 @@ public:
 class CAiSBreach : public CAiState
 {
 public:
-	/* port: no DWARF record; 96 bytes (CAiState::Create 0x2dc32c); layout from Tick 0x2d8000,
-	 * OnSignal 0x2d8c20, AddBreachMember 0x2d3540 and CSealUnit::IssueCommand's breach
-	 * template (0x2d1a40); names invented. m_option_flags: 1 frag clear, 2 flashbang clear.
-	 * m_substate (GetStatus 0x2d8b60): 0 BEGIN, 1 READY, 2 STACK, 3 WAIT, 4 OPEN, 5 BANG,
-	 * 6 (UNKNOWN: wait for the opener's throw), 7 PAUSE, 8 ENTER, 9 CLEAR, 10 END, 11 ABORT */
-	/* The release (96 bytes, Create 0x2f000c (release); OnSignal 0x2ec8f0, Tick 0x2eb640 and
-	 * AddBreachMember 0x2e63e0 (release); zSeal part G): every member 4 bytes lower (CAiState
-	 * 36 bytes), the order kept, and one new word at +0x5c */
-	CPnt3D m_target;           /* +0x28 the door's cell centre, 9 up: looked at, thrown at; +0x24 (release) */
-	CSealCtrlAi *m_leader;     /* +0x34 the first member; +0x30 (release) */
-	CSealCtrlAi *m_opener;     /* +0x38 the member that opens / throws (AddBreachMember); +0x34 (release) */
-	u32 m_index;               /* +0x3c this member's stack place (m_locEx index; entry: + 3); +0x38 (release) */
-	CValve *m_count;           /* +0x40 the members still on their way to their places; +0x3c (release) */
-	CNodeAction *m_action;     /* +0x44 the door's node action (the source's reticle); +0x40 (release) */
-	CAiMap::action *m_map_action; /* +0x48 its AI map action; +0x44 (release) */
-	CValve *m_valve;           /* +0x4c the breach valve, named after the action cell; +0x48 (release) */
-	CAiMapLoc m_loc;           /* +0x50 the action cell; +0x4c (release) */
-	Rfloat m_shout_time;       /* +0x54 the clearing shout interval (entry: 0.5 + 0.5); +0x50 (release) */
-	f32 m_shout_timer;         /* +0x5c; +0x58 (release) */
-	u32 m_member_count;              /* release: new member; +0x5c: Tick stores it (0x2eb870 (release)) and reads it (0x2ec394); OnSignal 4 clears it (0x2eca38 (release)). name: the user's decision, row M271 */
+	/* port: no DWARF record, names invented; 148 bytes in SOCOM 2, the order unchanged. m_option_flags: 1 frag clear, 2
+	 * flashbang clear. m_substate (GetStatus): 0 BEGIN, 1 READY, 2 STACK, 3 WAIT, 4 OPEN, 5 BANG, 6 (UNKNOWN: wait for the
+	 * opener's throw), 7 PAUSE, 8 ENTER, 9 CLEAR, 10 END, 11 ABORT. New: GetCenterLoc 0x327870, the override CanLookAround
+	 * 0x32c8e0 (s2) (part 8) */
+	CPnt3D m_target;           /* +0x58 (s2) the door's cell centre, 9 up: looked at, thrown at */
+	CSealCtrlAi *m_leader;     /* +0x64 (s2) the first member */
+	CSealCtrlAi *m_opener;     /* +0x68 (s2) the member that opens / throws (AddBreachMember) */
+	u32 m_index;               /* +0x6c (s2) this member's stack place (m_locEx index; entry: + 3) */
+	CValve *m_count;           /* +0x70 (s2) the members still on their way to their places */
+	CNodeAction *m_action;     /* +0x74 (s2) the door's node action (the source's reticle) */
+	CAiMap::action *m_map_action; /* +0x78 (s2) its AI map action */
+	CValve *m_valve;           /* +0x7c (s2) the breach valve, named after the action cell */
+	CAiMapLoc m_loc;           /* +0x80 (s2) the action cell */
+	Rfloat m_shout_time;       /* +0x84 (s2) the clearing shout interval (entry: 0.5 + 0.5) */
+	f32 m_shout_timer;         /* +0x8c (s2) */
+	u32 m_member_count;        /* +0x90 (s2) */
 
 	CAiSBreach() { m_shout_time.m_min = 0.0f; m_shout_time.m_range = 0.0f; m_shout_timer = 0.0f; } /* ELF: Rfloat{0, 0} drawn */
 
 	/* @socom-skeleton decl 10CAiSBreach */
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
-	virtual bool Tick(float, CSealCtrlAi *);
+	virtual int Tick(float, CSealCtrlAi *);
 	virtual const char * GetStatus() const; /* override: CAiState::GetStatus returns const char * */
 	virtual bool CanPushAiState(AI_STATE state, CSealCtrlAi *controller); /* release 0x2ec8b0, new override */
 	virtual bool CanAccept(CSealCtrlAi* controller, const CAiEvent* event, CEntity* source, bool friendly); /* release 0x2ec870, new override */
@@ -1582,29 +1711,24 @@ public:
 class CAiSAction : public CAiState
 {
 public:
-	/* 60 bytes (CAiState::Create 0x2dc240); layout from Tick 0x25ee30, OnSignal 0x25f300 and
-	 * the pushes in PathFollowTick (0x26510c / 0x265374); names invented. m_option_flags: bits
-	 * 0-3 the action's anim index, 0x10 run the action where the AI stands (no route to the
-	 * action cell). m_substate (Tick's jump table 0x451a30): 0 start, 1 slide to m_pos, 2 route,
-	 * 3 planning, 4 travel, 5 (idle), 6 execute, 7 done */
-	/* In the release from +0x24 (CAiState 36 bytes); five members added after m_pos (Tick 0x266be0,
-	 * OnSignal 0x2673e0, OnNotify 0x2675c0 (release), seal_ai.cpp part F1). The release's
-	 * m_option_flags: bit 1 (was 0x10) executes where the AI stands, bit 0 asks CanUseAction,
-	 * bit 2 stops the anim on signal 2; m_substate 0 INIT .. 9 FAILED (GetStatus 0x267330) */
-	CNodeAction *m_action; /* +0x28 the node action (a door); +0x24 (release) */
-	u32 m_value;           /* +0x2c the valve value wanted: done once the valve has it; +0x28 (release) */
-	CPnt3D m_pos;          /* +0x30 where to stand first (zero: where the AI is); +0x2c (release) */
-	s32 m_tries;           /* release: new member; +0x38: re-routes after LookAhead found the way blocked (Tick 0x267148 (release)); signal 4 clears it. name: the user's decision, row M40 */
-	CAiMapLoc m_loc;       /* release: new member; +0x3c: the action's cell (GetActionById at the first tick, 0x266c90 (release)); signal 4: invalid. name: the user's decision, row M41 */
-	u32 m_done_count;      /* release: new member; +0x40: the action's CNodeAction::m_done_count when it was executed; complete once that moves on (0x26723c (release)). name: the user's decision, row M42 */
-	AnimSet *m_animset;    /* release: new member; +0x44: the seal's anim set when the state began (signal 0), bound again on signal 2. name: the user's decision, row M43 */
-	CZAnim *m_anim;        /* release: new member; +0x48: the action's running anim (Tick 0x267214 (release)); OnNotify clears it (kind 1); CanAttack while it is NULL. name: the user's decision, row M44 */
+	/* names invented; 132 bytes in SOCOM 2. m_option_flags: bit 1 executes where the AI stands, bit 0 asks CanUseAction, bit
+	 * 2 stops the anim on signal 2; m_substate 0 INIT .. 9 FAILED (GetStatus). New: SetAction 0x324a10 (s2) (part 8) */
+	CNodeAction *m_action; /* +0x58 (s2) the node action (a door) */
+	u32 m_value;           /* +0x5c (s2) the valve value wanted: done once the valve has it */
+	CPnt3D m_pos;          /* +0x60 (s2) where to stand first (zero: where the AI is) */
+	s32 m_tries;           /* +0x6c (s2) re-routes after LookAhead found the way blocked */
+	CAiMapLoc m_loc;       /* +0x70 (s2) the action's cell */
+	CAiMapLoc m_stand_loc; /* +0x74 (s2), new: the cell to act from. guess: the name */
+	u32 m_done_count;      /* +0x78 (s2) the action's CNodeAction::m_done_count when it was executed */
+	AnimSet *m_animset;    /* +0x7c (s2) the seal's anim set when the state began (signal 0), bound again on signal 2 */
+	CZAnim *m_anim;        /* +0x80 (s2) the action's running anim; OnNotify clears it */
+	void SetAction(CSealCtrlAi *, CNodeAction *, u32 value); /* 0x324a10 (s2), new */
 
 	/* @socom-skeleton decl 10CAiSAction */
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
 	virtual void OnNotify(u32 id, u8 kind, CSealCtrlAi* controller); /* release 0x2675c0, new override */
-	virtual bool Tick(float, CSealCtrlAi *);
+	virtual int Tick(float, CSealCtrlAi *);
 	virtual const char * GetStatus() const; /* release 0x267330, new override */
 	virtual bool CanAttack() const; /* release 0x2676c0, new override */
 	virtual bool CanPursue(CSealCtrlAi *) const; /* release 0x2676d0, new override */
@@ -1619,17 +1743,17 @@ public:
 class CAiSPursue : public CAiState
 {
 public:
-	/* 52 bytes (CAiState::Create 0x2dc6dc); names invented. m_substate: 0 delay, 1 plan,
-	 * 2 goto, 3 hold, 4 panic, 5 search, 6 search_goto, 7 search_pause (GetStatus 0x25ac10);
-	 * m_option_flags: 1 no attack, 2 find a look spot, 4 find cover */
-	f32 m_duration; /* +0x28 the time out on the state clock (-1 none; CTPursue::Begin 0x2b80b0) */
-	s8 m_peekdir;   /* +0x2c the CAiMap::DIR to peek at the spot (2 none) */
-	f32 m_timer;    /* +0x30 time in the phase */
+	/* names invented; 100 bytes in SOCOM 2. m_substate: 0 delay, 1 plan, 2 goto, 3 hold, 4 panic, 5 search, 6 search_goto, 7
+	 * search_pause (GetStatus); m_option_flags: 1 no attack, 2 find a look spot, 4 find cover. New overrides: CopyTarget
+	 * 0x29c200, CanCopy 0x2b2a50 (s2) (part 7) */
+	f32 m_duration; /* +0x58 (s2) the time out on the state clock (-1 none; CTPursue::Begin) */
+	s8 m_peekdir;   /* +0x5c (s2) the CAiMap::DIR to peek at the spot (2 none) */
+	f32 m_timer;    /* +0x60 (s2) time in the phase */
 
 	/* @socom-skeleton decl 10CAiSPursue */
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
-	virtual bool Tick(float, CSealCtrlAi *);
+	virtual int Tick(float, CSealCtrlAi *);
 	virtual const char * GetStatus() const; /* override: CAiState::GetStatus returns const char * */
 	virtual bool CanAttack() const { return !(m_option_flags & 1); } /* 0x26c660 */
 	virtual ~CAiSPursue() {}
@@ -1670,17 +1794,18 @@ public:
 		CALLBACK m_fn;  /* +0x8 */
 		void *m_data;   /* +0xc */
 	};
-	s16 m_anim;   /* +0x2c: the AnimType pushed (read as a half word; -1: nothing to play); +0x24 (release: moved, a half word) */
-	u8 m_mode;    /* +0x28: the end test - 0 the anim reaches m_until, 1 m_time runs out, 2 either; +0x26 (release: moved; the PushBlend's int argument now, no end test) */
-	f32 m_until;  /* +0x30: the anim fraction that ends it (OnSignal 4: 1.0); +0x28 (release: OnSignal 4 still sets it, the Tick no longer reads it) */
-	f32 m_time_limit;  /* release: new member; +0x2c: the state's time limit (OnSignal 4 clears it, 0x2629ec (release); Tick compares the state clock with it, 0x262914). name: the user's decision, row M45 */
-	std::list<AT_CALLBACK> m_once_calls;     /* release: new member; +0x30: the one-shot calls in fraction order (Tick 0x262800 (release)). name: the user's decision, row M261 */
-	std::list<SPAN_CALLBACK> m_span_calls; /* release: new member; +0x3c: the span calls (Tick 0x262868 (release)). name: the user's decision, row M262 */
+	/* 124 bytes in SOCOM 2, the members unchanged */
+	s16 m_anim;   /* +0x58 (s2): the AnimType pushed (-1: nothing to play) */
+	u8 m_mode;    /* +0x5a (s2): the PushBlend's int argument */
+	f32 m_until;  /* +0x5c (s2): OnSignal 4 sets it, the Tick does not read it */
+	f32 m_time_limit;  /* +0x60 (s2): the state's time limit */
+	std::list<AT_CALLBACK> m_once_calls;     /* +0x64 (s2): the one-shot calls in fraction order */
+	std::list<SPAN_CALLBACK> m_span_calls; /* +0x70 (s2): the span calls */
 
 	/* @socom-skeleton decl 11CAiSAnimate */
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
-	virtual bool Tick(float, CSealCtrlAi *);
+	virtual int Tick(float, CSealCtrlAi *);
 	virtual ~CAiSAnimate() {}
 	/* @socom-skeleton end 11CAiSAnimate */
 };
@@ -1688,16 +1813,14 @@ public:
 class CAiSCQBAttack : public CAiState
 {
 public:
-	/* port: no DWARF record; 48 bytes (Create 0x2dc3a8); layout from Tick 0x2d7a70, OnSignal
-	 * 0x2d7bc0 and SensorPreTick's push (0x2b24a0); names invented. m_substate: 0 delay,
-	 * 1 attack, 2 recover until m_time (the state clock) */
-	CZSealBody *m_victim; /* +0x28 */
-	f32 m_delay;          /* +0x2c: 0.75 s (none for a navy seal) */
+	/* port: no DWARF record, names invented; 96 bytes in SOCOM 2. m_substate: 0 delay, 1 attack, 2 recover until m_time */
+	CZSealBody *m_victim; /* +0x58 (s2) */
+	f32 m_delay;          /* +0x5c (s2): 0.75 s (none for a navy seal) */
 
 	/* @socom-skeleton decl 13CAiSCQBAttack */
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
-	virtual bool Tick(float, CSealCtrlAi *);
+	virtual int Tick(float, CSealCtrlAi *);
 	virtual bool CanAttack() const { return false; } /* ELF: move v0,zero */
 	virtual ~CAiSCQBAttack() {}
 	/* @socom-skeleton end 13CAiSCQBAttack */
@@ -1706,18 +1829,15 @@ public:
 class CAiSFlee : public CAiState
 {
 public:
-	/* port: no DWARF record; 52 bytes (Create 0x2dc4a0); layout from Tick 0x2e5850 and OnSignal
-	 * 0x2e5d60; names invented */
-	u8 m_rechoose; /* +0x28: set by OnSignal(4): a flee that finds no safehouse asks for a new
-	                * reaction (rush / surrender) */
-	CAiMapLoc m_loc; /* +0x2c: the safehouse spot */
-	CSealUnit *m_unit; /* +0x30: cleared by OnSignal(4); with one, a route passing near its
-	                    * members is dropped (CSealUnit::CheckPathProximity) */
+	/* port: no DWARF record, names invented; 100 bytes in SOCOM 2 */
+	u8 m_rechoose; /* +0x58 (s2): set by OnSignal(4): a flee that finds no safehouse asks for a new reaction */
+	CAiMapLoc m_loc; /* +0x5c (s2): the safehouse spot */
+	CSealUnit *m_unit; /* +0x60 (s2): cleared by OnSignal(4); with one, a route passing near its members is dropped */
 
 	/* @socom-skeleton decl 8CAiSFlee */
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
-	virtual bool Tick(float, CSealCtrlAi *);
+	virtual int Tick(float, CSealCtrlAi *);
 	virtual bool CanAttack() const;
 	virtual bool CanScan() const { return false; } /* ELF: move v0,zero */
 	virtual bool CanPursue(CSealCtrlAi *) const { return false; } /* ELF: move v0,zero */
@@ -1728,22 +1848,17 @@ public:
 class CAiSPathRecover : public CAiState
 {
 public:
-	/* port: no DWARF record; 200 bytes (Create 0x2dc644 constructs the path); layout from Tick
-	 * 0x2e5290 and PathFollowTick's push (0x265814); names invented. m_substate: 0 init,
-	 * 1 creep back, 2 register a plan, 3 replan, 4 complete (GetStatus 0x2e5750) */
-	/* The release (264 bytes, was 200: Create 0x2f02e8 (release) builds the path and eight map
-	 * cells; Tick 0x2fb2e0 (release); zSeal part G): m_path and m_dest 4 bytes lower, then the
-	 * open-cell search's counts and end cells per direction and the direction chosen */
-	CAiPath m_path;   /* +0x28: the route from where the AI got to back to m_dest; +0x24 (release) */
-	CAiMapLoc m_dest; /* +0xc4: the path point the AI was stuck short of; +0xc0 (release) */
-	s32 m_counts[8];  /* release: new member; +0xc4: CAiMap::FindOpenCells' cell counts per direction (Tick 0x2fb590 (release)); a direction stuck in is set to the blocked count 10 (0x2fb8d4). name: the user's decision, row M272 */
-	CAiMapLoc m_ends[8]; /* release: new member; +0xe4: FindOpenCells' end cells (0x2fb594 (release)); constructed by Create (0x2f0330 .. 0x2f0350 (release)). name: the user's decision, row M273 */
-	s32 m_best_dir;       /* release: new member; +0x104: the direction walked to (Tick 0x2fb7e0 (release)). name: the user's decision, row M274 */
+	/* port: no DWARF record, names invented; 324 bytes in SOCOM 2. m_substate: 0 init, 1 creep back, 2 register a plan, 3
+	 * replan, 4 complete (GetStatus) */
+	CAiPath m_path;   /* +0x58 (s2): the route from where the AI got to back to m_dest */
+	CAiMapLoc m_dest; /* +0xf4 (s2): the path point the AI was stuck short of */
+	MAP_DIRCOUNT_STRUCT m_open; /* +0xf8 (s2): the open cells' search (CAiMap::FindOpenCells) */
+	s32 m_best_dir;   /* +0x140 (s2): the direction walked to */
 
 	/* @socom-skeleton decl 15CAiSPathRecover */
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
-	virtual bool Tick(float, CSealCtrlAi *);
+	virtual int Tick(float, CSealCtrlAi *);
 	virtual const char * GetStatus() const; /* override: CAiState::GetStatus returns const char * */
 	virtual bool CanAttack() const { return false; } /* ELF: move v0,zero */
 	virtual bool CanPursue(CSealCtrlAi *) const { return false; } /* ELF: move v0,zero */
@@ -1757,16 +1872,16 @@ class CAiSRescued : public CAiState
 	/* @socom-skeleton decl 11CAiSRescued */
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
-	virtual bool Tick(float, CSealCtrlAi *);
+	virtual int Tick(float, CSealCtrlAi *);
 	virtual bool CanAttack() const { return false; } /* ELF: move v0,zero */
 	virtual bool CanScan() const { return false; } /* ELF: move v0,zero */
 	virtual const char * GetScriptResponse() const { return "on_rescued"; } /* ELF returns "on_rescued" (0x4511d8) */
 	virtual ~CAiSRescued() {}
 	void SetExtractValve(CValve *);
-	/* port: no DWARF members; from CSealCtrlAi::PostTick 0x268818 and Tick 0x2592f0 (names invented) */
-	CAiMap::region *m_region; /* +0x28 the extraction region the escortee reached */
-	u32 m_master;             /* +0x2c its follow master's entity id (0: none) */
-	CValve *m_valve;          /* +0x30 SetExtractValve (CMD_EXTRACT: "hostage_rescue"); option bit 0 = set */
+	/* port: no DWARF members (names invented); 100 bytes in SOCOM 2 */
+	CAiMap::region *m_region; /* +0x58 (s2) the extraction region the escortee reached */
+	u32 m_master;             /* +0x5c (s2) its follow master's entity id (0: none) */
+	CValve *m_valve;          /* +0x60 (s2) SetExtractValve (CMD_EXTRACT: "hostage_rescue"); option bit 0 = set */
 	/* @socom-skeleton end 11CAiSRescued */
 };
 
@@ -1776,36 +1891,34 @@ class CAiSSuspended : public CAiState
 	/* @socom-skeleton decl 13CAiSSuspended */
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
-	virtual bool Tick(float, CSealCtrlAi *);
+	virtual int Tick(float, CSealCtrlAi *);
 	virtual bool CanAttack() const { return false; } /* ELF: move v0,zero */
 	virtual bool CanPursue(CSealCtrlAi *) const { return false; } /* ELF: move v0,zero */
 	virtual ~CAiSSuspended() {}
 	/* @socom-skeleton end 13CAiSSuspended */
 
-	/* port: no DWARF type; from Tick 0x2d7c60 / OnSignal 0x2d7e10. 128 bytes (CAiState::Create
-	 * 0x2dc938 new(128)): the matrix is quadword-aligned in the ELF, as CMatrix is (zmath.h), so
-	 * 8 bytes of padding before it and 15 after the bits (the hand-written pads that imitated
-	 * this are gone) */
-	CMatrix m_matrix;         /* +0x30: the node's world matrix when suspended (put back on exit) */
-	u8 m_was_active : 1;      /* +0x70 bit 0: the node was active */
+	/* port: no DWARF type; 176 bytes in SOCOM 2 */
+	CMatrix m_matrix;         /* +0x60 (s2): the node's world matrix when suspended (put back on exit) */
+	u8 m_was_active : 1;      /* +0xa0 (s2) bit 0: the node was active */
 	u8 m_was_updating : 1;    /* bit 1: the entity updated its target list */
 	u8 m_was_targetable : 1;  /* bit 2: the entity was in target lists */
+	AnimSet *m_animset;       /* +0xa4 (s2), new: the seal's anim set when suspended. guess: the name */
 };
 
 class CAiSShotAt : public CAiState
 {
 public:
-	/* port: no DWARF record; 64 bytes (CAiState::Create 0x2dc844); layout from Tick 0x2e8590,
-	 * OnSignal 0x2e8f90 and CSealCtrlAi::Tick's push (0x2693d0); names invented */
-	s8 m_old_stance; /* +0x28: the stance when pushed, restored on pop */
-	CPnt3D m_pos; /* +0x2c: where the shots came from (later: the spot the AI dodged from) */
-	CEntity *m_shooter; /* +0x38 */
-	u8 m_moving; /* +0x3c: on its way to a cover cell */
+	/* port: no DWARF record, names invented; 112 bytes in SOCOM 2. New override: PostTick 0x33b190 (s2) (part 8) */
+	s16 m_anim; /* +0x58 (s2), new: the anim played; -1 none. guess: the name */
+	s8 m_old_stance; /* +0x5a (s2): the stance when pushed, restored on pop */
+	CPnt3D m_pos; /* +0x5c (s2): where the shots came from (later: the spot the AI dodged from) */
+	CEntity *m_shooter; /* +0x68 (s2) */
+	u8 m_moving; /* +0x6c (s2): on its way to a cover cell */
 
 	/* @socom-skeleton decl 10CAiSShotAt */
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
-	virtual bool Tick(float, CSealCtrlAi *);
+	virtual int Tick(float, CSealCtrlAi *);
 	virtual bool CanPursue(CSealCtrlAi *) const { return false; } /* ELF: move v0,zero */
 	virtual ~CAiSShotAt() {}
 	/* @socom-skeleton end 10CAiSShotAt */
@@ -1814,14 +1927,14 @@ public:
 class CAiSNoAmmo : public CAiState
 {
 public:
-	/* port: no DWARF record; from Tick 0x2e77f0 / OnSignal 0x2e7de0, names invented */
-	CPickup* m_pickup; /* +0x28 the ammo box walked to */
-	CAiMapLoc m_loc;   /* +0x2c the AI's cell when it set out */
+	/* port: no DWARF record, names invented; 96 bytes in SOCOM 2 */
+	CPickup* m_pickup; /* +0x58 (s2) the ammo box walked to */
+	CAiMapLoc m_loc;   /* +0x5c (s2) the AI's cell when it set out */
 
 	/* @socom-skeleton decl 10CAiSNoAmmo */
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
-	virtual bool Tick(float, CSealCtrlAi *);
+	virtual int Tick(float, CSealCtrlAi *);
 	virtual bool CanAttack() const { return false; } /* ELF: move v0,zero */
 	virtual ~CAiSNoAmmo() {}
 	/* @socom-skeleton end 10CAiSNoAmmo */
@@ -1830,45 +1943,38 @@ public:
 class CAiSHostage : public CAiState
 {
 public:
-	/* port: no DWARF record; 44 bytes (Create 0x2dc5cc); layout from Tick 0x2da2d0 and
-	 * OnCommand's GETDOWN (0x281f10); names invented. m_substate: 0 wait (never left: ELF),
-	 * 1 down at m_time, 2 / 3 up */
-	CZSealBody *m_commander; /* +0x28: the seal who gave the order */
+	/* port: no DWARF record, names invented; 96 bytes in SOCOM 2, which keeps the captor's ids, not his body: SetCaptor
+	 * 0x3353a0, CanAttack 0x334e70, CanScan 0x335400 (false both), CanPushAiState 0x335410 (s2) (part 8) */
+	s32 m_captor_team; /* +0x58 (s2), new: his team bits; -1 from OnSignal 4. guess: the name */
+	u32 m_captor; /* +0x5c (s2), new: the captor's entity id (invalidId none). guess: the name */
+	void SetCaptor(CZSealBody *, bool); /* 0x3353a0 (s2), new */
 
 	/* @socom-skeleton decl 11CAiSHostage */
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
-	virtual bool Tick(float, CSealCtrlAi *);
+	virtual int Tick(float, CSealCtrlAi *);
 	virtual ~CAiSHostage() {}
 	/* @socom-skeleton end 11CAiSHostage */
 };
 
-class CAiSPlan : public CAiState
-{
-
-};
 
 class CAiSEvent : public CAiState
 {
 public:
-	/* 88 bytes (CAiState::Create 0x2dc45c, which clears m_look_time); layout from Tick
-	 * 0x2e5e80 and HandleEvent 0x2dcd60, names invented. m_option_flags: 1 look at m_vec,
-	 * 2 go to m_vec (else m_pos), 4 flinch, 8 startled (sound 20, no attack), 0x10 end when the target is
-	 * seen, 0x20 end when under fire, 0x40 resume when uncovered */
-	/* The release (108 bytes, Create 0x2f0100 (release); OnSignal 0x2fcd10, Tick 0x2fc2e0,
-	 * ComputeNextState 0x2fcc10, SetName 0x2fccb0 (release); zSeal part G): the members to
-	 * m_start 4 bytes lower; two new floats around m_timer (which keeps +0x50), m_next +0x58
-	 * and a 16-character name at +0x59 */
-	s8 m_type;          /* +0x28 CAiEvent::EVENT; +0x24 (release) */
-	CPnt3D m_pos;       /* +0x2c the event's position; +0x28 (release) */
-	CPnt3D m_vec;       /* +0x38 its source (a shooter); +0x34 (release) */
-	Rfloat m_look_time; /* +0x44 how long each look lasts; +0x40 (release) */
-	CAiMapLoc m_start;  /* +0x4c where the AI stood when it set off; +0x48 (release) */
-	f32 m_wait;         /* release: new member; +0x4c: the wait before the next phase with option 2 (Tick 0x2fc6f4 (release)); OnSignal 4 sets 0.5 (0x2fcd74 (release)); OnSeeCorpse sets 1 + 2 x (the time dead / 5) (0x260c84 (release); seal_ai.cpp writes m_timer there: to follow). name: the user's decision, row M275 */
-	f32 m_timer;        /* +0x50 the wait (phase 7); +0x50 (release) */
-	f32 m_react_wait;   /* release: new member; +0x54: the wait after the reaction (ComputeNextState's argument in phase 0, 0x2fc444 (release)); OnSignal 4 clears it. name: the user's decision, row M276 */
-	u8 m_next;          /* +0x54 the phase after the wait; +0x58 (release) */
-	char m_seq_name[16];    /* release: new member; +0x59: a script sequence run when the state ends (ActivateSeq, Tick 0x2fcbc8 (release)); SetName copies it (16 characters), OnSignal 4 clears it. name: the user's decision, row M277 */
+	/* names invented; 160 bytes in SOCOM 2. m_option_flags: 1 look at m_vec, 2 go to m_vec (else m_pos), 4 flinch, 8 startled
+	 * (sound 20, no attack), 0x10 end when the target is seen, 0x20 end when under fire, 0x40 resume when uncovered. New:
+	 * PostTick 0x338b80 (override), PlayResponseAnim 0x338a30 (s2) (part 8) */
+	s8 m_type;          /* +0x58 (s2) CAiEvent::EVENT */
+	CPnt3D m_pos;       /* +0x5c (s2) the event's position */
+	CPnt3D m_vec;       /* +0x68 (s2) its source (a shooter) */
+	Rfloat m_look_time; /* +0x74 (s2) how long each look lasts */
+	CAiMapLoc m_start;  /* +0x7c (s2) where the AI stood when it set off */
+	f32 m_wait;         /* +0x80 (s2) the wait before the next phase with option 2 (0.5 from OnSignal 4) */
+	f32 m_timer;        /* +0x84 (s2) the wait (phase 7) */
+	f32 m_react_wait;   /* +0x88 (s2) the wait after the reaction */
+	u8 m_next;          /* +0x8c (s2) the phase after the wait */
+	u8 m_responded;     /* +0x8d (s2), new: PostTick and Tick. guess: the name */
+	char m_seq_name[16]; /* +0x8e (s2): a script sequence run when the state ends (SetName) */
 	CAiSEvent() { m_look_time.m_min = 0.0f; m_look_time.m_range = 0.0f; }
 
 	/* @socom-skeleton decl 9CAiSEvent */
@@ -1878,7 +1984,7 @@ public:
 	 * around, 9 last look */
 	enum EVENT_STATE : u8 { ES_REACT, ES_LOOK, ES_LOOK_SOURCE, ES_ROUTE, ES_TRAVEL, ES_ARRIVED, ES_WAITED, ES_WAIT, ES_LOOK_AROUND, ES_LAST_LOOK };
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
-	virtual bool Tick(float, CSealCtrlAi *);
+	virtual int Tick(float, CSealCtrlAi *);
 	virtual const char * GetStatus() const; /* override: CAiState::GetStatus returns const char * */
 	virtual bool CanAttack() const;
 	virtual bool CanPursue(CSealCtrlAi *) const;
@@ -1894,7 +2000,7 @@ class CAiSTarget : public CAiState
 	/* @socom-skeleton decl 10CAiSTarget */
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
-	virtual bool Tick(float, CSealCtrlAi *); /* port: an override returns its base's type */
+	virtual int Tick(float, CSealCtrlAi *); /* port: an override returns its base's type */
 	virtual ~CAiSTarget() {}
 	/* @socom-skeleton end 10CAiSTarget */
 };
@@ -1906,21 +2012,19 @@ public:
 	 * 0x25d0c0 and SensorPreTick's push (0x2b2a40); names invented. m_substate (jump table
 	 * 0x451530): 0 wait for the grenade to stop, 2 travel, 3 flee, 4 kick, 5 kicked, 6 / 7 / 8
 	 * pick up and throw back, 9 choose a stance, 10 crouch, 11 stand, 12 done */
-	CPickup *m_pickup;  /* +0x28: the live grenade's pickup */
-	u8 m_gone;          /* +0x2c: the grenade went away (exploded): the state ends at m_time */
-	u32 m_pickup_id;    /* +0x30: the pickup's m_id when pushed */
-	u32 m_unk_34;
-	CAiMapLoc m_dest;   /* +0x38: the grenade's cell */
-	u32 m_unk_3c;
-	u8 m_next;          /* +0x40: the phase once the route ends (4 kick, 6 throw back, 9 hide); +0x3c (release: the release's phases 4 kick, 5 throw back, 6 hide) */
-	/* The release (Tick 0x262a10 (release), seal_ai.cpp part F1, second worker): every member
-	 * above 4 bytes lower (CAiState is 36 bytes), and the return throw computed ahead by
-	 * CSealCtrlAi::SetReturnVelocity 0x264600 (release) into the members below; the anim
-	 * callbacks (GrenadeThrowCallback .. GrenadeReleaseCallback) launch it from there. */
-	u8 m_return_set;    /* release: new member; +0x3d: set by SetReturnVelocity (0x264a40 (release)); no reader seen. name: the user's decision, row M263 */
-	u32 m_unk_40[3];    /* release: new member; +0x40 .. +0x4b: no access seen in the grenade code (Tick, SetReturnVelocity, the four callbacks); the extent lies between +0x3d and +0x4c. guess */
-	CPnt3D m_return_dir; /* release: new member; +0x4c: the return's direction (SetReturnVelocity 0x264778 / 0x2648e0 (release)). name: the user's decision, row M264 */
-	CPnt3D m_return_vel; /* release: new member; +0x58: the return's velocity in the thrower's frame (SetReturnVelocity 0x264984 / 0x264a24 (release)); the callbacks rotate it by the body's matrix (0x2642dc, 0x264538 (release)). name: the user's decision, row M265 */
+	/* 148 bytes in SOCOM 2. The return throw is computed ahead by CSealCtrlAi::SetReturnVelocity into the last members; the
+	 * anim callbacks launch it from there. New: SetPickup 0x29dc00, the overrides PostTick 0x29d750, CanLookAround 0x2b2c20
+	 * (false) (s2) (part 7) */
+	CPickup *m_pickup;  /* +0x58 (s2): the live grenade's pickup */
+	u8 m_gone;          /* +0x5c (s2): the grenade went away (exploded): the state ends at m_time */
+	u32 m_pickup_id;    /* +0x60 (s2): the pickup's m_id when pushed */
+	u32 m_unk_34;       /* +0x64 (s2) */
+	CAiMapLoc m_dest;   /* +0x68 (s2): the grenade's cell */
+	u8 m_next;          /* +0x6c (s2): the phase once the route ends */
+	u8 m_return_set;    /* +0x6d (s2): set by SetReturnVelocity; no reader seen */
+	CPnt3D m_unk_40;    /* +0x70 (s2): a point */
+	CPnt3D m_return_dir; /* +0x7c (s2): the return's direction */
+	CPnt3D m_return_vel; /* +0x88 (s2): the return's velocity in the thrower's frame */
 
 	/* @socom-skeleton decl 11CAiSGrenade */
 public:
@@ -1932,7 +2036,7 @@ public:
 	static bool GrenadeReleaseCallback(CAiSAnimate *, CSealCtrlAi *, void *); /* 0x2644e0 (release), new */
 	CZProjectile *GetProjectile() const; /* port: inline in the release's Tick, SetReturnVelocity and the callbacks: the pickup's projectile while the pickup is still the one pushed, else NULL */
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
-	virtual bool Tick(float, CSealCtrlAi *); /* port: an override returns its base's type */
+	virtual int Tick(float, CSealCtrlAi *); /* port: an override returns its base's type */
 	/* the release removed the override CanAttack (0x26c750, false): the table's slot +0x20 is CAiState's (0x276b50 (release), true) */
 	virtual bool CanPursue(CSealCtrlAi *) const { return false; } /* ELF: move v0,zero; 0x276de0 (release) */
 	virtual ~CAiSGrenade() {}
@@ -1942,21 +2046,20 @@ public:
 class CAiSStunResponse : public CAiState
 {
 public:
-	/* STATE_STUNNED, 68 bytes (CAiState::Create 0x2dc880); layout from Tick 0x2e6930, OnSignal
-	 * 0x2e6b70 and CSealCtrlAi::OnStunDamage 0x269c00, names invented. m_time: the stun's
-	 * amount. m_substate: 0 delay, 1 start the anim, 2 the anim plays (state ends with it) */
-	u32 m_type;            /* +0x28 STUN_TYPE */
-	s32 m_anim;            /* +0x2c the reaction's AnimType (read as s16; -1 none) */
-	f32 m_delay;           /* +0x30 before the anim (OnSignal 0: 0..0.75 s) */
-	CSnd *m_sound;         /* +0x34 the cough (NULL none) */
-	Rfloat m_cough_period; /* +0x38 a CAiTimer (0.15 + 0..0.25 s between coughs) */
-	f32 m_cough_timer;     /* +0x40 */
+	/* names invented; 116 bytes in SOCOM 2. m_time: the stun's amount. m_substate: 0 delay, 1 start the anim, 2 the anim
+	 * plays (state ends with it) */
+	u32 m_type;            /* +0x58 (s2) STUN_TYPE */
+	s32 m_anim;            /* +0x5c (s2) the reaction's AnimType (read as s16; -1 none) */
+	f32 m_delay;           /* +0x60 (s2) before the anim (OnSignal 0: 0..0.75 s) */
+	CSnd *m_sound;         /* +0x64 (s2) the cough (NULL none) */
+	Rfloat m_cough_period; /* +0x68 (s2) a CAiTimer (0.15 + 0..0.25 s between coughs) */
+	f32 m_cough_timer;     /* +0x70 (s2) */
 	CAiSStunResponse() { m_cough_period.m_min = 0.0f; m_cough_period.m_range = 0.0f; m_cough_timer = 0.0f; } /* ELF: the timer starts at the period (0) */
 
 	/* @socom-skeleton decl 16CAiSStunResponse */
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
-	virtual bool Tick(float, CSealCtrlAi *); /* port: an override returns its base's type */
+	virtual int Tick(float, CSealCtrlAi *); /* port: an override returns its base's type */
 	virtual bool CanAttack() const { return false; } /* ELF: move v0,zero */
 	virtual ~CAiSStunResponse() {}
 	/* @socom-skeleton end 16CAiSStunResponse */
@@ -1965,24 +2068,20 @@ public:
 class CAiSRush : public CAiState
 {
 public:
-	/* port: no DWARF record; 52 bytes (Create 0x2dc7cc); layout from Tick 0x2e4ab0, OnSignal
-	 * 0x2e51f0, SetTarget 0x2e51d0 and CTState::Tick 0x2b5820; names invented. m_option_flags:
-	 * bit 0 end at m_time (state clock), bit 1 end within sqrt(m_range_sq) of the target, bit 2
-	 * end when the AI's own target is in sight, bit 3 one route failure is waited out */
-	/* The release (60 bytes, was 52: Create 0x2f0494 (release); zSeal part G; Tick 0x2fa760 and
-	 * OnSignal 0x2fb0b0 (release) worked in seal_airesponse.cpp): the members 4 bytes lower and
-	 * a timer after them */
-	f32 m_range_sq; /* +0x28; +0x24 (release) */
-	u32 m_target; /* +0x2c: the rushed seal's entity id (invalidId none); +0x28 (release) */
-	CAiMapLoc m_dest; /* +0x30: the target's cell the route was planned to; +0x2c (release) */
-	Rfloat m_cry_period; /* release: new member; +0x30: a CAiTimer's period (CAiTimer is declared below): Create clears it (0x2f04d0 .. 0x2f04e0 (release)), OnSignal 4 sets 1 + 0..4 (0x2fb144 (release)). name: the user's decision, row M278 */
-	f32 m_cry_timer; /* release: new member; +0x38: the timer drawn from it (Create 0x2f04f4, OnSignal 0 0x2fb1dc (release)). name: the user's decision, row M279 */
-	CAiSRush() { m_cry_period.m_min = 0.0f; m_cry_period.m_range = 0.0f; m_cry_timer = 0.0f; } /* release: Create draws the timer from the period {0, 0} */
+	/* port: no DWARF record, names invented; 112 bytes in SOCOM 2. m_option_flags: bit 0 end at m_time (state clock), bit 1
+	 * end within sqrt(m_range_sq) of the target, bit 2 end when the AI's own target is in sight, bit 3 one route failure is
+	 * waited out */
+	f32 m_range_sq; /* +0x58 (s2) */
+	u32 m_target; /* +0x5c (s2): the rushed seal's entity id (invalidId none) */
+	CAiMapLoc m_dest; /* +0x60 (s2): the target's cell the route was planned to */
+	Rfloat m_cry_period; /* +0x64 (s2): a CAiTimer's period */
+	f32 m_cry_timer; /* +0x6c (s2): the timer drawn from it */
+	CAiSRush() { m_cry_period.m_min = 0.0f; m_cry_period.m_range = 0.0f; m_cry_timer = 0.0f; } /* Create draws the timer from the period {0, 0} */
 
 	/* @socom-skeleton decl 8CAiSRush */
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
-	virtual bool Tick(float, CSealCtrlAi *); /* port: an override returns its base's type */
+	virtual int Tick(float, CSealCtrlAi *); /* port: an override returns its base's type */
 	virtual ~CAiSRush() {}
 	void SetTarget(CZSealBody *);
 	/* @socom-skeleton end 8CAiSRush */
@@ -2001,6 +2100,37 @@ public:
 	static float bias;
 	/* @socom-skeleton end 10CAiPlanner */
 	/* SOCOM 2: a planner is its vtable pointer alone (a cleared byte stood at +0x4) */
+};
+
+/* new in SOCOM 2 (24, SOCOM 1's STATE_CORPSE): plans a path through a list of places, runs it and pushes a step on its
+ * success or failure; 288 bytes, vtable 0x554710, Tick 0x325af0, PlanPath 0x325f00, AppendLoc 0x3260a0, SetPlanner
+ * 0x326140, OnSignal 0x326150, GetStatus 0x326290 (s2) (seal_aistate.cpp, part 8). Names: approved for the class, its
+ * functions and the modes, guess for the members */
+class CAiSPlan : public CAiState
+{
+public:
+	enum PLAN_MODE { PLAN_START, PLAN_WAIT, PLAN_RUN, PLAN_FAILED }; /* m_substate */
+	CAiMapLocVec m_locs; /* +0x58 (s2): the places to pass (AppendLoc) */
+	CAiPath m_path; /* +0x64 (s2) */
+	CAiPlanner *m_planner; /* +0x100 (s2): SetPlanner; NULL: the path type's own */
+	u8 m_planner_type; /* +0x104 (s2): SetPlanner's second argument */
+	CAiState *m_parent; /* +0x108 (s2) */
+	s32 m_path_limit; /* +0x10c (s2) */
+	s32 m_success_step; /* +0x110 (s2): the pushing state's phase after the walk (-1 none) */
+	s32 m_fail_step; /* +0x114 (s2): its phase when there is no path (-1 none) */
+	f32 m_speed; /* +0x118 (s2): 1.0 from OnSignal 4 */
+	s32 m_arrive_dist; /* +0x11c (s2): -1 from OnSignal 4 */
+};
+
+/* new in SOCOM 2: searches a cell hidden from the plan's end (vtable 0x5546f0; reset 0x32c510, is_goal 0x32c520, dist
+ * 0x32c660 (s2); CSealCtrlAi::PushHidePlan, seal_aistate.cpp, part 8); 20 bytes. guess: the members' names */
+class CAiHidePlanner : public CAiPlanner
+{
+public:
+	bool m_hidden; /* +0x4 (s2): a cell out of sight is wanted (else one in sight); PushHidePlan sets 1 */
+	s32 m_min_dist; /* +0x8 (s2): the cells it must lie away from the start (5; 0 any) */
+	f32 m_visibility; /* +0xc (s2): the limit of the line's visibility (0.5) */
+	CAiMapLoc m_start; /* +0x10 (s2): reset keeps the start */
 };
 
 /* the path types' planners (vtables 0x553880, 0x553860, 0x553840 (s2); RTTI names CBasicPlanner, CStealthPlanner,
@@ -2036,14 +2166,6 @@ class CAiParams
 
 };
 
-class CAiTimer
-{
-public:
-	static constexpr f32 infinite = -1.0f; /* infinite__8CAiTimer (0x448f10, read-only) is the static -1.0f (0xbf800000); a non-static member here made CAiTimer 16 bytes instead of DWARF's 12 */
-	Rfloat m_period;
-	f32 m_timer;
-};
-
 /* DWARF: CAiTrigger, byte_size 24 */
 class CAiTrigger
 {
@@ -2052,24 +2174,6 @@ public:
 	Rfloat m_dn_time;
 	f32 m_timer;
 	f32 m_marker;
-};
-
-class CAiState;
-/* DWARF: CAiStateStack, byte_size 12: an MSL list (pointer storage); the top of the stack is
- * the front (CSealCtrlAi::GetAiState 0x2dbd20) */
-class CAiStateStack : public std::list<CAiState *>
-{
-public:
-	/* In the release two new members after the list (12 bytes; 20 in the release): the inline
-	 * constructor stores -1 and 0 through the stack's own base (CSealCtrlAi's ctor, 0x2754cc ..
-	 * 0x2754d4 (release)); CSealCtrlAi::UpdateStackFlags 0x2eeba4 / 0x2eeba8 (release) writes
-	 * both from the stacked states. names: the user's decision, row M46 */
-	s32 m_allowed_mask; /* release: new member; +0x0c: UpdateStackFlags starts it at -1 and ANDs
-	                     * in a mask per stacked state (the new 0x2eebd0 (release) of the state's
-	                     * type); CanPushAiState reads it (0x2ef6ec (release)) */
-	u32 m_state_mask; /* release: new member; +0x10: bit (1 << AI_STATE) of every stacked state
-	                   * (UpdateStackFlags); FindAiState tests it (0x2ef5f0 (release)) */
-	CAiStateStack() : m_allowed_mask(-1), m_state_mask(0) { }
 };
 
 class CAiCone
@@ -2236,6 +2340,14 @@ public:
 /* @socom-skeleton end 9CAiVisMap */
 
 extern CAiMaps AiMaps; /* ai_maps.cpp (0x49b190) */
+
+/* new in SOCOM 2 (zSeal, part 7): a chance; the call says whether it comes true. guess: the member's name */
+struct RandBool
+{
+	f32 m_chance; /* +0x0 */
+	RandBool(float chance) : m_chance(chance) {} /* 0x2a0f10 (s2) */
+	bool operator()() const { return 0.0f + 1.0f * ((f32)rand() * 4.656613e-10f) <= m_chance; } /* 0x2a0ea0 (s2) */
+};
 
 /* zmath.h declares it; the release has it in ai_main.cpp */
 /* s2_proto: removed; (0x17d9a0 (release)) inlined everywhere */

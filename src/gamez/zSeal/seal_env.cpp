@@ -416,7 +416,7 @@ CZAnim** CZSealBody::m_sealstep;
 zdb::CTexHandle** CZSealBody::m_steptexhandles;
 
 /* @socom-skeleton stub m_motionRdrFile__10CZSealBody */
-CRdrFile *CZSealBody::m_motionRdrFile;
+/* s2_proto: removed; with InitMotionRdrFile */
 
 /* @socom-skeleton stub m_cqb_sound__10CZSealBody */
 CSnd* CZSealBody::m_cqb_sound;
@@ -548,8 +548,7 @@ void CZSealBody::UpdateAiMapLoc()
 					m_snakePath.AddSnakePoint(loc, snake_point_arg, 0);
 				}
 
-				if (changed)
-					changed = static_cast<CSealCtrl *>(m_control)->UpdateAiVisMap();
+				changed = false; /* no vis maps in SOCOM 2 */
 
 				if (m_isAlive)
 					AiMaps.SetOccupied(old, loc, m_id);
@@ -1127,7 +1126,7 @@ bool CZSealBody::CheckDIFwd1(float &fb, float &strafe, float &)
 	 * for a climbable wall, appflags 2). ELF quirk kept: the hit probe point (the root bone
 	 * pushed along the move by 1.2 x the hit distance, at least 8) is computed and unused. */
 	/* the release NULL-tests m_fwdhit itself each time (0x2b0208, 0x2b0368, 0x2b0568 (release)) */
-	zdb::CHit *hit = m_fwdhit != NULL && m_fwdhit->m_node != NULL ? m_fwdhit : NULL;
+	zdb::CHit *hit = m_fwdhit.m_node != NULL ? &m_fwdhit : NULL;
 
 	if (hit == NULL)
 	{
@@ -1156,7 +1155,7 @@ bool CZSealBody::CheckDIFwd1(float &fb, float &strafe, float &)
 	m_node->m_matrix.Transform(&local, &rootw, 1);
 	CZBodyAnimBlend *top = m_blends.Top();
 	(void)top;
-	hit = m_fwdhit != NULL && m_fwdhit->m_node != NULL ? m_fwdhit : NULL;
+	hit = m_fwdhit.m_node != NULL ? &m_fwdhit : NULL;
 	CPnt3D d = hit->m_pos;
 	d.Sub(&rootw, &d);
 	f32 dist = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z); /* the ELF's order (0x2a1d90: adda / madd) */
@@ -1188,7 +1187,7 @@ bool CZSealBody::CheckDIFwd1(float &fb, float &strafe, float &)
 	CPnt3D probe;
 	m_node->m_matrix.Transform(&local, &probe, 1);
 	(void)probe;
-	hit = m_fwdhit != NULL && m_fwdhit->m_node != NULL ? m_fwdhit : NULL;
+	hit = m_fwdhit.m_node != NULL ? &m_fwdhit : NULL;
 
 	if (hit == NULL)
 	{
@@ -1215,7 +1214,7 @@ bool CZSealBody::CheckDIFwd1(float &fb, float &strafe, float &)
 	ImpactFront(hit, &rootw);
 
 	if (hit->m_poly->m_appflags != 2)
-		m_fwdhit->m_node = NULL;
+		m_fwdhit.m_node = NULL;
 
 	fb = 0.0f;
 	strafe = 0.0f;
@@ -1386,7 +1385,7 @@ bool CZSealBody::CanTraverse(CDIType type)
 	/* the release (0x2af6f0 .. 0x2afac4 (release)): m_fwdhit is NULL-tested; CanDoAction(2)
 	 * replaces the state and stun tests; a ladder (flags 2) only when the seal holds none and
 	 * the ladder found by the wall's node has no user, for an AI only in its mode 7 */
-	zdb::CHit* hit = m_fwdhit != NULL && m_fwdhit->m_node != NULL ? m_fwdhit : NULL;
+	zdb::CHit* hit = m_fwdhit.m_node != NULL ? &m_fwdhit : NULL;
 
 	if (hit == NULL)
 		return false;
@@ -1438,7 +1437,7 @@ bool CZSealBody::CanTraverse(CDIType type)
 	case 2:
 	{
 		/* 0x2af9a0 .. 0x2afa98 (release) */
-		if ((f32)m_ladder_id != 65535.0f)
+		if (m_on_ladder)
 			return false;
 
 		CLadderData *ladder = theMission.m_ladders->GetLadderByNode(hit->m_node, true);
@@ -1459,7 +1458,7 @@ bool CZSealBody::CanTraverse(CDIType type)
 		if (height <= 10.0f)
 		{
 			CPnt3D pos = *GetPosW();
-			ImpactFront(m_fwdhit != NULL && m_fwdhit->m_node != NULL ? m_fwdhit : NULL, &pos);
+			ImpactFront(m_fwdhit.m_node != NULL ? &m_fwdhit : NULL, &pos);
 			return false;
 		}
 
@@ -1831,7 +1830,7 @@ float CZSealBody::ImpactFront(zdb::IntersectStruct *hit, CPnt3D *pos)
 
 		/* the release: a seal holding no ladder takes this one, found by its node: one more
 		 * user, its index kept in m_ladder_id (0x2ae68c .. 0x2ae700 (release)) */
-		if ((f32)m_ladder_id == 65535.0f)
+		if (!m_on_ladder)
 		{
 			CLadderData *ladder = theMission.m_ladders->GetLadderByNode(hit->m_node, true);
 
@@ -1839,6 +1838,7 @@ float CZSealBody::ImpactFront(zdb::IntersectStruct *hit, CPnt3D *pos)
 			{
 				ladder->m_users++;
 				m_ladder_id = (u16)ladder->m_index;
+				m_on_ladder = 1;
 			}
 		}
 
@@ -2132,13 +2132,13 @@ void CZSealBody::SetWallHit(zdb::IntersectStruct* wallhit, CPnt3D* first, CPnt3D
 {
     if (!wallhit)
     {
-        m_fwdhit->m_node = NULL;
+        m_fwdhit.m_node = NULL;
     }
     else
     {
-        memcpy(m_fwdhit, wallhit, sizeof(zdb::IntersectStruct));
-        m_fwdhit->m_hit0 = *first;
-        m_fwdhit->m_hit1 = *second;
+        memcpy(&m_fwdhit, wallhit, sizeof(zdb::IntersectStruct));
+        m_fwdhit.m_hit0 = *first;
+        m_fwdhit.m_hit1 = *second;
     }
 }
 
@@ -2150,13 +2150,13 @@ void CZSealBody::SetWepHit(zdb::IntersectStruct *hit)
 	 * the poly is not copied) */
 	if (hit != NULL)
 	{
-		m_wephit->m_pos = hit->m_pos;
-		m_wephit->m_norm = hit->m_norm;
-		m_wephit->m_node = hit->m_node;
+		m_wephit.m_pos = hit->m_pos;
+		m_wephit.m_norm = hit->m_norm;
+		m_wephit.m_node = hit->m_node;
 	}
 	else
 	{
-		m_wephit->m_node = NULL;
+		m_wephit.m_node = NULL;
 	}
 }
 
@@ -2693,7 +2693,7 @@ CPnt3D * CZSealBody::GetLookDirW(CPnt3D *dir) const
 {
 	/* 0x29e850: the look direction (CLook::m_curr_dir) turned into world space by the node
 	 * rotation */
-	m_node->m_matrix.Rotate(&m_look->m_curr_dir, dir, 1);
+	m_node->m_matrix.Rotate(&m_look.m_curr_dir, dir, 1);
 	return dir;
 }
 
@@ -2797,7 +2797,7 @@ unsigned char CZSealBody::SetLookDir(const CPnt3D *dir, float rate)
 	if (!CanHeadLook())
 		return 0;
 
-	return m_look->SetLookDir(this, dir, rate);
+	return m_look.SetLookDir(this, dir, rate);
 }
 
 /* @socom-skeleton stub SetEyeLookDir__10CZSealBodyFffPC6CPnt3Df */
@@ -2823,7 +2823,7 @@ bool CZSealBody::SetEyeLookDir(float pitch, float yaw, const CPnt3D *, float rat
 	if (!rendered)
 		return false;
 
-	CPnt3D *curr = &m_eyelook->m_curr_dir;
+	CPnt3D *curr = &m_eyelook.m_curr_dir;
 	CQuat qx, qy, q;
 
 	/* the ELF tests pitch < 0 / yaw < 0 for the second branch (0x29dbd8, 0x29dc28) */
@@ -2841,7 +2841,7 @@ bool CZSealBody::SetEyeLookDir(float pitch, float yaw, const CPnt3D *, float rat
 	CPnt3D dir, goal;
 	q.Apply(&CPnt3D::unit_nz, &dir, 1);
 	CalcGoalDir(curr, &dir, &goal, 0.13962634f, -0.244346113f /* 0x3e7a35de */, -0.296706f, 0.296706f);
-	m_eyelook->SetDir(&goal, curr, rate * 1.5f);
+	m_eyelook.SetDir(&goal, curr, rate * 1.5f);
 	return true;
 }
 
@@ -3147,7 +3147,7 @@ void CZSealBody::ApplyLookAnim(float yaw, float pitch)
 CPnt3D * CZSealBody::GetLookDir() const
 {
 	/* 0x29cde0 */
-	return &m_look->m_curr_dir;
+	return const_cast<CPnt3D *>(&m_look.m_curr_dir);
 }
 
 /* @socom-skeleton stub ApplyEyeLookAnim__10CZSealBodyFv */
@@ -3160,7 +3160,7 @@ void CZSealBody::ApplyEyeLookAnim()
 		return;
 
 	CQuat q;
-	q.Align(CPnt3D::unit_nz, m_eyelook->m_curr_dir);
+	q.Align(CPnt3D::unit_nz, m_eyelook.m_curr_dir);
 	m_reyeball->m_rot = q;
 	m_leyeball->m_rot = q;
 	m_reyeball->m_node->SetRotation(m_reyeball->m_rot);
@@ -3177,7 +3177,7 @@ void CZSealBody::ApplyBlinkAnim()
 		return;
 
 	CQuat q;
-	q.Align(CPnt3D::unit_nz, m_blink->m_curr_dir);
+	q.Align(CPnt3D::unit_nz, m_blink.m_curr_dir);
 	m_reyelid->m_rot = q;
 	m_leyelid->m_rot = q;
 	m_reyelid->m_node->SetRotation(m_reyelid->m_rot);
@@ -3230,7 +3230,7 @@ void CZSealBody::PitchAnim(CPnt3D *, CPnt3D *aim_goal)
 	if (m_state == 2)
 		return;
 
-	f32 weight = m_fire->Weight();
+	f32 weight = m_fire.Weight();
 
 	if (weight <= 0.0f)
 		return;
@@ -3400,13 +3400,13 @@ void CZSealBody::OnWeaponHit(zdb::IntersectStruct* intersection, CZProjectile* p
 
 		if (intersection == NULL)
 		{
-			m_wephit->m_node = NULL;
+			m_wephit.m_node = NULL;
 		}
 		else
 		{
-			m_wephit->m_pos = intersection->m_pos;
-			m_wephit->m_norm = intersection->m_norm;
-			m_wephit->m_node = intersection->m_node;
+			m_wephit.m_pos = intersection->m_pos;
+			m_wephit.m_norm = intersection->m_norm;
+			m_wephit.m_node = intersection->m_node;
 		}
 
 		HandleDamage(projectile);
@@ -3426,7 +3426,7 @@ void CZSealBody::HandleWepHit()
 {
 	/* 0x29c420: the weapon hit is consumed. ELF quirk kept: the top blend is read for
 	 * nothing. */
-	m_wephit->m_node = NULL;
+	m_wephit.m_node = NULL;
 	m_blends.Top();
 }
 
@@ -3499,12 +3499,12 @@ int CZSealBody::HandleFallingDamage(float impact)
 		m_killer_weapon_index = 253;
 		AnnounceKill();
 
-		m_head_health -= m_head_healthMax * 1.0f;
-		m_body_health -= m_body_healthMax * 1.0f;
-		m_larm_health -= m_larm_healthMax * 1.0f;
-		m_rarm_health -= m_rarm_healthMax * 1.0f;
-		m_lleg_health -= m_lleg_healthMax * 1.0f;
-		m_rleg_health -= m_rleg_healthMax * 1.0f;
+		m_loc_health[(int)DAMAGE_LOCATION::HEAD] -= m_loc_healthMax[(int)DAMAGE_LOCATION::HEAD] * 1.0f;
+		m_loc_health[(int)DAMAGE_LOCATION::BODY] -= m_loc_healthMax[(int)DAMAGE_LOCATION::BODY] * 1.0f;
+		m_loc_health[(int)DAMAGE_LOCATION::LARM] -= m_loc_healthMax[(int)DAMAGE_LOCATION::LARM] * 1.0f;
+		m_loc_health[(int)DAMAGE_LOCATION::RARM] -= m_loc_healthMax[(int)DAMAGE_LOCATION::RARM] * 1.0f;
+		m_loc_health[(int)DAMAGE_LOCATION::LLEG] -= m_loc_healthMax[(int)DAMAGE_LOCATION::LLEG] * 1.0f;
+		m_loc_health[(int)DAMAGE_LOCATION::RLEG] -= m_loc_healthMax[(int)DAMAGE_LOCATION::RLEG] * 1.0f;
 	}
 	else if (damage == 1)
 	{
@@ -3615,14 +3615,14 @@ void CZSealBody::HandleDamageNonExplosive(CZProjectile *projectile, CZBodyPart *
 	}
 	else if (part == m_lthigh || part == m_lcalf)
 	{
-		if (m_rleg_health <= 0.0f)
+		if (m_loc_health[(int)DAMAGE_LOCATION::RLEG] <= 0.0f)
 			body = true;
 		else
 			DamageLLeg(projectile);
 	}
 	else if (part == m_rthigh || part == m_rcalf)
 	{
-		if (m_rleg_health <= 0.0f)
+		if (m_loc_health[(int)DAMAGE_LOCATION::RLEG] <= 0.0f)
 			body = true;
 		else
 			DamageRLeg(projectile);
@@ -3654,7 +3654,7 @@ void CZSealBody::HandleDamage(CZProjectile *projectile)
 		m_lastprojectile = projectile;
 
 	std::vector<CZBodyPart *> parts = m_body_parts;
-	zdb::IntersectStruct *hit = m_wephit != NULL && m_wephit->m_node != NULL ? m_wephit : NULL; /* release: m_wephit NULL-tested (0x2a8ad4 (release)) */
+	zdb::IntersectStruct *hit = m_wephit.m_node != NULL ? &m_wephit : NULL; /* release: m_wephit NULL-tested (0x2a8ad4 (release)) */
 	bool searching = true;
 
 	for (std::vector<CZBodyPart *>::iterator it = parts.begin(); searching && it != parts.end(); ++it)
@@ -4991,7 +4991,7 @@ void ParentPistolToRThighAsGearCallback(void *seal, void *)
 		pistol->m_blendme = 0;
 	}
 
-	body->SetPartAsGear(body->m_pistol, body->m_pistol_as_gear);
+	body->SetPartAsGear(body->m_pistol, body->m_weapons[(int)SEAL_ITEM::itemPistol].m_gear);
 }
 
 /* @socom-skeleton stub ChangeToPistolMode__10CZSealBodyFb */
@@ -5068,7 +5068,7 @@ void CZSealBody::ChangeToRifleMode(bool holster)
 			m_pistol->m_blendme = 0;
 		}
 
-		SetPartAsGear(m_pistol, m_pistol_as_gear);
+		SetPartAsGear(m_pistol, m_weapons[(int)SEAL_ITEM::itemPistol].m_gear);
 	}
 
 	if ((u32)(s32)m_weapon->m_id < m_body_parts.size())
@@ -5167,12 +5167,12 @@ bool CZSealBody::ChangeWeapon(SEAL_ITEM from, SEAL_ITEM to, bool fromPickup)
 		m_kit.ReParentToRifle();
 		drawRifle();
 		holsterPistol();
-		SetPartAsGear(m_pistol, m_pistol_as_gear);
+		SetPartAsGear(m_pistol, m_weapons[(int)SEAL_ITEM::itemPistol].m_gear);
 		weaponOff();
 		m_item = SEAL_ITEM::itemRifle;
 		ChangeToRifleMode(false);
 		RePose(SEAL_ITEM::itemRifle);
-		SetPartAsGear(m_pistol, m_pistol_as_gear);
+		SetPartAsGear(m_pistol, m_weapons[(int)SEAL_ITEM::itemPistol].m_gear);
 		aimNodes();
 	};
 	/* the swap anim: rifle slung, the item a pistol until the swap point */
@@ -5249,7 +5249,7 @@ bool CZSealBody::ChangeWeapon(SEAL_ITEM from, SEAL_ITEM to, bool fromPickup)
 		{
 			toPistol();
 			slingRifle(false);
-			SetPartAsGear(m_rifle, m_rifle_as_gear);
+			SetPartAsGear(m_rifle, m_weapons[(int)SEAL_ITEM::itemRifle].m_gear);
 			aimNodes();
 		}
 		else if (m_state == 2)
@@ -5289,7 +5289,7 @@ bool CZSealBody::ChangeWeapon(SEAL_ITEM from, SEAL_ITEM to, bool fromPickup)
 			toPistol();
 			RePose(SEAL_ITEM::itemPistol);
 			slingRifle(false);
-			SetPartAsGear(m_rifle, m_rifle_as_gear);
+			SetPartAsGear(m_rifle, m_weapons[(int)SEAL_ITEM::itemRifle].m_gear);
 			aimNodes();
 		}
 	}
@@ -5344,7 +5344,7 @@ bool CZSealBody::ChangeWeapon(SEAL_ITEM from, SEAL_ITEM to, bool fromPickup)
 			toPistol();
 			RePose(SEAL_ITEM::itemPistol);
 			slingRifle(false);
-			SetPartAsGear(m_rifle, m_rifle_as_gear);
+			SetPartAsGear(m_rifle, m_weapons[(int)SEAL_ITEM::itemRifle].m_gear);
 			aimNodes();
 		}
 
@@ -5372,7 +5372,7 @@ void CZSealBody::PostChangeWeapon(SEAL_ITEM item)
 			m_rifle->m_blendme = 0;
 		}
 
-		SetPartAsGear(m_rifle, m_rifle_as_gear);
+		SetPartAsGear(m_rifle, m_weapons[(int)SEAL_ITEM::itemRifle].m_gear);
 	}
 
 	if (item == SEAL_ITEM::itemRifle)
@@ -5397,7 +5397,7 @@ void CZSealBody::PostChangeWeapon(SEAL_ITEM item)
 
 		m_item = SEAL_ITEM::itemRifle;
 		RePose(SEAL_ITEM::itemRifle);
-		SetPartAsGear(m_pistol, m_pistol_as_gear);
+		SetPartAsGear(m_pistol, m_weapons[(int)SEAL_ITEM::itemPistol].m_gear);
 	}
 
 	m_curr_aimpt = GetFirepointNode("aimpoint");
@@ -5417,7 +5417,7 @@ void CZSealBody::AbortWeaponChange()
 	{
 		ChangeToRifleMode(false);
 		RePose(SEAL_ITEM::itemRifle);
-		SetPartAsGear(m_pistol, m_pistol_as_gear);
+		SetPartAsGear(m_pistol, m_weapons[(int)SEAL_ITEM::itemPistol].m_gear);
 		m_curr_aimpt = GetFirepointNode("aimpoint");
 		m_curr_firept = GetFirepointNode("firepoint");
 	};
@@ -5431,7 +5431,7 @@ void CZSealBody::AbortWeaponChange()
 			m_rifle->m_blendme = 0;
 		}
 
-		SetPartAsGear(m_rifle, m_rifle_as_gear);
+		SetPartAsGear(m_rifle, m_weapons[(int)SEAL_ITEM::itemRifle].m_gear);
 		m_curr_aimpt = GetFirepointNode("aimpoint");
 		m_curr_firept = GetFirepointNode("firepoint");
 	};
@@ -5571,16 +5571,16 @@ bool CZSealBody::DamageRArm(float damage, float pierce)
 
 	bool mirror;
 
-	if (m_rarm_health <= 0.0f)
+	if (m_loc_health[(int)DAMAGE_LOCATION::RARM] <= 0.0f)
 	{
 		AnimType flinch = FindRandomDamageAnim((DAMAGE_LOCATION)1, &mirror);
 		WeaponHitAnim(flinch, GetStance(false), mirror);
 		return false;
 	}
 
-	CZProjectile::ResolveDamage(&m_rarm_health, &m_armor[1], damage, pierce);
-	f32 max = m_rarm_healthMax;
-	f32 health = m_rarm_health;
+	CZProjectile::ResolveDamage(&m_loc_health[(int)DAMAGE_LOCATION::RARM], &m_armor[1], damage, pierce);
+	f32 max = m_loc_healthMax[(int)DAMAGE_LOCATION::RARM];
+	f32 health = m_loc_health[(int)DAMAGE_LOCATION::RARM];
 	s32 level;
 
 	if (health <= max * 0.300000012f /* 0x3e99999a */)
@@ -5686,16 +5686,16 @@ bool CZSealBody::DamageLArm(float damage, float pierce)
 
 	bool mirror;
 
-	if (m_larm_health <= 0.0f)
+	if (m_loc_health[(int)DAMAGE_LOCATION::LARM] <= 0.0f)
 	{
 		AnimType flinch = FindRandomDamageAnim((DAMAGE_LOCATION)2, &mirror);
 		WeaponHitAnim(flinch, GetStance(false), mirror);
 		return false;
 	}
 
-	CZProjectile::ResolveDamage(&m_larm_health, &m_armor[2], damage, pierce);
-	f32 max = m_larm_healthMax;
-	f32 health = m_larm_health;
+	CZProjectile::ResolveDamage(&m_loc_health[(int)DAMAGE_LOCATION::LARM], &m_armor[2], damage, pierce);
+	f32 max = m_loc_healthMax[(int)DAMAGE_LOCATION::LARM];
+	f32 health = m_loc_health[(int)DAMAGE_LOCATION::LARM];
 	s32 level;
 
 	if (health <= max * 0.300000012f /* 0x3e99999a */)
@@ -5728,18 +5728,18 @@ bool CZSealBody::DamageHead(CZProjectile *projectile)
 	 * shooter. In a network game the flinch comes before the hit report. */
 	auto damageHead = [this](f32 damage, f32 pierce)
 	{
-		if (m_head_health <= 0.0f || damage == 0.0f)
+		if (m_loc_health[(int)DAMAGE_LOCATION::HEAD] <= 0.0f || damage == 0.0f)
 			return false;
 
-		CZProjectile::ResolveDamage(&m_head_health, &m_armor[0], damage, pierce);
-		f32 health = m_head_health;
+		CZProjectile::ResolveDamage(&m_loc_health[(int)DAMAGE_LOCATION::HEAD], &m_armor[0], damage, pierce);
+		f32 health = m_loc_health[(int)DAMAGE_LOCATION::HEAD];
 		s32 level;
 
 		if (health <= 0.0f)
 			level = 3;
-		else if (health <= m_head_healthMax * 0.5f)
+		else if (health <= m_loc_healthMax[(int)DAMAGE_LOCATION::HEAD] * 0.5f)
 			level = 2;
-		else if (health <= m_head_healthMax * 0.99000001f /* 0x3f7d70a4 */)
+		else if (health <= m_loc_healthMax[(int)DAMAGE_LOCATION::HEAD] * 0.99000001f /* 0x3f7d70a4 */)
 			level = 1;
 		else
 			level = 0;
@@ -5904,16 +5904,16 @@ bool CZSealBody::DamageLLeg(float damage, float pierce)
 
 	bool mirror;
 
-	if (m_lleg_health <= 0.0f)
+	if (m_loc_health[(int)DAMAGE_LOCATION::LLEG] <= 0.0f)
 	{
 		AnimType flinch = FindRandomDamageAnim((DAMAGE_LOCATION)5, &mirror);
 		WeaponHitAnim(flinch, GetStance(false), mirror);
 		return false;
 	}
 
-	CZProjectile::ResolveDamage(&m_lleg_health, &m_armor[5], damage, pierce);
-	f32 max = m_lleg_healthMax;
-	f32 health = m_lleg_health;
+	CZProjectile::ResolveDamage(&m_loc_health[(int)DAMAGE_LOCATION::LLEG], &m_armor[5], damage, pierce);
+	f32 max = m_loc_healthMax[(int)DAMAGE_LOCATION::LLEG];
+	f32 health = m_loc_health[(int)DAMAGE_LOCATION::LLEG];
 	s32 level;
 
 	if (health <= max * 0.300000012f /* 0x3e99999a */)
@@ -6019,16 +6019,16 @@ bool CZSealBody::DamageRLeg(float damage, float pierce)
 
 	bool mirror;
 
-	if (m_rleg_health <= 0.0f)
+	if (m_loc_health[(int)DAMAGE_LOCATION::RLEG] <= 0.0f)
 	{
 		AnimType flinch = FindRandomDamageAnim((DAMAGE_LOCATION)4, &mirror);
 		WeaponHitAnim(flinch, GetStance(false), mirror);
 		return false;
 	}
 
-	CZProjectile::ResolveDamage(&m_rleg_health, &m_armor[4], damage, pierce);
-	f32 max = m_rleg_healthMax;
-	f32 health = m_rleg_health;
+	CZProjectile::ResolveDamage(&m_loc_health[(int)DAMAGE_LOCATION::RLEG], &m_armor[4], damage, pierce);
+	f32 max = m_loc_healthMax[(int)DAMAGE_LOCATION::RLEG];
+	f32 health = m_loc_health[(int)DAMAGE_LOCATION::RLEG];
 	s32 level;
 
 	if (health <= max * 0.300000012f /* 0x3e99999a */)
@@ -6134,12 +6134,12 @@ bool CZSealBody::DamageBody(f32 damage, f32 pierce)
 	 * damage (m_armor[3]), the reticle penalty (3 at 70% or less while above 10%) and the
 	 * body's flinch (location 3, also at 10% or less). Was a provisional body without the
 	 * flinch. */
-	if (m_body_health <= 0.0f || damage == 0.0f)
+	if (m_loc_health[(int)DAMAGE_LOCATION::BODY] <= 0.0f || damage == 0.0f)
 		return false;
 
-	CZProjectile::ResolveDamage(&m_body_health, &m_armor[3], damage, pierce);
-	f32 max = m_body_healthMax;
-	f32 health = m_body_health;
+	CZProjectile::ResolveDamage(&m_loc_health[(int)DAMAGE_LOCATION::BODY], &m_armor[3], damage, pierce);
+	f32 max = m_loc_healthMax[(int)DAMAGE_LOCATION::BODY];
+	f32 health = m_loc_health[(int)DAMAGE_LOCATION::BODY];
 	s32 level;
 
 	if (health <= max * 0.100000002f /* 0x3dcccccd */)
@@ -6229,8 +6229,8 @@ void CZSealBody::UpdateHealth(DAMAGE_LOCATION location, SEAL_DEATH_TYPE death)
 	 * health shows the hit. */
 	bool was_alive = m_isAlive;
 	bool dead = false;
-	f32 h = m_body_health;
-	f32 max = m_body_healthMax;
+	f32 h = m_loc_health[(int)DAMAGE_LOCATION::BODY];
+	f32 max = m_loc_healthMax[(int)DAMAGE_LOCATION::BODY];
 	f32 body;
 
 	if (h <= max * 0.100000002f /* 0x3dcccccd */)
@@ -6255,7 +6255,7 @@ void CZSealBody::UpdateHealth(DAMAGE_LOCATION location, SEAL_DEATH_TYPE death)
 		body = 1.0f;
 	}
 
-	h = m_head_health;
+	h = m_loc_health[(int)DAMAGE_LOCATION::HEAD];
 	f32 head;
 
 	if (h <= 0.0f)
@@ -6263,11 +6263,11 @@ void CZSealBody::UpdateHealth(DAMAGE_LOCATION location, SEAL_DEATH_TYPE death)
 		dead = true;
 		head = 0.0f;
 	}
-	else if (h <= m_head_healthMax * 0.5f)
+	else if (h <= m_loc_healthMax[(int)DAMAGE_LOCATION::HEAD] * 0.5f)
 	{
 		head = 0.100000002f /* 0x3dcccccd */;
 	}
-	else if (h <= m_head_healthMax * 0.99000001f /* 0x3f7d70a4 */)
+	else if (h <= m_loc_healthMax[(int)DAMAGE_LOCATION::HEAD] * 0.99000001f /* 0x3f7d70a4 */)
 	{
 		head = 0.5f;
 	}
@@ -6289,10 +6289,10 @@ void CZSealBody::UpdateHealth(DAMAGE_LOCATION location, SEAL_DEATH_TYPE death)
 
 		return 1.0f;
 	};
-	f32 lleg = limb(m_lleg_health, m_lleg_healthMax);
-	f32 rleg = limb(m_rleg_health, m_rleg_healthMax);
-	f32 rarm = limb(m_rarm_health, m_rarm_healthMax);
-	f32 larm = limb(m_larm_health, m_larm_healthMax);
+	f32 lleg = limb(m_loc_health[(int)DAMAGE_LOCATION::LLEG], m_loc_healthMax[(int)DAMAGE_LOCATION::LLEG]);
+	f32 rleg = limb(m_loc_health[(int)DAMAGE_LOCATION::RLEG], m_loc_healthMax[(int)DAMAGE_LOCATION::RLEG]);
+	f32 rarm = limb(m_loc_health[(int)DAMAGE_LOCATION::RARM], m_loc_healthMax[(int)DAMAGE_LOCATION::RARM]);
+	f32 larm = limb(m_loc_health[(int)DAMAGE_LOCATION::LARM], m_loc_healthMax[(int)DAMAGE_LOCATION::LARM]);
 
 	if (dead)
 	{
@@ -6503,12 +6503,12 @@ void CZSealBody::AddVehicleImpact(float amount, STUN_TYPE type, const CPnt3D *po
 /* s2_proto 0x2e60a0: new; takes this part of its full health from each of the six body parts (1: all of it); the health itself follows in UpdateHealth */
 void CZSealBody::DamageAllLocations(float part)
 {
-	m_head_health -= m_head_healthMax * part;
-	m_body_health -= m_body_healthMax * part;
-	m_larm_health -= m_larm_healthMax * part;
-	m_rarm_health -= m_rarm_healthMax * part;
-	m_lleg_health -= m_lleg_healthMax * part;
-	m_rleg_health -= m_rleg_healthMax * part;
+	m_loc_health[(int)DAMAGE_LOCATION::HEAD] -= m_loc_healthMax[(int)DAMAGE_LOCATION::HEAD] * part;
+	m_loc_health[(int)DAMAGE_LOCATION::BODY] -= m_loc_healthMax[(int)DAMAGE_LOCATION::BODY] * part;
+	m_loc_health[(int)DAMAGE_LOCATION::LARM] -= m_loc_healthMax[(int)DAMAGE_LOCATION::LARM] * part;
+	m_loc_health[(int)DAMAGE_LOCATION::RARM] -= m_loc_healthMax[(int)DAMAGE_LOCATION::RARM] * part;
+	m_loc_health[(int)DAMAGE_LOCATION::LLEG] -= m_loc_healthMax[(int)DAMAGE_LOCATION::LLEG] * part;
+	m_loc_health[(int)DAMAGE_LOCATION::RLEG] -= m_loc_healthMax[(int)DAMAGE_LOCATION::RLEG] * part;
 }
 
 /* @socom-skeleton stub TickStun__10CZSealBodyFf */
@@ -7016,7 +7016,7 @@ void CZSealBody::GetHeadParams(CPnt3D *pos, CPnt3D *dir)
 	 * sequence's current direction, model space) turned into the world */
 	PartInSpace(m_head, NULL, pos, NULL);
 	m_node->m_matrix.Transform(pos, 1);
-	m_node->m_matrix.Rotate(&m_look->m_curr_dir, dir, 1);
+	m_node->m_matrix.Rotate(&m_look.m_curr_dir, dir, 1);
 }
 
 /* @socom-skeleton stub CheckForRegionTrigger__10CZSealBodyFUi */
@@ -7391,10 +7391,10 @@ void CZSealBody::RemoteWeaponDamageVictim(DAMAGE_LOCATION location, float damage
 	if (loc == 0 && victim->m_stats.m_headhits <= 0)
 	{
 		victim->m_stats.m_headhits++;
-		if (!(m_head_health <= 0.0f) && damage != 0.0f)
+		if (!(m_loc_health[(int)DAMAGE_LOCATION::HEAD] <= 0.0f) && damage != 0.0f)
 		{
-			CZProjectile::ResolveDamage(&m_head_health, &m_armor[0], damage, pierce);
-			int level = GetHeadDamage(m_head_health, m_head_healthMax); /* inlined in the ELF */
+			CZProjectile::ResolveDamage(&m_loc_health[(int)DAMAGE_LOCATION::HEAD], &m_armor[0], damage, pierce);
+			int level = GetHeadDamage(m_loc_health[(int)DAMAGE_LOCATION::HEAD], m_loc_healthMax[(int)DAMAGE_LOCATION::HEAD]); /* inlined in the ELF */
 			if (level == 2 || level == 1)
 				m_retmods += 3.0f;
 			bool mirror;
@@ -7405,24 +7405,24 @@ void CZSealBody::RemoteWeaponDamageVictim(DAMAGE_LOCATION location, float damage
 	}
 	else if (loc == 1)
 	{
-		if (!(m_rarm_health <= 0.0f))
+		if (!(m_loc_health[(int)DAMAGE_LOCATION::RARM] <= 0.0f))
 			DamageRArm(damage, pierce);
 	}
 	else if (loc == 2)
 	{
-		if (!(m_larm_health <= 0.0f))
+		if (!(m_loc_health[(int)DAMAGE_LOCATION::LARM] <= 0.0f))
 			DamageLArm(damage, pierce);
 	}
 	else if (loc == 3)
 		DamageBody(damage, pierce);
 	else if (loc == 4)
 	{
-		if (!(m_rleg_health <= 0.0f))
+		if (!(m_loc_health[(int)DAMAGE_LOCATION::RLEG] <= 0.0f))
 			DamageRLeg(damage, pierce);
 	}
 	else if (loc == 5)
 	{
-		if (!(m_lleg_health <= 0.0f))
+		if (!(m_loc_health[(int)DAMAGE_LOCATION::LLEG] <= 0.0f))
 			DamageLLeg(damage, pierce);
 	}
 	DamageBody(damage, pierce);
@@ -7473,7 +7473,7 @@ void CZSealBody::SetBodyDamage(int level)
 	/* 0x290990 (network: a remote seal's wound level): unless the body is at that level already,
 	 * its health becomes the level's share of the maximum less 0.01 (0: 1, 1: 0.9, 2: 0.7, 3: 0.3,
 	 * 4: 0.1, other: 1) and the overall health is updated (location 3, death type 5) */
-	if (level == GetBodyDamage(m_body_health, m_body_healthMax))
+	if (level == GetBodyDamage(m_loc_health[(int)DAMAGE_LOCATION::BODY], m_loc_healthMax[(int)DAMAGE_LOCATION::BODY]))
 		return;
 	f32 f = 1.0f;
 	switch (level)
@@ -7483,7 +7483,7 @@ void CZSealBody::SetBodyDamage(int level)
 	case 2: f = 0.7f; break;
 	case 1: f = 0.9f; break;
 	}
-	m_body_health = f * m_body_healthMax - 0.01f;
+	m_loc_health[(int)DAMAGE_LOCATION::BODY] = f * m_loc_healthMax[(int)DAMAGE_LOCATION::BODY] - 0.01f;
 	UpdateHealth((DAMAGE_LOCATION)3, (SEAL_DEATH_TYPE)5);
 }
 
@@ -7494,7 +7494,7 @@ void CZSealBody::SetHeadDamage(int level)
 	/* 0x290850: as SetBodyDamage with the head's levels (GetHeadDamage inlined; 0: 1, 1: 0.99,
 	 * 2: 0.5, 3: 0, other: 1; location 0, death type 3). ELF quirk kept: level 4 (no head level)
 	 * gives 0.7 */
-	if (level == GetHeadDamage(m_head_health, m_head_healthMax))
+	if (level == GetHeadDamage(m_loc_health[(int)DAMAGE_LOCATION::HEAD], m_loc_healthMax[(int)DAMAGE_LOCATION::HEAD]))
 		return;
 	f32 f = 1.0f;
 	switch (level)
@@ -7504,7 +7504,7 @@ void CZSealBody::SetHeadDamage(int level)
 	case 2: f = 0.5f; break;
 	case 1: f = 0.99000001f /* 0x3f7d70a4 */; break;
 	}
-	m_head_health = f * m_head_healthMax - 0.01f;
+	m_loc_health[(int)DAMAGE_LOCATION::HEAD] = f * m_loc_healthMax[(int)DAMAGE_LOCATION::HEAD] - 0.01f;
 	UpdateHealth((DAMAGE_LOCATION)0, (SEAL_DEATH_TYPE)3);
 }
 
@@ -7514,7 +7514,7 @@ void CZSealBody::SetLArmDamage(int level)
 {
 	/* 0x2906f0: the limb levels (GetArmDamage inlined; 0: 1, 1: 0.9, 2: 0.7, 3 and 4: 0.3,
 	 * other: 1); location 2, death type 0 */
-	if (level == GetArmDamage(m_larm_health, m_larm_healthMax))
+	if (level == GetArmDamage(m_loc_health[(int)DAMAGE_LOCATION::LARM], m_loc_healthMax[(int)DAMAGE_LOCATION::LARM]))
 		return;
 	f32 f = 1.0f;
 	switch (level)
@@ -7524,7 +7524,7 @@ void CZSealBody::SetLArmDamage(int level)
 	case 2: f = 0.7f; break;
 	case 1: f = 0.9f; break;
 	}
-	m_larm_health = f * m_larm_healthMax - 0.01f;
+	m_loc_health[(int)DAMAGE_LOCATION::LARM] = f * m_loc_healthMax[(int)DAMAGE_LOCATION::LARM] - 0.01f;
 	UpdateHealth((DAMAGE_LOCATION)2, (SEAL_DEATH_TYPE)0);
 }
 
@@ -7533,7 +7533,7 @@ void CZSealBody::SetLArmDamage(int level)
 void CZSealBody::SetRArmDamage(int level)
 {
 	/* 0x290590: as SetLArmDamage; location 1 */
-	if (level == GetArmDamage(m_rarm_health, m_rarm_healthMax))
+	if (level == GetArmDamage(m_loc_health[(int)DAMAGE_LOCATION::RARM], m_loc_healthMax[(int)DAMAGE_LOCATION::RARM]))
 		return;
 	f32 f = 1.0f;
 	switch (level)
@@ -7543,7 +7543,7 @@ void CZSealBody::SetRArmDamage(int level)
 	case 2: f = 0.7f; break;
 	case 1: f = 0.9f; break;
 	}
-	m_rarm_health = f * m_rarm_healthMax - 0.01f;
+	m_loc_health[(int)DAMAGE_LOCATION::RARM] = f * m_loc_healthMax[(int)DAMAGE_LOCATION::RARM] - 0.01f;
 	UpdateHealth((DAMAGE_LOCATION)1, (SEAL_DEATH_TYPE)0);
 }
 
@@ -7552,7 +7552,7 @@ void CZSealBody::SetRArmDamage(int level)
 void CZSealBody::SetLLegDamage(int level)
 {
 	/* 0x290430: as SetLArmDamage (GetLegDamage inlined); location 5 */
-	if (level == GetLegDamage(m_lleg_health, m_lleg_healthMax))
+	if (level == GetLegDamage(m_loc_health[(int)DAMAGE_LOCATION::LLEG], m_loc_healthMax[(int)DAMAGE_LOCATION::LLEG]))
 		return;
 	f32 f = 1.0f;
 	switch (level)
@@ -7562,7 +7562,7 @@ void CZSealBody::SetLLegDamage(int level)
 	case 2: f = 0.7f; break;
 	case 1: f = 0.9f; break;
 	}
-	m_lleg_health = f * m_lleg_healthMax - 0.01f;
+	m_loc_health[(int)DAMAGE_LOCATION::LLEG] = f * m_loc_healthMax[(int)DAMAGE_LOCATION::LLEG] - 0.01f;
 	UpdateHealth((DAMAGE_LOCATION)5, (SEAL_DEATH_TYPE)0);
 }
 
@@ -7571,7 +7571,7 @@ void CZSealBody::SetLLegDamage(int level)
 void CZSealBody::SetRLegDamage(int level)
 {
 	/* 0x2902d0: as SetLLegDamage; location 4 */
-	if (level == GetLegDamage(m_rleg_health, m_rleg_healthMax))
+	if (level == GetLegDamage(m_loc_health[(int)DAMAGE_LOCATION::RLEG], m_loc_healthMax[(int)DAMAGE_LOCATION::RLEG]))
 		return;
 	f32 f = 1.0f;
 	switch (level)
@@ -7581,7 +7581,7 @@ void CZSealBody::SetRLegDamage(int level)
 	case 2: f = 0.7f; break;
 	case 1: f = 0.9f; break;
 	}
-	m_rleg_health = f * m_rleg_healthMax - 0.01f;
+	m_loc_health[(int)DAMAGE_LOCATION::RLEG] = f * m_loc_healthMax[(int)DAMAGE_LOCATION::RLEG] - 0.01f;
 	UpdateHealth((DAMAGE_LOCATION)4, (SEAL_DEATH_TYPE)0);
 }
 
@@ -7916,11 +7916,11 @@ DAMAGE_LOCATION CZSealBody::DamageRandomLocation(CZProjectile *projectile)
 
 	if (r < 0.100000002f /* 0x3dcccccd */)
 	{
-		if (!(m_head_health <= 0.0f) && damage != 0.0f)
+		if (!(m_loc_health[(int)DAMAGE_LOCATION::HEAD] <= 0.0f) && damage != 0.0f)
 		{
-			CZProjectile::ResolveDamage(&m_head_health, &m_armor[0], damage, pierce);
-			f32 health = m_head_health;
-			f32 max = m_head_healthMax;
+			CZProjectile::ResolveDamage(&m_loc_health[(int)DAMAGE_LOCATION::HEAD], &m_armor[0], damage, pierce);
+			f32 health = m_loc_health[(int)DAMAGE_LOCATION::HEAD];
+			f32 max = m_loc_healthMax[(int)DAMAGE_LOCATION::HEAD];
 			s32 level;
 
 			if (health <= 0.0f)
@@ -7949,7 +7949,7 @@ DAMAGE_LOCATION CZSealBody::DamageRandomLocation(CZProjectile *projectile)
 	}
 	else if (r < 0.550000012f /* 0x3f0ccccd */)
 	{
-		if (m_larm_health <= 0.0f)
+		if (m_loc_health[(int)DAMAGE_LOCATION::LARM] <= 0.0f)
 			body = true;
 		else
 			DamageLArm(damage, pierce);
@@ -7958,7 +7958,7 @@ DAMAGE_LOCATION CZSealBody::DamageRandomLocation(CZProjectile *projectile)
 	}
 	else if (r < 0.7f)
 	{
-		if (m_rarm_health <= 0.0f)
+		if (m_loc_health[(int)DAMAGE_LOCATION::RARM] <= 0.0f)
 			body = true;
 		else
 			DamageRArm(damage, pierce);
@@ -7967,7 +7967,7 @@ DAMAGE_LOCATION CZSealBody::DamageRandomLocation(CZProjectile *projectile)
 	}
 	else if (r < 0.800000012f /* 0x3f4ccccd */)
 	{
-		if (m_lleg_health <= 0.0f)
+		if (m_loc_health[(int)DAMAGE_LOCATION::LLEG] <= 0.0f)
 			body = true;
 		else
 			DamageLLeg(damage, pierce);
@@ -7976,7 +7976,7 @@ DAMAGE_LOCATION CZSealBody::DamageRandomLocation(CZProjectile *projectile)
 	}
 	else if (r <= 1.0f)
 	{
-		if (m_rleg_health <= 0.0f)
+		if (m_loc_health[(int)DAMAGE_LOCATION::RLEG] <= 0.0f)
 			body = true;
 		else
 			DamageRLeg(damage, pierce);
@@ -8340,9 +8340,9 @@ CPickup * CZSealBody::DropItem(int index, bool noanim)
 	CZBodyPart *part;
 
 	if (SealItemOf(weapon) == SEAL_ITEM::itemPistol)
-		part = m_weapons[(u32)SEAL_ITEM::itemPistol];
+		part = m_weapons[(u32)SEAL_ITEM::itemPistol].m_part;
 	else if (SealItemOf(weapon) == SEAL_ITEM::itemRifle)
-		part = m_weapons[(u32)SEAL_ITEM::itemRifle];
+		part = m_weapons[(u32)SEAL_ITEM::itemRifle].m_part;
 	else
 		return NULL;
 
@@ -8575,9 +8575,9 @@ void CZSealBody::RemotePickupItem(CPickup *pickup)
 	CZBodyPart *part;
 
 	if (type == SEAL_ITEM::itemPistol)
-		part = m_weapons[(u32)SEAL_ITEM::itemPistol];
+		part = m_weapons[(u32)SEAL_ITEM::itemPistol].m_part;
 	else if (type == SEAL_ITEM::itemRifle)
-		part = m_weapons[(u32)SEAL_ITEM::itemRifle];
+		part = m_weapons[(u32)SEAL_ITEM::itemRifle].m_part;
 	else
 		return;
 
@@ -9176,14 +9176,14 @@ void CZSealBody::ReleaseLadder()
 {
 	/* with a ladder held (m_ladder_id not 65535) the ladder's user count drops by one and the
 	 * seal holds none */
-	if ((f32)m_ladder_id != 65535.0f)
+	if (m_on_ladder)
 	{
 		CLadderData *ladder = theMission.m_ladders->GetLadderByIndex(m_ladder_id);
 
 		if (ladder != NULL)
 			ladder->m_users--;
 
-		m_ladder_id = (u16)65535.0f;
+		m_on_ladder = 0;
 	}
 }
 
@@ -9195,7 +9195,7 @@ bool CZSealBody::IsOnLadder(CLadderData *ladder)
 	if (ladder == NULL)
 		return false;
 
-	if ((f32)m_ladder_id == 65535.0f)
+	if (!m_on_ladder)
 		return false;
 
 	return theMission.m_ladders->GetLadderByIndex(m_ladder_id) == ladder;

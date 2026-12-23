@@ -277,6 +277,13 @@ void CAiSFollow::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ai)
 		ai->m_do_aimap_collide = 0; /* release: 0 (was 1), 0x2f6a40 (release) */
 		break;
 
+	case 7:
+		/* interim (part 6): SOCOM 2 names the master only after the push (SetMaster in
+		 * OnCommand) and tells the state by this signal; the trail that signal 0 took is his */
+		if (snake != NULL)
+			path->SetTemplatePath(snake);
+		break;
+
 	default:
 		break;
 	}
@@ -296,7 +303,7 @@ const char * CAiSFollow::GetStatus() const
 
 /* @socom-skeleton stub Tick__10CAiSFollowFfP11CSealCtrlAi */
 /* release 0x2f67a0: deviating; the state no longer ends by itself: the follow chain's head is not looked up and a gone or dead head does not clear m_setup */
-bool CAiSFollow::Tick(float, CSealCtrlAi *ai)
+int CAiSFollow::Tick(float, CSealCtrlAi *ai)
 {
 	/* 0x2e1d80: the order is confirmed (the unit leader answers); the state shows the follow
 	 * mode (the prototype also ended it when the head of the follow chain was gone or dead,
@@ -751,7 +758,7 @@ bool CSealCtrlAi::HandleFollowTickPointMode()
 	}
 
 	if (m_unit->GetMyPointOutAnimStart(seal))
-		seal->DoHandSignal((SEAL_HANDSIGNAL)4);
+		seal->DoHandSignal(HANDSIGNAL_POINT);
 
 	SetAiMode(AIM_IDLE);
 	m_speed = 0.0f; /* _saturate<f>(m_speed, 0, 1) */
@@ -818,7 +825,7 @@ void CSealCtrlAi::FollowTick(float dT)
 
 	if (quit)
 	{
-		seal->IssueCommand(NULL, CMD_HOLDPOS, NULL, false);
+		seal->IssueCommand(NULL, CMD_HOLDPOS, TGT_UNKNOWN, false);
 		return;
 	}
 
@@ -1326,4 +1333,20 @@ void CSealCtrlAi::FollowTick(float dT)
 	}
 
 	CreepTick(dT, false); /* the release creeps here (was AllStop) */
+}
+
+/* s2_proto 0x330980: new; the seal to follow; the controller keeps him too */
+void CAiSFollow::SetMaster(CSealCtrlAi *ctrl, CZSealBody *master)
+{
+	ctrl->SetFollowMaster(master);
+	m_master = ctrl->m_master;
+}
+
+/* s2_proto 0x3309c0: new; the place beside the master by the unit's formation */
+void CAiSFollow::SetFormation(int formation, int place)
+{
+	m_place = place;
+	m_formation = (s8)formation;
+	GetFormationOffset(m_formation, m_place, &m_offset);
+	m_offset_len = sqrtf(m_offset.x * m_offset.x + m_offset.y * m_offset.y + m_offset.z * m_offset.z);
 }

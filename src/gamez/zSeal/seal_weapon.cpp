@@ -88,15 +88,15 @@ void CZSealBody::SetWeaponState(WEAPON_STATE state)
 	if (s == (m_weapon_state & ~0x10u))
 		return;
 
-	f32 t = m_fire->m_currT;
+	f32 t = m_fire.m_currT;
 
 	if (t > 0.0f)
 		t = m_wep_sumT - t;
 
 	if (s == 2)
 	{
-		f32 w = m_fire->LinearWeight() > 0.99000001f /* 0x3f7d70a4 */ ? 0.99000001f /* 0x3f7d70a4 */ : m_fire->LinearWeight();
-		m_fire->m_currT = w * m_wep_downT;
+		f32 w = m_fire.LinearWeight() > 0.99000001f /* 0x3f7d70a4 */ ? 0.99000001f /* 0x3f7d70a4 */ : m_fire.LinearWeight();
+		m_fire.m_currT = w * m_wep_downT;
 		m_weapon_state = 0x12;
 	}
 	else if (s == 1)
@@ -106,7 +106,7 @@ void CZSealBody::SetWeaponState(WEAPON_STATE state)
 		if (t == 0.0f)
 		{
 			if (m_kit.GetCurItem() != NULL && m_kit.GetCurItem()->m_ID != EQUIP_ITEM::BINOCULARS)
-				m_fire->Start(m_wep_upT, m_wep_waitT, m_wep_downT);
+				m_fire.Start(m_wep_upT, m_wep_waitT, m_wep_downT);
 		}
 		else if (m_wep_upT <= t && t < m_wep_upT + m_wep_waitT)
 		{
@@ -129,7 +129,7 @@ void CZSealBody::WeaponsTick(float dT)
 	{
 		if ((state & 0xef) == 2)
 		{
-			if (m_fire->Weight() != 0.0f)
+			if (m_fire.Weight() != 0.0f)
 			{
 				m_weapon_state = 1;
 				SetWeaponState((WEAPON_STATE)2);
@@ -137,7 +137,7 @@ void CZSealBody::WeaponsTick(float dT)
 		}
 		else if ((state & 0xef) == 1)
 		{
-			if (m_fire->Weight() != 1.0f)
+			if (m_fire.Weight() != 1.0f)
 			{
 				m_weapon_state = 2;
 				SetWeaponState((WEAPON_STATE)1);
@@ -150,26 +150,26 @@ void CZSealBody::WeaponsTick(float dT)
 
 		if (state == 2)
 		{
-			m_fire->Tick(dT);
+			m_fire.Tick(dT);
 
-			if (m_fire->m_currT <= 0.0f)
+			if (m_fire.m_currT <= 0.0f)
 			{
 				m_weapon_state &= ~0x10u;
-				m_fire->Clear();
+				m_fire.Clear();
 			}
 		}
 		else if (state == 1)
 		{
 			f32 hold = m_wep_downT + m_wep_waitT;
 
-			if (m_fire->m_currT <= hold)
+			if (m_fire.m_currT <= hold)
 			{
-				m_fire->m_currT = hold;
+				m_fire.m_currT = hold;
 				m_weapon_state &= ~0x10u;
 			}
 			else
 			{
-				m_fire->Tick(dT);
+				m_fire.Tick(dT);
 			}
 		}
 		else if (state != 4 && state == 0x10)
@@ -183,6 +183,21 @@ void CZSealBody::WeaponsTick(float dT)
 	m_kit.PreTick(dT);
 }
 
+/* port: no symbol - interim, for this file (part 3): BodyWepPart (0x280e30), removed in SOCOM 2, whose m_weapons has the parts */
+static CZBodyPart * BodyWepPart(CZSealBody *body, SEAL_ITEM item)
+{
+	if (item == SEAL_ITEM::itemThrowable)
+		return body->m_grenade;
+
+	if (item == SEAL_ITEM::itemPistol)
+		return body->m_pistol;
+
+	if (item == SEAL_ITEM::itemRifle)
+		return body->m_rifle;
+
+	return NULL;
+}
+
 /* @socom-skeleton stub GetFirepointPos__10CZSealBodyFR6CPnt3DPCc */
 /* release 0x2d1720: deviating; source unchanged; m_kit, m_weapons and CEntity's m_node at the release's offsets */
 bool CZSealBody::GetFirepointPos(CPnt3D &pos, const char *name)
@@ -193,7 +208,7 @@ bool CZSealBody::GetFirepointPos(CPnt3D &pos, const char *name)
 	bool found = false;
 	CPnt3D local;
 
-	if (m_weapons[(s8)item] != NULL)
+	if (m_weapons[(s8)item].m_part != NULL)
 	{
 		CZBodyPart *part = BodyWepPart(this, (SEAL_ITEM)(u8)item);
 		found = part != NULL && part->m_node != NULL;
@@ -227,7 +242,7 @@ zdb::CNode * CZSealBody::GetFirepointNode(const char *name)
 	/* 0x2c00a0: the current weapon part's node, or its named child (none: the node) */
 	SEAL_ITEM item = m_kit.GetCurItemType();
 
-	if (m_weapons[(s8)item] == NULL)
+	if (m_weapons[(s8)item].m_part == NULL)
 		return NULL;
 
 	CZBodyPart *part = BodyWepPart(this, (SEAL_ITEM)(u8)item);
@@ -253,7 +268,7 @@ bool CZSealBody::GetNodePos(const zdb::CNode *node, CPnt3D &out, bool translate)
 
 	SEAL_ITEM item = m_kit.GetCurItemType();
 
-	if (m_weapons[(s8)item] == NULL)
+	if (m_weapons[(s8)item].m_part == NULL)
 		return false;
 
 	CZBodyPart *part = BodyWepPart(this, item);
@@ -393,7 +408,7 @@ void CZSealBody::UpdateAimParams()
 	if (m_curr_aimpt == NULL)
 	{
 		SEAL_ITEM item = m_kit.GetCurItemType();
-		CZBodyPart *part = m_weapons[(s8)item] != NULL ? BodyWepPart(this, item) : NULL;
+		CZBodyPart *part = m_weapons[(s8)item].m_part != NULL ? BodyWepPart(this, item) : NULL;
 
 		if (part == NULL || part->m_node == NULL)
 			m_curr_aimpt = NULL;
@@ -404,7 +419,7 @@ void CZSealBody::UpdateAimParams()
 	if (m_curr_firept == NULL)
 	{
 		SEAL_ITEM item = m_kit.GetCurItemType();
-		CZBodyPart *part = m_weapons[(s8)item] != NULL ? BodyWepPart(this, item) : NULL;
+		CZBodyPart *part = m_weapons[(s8)item].m_part != NULL ? BodyWepPart(this, item) : NULL;
 
 		if (part == NULL || part->m_node == NULL)
 			m_curr_firept = NULL;
@@ -461,7 +476,7 @@ unsigned char CZSealBody::UpdateAimDir(bool)
 	if (!m_aim_point_valid)
 		return 0;
 
-	if (m_weapons[(s8)item] == NULL)
+	if (m_weapons[(s8)item].m_part == NULL)
 		return CalcAimGoal(&m_aim_dir, &CPnt3D::unit_nz, &m_aim_goal);
 
 	CPnt3D from;
@@ -610,7 +625,7 @@ bool CZSealBody::CanAttainAim(CPnt3D &dir)
 	if (!m_have_aim_norm || ai::do_aimap_collide)
 		return true;
 
-	if (m_state != 2 && m_fire->LinearWeight() == 0.0f)
+	if (m_state != 2 && m_fire.LinearWeight() == 0.0f)
 		return true;
 
 	if (m_item != SEAL_ITEM::itemRifle && m_item != SEAL_ITEM::itemPistol)

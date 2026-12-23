@@ -74,6 +74,9 @@ public:
 	u32 m_network_log : 1;            /* cleared by the rdr's no_netlog */
 	u32 m_done_count : 8;             /* release: new member; bits 1-8 of the halfword +0x2e: +1 (mod 256) each time an action's animation ends (OnActionDone 0x200f50), 0 from the constructor (0x201408) and Reset (0x201c24 (release)); CAiSAction::Tick and CAiSRush::Tick (zSeal) wait for it to change (0x267244, 0x2faf90 (release)). name: the user's decision, row M93 */
 	u32 m_unused : 7;                 /* release: 15 -> 7 bits (m_done_count) */
+	u32 m_team_mask;                  /* +0x30 (s2), new: the teams that may use the action; -1 from the constructor (Open 0x22d510 reads it, not yet ours). guess: the name */
+	u32 m_reserved_by;                /* +0x34 (s2), new: the id of the seal on his way to it (Reserve, Unreserve), CEntity::invalidId without. guess: the name */
+	bool m_once;                      /* +0x3f (s2) bit 3, new: may be done only once. guess: the name; Open does not set it yet */
 
 	static Container m_actions;
 	/* @socom-skeleton decl 11CNodeAction */
@@ -83,7 +86,7 @@ public:
 	static void Reset();
 	static CNodeAction * FindActionByValve(const CValve *);
 	static CNodeAction * GetActionById(unsigned int);
-	static int GetClosestAction(const CPnt3D *, float); /* port: static, returns the id or -1 (0x1fee40: v0 = m_id, a0 = the point) */
+	static CNodeAction *GetClosestAction(const CPnt3D *, float, f32 *dist); /* port: static. SOCOM 2: the action (was its id) and its distance (0x22d110 (s2)) */
 	CNodeAction(zdb::CNode *, CZAnim *, CValve *, zdb::CTexHandle *);
 	~CNodeAction();
 	void GetUIString(std::basic_string<char, std::char_traits<char>, std::allocator<char> > &);
@@ -94,5 +97,8 @@ public:
 	static void PauseActions(bool); /* release 0x200c30, new; name: the user's decision (sheet 2 row 292) */
 	static void OnActionDone(CZAnim *, void *); /* release 0x200f50, new; name: the user's decision, row 51 */
 	bool IsReady(); /* release 0x200f80, new; name: the user's decision, row 52 */
+	bool IsAvailable(); /* 0x22ce60 (s2) */
+	bool Reserve(u32 id); /* 0x22cf70 (s2) */
+	void Unreserve(u32 id); /* 0x22cfa0 (s2) */
 };
 #endif

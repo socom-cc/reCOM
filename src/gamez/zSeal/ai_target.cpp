@@ -76,7 +76,6 @@ CAiTarget::CAiTarget()
 	m_miss_count = 4;
 	m_misses_left = 4;
 	m_targeted = 0;
-	m_unused = 0;
 	m_reset_aim = 1; /* 0x300b24 (release): the aim reset again, as in SetTarget */
 	m_misses_left = m_miss_count;
 }

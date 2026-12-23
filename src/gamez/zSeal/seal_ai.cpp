@@ -1078,8 +1078,12 @@ SEAL_VALVE CSealCtrlAi::get_valve(const char* valve)
 {
 	if (valve)
 	{
-		for (u32 i = 0; i < static_cast<u32>(SEAL_VALVE::VALVE_MAX); i++)
+		/* 1 and 2 are SOCOM 2's two, 5 and 6 the interim numbers of SOCOM 1's others (zseal.h) */
+		for (u32 i = 1; i <= static_cast<u32>(SEAL_VALVE::VALVE_SHOTAT); i++)
 		{
+			if (i == static_cast<u32>(SEAL_VALVE::VALVE_MAX) || i == static_cast<u32>(SEAL_VALVE::VALVE_ERROR))
+				continue;
+
 			SEAL_VALVE seal_valve = static_cast<SEAL_VALVE>(i);
 			const char* name = "";
 
@@ -1162,11 +1166,11 @@ char * CSealCtrlAi::GetStatusString()
 		status = (state->m_option_flags & 0x20) ? "COVERING" : "HOLDING";
 		break;
 	case STATE_GOTO:
-		if (state->m_option_flags & 4)
+		if (state->m_option_flags & 8)
 			status = "LEADING";
-		else if (state->m_option_flags & 8)
+		else if (state->m_option_flags & 0x10)
 			status = "ATTACKING";
-		else if (state->m_option_flags & 0x80) /* release: new (0x275be4 (release)) */
+		else if (state->m_option_flags & 0x100) /* release: new (0x275be4 (release)) */
 			status = "AMBUSHING";
 		else
 			status = "TRAVELING";
@@ -1229,15 +1233,8 @@ char * CSealCtrlAi::GetStatusString()
 /* release 0x275350: deviating; the new members built first (m_lookaround: 15, 7, 0, the cells, the counts cleared, the invalid cell; m_stuck: +8, +0, +4, +0xc, +0x18 cleared; the state stack's -1 / 0 at +0xc / +0x10, by their inline constructors); the trigger's sum in float (was double); m_dicipline 1 (value and goal, new); m_do_lookaround (bit 13) and m_deep_sleeper (bit 15) cleared, bits 16-31 by one halfword; no ladder-state byte; m_nearest_enemy_range 1.0 (0x2759c8 (release)); at the end the ladder words' low half and the ladder action cleared, idle again when in ladder mode, a goal of type 3 cleared and the speed 1 (the tail InitAiBrain has too); m_last_mode not set */
 CSealCtrlAi::CSealCtrlAi()
 {
-	/* 0x26b1c0 */
-	m_peek_timer.m_period.m_min = 0.0f;
-	m_peek_timer.m_period.m_range = 0.0f;
-	m_peek_timer.m_timer = RandomIn(m_peek_timer.m_period);
-	m_fire_params.reset();
+	/* 0x26b1c0. SOCOM 2: the members' own first values in SEAL_AI_PARAMS' constructor */
 	m_reaction.m_none = 1.0f;
-	m_reaction.m_rush = 0.0f;
-	m_reaction.m_flee = 0.0f;
-	m_reaction.m_surrender = 0.0f;
 	m_aiParams.mask = 0;
 	m_aiParams.accuracy = 0.800000012f /* 0x3f4ccccd */;
 	m_aiParams.courage = 0.600000024f /* 0x3f19999a */;
@@ -1253,26 +1250,6 @@ CSealCtrlAi::CSealCtrlAi()
 	m_aiParams.target_delay = 0.75f;
 	m_aiParams.target_discipline = 0.5f;
 	m_aiParams.m_veh = NULL;
-	m_courage.m_value = 0.0f;
-	m_courage.m_goal = 0.0f;
-	m_courage.m_type = TYPE::LINEAR;
-	m_audiofactor.m_value = 0.0f;
-	m_audiofactor.m_goal = 0.0f;
-	m_audiofactor.m_type = TYPE::LINEAR;
-	m_dicipline.m_value = 0.0f;
-	m_dicipline.m_goal = 0.0f;
-	m_dicipline.m_type = TYPE::LINEAR;
-	m_underfire.m_value = 0.0f;
-	m_underfire.m_goal = 0.0f;
-	m_underfire.m_type = TYPE::LINEAR;
-	m_ai_trigger.m_dn_time.m_min = 0.5f;
-	m_ai_trigger.m_dn_time.m_range = 0.700000048f /* 0x3f333334 */;
-	m_ai_trigger.m_up_time.m_min = 0.100000002f /* 0x3dcccccd */;
-	m_ai_trigger.m_up_time.m_range = 0.400000006f /* 0x3ecccccd */;
-	m_ai_trigger.m_marker = RandomIn(m_ai_trigger.m_up_time);
-	/* the release (0x275670 .. 0x2756dc (release)): the sum in float (the prototype added in
-	 * double: fptodp / dpadd / dptofp) */
-	m_ai_trigger.m_timer = m_ai_trigger.m_marker + RandomIn(m_ai_trigger.m_dn_time);
 	/* ELF: m_navyseal, m_evasive_travel and m_creeping are not set here (InitAiBrain sets
 	 * m_navyseal; PreTick m_creeping); port: cleared. The release's order of the bit stores
 	 * (0x2756f0 .. 0x275818 (release)); bit 14 (m_unknown_14) is not touched */
@@ -1282,11 +1259,12 @@ CSealCtrlAi::CSealCtrlAi()
 	m_noturn_travel = 0;
 	m_evasive_travel = 0;
 	m_creeping = 0;
-	m_unused = 0; /* the release: one halfword store at +0x282 (0x275750 (release)) */
+	SEAL_AI_PARAMS::m_unused = 0; /* the release: one halfword store at +0x282 (0x275750 (release)) */
 	m_nofade = 0;
 	m_nobindanimset = 0;
 	m_do_reaction = 0;
 	m_do_lookaround = 0; /* release: new; 0x275794 (release) */
+	m_friendly_hits = 0.0f; /* 0x2b14ac (s2) */
 	m_sleeping = 0;
 	m_snoozing = 0;
 	m_nosnooze = 0;
@@ -1327,6 +1305,8 @@ CSealCtrlAi::CSealCtrlAi()
 	m_scan_limits = 1.0471976f;
 	m_holdCover = false;
 	memset(m_valve, 0, sizeof(m_valve));
+	m_valve_holdfire = NULL;
+	m_valve_shotat = NULL;
 	memset(m_task_anim, 0, sizeof(m_task_anim));
 	memset(m_task_handle, 0, sizeof(m_task_handle));
 	UpdateStackFlags(false);
@@ -1364,7 +1344,7 @@ CSealCtrlAi::CSealCtrlAi()
 	/* port: members the ELF's ctor leaves unset and the code reads before writing */
 	m_modeTimer = 0.0f;
 	m_idleTimer = 0.0f;
-	m_stateTimer = 0.0f;
+	m_stateStack.m_time = 0.0f;
 	m_peek_goal = 2;
 	m_eventMask = 0;
 	m_eventQueue.m_diRequested = false;
@@ -1401,10 +1381,19 @@ void CSealCtrlAi::Initalize()
 	CEntity* entity = m_entity;
 	const char* name = entity->m_node->m_name;
 
+	static const SEAL_VALVE valves[4] = {SEAL_VALVE::VALVE_HOLDFIRE, SEAL_VALVE::VALVE_SHOTAT, SEAL_VALVE::VALVE_ALIVE, SEAL_VALVE::VALVE_AWARE};
+
 	for (s32 i = 0; i < 4; i++)
 	{
-		sprintf(reinterpret_cast<char*>(string), "%s_%s", name, get_valve((SEAL_VALVE)i));
-		m_valve[i] = CValve::Create(reinterpret_cast<char*>(string), 0, VALVE_TYPE::VTYPE_TEMP);
+		sprintf(reinterpret_cast<char*>(string), "%s_%s", name, get_valve(valves[i]));
+		CValve *valve = CValve::Create(reinterpret_cast<char*>(string), 0, VALVE_TYPE::VTYPE_TEMP);
+
+		if (i == 0)
+			m_valve_holdfire = valve;
+		else if (i == 1)
+			m_valve_shotat = valve;
+		else
+			m_valve[(u32)valves[i]] = valve;
 	}
 
 	CValve* alive = m_valve[(u32)SEAL_VALVE::VALVE_ALIVE];
@@ -1429,8 +1418,8 @@ void CSealCtrlAi::OnMissionStart()
 	 * (pushed) and "<name>_ambient" beside it, each with the seal's select task and its node
 	 * as arguments */
 	SetupAnimations();
-	ActivateEx((SEAL_TASK)1, true, 1, static_cast<CZSealBody *>(m_entity)->m_select, 3, m_entity->GetNode(), 0);
-	ActivateEx((SEAL_TASK)4, false, 1, static_cast<CZSealBody *>(m_entity)->m_select, 3, m_entity->GetNode(), 0);
+	ActivateEx(TASK_ANIM_START, true, 1, static_cast<CZSealBody *>(m_entity)->m_select, 3, m_entity->GetNode(), 0);
+	ActivateEx(TASK_ANIM_AMBIENT, false, 1, static_cast<CZSealBody *>(m_entity)->m_select, 3, m_entity->GetNode(), 0);
 }
 
 /* @socom-skeleton stub OnMissionEnd__11CSealCtrlAiFv */
@@ -1440,10 +1429,10 @@ void CSealCtrlAi::OnMissionEnd()
 	/* 0x26adf0: the state stack cleared, the running task anim (+0x364) stopped, hold mode */
 	ClearAiState(true);
 
-	if (m_task_handle[4] != NULL)
+	if (m_task_handle[TASK_ANIM_AMBIENT] != NULL)
 	{
-		m_task_handle[4]->Stop();
-		m_task_handle[4] = NULL;
+		m_task_handle[TASK_ANIM_AMBIENT]->Stop();
+		m_task_handle[TASK_ANIM_AMBIENT] = NULL;
 	}
 
 	SetAiMode(AIM_HOLD);
@@ -1463,7 +1452,7 @@ void CSealCtrlAi::InitAiBrain()
 
 	m_aware.m_value = 0.0f;
 	m_aware.m_goal = 0.0f;
-	CValve* alive = m_valve[2];
+	CValve* alive = m_valve[(u32)SEAL_VALVE::VALVE_ALIVE];
 
 	if (alive != NULL)
 	{
@@ -1517,9 +1506,10 @@ void CSealCtrlAi::InitAiBrain()
 	if (seal->m_team & 2)
 	{
 		m_navyseal = 1;
+		m_hold_fire = 1;
 
-		if (m_valve[0] != NULL)
-			m_valve[0]->Set(1);
+		if (m_valve_holdfire != NULL)
+			m_valve_holdfire->Set(1);
 
 		m_nofade = 1;
 		m_nosnooze = 1;
@@ -1564,9 +1554,10 @@ void CSealCtrlAi::InitAiBrain()
 	else
 	{
 		m_navyseal = 0;
+		m_hold_fire = 0;
 
-		if (m_valve[0] != NULL)
-			m_valve[0]->Set(0);
+		if (m_valve_holdfire != NULL)
+			m_valve_holdfire->Set(0);
 
 		seal->m_kit.SetupBinocular();
 		m_handle = 0;
@@ -1760,7 +1751,7 @@ void CSealCtrlAi::OnWeaponEvent(CZProjectile *projectile, unsigned int, void *)
 	if (!(dist < m_aiParams.thip_range))
 		return;
 
-	SetValve((SEAL_VALVE)1, 2);
+	SetValve(SEAL_VALVE::VALVE_SHOTAT, 2);
 	m_underfire.m_value += ai::underfire_thip_delta * (1.0f - dist / m_aiParams.thip_range);
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("AI: %s: a round passed %.1f away: underfire %.2f", body->m_node->m_name, (double)dist, (double)m_underfire.m_value);
@@ -1831,7 +1822,7 @@ void CSealCtrlAi::OnWeaponHit(zdb::IntersectStruct *, CZProjectile *projectile)
 		m_underfire.m_value += ai::underfire_hit_delta;
 		m_underfire_pos = pos;
 		m_underfire_shooter = shooter;
-		SetValve((SEAL_VALVE)1, 2);
+		SetValve(SEAL_VALVE::VALVE_SHOTAT, 2);
 	}
 }
 
@@ -2004,7 +1995,7 @@ void CSealCtrlAi::OnDeath()
 	CZSealBody *seal = static_cast<CZSealBody *>(m_entity);
 	zdb::CNode *node = seal->GetNode();
 	CSealUnit *unit = m_unit;
-	CValve *alive = m_valve[2];
+	CValve *alive = m_valve[(u32)SEAL_VALVE::VALVE_ALIVE];
 
 	if (alive != NULL)
 	{
@@ -2253,7 +2244,7 @@ bool CSealCtrlAi::Tick(float dT)
 	DecayTick(m_underfire, -0.100000002f /* 0xbdcccccd */ * ai_skill_scale, dT);
 
 	u32 level = GetAiAware();
-	CValve* aware = m_valve[3];
+	CValve* aware = m_valve[(u32)SEAL_VALVE::VALVE_AWARE];
 	u32 old = aware != NULL ? aware->m_value : 0;
 	bool changed = false;
 
@@ -2271,7 +2262,7 @@ bool CSealCtrlAi::Tick(float dT)
 
 	if (changed)
 	{
-		u32 now = m_valve[3] != NULL ? m_valve[3]->m_value : 0;
+		u32 now = m_valve[(u32)SEAL_VALVE::VALVE_AWARE] != NULL ? m_valve[(u32)SEAL_VALVE::VALVE_AWARE]->m_value : 0;
 
 		if (old < now)
 			CSndInstance::AwarenessUpgrade(m_entity->m_id);
@@ -2800,7 +2791,7 @@ bool CSealCtrlAi::PreTick(float dT)
 	m_modeTimer += dT;
 	UpdateThrottle(dT); /* 0x271a00 (release) */
 
-	CValve* shotat = m_valve[1];
+	CValve* shotat = m_valve_shotat;
 	u32 value = shotat->m_value;
 	u32 next = value != 0 ? value - 1 : 0;
 	shotat->m_value = next;
@@ -2832,7 +2823,7 @@ void CSealCtrlAi::ResetToInitialState()
 	 * seal's select and node (as Initalize) */
 	CSealCtrl::ResetToInitialState();
 	ClearAiState(true);
-	ActivateEx((SEAL_TASK)1, true, 1, static_cast<CZSealBody *>(m_entity)->m_select, 3, m_entity->GetNode(), 0);
+	ActivateEx(TASK_ANIM_START, true, 1, static_cast<CZSealBody *>(m_entity)->m_select, 3, m_entity->GetNode(), 0);
 }
 
 /* @socom-skeleton stub ClearGoal__9CSealCtrlF9GOAL_TYPE */
@@ -3993,7 +3984,7 @@ void CSealCtrlAi::PathFollowTick(float dT)
 
 	m_pathGoalDot = ahead;
 	f32 thr[3] = {0.0f, 0.0f, 0.0f};
-	bool strafe = m_noturn_travel || (seal->m_aim_point_valid && (m_stateFlags & 2));
+	bool strafe = m_noturn_travel || (seal->m_aim_point_valid && (m_stateStack.m_flags & 2));
 	f32 cur = m_throttle[0];
 	f32 rate = speed == 0.0f ? decelRate[0] : accelRate[0];
 
@@ -4458,7 +4449,7 @@ void CSealCtrlAi::SetTarget(CTarget *target)
 				range = m_nearest_enemy_range; /* +0x5d4, the word after the 96-byte CAiTarget (0x26c6d0 (release)) */
 
 			CAiWepHint hint;
-			CValve *holdfire = m_valve[0];
+			CValve *holdfire = m_valve_holdfire;
 			hint.m_quiet = (holdfire != NULL ? holdfire->m_value : 0) != 0 ? 1 : 0; /* quiet under hold fire */
 			hint.m_quiet_again = 2;
 			hint.m_auto = 1;
@@ -4494,7 +4485,7 @@ bool CSealCtrlAi::SetValve(SEAL_VALVE which, unsigned int value)
 {
 	/* 0x264050: one of the AI's script valves takes the value (callbacks 1 set, 2 cleared
 	 * when it changes); true when it changed */
-	CValve* valve = (u32)which < 4 ? m_valve[(u32)which] : NULL;
+	CValve* valve = GetValve(which);
 
 	if (valve == NULL)
 		return false;
@@ -4634,7 +4625,7 @@ bool CSealCtrlAi::CanEngageTarget()
 		return true;
 
 	/* HasFlags(STATE_GOTO, 0x80) (0x2ef4f0 (release), name: the user's decision, row 128) */
-	if (HasFlags(STATE_GOTO, 0x80) || FindAiState(STATE_BREACH) != NULL)
+	if (HasFlags(STATE_GOTO, 0x100) || FindAiState(STATE_BREACH) != NULL)
 		return true;
 
 	if (m_target.m_target.m_targeted)
@@ -4708,7 +4699,7 @@ unsigned char CSealCtrlAi::AttackTick(float dT, bool allowFire)
 
 	CAiState* state = GetAiState();
 
-	if (!(m_stateFlags & 2))
+	if (!(m_stateStack.m_flags & 2))
 	{
 		StopAttack(this, seal->GetWeaponState());
 		return false;
@@ -4786,7 +4777,7 @@ unsigned char CSealCtrlAi::AttackTick(float dT, bool allowFire)
 
 	bool engage = true;
 
-	if (m_valve[0] != NULL && m_valve[0]->m_value != 0 && !m_target.m_target.m_hostile)
+	if (m_valve_holdfire != NULL && m_valve_holdfire->m_value != 0 && !m_target.m_target.m_hostile)
 		engage = false;
 
 	/* an engaging AI outside STATE_TARGETING / STATE_PURSUE whose top state allows pursuit
@@ -4842,7 +4833,7 @@ unsigned char CSealCtrlAi::AttackTick(float dT, bool allowFire)
 				t = t->m_state == STATE_PURSUE ? t : NULL; /* 0x2633a0 */
 				static_cast<CAiSPursue *>(t)->m_duration = m_navyseal ? 5.0f : -1.0f;
 
-				if (m_valve[0] != NULL && m_valve[0]->m_value != 0) /* 0x26b6f4 (release) */
+				if (m_valve_holdfire != NULL && m_valve_holdfire->m_value != 0) /* 0x26b6f4 (release) */
 				{
 					t->m_option_flags |= 0x80000000u;
 					t->m_option_flags &= ~2u;
@@ -5283,7 +5274,7 @@ unsigned char CSealCtrlAi::DoSetStance(SEAL_STANCE stance)
 		/* the release: CAiTarget::IsTargetValid (0x300940 (release)) */
 		if (m_target.IsTargetValid() && m_target.m_target.m_visible)
 		{
-			CValve* holdfire = m_valve[0];
+			CValve* holdfire = m_valve_holdfire;
 
 			if (holdfire == NULL || holdfire->m_value == 0)
 			{
@@ -5345,17 +5336,15 @@ unsigned char CSealCtrlAi::DoSetStance(SEAL_STANCE stance)
 /* release 0x269920: deviating; source unchanged; the task anims at +0x3f4 and the entity's m_node at +0x28 (other layouts) */
 void CSealCtrlAi::SetupAnimations()
 {
-	/* 0x261660: the seal's script anims by its node's name: task 3 "<name>_special", task 1
-	 * "<name>_start", task 4 "<name>_ambient". port: void (the ELF returns 1) */
+	/* 0x261660: the seal's script anims by its node's name: task 1 "<name>_start", task 3
+	 * "<name>_ambient" (SOCOM 1: 4, and "<name>_special" at 3, which nothing activated). port: void (the ELF returns 1) */
 	char name[1024];
 	const char* node = m_entity->m_node->m_name;
 
-	sprintf(name, "%s_%s", node, "special");
-	m_task_anim[3] = ZAnim.GetAnim(name, NULL);
 	sprintf(name, "%s_%s", node, "start");
-	m_task_anim[1] = ZAnim.GetAnim(name, NULL);
+	m_task_anim[TASK_ANIM_START] = ZAnim.GetAnim(name, NULL);
 	sprintf(name, "%s_%s", node, "ambient");
-	m_task_anim[4] = ZAnim.GetAnim(name, NULL);
+	m_task_anim[TASK_ANIM_AMBIENT] = ZAnim.GetAnim(name, NULL);
 }
 
 /* @socom-skeleton stub GetRouteComplete__11CSealCtrlAiCFv */
@@ -5421,7 +5410,7 @@ CAiPath::PATH_TYPE CSealCtrlAi::GetDefaultRouteType()
 		const CSealCtrlAi *self = this;
 		CAiState *state = self->GetAiState();
 
-		if (state != NULL && (u8)state->m_state == STATE_GOTO && (GetAiState()->m_option_flags & 0x81))
+		if (state != NULL && (u8)state->m_state == STATE_GOTO && (GetAiState()->m_option_flags & 0x101))
 			return CAiPath::PATH_STEALTH;
 	}
 	else if (!theNetwork.m_bNetwork && static_cast<CZSealBody *>(m_entity)->m_restrained)
@@ -5582,9 +5571,15 @@ void CSealCtrlAi::SetRouteSearchLimit(unsigned int limit)
 /* release 0x269100: deviating; source unchanged; m_valve at +0x674 */
 CValve * CSealCtrlAi::GetValve(SEAL_VALVE valve) const
 {
-	/* 0x260e30: one of the AI's four script valves */
+	/* 0x260e30: one of the AI's script valves */
+	if (valve == SEAL_VALVE::VALVE_HOLDFIRE)
+		return m_valve_holdfire;
+
+	if (valve == SEAL_VALVE::VALVE_SHOTAT)
+		return m_valve_shotat;
+
 	u32 i = (u8)valve;
-	return i < 4 ? m_valve[i] : NULL;
+	return i < 3 ? m_valve[i] : NULL;
 }
 
 /* @socom-skeleton stub SetHoldFire__11CSealCtrlAiFb */
@@ -5593,8 +5588,9 @@ unsigned char CSealCtrlAi::SetHoldFire(bool hold)
 {
 	/* 0x260db0 (orders FIREATWILL / HOLDFIRE): the hold-fire valve; returns whether it was
 	 * set before */
-	CValve* valve = m_valve[0];
+	CValve* valve = m_valve_holdfire;
 	bool was = valve != NULL && valve->m_value != 0;
+	m_hold_fire = hold; /* SOCOM 2 has this bit only */
 
 	if (valve != NULL)
 		valve->Set(hold ? 1 : 0);
@@ -5829,16 +5825,17 @@ void CSealCtrlAi::SetAiAware(AI_AWARE aware, const CPnt3D *pos)
 struct AI_AWARE_SIGNAL
 {
 	f32 m_range_sq; /* 0x44b1c0 + 12 x level */
-	s8 m_signal;    /* 0x44b1c4: SEAL_HANDSIGNAL, -1 none */
+	s8 m_signal;    /* 0x44b1c4: SEAL_HANDSIGNAL (SOCOM 1: -1 none) */
 	f32 m_chance;   /* 0x44b1c8: rand01 must not exceed it */
 };
 
 static AI_AWARE_SIGNAL aiAwareSignal[5] = {
-	{ 0.0f, -1, 0.0f },
-	{ 0.0f, -1, 0.0f },
-	{ 2500.0f, 6, 0.25f },
-	{ 22500.0f, 5, 0.5f },
-	{ 22500.0f, 4, 0.400000006f /* 0x3ecccccd */ },
+	/* SOCOM 2's values (0x50af70 (s2)): the signals "Shrug" and "Wave" of levels 2 and 3 are gone */
+	{ 0.0f, HANDSIGNAL_NONE, 0.0f },
+	{ 0.0f, HANDSIGNAL_NONE, 0.0f },
+	{ 2500.0f, HANDSIGNAL_NONE, 0.25f },
+	{ 22500.0f, HANDSIGNAL_POINT, 0.5f },
+	{ 22500.0f, HANDSIGNAL_NONE, 0.0f },
 };
 
 /* @socom-skeleton stub AcquireAiAware__11CSealCtrlAiFP11CSealCtrlAi */
@@ -6204,7 +6201,7 @@ void CAiSAction::OnNotify(u32 id, u8 kind, CSealCtrlAi *controller)
 		m_anim = NULL;
 	}
 
-	controller->m_stateFlags |= 1;
+	controller->m_stateStack.m_flags |= 1;
 }
 
 /* @socom-skeleton stub OnSignal__10CAiSActionFQ28CAiState6SIGNALP11CSealCtrlAi */
@@ -6225,6 +6222,9 @@ void CAiSAction::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ctrl)
 
 	case 1:
 		ctrl->m_debug = 0;
+
+		if (m_action != NULL)
+			m_action->Unreserve(body->m_id); /* SOCOM 2: SetAction reserved it */
 		/* falls through */
 	case 2:
 		if (m_anim != NULL && (m_option_flags & 4))
@@ -6234,8 +6234,8 @@ void CAiSAction::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ctrl)
 			m_done_count = 0;
 		}
 
-		ctrl->m_stateFlags |= 1;
-		body->BindAnimSet(m_animset);
+		ctrl->m_stateStack.m_flags |= 1;
+		body->BindAnimSet(m_animset, false);
 
 		if (m_substate < 7)
 		{
@@ -6251,11 +6251,14 @@ void CAiSAction::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ctrl)
 			m_substate = 9;
 		}
 
-		ctrl->m_stateFlags |= 1;
+		ctrl->m_stateStack.m_flags |= 1;
 		break;
 
 	case 3:
-		ctrl->m_stateFlags |= 1;
+		ctrl->m_stateStack.m_flags |= 1;
+
+		if (m_action != NULL)
+			m_action->Unreserve(body->m_id);
 		break;
 
 	case 4:
@@ -6295,7 +6298,7 @@ const char *CAiSAction::GetStatus() const
 /* release 0x489bf0: deviating; __vt__10CAiSAction: 13 slots with CAiState's three new virtuals; its own OnSignal, Tick and the new overrides OnNotify +0xc, GetStatus +0x14, CanPushAiState +0x18, CanAttack +0x20, CanScan +0x24, CanPursue +0x28, CanAccept +0x30, CanCheckStuck +0x34 (0x2675c0 .. 0x2676f0 (release)) */
 /* @socom-skeleton stub Tick__10CAiSActionFfP11CSealCtrlAi */
 /* release 0x266be0: deviating; the action's cell looked up at the first tick (none: FAILED); option bit 1 (was 0x10); slide ends also when the goal changed; route while 5 re-routes last (new static 0x48db7c, guard 0x48db80), tolerance 10, no SmoothPath (PrintPath); execute in creep mode after a look-ahead (LookAhead 0x26f020, 2 units), goal cleared, the anim index from CanUseAction, the anim kept by this state until the action's done count moves (no script state); phases 8 COMPLETE / 9 FAILED (ConfirmAiState false); a phase change marks the stack; the Output removed (jump table @7709 0x469290: 8 entries, was 8, other targets); its format "Failed to GetActionId (%d)\n" @7708 0x451a10 removed with it */
-bool CAiSAction::Tick(float dT, CSealCtrlAi *ctrl)
+int CAiSAction::Tick(float dT, CSealCtrlAi *ctrl)
 {
 	/* 0x25ee30: run a node action (a door on the AI's path). Done (false) once the action's
 	 * valve has the wanted value. 0: with a stand point slide there first (goal GOAL_MOVE,
@@ -6485,7 +6488,7 @@ bool CAiSAction::Tick(float dT, CSealCtrlAi *ctrl)
 	}
 
 	if (m_substate != next)
-		ctrl->m_stateFlags |= 1;
+		ctrl->m_stateStack.m_flags |= 1;
 
 	m_substate = next;
 	return m_setup != 0;
@@ -6908,7 +6911,7 @@ bool CAiSDeploy::CanDeployItem(CZKit *kit, EQUIP_ITEM item)
 /* release 0x489bb0: deviating; __vt__10CAiSDeploy: 13 slots with CAiState's three new virtuals (OnNotify +0xc, CanAccept +0x30, CanCheckStuck +0x34, the bases); its own OnSignal, Tick and the new CanPushAiState +0x18 (0x265e00 (release)) */
 /* @socom-skeleton stub Tick__10CAiSDeployFfP11CSealCtrlAi */
 /* release 0x264ac0: deviating; thrown items 120 .. 126 (the inline is_throwtype's table in @7244 at 0x469250; @7235 0x4519d0 removed; jump table @7244 0x469220); no Debug / Output lines (@7214 .. @7234 removed: 0x451590, 0x4515d0, 0x451600, 0x451630, 0x451660, 0x451680, 0x4516b0, 0x4516f0, 0x451730, 0x451770, 0x4517b0, 0x4517f0, 0x451840, 0x451860, 0x451890, 0x4518a8, 0x4518c0, 0x451900, 0x451930, 0x451950, 0x451980); a found deploy cell (option 0x40) is walked to without the sight test, and the walk only watches the stuck record (over 0.25 s: the option dropped); a prone seal rises to a crouch when it sets off; a flattened look direction for fire params flag 0x1000000; creep mode while firing; the throw's flight time kept (m_flight_time), clamped to 0 .. 0.25 (0x48ca60, new static 0x48dbd0, guard 0x48dbd4) as the projectile's no-hit time under option 0x80; a designator lases CZKit::GetLaseDelay with its weapon timer (m_lase_timer); a fired non-thrown item waits 7 s (was 3) and its ammo is set; the fire sound when the wait starts */
-bool CAiSDeploy::Tick(float dT, CSealCtrlAi *ai)
+int CAiSDeploy::Tick(float dT, CSealCtrlAi *ai)
 {
 	/* @socom-skeleton stub aimTolerance$4473 */
 	static float aimTolerance = 0.95f; /* ELF: set on the first Tick (init$4474), never read */
@@ -7212,7 +7215,7 @@ bool CAiSDeploy::Tick(float dT, CSealCtrlAi *ai)
 		{
 			/* the release (0x2657dc (release)): a designator lases for CZKit::GetLaseDelay (was
 			 * 30 s), its weapon timer started on m_lase_timer */
-			m_time = ai->m_stateTimer + CZKit::GetLaseDelay();
+			m_time = ai->m_stateStack.m_time + CZKit::GetLaseDelay();
 			m_lase_timer = 0.0f;
 			ai->PlayAiSound(CHRSND_LASE_STARTED, false);
 			CZWeapon::RegisterTimer(&m_lase_timer, CZKit::GetLaseDelay(), true);
@@ -7236,10 +7239,10 @@ bool CAiSDeploy::Tick(float dT, CSealCtrlAi *ai)
 		/* the release (0x265774 (release)): the fire sound moved to the end of phase 8; a
 		 * non-thrown item waits 7 s (was 3) and its ammo is set (2, 1) */
 		if (thrown)
-			m_time = ai->m_stateTimer + 10.0f;
+			m_time = ai->m_stateStack.m_time + 10.0f;
 		else
 		{
-			m_time = ai->m_stateTimer + 7.0f;
+			m_time = ai->m_stateStack.m_time + 7.0f;
 			kit->SetItemAmmo(kit->GetItemIndex(item), NULL, 2, 1);
 		}
 
@@ -7263,7 +7266,7 @@ bool CAiSDeploy::Tick(float dT, CSealCtrlAi *ai)
 		 * entry on m_lase) runs */
 		m_lase_timer += dT; /* the release (0x26582c (release)) */
 
-		if (ai->m_stateTimer < m_time)
+		if (ai->m_stateStack.m_time < m_time)
 			goto wait_fuse; /* ELF: substate 8's code */
 
 		CAiMap::names &targets = AiMaps.m_names[3];
@@ -7283,7 +7286,7 @@ bool CAiSDeploy::Tick(float dT, CSealCtrlAi *ai)
 			}
 		}
 
-		f32 clock = ai->m_stateTimer;
+		f32 clock = ai->m_stateStack.m_time;
 		m_time = clock + (1.0f - (clock - m_time));
 		ai->PlayAiSound(CHRSND_LASE_COMPLETE, false);
 		next = 10;
@@ -7298,7 +7301,7 @@ bool CAiSDeploy::Tick(float dT, CSealCtrlAi *ai)
 		 * gives its projectile the fuse and stops waiting (else the wait stays); a thrown one
 		 * without a projectile no longer waits 2 s more; option 0x80 hands the throw's flight
 		 * time (0 .. 0.25) to the projectile as its no-hit time; the fire sound here */
-		if (ai->m_stateTimer < m_time && m_projectile == NULL)
+		if (ai->m_stateStack.m_time < m_time && m_projectile == NULL)
 			break;
 
 		if (!thrown)
@@ -7323,12 +7326,12 @@ bool CAiSDeploy::Tick(float dT, CSealCtrlAi *ai)
 			if (m_option_flags & 0x10)
 			{
 				m_projectile->m_time = m_fuse;
-				m_time = (m_option_flags & 8) ? 0.0f : ai->m_stateTimer + m_fuse;
+				m_time = (m_option_flags & 8) ? 0.0f : ai->m_stateStack.m_time + m_fuse;
 			}
 			else
 			{
 				f32 fuse = code == 122 ? 3.0f : m_projectile->m_time;
-				m_time = (m_option_flags & 8) ? 0.0f : ai->m_stateTimer + fuse;
+				m_time = (m_option_flags & 8) ? 0.0f : ai->m_stateStack.m_time + fuse;
 			}
 		}
 
@@ -7338,7 +7341,7 @@ bool CAiSDeploy::Tick(float dT, CSealCtrlAi *ai)
 	}
 
 	case 10:
-		if (ai->m_stateTimer < m_time || seal->IsThrowing(false))
+		if (ai->m_stateStack.m_time < m_time || seal->IsThrowing(false))
 			break;
 
 		seal->SetWeaponState((WEAPON_STATE)2); /* the release: no Debug line */
@@ -7533,7 +7536,7 @@ bool CAiSGrenade::GrenadeThrowCallback(CAiSAnimate *, CSealCtrlAi *ctrl, void *d
 /* release 0x489b70: deviating; __vt__11CAiSGrenade: 13 slots with CAiState's three new virtuals (OnNotify +0xc, CanAccept +0x30, CanCheckStuck +0x34, the bases); its own OnSignal, Tick and CanPursue (0x276de0 (release), false); CanAttack is the base's now (+0x20 = 0x276b50 (release), true: the prototype's override 0x26c750 is removed) */
 /* @socom-skeleton stub Tick__11CAiSGrenadeFfP11CSealCtrlAi */
 /* release 0x262a10: deviating; phases renumbered (4 kick, 5 throw back, 6 choose a stance, 7 crouch, 8 stand, 9 done: jump table @6620 0x4691f0, 10 entries, was 13); throwbacks allowed (allowThrowbacks 1), also of a friend's grenade by a new switch (0x48dc40); the still grenade only sets awareness 3 at it; the throw decided by training (above 0.8: kick past 120 (0x48dc48), else throw back) and the return velocity computed then (SetReturnVelocity); the AIL_TASK look 3; kick and throw back are CAiSAnimate pushes (false) with anim callbacks at 0.4 (0x48dc10), 0.26 (tb_timeToParent, now 0x48dc00) and 0.76 (0x48dc08) instead of phases 6-8 (tb_timeToThrow 1.5); a navy seal's flee reach at least 200 (0x48dc58) and scaled by 0.5 .. 1.2 with training; a navy seal stuck on the way (stuck level 2 / 4) gives up and adds 1 s to the fuse; no fuse stretch while planning; a navy seal crouching by an unlocked grenade it marked flees again past 1 s; no Debug / Output lines (@6605 0x451350, @6606 0x451390, @6607 0x4513e0, @6608 0x451430, @6609 0x451470, @6610 0x4514d0, and the inline ClearRoute's @9210 0x451c40 removed); statics: tb_timeToParent$4684 (paired 0x475edc / 0x48dc00) set to 0.26 (was 0.21), new 0x48dc08 / guard 0x48dc0c, 0x48dc10 / guard 0x48dc14, 0x48dc40 / guard 0x48dc44, 0x48dc48 / guard 0x48dc4c, 0x48dc58 / guard 0x48dc5c */
-bool CAiSGrenade::Tick(float dT, CSealCtrlAi *ctrl)
+int CAiSGrenade::Tick(float dT, CSealCtrlAi *ctrl)
 {
 	/* 0x25af40 (SensorPreTick pushes it for a live grenade in blast range): once the grenade
 	 * lies still the AI grows alert, then runs: to a look cell away from the blast within the
@@ -7895,7 +7898,7 @@ bool CAiSGrenade::Tick(float dT, CSealCtrlAi *ctrl)
 		/* port: the static read through a volatile access keeps the sum at run time, as the
 		 * release adds it: 3.29999995 + 0.2 is 3.5 (0x40600000) on the EE; GCC's folding of the
 		 * known static gave 0x405fffff (F1's checker) */
-		if (!(ctrl->m_stateTimer <= *(volatile f32 *)&defaultTimeToPickup + margin) || (ctrl->m_navyseal && proj->m_time < 0.300000012f /* 0x3e99999a */))
+		if (!(ctrl->m_stateStack.m_time <= *(volatile f32 *)&defaultTimeToPickup + margin) || (ctrl->m_navyseal && proj->m_time < 0.300000012f /* 0x3e99999a */))
 		{
 			if (m_next == 6)
 				phase = 6;
@@ -8012,7 +8015,7 @@ void CAiSAnimate::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *)
 /* release 0x489b30: deviating; __vt__11CAiSAnimate: 13 slots with CAiState's three new virtuals (OnNotify +0xc, CanAccept +0x30, CanCheckStuck +0x34, the bases); its own OnSignal and Tick */
 /* @socom-skeleton stub Tick__11CAiSAnimateFfP11CSealCtrlAi */
 /* release 0x262720: deviating; the anim pushed with the byte +0x26 (was 0); no end modes, m_until and CAiState::m_time unread: the state lasts while its anim is the top blend, with option bit 0 also while the state clock is below m_limit (new); the one-shot callbacks reached by the anim fraction are called and erased (a false answer ends the state), the span callbacks called (new lists, new 0x277040) */
-bool CAiSAnimate::Tick(float dT, CSealCtrlAi *ctrl)
+int CAiSAnimate::Tick(float dT, CSealCtrlAi *ctrl)
 {
 	/* 0x25ad00: push the anim once (an anim already on top counts as done), then wait while
 	 * it plays; the state ends (m_setup cleared, Tick false) in phase 3. No anim (-1) goes
@@ -8080,7 +8083,7 @@ bool CAiSAnimate::Tick(float dT, CSealCtrlAi *ctrl)
 		 * and the state clock below the limit */
 		if (m_option_flags & 1)
 		{
-			if (!((s16)top->m_animType == (s16)m_anim && ctrl->m_stateTimer < m_time_limit))
+			if (!((s16)top->m_animType == (s16)m_anim && ctrl->m_stateStack.m_time < m_time_limit))
 				phase = 3;
 		}
 
@@ -8160,7 +8163,7 @@ static bool pursue_find_spot(CAiSPursue *st, CZSealBody *body, const CPnt3D *tow
 /* release 0x489af0: deviating; __vt__10CAiSPursue: 13 slots with CAiState's three new virtuals (OnNotify +0xc, CanAccept +0x30, CanCheckStuck +0x34, the bases); its own OnSignal, Tick and GetStatus */
 /* @socom-skeleton stub Tick__10CAiSPursueFfP11CSealCtrlAi */
 /* release 0x261490: deviating; the target tests are IsTargetValid; no Debug lines (@5856 0x451230, @5857 0x451260, @5858 0x451280, @5859 0x451298 removed); no task look while unseen; delay: a preset look / cover flag plans at once, under fire after any delay plans with look or cover by sight, else after 3 s only the flag is chosen; every flag change sets option bit 31; the goto's stance coin an Rfloat (0, 1); the under-fire test in float */
-bool CAiSPursue::Tick(float dT, CSealCtrlAi *ctrl)
+int CAiSPursue::Tick(float dT, CSealCtrlAi *ctrl)
 {
 	/* 0x259930: chase a target that is out of sight. delay -> plan: a spot to look from
 	 * toward the target (or, while it is seen, cover from it, perhaps spraying) is routed to
@@ -8186,7 +8189,7 @@ bool CAiSPursue::Tick(float dT, CSealCtrlAi *ctrl)
 	/* @socom-skeleton stub pursuitSearch$4941 */
 	static float pursuitSearch = 3.0f; /* unused here */
 	/* @socom-skeleton stub pursueSearchLook$4944 */
-	static signed char pursueSearchLook = 5; /* the release's look 5 (0x2615f8 (release); was AIL_FRANTIC 6: the same look, renumbered; see the note) */
+	static signed char pursueSearchLook = AIL_FRANTIC; /* SOCOM 2: 6; the release's look 5 (0x2615f8 (release); was AIL_FRANTIC 6: the same look, renumbered; see the note) */
 	(void)pursuitRange;
 	(void)pursuitClose;
 	(void)pursuitBubble;
@@ -8203,7 +8206,7 @@ bool CAiSPursue::Tick(float dT, CSealCtrlAi *ctrl)
 	if (!ctrl->m_target.IsTargetValid())
 		return false;
 
-	if (m_duration != -1.0f && !(ctrl->m_stateTimer <= m_duration))
+	if (m_duration != -1.0f && !(ctrl->m_stateStack.m_time <= m_duration))
 		return false; /* the release: no Debug line */
 
 	u8 phase = (u8)m_substate;
@@ -8282,7 +8285,7 @@ bool CAiSPursue::Tick(float dT, CSealCtrlAi *ctrl)
 		if (phase != 2)
 		{
 			phase = 4;
-			m_time = ctrl->m_stateTimer + pursuitPanic;
+			m_time = ctrl->m_stateStack.m_time + pursuitPanic;
 			ctrl->SetStanceDelayed((SEAL_STANCE)1, 0.0f);
 		}
 
@@ -8367,7 +8370,7 @@ bool CAiSPursue::Tick(float dT, CSealCtrlAi *ctrl)
 		ctrl->m_peek_timer.m_period.m_range = 0.0f;
 		ctrl->m_peek_timer.m_timer = RandomIn(ctrl->m_peek_timer.m_period);
 
-		if (ctrl->m_stateTimer < m_time)
+		if (ctrl->m_stateStack.m_time < m_time)
 			break;
 
 		m_option_flags |= 0x80000000u;
@@ -8411,7 +8414,7 @@ bool CAiSPursue::Tick(float dT, CSealCtrlAi *ctrl)
 					ctrl->SetLookFlags(4);
 				}
 
-				m_time = ctrl->m_stateTimer + 5.0f;
+				m_time = ctrl->m_stateStack.m_time + 5.0f;
 				phase = 6;
 			}
 		}
@@ -8427,7 +8430,7 @@ bool CAiSPursue::Tick(float dT, CSealCtrlAi *ctrl)
 	}
 
 	case 6: /* search_goto */
-		if (!(ctrl->m_stateTimer < m_time))
+		if (!(ctrl->m_stateStack.m_time < m_time))
 		{
 			ctrl->SetAiMode((AI_MODE)1);
 			phase = 7;
@@ -8438,7 +8441,7 @@ bool CAiSPursue::Tick(float dT, CSealCtrlAi *ctrl)
 				ctrl->ModifyLookFlags(4, 0);
 			}
 
-			m_time = ctrl->m_stateTimer + (1.5f + 2.5f * ((f32)rand() * 4.656613e-10f));
+			m_time = ctrl->m_stateStack.m_time + (1.5f + 2.5f * ((f32)rand() * 4.656613e-10f));
 			break;
 		}
 
@@ -8481,9 +8484,9 @@ bool CAiSPursue::Tick(float dT, CSealCtrlAi *ctrl)
 			break;
 		}
 
-		if (!(ctrl->m_stateTimer < m_time))
+		if (!(ctrl->m_stateStack.m_time < m_time))
 		{
-			m_time = ctrl->m_stateTimer + (1.0f + 3.0f * ((f32)rand() * 4.656613e-10f));
+			m_time = ctrl->m_stateStack.m_time + (1.0f + 3.0f * ((f32)rand() * 4.656613e-10f));
 
 			if (ctrl->SetLookPosW((AI_LOOK)pursueSearchLook, &ctrl->m_target.m_last_pos))
 			{
@@ -8498,7 +8501,7 @@ bool CAiSPursue::Tick(float dT, CSealCtrlAi *ctrl)
 		}
 
 		/* the release's look 5 (0x262580 (release); was AIL_FRANTIC 6) */
-		if (ctrl->m_look_mode != AIL_FRANTIC && ctrl->SetLookDirR(AIL_FRANTIC, &CPnt3D::unit_nz, true))
+		if ((s8)ctrl->m_look_mode != AIL_FRANTIC && ctrl->SetLookDirR(AIL_FRANTIC, &CPnt3D::unit_nz, true))
 		{
 			ctrl->ModifyLookFlags(1, 0);
 			ctrl->SetScanAngle(1.57079638f /* 0x3fc90fdb */);
@@ -8642,7 +8645,7 @@ void CAiSRescued::SetExtractValve(CValve *valve)
 /* release 0x489a70: deviating; __vt__11CAiSRescued: 13 slots with CAiState's three new virtuals (OnNotify +0xc, CanAccept +0x30, CanCheckStuck +0x34, the bases 0x25f050 / 0x25f0a0 / 0x25f0b0 (release)); its own OnSignal and Tick */
 /* @socom-skeleton stub Tick__11CAiSRescuedFfP11CSealCtrlAi */
 /* release 0x260df0: deviating; the Debug line removed (@5233 0x4511f0 removed); jump table @5234 0x4690f0 (release), 7 cases, same order; STATE_SUSPENDED pushed with false and option bit 31; members at the release's offsets */
-bool CAiSRescued::Tick(float dT, CSealCtrlAi *ai)
+int CAiSRescued::Tick(float dT, CSealCtrlAi *ai)
 {
 	/* 0x2592f0, phases (m_substate): 0 the escortee joins the escortee unit 17; 1 waits for an
 	 * extract valve (CMD_EXTRACT); 2 (network) fades the node out and hides it at 0; 3 waits
@@ -8920,13 +8923,13 @@ void CSealCtrlAi::LookAroundTick()
 				MAP_DIRCOUNT_STRUCT open;
 				open.m_depth = la.m_range;
 				map->CountMapVisDir(*here, open);
-				memcpy(la.m_counts[la.m_index], open.m_counts, sizeof(open.m_counts));
-				memcpy(la.m_cells, open.m_ends, sizeof(open.m_ends));
+				memcpy(la.m_dirs[la.m_index].m_counts, open.m_counts, sizeof(open.m_counts));
+				memcpy(la.m_dirs[la.m_index].m_ends, open.m_ends, sizeof(open.m_ends));
 
 				for (int i = 0; i < 8; i++)
 				{
-					s32 rise = la.m_counts[la.m_index][i] - la.m_counts[other][i];
-					la.m_counts[other][i] = rise;
+					s32 rise = la.m_dirs[la.m_index].m_counts[i] - la.m_dirs[other].m_counts[i];
+					la.m_dirs[other].m_counts[i] = rise;
 
 					if (la.m_threshold < rise)
 						rose = true;
@@ -8939,9 +8942,9 @@ void CSealCtrlAi::LookAroundTick()
 			look_range.m_count++;
 			turned = true;
 
-			if ((s8)m_look_mode < 8)
+			if ((s8)m_look_mode < AIL_LOOKAROUND)
 			{
-				s32 *rise = la.m_counts[la.m_index == 0];
+				s32 *rise = la.m_dirs[la.m_index == 0].m_counts;
 				u8 best = dir;
 				s32 most = rise[dir];
 				const int steps[4] = { 9, 7, 10, 6 }; /* +1, -1, +2, -2 (unrolled in the release) */
@@ -9368,3 +9371,121 @@ CAiState *CSealCtrlAi::PushEventState(unsigned char kind, const CPnt3D *pos, con
 /* release 0x25f0b0: new; name: the user's decision, row 89; CAiState::CanCheckStuck, defined inline in zai.h (zAI's, marked there) */
 /* release 0x25f0a0: new; name: the user's decision, row 88; CAiState::CanAccept, defined inline in zai.h (zAI's, marked there) */
 /* release 0x25f050: new; name: the user's decision, row 87; CAiState::OnNotify, defined inline in zai.h (zAI's, marked there) */
+
+/* s2_proto 0x2b2140: new; whether the game is played over the network */
+bool IsNetworkGame()
+{
+	return theNetwork.m_bNetwork;
+}
+
+/* s2_proto 0x2a3090: new; the stance is the one given: the controller's, or (body) the one the body is in */
+bool CSealCtrlAi::StanceIs(SEAL_STANCE stance, bool body)
+{
+	/* s2_proto 0x558138: new; UpdateThrottle asks it too; nothing sets it. guess: the name */
+	static bool stance_through_change = true;
+
+	if (!body)
+		return m_stance == (s8)stance;
+
+	CZSealBody *seal = static_cast<CZSealBody *>(m_entity);
+	return (s8)CZSealBody::GetStanceFromState(seal->GetStance(stance_through_change), (SEAL_STANCE)m_stance) == (s8)stance;
+}
+
+/* s2_proto 0x2a4b80: new; the deploy order's work: the state with its target, its place (FindDeployLoc, else the first cell from the target back that can be walked on; none: the state ends) and, for an explosive, its time */
+void CSealCtrlAi::DeployItem(EQUIP_ITEM item, const CPnt3D *aim, const CPnt3D *from)
+{
+	u32 code = (u8)item;
+
+	if (code != 255 && PushAiState(STATE_DEPLOY, 0))
+	{
+		if (from == NULL)
+			from = m_entity->GetPosW();
+
+		CAiState *top = GetAiState();
+		CAiSDeploy *deploy = top != NULL && top->m_state == STATE_DEPLOY ? static_cast<CAiSDeploy *>(top) : NULL; /* ELF: not NULL-tested */
+
+		if (code != 152 && FindDeployLoc(from, aim, &deploy->m_target, &deploy->m_dest))
+			deploy->m_option_flags |= 0x80000040;
+		else if (!_walk_line(aim, from, &deploy->m_dest))
+			deploy->m_setup = 0;
+
+		deploy->m_offset = CPnt3D::zero;
+		deploy->m_item = code;
+
+		if (code == 153 || code == 152 || code == 151)
+		{
+			deploy->m_time = 15.0f;
+			CAiMapLoc where;
+			CAiMap::region *region = AiMaps.GetRegion("HACK_SATCHEL", where);
+
+			if (region != NULL && deploy->m_dest.m_mapid == region->m_loc.m_mapid)
+			{
+				s32 dx = (s32)deploy->m_dest.x - (s32)region->m_loc.x;
+				s32 dy = (s32)deploy->m_dest.y - (s32)region->m_loc.y;
+
+				if (dx >= 0 && dx < (s32)region->m_dx && dy >= 0 && dy < (s32)region->m_dy)
+				{
+					deploy->m_fuse = 15.0f;
+					deploy->m_option_flags |= 0x80000010;
+				}
+			}
+		}
+		else
+		{
+			deploy->m_time = 5.0f;
+		}
+	}
+
+	if (AiStateIs(STATE_DEPLOY))
+		m_last_deploy_time = theMission.m_timer;
+}
+
+/* s2_proto 0x298a60: new; the hostage state in the phase given: 3 (restrained) for one who can be restrained and for any escortee of a network game, the other phases for escortees only. NULL: the state could not be had */
+CAiState *CSealCtrlAi::PushHostageState(int phase, u32 options)
+{
+	CZSealBody *seal = static_cast<CZSealBody *>(m_entity);
+	bool ok;
+
+	if (phase == 3)
+	{
+		ok = seal->m_restrainable || (theNetwork.m_bNetwork && (seal->m_team & 0x20000));
+		ok = ok && CanPushAiState(STATE_HOSTAGE, 0);
+	}
+	else
+	{
+		ok = (seal->m_team & 0x20000) && ((m_stateStack.m_state_mask & (1 << STATE_HOSTAGE)) || CanPushAiState(STATE_HOSTAGE, 0));
+	}
+
+	if (!ok)
+		return NULL;
+
+	if (m_stateStack.m_state_mask & (1 << STATE_HOSTAGE))
+		PopToAiState(STATE_HOSTAGE);
+	else if (m_stateStack.m_state_mask & (1 << STATE_SURRENDER))
+		PopToAiState(STATE_SURRENDER);
+	else if (!PopToAiState(STATE_SCRIPT))
+		ClearAiState(true);
+
+	if (!AiStateIs(STATE_HOSTAGE) && !PushAiState(STATE_HOSTAGE, 0))
+		return NULL;
+
+	CAiState *state = GetAiState();
+	state = state != NULL && state->m_state == STATE_HOSTAGE ? state : NULL; /* ELF: not NULL-tested */
+
+	/* CAiState::SetSubstate 0x32a3a0 without a delay */
+	if (state->m_substate != (u32)phase)
+	{
+		state->m_substate_time = 0.0f;
+		state->m_substate = phase;
+	}
+
+	state->m_option_flags |= 0x80000000;
+	state->m_option_flags &= ~0x40000000u;
+	state->m_substate_delay = 0.0f;
+	state->m_next_substate = state->m_substate;
+
+	if (options != 0)
+		state->m_option_flags |= 0x80000000 | options;
+
+	return state;
+}

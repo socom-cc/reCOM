@@ -39,12 +39,14 @@ u32 bodyPartMax = 32;
 CSealAnim::CSealAnim()
 {
 	/* 0x26e5e0: an empty stack; every frame weightless, without an anim, every part id -1 */
-	m_stack = (SEALANIM_STACK *)_malloc(sizeof(SEALANIM_STACK), "seal_anim.cpp", 56);
-	m_stack->m_depth = 0;
+	m_stack = new SEALANIM_STACK;
+	m_stack->m_parts = (SEALANIM_PART *)_malloc(8 * bodyPartMax * sizeof(SEALANIM_PART), "seal_anim.cpp", 56);
+	m_depth = 0;
 
 	for (s32 i = 0; i < 8; i++)
 	{
 		m_stack->m_frames[i].m_wt = 0.0f;
+		m_stack->m_frames[i].m_parts = &m_stack->m_parts[i * bodyPartMax];
 		m_stack->m_frames[i].m_anim = NULL;
 
 		for (s32 j = 0; j < 32; j++)
@@ -56,7 +58,8 @@ CSealAnim::CSealAnim()
 CSealAnim::~CSealAnim()
 {
 	/* 0x26e580 */
-	_free(m_stack, "seal_anim.cpp", 86);
+	_free(m_stack->m_parts, "seal_anim.cpp", 86);
+	delete m_stack;
 }
 
 /* @socom-skeleton stub Animate__10CZSealBodyFv */
@@ -74,7 +77,7 @@ void CZSealBody::Animate()
 	m_take_snapshot = false;
 	s32 count = 0;
 	bool swapping = false;
-	m_sealanim->m_stack->m_depth = 0;
+	m_sealanim->m_depth = 0;
 
 	if (IsCurrentBlend(AnimType::animTypeRifle2Pistol) || IsCurrentBlend(AnimType::animTypeCrouchRifle2Pistol)
 		|| IsCurrentBlend(AnimType::animTypeProneRifle2Pistol))
@@ -116,6 +119,22 @@ void CZSealBody::Animate()
 	m_sealanim->AnimPop(this);
 }
 
+/* s2_proto 0x2b4e60: new; the pose of one anim alone goes into the body's parts */
+void CSealAnim::AnimRefresh(CZSealBody *body, ACTIVE_ANIM *active)
+{
+	/* a static function: of the one CSealAnim */
+	CSealAnim *stack = CZSealBody::m_sealanim;
+	stack->m_depth = 0;
+	stack->AnimPush(body, active);
+	stack->AnimPop(body);
+}
+
+/* s2_proto 0x2b4ea0: new; the current blend's type is that one or the set's base type for it (inline in the release, the base type only) */
+bool CZSealBody::IsCurrentBlend(AnimType type) const
+{
+	return type == m_CurrentBlendAnimType || m_animset->BaseAnim(type) == m_CurrentBlendAnimType;
+}
+
 /* @socom-skeleton stub AnimPush__9CSealAnimFP10CZSealBodyP11ACTIVE_ANIM */
 int CSealAnim::AnimPush(CZSealBody *body, ACTIVE_ANIM *active)
 {
@@ -129,8 +148,8 @@ int CSealAnim::AnimPush(CZSealBody *body, ACTIVE_ANIM *active)
 	f32 t = active->m_script_wt;
 	s32 a = active->m_a;
 	s32 b = active->m_a + 1;
-	m_stack->m_body = body;
-	SEALANIM_FRAME *frame = &m_stack->m_frames[m_stack->m_depth];
+	m_body = body;
+	SEALANIM_FRAME *frame = &m_stack->m_frames[m_depth];
 	frame->m_anim = common;
 	frame->m_wt = active->m_wt;
 
@@ -187,15 +206,15 @@ int CSealAnim::AnimPush(CZSealBody *body, ACTIVE_ANIM *active)
 		pose->m_id = i;
 	}
 
-	m_stack->m_depth++;
-	return m_stack->m_depth;
+	m_depth++;
+	return m_depth;
 }
 
 /* @socom-skeleton stub AnimPop__9CSealAnimFP5CBody */
 int CSealAnim::AnimPop(CBody *body)
 {
 	/* 0x26ddc0: the top frame's poses go to the body parts by id; returns the new depth */
-	SEALANIM_FRAME *frame = &m_stack->m_frames[m_stack->m_depth - 1];
+	SEALANIM_FRAME *frame = &m_stack->m_frames[m_depth - 1];
 
 	for (s32 i = 0; i < 32; i++)
 	{
@@ -213,8 +232,8 @@ int CSealAnim::AnimPop(CBody *body)
 		part->m_rot = pose->m_rot;
 	}
 
-	m_stack->m_depth--;
-	return m_stack->m_depth;
+	m_depth--;
+	return m_depth;
 }
 
 /* @socom-skeleton stub AnimBlend__9CSealAnimFi */
@@ -228,9 +247,9 @@ int CSealAnim::AnimBlend(int count)
 	 * frames: unchanged). ELF quirk kept: the pairing scans every frame from 0, not from the
 	 * merged range. */
 	if (count < 2)
-		return m_stack->m_depth;
+		return m_depth;
 
-	s32 base = m_stack->m_depth - count;
+	s32 base = m_depth - count;
 	SEALANIM_FRAME *lowest = &m_stack->m_frames[base];
 
 	for (s32 j = 0; j < 32; j++)
@@ -242,7 +261,7 @@ int CSealAnim::AnimBlend(int count)
 
 		CPnt3D sum = CPnt3D::zero;
 
-		for (s32 f = m_stack->m_depth - count; f < m_stack->m_depth; f++)
+		for (s32 f = m_depth - count; f < m_depth; f++)
 		{
 			SEALANIM_PART *part = &m_stack->m_frames[f].m_parts[j];
 
@@ -273,7 +292,7 @@ int CSealAnim::AnimBlend(int count)
 			for (s32 i = 0; i < 10; i++)
 				pair[i] = 0;
 
-			for (s32 f = 0; f < m_stack->m_depth; f++)
+			for (s32 f = 0; f < m_depth; f++)
 			{
 				if (dropped[f] < 0)
 					continue;
@@ -301,7 +320,7 @@ int CSealAnim::AnimBlend(int count)
 
 	s32 survivor = 0;
 
-	while (survivor < m_stack->m_depth && dropped[survivor] != 0)
+	while (survivor < m_depth && dropped[survivor] != 0)
 		survivor++;
 
 	if (survivor != base)
@@ -310,8 +329,8 @@ int CSealAnim::AnimBlend(int count)
 			m_stack->m_frames[base].m_parts[j].m_rot = m_stack->m_frames[survivor].m_parts[j].m_rot;
 	}
 
-	m_stack->m_depth = base + 1;
-	return m_stack->m_depth;
+	m_depth = base + 1;
+	return m_depth;
 }
 
 /* @socom-skeleton stub CombineRotations__9CSealAnimFii */
@@ -354,9 +373,9 @@ int CSealAnim::AnimOverlay(float wt)
 	 * blend linearly, rotations slerp (snap above 0.999, nothing below 0.001). Returns the
 	 * new depth. ELF quirk kept: the "below has no pose" branches test the id just stored,
 	 * so they never run. */
-	SEALANIM_FRAME *top = &m_stack->m_frames[m_stack->m_depth - 1];
-	SEALANIM_FRAME *below = &m_stack->m_frames[m_stack->m_depth - 2];
-	s32 newdepth = m_stack->m_depth - 1;
+	SEALANIM_FRAME *top = &m_stack->m_frames[m_depth - 1];
+	SEALANIM_FRAME *below = &m_stack->m_frames[m_depth - 2];
+	s32 newdepth = m_depth - 1;
 
 	if (wt < 0.0f)
 		wt = top->m_wt;
@@ -416,8 +435,8 @@ int CSealAnim::AnimOverlay(float wt)
 		}
 	}
 
-	m_stack->m_depth = newdepth;
-	return m_stack->m_depth;
+	m_depth = newdepth;
+	return m_depth;
 }
 
 /* release 0x2780f0: new; name: the user's decision, row 134 */

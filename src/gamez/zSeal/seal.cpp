@@ -259,10 +259,6 @@ const float CZSealBody::stoppedV = 0.0299999994f /* 0x3cf5c28f */;
  * here beside stoppedV (0x450d28) */
 const float CZSealBody::turnV = 0.0250000004f /* 0x3ccccccd */;
 
-/* port: seal_foot_bone__10CZSealBody (0x450d30, 4 bytes 0x3f8b851f) has no source owner yet
- * either; kept beside turnV */
-const float CZSealBody::seal_foot_bone = 1.09000004f /* 0x3f8b851f */;
-
 /* @socom-skeleton stub m_renderShadow__10CZSealBody */
 unsigned char CZSealBody::m_renderShadow = 1;
 
@@ -285,7 +281,7 @@ CSndInstance *CZSealBody::m_heartbeat_sndisnt;
 int CZSealBody::m_heartbeat_curindex;
 
 /* @socom-skeleton stub player___10CZSealBody */
-CZSealBody* CZSealBody::player_;
+/* s2_proto: removed; the first body is set up as every other (AnimSetup 0x2c8f10 (s2)) */
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static unsigned char MultiplayerMsgStrings[28];
@@ -726,7 +722,12 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	m_leyeball = NULL;
 	m_reyeball = NULL;
 
-	m_weapons.resize(6, NULL);
+	for (s32 i = 0; i < 5; i++)
+	{
+		m_weapons[i].m_part = NULL;
+		m_weapons[i].m_gear = NULL;
+	}
+
 	m_item = SEAL_ITEM::itemRifle;
 	AddWeapon(SEAL_ITEM::itemRifle);
 	AddWeapon(SEAL_ITEM::itemPistol);
@@ -740,8 +741,6 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	m_deallocList.insert(m_deallocList.end(), weapon);
 	weapon->SetName("weapon");
 	m_weapon = AddBodyPart(weapon, NULL);
-	m_rifle_as_gear = NULL;
-	m_pistol_as_gear = NULL;
 	AddItem("rifle_out");
 
 	m_curr_aimpt = NULL;
@@ -755,41 +754,14 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	m_prev_reticle_pt = CPnt3D::zero;
 	m_prev_have_aim_norm = false;
 
-	CCrouchedRun* crouch = new CCrouchedRun;
-
-	if (crouch != NULL)
-	{
-		crouch->Clear();
-		crouch->m_wt = 0.0f;
-	}
-
-	m_crouch = crouch;
-	CFire* fire = new CFire;
-
-	if (fire != NULL)
-		fire->Clear();
-
-	m_fire = fire;
-	m_look = new CLook();
-	m_eyelook = new CLook();
-	m_blink = new CBlink();
-	CLookItem* lookitem = new CLookItem;
-
-	if (lookitem != NULL)
-	{
-		lookitem->Clear();
-		lookitem->m_binocs = NULL;
-		lookitem->m_nvg = NULL;
-		lookitem->m_item = NULL;
-	}
-
-	m_lookitem = lookitem;
-	CTurnInPlace* turnip = new CTurnInPlace;
-
-	if (turnip != NULL)
-		turnip->Clear();
-
-	m_turnip = turnip;
+	m_crouch.Clear();
+	m_crouch.m_wt = 0.0f;
+	m_fire.Clear();
+	m_lookitem.Clear();
+	m_lookitem.m_binocs = NULL;
+	m_lookitem.m_nvg = NULL;
+	m_lookitem.m_item = NULL;
+	m_turnip.Clear();
 	WepWaitOn();
 	m_am_stunned = false;
 	m_carry = NULL;
@@ -800,8 +772,7 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	m_action_anim = NULL; /* 0x25e2b4 (release) */
 	m_zoom_anim = NULL;
 
-	if (!AnimSetup())
-		return;
+	AnimSetup(false);
 
 	m_animate_me = true;
 	m_pose_blend_wt = 0.0f; /* 0x25e2f8 (release) */
@@ -842,33 +813,18 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 
 	/* 0x2585a4: the weapon parts lose their nodes (+0xc of CZBodyPart; m_weapons holds the
 	 * parts AddWeapon made) */
-	for (std::vector<CZBodyPart*>::iterator i = m_weapons.begin(); i != m_weapons.end(); i++)
+	for (s32 i = 0; i < 5; i++)
 	{
-		if (*i != NULL)
-			(*i)->m_node = NULL;
+		if (m_weapons[i].m_part != NULL)
+			m_weapons[i].m_part->m_node = NULL;
 	}
 
-	zdb::CHit* fwdhit = new zdb::CHit;
-
-	if (fwdhit != NULL)
-	{
-		fwdhit->m_poly = NULL;
-		fwdhit->m_node = NULL;
-		fwdhit->m_hit0 = CPnt3D::zero;
-		fwdhit->m_hit1 = CPnt3D::zero;
-		fwdhit->m_node = NULL;
-	}
-
-	m_fwdhit = fwdhit;
-	zdb::IntersectStruct* wephit = new zdb::IntersectStruct;
-
-	if (wephit != NULL)
-	{
-		wephit->m_poly = NULL;
-		wephit->m_node = NULL;
-	}
-
-	m_wephit = wephit;
+	m_fwdhit.m_poly = NULL;
+	m_fwdhit.m_node = NULL;
+	m_fwdhit.m_hit0 = CPnt3D::zero;
+	m_fwdhit.m_hit1 = CPnt3D::zero;
+	m_wephit.m_poly = NULL;
+	m_wephit.m_node = NULL;
 	SetWepHit(NULL);
 	m_health = 1.0f;
 
@@ -876,7 +832,7 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 		m_armor[i] = 0.0f;
 
 	/* 0x2586f0: DAMAGE_LOCATION values 0 head, 3 body, 1 right arm, 2 left arm, 5 left
-	 * leg, 4 right leg (the port's enumerator names do not follow these values) */
+	 * leg, 4 right leg */
 	SetArmor((DAMAGE_LOCATION)0, chartype->m_healthParams.m_armor_head);
 	SetArmor((DAMAGE_LOCATION)3, chartype->m_healthParams.m_armor_body);
 	SetArmor((DAMAGE_LOCATION)1, chartype->m_healthParams.m_armor_rarm);
@@ -896,18 +852,18 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	m_isinsmoke = false;
 	m_isingas = false;
 	m_iszooming = false;
-	m_head_health = chartype->m_healthParams.m_head_health;
-	m_head_healthMax = chartype->m_healthParams.m_head_healthMax;
-	m_body_health = chartype->m_healthParams.m_body_health;
-	m_body_healthMax = chartype->m_healthParams.m_body_healthMax;
-	m_larm_health = chartype->m_healthParams.m_larm_health;
-	m_larm_healthMax = chartype->m_healthParams.m_larm_healthMax;
-	m_rarm_health = chartype->m_healthParams.m_rarm_health;
-	m_rarm_healthMax = chartype->m_healthParams.m_rarm_healthMax;
-	m_lleg_health = chartype->m_healthParams.m_lleg_health;
-	m_lleg_healthMax = chartype->m_healthParams.m_lleg_healthMax;
-	m_rleg_health = chartype->m_healthParams.m_rleg_health;
-	m_rleg_healthMax = chartype->m_healthParams.m_rleg_healthMax;
+	m_loc_health[(int)DAMAGE_LOCATION::HEAD] = chartype->m_healthParams.m_head_health;
+	m_loc_healthMax[(int)DAMAGE_LOCATION::HEAD] = chartype->m_healthParams.m_head_healthMax;
+	m_loc_health[(int)DAMAGE_LOCATION::BODY] = chartype->m_healthParams.m_body_health;
+	m_loc_healthMax[(int)DAMAGE_LOCATION::BODY] = chartype->m_healthParams.m_body_healthMax;
+	m_loc_health[(int)DAMAGE_LOCATION::LARM] = chartype->m_healthParams.m_larm_health;
+	m_loc_healthMax[(int)DAMAGE_LOCATION::LARM] = chartype->m_healthParams.m_larm_healthMax;
+	m_loc_health[(int)DAMAGE_LOCATION::RARM] = chartype->m_healthParams.m_rarm_health;
+	m_loc_healthMax[(int)DAMAGE_LOCATION::RARM] = chartype->m_healthParams.m_rarm_healthMax;
+	m_loc_health[(int)DAMAGE_LOCATION::LLEG] = chartype->m_healthParams.m_lleg_health;
+	m_loc_healthMax[(int)DAMAGE_LOCATION::LLEG] = chartype->m_healthParams.m_lleg_healthMax;
+	m_loc_health[(int)DAMAGE_LOCATION::RLEG] = chartype->m_healthParams.m_rleg_health;
+	m_loc_healthMax[(int)DAMAGE_LOCATION::RLEG] = chartype->m_healthParams.m_rleg_healthMax;
 	m_lastprojectile = NULL;
 	m_tempprojectile = NULL;
 	m_projectileintersecthandle = -1;
@@ -992,7 +948,8 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	/* the release gives the seal a projectile DI of 64 intersections (0x25ec8c (release));
 	 * the prototype deleted any one here */
 	m_projectiledi = new zdb::DiIntersect(64);
-	m_ladder_id = 0xffff; /* none (0x25ecb4 (release)) */
+	m_on_ladder = 0; /* none (0x25ecb4 (release)) */
+	m_ladder_id = 0;
 }
 
 /* @socom-skeleton body OnMissionStart__10CZSealBodyFv */
@@ -1066,9 +1023,6 @@ CZSealBody::~CZSealBody()
 
 	ReleaseLadder(); /* 0x25cde4 (release) */
 
-	if (player_ == this) /* 0x25cdec (release); the prototype cleared it unconditionally */
-		player_ = NULL;
-
 	CSealCtrl* control = static_cast<CSealCtrl*>(m_control);
 
 	if (control != NULL && control->IsPlayer())
@@ -1132,10 +1086,6 @@ CZSealBody::~CZSealBody()
 	while (m_blends.m_top + 1 > 0)
 		CBody::PopBlend(); /* the release calls CBody's (0x25cfb4 (release)); the prototype CZSealBody's */
 
-	for (std::vector<SEAL_REFPOINT*>::iterator it = m_refpoints.begin(); it != m_refpoints.end(); ++it)
-		delete *it;
-
-	m_refpoints.clear();
 	m_kit.UnInit();
 	delete m_adrenaline;
 	m_adrenaline = NULL;
@@ -1188,13 +1138,13 @@ CZSealBody::~CZSealBody()
 	if (weapon < m_body_parts.size())
 		m_body_parts[weapon] = m_weapon;
 
-	for (u32 i = 29; i < 32; i++)
+	/* the parts that are gear in the aux slots (SOCOM 1: 29 to 31) */
+	for (u32 i = 0; i < m_body_parts.size(); i++)
 	{
-		if (i < m_body_parts.size())
+		if (m_body_parts[i] != NULL && (u32)(s32)m_body_parts[i]->m_id >= bodyPartMax)
 			m_body_parts[i] = NULL;
 	}
 
-	std::vector<CZBodyPart*>().swap(m_weapons);
 	m_node = NULL;
 	m_charType->Release();
 
@@ -1206,24 +1156,6 @@ CZSealBody::~CZSealBody()
 	CAiEvent::Release(m_aiEvent); /* not NULL-tested, as the ELF (every seal gets its event in PostCreateSeal) */
 
 	m_aiEvent = NULL;
-	delete m_crouch;
-	m_crouch = NULL;
-	delete m_fire;
-	m_fire = NULL;
-	delete m_look;
-	m_look = NULL;
-	delete m_eyelook;
-	m_eyelook = NULL;
-	delete m_blink;
-	m_blink = NULL;
-	delete m_lookitem;
-	m_lookitem = NULL;
-	delete m_turnip;
-	m_turnip = NULL;
-	delete m_fwdhit;
-	m_fwdhit = NULL;
-	delete m_wephit;
-	m_wephit = NULL;
 
 	for (std::vector<void*>::iterator it = m_deallocList.begin(); it != m_deallocList.end(); ++it)
 		zdb::CNode::Delete(static_cast<zdb::CNode*>(*it));
@@ -1239,8 +1171,7 @@ bool CZSealBody::AddWeapon(SEAL_ITEM item)
 	/* 0x256e90: a new named node (freed with the body) as the item's weapon part: the
 	 * grenade in the right hand, the pistol in the right hand when it is the current item
 	 * (else on the hips), the rifle in the right hand when current (else on the lower
-	 * spine). ELF quirk: m_weapons is indexed by item without a bound (port: sized 6 in
-	 * the ctor). */
+	 * spine). ELF quirk: m_weapons is indexed by item without a bound. */
 	CZBodyPart *parent = NULL;
 	zdb::CNode *node = new zdb::CNode();
 	m_deallocList.insert(m_deallocList.end(), node);
@@ -1262,7 +1193,7 @@ bool CZSealBody::AddWeapon(SEAL_ITEM item)
 	}
 
 	CZBodyPart *part = AddBodyPart(node, parent);
-	m_weapons[(u32)item] = part;
+	m_weapons[(u32)item].m_part = part;
 	return part != NULL;
 }
 
@@ -1603,7 +1534,7 @@ void CZSealBody::PreTick(float dT)
 	if (!CanTurn())
 		pre_thr_lr = 0.0f;
 
-	if (m_wephit != NULL && m_wephit->m_node != NULL) /* the release NULL-tests m_wephit (0x25c394 (release)) */
+	if (m_wephit.m_node != NULL)
 		HandleWepHit();
 
 	PreCheckDIDown();
@@ -1914,7 +1845,7 @@ void CZSealBody::Tick(float dT)
 	Tick_0(-m_velR.y);
 
 	/* the weapon intersection moved here from PostComputeNextPosition (0x25bc1c (release)) */
-	if ((m_blends.Top()->m_flags & 0x40) != 0 && m_fire->LinearWeight() > 0.0f && m_state != 5)
+	if ((m_blends.Top()->m_flags & 0x40) != 0 && m_fire.LinearWeight() > 0.0f && m_state != 5)
 		HandleWeaponIntersect();
 
 	SmoothBlendWeights(); /* 0x25bc78 (release): the blend easing Post did in the prototype */
@@ -2301,7 +2232,7 @@ bool CZSealBody::CollidePlayers(CPnt3D &dpos)
 	f32 height = state == 2 ? 6.0f : (state == 1 ? 15.0f : 19.1000004f /* 0x4198cccd */);
 
 	/* a firing seal is wider (0x259aac (release)) */
-	if (m_fire->Weight() > 0.0500000008f /* 0x3d4ccccd */)
+	if (m_fire.Weight() > 0.0500000008f /* 0x3d4ccccd */)
 		radius *= 1.75f;
 
 	f32 reach = 0.0f;
@@ -2333,7 +2264,7 @@ bool CZSealBody::CollidePlayers(CPnt3D &dpos)
 
 		f32 other = low ? 8.0f : (seal->m_state == 1 ? 5.5f : 3.5f);
 
-		if (seal->m_fire->Weight() > 0.0500000008f /* 0x3d4ccccd */)
+		if (seal->m_fire.Weight() > 0.0500000008f /* 0x3d4ccccd */)
 			other *= 1.75f;
 
 		f32 near = (radius + other) * (radius + other);
@@ -2722,10 +2653,10 @@ void CZSealBody::ComputeNextPosition(float dT)
 	}
 	else if (player_no_map)
 	{
-		if (still && turn <= 0.00100000005f /* 0x3a83126f */ && !landing && m_fire->Weight() == 0.0f)
+		if (still && turn <= 0.00100000005f /* 0x3a83126f */ && !landing && m_fire.Weight() == 0.0f)
 			move = false;
 	}
-	else if (still && !landing && m_fire->Weight() == 0.0f)
+	else if (still && !landing && m_fire.Weight() == 0.0f)
 	{
 		move = false;
 	}
@@ -2988,7 +2919,7 @@ void CZSealBody::ComputeNextPosition(float dT)
 					firepos.Scale(1.10000003f /* 0x3f8ccccd */, &reach);
 					CZBodyAnimBlend *current = m_blends.Top();
 
-					if (((current->m_flags & 0x40) == 0 || m_fire->LinearWeight() <= 0.0f || m_state == 5) && m_state != 2
+					if (((current->m_flags & 0x40) == 0 || m_fire.LinearWeight() <= 0.0f || m_state == 5) && m_state != 2
 						&& !IsCurrentBlend(AnimType::animTypeStand2Crouch) && !IsCurrentBlend(AnimType::animTypeCrouch2Prone)
 						&& !IsCurrentBlend(AnimType::animTypeStand2Prone))
 					{
@@ -3284,7 +3215,7 @@ void CZSealBody::PostComputeNextPosition(float dT)
 		if (hits == 0)
 		{
 			if (moved)
-				m_fwdhit->m_node = NULL;
+				m_fwdhit.m_node = NULL;
 		}
 		else
 		{
@@ -3713,7 +3644,7 @@ void CZSealBody::OnDeath()
 	/* a remote seal's pistol and throwable models switch off (0x2543fc .. 0x2544a4 (release)) */
 	if (m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsRemote())
 	{
-		CZBodyPart *pistol = m_weapons[1];
+		CZBodyPart *pistol = m_weapons[1].m_part;
 
 		if (pistol == NULL)
 			return;
@@ -3722,7 +3653,7 @@ void CZSealBody::OnDeath()
 			return;
 
 		pistol->m_node->SetActive(false);
-		CZBodyPart *throwable = m_weapons[2];
+		CZBodyPart *throwable = m_weapons[2].m_part;
 
 		if (throwable != NULL && throwable->m_node != NULL)
 			throwable->m_node->SetActive(false);
@@ -3749,7 +3680,7 @@ void CZSealBody::AnnounceKill()
 
 	if ((m_team & 0x20000) != 0)
 	{
-		PlayRemoteMsg(this, 62);
+		PlayRemoteMsg(this, CMD_MP_HOSTAGE_KILLED);
 		return;
 	}
 
@@ -3775,9 +3706,9 @@ void CZSealBody::AnnounceKill()
 	bool players = (ftsGetPlayer()->m_team & 1) != 0;
 
 	if (players == mine)
-		PlayRemoteMsg(this, 37);
+		PlayRemoteMsg(this, CMD_MP_FRIEND_DEAD);
 	else if (killer != NULL)
-		PlayRemoteMsg(killer, 36);
+		PlayRemoteMsg(killer, CMD_MP_ENEMY_DEAD);
 }
 
 /* @socom-skeleton stub SetHealth__10CZSealBodyFf15SEAL_DEATH_TYPE */
@@ -4702,7 +4633,7 @@ void CZSealBody::SetCurZoomState(ZOOMSTATE zoom)
 	{
 		CZFTSWeapon *weapon = NULL;
 		m_kit.GetCurWeapon(&weapon, NULL);
-		u32 index = (u32)((int)m_zoomstate - 3);
+		u32 index = (u32)((int)m_zoomstate - 4);
 
 		if (weapon != NULL && index < weapon->m_zoommode.size())
 			m_zoom_range = weapon->GetZoomRange(index);
@@ -4770,7 +4701,7 @@ ZOOMSTATE CZSealBody::IncrZoomState()
 		CZFTSWeapon *weapon = NULL;
 		m_kit.GetCurWeapon(&weapon, NULL);
 
-		if (weapon != NULL && (u32)((int)m_zoomstate - 2) < weapon->m_zoommode.size())
+		if (weapon != NULL && (u32)((int)m_zoomstate - 3) < weapon->m_zoommode.size())
 			zoom = (ZOOMSTATE)((int)m_zoomstate + 1);
 
 		break;
@@ -4817,7 +4748,7 @@ ZOOMSTATE CZSealBody::DecrZoomState()
 
 		if (weapon != NULL)
 		{
-			s32 step = (int)m_zoomstate - 4;
+			s32 step = (int)m_zoomstate - 5;
 
 			if (step < 1)
 			{
@@ -4871,6 +4802,27 @@ void CZSealBody::NetworkPlayerCreate()
 	seal->SetTeamMask(theMission.m_pNetGame->m_net_team);
 	seal->m_vehicle_index = 0;
 	seal->SetDisplayName(name);
+}
+
+/* s2_proto 0x295fb0: new; the body's node fades to that opacity, by the rate a second (its sign is set right); a fade of a
+ * higher priority under way is not disturbed (PreTick runs it) */
+void CZSealBody::SetFade(float goal, float rate, u8 priority)
+{
+	if (priority < m_fade_priority)
+		return;
+
+	m_fade_priority = priority;
+	m_fade_goal = goal;
+	m_fade_rate = rate;
+	f32 opacity = GetNode()->m_Opacity;
+
+	if (opacity == m_fade_goal)
+		return;
+
+	if ((opacity < m_fade_goal && m_fade_rate < 0.0f) || (!(opacity <= m_fade_goal) && !(m_fade_rate <= 0.0f)))
+		m_fade_rate = m_fade_rate * -1.0f;
+
+	m_fade_pending = 1;
 }
 
 /* @socom-skeleton stub MakeGhost__10CZSealBodyFv */

@@ -107,14 +107,12 @@ void CSealCtrl::SetDefaultLookParams(AI_LOOK look)
 	m_look_flags = 0x20;
 	m_look_bias = CPnt3D::zero;
 
-	/* the release's AI_LOOK numbers (the enum keeps the prototype's): 0 the look-around
-	 * (NORMAL's defaults), 4 the prototype's EVENT 3, 5 FRANTIC 6, 6 (guess: the prototype's
-	 * TARGET 7), 7 BUDDY 8, 8 new (a fixed 15 degree scan: LookAroundTick's look), 9 DEPLOY 9;
-	 * 1 .. 3 keep the defaults. The scan angle and the scan period are drawn once here (the
+	/* TURNING, CURIOUS and TASK keep the defaults (SOCOM 1); LOOKAROUND is a fixed 15 degree
+	 * scan. The scan angle and the scan period are drawn once here (the
 	 * range parts 0), the timer starts at the drawn period. Jump table 0x46ebf0 (release, new) */
-	switch ((s32)look)
+	switch (look)
 	{
-	case 0:
+	case AIL_NORMAL:
 	{
 		f32 lo = -m_scan_limits;
 		f32 span = m_scan_limits - lo;
@@ -129,7 +127,7 @@ void CSealCtrl::SetDefaultLookParams(AI_LOOK look)
 		break;
 	}
 
-	case 5: /* the prototype's AIL_FRANTIC 6 */
+	case AIL_FRANTIC:
 	{
 		f32 lo = -m_scan_limits;
 		f32 span = m_scan_limits - lo;
@@ -145,11 +143,11 @@ void CSealCtrl::SetDefaultLookParams(AI_LOOK look)
 		break;
 	}
 
-	case 7: /* the prototype's AIL_BUDDY 8 */
+	case AIL_BUDDY:
 		m_look_timer = 1.0f + 1.5f * ((f32)rand() * (1.0f / 2147483648.0f));
 		break;
 
-	case 4: /* the prototype's AIL_EVENT 3: flags 5 (was 1) */
+	case AIL_EVENT: /* flags 5 (the SOCOM 1 prototype: 1) */
 	{
 		m_look_flags |= 5;
 		f32 lo = 0.5f * -m_scan_limits;
@@ -165,14 +163,14 @@ void CSealCtrl::SetDefaultLookParams(AI_LOOK look)
 		break;
 	}
 
-	case 6: /* guess: the prototype's AIL_TARGET 7 (it had no defaults there) */
+	case AIL_TARGET: /* no defaults in the SOCOM 1 prototype */
 		m_look_flags |= 1;
 		m_look_rate.m_min = 1.0f;
 		m_look_rate.m_range = 0.0f;
 		m_look_timer = CAiTimer::infinite;
 		break;
 
-	case 8: /* new: a fixed scan 15 degrees off, every 0.25 s, for 3 s */
+	case AIL_LOOKAROUND: /* a fixed scan 15 degrees off, every 0.25 s, for 3 s */
 		m_look_flags |= 5;
 		m_look_rate.m_min = 1.0f;
 		m_look_rate.m_range = 0.0f;
@@ -184,7 +182,7 @@ void CSealCtrl::SetDefaultLookParams(AI_LOOK look)
 		m_scan_angle.m_range = 0.0f;
 		break;
 
-	case 9: /* AIL_DEPLOY */
+	case AIL_DEPLOY:
 		m_look_flags |= 1;
 		m_look_rate.m_min = 1.0f;
 		m_look_rate.m_range = 0.0f;

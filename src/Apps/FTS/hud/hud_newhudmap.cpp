@@ -827,12 +827,12 @@ void CZNewHudMap::SwitchToCompassMap()
 
 	if (world->m_night_mission && owner->m_control != NULL && static_cast<CSealCtrl*>(owner->m_control)->IsPlayer())
 	{
-		if (zoom == 2)
+		if (zoom == (s8)ZOOMSTATE::ZOOMSTATE_NVG)
 		{
 			CPnt3D colour(world->m_lensfx_nvg.x, world->m_lensfx_nvg.y, world->m_lensfx_nvg.z);
 			owner->m_kit.Apply_LensEffects(true, &colour);
 		}
-		else if (zoom >= 3)
+		else if (zoom >= (s8)ZOOMSTATE::ZOOMSTATE_BINOCS)
 		{
 			CPnt3D colour(world->m_lensfx_starlightscope.x, world->m_lensfx_starlightscope.y, world->m_lensfx_starlightscope.z);
 			owner->m_kit.Apply_LensEffects(true, &colour);

@@ -949,7 +949,7 @@ void CSealCtrlAi::SensorPreTick(float dT)
 
 		if (enemy)
 		{
-			if (t->m_visible && !t->m_dirty_di && distSq < CQB_THRESHOLD && (m_stateFlags & 2) && !AiStateIs(STATE_CQB)
+			if (t->m_visible && !t->m_dirty_di && distSq < CQB_THRESHOLD && (m_stateStack.m_flags & 2) && !AiStateIs(STATE_CQB)
 				&& me->CanUseCQB(seal) && PushAiState(STATE_CQB, 0))
 			{
 				CAiState *state = GetAiState();

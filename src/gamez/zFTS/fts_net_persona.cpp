@@ -1055,6 +1055,12 @@ bool CZNetGame::OnTerrTeam()
 	return m_net_team != 0 && !OnSealTeam();
 }
 
+/* s2_proto 0x239ee0: new; that seal on the terrorists' side. SOCOM 2 compares the player's team, or that of another seal's persona, with the mask above; here it is the body's own team bit, as our teams still are SOCOM 1's */
+bool CZNetGame::OnTerrTeam(CZSealBody *seal)
+{
+	return seal != NULL && (seal->m_team & 0x100) != 0;
+}
+
 /* release 0x20adc0: new; name: the user's decision (sheet 2 row 303) */
 void CZPersonaState::PermitAllVoice()
 {

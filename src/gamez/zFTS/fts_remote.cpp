@@ -627,11 +627,11 @@ int AiOrdersPacketHandler(int, int, int, void *data)
 				point.x = (f32)packet->x;
 				point.y = 0.0f;
 				point.z = (f32)packet->z;
-				target->IssueCommand(commander, (FT_COMMAND)packet->command, &point, false);
+				OrderSeal(target, commander, (FT_COMMAND)packet->command, &point, false);
 			}
 			else
 			{
-				target->IssueCommand(commander, (FT_COMMAND)packet->command, NULL, false);
+				OrderSeal(target, commander, (FT_COMMAND)packet->command, NULL, false);
 			}
 		}
 	}

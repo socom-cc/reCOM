@@ -458,7 +458,7 @@ void CVehicle::CollideCharacters(float)
 		if (!seal->m_invincible && _point_in_quad(bbox_w, &seal->m_posW, NULL))
 		{
 			seal->DamageAllLocations(1.0f);
-			seal->UpdateHealth(DAMAGE_LOCATION::RARM, SEAL_DEATH_TYPE::DEATH_FALLING);
+			seal->UpdateHealth(DAMAGE_LOCATION::BODY, SEAL_DEATH_TYPE::DEATH_FALLING);
 		}
 
 		CPnt3D toward = t->m_vec;

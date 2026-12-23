@@ -1269,6 +1269,10 @@ public:
 	void DefinePistolAnim(AnimType rifle, AnimType pistol);
 	void InheritIncluded();
 	bool HasPistolAnim(AnimType type) const;
+	/* the anims of a hit, zSeal's seal_env.cpp (part 4): the direction, the damage location; no this */
+	static void ReadFlinchAnim(_zrdr *, u32, u32); /* 0x2de200 (s2) */
+	static void ReadDeathAnim(_zrdr *, u32, u32); /* 0x2de360 (s2) */
+	static void ReadTeammateDeathAnim(_zrdr *, u32, u32); /* 0x2de4c0 (s2) */
 	CZSIScriptCommon *FindVariant(AnimType type, int mode, int variant) const;
 	CZSIScriptCommon *PickVariant(AnimType type, int mode) const;
 	CZSIScriptCommon *PickVariant(AnimType type) const;
@@ -1991,8 +1995,8 @@ public:
 };
 
 /* CSealAnim's pose stack (no DWARF; layout from the ctor 0x26e5e0 and AnimPush 0x26deb0,
- * port: guess for every type and member name). One malloc'd block of 8464 bytes: a 16-byte
- * header, then 8 frames of 1056 bytes, each one pose per body part id (32). */
+ * port: guess for every type and member name). SOCOM 2 (ctor 0x2b3270 (s2)): 8 frames of 12 bytes and one
+ * block of poses, bodyPartMax parts for each; the depth and the body moved into CSealAnim. */
 struct SEALANIM_PART
 {
 	CPnt3D m_pos;  /* +0x0 */
@@ -2003,16 +2007,15 @@ struct SEALANIM_PART
 
 struct SEALANIM_FRAME
 {
-	f32 m_wt;                    /* +0x0: the active anim's weight */
-	SEALANIM_PART m_parts[32];   /* +0x10 */
-	CZSIScriptCommon* m_anim;    /* +0x410; SOCOM 2: the shared record (was the body's CZBodyAnim) */
+	f32 m_wt;                    /* +0x0 (s2): the active anim's weight */
+	SEALANIM_PART* m_parts;      /* +0x4 (s2): bodyPartMax of them, by body part id, in SEALANIM_STACK::m_parts */
+	CZSIScriptCommon* m_anim;    /* +0x8 (s2): the shared record (SOCOM 1: the body's CZBodyAnim) */
 };
 
 struct SEALANIM_STACK
 {
-	s32 m_depth;                 /* +0x0 */
-	class CZSealBody* m_body;    /* +0x4: the last body pushed */
-	SEALANIM_FRAME m_frames[8];  /* +0x10 */
+	SEALANIM_FRAME m_frames[8];  /* +0x0 (s2) */
+	SEALANIM_PART* m_parts;      /* +0x60 (s2): the block of all poses */
 };
 
 class CSealAnim
@@ -2020,10 +2023,13 @@ class CSealAnim
 public:
 	CSealAnim();
 	~CSealAnim();
-	SEALANIM_STACK* m_stack; /* +0x0 (name: the user's decision, row M58) */
+	s32 m_depth;                 /* +0x0 (s2) */
+	class CZSealBody* m_body;    /* +0x4 (s2): the body the poses are for */
+	SEALANIM_STACK* m_stack;     /* +0x8 (s2) (name: the user's decision, row M58) */
 	/* @socom-skeleton decl 9CSealAnim */
 public:
 	int AnimPush(CZSealBody *, ACTIVE_ANIM *); /* int: 0x26deb0 returns the new depth */
+	static void AnimRefresh(CZSealBody *, ACTIVE_ANIM *); /* 0x2b4e60 (s2) */
 	int AnimPop(CBody *); /* int: 0x26ddc0 returns the new depth */
 	int AnimBlend(int); /* 0x26d6d0 returns the new depth */
 	void CombineRotations(int, int);

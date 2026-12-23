@@ -232,9 +232,9 @@ extern "C" bool __wrap__ZN10CZSealBody10DoWallStopEv(CZSealBody *body)
 
     if (body == ftsGetPlayer() && pad != NULL && pad->m_state[(u8)PAD_BUTTON::PAD_CROSS] == KEY_RISING)
     {
-        bool hit = body->m_fwdhit->m_node != NULL;
+        bool hit = body->m_fwdhit.m_node != NULL;
         SOCOM_PORT_TRACE("HOOK: action released, forward hit %d (app flags %d)%s", (int)hit,
-            hit && body->m_fwdhit->m_poly != NULL ? (int)body->m_fwdhit->m_poly->m_appflags : -1, hit ? ": climb action" : "");
+            hit && body->m_fwdhit.m_poly != NULL ? (int)body->m_fwdhit.m_poly->m_appflags : -1, hit ? ": climb action" : "");
 
         if (hit)
         {
@@ -263,7 +263,7 @@ extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *bo
             CPnt3D *p = body->GetPosW();
             SOCOM_PORT_TRACE("HOOK: frame anim %d state %d t %.2f pos %.1f %.1f %.1f alt %.1f air %d descent %.1f fwdhit %d interp %d",
                 type, (int)body->m_state, top != NULL ? top->m_tfrac : 0.0f, p->x, p->y, p->z, body->m_alt, (int)body->m_airborne,
-                body->m_descent, (int)(body->m_fwdhit->m_node != NULL), (int)body->m_interpolate_animations);
+                body->m_descent, (int)(body->m_fwdhit.m_node != NULL), (int)body->m_interpolate_animations);
             last = type;
         }
     }
