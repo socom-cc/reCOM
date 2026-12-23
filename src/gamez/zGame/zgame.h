@@ -47,7 +47,7 @@ enum MENU_STATE : unsigned char /* DWARF byte_size 1; zseal.h declares it opaque
 	stateLast
 };
 
-enum GAME_NAME
+enum GAME_NAME : unsigned char /* one byte: CAppCamera::Tick 0x215404, __sinit_game_main.cpp 0x54b2a8 (s2) */
 {
 	nameUnknown,
 	nameFTS,
@@ -102,20 +102,20 @@ public:
 	bool Tick(f32 dT);
 	CGameState* Switch(CGameState* state, u32 index);
 
-	f32 m_maxtick;
-
+	/* in the order of the target (CGame::CGame 0x2423d0 (s2)); 120 bytes there */
 	bool m_Active;
 
 	CGameState* m_InitialState;
+	u32 m_CurrentState;
 	CGameState* m_TestVariable;
 	CGameState* m_Stack[16];
-	u32 m_CurrentState;
 
 	s32 m_MinIdlePeriod;
 
-	CStateCmdQueue m_StateChangeQueue;
+	CStateCmdQueue m_StateChangeQueue; /* +0x58, 24 bytes in SOCOM 2 (28) */
 
 	u32 m_pad;
+	f32 m_maxtick;
 	/* @socom-skeleton decl 5CGame */
 public:
 	virtual ~CGame();

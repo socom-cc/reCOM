@@ -40,18 +40,25 @@ class CGameName;
 /* @socom-skeleton end forward */
 
 /* @socom-skeleton stub NetTickThreadRunState */
-static bool NetTickThreadRunState = 1;
+/* s2_proto 0x557e44: deviating; volatile (read from memory at every use) */
+static volatile bool NetTickThreadRunState = 1; /* volatile: read back right after each store (0x241fbc, 0x2422c4 (s2)); without it GCC drops CGame::Tick's last store */
 
 /* @socom-skeleton stub OurGameName */
+/* s2_proto 0x559434: deviating; source unchanged; a byte; the map does not know the size */
 CGameName OurGameName;
 
 /* @socom-skeleton stub NetTickSleepTime */
+/* s2_proto 0x55943c: deviating; source unchanged; the map does not know the size */
 static int NetTickSleepTime;
 
 /* @socom-skeleton stub net_tick_thread_stack */
-unsigned char net_tick_thread_stack[69632] __attribute__((aligned(16))); /* port: a thread stack must be quadword aligned (the ELF places it at 0x4c5d60); 16-aligned locals (CQuat, CMatrix) rely on it */
+/* s2_proto: removed; (0x4de410) the stack is allocated while the thread is needed (StartNetTickThread): the next one */
+
+/* s2_proto 0x559438: new; the memory of the thread's stack, with 0x800 bytes of filling before and behind it; name: SOCOM 1's */
+static unsigned char* net_tick_thread_stack;
 
 /* @socom-skeleton body __ct__5CGameFv */
+/* s2_proto 0x2423d0: deviating; source unchanged; the new deque's constructor */
 CGame::CGame()
 {
 	m_Active = false;
@@ -65,6 +72,7 @@ CGame::CGame()
 }
 
 /* @socom-skeleton stub __dt__5CGameFv */
+/* s2_proto 0x242350: deviating; compiler only; the new deque's destructor */
 CGame::~CGame()
 {
 	/* 0x20b550: only the state-change deque's own dtor (implicit here) */
@@ -72,14 +80,40 @@ CGame::~CGame()
 
 void NetTickThreadEntry(void *); /* defined below (0x20b0d0) */
 
+/* s2_proto 0x241ed0: new; was in line in CGame::Tick, the stack a static array */
+static void StartNetTickThread()
+{
+	/* the network goes on ticking on a thread of its own while the state loads. The memory before and behind
+	 * the stack is filled with 0xfa, the stack with 0xea (nothing reads the filling) */
+	if (net_tick_thread_stack == NULL)
+		net_tick_thread_stack = (unsigned char*)_memalign(16, 0x11000, "game_main.cpp", 196);
+
+	memset(net_tick_thread_stack, 0xfa, 0x800);
+	memset(net_tick_thread_stack + 0x10800, 0xfa, 0x800);
+	memset(net_tick_thread_stack + 0x800, 0xea, 0x10000);
+
+	ThreadParam param;
+	param.option = 0;
+	param.entry = (void*)NetTickThreadEntry;
+	param.stackSize = 0x10000;
+	param.initPriority = 4;
+	param.gpReg = &_gp;
+	param.stack = net_tick_thread_stack + 0x800;
+
+	int thread = CreateThread(&param);
+
+	if (thread != 0)
+		StartThread(thread, NULL);
+}
+
 /* @socom-skeleton body Tick__5CGameFf */
+/* s2_proto 0x242030: deviating; the voice is not ticked here any more; the network thread by StartNetTickThread, its stack freed when the thread has ended */
 bool CGame::Tick(f32 dT)
 {
 	/* 0x20b150: run one queued state change per frame, else tick the top state. */
 	bool network = theNetwork.m_bNetwork;
 
 	theNetwork.zNetUpdate();
-	theVoice.PreTick();
 	CConsole::m_console.Tick(); /* m_console__8CConsole (0x49c380) */
 
 	CGameState* state = m_CurrentState < 16 ? m_Stack[m_CurrentState] : NULL;
@@ -90,21 +124,7 @@ bool CGame::Tick(f32 dT)
 	if (m_StateChangeQueue.size() != 0)
 	{
 		if (network)
-		{
-			/* Keep the network ticking on a thread while the state loads. */
-			ThreadParam param;
-			param.entry = (void*)NetTickThreadEntry;
-			param.stack = net_tick_thread_stack + 0x800; /* port: unproven - 0x20b1f4 passes 0x4c6560 = stack + 0x800 */
-			param.stackSize = 0x10000;
-			param.gpReg = &_gp;
-			param.initPriority = 4;
-			param.option = 0;
-
-			int thread = CreateThread(&param);
-
-			if (thread != 0)
-				StartThread(thread, NULL);
-		}
+			StartNetTickThread();
 
 		CGameStateChangeCmd* cmd = m_StateChangeQueue[0];
 
@@ -154,15 +174,23 @@ bool CGame::Tick(f32 dT)
 		m_StateChangeQueue.pop_front();
 		CGameStateChangeCmd::Release(cmd);
 
-		if (network && NetTickThreadRunState)
+		if (network)
 		{
-			/* Stop the thread and wait until it has exited. */
-			NetTickThreadRunState = false;
+			if (NetTickThreadRunState)
+			{
+				/* Stop the thread and wait until it has exited. */
+				NetTickThreadRunState = false;
 
-			while (!*(volatile bool*)&NetTickThreadRunState)
-				;
+				while (!NetTickThreadRunState)
+					;
 
-			NetTickThreadRunState = false;
+				NetTickThreadRunState = false;
+			}
+
+			if (net_tick_thread_stack != NULL)
+				_zfree(net_tick_thread_stack, "game_main.cpp", 236);
+
+			net_tick_thread_stack = NULL;
 		}
 	}
 	else if (state != NULL)
@@ -170,12 +198,11 @@ bool CGame::Tick(f32 dT)
 		state->Tick(dT);
 	}
 
-	theVoice.Tick(dT);
-
 	return false;
 }
 
 /* @socom-skeleton stub NetTickThreadEntry__FPv */
+/* s2_proto 0x241fa0: deviating; compiler only; the run flag is read from memory after it is set */
 void NetTickThreadEntry(void *)
 {
 	/* 0x20b0d0: the network ticks every 1/20 s while CGame::Tick changes state, until Tick clears
@@ -183,7 +210,7 @@ void NetTickThreadEntry(void *)
 	 * answers nonzero the sleep becomes a whole second */
 	NetTickThreadRunState = 1;
 	NetTickSleepTime = zSys.timerTicksPerSecond / 20;
-	while (*(volatile bool *)&NetTickThreadRunState) {
+	while (NetTickThreadRunState) {
 		zSysSleep(NetTickSleepTime);
 		if (theNetwork.zNetTick())
 			NetTickSleepTime = zSys.timerTicksPerSecond;
@@ -191,3 +218,10 @@ void NetTickThreadEntry(void *)
 	NetTickThreadRunState = 1;
 	ExitDeleteThread();
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x242470: new; library instance; std::allocator<void_const*>::allocator */
+/* s2_proto 0x242480: new; library instance; std::__deque_base<void_const*,std::allocator<void_const*>>::__deque_base */
+/* s2_proto 0x2424b0: new; library instance; Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::cdeque */
+/* s2_proto 0x2425f0: new; library instance; std::deque<void_const*,std::allocator<void_const*>>::~deque */
+/* s2_proto 0x51cc40: new; the string "game_main.cpp" */

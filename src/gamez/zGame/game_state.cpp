@@ -54,11 +54,10 @@
 static std::vector<CGameStateChangeCmd, std::allocator<CGameStateChangeCmd> > m_pool; /* port: the ELF instance is __vector_imp<CGameStateChangeCmd> (12-byte elements, 0x4d6d70) */
 
 /* @socom-skeleton stub __dt__19CGameStateChangeCmdFv */
-CGameStateChangeCmd::~CGameStateChangeCmd()
-{
-}
+/* s2_proto: removed; it does nothing and has no copy of its own */
 
 /* @socom-skeleton stub Acquire__19CGameStateChangeCmdFUiP10CGameStateUi */
+/* s2_proto 0x242d40: deviating; compiler only; the tests of the walk */
 CGameStateChangeCmd * CGameStateChangeCmd::Acquire(unsigned int type, CGameState * state, unsigned int index)
 {
 	/* 0x20c140: the first free pool entry, else a heap command (not pool-owned, not marked in use). */
@@ -109,6 +108,7 @@ void CGameStateChangeCmd::Release(CGameStateChangeCmd * cmd)
 }
 
 /* @socom-skeleton stub CreatePool__19CGameStateChangeCmdFUi */
+/* s2_proto 0x242c20: deviating; compiler only; the tests of the walk; the bit set by and / or */
 void CGameStateChangeCmd::CreatePool(unsigned int count)
 {
 	/* 0x20c050: resize, then mark every entry pool-owned. */
@@ -121,6 +121,7 @@ void CGameStateChangeCmd::CreatePool(unsigned int count)
 }
 
 /* @socom-skeleton stub DestroyPool__19CGameStateChangeCmdFv */
+/* s2_proto 0x242b00: deviating; compiler only; the library vector's swap and destructor */
 void CGameStateChangeCmd::DestroyPool()
 {
 	/* 0x20bf80: swap with an empty vector, releasing the storage. */
@@ -129,9 +130,10 @@ void CGameStateChangeCmd::DestroyPool()
 }
 
 /* @socom-skeleton body Switch__5CGameFP10CGameStateUi */
+/* s2_proto 0x242a50: deviating; compiler only; Acquire is called (was in line) */
 CGameState* CGame::Switch(CGameState* state, u32 index)
 {
-	/* 0x20be00 (Acquire inlined): queue a switch; Tick runs UnInit/Init. */
+	/* 0x20be00 (Acquire inlined there): queue a switch; Tick runs UnInit/Init. */
 	if (state == NULL)
 		return NULL;
 
@@ -149,9 +151,10 @@ CGameState* CGame::Switch(CGameState* state, u32 index)
 }
 
 /* @socom-skeleton stub Push__5CGameFP10CGameStateUi */
+/* s2_proto 0x2429c0: deviating; compiler only; Acquire is called (was in line) */
 CGameState * CGame::Push(CGameState * state, unsigned int index)
 {
-	/* 0x20bc90 (Acquire inlined) */
+	/* 0x20bc90 (Acquire inlined there) */
 	if (state == NULL)
 		return NULL;
 
@@ -166,9 +169,10 @@ CGameState * CGame::Push(CGameState * state, unsigned int index)
 }
 
 /* @socom-skeleton stub Pop__5CGameFUi */
+/* s2_proto 0x242930: deviating; compiler only; Acquire is called (was in line) */
 CGameState * CGame::Pop(unsigned int index)
 {
-	/* 0x20bb40 (Acquire inlined) */
+	/* 0x20bb40 (Acquire inlined there) */
 	CGameState* current = m_CurrentState < 16 ? m_Stack[m_CurrentState] : NULL;
 
 	CGameStateChangeCmd* cmd = CGameStateChangeCmd::Acquire(0, NULL, index);
@@ -181,9 +185,10 @@ CGameState * CGame::Pop(unsigned int index)
 }
 
 /* @socom-skeleton stub PopTo__5CGameFP10CGameStateUi */
+/* s2_proto 0x242810: deviating; compiler only; Pop is called (was in line) */
 CGameState * CGame::PopTo(CGameState * state, unsigned int index)
 {
-	/* 0x20b980: queue one pop per level above the target (to the bottom when NULL). */
+	/* 0x20b980 (Pop inlined there): queue one pop per level above the target (to the bottom when NULL). */
 	if (state != NULL)
 	{
 		u32 top = m_CurrentState;
@@ -197,14 +202,7 @@ CGameState * CGame::PopTo(CGameState * state, unsigned int index)
 
 		while (target < top && m_Stack[top] != state)
 		{
-			CGameState* current = m_CurrentState < 16 ? m_Stack[m_CurrentState] : NULL;
-
-			CGameStateChangeCmd* cmd = CGameStateChangeCmd::Acquire(0, NULL, index);
-			m_StateChangeQueue.push_back(cmd);
-
-			if (current != NULL)
-				current->PreUnInit();
-
+			Pop(index);
 			top--;
 		}
 
@@ -212,15 +210,42 @@ CGameState * CGame::PopTo(CGameState * state, unsigned int index)
 	}
 
 	for (u32 n = m_CurrentState; n != 0; n--)
-	{
-		CGameState* current = m_CurrentState < 16 ? m_Stack[m_CurrentState] : NULL;
-
-		CGameStateChangeCmd* cmd = CGameStateChangeCmd::Acquire(0, NULL, index);
-		m_StateChangeQueue.push_back(cmd);
-
-		if (current != NULL)
-			current->PreUnInit();
-	}
+		Pop(index);
 
 	return m_Stack[0];
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x240860: new; library instance; std::deque<CSimpleStateMachine::StateFn,std::allocator<CSimpleStateMachine::StateFn>>::push_back */
+/* s2_proto 0x2410a0: new; library instance; Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::__recommend */
+/* s2_proto 0x2411b0: new; library instance; std::allocator<void_const*>::max_size */
+/* s2_proto 0x2411c0: new; library instance; std::min<unsigned_int> */
+/* s2_proto 0x2411e0: new; library instance; Metrowerks::cdeque<void_const*,std::allocator<void_const*>>::alloc */
+/* s2_proto 0x242760: new; library instance; std::__deque_base<void_const*,std::allocator<void_const*>>::reset */
+/* s2_proto 0x242f30: new; library instance; std::__vector_imp<CGameStateChangeCmd,std::allocator<CGameStateChangeCmd>,0>::clear */
+/* s2_proto 0x242f40: new; library instance; std::__vector_imp<CGameStateChangeCmd,std::allocator<CGameStateChangeCmd>,0>::~__vector_imp */
+/* s2_proto 0x51cbb0: new; the string "deque::push_back length error" */
+/* s2_proto 0x51cbd0: new; the string "cdeque::reserve length error" */
+/* s2_proto 0x51cc00: new; the string "cdeque max_size error" */
+/* s2_proto 0x51cc20: new; the string "Memory allocation failure" */
+/* s2_proto 0x51cc60: new; the string "deque::push_back length error" */
+/* s2_proto 0x51cc80: new; the string "vector::insert length error\n" */
+/* s2_proto 0x51cca0: new; the string "Memory allocation failure" */
+/* s2_proto 0x51cba8: new; the largest size of a std::deque of 12-byte elements, set at its first use */
+/* s2_proto 0x55942c: new; whether that is set */
+/* s2_proto 0x559430: new; whether the largest size of a cdeque (0x51cbf0) is set */
+/* s2_proto 0x51cbf0: new; the largest size of a cdeque, set at its first use */
+/* s2_proto 0x557e40: new; the NULL with which a cdeque is lengthened */
+/* s2_proto 0x58db00: new; the record of m_pool's destructor */
+/* s2_proto: removed; (0x466d10) the elements of a block of std::deque<const void*>: 128, in the code now */
+/* s2_proto: removed; (0x466d20) the string "deque::insert length error\n" */
+/* s2_proto: removed; (0x466d40) the string "vector::insert length error\n": not paired in the data map, 0x51cc80 (s2) is the same */
+/* s2_proto: removed; (0x466d60) the string "Memory allocation failure": not paired in the data map, 0x51cc20 (s2) is the same */
+/* s2_proto: removed; (0x466d80) the string "cdeque::reserve length error\n": 0x51cbd0 (s2) is without the line end */
+/* s2_proto: removed; (0x466da0) the string "cdeque::assign length error\n" */
+/* s2_proto: removed; (0x466dc0) the string "cdeque::insert length error\n" */
+/* s2_proto: removed; (0x466de0) the string "cdeque::push_back length error\n" */
+/* s2_proto: removed; (0x4ef410) the record of m_pool's destructor: not paired in the data map, 0x58db00 (s2) is the same */
+/* s2_proto: removed; (0x48c8d8) the 1 a cdeque's push_back grew by */
+/* s2_proto: removed; (0x48c8dc) the same of its insert */
+/* s2_proto 0x51cc50: new; the largest size of a std::deque of 4-byte elements, set at its first use */

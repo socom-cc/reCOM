@@ -42,13 +42,16 @@ void zUtilUninit(); /* util_output.cpp (0x3044e0) */
 
 #ifndef SOCOM_PORT /* port: MSL <iostream> per-unit init objects; libstdc++ has no std::__msl_ios_base_* */
 /* @socom-skeleton stub __msl_ios_base_ninit__3std */
+/* s2_proto: removed; (0x48d790) not paired in the data map, but the same object: 0x559444 (s2) */
 std::__nInit std::__msl_ios_base_ninit;
 
 /* @socom-skeleton stub __msl_ios_base_winit__3std */
+/* s2_proto: removed; (0x48d794) not paired in the data map, but the same object: 0x559448 (s2) */
 std::__wInit std::__msl_ios_base_winit;
 #endif
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
+/* s2_proto 0x58db30: deviating; source unchanged; the map does not know the size */
 static unsigned char MultiplayerMsgStrings[28];
 
 /* @socom-skeleton body StartPlay__5CGameFv */
@@ -67,6 +70,7 @@ void CGame::StopPlay()
 
 /* @socom-skeleton body StartEngine__5CGameFv */
 /* release 0x212280: deviating; zVid_Init, zSysReset and zVid_Open moved to RebootIOP's first boot */
+/* s2_proto 0x243a50: deviating; one pad (was two); the seal's animation object is made and stored by 0x2b3270 (s2); the path planner's nodes are reserved here */
 bool CGame::StartEngine()
 {
 	/* 0x20e6b0. The release calls zVid_Init(ZVID_MODE_NTSC), zSysReset and zVid_Open from
@@ -85,11 +89,12 @@ bool CGame::StartEngine()
 	zRndrInit();
 	CSndInstance::InitInstancePool(0x30);
 	CInput::CreatePad(0);
-	CInput::CreatePad(1);
 	zMath_Init();
 	thePipe.Init();
-	CZSealBody::m_sealanim = new CSealAnim();
+	CZSealBody::m_sealanim = new CSealAnim(); /* SOCOM 2: one call: 0x2b3270 (s2) makes the object and stores it (zSeal's part) */
 	CGameStateChangeCmd::CreatePool(0x10);
+	/* SOCOM 2 ends with ai::ReservePathPlanner() (0x1b3b10 (s2)): room for 1024 nodes and 24576 places in the A* planner's
+	 * two static vectors. zAI's planner still has vectors of its own in each planner and reserves them there */
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("M5: CGame::StartEngine done");
 #endif
@@ -97,6 +102,7 @@ bool CGame::StartEngine()
 }
 
 /* @socom-skeleton stub StopEngine__5CGameFv */
+/* s2_proto 0x243970: deviating; source unchanged; the seal's animation object is destroyed and its pointer cleared by 0x2b31f0 (s2) */
 void CGame::StopEngine()
 {
 	/* 0x20e5d0 (COurGame::StopEngine, game exit): StartEngine's systems shut down; ZAnim is
@@ -109,7 +115,7 @@ void CGame::StopEngine()
 	thePipe.Uninit();
 	ZAnim.Close();
 	AnimSet::CloseAll();
-	delete CZSealBody::m_sealanim;
+	delete CZSealBody::m_sealanim; /* SOCOM 2: one call, 0x2b31f0 (s2) */
 	CZSealBody::m_sealanim = NULL;
 	CValve::Uninit();
 	CSnd::Uninit();
@@ -125,3 +131,11 @@ void CGame::StopEngine()
 	CGameStateChangeCmd::DestroyPool();
 	uninit_trig_table();
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x559444: new; the same object as __msl_ios_base_ninit above */
+/* s2_proto 0x559448: new; the same object as __msl_ios_base_winit above */
+/* s2_proto 0x58db50: new; the record of 0x559444's destructor */
+/* s2_proto 0x58db60: new; the record of 0x559448's destructor */
+/* s2_proto: removed; (0x4ef460) the record of __msl_ios_base_ninit's destructor: 0x58db50 (s2) */
+/* s2_proto: removed; (0x4ef470) the record of __msl_ios_base_winit's destructor: 0x58db60 (s2) */

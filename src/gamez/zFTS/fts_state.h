@@ -311,7 +311,6 @@ private:
 	u8 m_active : 1;
 	/* @socom-skeleton decl 19CGameStateChangeCmd */
 public:
-	~CGameStateChangeCmd();
 	static CGameStateChangeCmd * Acquire(unsigned int, CGameState *, unsigned int); /* returns the command in v0 (PopTo 0x20ba38) */
 	static void Release(CGameStateChangeCmd *); /* Tick 0x20b40c passes only the command */
 	static void CreatePool(unsigned int);
