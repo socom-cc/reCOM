@@ -248,53 +248,6 @@ void PlayCountSound();              /* zui.cpp (0x384630; C2DCounter::Tick) */
 extern unsigned char g_hasAnims;    /* zui.cpp */
 bool DidStickMovePrev();            /* zui.cpp (0x384a40; CUIListBox::HandlePad) */
 bool DidStickMoveNext();            /* zui.cpp (0x384c20) */
-/* port: CListItemTypeImpl had no declaration. Slot order from __vt__17CListItemTypeImpl @0x473290 (13 slots,
- * zero = pure): ~ 0x385600, DrawPrep, Finish 0x385660 (empty), GetString, PrepListItem, SetFont, SetPos, SetScale,
- * SetColor, SetSequenceTime 0x385650 (returns f12), Tick 0x385500 (empty), VisualGratification, IsEnabled 0x385710
- * (returns 1). */
-/* release 0x48ad00: deviating; __vt__17CListItemTypeImpl: a new pure slot +0x18 (GetTrans, below), the later slots one further (14 slots) */
-/* s2_proto 0x555890: deviating; __vt__17CListItemTypeImpl: SetPos without right and bottom, VisualGratification with a depth; WriteValue 0x3ee680, GetNumLines 0x3eeef0, SetSpacing 0x3eeeb0 and SetWidth 0x3eee60 after IsEnabled */
-/* s2_proto 0x3ee680: new; CListItemTypeImpl::WriteValue, inline below: nothing */
-/* s2_proto 0x3eeef0: new; CListItemTypeImpl::GetNumLines, inline below: one line */
-/* s2_proto 0x3eeeb0: new; CListItemTypeImpl::SetSpacing, inline below: nothing */
-/* s2_proto 0x3eee60: new; CListItemTypeImpl::SetWidth, inline below: nothing */
-class CListItemTypeImpl
-{
-public:
-	virtual ~CListItemTypeImpl();
-	virtual void DrawPrep(const CUIListBox &, int, int, int) = 0;
-	virtual void Finish();
-	virtual const char * GetString() = 0; /* port: unproven const; derived bodies return a char pointer in v0 */
-	/* In the release: a new pure virtual, slot +0x18: the item's transparency (0x3b1490, 0x3b16d0,
-	   0x3b23e0 (release)); no release caller is known; name: the user's decision (name sheet rows 196, 197, 199) */
-	virtual float GetTrans() = 0;
-	virtual void PrepListItem(const std::vector<ColumnData *, std::allocator<ColumnData *> > &, C2DFont *, float, zdb::CTextureRelocMgr *) = 0;
-	virtual void SetFont(C2DFont *) = 0;
-	virtual void SetPos(int, int) = 0; /* SOCOM 2: no right and bottom */
-	virtual void SetScale(float) = 0;
-	virtual void SetColor(int, int, int) = 0;
-	virtual float SetSequenceTime(float, float);
-	virtual void Tick(float);
-	virtual void VisualGratification(zdb::CTextureRelocMgr *, float) = 0; /* SOCOM 2: the depth is new */
-	virtual bool IsEnabled();
-	/* SOCOM 2: four new slots, +0x40 .. +0x4c */
-	virtual void WriteValue(CRdrEditor *) {}
-	virtual int GetNumLines() { return 1; }
-	virtual void SetSpacing(int) {}
-	virtual void SetWidth(int) {}
-};
-/* SOCOM 2: inline (in place in CListItemArrayTypeImpl's destructor 0x3ff1e0, ClearItems, ~CUIListBox (s2)) */
-inline ListItem::~ListItem()
-{
-	if (m_userData != NULL)
-		_zfree(m_userData, "zui_2d.cpp", 5356); /* the line of 0x3ff24c (s2) */
-
-	m_userData = NULL;
-
-	if (m_impl != NULL)
-		delete m_impl;
-}
-
 /* @socom-skeleton decl Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImpl */
 namespace {
 /* release 0x48b650: deviating; __vt__Q220@unnamed@zui_2d_cpp@22CListItemArrayTypeImpl: its GetTrans 0x3b23e0 (release) at the new slot +0x18, the later slots one further */
@@ -5842,7 +5795,7 @@ bool CListItemTypeImpl::IsEnabled()
 
 /* @socom-skeleton stub __dt__8ListItemFv */
 /* release 0x3a1930: deviating; the free's line tag only */
-/* s2_proto: removed; inlined: ListItem::~ListItem (at the top, below CListItemTypeImpl) */
+/* s2_proto: removed; inlined: ListItem::~ListItem (zui.h, below CListItemTypeImpl) */
 
 /* port: stub Finish__17CListItemTypeImplFv (no owner in the render) */
 void CListItemTypeImpl::Finish()

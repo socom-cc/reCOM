@@ -127,4 +127,4 @@ The headset has no path in this module's rows.
 - `zCamera`: `APSpectatorCam` (0x212ac0) reads two pressures that our source does not read yet.
 - `zGame`: `StartEngine` and `StopEngine` still call `CreatePad(1)` and `DeletePad(1)`, which do nothing now.
 - `Apps/FTS`: `scePadEnd` in `main.cpp`, `st_reboot.cpp` and `st_shutdown.cpp`; SOCOM 2 ends the pad only in `ClosePadIO`.
-- `zUI`: the soft keyboard's tick does not call `IsKeyboardConnected` yet.
+- `zUI`: the soft keyboard's tick calls `IsKeyboardConnected` (done, `stage4-zUI.md`, part 3).

@@ -1,6 +1,6 @@
 # Stage 4: gamez/zUI (SOCOM 2 prototype)
 
-Part 1: the display objects, the UI variables, the tuners. Part 2 (below): the menus and the specs of the dialogs.
+Part 1: the display objects, the UI variables, the tuners. Part 2 (below): the menus and the specs of the dialogs. Part 3 (at the end): the soft keyboard.
 
 Files of this part: `src/gamez/zUI/zui_2d.cpp`, `zui_var.cpp`, `zui_tuner.cpp`, and what belongs to them in `zui.h`. Map rows of the three
 files: 208 deviating, 59 new, 19 removed, 39 exact. Written 2026-12-23.
@@ -10,8 +10,6 @@ first, last and selected row): the differences are those named under "Checks", a
 the target reads a byte its constructor leaves unset (+0xc4), and the test's `~CPopUpDialog` is a stand-in that does not free `m_child` (the source does, as 0x1f7b10). `FADECURSOR` is read by the
 specs too (0x404bb8). `Set` with an empty list on an empty list still updates the dependents (`zrdr_equals` 0x27a080 calls no two empty arrays equal), in both. A quirk kept: the pop-up cuts its
 text into lines before it takes the command's `COLOR`, so they have the previous one (0x3f18d0, 0x3f1900).
-
-Still SOCOM 1's: part 3 (the soft keyboard, `zui_skb*.cpp`). The module has no row in `stage4-modules.tsv` until it is done.
 
 Method: every deviating and new authored function read in the instructions of `s2_proto.elf`, then nearly all of them run against our
 compiled source (see Checks). Ghidra read-only. Addresses here are SOCOM 2's unless tagged.
@@ -103,8 +101,7 @@ there and an event anim that is not found do nothing; with no row selected the a
 ## Where the source stands apart from the map
 
 - The buttons' new functions and `CPlainBmp::SetPulse` stand in `ztwod.h` (zTwoD's file, zUI's rows); their marks are at the end of `zui_2d.cpp`.
-- `ListItem::~ListItem` (removed: inlined) stands in `zui_2d.cpp`, below the class it deletes. `srcmarks.py` takes a removed function that is inlined
-  only in a header, so it reports it. The target's own free call names `zui_2d.cpp` as well.
+- `ListItem::~ListItem` (removed: inlined) stands in `zui.h` since part 3, below the class it deletes (`CListItemTypeImpl`, which moved there with it).
 - `CUIListBox::IsItemVisible` is gone in the target. Its only caller, `RequestGameInfo` (zNetwork), dropped it there and, since zNetwork, here.
 - The SOCOM 1 mark of `CTickerTapeText`'s destructor (0x3b17e0 (release)) had no fence and no function to stand on any more. It is a plain comment
   now, with the same text; the release check would not pass otherwise.
@@ -283,8 +280,7 @@ No marks.
 
 ## Open points
 
-- Part 3 (`zui_skb*.cpp`): `zAnimLoadUIGetTextInput` (0x417890), `UiSetSkbPurpose` without a caller, `_zrdr::GetInt`'s row, who raises `ON_SKB_APPLY2`, and `TickSkb`,
-  which takes the menu as well as dT (0x40f790 hands it to `HandleSkbNav`; `CGameMenu::Tick` passes it at 0x3e9688); ours takes dT only.
+- Part 3's points are done (below).
 - Apps/FTS:
   - `CExitMenu` (0x4b79a0), `CLoadMenu` (0x4b9e20) and `CMPExitMenu` (0x4e5f20) have an `AllowSkbInput` of their own that answers no. Ours use
     `CGameMenu`'s, which answers yes, as SOCOM 1 behaved.
@@ -299,3 +295,111 @@ No marks.
   A texture above 278,528 bytes needs a buffer of about 530 KB (SOCOM 1's halves held about 663 KB), so a larger picture is not sent; the target has the same limits.
 - Port hooks: `CGameMenu::m_ReaderName` holds the coming dialog during the fade; `port/test/fake_pad_anchors.cpp`, `hook_memcard.cpp` and `hook_state.cpp` take it for the present one and may
   press while the pad is kept away.
+
+# Part 3: the soft keyboard
+
+Files of this part: `src/gamez/zUI/zui_skb.cpp`, `zui_skb_edit.cpp` (the typed text), `zui_skb_korean.cpp` (Korean letters), `zui_skb_srv.cpp` (what all keyboards share, and the
+command `GetTextInput`), and their header `zui_skb.h`. Map rows: `zui_skb.cpp` 34 deviating, 35 new, 47 removed, 9 exact; new 48, 78 and 56. Written 2026-12-23.
+
+Second agent (part 3): pending.
+
+## What SOCOM 2 changed
+
+**One set of things for all keyboards.** Texts, cursor, highlight, legend, the lights of Caps Lock and Shift and the background belong to the unit now and hang below one
+common node. A keyboard keeps its grid, its keys, its pictures and its places. "srv" is this shared part; it talks to nothing outside the game.
+
+**The command.** `GetTextInput` has a record of 172 bytes with its own parser (0x417890, in `UICommandTable`): variable, purpose, name of the keyboard ("KEYBOARD" without one), limits in bytes
+and in characters, titles for the keys `MsgPlayer` and `Action2`, `UiVar2`, `NoDQuote`. `SetSkbPurpose` and the valve `SkbMaxChars` are gone.
+
+**Keys.** A key is a kind and a character of 16 bits. New: `Switch<n>` (to another keyboard of `SwitchTargets`, at once, the text stays), `MsgPlayer` (a second text, a player's name),
+`Action2` (Enter raises `ON_SKB_APPLY2`), `WideNarrow`, `Dakuten`, `Handakuten`, Korean letters. `Alt` is gone. A number in the grid is a character.
+
+**The text** is UTF-8, in one or two lines (`UserStringLineHeight`), broken at spaces. A character that is too wide or beyond a limit is refused with the negative sound.
+Enter with nothing but spaces, or with an unchanged text where `IgnoreUnchangedString` is set, is a cancel.
+
+**Pad and USB keyboard.** Not only a held direction repeats now, faster and faster (`RepeatDelay` and the three other values), but CROSS, L2 and R2 as well. `TickSkb` takes
+the menu for that, and shows the USB keyboard's sign after `IsKeyboardConnected`.
+
+**Korean letters** are put together by rules from the data (`KoreanInputRules`): a syllable that is not finished changes with each letter, and Backspace takes one letter from it.
+
+**Backgrounds** can be made of up to 10 pieces, in four kinds (plain or with Shift, with one or two text boxes).
+
+## Which data the finished code can load
+
+- SOCOM 2's prototype: all 12 keyboards of `/UiParams.rdr` (`READERC.ZAR`), 74 to 79 keys in 7 rows each, went through the target's instructions and through our source: nothing different.
+  The data has no `KoreanInputRules`, no Korean, kana or `WideNarrow` key and none of `UsbKbdOn`, `UsbKbdMode`: that code ran with made-up data only.
+- SOCOM 1's data, which the port loads today: checked with keyboards in its form (only the tags its executable reads, a key `Alt`). They load, open, type and close, as in the target.
+  `Alt` is no key any more. SOCOM 1's command has a bare record of 8 bytes; behind it the target would read the next command. The port takes
+  a default there: no limits, no titles, the keyboard "KEYBOARD". So a menu that opens a keyboard gets one, always this one. If it is not in the data, `skb_done` is
+  set at once and nothing waits.
+- `SkbWidth` without a value is the screen's width (`zVid.renderWidth`; was 640).
+
+## Guesses
+
+- `zui_skb.h`'s name; the members' names; the names of the unit's variables, the structures and the enumerations. Class and function names are the approved ones.
+- 0x41c3d0, an empty function called after `InvalidateUserStrings`, has no name in the lists: `InvalidateUserStrings2`.
+- `g_szSkbStartText` (0x5dfb10): the text a keyboard starts with. Nothing found writes it, so it starts empty.
+- `ComposeRange` in the port (below): that the part's own place was meant.
+
+## Quirks of the target kept in the source
+
+- `UpdateSkbBackground` after a `Switch` key gets the old keyboard.
+- `SetupUserStrings` counts bytes, not characters, for the insertion point.
+- With Shift, a big kana becomes the small one in front of it.
+- The letters of a Korean keyboard ignore Caps Lock.
+- The kana modes and `FlushRomaji` are never reached: nothing sets `g_iSkbRomajiPending`.
+
+Where the port differs, each at an `SOCOM_PORT` or a comment in place:
+- CROSS on a place without a key types the character 0: the insertion point moves on, the text stays. The next character then goes behind the text's end, and the target ends with the
+  string's exception. The port takes the end of the text.
+- `MoveHighlight` never ends in the target when the row or column has no other key. The port stops after 1000 steps.
+- `ComposeRange` never ends in the target once the first part of a pattern of several fits (0x4137e8). The port looks for the next part behind it.
+- `RemoveLastJamo` reads in front of the stack when the letters left make no syllable; the port answers 0.
+- Characters outside 0 to 255 are no spaces; the target looks them up outside the C library's table.
+
+## Where the source stands apart from the map
+
+- The functions `ReadIntPair` (0x416c90) and `SetInsertPt` (0x41b920) are new and have the names of two functions of SOCOM 1's unnamed namespace that are gone. The marks name each other's
+  addresses; `srcmarks.py` accepts that since 2026-12-23 for new functions outside the namespace too.
+- The copy constructors, destructors and vector functions the compiler made have marks at the end of each unit, no source.
+- `_zrdr::GetInt` (a row of `zui_skb.cpp`) stands in `zrdr.h`, with the mark of its copy at 0x27a4b0.
+- `CListItemTypeImpl` and `~ListItem` (part 1) moved from `zui_2d.cpp` to `zui.h`.
+
+## Touched outside this part
+
+- `gamez/zAnim/zanim_menu.cpp`: the parser in `GetTextInput`'s row of `UICommandTable` (0x509cec). The mark of the table is zAnim's.
+- `gamez/zReader/zrdr.h`: a comment.
+- `gamez/zUI/zui.cpp`: `TickSkb` gets the menu (0x3e9688).
+
+## Checks
+
+- Compile sweep: every directory with units under `src/`, no failure. Linked as a program at the merge; not started.
+- `srcmarks.py --all`: exit 0 in both lanes. `literals.py`: 0 off. `audit docblocks`, `audit source-trace`,
+  `audit docs --strict`, `guard provider`: ok. `diff4.py` was read for the one "compiler only" mark, `strcmp.py` for the strings.
+- Emulator, the target's instructions against our compiled source; the state of the unit, keyboards, texts, UI variables, answers and the log of calls compared as whole words:
+  - the prototype's 12 keyboards read and built: 0 differ; used at random (pad, stick, USB keyboard, ticks, the command again): 320 runs of 60 steps, and 120 that type much and
+    press every kind of key: 0 differ;
+  - keyboards changed at random (all tags, odd values, missing ones, kana, Korean letters, more than 10 pieces), read, built and used: 38 sets, 128 runs. One differs: a text that is only U+FF4E, which
+    the target takes for a space (the table's end, above; 17438 characters are like that);
+  - two lines, the insertion point across them, Korean typing, Backspace, Clear, `MsgPlayer`, L1 held: 49 keyboards, 2888 steps, 0 differ; from the end of the second line to the first and back, step by step: the same;
+  - Korean composition with made-up rules, 14 sets: every sequence of up to 3 letters and samples up to 5 through `ComposeJamo`, then `RemoveLastJamo` until nothing is left: 15132 sequences, of which 11402
+    make syllables. 1235 do not end in the target (`ComposeRange`); up to there, and in all others: 0 differ. `KorPartition`: every split of 0 to 13 letters into 0 to 10 parts, 8253: 0 differ;
+  - `ConvertChar`, all 65536 characters in the four modes; the names of all keys and letters; `WrapText`, 400 texts; the command's parser, 400 records; `ReadSkbStick`, 4000 pads; `TickSkbDisplay` and
+    `TickScaling`, 1500 cases with odd times: 0 differ;
+  - keyboards in SOCOM 1's form, 12 runs: 0 differ; its bare record, on our side, with three kinds of bytes behind it.
+- In 37 of the keyboards' runs the target ended or went round for ever (CROSS without a key, `MoveHighlight`, `ComposeRange`); ours went on in the 17 that were checked for it.
+- Changed instructions in the target as a control: 230. 98 were noticed, 53 only by an exception (not counted), 79 by nothing. Each of the 79 was looked at; the open ones ran
+  again with other seeds or in a test of their own. Found that way: the test had no letter widths (its font lacked the keyboards' face), so no text was ever too wide; the zoom always ended in one tick; the
+  made-up rules lacked an element in front of `Name`. All repeated since. The others cannot be noticed: signed against unsigned at a small count, a member set twice, a string's emptiness read from a
+  byte beside it, memory that is zero already, a node this data does not have, a jump onto an equal path, the first-use guard, what is freed (not compared), growth of the library's vectors, a limit of exactly
+  11 pieces (read: `slti` 11, as ours).
+- Stand-ins on both sides, so not tested: `CNode`'s functions, `Add2dNode`'s relocator, `CAssetList::GetTexHandle`, `CSnd::GetSoundByName` and `PlaySound`, `CValve::Create`, `GetByName` and `MakeCallbacks`,
+  `CGameMenu::RunEventAnim`, `SetFaderOpacity`, `IsKeyboardConnected`, `GetKeyReadThisFrame`, `UiGetDirStickMoved`, `CZAnim::GetName` and `AddName`, `CZAnimArgList::GetCharP`, `FetchMissionFontsRdr` (a made-up
+  font), `zrdr_read` and `zrdr_free` (the data is handed in), `CLocale`, the memory manager, the C library's text and number functions, and in the changed keyboards `zrdr_findtag`.
+- Not run, only read: the static initialisers, `FlushRomaji` behind its first test, the destructors of the lists of pieces, and parts of the library's vector and map functions (erase, assignment, growth).
+
+## Open points
+
+- `port/test-hooks/zui/hook_zui.cpp` (`SOCOM_HOOK_SKB`) compiles with and without the trace, but looks for the texts below the keyboard's own node. They hang below the common node now, so
+  its trace will show "-" for both. It also expects `MPPLAYERNAME`, which SOCOM 1's record cannot name any more.
+- `st_menu.cpp`'s table of event names (Apps/FTS) lacks `ON_SKB_APPLY2`; the keyboard raises it by number, so only a command that names it would miss it.

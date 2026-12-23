@@ -292,6 +292,7 @@ unsigned char UIDownloadPatch(C2DAnimCmdHdr*, float*); /* fts_patch.cpp (0x24085
 extern bool bFireModeSwapped; /* hud_pausemenu.cpp (0x5596d4 (s2); UIStoreOptions) */
 bool DMERegister(); /* fts_network_dme.cpp (UIDMEInit) */
 int GetUICommandType(const char* name); /* below */
+C2DAnimCmdHdr* zAnimLoadUIGetTextInput(const char *type, _zrdr *reader); /* zui_skb_srv.cpp */
 namespace {
 /* port: no symbol - each equipment command reads the UiCharSet valve inline (the selected
  * UI characters, one bit each; 0 when the valve is missing) */
@@ -5392,7 +5393,7 @@ UI_COMMAND_ENTRY UICommandTable[] =
 	{ 0x0f, "KillPopUp", UIKillPopUp, NULL },
 	{ 0x10, "ActivateButton", UIActivateButton, NULL },
 	{ 0x11, "ClearGameState", UIClearGameState, NULL },
-	{ 0x12, "GetTextInput", OnGetTextFromUser, NULL }, /* SOCOM 2: zAnimLoadUIGetTextInput 0x417890 (s2), zUI's, not written yet */
+	{ 0x12, "GetTextInput", OnGetTextFromUser, zAnimLoadUIGetTextInput },
 	{ 0x13, "EnableButton", UIEnableButton, NULL },
 	{ 0x14, "DisableButton", UIDisableButton, NULL },
 	{ 0x15, "StoreOptions", UIStoreOptions, NULL },

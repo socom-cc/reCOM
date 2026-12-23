@@ -152,626 +152,281 @@
 #include "gamez/zReader/zrdr.h"
 #include "gamez/zTwoD/ztwod.h"
 /* @socom-skeleton end include */
-#include "gamez/zUI/zui.h" /* CSaferStr, CButtonSpec, CRenderableString, theUIVarManager */
-#include "gamez/zAnim/zanim.h" /* ZAnim, C2DAnimCmdHdr (UiGetTextFromUser, UiSetSkbPurpose) */
-#include "gamez/zValve/zvalve.h" /* CValve (skb_done, SkbMaxChars, ChatRecipient) */
-#include "gamez/zSound/zsnd.h" /* CSnd (the keyboard sounds) */
-#include <ctype.h>
+#include "gamez/zUI/zui_skb.h" /* SOCOM 2: the keyboard's types, shared with its three new units */
+#include "gamez/zAnim/zanim.h" /* C2DAnimCmdHdr (UiGetTextFromUser) */
+#include "gamez/zValve/zvalve.h" /* CValve (skb_done, ChatRecipient) */
+#include <stdlib.h>
 #include <string.h>
 #include <map>
 #include <vector>
 /* @socom-skeleton decl forward */
 class C2DAnimCmdHdr;
-namespace {
 class CSkbKey;
 class CSoftKeyboard;
-}
 namespace zdb {
 class CTextureRelocMgr;
 }
 /* @socom-skeleton end forward */
 
-/* The on-screen keyboard (UiParams.rdr: SoftKeyboards, CommonSoftKeyboardProps). No DWARF for any
- * of these types; layouts from CreateSoftKeyboard (0x3a7940), PrepForDisplay (0x3a3c00) and
- * InvalidateDisplay (0x3a4820), member names from the reader keys. */
+/* The on-screen keyboard (UiParams.rdr: SoftKeyboards, CommonSoftKeyboardProps). SOCOM 2: this unit
+ * has the keyboards themselves: their keys, the highlight, showing, closing and changing them, the pad
+ * and the USB keyboard. What all keyboards share stands in zui_skb_srv.cpp, the text in
+ * zui_skb_edit.cpp, Korean in zui_skb_korean.cpp, the types in zui_skb.h. */
 
-CRdrFile * FetchMissionFontsRdr(); /* zanim_menu.cpp (0x1d5e40) */
-zdb::CTexHandle * PrepTexture(const char *, zdb::CTextureRelocMgr *); /* zui.cpp (0x384560) */
-zdb::CNode * Add2dNode(C2D *, zdb::CTextureRelocMgr *, zdb::CNode *); /* zui.cpp (0x384e00) */
-void SetFaderOpacity(float); /* zui.cpp (0x384550) */
-unsigned char UiGetDirStickMoved(); /* zui.cpp (0x384380): 1 left, 2 right, 3 up, 4 down, 5 back to the centre */
-u8 GetKeyReadThisFrame(KeyInput *); /* zin_keyboard.cpp (0x21bc20) */
-
-namespace {
-/* CInit<T, V> (0x3a8db0 ctor, 0x3a7140 / 0x3a8e20 / 0x3a8e30 copies, 0x3a8d00 operator=, 0x3a3aa0
- * operator T): a value that starts as V. Template instances only (no fences). */
-template <class T, T V>
-class CInit
-{
-public:
-	CInit() : m_val(V) {}
-	CInit(const CInit &other) : m_val(other.m_val) {}
-	CInit &operator=(T value) { m_val = value; return *this; }
-	operator T() const { return m_val; }
-	T m_val;
-};
-
-/* the special keys (StrToSkbKey's c_arrEnumNames$2086, in order) */
-enum SKB_SPECIAL_KEY
-{
-	SKB_CAPSLOCK,
-	SKB_RECIP,
-	SKB_BACKSPACE,
-	SKB_CLEAR,
-	SKB_ENTER,
-	SKB_EXIT,
-	SKB_APPLY,
-	SKB_ALT,
-	SKB_SHIFT,
-	SKB_LEGEND,
-	SKB_NUM_SPECIAL_KEYS
-};
-
-/* g_eSkbScalingState: 0 still, 1 scaling up (shown), 2 scaling down (closing) */
-enum { SKB_SCALE_NONE, SKB_SCALE_UP, SKB_SCALE_DOWN };
-
-/* a rectangle of the reader's Pos / Size pairs (16 bytes; no symbol, port name) */
-struct CSkbRect
-{
-	CInit<int, 0> m_x;
-	CInit<int, 0> m_y;
-	CInit<int, 0> m_width;
-	CInit<int, 0> m_height;
-};
-}
-/* port: TwoDAxis::_ from MoveToNextPos__Q221@unnamed@zui_skb_cpp@8CSkbGridCFPiPiQ321@unnamed@zui_skb_cpp@8TwoDAxis1_PFi_i;
- * 0x3a6bb0 takes it as one byte and tests it against zero: 0 moves the column, else the row.
- * Struct-vs-namespace and the enumerator names are unproven. */
-namespace {
-struct TwoDAxis
-{
-	enum _ { HORIZONTAL, VERTICAL };
-};
-}
 /* @socom-skeleton decl Q221@unnamed@zui_skb_cpp@12CBmpWithNode */
 /* release 0x48bbc0: deviating; __vt__Q221@unnamed@zui_skb_cpp@12CBmpWithNode: its own SetNode 0x3c3390 (release) at C2D's new slot +0x20, the later slots one further (the mixin's table +0x60) */
-namespace {
-class CBmpWithNode : public CPlainBmp
-{
-public:
-	/* 176 bytes in the ELF: a CPlainBmp and the node it is drawn by (+0xa0), set by PrepForDisplay */
-	CBmpWithNode() : m_node(NULL) {} /* inline in CreateSoftKeyboard (0x3a7b10) */
-	zdb::CNode* m_node;
-	zdb::CTexHandle* TexHandle() const { return m_pTexHandle; } /* port: the ELF reads +0x70 directly */
-	virtual ~CBmpWithNode();
-	/* release 0x3c3390: new; CBmpWithNode::SetNode (name: the user's decision, name sheet row 200; the override of C2D's new virtual +0x20, zTwoD): m_node = the node; PrepForDisplay, InvalidateDisplay and PrepSkbsForDisplay set the node through it (they stored +0xa0 directly) */
-	virtual void SetNode(zdb::CNode* node) { m_node = node; }
-};
-}
+/* s2_proto 0x556800: deviating; C2D's new virtuals (zTwoD): SetNode at +0x30 */
+/* SOCOM 2: the class is in zui_skb.h: four units use it */
 /* @socom-skeleton end Q221@unnamed@zui_skb_cpp@12CBmpWithNode */
 /* @socom-skeleton decl Q221@unnamed@zui_skb_cpp@8CIntPair */
-namespace {
-class CIntPair
-{
-public:
-	CInit<int, 0> m_first;  /* +0x0 */
-	CInit<int, 0> m_second; /* +0x4 */
-	int Get1st() const;
-	int Get2nd() const;
-};
-}
+/* SOCOM 2: the class is in zui_skb.h: four units use it */
 /* @socom-skeleton end Q221@unnamed@zui_skb_cpp@8CIntPair */
 /* @socom-skeleton decl Q221@unnamed@zui_skb_cpp@7CSkbKey */
-namespace {
-class CSkbKey
-{
-public:
-	/* 2 bytes: a character (m_special false) or an SKB_SPECIAL_KEY; {0, 0} is no key */
-	CInit<bool, false> m_special;      /* +0x0 */
-	CInit<unsigned char, 0> m_value;   /* +0x1 */
-	bool IsKey() const { return m_special || m_value != 0; } /* port: inline tests in the ELF */
-	void DoIt(CSoftKeyboard *, const CPad &, CGameMenu *) const;
-	bool operator<(const CSkbKey &) const;
-};
-}
+/* SOCOM 2: the class is in zui_skb.h: four units use it */
 /* @socom-skeleton end Q221@unnamed@zui_skb_cpp@7CSkbKey */
 /* @socom-skeleton decl Q221@unnamed@zui_skb_cpp@8CSkbGrid */
-namespace {
-class CSkbGrid : public std::vector<std::vector<CSkbKey> >
-{
-public:
-	/* the reader's Grid: rows (y) of keys (x) */
-	void MoveToNextPos(int *, int *, TwoDAxis::_, int (*)(int)) const;
-	const CSkbKey &GetSkbKey(int, int) const;
-};
-}
+/* SOCOM 2: the class is in zui_skb.h: four units use it */
 /* @socom-skeleton end Q221@unnamed@zui_skb_cpp@8CSkbGrid */
 /* @socom-skeleton decl Q221@unnamed@zui_skb_cpp@12CSkbKeyProps */
-namespace {
-class CSkbKeyProps
-{
-public:
-	/* 28 bytes (new + zeroed in CreateSoftKeyboard): KeyProps Pos / Size, its ButtonSpec, and the
-	 * button and node PrepForDisplay makes from it */
-	CInit<int, 0> m_x;       /* +0x0 Pos */
-	CInit<int, 0> m_y;       /* +0x4 */
-	CInit<int, 0> m_width;   /* +0x8 Size */
-	CInit<int, 0> m_height;  /* +0xc */
-	CButtonSpec* m_spec;     /* +0x10 ButtonSpec */
-	C2DButton* m_button;     /* +0x14 */
-	zdb::CNode* m_node;      /* +0x18 */
-	CSkbKeyProps() : m_spec(NULL), m_button(NULL), m_node(NULL) {}
-	void SetButtonState(void (C2DButton::*)());
-};
-}
+/* SOCOM 2: the class is in zui_skb.h: four units use it */
 /* @socom-skeleton end Q221@unnamed@zui_skb_cpp@12CSkbKeyProps */
 /* @socom-skeleton decl Q221@unnamed@zui_skb_cpp@13CSoftKeyboard */
-namespace {
-class CSoftKeyboard
-{
-public:
-	/* 2224 bytes (new in CreateSoftKeyboard; never deleted: the keyboards live as long as the game).
-	 * In the release 2240 bytes (0x3c6d74 (release)): the new m_ignoreUnchanged at +0xa8 moves
-	 * m_root .. m_userNode 4 further (+0xac .. +0xb4); the two CRenderableStrings are 8 bytes
-	 * larger each (zui.h), so m_purposeStr is at +0x7a4 and the members after it 16 further */
-	CSaferStr m_name;            /* +0x0 Name, matched against the asking node's name */
-	CSaferStr m_background;      /* +0x4 Background texture */
-	CSkbGrid m_grid;             /* +0x8 Grid */
-	s32 m_startGridX;            /* +0x14 StartGridPos (1-based) */
-	s32 m_startGridY;            /* +0x18 */
-	s32 m_skbX;                  /* +0x1c SkbPos */
-	s32 m_skbY;                  /* +0x20 */
-	s32 m_skbHeight;             /* +0x24 SkbHeight */
-	s32 m_skbWidth;              /* +0x28 SkbWidth (640) */
-	std::map<CSkbKey, CSkbKeyProps*> m_keyProps; /* +0x2c KeyProps */
-	CSkbRect m_capsLockOn;       /* +0x3c CapsLockOn */
-	CSkbRect m_altOn;            /* +0x4c AltOn */
-	CSkbRect m_shiftOn;          /* +0x5c ShiftOn */
-	CSkbRect m_legendOn;         /* +0x6c LegendOn */
-	CSaferStr m_altSkb;          /* +0x7c AltSkb: the keyboard Alt switches to */
-	s32 m_userX;                 /* +0x80 UserStringProps POSITION */
-	s32 m_userY;                 /* +0x84 */
-	s32 m_purposeX;              /* +0x88 PurposeStringProps POSITION */
-	s32 m_purposeY;              /* +0x8c */
-	s32 m_userStringWidth;       /* +0x90 UserStringWidth */
-	s32 m_cursorY;               /* +0x94 CursorY */
-	s32 m_cursorWidth;           /* +0x98 CursorSize */
-	s32 m_cursorHeight;          /* +0x9c */
-	f32 m_scaleUpSec;            /* +0xa0 ScaleUpSec (0.25) */
-	f32 m_scaleDownSec;          /* +0xa4 ScaleDownSec (0.25) */
-	bool m_ignoreUnchanged;      /* release: new member; +0xa8, IgnoreUnchangedString (CreateSoftKeyboard 0x3c8130 (release); the ctor clears it, 0x3c6e74 (release)): ShowSkb copies it to g_bSkbIgnoreUnchanged; an accept that leaves the UI variable's string unchanged then cancels; name: the user's decision, row M237 */
-	zdb::CNode* m_root;          /* +0xa8 the keyboard's node, named after it (+0xac in the release) */
-	zdb::CNode* m_purposeNode;   /* +0xac */
-	zdb::CNode* m_userNode;      /* +0xb0 */
-	CBmpWithNode m_bmpBackground; /* +0xc0 */
-	CBmpWithNode m_bmpCapsLock;  /* +0x170 */
-	CBmpWithNode m_bmpAlt;       /* +0x220 */
-	CBmpWithNode m_bmpShift;     /* +0x2d0 */
-	CBmpWithNode m_bmpLegendOn;  /* +0x380 */
-	CBmpWithNode m_bmpCursor;    /* +0x430 */
-	CBmpWithNode m_bmpHighlight; /* +0x4e0 */
-	CBmpWithNode m_bmpRecip0;    /* +0x590 SkbRecipState0.tif */
-	CBmpWithNode m_bmpRecip1;    /* +0x640 SkbRecipState1.tif */
-	CRenderableString m_userStr; /* +0x6f0 the text typed */
-	CRenderableString m_purposeStr; /* +0x79c what it is for */
-	CSaferStr m_userFontName;    /* +0x848 UserStringProps FONT */
-	CSaferStr m_purposeFontName; /* +0x84c PurposeStringProps FONT */
-	C2DFont m_userFont;          /* +0x850 */
-	C2DFont m_purposeFont;       /* +0x880 */
-
-	/* port: no symbol - the constructor is inline in CreateSoftKeyboard (0x3a7958..0x3a7c54) */
-	CSoftKeyboard()
-		: m_startGridX(0), m_startGridY(0), m_skbX(0), m_skbY(0), m_skbHeight(0), m_skbWidth(0),
-		  m_userX(0), m_userY(0), m_purposeX(0), m_purposeY(0), m_userStringWidth(0), m_cursorY(0),
-		  m_cursorWidth(0), m_cursorHeight(0), m_scaleUpSec(0.0f), m_scaleDownSec(0.0f),
-		  m_ignoreUnchanged(false), m_root(NULL), m_purposeNode(NULL), m_userNode(NULL)
-	{
-		InvalidateDisplay();
-	}
-
-	/* port: no symbols - code the ELF inlines in several places */
-	const char *Text() { const char *text = m_userStr.m_string; return text != NULL ? text : ""; }
-	void Accept(CGameMenu *);
-	bool CancelIfUnchanged(CGameMenu *);
-	void BackSpace();
-	void MoveHighlight(TwoDAxis::_, int (*)(int));
-
-	void AddCasedChar(char);
-	CSkbKeyProps * FindKeyProps(const CSkbKey &);
-	const CSkbKey & GetCurKey() const;
-	const CSkbKey & GetKeyAtGridPos(int, int) const;
-	void HandleInput(const CPad &, CGameMenu *);
-	void HandleUsbKbd(CGameMenu *);
-	void InvalidateDisplay();
-	void OnAltKey();
-	void PrepForDisplay(zdb::CNode *, zdb::CTextureRelocMgr *, C2DFont *);
-	void SetInsertPt(int);
-	void ShowNonScalingElements(bool);
-	void ShowSkb();
-	void ShutdownBegin(CGameMenu *);
-	void SyncHighlightToGridPos();
-	void Tick(float);
-	void TickScaling(float);
-};
-}
+/* SOCOM 2: the class is in zui_skb.h: four units use it */
 /* @socom-skeleton end Q221@unnamed@zui_skb_cpp@13CSoftKeyboard */
 
 /* @socom-skeleton stub c_iLowerCaseOffset__21@unnamed@zui_skb_cpp@ */
-namespace {
-int c_iLowerCaseOffset = 32;
-}
+/* s2_proto: removed; 0x48d030 (release): DoIt and ConvertChar have the 32 in place */
 
 /* @socom-skeleton stub g_fLegendSlideCurSec__21@unnamed@zui_skb_cpp@ */
-namespace {
-float g_fLegendSlideCurSec = -1.0f;
-}
+/* s2_proto: removed; 0x48d034 (release): 0x558b14 (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_eSkbRepeatDir__21@unnamed@zui_skb_cpp@ */
-namespace {
-unsigned char g_eSkbRepeatDir; /* 0 none, 1 left, 2 right, 3 up, 4 down (the held direction) */
-}
+/* s2_proto: removed; 0x48e85c (release): 0x559c30 (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_eSkbScalingState__21@unnamed@zui_skb_cpp@ */
-namespace {
-unsigned char g_eSkbScalingState; /* SKB_SCALE_NONE / UP / DOWN */
-}
+/* s2_proto: removed; 0x48e860 (release): 0x559c34 (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_fSkbCursorFlashTime__21@unnamed@zui_skb_cpp@ */
-namespace {
-float g_fSkbCursorFlashTime;
-}
+/* s2_proto: removed; 0x48e864 (release): 0x559c40 (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_fSkbRepeatAccelTime__21@unnamed@zui_skb_cpp@ */
-namespace {
-float g_fSkbRepeatAccelTime;
-}
+/* s2_proto: removed; 0x48e868 (release): 0x559c44 (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_fSkbRepeatDelay__21@unnamed@zui_skb_cpp@ */
-namespace {
-float g_fSkbRepeatDelay;
-}
+/* s2_proto: removed; 0x48e86c (release): 0x559c48 (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_fSkbRepeatSpeedEnd__21@unnamed@zui_skb_cpp@ */
-namespace {
-float g_fSkbRepeatSpeedEnd;
-}
+/* s2_proto: removed; 0x48e870 (release): 0x559c4c (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_fSkbRepeatSpeedStart__21@unnamed@zui_skb_cpp@ */
-namespace {
-float g_fSkbRepeatSpeedStart;
-}
+/* s2_proto: removed; 0x48e874 (release): 0x559c50 (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_fSkbRepeatTime__21@unnamed@zui_skb_cpp@ */
-namespace {
-float g_fSkbRepeatTime;
-}
+/* s2_proto: removed; 0x48e878 (release): 0x559c54 (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_fSkbScalingTime__21@unnamed@zui_skb_cpp@ */
-namespace {
-float g_fSkbScalingTime;
-}
+/* s2_proto: removed; 0x48e87c (release): 0x559c58 (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_fLegendEnterSec__21@unnamed@zui_skb_cpp@ */
-namespace {
-float g_fLegendEnterSec;
-}
+/* s2_proto: removed; 0x48e880 (release): 0x559c38 (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_fLegendExitSec__21@unnamed@zui_skb_cpp@ */
-namespace {
-float g_fLegendExitSec;
-}
+/* s2_proto: removed; 0x48e884 (release): 0x559c3c (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_iSkbGridPosX__21@unnamed@zui_skb_cpp@ */
-namespace {
-int g_iSkbGridPosX;
-}
+/* s2_proto: removed; 0x48e888 (release): 0x559c18 (s2) */
+/* s2_proto 0x559c18: new; the current key: the column */
+static int g_iSkbGridPosX;
 
 /* @socom-skeleton stub g_iSkbGridPosY__21@unnamed@zui_skb_cpp@ */
-namespace {
-int g_iSkbGridPosY;
-}
+/* s2_proto: removed; 0x48e88c (release): 0x559c1c (s2) */
+/* s2_proto 0x559c1c: new; its row */
+static int g_iSkbGridPosY;
 
 /* @socom-skeleton stub g_iAltRetGridPosX__21@unnamed@zui_skb_cpp@ */
-namespace {
-int g_iAltRetGridPosX;
-}
+/* s2_proto: removed; 0x48e890 (release): no Alt key any more: a Switch key goes to another keyboard and stays there */
 
 /* @socom-skeleton stub g_iAltRetGridPosY__21@unnamed@zui_skb_cpp@ */
-namespace {
-int g_iAltRetGridPosY;
-}
+/* s2_proto: removed; 0x48e894 (release): as g_iAltRetGridPosX */
 
 /* @socom-skeleton stub g_iSkbInsertPt__21@unnamed@zui_skb_cpp@ */
-namespace {
-int g_iSkbInsertPt;
-}
+/* s2_proto: removed; 0x48e898 (release): 0x559c9c (s2) in zui_skb_edit.cpp now */
 
 /* @socom-skeleton stub g_pActiveSkb__21@unnamed@zui_skb_cpp@ */
-namespace {
-CSoftKeyboard* g_pActiveSkb; /* the keyboard shown, which takes the pad */
-}
+/* s2_proto: removed; 0x48e89c (release): 0x559c20 (s2) */
+/* s2_proto 0x559c20: new; the keyboard shown, which takes the pad */
+static CSoftKeyboard* g_pActiveSkb;
 
 /* @socom-skeleton stub g_pAltRetSkb__21@unnamed@zui_skb_cpp@ */
-namespace {
-CSoftKeyboard* g_pAltRetSkb; /* while the Alt keyboard is shown: the one to go back to */
-}
+/* s2_proto: removed; 0x48e8a0 (release): as g_iAltRetGridPosX */
 
 /* @socom-skeleton stub g_pMaxCharsValve__21@unnamed@zui_skb_cpp@ */
-namespace {
-CValve* g_pMaxCharsValve; /* SkbMaxChars (1000, made by PrepSkbsForDisplay) */
-}
+/* s2_proto: removed; 0x48e8a4 (release): the valve SkbMaxChars is gone; GetTextInput's record has the limits */
 
 /* @socom-skeleton stub g_pSkbEnterSound__21@unnamed@zui_skb_cpp@ */
-namespace {
-CSnd* g_pSkbEnterSound;
-}
+/* s2_proto: removed; 0x48e8a8 (release): 0x559c6c (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_pSkbKeyPressSound__21@unnamed@zui_skb_cpp@ */
-namespace {
-CSnd* g_pSkbKeyPressSound;
-}
+/* s2_proto: removed; 0x48e8ac (release): 0x559c70 (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_pSkbNavigationSound__21@unnamed@zui_skb_cpp@ */
-namespace {
-CSnd* g_pSkbNavigationSound;
-}
+/* s2_proto: removed; 0x48e8b0 (release): 0x559c74 (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_pSkbNegativeSound__21@unnamed@zui_skb_cpp@ */
-namespace {
-CSnd* g_pSkbNegativeSound;
-}
+/* s2_proto: removed; 0x48e8b4 (release): 0x559c78 (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_pSkbScaleDownSound__21@unnamed@zui_skb_cpp@ */
-namespace {
-CSnd* g_pSkbScaleDownSound;
-}
+/* s2_proto: removed; 0x48e8b8 (release): 0x559c7c (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_pSkbScaleUpSound__21@unnamed@zui_skb_cpp@ */
-namespace {
-CSnd* g_pSkbScaleUpSound; /* 0x476998 (UiGetTextFromUser plays it) */
-}
+/* s2_proto: removed; 0x48e8bc (release): 0x559c80 (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_strLegendTxtr__21@unnamed@zui_skb_cpp@ */
-namespace {
-CSaferStr g_strLegendTxtr;
-}
+/* s2_proto: removed; 0x48e8c0 (release): 0x5e1fa0 (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_strSkbEnterSound__21@unnamed@zui_skb_cpp@ */
-namespace {
-CSaferStr g_strSkbEnterSound;
-}
+/* s2_proto: removed; 0x48e8c4 (release): 0x5e1fc0 (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_strSkbKeyPressSound__21@unnamed@zui_skb_cpp@ */
-namespace {
-CSaferStr g_strSkbKeyPressSound;
-}
+/* s2_proto: removed; 0x48e8c8 (release): 0x5e1fe0 (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_strSkbNavigationSound__21@unnamed@zui_skb_cpp@ */
-namespace {
-CSaferStr g_strSkbNavigationSound;
-}
+/* s2_proto: removed; 0x48e8cc (release): 0x5e2000 (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_strSkbNegativeSound__21@unnamed@zui_skb_cpp@ */
-namespace {
-CSaferStr g_strSkbNegativeSound;
-}
+/* s2_proto: removed; 0x48e8d0 (release): 0x5e2020 (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_strSkbScaleDownSound__21@unnamed@zui_skb_cpp@ */
-namespace {
-CSaferStr g_strSkbScaleDownSound;
-}
+/* s2_proto: removed; 0x48e8d4 (release): 0x5e2040 (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_strSkbScaleUpSound__21@unnamed@zui_skb_cpp@ */
-namespace {
-CSaferStr g_strSkbScaleUpSound;
-}
+/* s2_proto: removed; 0x48e8d8 (release): 0x5e2060 (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_strSkbPurpose__21@unnamed@zui_skb_cpp@ */
-namespace {
-CSaferStr g_strSkbPurpose; /* 0x4769b8: what the text is for (UiSetSkbPurpose) */
-}
+/* s2_proto: removed; 0x48e8dc (release): a CRenderableString in zui_skb_srv.cpp now (0x5e1ed0 (s2)) */
 
 /* @socom-skeleton stub g_strSkbUiVar__21@unnamed@zui_skb_cpp@ */
-namespace {
-CSaferStr g_strSkbUiVar; /* 0x4769bc: the UI variable the text goes to (UiGetTextFromUser) */
-}
+/* s2_proto: removed; 0x48e8e0 (release): 0x5e2080 (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_arrSkbs__21@unnamed@zui_skb_cpp@ */
-namespace {
-std::vector<CSoftKeyboard*> g_arrSkbs; /* 0x53b9f0 (12 bytes): the menu's soft keyboards */
-}
+/* s2_proto 0x5dfb60: deviating; same content, the map's size only */
+static std::vector<CSoftKeyboard*> g_arrSkbs; /* 0x53b9f0 (12 bytes): every soft keyboard */
 
 /* @socom-skeleton stub g_bmpLegend__21@unnamed@zui_skb_cpp@ */
-namespace {
-CBmpWithNode g_bmpLegend; /* the key legend beside the keyboard (Legend Texture) */
-}
+/* s2_proto: removed; 0x575fe0 (release): 0x5e1b00 (s2) in zui_skb_srv.cpp now */
 
 /* @socom-skeleton stub g_rectLegend__21@unnamed@zui_skb_cpp@ */
-namespace {
-CSkbRect g_rectLegend; /* Legend Pos / Size */
-}
+/* s2_proto: removed; 0x576090 (release): 0x5e1eb0 (s2) in zui_skb_srv.cpp now */
 
 /* release 0x48e858: new; the shown keyboard's IgnoreUnchangedString (ShowSkb copies m_ignoreUnchanged, 0x3c2914 (release)); the four accept places (DoIt's Enter, HandleInput's CIRCLE, HandleUsbKbd's Enter and keypad Enter) read it; guess: the name */
-namespace {
-bool g_bSkbIgnoreUnchanged;
-}
+/* SOCOM 2: 0x559c14 (s2) */
+/* s2_proto 0x559c14: new; the shown keyboard's IgnoreUnchangedString; Enter reads it */
+static bool g_bSkbIgnoreUnchanged;
 
-namespace {
-extern const char *const c_szRecipValve; /* below (its fence) */
+/* s2_proto 0x5dfb10: new; the text a keyboard starts with; nothing writes it. guess: its name and size (0x40 to the next object) */
+static char g_szSkbStartText[64];
 
-/* port: no symbol - the ELF inlines the NULL test and the virtual PlaySound(1, 0, 255) */
-void PlaySkbSound(CSnd *sound)
+static CSkbKey StrToSkbKey(const char *name);
+static void HandleSkbNav(u8 nav, const CPad &pad, CGameMenu *menu);
+
+/* port: no symbol - in place in the ELF: the keyboard of that name, NULL without */
+static CSoftKeyboard* FindSkb(const char *name)
 {
-	if (sound != NULL)
-		sound->PlaySound(true, (CSndInstance*)NULL, 255);
-}
+	for (u32 i = 0; name != NULL && i < g_arrSkbs.size(); i++)
+	{
+		if (strcasecmp(g_arrSkbs[i]->m_name.c_str(), name) == 0)
+			return g_arrSkbs[i];
+	}
 
-/* port: the ELF passes Tick's Local$2354::Incr / Decr (0x3a3340 / 0x3a3330) from HandleInput as
- * well; a local class of Tick cannot be named there, so HandleInput uses these copies */
-int SkbIncr(int i) { return i + 1; }
-int SkbDecr(int i) { return i - 1; }
-
-/* port: no symbol - DoIt's inline test of a capital letter (Latin-1: not 0xd7) */
-bool IsSkbUpper(unsigned char c)
-{
-	return (c >= 'A' && c <= 'Z') || (c >= 192 && c < 223 && c != 215);
-}
-
-/* port: no symbol - the C2DFont reset InvalidateDisplay inlines (as CGameMenu::Clear's) */
-void ResetSkbFont(C2DFont &font)
-{
-	font.Unload();
-}
-
-/* port: no symbol - the element-i int read CreateSoftKeyboard inlines (Get, then GetInt) */
-int RdrElementInt(_zrdr *array, u32 i)
-{
-	_zrdr *element = array != NULL ? array->Get(i) : NULL;
-	return element != NULL ? element->GetInt() : 0;
-}
-
-/* port: no symbol - SCALE / COLOR / FONT / POSITION of a string's props (inline twice) */
-void ReadSkbStringProps(_zrdr *props, CRenderableString &str, CSaferStr &font, s32 &x, s32 &y);
+	return NULL;
 }
 
 /* @socom-skeleton stub __dt__Q221@unnamed@zui_skb_cpp@12CBmpWithNodeFv */
-namespace {
+/* s2_proto 0x4102b0: deviating; compiler only; the C2DString parts of the base inline another way (zTwoD), nothing of its own */
 CBmpWithNode::~CBmpWithNode()
 {
 	/* 0x3a8e60: nothing of its own (the CPlainBmp, UIVarMixin and C2DBitmap parts follow) */
 }
-}
 
 /* @socom-skeleton stub Get1st__Q221@unnamed@zui_skb_cpp@8CIntPairCFv */
-namespace {
+/* s2_proto: removed; 0x40daf0 (s2) */
+/* s2_proto 0x40daf0: new; CIntPair::Get1st, as SOCOM 1's */
 int CIntPair::Get1st() const
 {
 	/* 0x3a8e10 */
 	return m_first;
 }
-}
 
 /* @socom-skeleton stub Get2nd__Q221@unnamed@zui_skb_cpp@8CIntPairCFv */
-namespace {
+/* s2_proto: removed; 0x40dae0 (s2) */
+/* s2_proto 0x40dae0: new; CIntPair::Get2nd, as SOCOM 1's */
 int CIntPair::Get2nd() const
 {
 	/* 0x3a8e00 */
 	return m_second;
 }
+
+/* s2_proto 0x40db00: new; CIntPair::CIntPair (the copy) */
+CIntPair::CIntPair(const CIntPair &other)
+	: m_first(other.m_first), m_second(other.m_second)
+{
 }
 
 /* @socom-skeleton stub GetRdrArrayInt__21@unnamed@zui_skb_cpp@FP5_zrdri */
 /* release 0x3c8170: deviating; compiler only; the float's conversion inline (cvt.w.s for fptosi), no stack frame */
-namespace {
-int GetRdrArrayInt(_zrdr *array, int i)
+/* s2_proto: removed; in place in ReadIntPair (0x416c90 (s2)) and ReadSkbStringProps, zui_skb_srv.cpp */
+/* s2_proto 0x40fb00: new; ReadKeyProps: KeyProps: each key's place, size and button; a Key without quotes is a character's number */
+static void ReadKeyProps(CSoftKeyboard *skb, _zrdr *rdr)
 {
-	/* 0x3a8d10: element i of an array as an int (a real truncated), 0 when absent */
-	if (array == NULL)
-		return 0;
+	_zrdr* props = zrdr_findtag(rdr, "KeyProps");
 
-	return RdrElementInt(array, (u32)i);
-}
-}
+	for (int i = 0; i < zrdrNodeCount(props); i++)
+	{
+		_zrdr* entry = props->Get((u32)i);
+		const char* name = zrdr_findstring(entry, "Key");
+		CSkbKey key;
 
-namespace {
-CSkbKey StrToSkbKey(const char *);
-CIntPair ReadIntPair(_zrdr *, const char *);
+		if (name != NULL)
+		{
+			key = StrToSkbKey(name);
+		}
+		else
+		{
+			s32 value = 0;
+			zrdr_findint(entry, "Key", &value, 1);
+			key = CSkbKey(SKB_KEY_CHAR, (u16)value);
+		}
 
-void ReadSkbStringProps(_zrdr *props, CRenderableString &str, CSaferStr &font, s32 &x, s32 &y)
-{
-	f32 scale = 1.0f;
-	zrdr_findreal(props, "SCALE", &scale, 1);
-	str.m_scale = scale;
-
-	_zrdr* color = zrdr_findtag(props, "COLOR");
-	int r = RdrElementInt(color, 0);
-	int g = RdrElementInt(color, 1);
-	int b = RdrElementInt(color, 2);
-	/* ELF quirk kept: element 2 goes to y and element 1 to z (0x3a8548, 0x3a88bc); the
-	 * retail COLORs are all 255 255 255 */
-	str.m_color.x = (f32)r;
-	str.m_color.y = (f32)b;
-	str.m_color.z = (f32)g;
-
-	font = zrdr_findstring(props, "FONT");
-
-	_zrdr* pos = zrdr_findtag(props, "POSITION");
-	CInit<int, 0> px;
-	CInit<int, 0> py;
-	px = GetRdrArrayInt(pos, 0);
-	py = GetRdrArrayInt(pos, 1);
-	x = px;
-	y = py;
-}
-
-/* port: no symbol - the Pos / Size rectangle read four times inline */
-CSkbRect ReadSkbRect(_zrdr *tag)
-{
-	CIntPair size = ReadIntPair(tag, "Size");
-	CIntPair pos = ReadIntPair(tag, "Pos");
-	CSkbRect rect;
-	rect.m_x = pos.m_first;
-	rect.m_y = pos.m_second;
-	rect.m_width = size.m_first;
-	rect.m_height = size.m_second;
-	return rect;
-}
+		CIntPair size = ReadIntPair(entry, "Size");
+		CIntPair pos = ReadIntPair(entry, "Pos");
+		skb->AddKeyProps(key, MakeSkbRect(pos, size));
+		skb->FindKeyProps(key)->SetButtonSpec(zrdr_findtag(entry, "ButtonSpec"));
+	}
 }
 
 /* @socom-skeleton stub CreateSoftKeyboard__21@unnamed@zui_skb_cpp@FP5_zrdr */
 /* release 0x3c6d40: deviating; the new IgnoreUnchangedString tag last (m_ignoreUnchanged, cleared by the inline constructor); the keyboard is 2240 bytes (was 2224); the floats' conversions inline (compiler) */
-namespace {
-void CreateSoftKeyboard(_zrdr *rdr)
+/* s2_proto 0x40ff80: deviating; LoadSoftKeyboardProps and ReadKeyProps read all but the grid and IgnoreUnchangedString; a number in the grid is a character; 1808 bytes (was 2240) */
+static void CreateSoftKeyboard(_zrdr *rdr)
 {
 	/* 0x3a7940: one SoftKeyboards entry becomes a keyboard in g_arrSkbs */
 	CSoftKeyboard* skb = new CSoftKeyboard;
 	g_arrSkbs.push_back(skb);
-	skb->m_name = zrdr_findstring(rdr, "Name");
-	skb->m_background = zrdr_findstring(rdr, "Background");
-
-	/* KeyProps: each key's place, size and button (a later entry for the same key replaces
-	 * the button spec) */
-	_zrdr* keyProps = zrdr_findtag(rdr, "KeyProps");
-
-	for (s32 i = 0; keyProps != NULL && i < (s32)keyProps->GetArraySize(); i++)
-	{
-		_zrdr* entry = keyProps->Get((u32)i);
-		CSkbKey key = StrToSkbKey(zrdr_findstring(entry, "Key"));
-		CIntPair size = ReadIntPair(entry, "Size");
-		CIntPair pos = ReadIntPair(entry, "Pos");
-		std::map<CSkbKey, CSkbKeyProps*>::iterator it = skb->m_keyProps.find(key);
-		CSkbKeyProps* props = it != skb->m_keyProps.end() ? it->second : NULL;
-
-		if (props == NULL)
-		{
-			props = new CSkbKeyProps;
-			skb->m_keyProps.insert(std::pair<const CSkbKey, CSkbKeyProps*>(key, props));
-		}
-
-		props->m_x = pos.Get1st();
-		props->m_y = pos.Get2nd();
-		props->m_width = size.Get1st();
-		props->m_height = size.Get2nd();
-
-		_zrdr* spec = zrdr_findtag(entry, "ButtonSpec");
-
-		if (props->m_spec != NULL)
-			delete props->m_spec;
-
-		props->m_spec = spec != NULL ? new CButtonSpec(spec) : NULL;
-	}
+	LoadSoftKeyboardProps(skb, rdr);
+	ReadKeyProps(skb, rdr);
 
 	/* Grid: rows of key names */
 	_zrdr* grid = zrdr_findtag(rdr, "Grid");
 
-	for (s32 y = 0; grid != NULL && y < (s32)grid->GetArraySize(); y++)
+	for (int y = 0; y < zrdrNodeCount(grid); y++)
 	{
 		_zrdr* row = grid->Get((u32)y); /* ELF: not NULL-tested */
 
 		for (u32 x = 0; x < row->GetArraySize(); x++)
 		{
-			_zrdr* name = row->Get(x);
-			CSkbKey key = StrToSkbKey(name->type == ZRDR_STRING ? name->string : NULL);
+			_zrdr* element = row->Get(x);
+			CSkbKey key = element->type == ZRDR_STRING ? StrToSkbKey(element->string)
+				: CSkbKey(SKB_KEY_CHAR, (u16)element->GetInt());
 
 			if (skb->m_grid.size() <= (u32)y)
 				skb->m_grid.resize(y + 1);
@@ -783,206 +438,198 @@ void CreateSoftKeyboard(_zrdr *rdr)
 		}
 	}
 
-	_zrdr* tag = zrdr_findtag(rdr, "StartGridPos");
-	skb->m_startGridX = RdrElementInt(tag, 0);
-	skb->m_startGridY = RdrElementInt(tag, 1);
-	tag = zrdr_findtag(rdr, "SkbPos");
-	skb->m_skbX = RdrElementInt(tag, 0);
-	skb->m_skbY = RdrElementInt(tag, 1);
-
-	s32 value = 0;
-	zrdr_findint(rdr, "SkbHeight", &value, 1);
-	skb->m_skbHeight = value;
-	value = 640;
-	zrdr_findint(rdr, "SkbWidth", &value, 1);
-	skb->m_skbWidth = value;
-	value = 0;
-	zrdr_findint(rdr, "UserStringWidth", &value, 1);
-	skb->m_userStringWidth = value;
-
-	ReadSkbStringProps(zrdr_findtag(rdr, "UserStringProps"), skb->m_userStr, skb->m_userFontName,
-		skb->m_userX, skb->m_userY);
-
-	value = 0;
-	zrdr_findint(rdr, "CursorY", &value, 1);
-	skb->m_cursorY = value;
-	tag = zrdr_findtag(rdr, "CursorSize");
-	skb->m_cursorWidth = RdrElementInt(tag, 0);
-	skb->m_cursorHeight = RdrElementInt(tag, 1);
-
-	ReadSkbStringProps(zrdr_findtag(rdr, "PurposeStringProps"), skb->m_purposeStr, skb->m_purposeFontName,
-		skb->m_purposeX, skb->m_purposeY);
-
-	skb->m_capsLockOn = ReadSkbRect(zrdr_findtag(rdr, "CapsLockOn"));
-	skb->m_altOn = ReadSkbRect(zrdr_findtag(rdr, "AltOn"));
-	skb->m_shiftOn = ReadSkbRect(zrdr_findtag(rdr, "ShiftOn"));
-	skb->m_legendOn = ReadSkbRect(zrdr_findtag(rdr, "LegendOn"));
-
-	f32 sec = 0.25f;
-	zrdr_findreal(rdr, "ScaleUpSec", &sec, 1);
-	skb->m_scaleUpSec = sec;
-	sec = 0.25f;
-	zrdr_findreal(rdr, "ScaleDownSec", &sec, 1);
-	skb->m_scaleDownSec = sec;
-	skb->m_altSkb = zrdr_findstring(rdr, "AltSkb");
 	/* release 0x47a490: new; "IgnoreUnchangedString" (0x3c8120 (release)) */
 	skb->m_ignoreUnchanged = zrdr_findtag(rdr, "IgnoreUnchangedString") != NULL;
 }
-}
 
 /* @socom-skeleton stub InvalidateSkbsDisplay__Fv */
+/* s2_proto 0x40fd80: deviating; no keyboard is shown any more; the shared bitmaps, sounds and texts are InvalidateSkbServer's and InvalidateUserStrings' */
 void InvalidateSkbsDisplay()
 {
-	/* 0x3a78c0 (CGameMenu::Clear): every keyboard forgets its menu display; the sounds are
-	 * looked up again by the next PrepSkbsForDisplay */
+	/* 0x3a78c0 (CGameMenu::Clear): every keyboard forgets its menu display */
+	g_pActiveSkb = NULL;
+
 	for (u32 i = 0; i < g_arrSkbs.size(); i++)
 		g_arrSkbs[i]->InvalidateDisplay();
 
-	g_pSkbEnterSound = NULL;
-	g_bmpLegend.m_node = NULL;
-	g_pSkbKeyPressSound = NULL;
-	g_pSkbNavigationSound = NULL;
-	g_pSkbNegativeSound = NULL;
-	g_pSkbScaleDownSound = NULL;
-	g_pSkbScaleUpSound = NULL;
+	InvalidateSkbServer();
+	InvalidateUserStrings();
+	InvalidateUserStrings2();
 }
 
 /* @socom-skeleton stub PrepSkbsForDisplay__FPQ23zdb5CNodePQ23zdb16CTextureRelocMgrP7C2DFont */
 /* release 0x3c6b10: deviating; the legend gets its node through SetNode (the new virtual) instead of a store */
+/* s2_proto 0x40fcf0: deviating; the shared part is BuildSkbsDisplay's, whose node the keyboards' hang below; no valve SkbMaxChars */
 void PrepSkbsForDisplay(zdb::CNode *parent, zdb::CTextureRelocMgr *reloc, C2DFont *font)
 {
-	/* 0x3a7720 (CGameMenu::LoadFromDesign): the legend and every keyboard get their (hidden)
-	 * nodes in the menu's foreplane; no keyboard is shown */
+	/* 0x3a7720 (CGameMenu::LoadFromDesign): every keyboard gets its (hidden) nodes in the menu's
+	 * foreplane; no keyboard is shown */
 	g_pActiveSkb = NULL;
-	g_bmpLegend.C2DBitmap::Load(0.0f, 0.0f, (f32)(int)g_rectLegend.m_width, (f32)(int)g_rectLegend.m_height,
-		PrepTexture(g_strLegendTxtr.c_str(), reloc));
-	g_bmpLegend.SetNode(Add2dNode(&g_bmpLegend, reloc, parent)); /* 0x3c6ba0 (release) */
-	g_bmpLegend.m_node->SetActive(false);
+	BuildSkbsDisplay(parent, reloc, font, AddUserStringNodes);
 
 	for (u32 i = 0; i < g_arrSkbs.size(); i++)
-		g_arrSkbs[i]->PrepForDisplay(parent, reloc, font);
-
-	g_pSkbKeyPressSound = CSnd::GetSoundByName(g_strSkbKeyPressSound.c_str());
-	g_pSkbNavigationSound = CSnd::GetSoundByName(g_strSkbNavigationSound.c_str());
-	g_pSkbNegativeSound = CSnd::GetSoundByName(g_strSkbNegativeSound.c_str());
-	g_pSkbScaleDownSound = CSnd::GetSoundByName(g_strSkbScaleDownSound.c_str());
-	g_pSkbScaleUpSound = CSnd::GetSoundByName(g_strSkbScaleUpSound.c_str());
-	g_pSkbEnterSound = CSnd::GetSoundByName(g_strSkbEnterSound.c_str());
-	g_pMaxCharsValve = CValve::Create("SkbMaxChars", 1000, VALVE_TYPE::VTYPE_TEMP);
+		g_arrSkbs[i]->PrepForDisplay(reloc, font);
 }
 
 /* @socom-skeleton stub ReadIntPair__21@unnamed@zui_skb_cpp@FP5_zrdrPCc */
 /* release 0x3c69e0: deviating; compiler only; the float's conversion inline (cvt.w.s for fptosi), fewer saved registers */
-namespace {
-CIntPair ReadIntPair(_zrdr *rdr, const char *name)
-{
-	/* 0x3a75f0: the first two elements of a tag as ints (0 when absent); returned through a0 */
-	_zrdr* tag = zrdr_findtag(rdr, name);
-	CIntPair pair;
-	pair.m_first = RdrElementInt(tag, 0);
-	pair.m_second = RdrElementInt(tag, 1);
-	return pair;
-}
-}
+/* s2_proto: removed; 0x416c90 (s2) in zui_skb_srv.cpp */
 
 /* @socom-skeleton stub SkbHandleInput__FRC4CPadP9CGameMenu */
+/* s2_proto 0x40fa80: deviating; ReadSkbStick first: a direction, CROSS, L2 or R2 that has just gone down goes to HandleSkbNav, else HandleInput has the pad */
 bool SkbHandleInput(const CPad &pad, CGameMenu *menu)
 {
 	/* 0x3a7510: a shown soft keyboard takes the pad and the menu sees none of it */
-	if (g_pActiveSkb != NULL)
+	if (g_pActiveSkb == NULL)
+		return false;
+
+	u8 nav = ReadSkbStick(pad);
+
+	if (nav != SKB_NAV_NONE)
+		HandleSkbNav(nav, pad, menu);
+	else
 		g_pActiveSkb->HandleInput(pad, menu);
 
-	return g_pActiveSkb != NULL;
+	return true;
+}
+
+/* s2_proto 0x40fe00: new; StepActiveSkbHighlight */
+static void StepActiveSkbHighlight(u8 dir, const CPad &pad)
+{
+	g_pActiveSkb->StepHighlight(dir, pad);
+}
+
+/* s2_proto 0x52fa50: new; its jump table */
+/* s2_proto 0x40fe20: new; HandleSkbNav: a direction (its number is another one for MoveHighlightByDir), CROSS (the key) and L2 / R2 (the insertion point); also for each repeat */
+static void HandleSkbNav(u8 nav, const CPad &pad, CGameMenu *menu)
+{
+	switch (nav)
+	{
+	case SKB_NAV_UP:
+		StepActiveSkbHighlight(3, pad);
+		break;
+	case SKB_NAV_LEFT:
+		StepActiveSkbHighlight(1, pad);
+		break;
+	case SKB_NAV_RIGHT:
+		StepActiveSkbHighlight(2, pad);
+		break;
+	case SKB_NAV_DOWN:
+		StepActiveSkbHighlight(4, pad);
+		break;
+	case SKB_NAV_PRESS:
+		g_pActiveSkb->GetKeyAtGridPos().DoIt(g_pActiveSkb, pad, menu);
+		break;
+	case SKB_NAV_INSERT_LEFT:
+		InsertPtLeft(g_pActiveSkb);
+		break;
+	case SKB_NAV_INSERT_RIGHT:
+		InsertPtRight(g_pActiveSkb);
+		break;
+	}
 }
 
 /* @socom-skeleton stub StrToSkbKey__21@unnamed@zui_skb_cpp@FPCc */
-namespace {
-CSkbKey StrToSkbKey(const char *name)
+/* s2_proto 0x40f8f0: deviating; Switch<n>, the new special keys and the names of Korean letters; the key is {kind, value} */
+/* s2_proto 0x52f850: new; the special keys' names */
+/* s2_proto 0x52f8b0: deviating; c_arrCharKeyNames: the same five names */
+static CSkbKey StrToSkbKey(const char *name)
 {
 	/* 0x3a73d0: a one-character name is that character; ParenL, ParenR, Quote1, Quote2 and Space
 	 * name the characters that cannot be written in a reader; the special keys by name; else no
 	 * key. Returned through a0. */
 	/* @socom-skeleton stub c_szCharKeys$2103 */
+	/* s2_proto: removed; 0x47a0c8 (release): 0x52f8d0 (s2) */
+	/* s2_proto 0x52f8d0: new; c_szCharKeys: a pointer to the same string (0x52f8c8 (s2)) */
 	static const char *const c_szCharKeys = "'\"() ";
 	static const char *const c_arrCharKeyNames[5] = { "Quote1", "Quote2", "ParenL", "ParenR", "Space" }; /* 0x463150 */
 	static const char *const c_arrEnumNames[SKB_NUM_SPECIAL_KEYS] = /* 0x463100 */
-		{ "CapsLock", "Recip", "BackSpace", "Clear", "Enter", "Exit", "Apply", "Alt", "Shift", "Legend" };
-	CSkbKey key;
+	{
+		"CapsLock", "Recip", "BackSpace", "Clear", "Enter", "Exit", "Apply", "Shift", "Legend",
+		"Dakuten", "Handakuten", "WideNarrow", "MsgPlayer", "Action2"
+	};
 
 	if (name == NULL)
-		return key;
+		return CSkbKey();
 
 	if (strlen(name) == 1)
-	{
-		key.m_value = (unsigned char)name[0];
-		return key;
-	}
+		return CSkbKey(SKB_KEY_CHAR, (u8)name[0]);
 
-	for (s32 i = 0; i < 5; i++)
+	if (strncasecmp(name, "Switch", 6) == 0)
+		return CSkbKey(SKB_KEY_SWITCH, (u16)atoi(name + 6));
+
+	for (u32 i = 0; i < 5; i++)
 	{
 		if (strcasecmp(name, c_arrCharKeyNames[i]) == 0)
-		{
-			key.m_value = (unsigned char)c_szCharKeys[i];
-			return key;
-		}
+			return CSkbKey(SKB_KEY_CHAR, (u8)c_szCharKeys[i]);
 	}
 
-	for (s32 i = 0; i < SKB_NUM_SPECIAL_KEYS; i++)
+	for (u32 i = 0; i < SKB_NUM_SPECIAL_KEYS; i++)
 	{
 		if (strcasecmp(name, c_arrEnumNames[i]) == 0)
-		{
-			key.m_special = true;
-			key.m_value = (unsigned char)i;
-			return key;
-		}
+			return CSkbKey(SKB_KEY_SPECIAL, (u8)i);
 	}
 
-	return key;
-}
+	u8 jamo = JamoFromName(name);
+	return jamo != KOR_JAMO_NONE ? CSkbKey(SKB_KEY_JAMO, jamo) : CSkbKey();
 }
 
 /* @socom-skeleton stub TickSkb__Ff */
-void TickSkb(float dT)
+/* s2_proto 0x40f790: deviating; the menu as a second argument, for the held button's repeats (HandleSkbNav); the USB keyboard's signs follow IsKeyboardConnected; the end of the scaling is dealt with here (it was in TickScaling) */
+void TickSkb(float dT, CGameMenu *menu)
 {
 	/* 0x3a73a0 (CGameMenu::Tick) */
-	if (g_pActiveSkb != NULL)
-		g_pActiveSkb->Tick(dT);
+	if (g_pActiveSkb == NULL)
+		return;
+
+	int repeats = TickSkbDisplay(dT, g_pActiveSkb);
+
+	for (int i = 0; i < repeats; i++)
+		HandleSkbNav(GetSkbRepeatDir(), *CInput::m_pads[0], menu);
+
+	CSoftKeyboard* skb = g_pActiveSkb;
+
+	if (!IsSkbScaling() && skb->m_bmpUsbKbdOn.m_node != NULL)
+	{
+		bool connected = IsKeyboardConnected();
+		skb->m_bmpUsbKbdOn.Show(connected);
+		skb->m_bmpUsbKbdMode.Show(connected);
+	}
+
+	switch (skb->TickScaling(dT))
+	{
+	case SKB_SCALE_UP:
+		skb->ShowNonScalingElements(true);
+		ShowUserStrings();
+		break;
+	case SKB_SCALE_DOWN:
+		skb->m_root->SetActive(false);
+		g_pAllSkbsRoot->SetActive(false);
+		g_pActiveSkb = NULL;
+		break;
+	}
 }
 
 /* @socom-skeleton stub UiGetTextFromUser__FP13C2DAnimCmdHdrPf */
 /* release 0x3c65c0: deviating; source unchanged; addresses only (ZAnim's and the keyboards' data move, a high part changes) */
+/* s2_proto 0x40f620: deviating; ParseTextFromUserArgs reads the command, which names the keyboard itself (it was the command's node's name); the keyboards' common node goes on */
 unsigned char UiGetTextFromUser(C2DAnimCmdHdr *cmd, float *)
 {
-	/* 0x3a71c0 (GetTextInput): the argument ($1: the anim's first argument) names the UI
-	 * variable the text goes to; the soft keyboard named as the command's node (else
-	 * "KEYBOARD") is shown, skb_done is set when there is none (else cleared: the keyboard
-	 * sets it when it has closed), and the scale-up sound plays. */
-	CZAnim* anim = ZAnim.m_CurAnim;
-	const char* name = anim->GetName(cmd->m_argument_index);
+	/* 0x3a71c0 (GetTextInput): the soft keyboard the command names (else "KEYBOARD") is shown,
+	 * skb_done is set when there is none (else cleared: the keyboard sets it when it has closed),
+	 * and the scale-up sound plays. */
+	const char* skbname = ParseTextFromUserArgs(cmd);
 
-	if (name != NULL && strcasecmp("$1", name) == 0)
-		name = anim->m_arg_list->GetCharP(0);
+	if (*skbname == '\0')
+		skbname = "KEYBOARD";
 
-	if (name != NULL)
-		g_strSkbUiVar.assign(name, strlen(name));
-	else
-		g_strSkbUiVar.replace(0, CSaferStr::npos, "", 0);
-
-	zdb::CNode* node = anim->GetNode(cmd->node_ref_index, false);
-	const char* skbname = node != NULL ? node->m_name : "KEYBOARD";
-	CSoftKeyboard* skb = NULL;
-
-	for (u32 i = 0; i < g_arrSkbs.size(); i++)
-	{
-		if (strcasecmp(g_arrSkbs[i]->m_name.c_str(), skbname) == 0)
-		{
-			skb = g_arrSkbs[i];
-			break;
-		}
-	}
+	CSoftKeyboard* skb = FindSkb(skbname);
 
 	if (skb != NULL)
-		skb->ShowSkb();
+	{
+		skb->ShowSkb(g_szSkbStartText);
+		g_pAllSkbsRoot->SetActive(true);
+	}
 
 	CValve* done = CValve::Create("skb_done", VALVE_TYPE::VTYPE_PERM);
 	u32 value = skb == NULL ? 1 : 0;
@@ -992,27 +639,15 @@ unsigned char UiGetTextFromUser(C2DAnimCmdHdr *cmd, float *)
 	if (change != 0)
 		done->MakeCallbacks((VALVE_STATE)change);
 
-	if (g_pSkbScaleUpSound != NULL)
-		g_pSkbScaleUpSound->PlaySound(true, (CSndInstance*)NULL, 255);
-
+	PlaySkbSound(SKB_SOUND_SCALE_UP);
 	return true;
 }
 
 /* @socom-skeleton stub UiSetSkbPurpose__FP13C2DAnimCmdHdrPf */
-unsigned char UiSetSkbPurpose(C2DAnimCmdHdr *cmd, float *)
-{
-	/* 0x3a7150 (SetSkbPurpose): the argument names what the text is for (none: empty) */
-	const char* name = ZAnim.m_CurAnim->GetName(cmd->m_argument_index);
-
-	if (name != NULL)
-		g_strSkbPurpose.assign(name, strlen(name));
-	else
-		g_strSkbPurpose.replace(0, CSaferStr::npos, (CSaferStr::size_type)0, '\0'); /* replace(Ui, Ui, Ui, c) 0x3a71a4 */
-
-	return true;
-}
+/* s2_proto: removed; the purpose is an argument of GetTextInput now (ParseTextFromUserArgs) */
 
 /* @socom-skeleton body ZuiInit__Fv */
+/* s2_proto 0x40f540: deviating; the common settings are read by LoadCommonSoftKeyboardProps */
 s32 ZuiInit()
 {
 	/* 0x3a6c70 (CMission::Init): UiParams.rdr makes the soft keyboards and reads their common
@@ -1020,140 +655,33 @@ s32 ZuiInit()
 	CRdrFile* params = zrdr_read("UiParams.rdr", "data/common");
 	_zrdr* skbs = zrdr_findtag(params, "SoftKeyboards");
 
-	for (s32 i = 0; skbs != NULL && i < (s32)skbs->GetArraySize(); i++)
+	for (int i = 0; i < zrdrNodeCount(skbs); i++)
 		CreateSoftKeyboard(skbs->Get((u32)i));
 
-	_zrdr* common = zrdr_findtag(params, "CommonSoftKeyboardProps");
-	f32 value = 0.0f;
-	zrdr_findreal(common, "RepeatDelay", &value, 1);
-	g_fSkbRepeatDelay = value;
-	value = 0.0f;
-	zrdr_findreal(common, "RepeatSpeedStart", &value, 1);
-	g_fSkbRepeatSpeedStart = value;
-	value = 0.0f;
-	zrdr_findreal(common, "RepeatAccelTime", &value, 1);
-	g_fSkbRepeatAccelTime = value;
-	value = 0.0f;
-	zrdr_findreal(common, "RepeatSpeedEnd", &value, 1);
-	g_fSkbRepeatSpeedEnd = value;
-	g_strSkbScaleUpSound = zrdr_findstring(common, "ScaleUpSound");
-	g_strSkbScaleDownSound = zrdr_findstring(common, "ScaleDownSound");
-	g_strSkbKeyPressSound = zrdr_findstring(common, "KeyPressSound");
-	g_strSkbEnterSound = zrdr_findstring(common, "KeyPressEnterSound");
-	g_strSkbNavigationSound = zrdr_findstring(common, "NavigationSound");
-	g_strSkbNegativeSound = zrdr_findstring(common, "NegativeSound");
-
-	_zrdr* legend = zrdr_findtag(common, "Legend");
-	g_strLegendTxtr = zrdr_findstring(legend, "Texture");
-	g_rectLegend = ReadSkbRect(legend);
-	value = 0.0f;
-	zrdr_findreal(legend, "SlideInSec", &value, 1);
-	g_fLegendEnterSec = value;
-	value = 0.0f;
-	zrdr_findreal(legend, "SlideOutSec", &value, 1);
-	g_fLegendExitSec = value;
-	g_strSkbUiVar.reserve(768);
-	g_strSkbPurpose.reserve(768);
-
+	LoadCommonSoftKeyboardProps(params);
 	return zrdr_free(params);
 }
 
-/* port: no symbols - code the ELF inlines in several places */
-namespace {
-void CSoftKeyboard::Accept(CGameMenu *menu)
-{
-	/* the text becomes the UI variable (a TEMPORARY one when new) and ON_SKB_APPLY runs (DoIt's
-	 * Apply / Enter, CIRCLE, a USB Enter) */
-	CUIVariable* var = theUIVarManager.Add(g_strSkbUiVar.c_str(), NULL, UIVL_TEMPORARY);
-	*var = m_userStr.m_string;
-	menu->RunEventAnim(ActionItem::ON_SKB_APPLY, NULL);
-}
-
-bool CSoftKeyboard::CancelIfUnchanged(CGameMenu *menu)
-{
-	/* port: no symbol - the release inlines it before each closing accept (DoIt's Enter
-	 * 0x3c5d34, HandleInput's CIRCLE 0x3c5020, HandleUsbKbd's Enter and keypad Enter 0x3c3ce0 /
-	 * 0x3c4440 (release)), not before DoIt's Apply: with IgnoreUnchangedString, a text equal to
-	 * the UI variable's string closes the keyboard as a cancel (ON_SKB_CANCEL, the key press
-	 * sound) */
-	if (!g_bSkbIgnoreUnchanged)
-		return false;
-
-	CUIVariable* var = theUIVarManager.Find(g_strSkbUiVar.c_str());
-	const char* old = var != NULL && var->type == ZRDR_STRING ? var->string : NULL;
-
-	if (old == NULL || strcmp(old, Text()) != 0) /* port: Text() ("" for no string); the release strcmps GetString's result */
-		return false;
-
-	ShutdownBegin(menu);
-	menu->RunEventAnim(ActionItem::ON_SKB_CANCEL, NULL);
-	PlaySkbSound(g_pSkbKeyPressSound);
-	return true;
-}
-
-void CSoftKeyboard::BackSpace()
-{
-	/* the character before the insertion point goes (DoIt's BackSpace, SQUARE, a USB Backspace);
-	 * at the start the cursor shows at once */
-	if (g_iSkbInsertPt > 0)
-	{
-		std::string text(Text());
-		text.erase(g_iSkbInsertPt - 1, 1);
-		m_userStr.SetString(text.c_str());
-		m_userStr.UpdatePos();
-		SetInsertPt(g_iSkbInsertPt - 1);
-	}
-	else
-	{
-		g_fSkbCursorFlashTime = 0.0f;
-	}
-
-	PlaySkbSound(g_pSkbKeyPressSound);
-}
-
-void CSoftKeyboard::MoveHighlight(TwoDAxis::_ axis, int (*step)(int))
-{
-	/* the highlight leaves the current key and moves (wrapping) until it is on another key
-	 * (HandleInput's directions, Tick's repeats) */
-	CSkbKeyProps* props = FindKeyProps(GetCurKey());
-
-	if (props != NULL)
-		props->SetButtonState(&C2DButton::SetNormal);
-
-	const CSkbKey& start = m_grid.GetSkbKey(g_iSkbGridPosX, g_iSkbGridPosY);
-	const CSkbKey* key;
-
-	do
-	{
-		m_grid.MoveToNextPos(&g_iSkbGridPosX, &g_iSkbGridPosY, axis, step);
-		key = &m_grid.GetSkbKey(g_iSkbGridPosX, g_iSkbGridPosY);
-	} while (!(*key < start || start < *key) || !key->IsKey());
-
-	SyncHighlightToGridPos();
-	PlaySkbSound(g_pSkbNavigationSound);
-}
-}
-
 /* @socom-skeleton stub MoveToNextPos__Q221@unnamed@zui_skb_cpp@8CSkbGridCFPiPiQ321@unnamed@zui_skb_cpp@8TwoDAxis1_PFi_i */
-namespace {
-void CSkbGrid::MoveToNextPos(int *x, int *y, TwoDAxis::_ axis, int (*step)(int)) const
+/* s2_proto: removed; in place in CSoftKeyboard::MoveHighlight (0x40e690 (s2)) */
+/* port: no symbol - in place in the ELF: one step along the axis, wrapping at the row's (or the grid's)
+ * ends; a column step on a row outside the grid does not wrap */
+static void StepGridPos(const CSkbGrid &grid, TwoDAxis::_ axis, int (*step)(int))
 {
-	/* 0x3a6bb0: one step along the axis, wrapping at the row's (or the grid's) ends; a column
-	 * step on a row outside the grid does not wrap */
-	int* pos = axis != TwoDAxis::HORIZONTAL ? y : x;
+	int* pos = axis != TwoDAxis::HORIZONTAL ? &g_iSkbGridPosY : &g_iSkbGridPosX;
 	*pos = step(*pos);
 	int count;
 
 	if (axis == TwoDAxis::HORIZONTAL)
 	{
-		if ((u32)*y >= size())
+		if ((u32)g_iSkbGridPosY >= grid.size())
 			return;
 
-		count = (int)(*this)[*y].size();
+		count = (int)grid[g_iSkbGridPosY].size();
 	}
 	else
 	{
-		count = (int)size();
+		count = (int)grid.size();
 	}
 
 	if (*pos < 0)
@@ -1161,620 +689,457 @@ void CSkbGrid::MoveToNextPos(int *x, int *y, TwoDAxis::_ axis, int (*step)(int))
 	else if (*pos >= count)
 		*pos = 0;
 }
+
+/* s2_proto 0x50caf0: new; C2DButton::SetNormal's member pointer constant (compiler-made) */
+/* s2_proto 0x40e690: new; CSoftKeyboard::MoveHighlight: the highlight leaves the current key and moves (wrapping) until it is on another key */
+void CSoftKeyboard::MoveHighlight(TwoDAxis::_ axis, int (*step)(int))
+{
+	CSkbKeyProps* props = GetCurKey();
+
+	if (props != NULL)
+		props->SetButtonState(&C2DButton::SetNormal);
+
+	const CSkbKey& start = m_grid.GetSkbKey(g_iSkbGridPosX, g_iSkbGridPosY);
+	const CSkbKey* key;
+#ifdef SOCOM_PORT
+	int steps = 0; /* s2 quirk: without another key on the line the ELF goes round for ever */
+#endif
+
+	do
+	{
+#ifdef SOCOM_PORT
+		if (++steps > 1000)
+			break;
+#endif
+		StepGridPos(m_grid, axis, step);
+		key = &m_grid.GetSkbKey(g_iSkbGridPosX, g_iSkbGridPosY);
+	} while (!(*key < start || start < *key) || !key->IsKey());
+
+	PlaceHighlight(FindKeyProps(GetKeyAtGridPos()));
+	PlaySkbSound(SKB_SOUND_NAVIGATION);
+}
+
+/* s2_proto 0x40f0d0: new; CSoftKeyboard::StepHighlight */
+void CSoftKeyboard::StepHighlight(u8 dir, const CPad &pad)
+{
+	MoveHighlightByDir(dir);
 }
 
 /* @socom-skeleton stub DoIt__Q221@unnamed@zui_skb_cpp@7CSkbKeyCFPQ221@unnamed@zui_skb_cpp@13CSoftKeyboardRC4CPadP9CGameMenu */
 /* release 0x3c58f0: deviating; Enter with IgnoreUnchangedString and an unchanged text closes as a cancel (CancelIfUnchanged); the user string's slots one further; the jump table @5928 0x47a190 (release) the same ten cases */
-namespace {
+/* s2_proto: removed; 0x40f2b0 (s2) */
+/* s2_proto 0x52f990: new; its jump table */
+/* s2_proto 0x40f2b0: new; CSkbKey::DoIt: by the key's kind; the special keys' work is in functions of zui_skb_srv.cpp and zui_skb_edit.cpp */
 void CSkbKey::DoIt(CSoftKeyboard *skb, const CPad &pad, CGameMenu *menu) const
 {
 	/* 0x3a65a0: CROSS on a key. A letter types lower case unless L1 (held), Caps Lock or Shift
 	 * says otherwise (an odd number of them); Shift lasts one key. */
-	if (!m_special)
+	switch (m_kind)
 	{
-		unsigned char c = m_value;
+	case SKB_KEY_CHAR:
+	{
+		u16 character = m_value;
 
-		if (IsSkbUpper(c))
-			c = (unsigned char)(c + c_iLowerCaseOffset);
+		if ((character >= 'A' && character <= 'Z') || (character >= 0xc0 && character <= 0xde && character != 0xd7))
+			character += 0x20;
 
-		bool upper = (pad.m_state[(int)PAD_BUTTON::PAD_TRIGGER_L1] == KEY_DOWN);
-		upper = upper != (bool)skb->m_bmpCapsLock.m_node->m_active;
-		upper = upper != (bool)skb->m_bmpShift.m_node->m_active;
-
-		if (upper && IsSkbUpper((unsigned char)(c - c_iLowerCaseOffset)))
-			c = (unsigned char)(c - c_iLowerCaseOffset);
-
-		skb->AddCasedChar((char)c);
+		bool wide = skb->m_bmpWide.IsShown();
+		AddConvertedChar(character, IsSkbUpperCase(pad), wide, skb);
+		ClearPending();
+		break;
 	}
-	else
-	{
+	case SKB_KEY_SPECIAL:
 		switch (m_value)
 		{
 		case SKB_CAPSLOCK:
-			skb->m_bmpCapsLock.m_node->SetActive(!skb->m_bmpCapsLock.m_node->m_active);
-			PlaySkbSound(g_pSkbKeyPressSound);
+			ToggleCapsLock();
+			UpdateSkbBackground(pad, skb, skb->m_hasJamo);
+			PlaySkbSound(SKB_SOUND_KEY_PRESS);
 			break;
 		case SKB_RECIP:
 			/* chat: the recipient image flips and ChatRecipient follows it */
-			if (skb->m_bmpRecip0.m_node != NULL && skb->m_bmpRecip1.m_node != NULL)
-			{
-				skb->m_bmpRecip0.m_node->SetActive(!skb->m_bmpRecip0.m_node->m_active);
-				skb->m_bmpRecip1.m_node->SetActive(!skb->m_bmpRecip1.m_node->m_active);
-				CValve::Create(c_szRecipValve, skb->m_bmpRecip0.m_node->m_active ? 0 : 1, VALVE_TYPE::VTYPE_PERM);
-				PlaySkbSound(g_pSkbKeyPressSound);
-			}
+			ToggleSkbBitmapPair(skb->m_bmpRecip0, skb->m_bmpRecip1, SetChatRecipient);
 			break;
 		case SKB_BACKSPACE:
-			skb->BackSpace();
+			Backspace(skb);
 			break;
 		case SKB_CLEAR:
-			skb->m_userStr.SetString("");
-			skb->m_userStr.UpdatePos();
-			skb->SetInsertPt(0);
-			PlaySkbSound(g_pSkbKeyPressSound);
+			Clear(skb);
 			break;
 		case SKB_ENTER:
-			if (skb->CancelIfUnchanged(menu)) /* 0x3c5d34 (release) */
-				break;
-
-			skb->Accept(menu);
-			skb->ShutdownBegin(menu);
-			PlaySkbSound(g_pSkbEnterSound);
+			skb->Enter(menu);
 			break;
 		case SKB_EXIT:
-			skb->ShutdownBegin(menu);
-			menu->RunEventAnim(ActionItem::ON_SKB_CANCEL, NULL);
-			PlaySkbSound(g_pSkbKeyPressSound);
+			skb->CloseAsCancel(menu);
 			break;
 		case SKB_APPLY:
-			skb->Accept(menu);
-			PlaySkbSound(g_pSkbKeyPressSound);
-			break;
-		case SKB_ALT:
-			skb->OnAltKey();
-			break;
-		case SKB_SHIFT:
+			StoreText(menu);
+			PlaySkbSound(SKB_SOUND_KEY_PRESS);
 			break;
 		case SKB_LEGEND:
-			/* the legend slides out (or back) beside the keyboard */
-			skb->m_bmpLegendOn.m_node->SetActive(!skb->m_bmpLegendOn.m_node->m_active);
-
-			if (skb->m_bmpLegendOn.m_node->m_active)
-				g_bmpLegend.m_node->SetActive(true);
-
-			g_fLegendSlideCurSec = 0.0f;
-			PlaySkbSound(g_pSkbKeyPressSound);
+			ToggleSkbLegend();
+			break;
+		case SKB_MSGPLAYER:
+			ToggleMsgPlayer(skb);
+			break;
+		case SKB_ACTION2:
+			ToggleAction2(skb);
 			break;
 		}
+		break;
+	case SKB_KEY_JAMO:
+		AddJamo(skb, (u8)m_value, pad);
+		break;
+	case SKB_KEY_SWITCH:
+		skb->OnAltKey((u32)(m_value - 1));
+		break;
 	}
 
-	if (m_special && m_value == SKB_SHIFT)
-		skb->m_bmpShift.m_node->SetActive(!skb->m_bmpShift.m_node->m_active);
-	else
-		skb->m_bmpShift.m_node->SetActive(false);
-}
+	UpdateShift(m_kind == SKB_KEY_SPECIAL && m_value == SKB_SHIFT);
+	UpdateSkbBackground(pad, skb, skb->m_hasJamo); /* s2 quirk: of the old keyboard, after a Switch key too */
 }
 
 /* @socom-skeleton stub AddCasedChar__Q221@unnamed@zui_skb_cpp@13CSoftKeyboardFc */
 /* release 0x3c5620: deviating; source unchanged; the user string's members and slots one further (C2DString, zTwoD) */
-namespace {
-void CSoftKeyboard::AddCasedChar(char c)
-{
-	/* 0x3a62d0: the character goes in at the insertion point while the text is shorter than
-	 * SkbMaxChars and still fits UserStringWidth; else the negative sound */
-	std::string text(Text());
-	bool added = text.size() < g_pMaxCharsValve->m_value;
-
-	if (added)
-	{
-		std::string longer(text);
-		longer.replace(g_iSkbInsertPt, 0, 1, c);
-		m_userStr.SetString(longer.c_str());
-		m_userStr.UpdatePos();
-
-		if (m_userStr.m_length <= (f32)m_userStringWidth)
-		{
-			SetInsertPt(g_iSkbInsertPt + 1);
-			PlaySkbSound(g_pSkbKeyPressSound);
-		}
-		else
-		{
-			m_userStr.SetString(text.c_str());
-			m_userStr.UpdatePos();
-			added = false;
-		}
-	}
-
-	if (!added)
-	{
-		g_fSkbCursorFlashTime = 0.0f;
-		PlaySkbSound(g_pSkbNegativeSound);
-	}
-}
-}
+/* s2_proto: removed; Insert (0x41b620 (s2)) and ConvertChar in zui_skb_edit.cpp do its work */
 
 /* @socom-skeleton stub FindKeyProps__Q221@unnamed@zui_skb_cpp@13CSoftKeyboardFRCQ221@unnamed@zui_skb_cpp@7CSkbKey */
-namespace {
+/* s2_proto 0x40f190: deviating; source unchanged; the map's place and the key's two halves */
 CSkbKeyProps * CSoftKeyboard::FindKeyProps(const CSkbKey &key)
 {
 	/* 0x3a6280 */
 	std::map<CSkbKey, CSkbKeyProps*>::iterator it = m_keyProps.find(key);
 	return it != m_keyProps.end() ? it->second : NULL;
 }
-}
 
 /* @socom-skeleton stub GetCurKey__Q221@unnamed@zui_skb_cpp@13CSoftKeyboardCFv */
-namespace {
-const CSkbKey & CSoftKeyboard::GetCurKey() const
+/* s2_proto 0x40d870: deviating; the current key's properties (it was the key itself), NULL without */
+CSkbKeyProps * CSoftKeyboard::GetCurKey() const
 {
 	/* 0x3a6150: the key under the highlight (CSkbGrid::GetSkbKey inline) */
-	/* @socom-skeleton stub keyDefault$1791 */
-	static const CSkbKey keyDefault; /* no key; port: GetSkbKey keeps its own copy (one static in the ELF) */
-
-	if (g_iSkbGridPosY >= 0 && (u32)g_iSkbGridPosY < m_grid.size() && g_iSkbGridPosX >= 0
-		&& (u32)g_iSkbGridPosX < m_grid[g_iSkbGridPosY].size())
-		return m_grid[g_iSkbGridPosY][g_iSkbGridPosX];
-
-	return keyDefault;
+	std::map<CSkbKey, CSkbKeyProps*>::const_iterator it = m_keyProps.find(m_grid.GetSkbKey(g_iSkbGridPosX, g_iSkbGridPosY));
+	return it != m_keyProps.end() ? it->second : NULL;
 }
-}
+
+/* @socom-skeleton stub keyDefault$1791 */
+/* SOCOM 2: "no key": in CSkbGrid::GetSkbKey (zui_skb.h) */
+/* s2_proto 0x559c10: deviating; init$1792, its first-use guard: the size only */
 
 /* @socom-skeleton stub c_szRecipValve__21@unnamed@zui_skb_cpp@ */
-namespace {
-const char *const c_szRecipValve = "ChatRecipient";
+/* SOCOM 2: at 0x52f7a8 (s2) */
+static const char *const c_szRecipValve = "ChatRecipient";
+
+/* s2_proto 0x40e580: new; SetChatRecipient */
+void SetChatRecipient(bool recipient)
+{
+	CValve::Create(c_szRecipValve, recipient ? 1 : 0, VALVE_TYPE::VTYPE_PERM);
 }
 
 /* @socom-skeleton stub GetKeyAtGridPos__Q221@unnamed@zui_skb_cpp@13CSoftKeyboardCFii */
-namespace {
-const CSkbKey & CSoftKeyboard::GetKeyAtGridPos(int x, int y) const
+/* s2_proto 0x40f0e0: deviating; no arguments: always the current key */
+const CSkbKey & CSoftKeyboard::GetKeyAtGridPos() const
 {
 	/* 0x3a60a0: CSkbGrid::GetSkbKey inline */
-	return m_grid.GetSkbKey(x, y);
-}
+	return m_grid.GetSkbKey(g_iSkbGridPosX, g_iSkbGridPosY);
 }
 
 /* @socom-skeleton stub HandleInput__Q221@unnamed@zui_skb_cpp@13CSoftKeyboardFRC4CPadP9CGameMenu */
 /* release 0x3c45b0: deviating; L1 with LEFT / RIGHT no longer moves the insertion point: L2 / R2 (pressed, at the chain's end) do; CIRCLE with IgnoreUnchangedString and an unchanged text closes as a cancel; the button-state member-function constants' slots one further */
-namespace {
+/* s2_proto: removed; 0x40eee0 (s2) */
+/* s2_proto 0x50cad0: new; member pointer constant of C2DButton::SetPressed */
+/* s2_proto 0x50cae0: new; member pointer constant of C2DButton::SetActive */
+/* s2_proto 0x40eee0: new; CSoftKeyboard::HandleInput: the pad but for what ReadSkbStick takes (SkbHandleInput), then the USB keyboard; nothing while the keyboard scales */
 void CSoftKeyboard::HandleInput(const CPad &pad, CGameMenu *menu)
 {
-	/* 0x3a5310: the pad (and the stick) while the keyboard is shown: directions move the
-	 * highlight (held: Tick repeats them), L1 with LEFT / RIGHT moves the insertion point, CROSS
-	 * presses the key, R1 Caps Lock, SQUARE backspace, TRIANGLE cancels, CIRCLE accepts; then
-	 * the USB keyboard. In the release L2 / R2 move the insertion point, LEFT / RIGHT always the
-	 * highlight. */
+	/* 0x3a5310: CROSS shows the key pressed (HandleSkbNav has typed it), CIRCLE accepts, TRIANGLE
+	 * cancels, R1 Caps Lock, SQUARE backspace, SELECT between the message and the player's name. */
 	/* release 0x44c198: deviating; @2237, @2278 0x44c1a8, @2364 0x44c1b8 and @2493 0x44c1d8, the member-function pointer constants of C2DButton's SetPressed / SetNormal / SetActive passed to SetButtonState (here, Tick, ShutdownBegin, SyncHighlightToGridPos, HandleUsbKbd): their vtable slot offsets one slot further (C2D's SetNode); the port's member pointers need nothing */
+	if (IsSkbScaling())
+		return;
+
 	const KEY_STATE* state = pad.m_state;
-	unsigned char dir = UiGetDirStickMoved();
 
-	if (state[(int)PAD_BUTTON::PAD_LEFT] == KEY_FALLING || dir == 1)
+	if (state[(int)PAD_BUTTON::PAD_CROSS] == KEY_FALLING)
 	{
-		MoveHighlight(TwoDAxis::HORIZONTAL, SkbDecr);
-		g_fSkbRepeatTime = 0.0f;
-		g_eSkbRepeatDir = 1;
-	}
-	else if (state[(int)PAD_BUTTON::PAD_RIGHT] == KEY_FALLING || dir == 2)
-	{
-		MoveHighlight(TwoDAxis::HORIZONTAL, SkbIncr);
-		g_fSkbRepeatTime = 0.0f;
-		g_eSkbRepeatDir = 2;
-	}
-	else if (state[(int)PAD_BUTTON::PAD_UP] == KEY_FALLING || dir == 3)
-	{
-		MoveHighlight(TwoDAxis::VERTICAL, SkbDecr);
-		g_fSkbRepeatTime = 0.0f;
-		g_eSkbRepeatDir = 3;
-	}
-	else if (state[(int)PAD_BUTTON::PAD_DOWN] == KEY_FALLING || dir == 4)
-	{
-		MoveHighlight(TwoDAxis::VERTICAL, SkbIncr);
-		g_fSkbRepeatTime = 0.0f;
-		g_eSkbRepeatDir = 4;
-	}
-	else if (state[(int)PAD_BUTTON::PAD_LEFT] == KEY_RISING || state[(int)PAD_BUTTON::PAD_UP] == KEY_RISING
-		|| state[(int)PAD_BUTTON::PAD_RIGHT] == KEY_RISING || state[(int)PAD_BUTTON::PAD_DOWN] == KEY_RISING
-		|| dir == 5)
-	{
-		g_eSkbRepeatDir = 0;
-	}
-	else if (state[(int)PAD_BUTTON::PAD_CROSS] == KEY_FALLING)
-	{
-		CSkbKeyProps* props = FindKeyProps(GetCurKey());
-
-		if (props != NULL)
-			props->SetButtonState(&C2DButton::SetPressed);
-
-		m_grid.GetSkbKey(g_iSkbGridPosX, g_iSkbGridPosY).DoIt(this, pad, menu);
+		if (GetCurKey() != NULL)
+			GetCurKey()->SetButtonState(&C2DButton::SetPressed);
 	}
 	else if (state[(int)PAD_BUTTON::PAD_CROSS] == KEY_RISING)
 	{
-		if (g_eSkbScalingState != SKB_SCALE_DOWN)
-		{
-			CSkbKeyProps* props = FindKeyProps(GetKeyAtGridPos(g_iSkbGridPosX, g_iSkbGridPosY));
-
-			if (props != NULL)
-				props->SetButtonState(&C2DButton::SetActive);
-		}
-	}
-	else if (state[(int)PAD_BUTTON::PAD_TRIGGER_R1] == KEY_FALLING)
-	{
-		m_bmpCapsLock.m_node->SetActive(!m_bmpCapsLock.m_node->m_active);
-	}
-	else if (state[(int)PAD_BUTTON::PAD_SQUARE] == KEY_FALLING)
-	{
-		BackSpace();
-	}
-	else if (state[(int)PAD_BUTTON::PAD_TRIANGLE] == KEY_FALLING)
-	{
-		/* ShutdownBegin inline, after the cancel event */
-		menu->RunEventAnim(ActionItem::ON_SKB_CANCEL, NULL);
-		ShutdownBegin(menu);
+		if (GetCurKey() != NULL)
+			GetCurKey()->SetButtonState(&C2DButton::SetActive);
 	}
 	else if (state[(int)PAD_BUTTON::PAD_CIRCLE] == KEY_FALLING)
 	{
-		if (!CancelIfUnchanged(menu)) /* 0x3c5020 (release) */
-		{
-			Accept(menu);
-			ShutdownBegin(menu);
-			PlaySkbSound(g_pSkbEnterSound);
-		}
+		Enter(menu);
 	}
-	else if (state[(int)PAD_BUTTON::PAD_TRIGGER_L2] == KEY_FALLING) /* 0x3c5158 (release) */
+	else if (state[(int)PAD_BUTTON::PAD_TRIANGLE] == KEY_FALLING)
 	{
-		if (g_iSkbInsertPt > 0)
-			SetInsertPt(g_iSkbInsertPt - 1);
+		menu->RunEventAnim(ActionItem::ON_SKB_CANCEL, NULL);
+		ShutdownBegin(menu);
 	}
-	else if (state[(int)PAD_BUTTON::PAD_TRIGGER_R2] == KEY_FALLING) /* 0x3c5280 (release) */
+	else if (state[(int)PAD_BUTTON::PAD_TRIGGER_R1] == KEY_FALLING)
 	{
-		if ((u32)g_iSkbInsertPt < strlen(Text()))
-			SetInsertPt(g_iSkbInsertPt + 1);
+		ToggleCapsLock();
+		UpdateSkbBackground(pad, this, m_hasJamo);
+	}
+	else if (state[(int)PAD_BUTTON::PAD_SQUARE] == KEY_FALLING)
+	{
+		Backspace(this);
+	}
+	else if (state[(int)PAD_BUTTON::PAD_SELECT] == KEY_FALLING)
+	{
+		SwitchTargets(this);
 	}
 
-	HandleUsbKbd(menu);
-}
+	if (state[(int)PAD_BUTTON::PAD_TRIGGER_L1] == KEY_FALLING || state[(int)PAD_BUTTON::PAD_TRIGGER_L1] == KEY_RISING)
+		UpdateSkbBackground(pad, this, m_hasJamo);
+
+	KeyInput in;
+
+	while (GetKeyReadThisFrame(&in))
+		HandleUsbKbd(menu, in);
 }
 
 /* @socom-skeleton stub HandleUsbKbd__Q221@unnamed@zui_skb_cpp@13CSoftKeyboardFP9CGameMenu */
 /* release 0x3c3ab0: deviating; the key 51 (semicolon / colon) types too (the second punctuation range from 51, was 52; the tables' bytes below); Enter and keypad Enter with IgnoreUnchangedString and an unchanged text close as a cancel */
-namespace {
-void CSoftKeyboard::HandleUsbKbd(CGameMenu *menu)
+/* s2_proto: removed; 0x40eb80 (s2) */
+/* SOCOM 2: the keypad's table 0x52f8e0 (s2): c_arrNumKeysLower's texts, four bytes each now */
+/* s2_proto 0x40eb80: new; CSoftKeyboard::HandleUsbKbd: one key (the loop is HandleInput's); its characters are zui_skb_edit.cpp's */
+void CSoftKeyboard::HandleUsbKbd(CGameMenu *menu, const KeyInput &in)
 {
-	/* 0x3a4990: every key the USB keyboard typed this frame (USB usage ids). port: USBKB.IRX is
+	/* 0x3a4990: a key the USB keyboard typed this frame (USB usage ids). port: USBKB.IRX is
 	 * offline, so GetKeyReadThisFrame reads nothing. */
 	/* @socom-skeleton stub c_arrNumKeysUpper$2294 */
-	static const unsigned char c_arrNumKeysUpper[11] = {33, 64, 35, 36, 37, 94, 38, 42, 40, 41, 0};
+	/* SOCOM 2: KeyDigit's table */
 	/* @socom-skeleton stub c_arrNumKeysLower$2295 */
-	static const unsigned char c_arrNumKeysLower[12] = {49, 50, 51, 52, 53, 54, 55, 56, 57, 48, 46, 0};
+	static const u32 c_arrNumKeysLower[11] = { '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '.' };
 	/* @socom-skeleton stub c_arrUsb44Upper$2296 */
 	/* release 0x47a0f0: deviating; c_arrUsb44Upper$2296: the key 51's entry ':' (was 'X', 88) */
-	static const unsigned char c_arrUsb44Upper[14] = {32, 95, 43, 123, 125, 124, 88, 58, 34, 126, 60, 62, 63, 0};
+	/* SOCOM 2: KeyPunct's table */
 	/* @socom-skeleton stub c_arrUsb44Lower$2297 */
 	/* release 0x47a100: deviating; c_arrUsb44Lower$2297: the key 51's entry ';' (was 'X', 88) */
-	static const unsigned char c_arrUsb44Lower[14] = {32, 45, 61, 91, 93, 92, 88, 59, 39, 96, 44, 46, 47, 0};
-	KeyInput in;
+	/* SOCOM 2: KeyPunct's table */
+	int key = in.m_key;
+	bool shift = in.m_shift != 0;
+	bool reset_kana = true;
 
-	while (GetKeyReadThisFrame(&in))
+	if (key >= 4 && key < 30)
 	{
-		int key = in.m_key;
-
-		if (key >= 4 && key < 30)
+		KeyLetter(in, this, m_hasJamo);
+		reset_kana = false;
+	}
+	else if (key >= 30 && key < 40)
+	{
+		KeyDigit(in, this);
+	}
+	else if (key >= 49 && key < 57 && key != 53)
+	{
+		KeyPunct(in, this);
+	}
+	else if (key >= 89 && key < 100)
+	{
+		/* the keypad's digits and point, with Num Lock */
+		if (in.m_numLock != 0)
+			Add((u16)c_arrNumKeysLower[key - 89], this);
+	}
+	else
+	{
+		switch (key)
 		{
-			/* a..z; Shift or Caps Lock (not both) for capitals */
-			char c = (char)(key + 93);
-
-			if ((in.m_shift != 0) != (in.m_capsLock != 0))
-				c = (char)toupper(c);
-
-			AddCasedChar(c);
-		}
-		else if (key >= 30 && key < 40)
-		{
-			AddCasedChar((char)(in.m_shift != 0 ? c_arrNumKeysUpper : c_arrNumKeysLower)[key - 30]);
-		}
-		else if (key >= 44 && key < 50)
-		{
-			AddCasedChar((char)(in.m_shift != 0 ? c_arrUsb44Upper : c_arrUsb44Lower)[key - 44]);
-		}
-		else if (key >= 51 && key < 57) /* 0x3c3be0 (release): was 52 */
-		{
-			AddCasedChar((char)(in.m_shift != 0 ? c_arrUsb44Upper : c_arrUsb44Lower)[key - 44]);
-		}
-		else if (key >= 89 && key < 100)
-		{
-			/* the keypad's digits and point, with Num Lock */
-			if (in.m_numLock != 0)
-				AddCasedChar((char)c_arrNumKeysLower[key - 89]);
-		}
-		else
-		{
-			switch (key)
-			{
-			case 40: /* Enter */
-			case 88: /* keypad Enter */
-				if (CancelIfUnchanged(menu)) /* 0x3c3ce0 / 0x3c4440 (release) */
-					break;
-
-				Accept(menu);
-				ShutdownBegin(menu);
-				PlaySkbSound(g_pSkbEnterSound);
-				break;
-			case 41: /* Escape: ShutdownBegin inline (from the current key), then the cancel event */
-				ShutdownBegin(menu);
-				menu->RunEventAnim(ActionItem::ON_SKB_CANCEL, NULL);
-				break;
-			case 42: /* Backspace */
-				BackSpace();
-				break;
-			case 43: /* Tab: the chat recipient */
-				if (m_bmpRecip0.m_node != NULL && m_bmpRecip1.m_node != NULL)
-				{
-					m_bmpRecip0.m_node->SetActive(!m_bmpRecip0.m_node->m_active);
-					m_bmpRecip1.m_node->SetActive(!m_bmpRecip1.m_node->m_active);
-					CValve::Create(c_szRecipValve, m_bmpRecip0.m_node->m_active ? 0 : 1, VALVE_TYPE::VTYPE_PERM);
-					PlaySkbSound(g_pSkbKeyPressSound);
-				}
-				break;
-			case 79: /* Right arrow */
-				if ((u32)g_iSkbInsertPt < strlen(Text()))
-					SetInsertPt(g_iSkbInsertPt + 1);
-				break;
-			case 80: /* Left arrow */
-				if (g_iSkbInsertPt > 0)
-					SetInsertPt(g_iSkbInsertPt - 1);
-				break;
-			case 84:
-				AddCasedChar('/');
-				break;
-			case 85:
-				AddCasedChar('*');
-				break;
-			case 86:
-				AddCasedChar('-');
-				break;
-			case 87:
-				AddCasedChar('+');
-				break;
-			}
+		case 40: /* Enter */
+		case 88: /* keypad Enter */
+			Enter(menu);
+			break;
+		case 41: /* Escape */
+			Cancel(menu);
+			break;
+		case 42: /* Backspace */
+			Backspace(this);
+			reset_kana = false;
+			break;
+		case 43: /* Tab: the chat recipient */
+			ToggleSkbBitmapPair(m_bmpRecip0, m_bmpRecip1, SetChatRecipient);
+			break;
+		case 44:
+			KeySpace(this);
+			break;
+		case 45:
+			KeyDash(in, this);
+			break;
+		case 46:
+			Add(shift ? '+' : '=', this);
+			break;
+		case 47:
+			Add(shift ? '{' : '[', this);
+			break;
+		case 48:
+			Add(shift ? '}' : ']', this);
+			break;
+		case 53:
+			Add(shift ? '~' : '`', this);
+			reset_kana = false;
+			break;
+		case 79: /* Right arrow */
+			InsertPtRight(this);
+			break;
+		case 80: /* Left arrow */
+			InsertPtLeft(this);
+			break;
+		case 84:
+			Add('/', this);
+			break;
+		case 85:
+			Add('*', this);
+			break;
+		case 86:
+			Add('-', this);
+			break;
+		case 87:
+			Add('+', this);
+			break;
 		}
 	}
-}
+
+	if (reset_kana)
+		ResetKanaMode();
 }
 
 /* @socom-skeleton stub InvalidateDisplay__Q221@unnamed@zui_skb_cpp@13CSoftKeyboardFv */
 /* release 0x3c38b0: deviating; the nine bitmaps forget their nodes through SetNode(NULL) (the new virtual) instead of a store; the layout's offsets */
-namespace {
+/* s2_proto 0x40ea00: deviating; its own four toggled bitmaps and the USB keyboard's two, the three fonts and the textures; a key's part is CSkbKeyProps::InvalidateDisplay */
 void CSoftKeyboard::InvalidateDisplay()
 {
 	/* 0x3a4820: the menu's nodes are going (CGameMenu::Clear deletes the foreplane): forget
-	 * them, the fonts and the texts, and delete the key buttons */
+	 * them and the fonts, and delete the key buttons */
 	m_root = NULL;
-	m_bmpBackground.SetNode(NULL); /* 0x3c38cc (release) */
-	m_bmpCapsLock.SetNode(NULL);
-	m_bmpAlt.SetNode(NULL);
-	m_bmpShift.SetNode(NULL);
-	m_bmpLegendOn.SetNode(NULL);
-	m_bmpCursor.SetNode(NULL);
-	m_bmpHighlight.SetNode(NULL);
+	m_backgroundTex = NULL;
+	m_shiftBackgroundTex = NULL;
+
+	for (int i = 0; i < SKB_NUM_BACKGROUNDS; i++)
+		std::vector<zdb::CTexHandle*>().swap(m_pieceTex[i]); /* ELF: destroyed and made again in place */
+
 	m_bmpRecip0.SetNode(NULL);
 	m_bmpRecip1.SetNode(NULL);
-	m_purposeNode = NULL;
-	m_userNode = NULL;
-	ResetSkbFont(m_userFont);
-	ResetSkbFont(m_purposeFont);
-	m_userStr.SetString(NULL);
-	m_purposeStr.SetString(NULL);
+	m_bmpUsbKbdOn.SetNode(NULL);
+	m_bmpUsbKbdMode.SetNode(NULL);
+	m_bmpWide.SetNode(NULL);
+	m_bmpNarrow.SetNode(NULL);
+
+	for (int i = 0; i < SKB_NUM_STRINGS; i++)
+		m_fonts[i].Unload();
 
 	for (std::map<CSkbKey, CSkbKeyProps*>::iterator it = m_keyProps.begin(); it != m_keyProps.end(); ++it)
-	{
-		CSkbKeyProps* props = it->second;
-		props->m_node = NULL;
-
-		if (props->m_button != NULL)
-			delete props->m_button;
-
-		props->m_button = NULL;
-	}
-}
+		it->second->InvalidateDisplay();
 }
 
 /* @socom-skeleton stub OnAltKey__Q221@unnamed@zui_skb_cpp@13CSoftKeyboardFv */
 /* release 0x3c33a0: deviating; source unchanged; m_root 4 further, the strings' members and slots (layout); the button-state constants below */
-namespace {
-void CSoftKeyboard::OnAltKey()
+/* s2_proto: removed; 0x40e420 (s2) */
+/* s2_proto 0x40e420: new; CSoftKeyboard::OnAltKey: a Switch key: to the keyboard of that name in SwitchTargets (from 0), its own start key current; none: nothing */
+void CSoftKeyboard::OnAltKey(u32 target)
 {
-	/* 0x3a4310: Alt swaps to the AltSkb keyboard (in place, at once) and back; the text, Caps
-	 * Lock and the legend go along */
 	/* release 0x44c1c8: deviating; @2380 (SetActive) and @2499 0x44c1e8 (SetNormal, also SyncHighlightToGridPos'), the member-function pointer constants passed to SetButtonState: one vtable slot further (C2D's SetNode) */
-	CSoftKeyboard* other = g_pAltRetSkb;
-
-	if (other == NULL)
-	{
-		for (u32 i = 0; i < g_arrSkbs.size(); i++)
-		{
-			if (strcasecmp(g_arrSkbs[i]->m_name.c_str(), m_altSkb.c_str()) == 0)
-			{
-				other = g_arrSkbs[i];
-				break;
-			}
-		}
-	}
+	CSoftKeyboard* other = FindSkb(target < m_switchTargets.size() ? m_switchTargets[target].c_str() : NULL);
 
 	if (other == NULL)
 		return;
 
-	CSkbKeyProps* props = FindKeyProps(GetKeyAtGridPos(g_iSkbGridPosX, g_iSkbGridPosY));
+	SwitchTo(other);
+	CIntPair start(other->GetStartGridPos());
+	other->SyncHighlightToGridPos(start.Get1st() - 1, start.Get2nd() - 1);
+}
 
-	if (props != NULL)
-		props->SetButtonState(&C2DButton::SetNormal);
+/* s2_proto 0x50cb10: new; member pointer constant of C2DButton::SetNormal */
+/* s2_proto 0x40d750: new; CSoftKeyboard::SwitchTo: `other` in place of this one, at once; the text and the lights are common to all */
+void CSoftKeyboard::SwitchTo(CSoftKeyboard *other)
+{
+	SetSkbBackgroundTextures(other->m_backgroundTex, other->m_shiftBackgroundTex, other->m_pieceTex, other);
 
-	other->m_bmpCapsLock.m_node->SetActive(m_bmpCapsLock.m_node->m_active);
-	other->m_bmpLegendOn.m_node->SetActive(m_bmpLegendOn.m_node->m_active);
-	other->m_userStr.SetString(m_userStr.m_string);
-	other->m_userStr.UpdatePos();
-	other->SetInsertPt(g_iSkbInsertPt); /* inline: the cursor at the same insertion point */
+	if (GetCurKey() != NULL)
+		GetCurKey()->SetButtonState(&C2DButton::SetNormal);
+
 	m_root->SetActive(false);
 	other->m_root->SetActive(true);
 	g_pActiveSkb = other;
-
-	if (g_pAltRetSkb == NULL)
-	{
-		/* to the Alt keyboard: its own start key, full size at once where this one is, Alt lit */
-		other->m_purposeStr.SetString(g_strSkbPurpose.c_str());
-		g_iAltRetGridPosX = g_iSkbGridPosX;
-		g_iAltRetGridPosY = g_iSkbGridPosY;
-		g_iSkbGridPosY = other->m_startGridY - 1;
-		g_iSkbGridPosX = other->m_startGridX - 1;
-		other->SyncHighlightToGridPos();
-		g_eSkbScalingState = SKB_SCALE_UP;
-		other->TickScaling(1000.0f);
-		other->m_root->SetPosition((f32)m_skbX, (f32)m_skbY, 0.0f);
-		other->m_bmpAlt.m_node->SetActive(true);
-		g_pAltRetSkb = this;
-	}
-	else
-	{
-		/* back: the key it left from, highlighted */
-		g_iSkbGridPosX = g_iAltRetGridPosX;
-		g_iSkbGridPosY = g_iAltRetGridPosY;
-		CSkbKeyProps* back = other->FindKeyProps(other->GetKeyAtGridPos(g_iSkbGridPosX, g_iSkbGridPosY));
-
-		if (back != NULL)
-		{
-			other->m_bmpHighlight.C2DBitmap::Load(0.0f, 0.0f, (f32)(int)back->m_width, (f32)(int)back->m_height,
-				other->m_bmpHighlight.TexHandle());
-			other->m_bmpHighlight.m_node->SetPosition((f32)(int)back->m_x, (f32)(int)back->m_y, 0.0f);
-			back->SetButtonState(&C2DButton::SetActive);
-		}
-
-		g_pAltRetSkb = NULL;
-	}
-}
+	other->ShowNonScalingElements(false);
+	other->ShowNonScalingElements(true);
 }
 
 /* @socom-skeleton stub PrepForDisplay__Q221@unnamed@zui_skb_cpp@13CSoftKeyboardFPQ23zdb5CNodePQ23zdb16CTextureRelocMgrP7C2DFont */
 /* release 0x3c2bf0: deviating; the nine bitmaps get their nodes through SetNode (the new virtual) instead of a store; m_root .. m_userNode 4 further, the strings' members (layout) */
-namespace {
-void CSoftKeyboard::PrepForDisplay(zdb::CNode *parent, zdb::CTextureRelocMgr *reloc, C2DFont *font)
+/* s2_proto 0x40e060: deviating; the shared bitmaps and strings are BuildSkbsDisplay's; the textures of both backgrounds and all pieces, three fonts, the images of a WideNarrow key and the USB keyboard's */
+void CSoftKeyboard::PrepForDisplay(zdb::CTextureRelocMgr *reloc, C2DFont *font)
 {
-	/* 0x3a3c00: the keyboard's (hidden) node at SkbPos under the menu's foreplane, with its
-	 * highlight, background, texts, cursor, the Caps Lock / Alt / Shift / Legend lights, the chat
-	 * recipient images (when it has a Recip key) and a button per key */
-	m_root = zdb::CNode::Create(m_name.c_str());
-	parent->AddChild(m_root);
-	m_root->SetPosition((f32)m_skbX, (f32)m_skbY, 0.0f);
-	m_root->SetActive(false);
+	/* 0x3a3c00: the keyboard's (hidden) node below the common one, the chat recipient images (when it
+	 * has a Recip key) and a button per key */
+	m_root = CreateSkbNode(m_name);
+	m_backgroundTex = PrepTexture(m_background.c_str(), reloc);
+	m_shiftBackgroundTex = PrepTexture(m_shiftBackground.c_str(), reloc);
 
-	m_bmpHighlight.C2DBitmap::Load(0.0f, 0.0f, 0.0f, 0.0f, PrepTexture("SkbHighlight.tif", reloc));
-	m_bmpHighlight.SetNode(Add2dNode(&m_bmpHighlight, reloc, m_root)); /* 0x3c2cb8 (release) */
-	m_bmpBackground.C2DBitmap::Load(0.0f, 0.0f, (f32)m_skbWidth, (f32)m_skbHeight,
-		PrepTexture(m_background.c_str(), reloc));
-	m_bmpBackground.SetNode(Add2dNode(&m_bmpBackground, reloc, m_root));
-
-	C2DFont* userFont = font;
-
-	if (!m_userFontName.empty())
+	for (int i = 0; i < SKB_NUM_BACKGROUNDS; i++)
 	{
-		userFont = &m_userFont;
-		m_userFont.Load(FetchMissionFontsRdr(), m_userFontName.c_str());
+		m_pieceTex[i].clear();
+
+		for (int j = 0; j < (int)m_bgPieces[i].size(); j++)
+			m_pieceTex[i].push_back(PrepTexture(m_bgPieces[i][j].m_texture.c_str(), reloc));
 	}
 
-	m_userStr.SetFont(userFont);
-	m_userNode = Add2dNode(&m_userStr, reloc, m_root);
-	m_userNode->SetPosition((f32)m_userX, (f32)m_userY, 0.0f);
-
-	/* the cursor: an untextured white box */
-	m_bmpCursor.SetHasTexture(false);
-	m_bmpCursor.C2DBitmap::Load(0.0f, 0.0f, (f32)m_cursorWidth, (f32)m_cursorHeight, NULL);
-	m_bmpCursor.SetColor(255.0f, 255.0f, 255.0f);
-	m_bmpCursor.SetNode(Add2dNode(&m_bmpCursor, reloc, m_root));
-
-	C2DFont* purposeFont = font;
-
-	if (!m_purposeFontName.empty())
+	for (int i = 0; i < SKB_NUM_STRINGS; i++)
 	{
-		purposeFont = &m_purposeFont;
-		m_purposeFont.Load(FetchMissionFontsRdr(), m_purposeFontName.c_str());
+		if (!m_stringProps[i].m_font.empty())
+			m_fonts[i].Load(FetchMissionFontsRdr(), m_stringProps[i].m_font.c_str());
 	}
 
-	m_purposeStr.SetFont(purposeFont);
-	m_purposeNode = Add2dNode(&m_purposeStr, reloc, m_root);
-	m_purposeNode->SetPosition((f32)m_purposeX, (f32)m_purposeY, 0.0f);
+	PrepToggleBitmaps(m_bmpRecip0, m_bmpRecip1, SKB_RECIP, "SkbRecipState0.tif", "SkbRecipState1.tif", reloc);
+	PrepToggleBitmaps(m_bmpWide, m_bmpNarrow, SKB_WIDENARROW, "JapWideKeyCap.tif", "JapNarrowKeyCap.tif", reloc);
 
-	CBmpWithNode* lights[4] = { &m_bmpCapsLock, &m_bmpAlt, &m_bmpShift, &m_bmpLegendOn };
-	const CSkbRect* rects[4] = { &m_capsLockOn, &m_altOn, &m_shiftOn, &m_legendOn };
+	const CSkbRect &usb = m_stateRects[SKB_RECT_USBKBD];
 
-	for (s32 i = 0; i < 4; i++)
+	if (usb.m_width != 0)
 	{
-		lights[i]->C2DBitmap::Load(0.0f, 0.0f, (f32)(int)rects[i]->m_width, (f32)(int)rects[i]->m_height,
-			PrepTexture("SkbHighlight.tif", reloc));
-		zdb::CNode* node = Add2dNode(lights[i], reloc, m_root);
-		node->SetPosition((f32)(int)rects[i]->m_x, (f32)(int)rects[i]->m_y, 0.0f);
-		node->SetActive(false);
-		lights[i]->SetNode(node);
+		m_bmpUsbKbdOn.SetNode(LoadSkbBitmap(&m_bmpUsbKbdOn, m_root, usb.m_width, usb.m_height, GetUsbKbdOnIcon(), reloc));
+		m_bmpUsbKbdOn.m_node->SetPosition((f32)(int)usb.m_x, (f32)(int)usb.m_y, 0.0f);
 	}
 
-	CSkbKey recip;
-	recip.m_special = true;
-	recip.m_value = SKB_RECIP;
+	const CSkbRect &mode = m_stateRects[SKB_RECT_USBKBD_MODE];
 
-	if (FindKeyProps(recip) != NULL)
+	if (mode.m_width != 0)
 	{
-		CSkbKeyProps* props = FindKeyProps(recip);
-		m_bmpRecip0.C2DBitmap::Load(0.0f, 0.0f, (f32)(int)props->m_width, (f32)(int)props->m_height,
-			PrepTexture("SkbRecipState0.tif", reloc));
-		m_bmpRecip0.SetNode(Add2dNode(&m_bmpRecip0, reloc, m_root));
-		m_bmpRecip0.m_node->SetPosition((f32)(int)props->m_x, (f32)(int)props->m_y, 0.0f);
-		m_bmpRecip1.C2DBitmap::Load(0.0f, 0.0f, (f32)(int)props->m_width, (f32)(int)props->m_height,
-			PrepTexture("SkbRecipState1.tif", reloc));
-		m_bmpRecip1.SetNode(Add2dNode(&m_bmpRecip1, reloc, m_root));
-		m_bmpRecip1.m_node->SetPosition((f32)(int)props->m_x, (f32)(int)props->m_y, 0.0f);
+		m_bmpUsbKbdMode.SetNode(LoadSkbBitmap(&m_bmpUsbKbdMode, m_root, mode.m_width, mode.m_height, NULL, reloc));
+		m_bmpUsbKbdMode.m_node->SetPosition((f32)(int)mode.m_x, (f32)(int)mode.m_y, 0.0f);
 	}
 
 	for (std::map<CSkbKey, CSkbKeyProps*>::iterator it = m_keyProps.begin(); it != m_keyProps.end(); ++it)
-	{
-		CSkbKeyProps* props = it->second;
-
-		if (props->m_spec == NULL)
-			continue;
-
-		props->m_button = static_cast<C2DButton*>(props->m_spec->CreateDisplayObj(font, reloc));
-		props->m_node = Add2dNode(props->m_button, reloc, m_root);
-		props->m_node->SetPosition((f32)(int)props->m_x, (f32)(int)props->m_y, 0.0f);
-	}
+		it->second->PrepForDisplay(reloc, font, m_root);
 }
+
+/* s2_proto 0x40de90: new; CSoftKeyboard::PrepToggleBitmaps: the two images of a special key (`first`, `second`) at the key's place; nothing without the key */
+void CSoftKeyboard::PrepToggleBitmaps(CBmpWithNode &first, CBmpWithNode &second, u8 key, const char *first_texture, const char *second_texture, zdb::CTextureRelocMgr *reloc)
+{
+	CSkbKeyProps* props = FindKeyProps(CSkbKey(SKB_KEY_SPECIAL, key));
+
+	if (props == NULL)
+		return;
+
+	zdb::CNode* node = LoadSkbBitmap(&first, m_root, props->m_width, props->m_height, first_texture, reloc);
+	node->SetPosition((f32)(int)props->m_x, (f32)(int)props->m_y, 0.0f);
+	first.SetNode(node);
+	node = LoadSkbBitmap(&second, m_root, props->m_width, props->m_height, second_texture, reloc);
+	node->SetPosition((f32)(int)props->m_x, (f32)(int)props->m_y, 0.0f);
+	second.SetNode(node);
 }
 
 /* @socom-skeleton stub SetInsertPt__Q221@unnamed@zui_skb_cpp@13CSoftKeyboardFi */
 /* release 0x3c2ab0: deviating; source unchanged; the user string's members and slots one further (C2DString, zTwoD) */
-namespace {
-void CSoftKeyboard::SetInsertPt(int pt)
-{
-	/* 0x3a3ac0: the cursor goes after the first pt characters (their drawn length, measured by
-	 * drawing just them for a moment) */
-	g_iSkbInsertPt = pt;
-	std::string text(Text());
-	std::string head(text);
-	head.resize(g_iSkbInsertPt, '\0');
-	m_userStr.SetString(head.c_str());
-	m_userStr.UpdatePos();
-	f32 x = (f32)m_userX + m_userStr.m_length;
-	m_userStr.SetString(text.c_str());
-	m_userStr.UpdatePos();
-	m_bmpCursor.m_node->SetPosition(x, (f32)m_cursorY, 0.0f);
-}
-}
+/* s2_proto: removed; 0x41b920 (s2), SetInsertPt in zui_skb_edit.cpp */
 
 /* @socom-skeleton stub ShowNonScalingElements__Q221@unnamed@zui_skb_cpp@13CSoftKeyboardFb */
 /* release 0x3c2930: deviating; a set ChatRecipient shows the recipient image of state 1 and an unset one state 0 (the prototype the other way round); m_purposeNode / m_userNode 4 further */
-namespace {
+/* s2_proto 0x40db30: deviating; its own elements only: the recipient and wide / narrow images, the USB keyboard's signs (hidden here, shown by TickSkb) and the keys */
 void CSoftKeyboard::ShowNonScalingElements(bool show)
 {
 	/* 0x3a3940: everything but the background, which TickScaling grows and shrinks */
-	m_bmpCursor.m_node->SetActive(show);
-	m_bmpHighlight.m_node->SetActive(show);
-	m_userNode->SetActive(show);
-	m_purposeNode->SetActive(show);
-
 	if (m_bmpRecip0.m_node != NULL)
 	{
 		if (show)
@@ -1783,147 +1148,159 @@ void CSoftKeyboard::ShowNonScalingElements(bool show)
 			 * sets it when state 0 goes off) is fixed in the release (0x3c29cc (release)) */
 			CValve* valve = CValve::GetByName(c_szRecipValve);
 			u32 recipient = valve != NULL ? valve->m_value : 0;
-			(recipient != 0 ? m_bmpRecip1 : m_bmpRecip0).m_node->SetActive(true);
+			(recipient != 0 ? m_bmpRecip1 : m_bmpRecip0).Show(true);
 		}
 		else
 		{
-			m_bmpRecip0.m_node->SetActive(false);
-			m_bmpRecip1.m_node->SetActive(false);
+			m_bmpRecip0.Show(false);
+			m_bmpRecip1.Show(false);
 		}
 	}
 
-	for (std::map<CSkbKey, CSkbKeyProps*>::iterator it = m_keyProps.begin(); it != m_keyProps.end(); ++it)
+	if (show)
 	{
-		if (it->second->m_node != NULL)
-			it->second->m_node->SetActive(show);
+		(IsJapWideDefault() ? m_bmpWide : m_bmpNarrow).Show(true);
 	}
+	else
+	{
+		m_bmpWide.Show(false);
+		m_bmpNarrow.Show(false);
+		m_bmpUsbKbdOn.Show(false);
+		m_bmpUsbKbdMode.Show(false);
+	}
+
+	for (std::map<CSkbKey, CSkbKeyProps*>::iterator it = m_keyProps.begin(); it != m_keyProps.end(); ++it)
+		it->second->ShowNode(show);
 }
+
+/* s2_proto 0x40dd20: new; CSoftKeyboard::AddKeyProps: a later entry for the same key replaces its rectangle */
+void CSoftKeyboard::AddKeyProps(const CSkbKey &key, const CSkbRect &rect)
+{
+	CSkbKeyProps* props = FindKeyProps(key);
+
+	if (props == NULL)
+	{
+		props = new CSkbKeyProps;
+		m_keyProps.insert(std::pair<const CSkbKey, CSkbKeyProps*>(key, props));
+
+		if (key.m_kind == SKB_KEY_JAMO)
+			m_hasJamo = true;
+	}
+
+	props->m_x = rect.m_x;
+	props->m_y = rect.m_y;
+	props->m_width = rect.m_width;
+	props->m_height = rect.m_height;
+}
+
+/* s2_proto 0x40db20: new; CSoftKeyboard::GetStartGridPos */
+CIntPair &CSoftKeyboard::GetStartGridPos()
+{
+	return m_startGridPos;
 }
 
 /* @socom-skeleton stub ShowSkb__Q221@unnamed@zui_skb_cpp@13CSoftKeyboardFv */
 /* release 0x3c26e0: deviating; nothing while a keyboard is shown; the USB keyboard read twice (not until empty); then the keyboard's IgnoreUnchangedString into g_bSkbIgnoreUnchanged */
-namespace {
-void CSoftKeyboard::ShowSkb()
+/* s2_proto 0x40da00: deviating; the text it starts with as an argument; the shared part is SetSkbBackgroundTextures', SetupUserStrings' and SetupSkbDisplay's */
+void CSoftKeyboard::ShowSkb(const char *text)
 {
-	/* 0x3a36f0 (UiGetTextFromUser): an empty text, the purpose, the start key, the legend
-	 * hidden behind the right edge; the background starts to scale up and the menu dims. Keys
-	 * the USB keyboard typed before are dropped. */
+	/* 0x3a36f0 (UiGetTextFromUser): the text, the purpose, the start key; the background starts to
+	 * scale up and the menu dims. */
 	if (g_pActiveSkb != NULL) /* 0x3c26f4 (release) */
 		return;
 
-	g_pAltRetSkb = NULL;
-	m_userStr.SetString("");
-	m_userStr.UpdatePos();
-	SetInsertPt(0); /* inline */
-	m_purposeStr.SetString(g_strSkbPurpose.c_str());
-	g_iSkbGridPosY = m_startGridY - 1;
-	g_iSkbGridPosX = m_startGridX - 1;
-	SyncHighlightToGridPos();
-	g_bmpLegend.m_node->SetPosition((f32)(m_skbX + m_skbWidth - (int)g_rectLegend.m_width), (f32)m_skbY, 0.0f);
-	m_bmpCapsLock.m_node->SetActive(false);
-	m_bmpLegendOn.m_node->SetActive(false);
+	CIntPair start(GetStartGridPos());
+	SyncHighlightToGridPos(start.Get1st() - 1, start.Get2nd() - 1);
+	SetSkbBackgroundTextures(m_backgroundTex, m_shiftBackgroundTex, m_pieceTex, this);
+	SetupUserStrings(this, m_fonts, text);
+	SetupSkbDisplay(this, &m_fonts[SKB_STRING_PURPOSE]);
 	m_root->SetActive(true);
-	g_eSkbScalingState = SKB_SCALE_UP;
 	g_pActiveSkb = this;
-	g_fSkbScalingTime = 0.0f;
 	ShowNonScalingElements(false);
 	SetFaderOpacity(0.5f);
-
-	KeyInput in;
-
-	/* 0x3c2900 (release): two reads, the results not tested (the prototype read until none) */
-	GetKeyReadThisFrame(&in);
-	GetKeyReadThisFrame(&in);
 	g_bSkbIgnoreUnchanged = m_ignoreUnchanged; /* 0x3c2914 (release) */
-}
 }
 
 /* @socom-skeleton stub ShutdownBegin__Q221@unnamed@zui_skb_cpp@13CSoftKeyboardFP9CGameMenu */
-namespace {
+/* s2_proto 0x40d950: deviating; the shared bitmaps and the texts through HideSkbBitmaps and HideUserStrings; an unfinished Korean syllable is dropped */
+/* s2_proto 0x50cb00: deviating; member pointer constant of C2DButton::SetNormal: C2D's new virtuals (zTwoD) */
 void CSoftKeyboard::ShutdownBegin(CGameMenu *menu)
 {
 	/* 0x3a3470: the keyboard starts to close (TickScaling finishes it): the key, the lights and
-	 * the legend go off, ON_SKB_CLOSE runs, the purpose is forgotten */
-	CSkbKeyProps* props = FindKeyProps(GetKeyAtGridPos(g_iSkbGridPosX, g_iSkbGridPosY));
+	 * the legend go off, ON_SKB_CLOSE runs */
+	if (GetCurKey() != NULL)
+		GetCurKey()->SetButtonState(&C2DButton::SetNormal);
 
-	if (props != NULL)
-		props->SetButtonState(&C2DButton::SetNormal);
-
-	g_eSkbScalingState = SKB_SCALE_DOWN;
-	g_fSkbScalingTime = 0.0f;
 	ShowNonScalingElements(false);
-	m_bmpCapsLock.m_node->SetActive(false);
-	m_bmpAlt.m_node->SetActive(false);
-	m_bmpShift.m_node->SetActive(false);
-	m_bmpLegendOn.m_node->SetActive(false);
-	g_bmpLegend.m_node->SetActive(false);
+	HideSkbBitmaps();
+	HideUserStrings();
+	ResetComposition(this);
 	menu->RunEventAnim(ActionItem::ON_SKB_CLOSE, NULL);
-	g_strSkbPurpose.replace(0, CSaferStr::npos, "", 0);
-	PlaySkbSound(g_pSkbScaleDownSound);
+	PlaySkbSound(SKB_SOUND_SCALE_DOWN);
 }
+
+/* s2_proto 0x40e3e0: new; CSoftKeyboard::Cancel: Escape */
+void CSoftKeyboard::Cancel(CGameMenu *menu)
+{
+	ShutdownBegin(menu);
+	menu->RunEventAnim(ActionItem::ON_SKB_CANCEL, NULL);
+}
+
+/* s2_proto 0x40e5a0: new; CSoftKeyboard::CloseAsCancel: the key Exit, and Enter without a new text */
+void CSoftKeyboard::CloseAsCancel(CGameMenu *menu)
+{
+	ShutdownBegin(menu);
+	menu->RunEventAnim(ActionItem::ON_SKB_CANCEL, NULL);
+	PlaySkbSound(SKB_SOUND_KEY_PRESS);
+}
+
+/* s2_proto 0x40e5e0: new; CSoftKeyboard::Enter: the text goes to its UI variable and the keyboard closes; a text of spaces only, or with IgnoreUnchangedString the old one, is a cancel */
+void CSoftKeyboard::Enter(CGameMenu *menu)
+{
+	if (FlushRomaji(this))
+		return;
+
+	if ((g_bSkbIgnoreUnchanged && IsTextUnchanged()) || !IsValidText())
+	{
+		CloseAsCancel(menu);
+		return;
+	}
+
+	StoreText(menu);
+	ShutdownBegin(menu);
+	PlaySkbSound(SKB_SOUND_ENTER);
 }
 
 /* @socom-skeleton stub SyncHighlightToGridPos__Q221@unnamed@zui_skb_cpp@13CSoftKeyboardFv */
-namespace {
-void CSoftKeyboard::SyncHighlightToGridPos()
+/* s2_proto: removed; 0x40de50 (s2) */
+/* s2_proto 0x40de50: new; CSoftKeyboard::SyncHighlightToGridPos: the key at column x of row y is the current one now; the rest is PlaceHighlight's */
+void CSoftKeyboard::SyncHighlightToGridPos(int x, int y)
 {
-	/* 0x3a3350: the highlight takes the key's place and size and the key's button lights */
-	CSkbKeyProps* props = FindKeyProps(m_grid.GetSkbKey(g_iSkbGridPosX, g_iSkbGridPosY));
-
-	if (props == NULL)
-		return;
-
-	m_bmpHighlight.C2DBitmap::Load(0.0f, 0.0f, (f32)(int)props->m_width, (f32)(int)props->m_height,
-		m_bmpHighlight.TexHandle());
-	m_bmpHighlight.m_node->SetPosition((f32)(int)props->m_x, (f32)(int)props->m_y, 0.0f);
-	props->SetButtonState(&C2DButton::SetActive);
-}
+	g_iSkbGridPosX = x;
+	g_iSkbGridPosY = y;
+	PlaceHighlight(GetCurKey());
 }
 
 /* @socom-skeleton stub SetButtonState__Q221@unnamed@zui_skb_cpp@12CSkbKeyPropsFM9C2DButtonFPCvPv_v */
-namespace {
 void CSkbKeyProps::SetButtonState(void (C2DButton::*state)())
 {
 	/* 0x3a32e0: SetNormal / SetActive / SetPressed on the key's button, when it has one */
 	if (m_button != NULL)
 		(m_button->*state)();
 }
-}
 
 /* @socom-skeleton stub GetSkbKey__Q221@unnamed@zui_skb_cpp@8CSkbGridCFii */
-namespace {
-const CSkbKey & CSkbGrid::GetSkbKey(int x, int y) const
-{
-	/* 0x3a3230: the key at column x of row y; no key outside the grid */
-	static const CSkbKey keyDefault; /* port: the ELF's keyDefault$1791 (see GetCurKey) */
-
-	if (y >= 0 && (u32)y < size() && x >= 0 && (u32)x < (*this)[y].size())
-		return (*this)[y][x];
-
-	return keyDefault;
-}
-}
+/* s2_proto: removed; inlined: at each use (GetCurKey, GetKeyAtGridPos, MoveHighlight, HandleSkbNav); in zui_skb.h */
 
 /* @socom-skeleton stub __lt__Q221@unnamed@zui_skb_cpp@7CSkbKeyCFRCQ221@unnamed@zui_skb_cpp@7CSkbKey */
-namespace {
-bool CSkbKey::operator<(const CSkbKey &other) const
-{
-	/* 0x3a3200: by kind, then value (the KeyProps map order) */
-	if ((unsigned char)(bool)m_special != (unsigned char)(bool)other.m_special)
-		return (unsigned char)(bool)m_special < (unsigned char)(bool)other.m_special;
-
-	return (unsigned char)m_value < (unsigned char)other.m_value;
-}
-}
+/* s2_proto: removed; inlined: by kind, then value (zui_skb.h) */
 
 /* @socom-skeleton stub Tick__Q221@unnamed@zui_skb_cpp@13CSoftKeyboardFf */
 /* release 0x3c1ca0: deviating; compiler only; other float registers (no saved $f21 .. $f25), the repeat steps' conversions inline (cvt.w.s for fptosi) */
-namespace {
-void CSoftKeyboard::Tick(float dT)
+/* s2_proto: removed; TickSkb, TickSkbDisplay (0x4163d0 (s2)) and MoveHighlightByDir do its work */
+/* s2_proto 0x40e980: new; CSoftKeyboard::MoveHighlightByDir: 1 left, 2 right, 3 up, 4 down */
+void CSoftKeyboard::MoveHighlightByDir(u8 dir)
 {
-	/* 0x3a2c90: the cursor flashes (half of each second) once the keyboard is still; a held
-	 * direction repeats after RepeatDelay, from RepeatSpeedStart to RepeatSpeedEnd keys a second
-	 * over RepeatAccelTime; the legend slides */
 	struct Local
 	{
 		/* @socom-skeleton stub Incr__Q321@unnamed@zui_skb_cpp@13CSoftKeyboard21Local$2354zui_skb_cppFi */
@@ -1938,127 +1315,85 @@ void CSoftKeyboard::Tick(float dT)
 			/* 0x3a3330 */
 			return i - 1;
 		}
-		/* port: no symbol - the repeat count after t seconds, inline twice */
-		static int Repeats(float t)
-		{
-			float held = t - g_fSkbRepeatDelay;
-			bool repeating = !(held <= 0.0f); /* ELF: c.le.s, false (0x3a2d84) */
-			float ramp = repeating ? held : 0.0f;
-			bool ramped = !(ramp < g_fSkbRepeatAccelTime);
-
-			if (ramped)
-				ramp = g_fSkbRepeatAccelTime;
-
-			float frac = ramp / g_fSkbRepeatAccelTime;
-
-			if (ramped)
-				frac = 1.0f;
-
-			float after = held - g_fSkbRepeatAccelTime;
-
-			if (after < 0.0f)
-				after = 0.0f;
-
-			float count = ramp * (g_fSkbRepeatSpeedStart + 0.5f * (g_fSkbRepeatSpeedEnd - g_fSkbRepeatSpeedStart) * frac)
-				+ g_fSkbRepeatSpeedEnd * after;
-			return repeating ? (int)count + 1 : 0;
-		}
 	};
-
-	g_fSkbCursorFlashTime += dT;
-
-	if (!(g_fSkbCursorFlashTime <= 1.0f))
-		g_fSkbCursorFlashTime -= 1.0f;
-
-	if (g_eSkbScalingState == SKB_SCALE_NONE)
-		m_bmpCursor.m_node->SetActive(g_fSkbCursorFlashTime < 0.5f);
-	else
-		TickScaling(dT);
-
-	if (g_eSkbRepeatDir != 0)
-	{
-		int before = Local::Repeats(g_fSkbRepeatTime);
-		g_fSkbRepeatTime += dT;
-		int after = Local::Repeats(g_fSkbRepeatTime);
-		TwoDAxis::_ axis = (g_eSkbRepeatDir == 1 || g_eSkbRepeatDir == 2) ? TwoDAxis::HORIZONTAL : TwoDAxis::VERTICAL;
-		int (*step)(int) = (g_eSkbRepeatDir == 2 || g_eSkbRepeatDir == 4) ? Local::Incr : Local::Decr;
-
-		for (int i = 0; i < after - before; i++)
-			MoveHighlight(axis, step);
-	}
-
-	if (!(g_fLegendSlideCurSec < 0.0f))
-	{
-		g_fLegendSlideCurSec += dT;
-		bool entering = m_bmpLegendOn.m_node->m_active;
-		float frac = g_fLegendSlideCurSec / (entering ? g_fLegendEnterSec : g_fLegendExitSec);
-
-		if (!(frac <= 1.0f))
-		{
-			frac = 1.0f;
-			g_fLegendSlideCurSec = -1.0f;
-
-			if (!entering)
-				g_bmpLegend.m_node->SetActive(false);
-		}
-
-		int right = m_skbX + m_skbWidth;
-
-		if (entering)
-			frac = 1.0f - frac;
-
-		g_bmpLegend.m_node->SetPosition((f32)right - frac * (f32)(int)g_rectLegend.m_width, (f32)m_skbY, 0.0f);
-	}
-}
+	TwoDAxis::_ axis = dir == 1 || dir == 2 ? TwoDAxis::HORIZONTAL : TwoDAxis::VERTICAL;
+	int (*step)(int) = dir == 2 || dir == 4 ? Local::Incr : Local::Decr;
+	MoveHighlight(axis, step);
 }
 
 /* @socom-skeleton stub TickScaling__Q221@unnamed@zui_skb_cpp@13CSoftKeyboardFf */
 /* release 0x3c1ab0: deviating; source unchanged; m_root 4 further (the new byte before it); the size's conversions inline (cvt.w.s for fptosi, the compiler) */
-namespace {
-void CSoftKeyboard::TickScaling(float dT)
+/* s2_proto 0x416760: deviating; it lies among zui_skb_srv.cpp's functions: ScaleSkbBitmaps moves the backgrounds, only the shared elements go on here; in single precision; answers 1 grown, 2 shrunk, else 0, and TickSkb does the rest */
+u8 CSoftKeyboard::TickScaling(float dT)
 {
 	/* 0x3a2a80: the background grows from (or shrinks to) the bottom-left corner of the screen
-	 * over ScaleUpSec / ScaleDownSec. Grown: the rest shows. Shrunk: the keyboard hides, lets go
-	 * of the pad, sets skb_done and the menu brightens. */
+	 * over ScaleUpSec / ScaleDownSec. Shrunk: sets skb_done and the menu brightens. */
+	if (g_eSkbScalingState == SKB_SCALE_NONE)
+		return 0;
+
 	g_fSkbScalingTime += dT;
 	bool up = g_eSkbScalingState == SKB_SCALE_UP;
-	/* ELF: the division is done in double precision */
-	f32 frac = (f32)((f64)g_fSkbScalingTime / (f64)(up ? m_scaleUpSec : m_scaleDownSec));
+	f32 frac = g_fSkbScalingTime / (up ? m_scaleUpSec : m_scaleDownSec);
 	f32 scale = up ? frac : 1.0f - frac;
 
 	if (!(scale <= 1.0f))
 		scale = 1.0f;
 
-	m_bmpBackground.m_node->SetPosition((1.0f - scale) * (f32)(-m_skbX), (1.0f - scale) * (f32)(448 - m_skbY), 0.0f);
-	m_bmpBackground.C2DBitmap::Load(0.0f, 0.0f, (f32)(int)(scale * (f32)m_skbWidth), (f32)(int)(scale * (f32)m_skbHeight),
-		m_bmpBackground.TexHandle());
+	ScaleSkbBitmaps(scale, this);
 
 	if (frac < 1.0f)
-		return;
+		return 0;
+
+	g_eSkbScalingState = SKB_SCALE_NONE;
 
 	if (up)
 	{
-		ShowNonScalingElements(true);
-		g_fSkbCursorFlashTime = 0.0f;
+		g_bmpSkbHighlight.Show(true);
+		g_bmpSkbCursor.Show(true);
+		g_pSkbPurposeNode->SetActive(true);
+		ResetCursorFlash();
+		return SKB_SCALE_UP;
 	}
-	else
+
+	CValve* done = CValve::GetByName("skb_done");
+
+	if (done != NULL)
 	{
-		m_root->SetActive(false);
-		g_pActiveSkb = NULL;
-		CValve* done = CValve::GetByName("skb_done");
+		bool change = done->m_value != 1;
+		done->m_value = 1;
 
-		if (done != NULL)
-		{
-			bool change = done->m_value != 1;
-			done->m_value = 1;
-
-			if (change)
-				done->MakeCallbacks((VALVE_STATE)1);
-		}
-
-		SetFaderOpacity(0.0f);
+		if (change)
+			done->MakeCallbacks((VALVE_STATE)1);
 	}
 
-	g_eSkbScalingState = SKB_SCALE_NONE;
+	SetFaderOpacity(0.0f);
+	return SKB_SCALE_DOWN;
 }
-}
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x40f1e0: new; library instance; std::vector<SkbBgPiece>::~vector */
+/* s2_proto 0x40f250: new; SkbStringProps::~SkbStringProps, made by the compiler */
+/* s2_proto 0x410370: new; CSkbFonts::CSkbFonts: CSoftKeyboard::m_fonts' construction (an array), made by the compiler */
+/* s2_proto 0x4103b0: new; C2DFont::C2DFont (ztwod.h), out of line */
+/* s2_proto 0x410510: new; CSkbPieceTextures::CSkbPieceTextures: m_pieceTex's construction (an array), made by the compiler */
+/* s2_proto 0x410550: new; CInit<bool, false>::CInit */
+/* s2_proto 0x558af8: new; the "not inserted" of the map's insert (compiler-made constant) */
+/* s2_proto 0x5dfb50: new; the registration of g_arrSkbs's destructor (compiler-made) */
+/* s2_proto 0x410560: new; library instance; std::map<@unnamed@zui_skb_cpp@::CSkbKey,@unnamed@zui_skb_cpp@::CSkbKeyProps*>::map */
+/* s2_proto 0x410a20: new; library instance; std::__vector_deleter<SkbBgPiece,std::allocator<SkbBgPiece>>::~__vector_deleter */
+/* s2_proto 0x411910: new; library instance; std::vector<SkbBgPiece>::clear */
+/* s2_proto 0x52f950: new; the string "JapWideKeyCap.tif" */
+/* s2_proto 0x52f970: new; the string "JapNarrowKeyCap.tif" */
+/* s2_proto 0x52fa08: new; the string "skb_done" */
+/* s2_proto 0x52fa18: new; the string "Switch" */
+/* s2_proto 0x52fa80: new; the string "IgnoreUnchangedString" */
+/* s2_proto 0x52fb00: new; the string "vector::insert length error\n" */
+/* s2_proto 0x52fb60: new; the string "vector::assign length error\n" */
+/* s2_proto 0x52fb80: new; the string "Memory allocation failure" */
+/* s2_proto 0x52fba0: new; the string "Memory allocation failure" */
+/* s2_proto 0x52fbc0: new; the string "Memory allocation failure" */
+/* s2_proto 0x52ff88: new; the string "skb_done" */
+/* SOCOM 1's library instances of this unit that differ in SOCOM 2 (no source of their own): 0x2c9700 __red_black_tree<1>::increment: the pointer is read again; 0x410710 map<CSkbKey, CSkbKeyProps*>::find; the key is 4 bytes (was 2); 0x4107c0 map<CSkbKey, CSkbKeyProps*>::insert; the key is 4 bytes (was 2); 0x4108e0 vector<CSkbKey>::resize; the key is 4 bytes (was 2); 0x410970 vector<std::vector<CSkbKey> >::resize; the key is 4 bytes (was 2); 0x410a90 map<CSkbKey, CSkbKeyProps*>'s new node; the key is 4 bytes (was 2); 0x410bd0 vector<CSkbKey>::erase; the key is 4 bytes (was 2); 0x410d30 vector<CSkbKey>::insert; the key is 4 bytes (was 2); 0x411180 vector<std::vector<CSkbKey> >::erase; the key is 4 bytes (was 2); 0x411310 vector<std::vector<CSkbKey> >::insert; the key is 4 bytes (was 2); 0x4119c0 vector<CSkbKey>::~vector (the storage part); the key is 4 bytes (was 2); 0x411a30 vector<CSkbKey>::clear, for an element without a destructor (4 bytes); 0x411a40 vector<CSkbKey>'s copy of a range; the key is 4 bytes (was 2); 0x411b50 vector<CSkbKey>::assign; the key is 4 bytes (was 2); 0x411e20 vector<CSoftKeyboard*>::~vector: the storage part in place; 0x54f4c0 the static initialiser: only g_arrSkbs is left; the other objects are zui_skb_srv.cpp's */
+/* Gone, library instances of SOCOM 1's release: 0x3c2440, 0x3c2450, 0x3c2650, 0x3c2660, 0x3c2680, 0x3c2690, 0x3c26a0, 0x3c26b0, 0x3c2a80, 0x3c2a90, 0x3c2aa0, 0x3c55b0, 0x3c55c0, 0x3c6540, 0x3c8160, 0x3c8210, 0x3c8220, 0x3c8230, 0x3c8250, 0x3c8280, 0x3c8290, 0x3c82a0, 0x3c86b0, 0x3c8710, 0x3c8a20, 0x3c90e0, 0x3c9100, 0x3c9630, 0x3c9ab0 (CInit's functions, parts of the vectors, of the map and of the 4-byte string) */
+/* s2_proto: removed; strings of SOCOM 1's release that are at another address now or gone: 0x47a058 "Legend", 0x47a110 "skb_done", 0x47a2e0 "Pos", 0x47a308 "$1", 0x47a328 "SCALE", 0x47a330 "COLOR", 0x47a338 "FONT", 0x47a340 "POSITION", 0x47a350 "SkbMaxChars", 0x47a360 "Name", 0x47a368 "Background", 0x47a448 "AltOn", 0x47a488 "AltSkb", 0x47a490 "IgnoreUnchangedString", 0x47a680 "vector::insert length error\n", 0x47a6e0 "vector::assign length error\n" */
+/* s2_proto: removed; objects of SOCOM 1's release: 0x44c198 .. 0x44c1e8 (0x44c1a8, 0x44c1b8, 0x44c1c8) the member pointer constants of Tick, OnAltKey, HandleInput and HandleUsbKbd; 0x47a060 the special keys' names (0x52f850 (s2)); 0x47a0f0 and 0x47a100 HandleUsbKbd's punctuation (KeyPunct has its own); 0x47a120 and 0x48d038, 0x48d03c, 0x48d040 empty strings; 0x47a190 DoIt's jump table; 0x48e858 g_bSkbIgnoreUnchanged (0x559c14 (s2)); 0x48e8e4 a first-use guard of StrToSkbKey; 0x575fb0, 0x575fd0, 0x5760a0, 0x5760b0, 0x5760c0, 0x5760d0, 0x5760e0, 0x5760f0, 0x576100, 0x576110, 0x576120 the registrations of the objects' destructors */

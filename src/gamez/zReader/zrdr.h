@@ -244,7 +244,7 @@ struct _zrdr
 	{
 		return offset < GetArraySize() ? &array[offset] : NULL;
 	}
-	/* s2_proto 0x27a4b0: new; the out-of-line copy */
+	/* s2_proto 0x27a4b0: new; the out-of-line copy (SOCOM 1's release has it at 0x3c6950 (release)) */
 	s32 GetInt() const
 	{
 		if (type == ZRDR_INTEGER)

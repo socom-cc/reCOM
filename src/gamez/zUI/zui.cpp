@@ -401,7 +401,7 @@ void RegisterMenuNode(zdb::CNode *); /* zanim_menu.cpp (0x1d6760) */
 void UnRegisterMenuNode(); /* zanim_menu.cpp (0x1d6750) */
 CRdrFile * FetchMissionFontsRdr(); /* zanim_menu.cpp (0x1d5e40) */
 void Unload_MissionReader(); /* zanim_menu.cpp */
-void TickSkb(float); /* zui_skb.cpp */
+void TickSkb(float, CGameMenu *); /* zui_skb.cpp */
 bool SkbHandleInput(const CPad &, CGameMenu *); /* zui_skb.cpp (0x3a7510) */
 void PrepSkbsForDisplay(zdb::CNode *, zdb::CTextureRelocMgr *, C2DFont *); /* zui_skb.cpp */
 void InvalidateSkbsDisplay(); /* zui_skb.cpp (0x3a78c0) */
@@ -1615,7 +1615,7 @@ void CGameMenu::Tick(float dT)
 	for (auto it = m_ScreenControls.begin(); it != m_ScreenControls.end(); ++it)
 		(*it)->Tick(dT);
 
-	TickSkb(dT);
+	TickSkb(dT, this);
 	MyTick(dT);
 }
 
