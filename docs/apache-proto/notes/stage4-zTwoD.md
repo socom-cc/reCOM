@@ -4,7 +4,9 @@ Files: `src/gamez/zTwoD/` (`c2dbitmap_poly.cpp`, `c2dline.cpp`, `c2dstring.cpp`,
 `ztwod_main.cpp`, `ztwod_messageq.cpp`, `ztwod_poly.cpp`, `ztwod.h`). Map rows: 89 deviating, 136 new, 25 removed, 30 exact.
 Written 2026-12-22.
 
-Second agent: pending.
+Second agent: 2026-12-23, a reader who had not written the module read every deviating and new authored function against the instructions,
+those that no run had reached too, and the edits in other modules. No fault in the module. One difference in the hud, left for the hud's
+own work (Open points). The only run was the one for that difference.
 
 Method: every deviating and new authored function read in the instructions of `s2_proto.elf`, then nearly all of them run against our
 compiled source (see Checks). Ghidra read-only. Addresses here are SOCOM 2's unless tagged.
@@ -129,8 +131,16 @@ Same behaviour, no marks; owed to the modules' own work.
 
 ## Open points
 
-- `port/test-hooks/hudmp/hook_hudmp.cpp` (line 112, `m_pos.x >> 4`) and `port/test-hooks/zui/hook_zui.cpp` (line 197, `GetString()`) do not
-  compile any more.
+- hud, to be decided when it is worked: the target still shifts two string positions right by 4, though they are pixels now. In
+  `WordIntersectionTest` (0x4e6f88, 0x4e6f94) names that overlap are mostly not recognised; `CZLineMap::TickWayPoints` (0x4cea6c, 0x4ceb90)
+  puts a map name it moves at (x / 16, y / 16 + 3). It looks like an oversight of the prototype. Ours compares and moves in pixels, which
+  is what SOCOM 1 does. The target also goes on with the next name after a move, ours starts over.
+- hud: `CZPauseTest::Init` (0x4c42f0) has a `C2DBitmapPoly` with an opacity for each corner as background, and more bitmaps.
+- New calls of `Add_Message` in functions of other modules: `SpecVotePacketHandler` (0x231870), `RejectPacketHandler` (0x2319f0),
+  `CMsgEditor::SendToPlayer` (0x23fcf0), `UpdateAiMapLoc` (0x2f03e0), `CCoreState::OnChatMessage` (0x4b2110), `CHUD::ReInit_Init` (0x4be5c8),
+  `ActExecNiceOne` (0x4ed894).
+- zUI: `CWrappedText` wraps in `SetString` (0x3fca60), has "#C" colours, stands 3 pixels higher and ends at `zVid.renderHeight`; `CTickerTapeText` is
+  gone; `CRenderableString::Draw` (0x3fcfc0) compares with the position and the locale offset, which is always 0.
 - hud: `CHUD::Init` (0x4bd3d0) calls `SetGlyphOffsetY1(5.0)` and `SetGlyphOffsetY2(6.0)`, `~CHUD` sets both to 0; until then the glyphs stand as
   the font says. `CHUD::Tick` (0x4bb3e0) empties a queue of its own (0x584090) into `Add_Message`. `C2DString::FormatTextInt` (0x4c0b50) is a hud row.
 - zFTS: `CMission::Init` (0x226160) calls `InitColorTable` and loads the text list "HudC". Without it no message id has a text.

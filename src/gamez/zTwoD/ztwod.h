@@ -517,10 +517,10 @@ public:
 class C2DMessageString : public C2DString
 {
 public:
-	f32 m_time;        /* +0x88 how long it stays before it fades (0.5 s) */
-	f32 m_elapsed;     /* +0x8c 0 in the ctor */
-	f32 m_ttySpeed;    /* +0x90 typing speed (string length per second; 10000 in the ctor) */
-	std::string m_text; /* +0x94 the whole text; the C2DString holds what is typed so far */
+	f32 m_time;        /* +0x94 how long it stays before it fades */
+	f32 m_elapsed;     /* +0x98 0 in the ctor */
+	f32 m_ttySpeed;    /* +0x9c typing speed (string length per second; 10000 in the ctor) */
+	std::string m_text; /* +0xa0 the whole text; the C2DString holds what is typed so far */
 	C2DMessageString() : m_elapsed(0.0f), m_ttySpeed(10000.0f) { } /* inline in Add_Message */
 
 	/* @socom-skeleton decl 16C2DMessageString */
