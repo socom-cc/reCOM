@@ -167,19 +167,7 @@ CCheckBoxSpec::~CCheckBoxSpec()
 }
 
 /* @socom-skeleton stub GetType__16CCycleButtonSpecFv */
-const char * CCycleButtonSpec::GetType()
-{
-	/* 0x3a1340 */
-	return "CYCLEBUTTON";
-}
-
 /* @socom-skeleton stub __dt__16CCycleButtonSpecFv */
-CCycleButtonSpec::~CCycleButtonSpec()
-{
-	/* 0x3a11e0: nothing of its own - the option pointers' vector only (the button made from
-	 * the spec deletes the options) and the button spec part */
-}
-
 /* @socom-skeleton stub GetType__15CRadioStripSpecFv */
 const char * CRadioStripSpec::GetType()
 {
@@ -403,42 +391,10 @@ CDlgObjSpec * CCheckBoxSpec::Copy()
 
 /* @socom-skeleton stub Copy__11CTickerSpecFv */
 /* release 0x3be4e0: deviating; source unchanged; the inline CTextSpec copy takes the new RIGHT_JUSTIFIED byte too */
-CDlgObjSpec * CTickerSpec::Copy()
-{
-	/* 0x39fac0: new (48 bytes) + the memberwise copy */
-	return new CTickerSpec(*this);
-}
-
 /* @socom-skeleton stub CreateDisplayObj__11CTickerSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr */
 /* release 0x3be450: deviating; source unchanged; a CTickerTapeText is 196 bytes (was 188), its members 8 further (zui.h) */
-C2D * CTickerSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *) const
-{
-	/* 0x39fa30: a CTickerTapeText in the menu font, loaded from this spec */
-	CTickerTapeText* text = new CTickerTapeText();
-	text->SetFont(font);
-	text->LoadSpec(*this);
-	return text;
-}
-
 /* @socom-skeleton stub Copy__16CCycleButtonSpecFv */
-CDlgObjSpec * CCycleButtonSpec::Copy()
-{
-	/* 0x39f9b0: new (252 bytes) + CButtonSpec(CButtonSpec &) + the own members */
-	return new CCycleButtonSpec(*this);
-}
-
 /* @socom-skeleton stub CreateDisplayObj__16CCycleButtonSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr */
-C2D * CCycleButtonSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *reloc) const
-{
-	/* 0x39f8e0: a CCycleButton in the menu font, loaded from this spec (taking its
-	 * options), its state images and caption set by InitializeButton */
-	CCycleButton* button = new CCycleButton();
-	button->_strCaption.SetFont(font);
-	button->LoadSpec(*this, reloc);
-	InitializeButton(button, reloc);
-	return button;
-}
-
 /* @socom-skeleton stub Copy__15CRadioStripSpecFv */
 CDlgObjSpec * CRadioStripSpec::Copy()
 {

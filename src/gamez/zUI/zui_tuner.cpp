@@ -39,6 +39,7 @@
 class SystemTuner : public UIVarMixin
 {
 public:
+	/* s2_proto 0x40d6a0: deviating; compiler only; the table address */
 	virtual ~SystemTuner() {}
 	virtual void UpdateUIVar(CUIVariable *) {} /* 0x3a2a10: empty */
 };
@@ -61,6 +62,7 @@ class CSoundTuner : public SystemTuner
 public:
 	/* 0x3c0cb0 (release; deviating, no fence: inline here): the same value to the volume
 	 * groups 0, 3, 4 and 5 (the prototype: group 0 only) */
+	/* In SOCOM 2 (0x40c890): volume group 14 too */
 	virtual void UpdateUIVar(CUIVariable *var) /* 0x3a27c0: volume group 0 */
 	{
 		f32 value;
@@ -71,6 +73,7 @@ public:
 			CSnd::SetGroupVol(3, value); /* 0x3c0d2c (release) */
 			CSnd::SetGroupVol(4, value);
 			CSnd::SetGroupVol(5, value);
+			CSnd::SetGroupVol(14, value); /* 0x40c9e0 (s2) */
 		}
 	}
 };
@@ -78,6 +81,7 @@ public:
 class CMusicTuner : public SystemTuner
 {
 public:
+	/* In SOCOM 2 (0x40c830): compiler only; the test's dead half is worked out in another order */
 	virtual void UpdateUIVar(CUIVariable *var) /* 0x3a2820: volume group 1 */
 	{
 		f32 value;
@@ -92,6 +96,7 @@ class CDialogTuner : public SystemTuner
 public:
 	/* 0x3c0a00 (release; deviating, no fence: inline here): the same value to the volume
 	 * groups 2 and 6 (the prototype: group 2 only) */
+	/* In SOCOM 2 (0x40c5b0): compiler only; the test's dead half is worked out in another order */
 	virtual void UpdateUIVar(CUIVariable *var) /* 0x3a2a20: volume group 2 */
 	{
 		f32 value;
@@ -107,6 +112,7 @@ public:
 class CBrightnessTuner : public SystemTuner
 {
 public:
+	/* In SOCOM 2 (0x40c7f0): compiler only; registers */
 	virtual void UpdateUIVar(CUIVariable *var) /* 0x3a2880: REAL, INTEGER, else 0 */
 	{
 		f32 value = 0.0f;
@@ -129,6 +135,7 @@ public:
 	explicit CStickSensitivityTuner(s32 stick) : m_stick(stick) {}
 	s32 m_stick; /* release: new member; +0x8 */
 	/* 0x3c0bb0 (release; deviating, no fence: inline here): the tuner's stick (was 1) */
+	/* In SOCOM 2 (0x40c780): compiler only; the test's dead half is worked out in another order */
 	virtual void UpdateUIVar(CUIVariable *var) /* 0x3a28c0: pad 0, stick 1 */
 	{
 		f32 value;
@@ -145,8 +152,10 @@ class CStickInertiaTuner : public SystemTuner
 public:
 	explicit CStickInertiaTuner(s32 stick) : m_stick(stick) {}
 	s32 m_stick; /* +0x8, as the other stick tuners' */
+	/* In SOCOM 2 (0x40ccc0): compiler only; the table address */
 	/* release 0x3c1050: new; the destructor of CStickInertiaTuner (name: the user's decision, name sheet row 202; the class from the release's RTTI): it detaches (~UIVarMixin); the port's implicit one */
 	/* release 0x3c0b30: new; CStickInertiaTuner::UpdateUIVar (name: the user's decision, name sheet row 201; slot +0xc): 1 - the value to pad 0's inertia of the tuner's stick (pad +0x1c4 + 40 x stick), where the prototype's acceleration tuner called CPad::SetAcceleration */
+	/* In SOCOM 2 (0x40c700): compiler only; the pad's inertia is at +0x2a4 + 40 x stick */
 	virtual void UpdateUIVar(CUIVariable *var)
 	{
 		f32 value;
@@ -162,6 +171,7 @@ public:
 	explicit CStickDeadzoneTuner(s32 stick) : m_stick(stick) {}
 	s32 m_stick; /* release: new member; +0x8 */
 	/* 0x3c0aa0 (release; deviating, no fence: inline here): the tuner's stick (was 1) */
+	/* In SOCOM 2 (0x40c660): compiler only; the test's dead half is worked out in another order */
 	virtual void UpdateUIVar(CUIVariable *var) /* 0x3a2980: pad 0, stick 1; 0.02 more, at most 1 */
 	{
 		f32 value;
@@ -180,12 +190,18 @@ public:
 };
 
 /* @socom-skeleton stub _pSoundTuner */
+
+/* s2_proto 0x559be4: new; at another address */
 SystemTuner* _pSoundTuner;
 
 /* @socom-skeleton stub _pMusicTuner */
+
+/* s2_proto 0x559be8: new; at another address */
 SystemTuner* _pMusicTuner;
 
 /* @socom-skeleton stub _pBrightnessTuner */
+
+/* s2_proto 0x559bec: new; at another address */
 SystemTuner* _pBrightnessTuner;
 
 /* @socom-skeleton stub _pStickSensitivityTuner */
@@ -203,6 +219,8 @@ SystemTuner* _pBrightnessTuner;
 SystemTuner* _pStickTuners[2][3]; /* [stick][sensitivity, inertia, dead zone] */
 
 /* @socom-skeleton stub _pDialogTuner */
+
+/* s2_proto 0x559c08: new; at another address */
 SystemTuner* _pDialogTuner;
 
 /* 0x48e850 (release), inside _pDialogTuner's row: the IOP reboot callback's registrant id
@@ -212,8 +230,9 @@ int _iTunerRebootCallback;
 namespace {
 /* port: no symbol - the sequence InitSystemTuners repeats per tuner: the variable (made
  * TEMPORARY, then marked PERMANENT), attached, the base (empty) UpdateUIVar run as in the
- * ELF's construction; then, for the tuners with a default, the variable set to it (REAL),
- * which the tuner applies through its dependents. As the ELF, the PERMANENT store is not
+ * ELF's construction; then, for the tuners with a default, the variable set to it (REAL, SetReal:
+ * SOCOM 2 leaves it alone when it has that value already), which the tuner applies through its
+ * dependents. As the ELF, the PERMANENT store is not
  * NULL-tested (it sits in the branch delay slot, e.g. 0x3a2290); only the attach is. */
 SystemTuner* MakeTuner(SystemTuner *tuner, const char *name, bool hasDefault, f32 value)
 {
@@ -227,13 +246,7 @@ SystemTuner* MakeTuner(SystemTuner *tuner, const char *name, bool hasDefault, f3
 	}
 
 	if (hasDefault && tuner->m_uivar != NULL)
-	{
-		CUIVariable* own = tuner->m_uivar;
-		own->DeleteChildren();
-		own->type = ZRDR_REAL;
-		own->real = value;
-		own->UpdateDependents();
-	}
+		tuner->m_uivar->SetReal(value);
 
 	return tuner;
 }
@@ -252,13 +265,15 @@ bool TunerRebootHandler(CIOPManager::RebootPhase, CIOPManager::RebootMode, void 
 
 /* @socom-skeleton stub InitSystemTuners__Fv */
 /* release 0x3c12d0: deviating; music starts at 0.85 (was 0.5); the sensitivity, inertia (STICK_INERTIA, was the acceleration tuner's STICK_ACCELERATION) and dead-zone tuners once per stick, sharing the three variables, the stick in their +0x8; then TunerRebootHandler registered with the IOP manager */
+/* s2_proto 0x40cf40: deviating; music starts at 1.0 (was 0.85); a default is set only when the variable does not have it already */
 void InitSystemTuners()
 {
 	/* 0x3a2220 (main): the seven tuners; sound and dialog volume start at 1, music and
 	 * brightness at 0.5; the stick tuners keep their variables' values. In the release ten:
-	 * music at 0.85 (0x3f59999a, 0x3c1460 (release)), the stick tuners for sticks 0 and 1 */
+	 * music at 0.85 (0x3f59999a, 0x3c1460 (release)), the stick tuners for sticks 0 and 1. In
+	 * SOCOM 2 music starts at 1 (0x40d0dc (s2)) */
 	_pSoundTuner = MakeTuner(new CSoundTuner(), "SOUND_VOLUME", true, 1.0f);
-	_pMusicTuner = MakeTuner(new CMusicTuner(), "MUSIC_VOLUME", true, 0.850000024f /* 0x3f59999a */);
+	_pMusicTuner = MakeTuner(new CMusicTuner(), "MUSIC_VOLUME", true, 1.0f);
 	_pBrightnessTuner = MakeTuner(new CBrightnessTuner(), "BRIGHTNESS", true, 0.5f);
 
 	/* release 0x479dd8: deviating; @1928, "STICK_INERTIA" (was "STICK_ACCELERATION") */
@@ -275,6 +290,7 @@ void InitSystemTuners()
 
 /* @socom-skeleton stub UninitSystemTuners__Fv */
 /* release 0x3c0dc0: deviating; the ten tuners of the release deleted and cleared, then the IOP reboot callback unregistered */
+/* s2_proto 0x40ca00: deviating; compiler only; a second test of each pointer (operator delete's) */
 void UninitSystemTuners()
 {
 	/* 0x3a1d80: each tuner deleted (virtual dtor: it detaches) and cleared */
@@ -297,6 +313,7 @@ void UninitSystemTuners()
 }
 
 /* release 0x3c08d0: new; UpdateSystemTuners (name: the user's decision, name sheet 2 row 400): every tuner that is set applies its variable again (UpdateUIVar, slot +0xc), in the globals' order; caller UIStoreOptions (zAnim) */
+/* s2_proto 0x40c450: deviating; compiler only; the tables are read in another order */
 void UpdateSystemTuners()
 {
 	SystemTuner* tuners[] =
@@ -312,3 +329,17 @@ void UpdateSystemTuners()
 			tuners[i]->UpdateUIVar(tuners[i]->m_uivar);
 	}
 }
+
+/* The tuners' destructors (0x40cbc0 .. 0x40cec0) are made by the compiler: only DetachUIVar's argument, which it does not read, is new */
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x52f590: new; the string "STICK_SENSITIVITY" */
+/* s2_proto 0x52f5a8: new; the string "STICK_INERTIA" */
+/* s2_proto 0x52f5b8: new; the string "STICK_DEADZONE" */
+/* s2_proto 0x559bf0: new; _pStickTuners: stick 0's sensitivity */
+/* s2_proto 0x559bf4: new; _pStickTuners: stick 0's inertia */
+/* s2_proto 0x559bf8: new; _pStickTuners: stick 0's dead zone */
+/* s2_proto 0x559bfc: new; _pStickTuners: stick 1's sensitivity */
+/* s2_proto 0x559c00: new; _pStickTuners: stick 1's inertia */
+/* s2_proto 0x559c04: new; _pStickTuners: stick 1's dead zone */
+/* s2_proto: removed; strings of SOCOM 1's release that are at another address now: 0x479dc0 "STICK_SENSITIVITY", 0x479dd8 "STICK_INERTIA", 0x479de8 "STICK_DEADZONE"; objects at another address now: 0x48e828 _pSoundTuner, 0x48e830 _pBrightnessTuner, 0x48e838, 0x48e83c, 0x48e840, 0x48e844, 0x48e848 the later five of _pStickTuners, 0x48e84c _pDialogTuner */

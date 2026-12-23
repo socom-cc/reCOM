@@ -402,6 +402,20 @@ public:
 	virtual void SetMapOffset(int x, int y) { C2DBitmap::SetPos(x, y, x + m_iWidth, y + m_iHeight); } /* 0x393800 */
 	virtual void UpdateUIVar(CUIVariable *) {}
 	void LoadSpec(const CImageSpec &, zdb::CTexHandle *);
+	/* In SOCOM 2 (0x3f1a60, zUI's row): a function of its own again; 0 stops the pulse */
+	void SetPulse(f32 period)
+	{
+		if (period == 0.0f)
+		{
+			SetTrans(128.0f);
+			m_pulsing = false;
+		}
+		else
+		{
+			m_pulsing = true;
+			m_period = period;
+		}
+	}
 	/* @socom-skeleton end 9CPlainBmp */
 };
 
@@ -900,32 +914,36 @@ public:
 	u32 m_commands[30][4];
 	s32 m_numCommands;   /* +0x400 */
 
-	/* port: no symbol - the ELF inlines this state switch in SetNormal, SetPressed,
-	 * SetActive, Tick and SetCanHandleInput: background image, caption scale, colour,
-	 * glow and the image's pulse */
+	/* SOCOM 2: the state switch is in functions (SOCOM 1 had it inline in SetNormal, SetPressed,
+	 * SetActive, Tick and SetCanHandleInput) */
+	/* In SOCOM 2 (0x3f1b70, zUI's row) */
+	void LoadStateBitmap(zdb::CTexHandle* texture)
+	{
+		_bmp.C2DBitmap::Load(0.0f, 0.0f, _fWidth, _fHeight, texture);
+	}
+	/* In SOCOM 2 (0x3f1b60, zUI's row) */
+	void SetCaptionScale(f32 scale) { _strCaption.m_scale = scale; }
+	/* In SOCOM 2 (0x3f1ac0, zUI's row): the caption's colour and glow */
+	void SetStateColor(const CPnt3D& color, f32 glowTime, f32 glowStart, f32 glowEnd, bool glowy)
+	{
+		_strCaption.m_color.x = color.x;
+		_strCaption.m_color.y = color.y;
+		_strCaption.m_color.z = color.z;
+		_strCaption.SetTrans(100.0f);
+		_strCaption.m_Type = glowy ? STRING_GLOWY : STRING_PLAIN;
+		_strCaption.m_fadeTime = glowTime;
+		_strCaption.m_fadeMax = glowEnd;
+		_strCaption.m_fadeMin = glowStart;
+	}
+	/* In SOCOM 2 (0x3fa4d0, zUI's row): called by SetCanHandleInput, with the four parts written
+	 * out; SetNormal, SetPressed, SetActive and Tick call the four parts themselves, in this order */
 	void ShowState(const ButtonState& state)
 	{
-		m_currentState = &state; /* release: first, in every inlined copy (0x3a6308 (release)) */
-		_bmp.C2DBitmap::Load(0.0f, 0.0f, _fWidth, _fHeight, state._Texture);
-		_strCaption.m_scale = state._fScale;
-		_strCaption.m_color.x = state._pntTextColor.x;
-		_strCaption.m_color.y = state._pntTextColor.y;
-		_strCaption.m_color.z = state._pntTextColor.z;
-		_strCaption.SetTrans(100.0f);
-		_strCaption.m_Type = state._bGlowy ? STRING_GLOWY : STRING_PLAIN;
-		_strCaption.m_fadeTime = state._fGlowTime;   /* SetFadeTimeMaxMin 0x38a870 */
-		_strCaption.m_fadeMax = state._iGlowEnd;
-		_strCaption.m_fadeMin = state._iGlowStart;
-		if (state._fPulseTime == 0.0f)                /* CPlainBmp::SetPulse 0x38a810 */
-		{
-			_bmp.SetTrans(128.0f);
-			_bmp.m_pulsing = false;
-		}
-		else
-		{
-			_bmp.m_pulsing = true;
-			_bmp.m_period = state._fPulseTime;
-		}
+		m_currentState = &state;
+		LoadStateBitmap(state._Texture);
+		SetCaptionScale(state._fScale);
+		SetStateColor(state._pntTextColor, state._fGlowTime, state._iGlowStart, state._iGlowEnd, state._bGlowy);
+		_bmp.SetPulse(state._fPulseTime);
 	}
 	/* @socom-skeleton decl 9C2DButton */
 public:
@@ -933,6 +951,7 @@ public:
 	virtual void Tick(float);
 	virtual bool HandlePad(const CPad *, int);
 	/* In the release (0x3aced0, zUI's row): an enabled button showing ACTIVE stays so (m_currentState), was always NORMAL; members +4 */
+	/* In SOCOM 2 (0x3fa460, zUI's row): source unchanged; DISABLED through ShowState */
 	virtual void SetCanHandleInput(bool enable) /* 0x393840: enabled shows NORMAL, disabled DISABLED */
 	{
 		m_active_and_handling_input = enable;
@@ -947,6 +966,7 @@ public:
 	}
 	virtual void SetActive();
 	/* In the release (0x3a3f70, zUI's row): ShowState stores m_currentState; members +4 */
+	/* In SOCOM 2 (0x3f19e0, zUI's row): source unchanged; the state's four parts are calls */
 	virtual void SetNormal() /* 0x387ad0 */
 	{
 		if (!CanHandleInput())
@@ -959,8 +979,10 @@ public:
 	virtual bool TickZAnimCmd(_zanim_cmd_hdr *, float *, bool *);
 	virtual int GetZAnimCmdType(const char *);
 	/* In the release (0x3b1a20, zUI's row): source unchanged; SetTrans one slot further (C2D's new slot) */
+	/* In SOCOM 2 (0x3fed40, zUI's row): source unchanged */
 	virtual void SetBackgroundAlpha(float alpha) { _bmp.SetTrans(128.0f * alpha); } /* 0x393a00 */
 	/* In the release (0x3a62c0, zUI's row): ShowState stores m_currentState; members +4 */
+	/* In SOCOM 2 (0x3f3f00, zUI's row): source unchanged; the state's four parts are calls */
 	virtual void SetPressed() /* 0x389d20: PRESSED for 0.2 s (Tick restores ACTIVE) */
 	{
 		if (!CanHandleInput())
@@ -970,6 +992,7 @@ public:
 		ShowState(_PressedState);
 	}
 	/* In the release (0x3b1980, zUI's row): source unchanged; _bCaptionCentered +4 (+0xb4), the two fptosi calls inline */
+	/* In SOCOM 2 (0x3feca0, zUI's row): source unchanged */
 	virtual void DrawBackground(const CMatrix &transform, zdb::CTextureRelocMgr *reloc) /* 0x393940 */
 	{
 		/* a centred caption centres the image on the node */

@@ -35,7 +35,9 @@
 #include "gamez/zValve/zvalve.h" /* CValve (Serialize) */
 
 /* release 0x3bd630: new; CUIVariable::CUIVariable(const CUIVariable &) (the user's decision, name sheet 2 row 469) */
-CUIVariable::CUIVariable(const CUIVariable &other) : _zrdr(), m_longevity(UIVL_DORMANT)
+/* s2_proto 0x4093f0: deviating; a variable is a UIVarMixin too now (+0x8) and has a table of its own; the callback and its argument are not copied */
+CUIVariable::CUIVariable(const CUIVariable &other) : _zrdr(), UIVarMixin(), m_longevity(UIVL_DORMANT),
+	m_onchange(NULL), m_onchange_arg(NULL) /* port: the ELF leaves both unset (0x4093f0 (s2)), and the manager's 256 variables are such copies */
 {
 	/* 0x3bd630 (release): the copy the vector<CUIVariable> insert 0x1fe950 (release) builds
 	 * its elements with (six calls; the prototype's insert copied memberwise inline). Only the
@@ -50,22 +52,12 @@ CUIVariable::CUIVariable(const CUIVariable &other) : _zrdr(), m_longevity(UIVL_D
 
 /* @socom-skeleton stub Destroy__11CUIVariableFv */
 /* release 0x3bd530: deviating; the attached list is emptied (its size 0) but keeps its storage (was swapped with an empty one) */
+/* s2_proto 0x409300: deviating; DetachAll is a call */
 void CUIVariable::Destroy()
 {
-	/* 0x39ebc0: detach every object (from the front again after each one that was
-	 * attached), drop the list, free a cloned value and become a free (dormant) slot. The
-	 * value word itself is left as it was. */
-	for (std::vector<UIVarMixin*>::iterator it = m_attached_items.begin(); !m_attached_items.empty() && it != m_attached_items.end(); )
-	{
-		UIVarMixin* item = *it;
-		bool attached = item->m_uivar == this
-			&& std::find(m_attached_items.begin(), m_attached_items.end(), item) != m_attached_items.end();
-
-		item->DetachUIVar(this);
-		it = attached ? m_attached_items.begin() : it + 1;
-	}
-
-	m_attached_items.clear(); /* 0x3bd5b0 (release); the prototype swapped it with an empty one */
+	/* 0x39ebc0: detach every object, free a cloned value and become a free (dormant) slot. The
+	 * value word itself is left as it was, and so is the callback. */
+	DetachAll();
 
 	if (!packed)
 		DeleteChildren();
@@ -79,28 +71,33 @@ void CUIVariable::Destroy()
 
 /* @socom-skeleton stub DetachAll__11CUIVariableFv */
 /* release 0x3bd400: deviating; the attached list is emptied (its size 0) but keeps its storage (was swapped with an empty one) */
+/* s2_proto 0x408e60: deviating; compiler only; DetachUIVar is a call and gives the answer that was worked out here */
 void CUIVariable::DetachAll()
 {
-	/* 0x39ea70: as Destroy's first half (UIVarMixin::DetachUIVar inline), then the list's
-	 * storage is released (in the release only emptied) */
-	for (std::vector<UIVarMixin*>::iterator it = m_attached_items.begin(); !m_attached_items.empty() && it != m_attached_items.end(); )
-	{
-		UIVarMixin* item = *it;
-		bool attached = item->m_uivar == this
-			&& std::find(m_attached_items.begin(), m_attached_items.end(), item) != m_attached_items.end();
+	/* 0x39ea70: from the front again after each object that was attached; then the list is
+	 * emptied and keeps its storage */
+	std::vector<UIVarMixin*>::iterator it = m_attached_items.begin();
 
-		item->DetachUIVar(this);
-		it = attached ? m_attached_items.begin() : it + 1;
+	while (!m_attached_items.empty() && it != m_attached_items.end())
+	{
+		if ((*it)->DetachUIVar(this))
+			it = m_attached_items.begin();
+		else
+			++it;
 	}
 
 	m_attached_items.clear(); /* 0x3bd508 (release); the prototype swapped it with an empty one */
 }
 
 /* @socom-skeleton body Set__11CUIVariableFP5_zrdr */
+/* s2_proto 0x408c60: deviating; nothing happens when the new value equals the old one: the attached objects are not updated then */
 void CUIVariable::Set(_zrdr* reader)
 {
 	/* 0x39e940: the value becomes a clone of the reader (its strings in the manager's
 	 * current table; a cloned array starts unpacked), then every attached object updates */
+	if (zrdr_compare(this, reader)) /* 0x408c78 (s2) */
+		return;
+
 	if (!packed)
 		DeleteChildren();
 
@@ -117,12 +114,11 @@ void CUIVariable::Set(_zrdr* reader)
 		packed = false;
 
 	delete copy; /* the node only: its children now belong to this variable */
-
-	for (std::vector<UIVarMixin*>::iterator it = m_attached_items.begin(); it != m_attached_items.end(); ++it)
-		(*it)->UpdateUIVar(this);
+	UpdateDependents(); /* inline in the ELF */
 }
 
 /* @socom-skeleton stub UpdateDependents__11CUIVariableFv */
+/* s2_proto 0x408bd0: deviating; compiler only; the vector's end is worked out by the newer library */
 void CUIVariable::UpdateDependents()
 {
 	/* 0x39e8d0 */
@@ -131,23 +127,25 @@ void CUIVariable::UpdateDependents()
 }
 
 /* @socom-skeleton stub __as__11CUIVariableFPCc */
+/* s2_proto 0x408aa0: deviating; NULL and the string it has already change nothing, and the attached objects are not updated */
 CUIVariable * CUIVariable::operator=(const char *value)
 {
 	/* 0x39e7e0: the value becomes that string (in the manager's current table) */
+	if (value == NULL || (type == ZRDR_STRING && strcmp(string, value) == 0)) /* 0x408ab4, 0x408ad8 (s2) */
+		return this;
+
 	if (!packed)
 		DeleteChildren();
 
 	type = ZRDR_STRING;
 	string = theUIVarManager.CurrentTable()->CreateString(value);
-
-	for (std::vector<UIVarMixin*>::iterator it = m_attached_items.begin(); it != m_attached_items.end(); ++it)
-		(*it)->UpdateUIVar(this);
-
+	UpdateDependents(); /* inline in the ELF */
 	return this;
 }
 
 /* @socom-skeleton stub Format__11CUIVariableFP5_zrdrPci */
 /* release 0x3bcfb0: deviating; an array's elements follow each other without the " \n" after each (the string @2370 0x462980 is gone) */
+/* s2_proto 0x4088f0: deviating; compiler only; _zrdr's getters inline */
 char * CUIVariable::Format(_zrdr *value, char *buffer, int size)
 {
 	/* 0x39e610: a value as text - an integer "%d" and a real "%f" (each needs 16 bytes), a
@@ -190,6 +188,7 @@ char * CUIVariable::Format(_zrdr *value, char *buffer, int size)
 }
 
 /* @socom-skeleton stub _Refresh__FP5_zrdrP7CSTable */
+/* s2_proto 0x4086a0: deviating; compiler only; one more level of the recursion inline */
 void _Refresh(_zrdr *value, CSTable *table)
 {
 	/* 0x39e420 (CollectGarbage): every string of the value made again in the table: a
@@ -221,58 +220,40 @@ void _Refresh(_zrdr *value, CSTable *table)
 }
 
 /* @socom-skeleton stub AttachUIVar__10UIVarMixinFP11CUIVariable */
+/* s2_proto 0x4085f0: deviating; compiler only; DetachUIVar and AttachItem are calls */
 void UIVarMixin::AttachUIVar(CUIVariable *var)
 {
-	/* 0x39e1e0: leave the old variable's list, then join the new one's (once). The ELF
-	 * repeats the attach inline after this; m_uivar is already var there, so it ends. */
+	/* 0x39e1e0: leave the old variable's list, then join the new one's (once) */
 	if (m_uivar == var)
 		return;
 
 	if (m_uivar != NULL)
-	{
-		CUIVariable* old = m_uivar;
-		m_uivar = NULL;
-		std::vector<UIVarMixin*>::iterator it = std::find(old->m_attached_items.begin(), old->m_attached_items.end(), this);
-
-		if (it != old->m_attached_items.end())
-		{
-			(*it)->DetachUIVar(old);
-			old->m_attached_items.erase(it);
-		}
-	}
+		DetachUIVar(m_uivar);
 
 	m_uivar = var;
 
 	if (m_uivar != NULL)
-	{
-		std::vector<UIVarMixin*>& items = m_uivar->m_attached_items;
-
-		if (std::find(items.begin(), items.end(), this) == items.end())
-			items.insert(items.end(), this);
-	}
+		m_uivar->AttachItem(this);
 }
 
 /* @socom-skeleton stub DetachUIVar__10UIVarMixinFP11CUIVariable */
-void UIVarMixin::DetachUIVar(CUIVariable *var)
+/* s2_proto 0x408590: deviating; compiler only; DetachItem is a call */
+bool UIVarMixin::DetachUIVar(CUIVariable *var)
 {
-	/* 0x39e100: from that variable (NULL: the attached one), if attached to it */
+	/* 0x39e100: from that variable (NULL: the attached one), if attached to it. The answer: it
+	 * was on the variable's list */
 	if (var == NULL)
 		var = m_uivar;
 
 	if (var == NULL || m_uivar != var)
-		return;
+		return false;
 
 	m_uivar = NULL;
-	std::vector<UIVarMixin*>::iterator it = std::find(var->m_attached_items.begin(), var->m_attached_items.end(), this);
-
-	if (it != var->m_attached_items.end())
-	{
-		(*it)->DetachUIVar(var); /* already detached: does nothing */
-		var->m_attached_items.erase(it);
-	}
+	return var->DetachItem(this);
 }
 
 /* @socom-skeleton stub __dt__13CUIVarManagerFv */
+/* s2_proto 0x4084e0: deviating; compiler only; the string tables have a table of their own */
 CUIVarManager::~CUIVarManager()
 {
 	/* 0x39e050: the variables are cleared first (0x39e080), then the two string tables and
@@ -281,31 +262,22 @@ CUIVarManager::~CUIVarManager()
 }
 
 /* @socom-skeleton stub Reset__13CUIVarManagerFv */
+/* s2_proto 0x408430: deviating; compiler only; Destroy is a call */
 void CUIVarManager::Reset()
 {
 	/* 0x39df70: every TEMPORARY variable is detached, freed and made dormant (the others
 	 * survive), then the string tables are compacted */
 	for (iterator it = begin(); it != end(); ++it)
 	{
-		if (it->m_longevity != UIVL_TEMPORARY)
-			continue;
-
-		it->DetachAll();
-
-		if (!it->packed)
-			it->DeleteChildren();
-
-		it->m_varname = NULL;
-		it->type = ZRDR_INTEGER;
-		it->isclone = false;
-		it->packed = false;
-		it->m_longevity = UIVL_DORMANT;
+		if (it->m_longevity == UIVL_TEMPORARY)
+			it->Destroy();
 	}
 
 	CollectGarbage();
 }
 
 /* @socom-skeleton stub CollectGarbage__13CUIVarManagerFv */
+/* s2_proto 0x408260: deviating; compiler only; Refresh is a call, Clear goes through the table (the member order of a variable moved) */
 void CUIVarManager::CollectGarbage()
 {
 	/* 0x39ddf0 (CGameMenu::Clear, Reset): the other string table becomes current; every name
@@ -317,12 +289,9 @@ void CUIVarManager::CollectGarbage()
 	m_currtab = old == 0 ? 1 : 0;
 
 	for (iterator it = begin(); it != end(); ++it)
-	{
-		it->m_varname = m_stab[m_currtab].CreateString(it->m_varname);
-		_Refresh(&*it, &m_stab[m_currtab]);
-	}
+		it->Refresh(&m_stab[m_currtab]);
 
-	m_stab[old].Clear();
+	m_stab[old].Clear(); /* virtual in SOCOM 2 */
 	char* buffer = m_packbuf[m_currtab];
 	u32 left = sizeof(m_packbuf[0]);
 
@@ -347,6 +316,7 @@ void CUIVarManager::CollectGarbage()
 }
 
 /* @socom-skeleton stub FindDormantVar__13CUIVarManagerFPCcP5_zrdr15UIVAR_LONGEVITY */
+/* s2_proto 0x4081d0: deviating; compiler only; Revive is a call */
 CUIVariable * CUIVarManager::FindDormantVar(const char *name, _zrdr *reader, UIVAR_LONGEVITY longevity)
 {
 	/* 0x39dd30: the first free slot takes the name, longevity and value */
@@ -355,12 +325,7 @@ CUIVariable * CUIVarManager::FindDormantVar(const char *name, _zrdr *reader, UIV
 		if (it->m_longevity != UIVL_DORMANT)
 			continue;
 
-		it->m_varname = theUIVarManager.CurrentTable()->CreateString(name); /* 0x39dd74: the global's table */
-		it->m_longevity = longevity;
-
-		if (reader != NULL)
-			it->Set(reader);
-
+		it->Revive(name, reader, longevity);
 		return &*it;
 	}
 
@@ -368,6 +333,7 @@ CUIVariable * CUIVarManager::FindDormantVar(const char *name, _zrdr *reader, UIV
 }
 
 /* @socom-skeleton stub Find__13CUIVarManagerFPCc */
+/* s2_proto 0x408100: deviating; compiler only; the variable's members moved */
 CUIVariable * CUIVarManager::Find(const char *name)
 {
 	/* 0x39dc90: a live variable of that name (case-insensitive) */
@@ -381,6 +347,7 @@ CUIVariable * CUIVarManager::Find(const char *name)
 }
 
 /* @socom-skeleton body Add__13CUIVarManagerFPCcP5_zrdr15UIVAR_LONGEVITY */
+/* s2_proto 0x407fc0: deviating; compiler only; FindDormantVar is a call */
 CUIVariable* CUIVarManager::Add(const char* name, _zrdr* reader, UIVAR_LONGEVITY longevity)
 {
 	/* 0x39da20: the live variable of that name (a TEMPORARY one takes the new value; a
@@ -402,6 +369,7 @@ CUIVariable* CUIVarManager::Add(const char* name, _zrdr* reader, UIVAR_LONGEVITY
 }
 
 /* @socom-skeleton stub Serialize__13CUIVarManagerFi */
+/* s2_proto 0x407e70: deviating; compiler only; the variable's members moved */
 void CUIVarManager::Serialize(int)
 {
 	/* 0x39d900 (the save manager, a save): every PERSISTENT variable with a name is saved
@@ -427,50 +395,101 @@ void CUIVarManager::Serialize(int)
 }
 
 /* @socom-skeleton stub UnSerialize__13CUIVarManagerFPCcP8CRdrFilei */
+/* s2_proto 0x407e10: deviating; calls Add and Set, so a value equal to the one the variable has updates nothing */
 void CUIVarManager::UnSerialize(const char *name, CRdrFile *reader, int)
 {
 	/* 0x39d730 (the save manager, a loaded save): the saved value (the reader's first
-	 * element) goes into the variable of that name, made PERSISTENT (a new one from a free
-	 * slot; a TEMPORARY one takes it through Set); then it is cloned in again into the
-	 * current string table (an array unpacked) and the attached objects update. ELF quirks
-	 * kept: the value is set twice for a TEMPORARY variable; a free slot that is not found
-	 * is used anyway (NULL). port: a save without a value is cloned from NULL in the ELF;
-	 * the port skips the second copy then */
+	 * element) goes into the variable of that name, made PERSISTENT; then it is set again,
+	 * which reaches a PERMANENT or PERSISTENT variable too. ELF quirk kept: a free slot that
+	 * is not found is used anyway (NULL). port: a save without a value is compared with and
+	 * cloned from address 0 in the ELF; the port leaves the variable alone then */
 	_zrdr* value = NULL;
 
 	if (reader->IsArray() && reader->GetArraySize() != 0)
 		value = &reader->array[0];
 
-	CUIVariable* var = Find(name);
-
-	if (var == NULL)
-		var = FindDormantVar(name, value, UIVL_PERSISTENT);
-	else if (value != NULL && var->m_longevity != UIVL_PERSISTENT && var->m_longevity != UIVL_PERMANENT)
-		var->Set(value);
-
-	if (var->m_longevity < UIVL_PERSISTENT)
-		var->m_longevity = UIVL_PERSISTENT;
-
-	if (!var->packed)
-		var->DeleteChildren();
+	CUIVariable* var = Add(name, value, UIVL_PERSISTENT);
 
 	if (value != NULL)
+		var->Set(value);
+}
+
+/* s2_proto 0x408650: new; CUIVariable::Refresh: the name and the value's strings made again in a table */
+void CUIVariable::Refresh(CSTable *table)
+{
+	/* 0x408650 (s2; CollectGarbage): the name and every string of the value made again in the table */
+	m_varname = table->CreateString(m_varname);
+	_Refresh(this, table);
+}
+
+/* s2_proto 0x408ef0: new; CUIVariable::DetachItem: an object leaves the list */
+bool CUIVariable::DetachItem(UIVarMixin *item)
+{
+	/* 0x408ef0 (s2; UIVarMixin::DetachUIVar, which has cleared the item's variable before): the
+	 * item leaves the list; false: it was not on it */
+	std::vector<UIVarMixin*>::iterator it = std::find(m_attached_items.begin(), m_attached_items.end(), item);
+
+	if (it == m_attached_items.end())
+		return false;
+
+	(*it)->DetachUIVar(this); /* detached already: does nothing. Inline in the ELF, two levels */
+	m_attached_items.erase(it);
+	return true;
+}
+
+/* s2_proto 0x4091f0: new; CUIVariable::AttachItem: an object joins the list, once */
+void CUIVariable::AttachItem(UIVarMixin *item)
+{
+	/* 0x4091f0 (s2; UIVarMixin::AttachUIVar): joins the list, once */
+	if (std::find(m_attached_items.begin(), m_attached_items.end(), item) == m_attached_items.end())
+		m_attached_items.push_back(item);
+
+	item->AttachUIVar(this); /* from AttachUIVar it is attached already: does nothing */
+}
+
+/* s2_proto 0x409380: new; CUIVariable::Revive: a free slot taken again */
+void CUIVariable::Revive(const char *name, _zrdr *reader, UIVAR_LONGEVITY longevity)
+{
+	/* 0x409380 (s2; FindDormantVar): a free slot taken again */
+	m_varname = theUIVarManager.CurrentTable()->CreateString(name);
+	m_longevity = longevity;
+
+	if (reader != NULL)
+		Set(reader);
+}
+
+/* s2_proto 0x559be0: new; how many OnOverflow run. guess: the name */
+static s32 s_nOverflow;
+
+/* s2_proto 0x409550: new; CUIVarSTable::OnOverflow: a full table: the strings in use go to the other one */
+char * CUIVarSTable::OnOverflow(const char *str)
+{
+	/* 0x409550 (s2; CSTable's virtual): the table is full: the strings in use go to the other
+	 * table, and the new one after them. While that runs a second overflow gets NULL */
+	char* string = NULL;
+
+	if (s_nOverflow++ == 0)
 	{
-		_zrdr* copy = new _zrdr(value, CurrentTable());
-		var->type = copy->type;
-		var->isclone = copy->isclone;
-		var->packed = copy->packed;
-		var->shared = copy->shared;
-		var->unused = copy->unused;
-		var->length = copy->length;
-		var->integer = copy->integer;
-
-		if (var->type == ZRDR_ARRAY)
-			var->packed = false;
-
-		delete copy; /* the node only: its children now belong to the variable */
+		theUIVarManager.CollectGarbage();
+		string = theUIVarManager.CurrentTable()->CreateString(str);
 	}
 
-	for (std::vector<UIVarMixin*>::iterator it = var->m_attached_items.begin(); it != var->m_attached_items.end(); ++it)
-		(*it)->UpdateUIVar(var);
+	s_nOverflow--;
+	return string;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x409110: new; library instance; std::vector<UIVarMixin*>::iterator::iterator */
+/* s2_proto 0x409120: new; library instance; std::vector<UIVarMixin*>::erase */
+/* s2_proto 0x409130: new; library instance; std::vector<UIVarMixin*>::iterator::base */
+/* s2_proto 0x409140: new; library instance; std::vector<UIVarMixin*>::iterator::operator== */
+/* s2_proto 0x409160: new; library instance; std::vector<UIVarMixin*>::iterator::iterator */
+/* s2_proto 0x409170: new; library instance; std::vector<UIVarMixin*>::iterator::operator* */
+/* s2_proto 0x409180: new; library instance; std::vector<UIVarMixin*>::iterator::operator!= */
+/* s2_proto 0x4091a0: new; library instance; std::vector<UIVarMixin*>::iterator::operator++ */
+/* s2_proto 0x4091c0: new; library instance; std::vector<UIVarMixin*>::begin */
+/* s2_proto 0x4091d0: new; library instance; std::vector<UIVarMixin*>::end */
+/* s2_proto 0x52f148: deviating; the string "%f" */
+/* s2_proto 0x52f150: new; the string "%s" */
+/* s2_proto 0x52f158: new; an empty text (the "none" of CUIVariable::Format) */
+/* s2_proto: removed; strings of SOCOM 1's release that are at another address now: 0x4798f0 "%s", 0x4798f8 an empty one */

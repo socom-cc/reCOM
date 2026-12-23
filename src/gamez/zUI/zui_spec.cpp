@@ -206,6 +206,8 @@ CWrapSpec::CWrapSpec(_zrdr* reader) : CTextSpec(reader), m_width(0.0f), m_spacin
 		zrdr_findIPNT2D(up, "SIZE", &m_upArrowSize);
 		zrdr_findIPNT2D(up, "OFFSET", &m_upArrowOffset);
 	}
+
+	m_autoScroll = zrdr_findtag(reader, "AUTOSCROLL") != NULL; /* SOCOM 2: 0x405798 (s2) */
 }
 
 /* @socom-skeleton stub GetControlSpec__FP5_zrdrPCc */
@@ -235,9 +237,6 @@ CDlgObjSpec * GetControlSpec(_zrdr *reader, const char *type)
 
 	if (strcmp("CHECKBOX", type) == 0)
 		return new CCheckBoxSpec(reader);
-
-	if (strcmp("CYCLEBUTTON", type) == 0)
-		return new CCycleButtonSpec(reader);
 
 	if (strcmp("RADIOSTRIP", type) == 0)
 		return new CRadioStripSpec(reader);
@@ -315,9 +314,6 @@ CDlgObjSpec * GetObjectSpec(_zrdr *reader, const char *type)
 
 	if (strcmp("WRAPPEDTEXT", type) == 0)
 		return new CWrapSpec(reader);
-
-	if (strcmp("TICKERTAPETEXT", type) == 0)
-		return new CTickerSpec(reader);
 
 	if (strcmp("PROGRESSBAR", type) == 0)
 		return new CHProgressBarSpec(reader);
@@ -716,6 +712,8 @@ CUIListBoxSpec::CUIListBoxSpec(_zrdr *reader) : CImageSpec(reader)
 	m_normal = normal ? normal : "";
 	m_pressed = pressed ? pressed : "";
 	m_active = active ? active : "";
+	m_highlightOffset = 0;
+	zrdr_findint(reader, "HIGHLIGHT_OFFSET", &m_highlightOffset, 1); /* SOCOM 2: 0x4017d0 (s2) */
 
 	if (_zrdr* arrow = zrdr_findtag(reader, "DOWN_ARROW"))
 	{
@@ -1060,29 +1058,6 @@ CRadioStripSpec::CRadioStripSpec(_zrdr *reader) : CButtonSpec(reader)
 }
 
 /* @socom-skeleton stub __ct__16CCycleButtonSpecFP5_zrdr */
-CCycleButtonSpec::CCycleButtonSpec(_zrdr *reader) : CButtonSpec(reader)
-{
-	/* 0x3952e0: a button spec plus XMARGIN / YMARGIN (or MARGIN) and the OPTIONS: each a
-	 * CycleItem (its anim by ParseButtonAnim, its PICTURE). port: the margins zeroed where
-	 * the ELF leaves memory as it was */
-	m_margin.x = 0;
-	m_margin.y = 0;
-	_zrdr* options = zrdr_findtag(reader, "OPTIONS");
-	zrdr_findint(reader, "XMARGIN", &m_margin.x, 1);
-	zrdr_findint(reader, "YMARGIN", &m_margin.y, 1);
-	zrdr_findIPNT2D(reader, "MARGIN", &m_margin);
-
-	for (u32 i = 0; options != NULL && options->IsArray() && i < options->GetArraySize(); i++)
-	{
-		_zrdr* entry = options->Get(i);
-		CycleItem* option = new CycleItem();
-		ParseButtonAnim(entry, &option->m_action);
-		char* picture = zrdr_findstring(entry, "PICTURE");
-		option->m_picture = picture != NULL ? picture : "";
-		m_options.push_back(option);
-	}
-}
-
 /* @socom-skeleton stub __dt__13CDesignDlgObjFv */
 CDesignDlgObj::~CDesignDlgObj()
 {
