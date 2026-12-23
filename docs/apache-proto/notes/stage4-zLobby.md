@@ -108,7 +108,10 @@ none for friends, clan messages or the servers' list.
 
 # Part 2: the lobby's states, rooms, games, ladders and the local network
 
-Second agent (part 2): pending.
+Second agent (part 2, 2026-12-23): no fault. A fresh build is byte for byte the author's last; 19772 steps with fresh seeds, 0 differ; five chosen controls noticed. Read against the instructions: the
+states and their times, the errors, the local network, `zNetHost`, the game record's formats, the ranks, the rooms' constructors. The three pairs doubted below are confirmed as wrong. Not compared one by one:
+the records of `medius.h` (their sizes are, by the runs), every reader of `znet.h`'s layouts in zFTS and Apps/FTS. A variable of type string with a NULL text would become the game's name in the target
+(0x4520c8, 0x43ef04), ours keeps "testgame"; `CUIVariable` never stores NULL. Comments and the open points corrected.
 
 `lobby_state.cpp`, `lobby_roomlist.cpp`, `lobby_game.cpp`, `lobby_ladder.cpp`, `lobby_lan.cpp`, `lobby_medius.cpp`, `lobby_playerlist.cpp`, `lobby_status.cpp`: 101 deviating, 11 exact, 94 new
 functions (2026-12-23). The module's row in `stage4-modules.tsv` is for both parts.
@@ -157,7 +160,8 @@ Names of my own: `GameStats` and its members, `RoomGame::Take`, `m_unk_194`, `m_
 - `cbGetClanLadderRanking` asks for the list from the place itself, not from two above it. `cbClearGameListFilter` does not read the password filter. `GamePassesFilters` with the locked filter 0 passes nothing.
 - `JoinGame` and `LanJoinGame` write a line "%s %d" of the map numbers that nobody reads; here only a comment.
 - Not kept (each with a comment): texts copied past the end of a short one end there; a new game's `m_stale` starts false (unset there); the constructor of a room clears its whole record.
-- `SOCOM_PORT` only: `AdvanceMissionSequence` does not read behind the 32nd entry; the LAN's functions test for a list that is not open, `LobbyReadyToConnectStateHandler` for the valve and the game.
+- The port's own: `AdvanceMissionSequence` does not read behind the 32nd entry; the LAN's functions test for a list that is not open. `SOCOM_PORT` only: `GetGameRulesSet` and `LobbyGameStatus` test for the valve and the game;
+  `LobbyReadyToConnectStateHandler` uses `theMission.m_pNetGame` untested, as the target.
 
 ## Where the source stands apart from the map
 
@@ -216,12 +220,13 @@ Offline: nothing here runs in single player. The LAN menus open with an empty li
 ## Open points
 
 - zFTS: `cbChatMessage` (0x443a00) in a running game shows "<name> : <text>" by `CMsgQueue::Push` (0x21d9d0) on the mission's queue (0x584090) with kind 1 (message type 2) or 5 (type 1).
-  That class is not in our source; the line is dropped until then. `SetPlayerStats` and `GetPlayerStats` are called by 0x23bfc0.
-  `GetTeamGameType` is called by 0x233f20, 0x23ae60 and 0x23c220.
+  That class is not in our source; the line is dropped until then. `GetPlayerStats` and `GetLadderRank` are called by 0x23bfc0.
+  `GetTeamGameType` is called by 0x233f20, 0x23ae60 and 0x23c220; `IsTeamGame` by 0x23c220 and 0x233f20; `ComeFromLan` by 0x233f20; `IsJoiningAsSpectator` by 0x239a70, 0x239dd0, 0x239e00, 0x23aa90 and
+  0x23c220; `SendChat` by 0x23fcf0 (`fts_msgEditor.cpp`).
 - zFTS: the number of spectators (`m_NumSpec`, 0x5593e8) is not in our source: `EncodeGameStats` writes 0 for it. The game object's `RoundBlock` has 12 maps (32 in SOCOM 2), so a longer sequence
   is cut for the clients. The own team's word (0x5593f4) is `m_net_team` in ours. `SetRadioChannel`, `SetJoinRound` and `NetSendSwapSides` are still stand-ins in `lobby_offline.cpp`.
-- Apps/FTS: `CMenuState::OnChatMessage` (0x4b8940) calls `UpdateRoomChatDisplay`.
+- Apps/FTS: `CMenuState::OnChatMessage` (0x4b8940) calls `UpdateRoomChatDisplay`, `FindRoom` (0x4344b0) and the chat list's insert (0x444440). `ComeFromLan` is called by 0x4bb3e0 (`hud_main`), 0x4eb680
+  (`hud_scorepopup`) and 0x4e3a80 (`st_mpexit`). `st_mpexit.cpp` still calls `GetLadderRanking`, `st_load.cpp` `GetDMEJoinedCount`: neither is called there in the target.
 - Apps/FTS (`st_mpexit.cpp`): 0x4e3420, 0x4e5120 and `GetNewRating` (0x4e53c0, at 0x4e5640) call `SetPlayerStats` and `GetPlayerStats`.
 - Nothing calls `Serialize` or `UnSerialize` of the accounts, in the target neither.
-- `srcmarks.py --lane apache-proto --check gamez/zLobby` has one finding that the source cannot settle: at the base of stage 4 the module had no file, so there are no fences to compare. `--lane apache-proto --all` fails for it since the module has its row; the tool has to allow for a module that is new in this lane. (The fences of
-  `zNetMedius.cpp` are compared by the check of `gamez/zNetwork`.)
+- The module's folder is new since the base of stage 4, so `srcmarks.py` has no fences to compare in it (it allows for that since 2026-12-23); those of `zNetMedius.cpp` are compared by the check of `gamez/zNetwork`.

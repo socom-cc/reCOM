@@ -23,8 +23,6 @@ enum NetErrorCode {};
  * stack frames (offsets given), member names guessed where noted. The calls are C (unmangled
  * symbols); the port's offline stand-ins are in port/compat/dme_offline.cpp. */
 
-/* a server connection's address and keys (156 bytes; copied by value: CZOnlineLobby::
- * SetConnectionInfo 0x329f00, AuxInitNetwork 0x328b90) */
 /* a server's address (24 bytes; LogNetAddressList 0x442990, LanJoinGame 0x451ad0 (SOCOM 2's prototype)) */
 typedef struct NetAddress
 {
@@ -36,6 +34,8 @@ typedef struct NetAddressList
 {
     NetAddress AddressList[2];
 } NetAddressList;
+/* a server connection's address and keys (156 bytes; copied by value: CZOnlineLobby::
+ * SetConnectionInfo 0x329f00, AuxInitNetwork 0x328b90) */
 typedef struct NetConnectionInfo
 {
     int Type;                    /* +0x0 2: straight to a machine of the local network */

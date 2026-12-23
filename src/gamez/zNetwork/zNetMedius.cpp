@@ -2847,7 +2847,7 @@ void CZOnlineLobby::GetLadderRanking()
 
 /* @socom-skeleton stub UpdateLadderRating__13CZOnlineLobbyFi */
 /* release 0x344680: deviating; the rating not below 100 after the change; the sent rating kept within 100..999999999; no message id */
-/* s2_proto: removed; the server keeps the score (UpdateAccountStats 0x449220 sends the game's; gamez/zLobby, not written) */
+/* s2_proto: removed; the server keeps the score (UpdateAccountStats 0x449220 sends the game's) */
 
 /* @socom-skeleton stub cbFilterPlayerDescription__FPCcPv */
 /* release 0x344550: deviating; the sent rating kept within 100..999999999 (LobbySendStats); no message id */
@@ -4445,7 +4445,7 @@ int CZOnlineLobby::MediusConnectionIndex()
 
 /* @socom-skeleton stub RecoverFromNetError__13CZOnlineLobbyFi */
 /* release 0x33d390: deviating; the error kept in the valve "mp_net_errno" (0x471748 (release)); an error of 32 or more switches theGame to its reboot state (theGame.m_rebootState, 0x48f0dc (release)) once (a guarded local static, its guard 0x48e6ac (release)); READY_TO_CONNECT tells the menu "Disconnected from Game" (0x471770 (release)); LOBBY_ACTIVE only tells it; the other states tell it before the bail-out, not after */
-/* s2_proto 0x442a30: deviating; lobby_status.cpp; the handler is asked after the errors from 32 on; the texts from the menus' string table; by Bailout */
+/* s2_proto 0x442a30: deviating; lobby_status.cpp; the errors from 32 on come first, the handler is asked only for those below; the texts from the menus' string table; by Bailout */
 void CZOnlineLobby::RecoverFromNetError(int error)
 {
 	/* 0x322510: a network error not taken by the error handler: while connecting to a game, and in the lobby, only

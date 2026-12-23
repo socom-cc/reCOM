@@ -5732,7 +5732,7 @@ void CSelectedCharsItr::Advance()
 /* s2_proto 0x558784: new; the flag CSealUnit::SetConfirmVoiceCommands sets (gamez/zSeal) */
 /* s2_proto 0x5846f0: new; theMission's m_career_stats (gamez/zFTS) */
 /* s2_proto 0x559b04: new; theVoice, a pointer in SOCOM 2 (gamez/zNetwork) */
-/* s2_proto 0x559d94: new; the list of the LAN games (gamez/zLobby, not written) */
+/* s2_proto 0x559d94: new; the list of the LAN games (gamez/zLobby) */
 /* s2_proto 0x58da70: new; theMissionList (gamez/zFTS/fts_mpmission.cpp) */
 /* s2_proto 0x58da74: new; its first entry */
 /* s2_proto 0x58da78: new; the end of its entries */
