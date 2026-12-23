@@ -1879,7 +1879,7 @@ bool zdb::CVisual::VuProjectedMap(_word128 **pp, s32 code)
 	p = VuCommand(p, code, _ListIndex, 1);
 
 	zdb::CProjectedMap* map = m_projectedMapList[0];
-	reinterpret_cast<zdb::CTexture*>(map->m_packet)->CopyTextureSelect(p); /* +0x50 is the texture (zNode's header still says its packet) */
+	map->m_texture->CopyTextureSelect(p);
 	m_WorldToModel.Transform(reinterpret_cast<CPnt4D*>(map->m_node->m_matrix.m_matrix[3]), reinterpret_cast<CPnt4D*>(&p[10]), 1);
 	sceVu0MulMatrix(reinterpret_cast<sceVu0FVECTOR*>(p[6].f32), map->m_worldToUV.m_matrix, m_ModelToWorld->m_matrix);
 	*reinterpret_cast<CPnt4D*>(&p[11]) = _ProjectedMapColor;
@@ -2530,10 +2530,10 @@ int zdb::CVisual::ApplyDecal(unsigned int vid, float opacity, CPnt3D *pos, CPnt3
 
 			if (decompress[3] == 1.0f)
 			{
-				/* UnpackVertex stores a fourth word over m_color (+28), which is written next */
+				/* DecompressVertex stores a fourth word over m_color (+28), which is written next */
 				f32 out[4] __attribute__((aligned(16)));
 
-				UnpackVertex(vd->m_vertex, decompress, out);
+				DecompressVertex(vd->m_vertex, decompress, out);
 				point->m_pos.x = out[0];
 				point->m_pos.y = out[1];
 				point->m_pos.z = out[2];

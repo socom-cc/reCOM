@@ -24,8 +24,10 @@
 #include "znode.h"
 /* @socom-skeleton end include */
 #include <algorithm> /* port: std::remove_copy (bodies moved from znode_holding.cpp) */
+#include <strings.h> /* strcasecmp */
 
 /* @socom-skeleton stub Exists__Q23zdb15CLightMapVectorFPCQ23zdb9CLightMap */
+/* s2_proto 0x257a90: deviating; compiler only; the iterators are copied in line */
 bool zdb::CLightMapVector::Exists(const zdb::CLightMap *map)
 {
 	/* 0x224700: std::find != end */
@@ -39,6 +41,7 @@ bool zdb::CLightMapVector::Exists(const zdb::CLightMap *map)
 }
 
 /* @socom-skeleton body AddNode__Q23zdb13CNodeUniverseFPQ23zdb5CNode */
+/* s2_proto 0x257a00: deviating; compiler only; capacity() and the end in line */
 namespace zdb {
 bool CNodeUniverse::AddNode(CNode* node)
 	{
@@ -63,6 +66,7 @@ bool CNodeUniverse::AddNode(CNode* node)
 }
 
 /* @socom-skeleton body RemoveNode__Q23zdb13CNodeUniverseFPQ23zdb5CNode */
+/* s2_proto 0x2579a0: deviating; compiler only; the end is read again each time */
 namespace zdb {
 void CNodeUniverse::RemoveNode(CNode* node)
 	{
@@ -78,6 +82,7 @@ void CNodeUniverse::RemoveNode(CNode* node)
 }
 
 /* @socom-skeleton body GetIndex__Q23zdb13CNodeUniverseFPQ23zdb5CNode */
+/* s2_proto 0x257930: deviating; compiler only; the end is read again each time */
 int zdb::CNodeUniverse::GetIndex(zdb::CNode *node)
 	{
 		/* port: 0x2245c0 returns the 0-based position, or -1 when absent */
@@ -92,6 +97,7 @@ int zdb::CNodeUniverse::GetIndex(zdb::CNode *node)
 	}
 
 /* @socom-skeleton body GetElement__Q23zdb13CNodeUniverseFi */
+/* s2_proto 0x2578e0: deviating; compiler only; the same tests in another order */
 zdb::CNode * zdb::CNodeUniverse::GetElement(int index)
 	{
 		CNode* node;
@@ -106,6 +112,7 @@ zdb::CNode * zdb::CNodeUniverse::GetElement(int index)
 	}
 
 /* @socom-skeleton body GetModel__Q23zdb12CModelVectorFPCc */
+/* s2_proto 0x2577c0: deviating; the name is compared without case (strcasecmp, was strcmp) */
 namespace zdb {
 CModel* CModelVector::GetModel(const char* name)
 	{
@@ -119,7 +126,7 @@ CModel* CModelVector::GetModel(const char* name)
 		{
 			for (auto it = begin(); it != end(); it++)
 			{
-				if (strcmp(name, (*it)->m_name) == 0)
+				if (strcasecmp(name, (*it)->m_name) == 0)
 				{
 					model = *it;
 					break;
@@ -132,6 +139,7 @@ CModel* CModelVector::GetModel(const char* name)
 }
 
 /* @socom-skeleton body Exists__Q23zdb13CVisualVectorFPCQ23zdb7CVisual */
+/* s2_proto 0x257730: deviating; compiler only; the iterators are copied in line */
 namespace zdb {
 bool CVisualVector::Exists(const CVisual* visual)
 	{
@@ -146,6 +154,7 @@ bool CVisualVector::Exists(const CVisual* visual)
 }
 
 /* @socom-skeleton body Exists__Q23zdb9CDIVectorFPCQ23zdb3CDI */
+/* s2_proto 0x2576a0: deviating; compiler only; the iterators are copied in line */
 /* port: the held loop never advanced its iterator - 0x224420 scans [begin, end) and returns found != end */
 bool zdb::CDIVector::Exists(const zdb::CDI *di)
     {
@@ -161,6 +170,7 @@ bool zdb::CDIVector::Exists(const zdb::CDI *di)
     }
 
 /* @socom-skeleton body GetNode__Q23zdb11CNodeVectorFPCc */
+/* s2_proto 0x257590: deviating; compiler only; the iterators are copied in line */
 zdb::CNode * zdb::CNodeVector::GetNode(const char *name)
 	{
 		/* port: loop fixed from 0x224350 - advance the iterator; match when strcmp(...) == 0 */
@@ -202,7 +212,18 @@ zdb::CNode * zdb::CNodeVector::GetNode(const char *name)
 		return node;
 	}
 
+/* s2_proto 0x257540: new; the node at an index, NULL outside the list */
+zdb::CNode* zdb::CNodeVector::GetNode(u32 index)
+{
+	/* callers: the new CRippleFX of zVisual */
+	if (size() == 0 || (s32)index < 0 || index >= size())
+		return NULL;
+
+	return at(index);
+}
+
 /* @socom-skeleton body Exists__Q23zdb11CNodeVectorFPCQ23zdb5CNode */
+/* s2_proto 0x2574b0: deviating; compiler only; the iterators are copied in line */
 bool zdb::CNodeVector::Exists(const zdb::CNode *node)
 	{
 		auto it = begin();
@@ -222,6 +243,7 @@ bool zdb::CNodeVector::Exists(const zdb::CNode *node)
 	}
 
 /* @socom-skeleton body Remove__Q23zdb11CNodeVectorFPCQ23zdb5CNode */
+/* s2_proto 0x257360: deviating; compiler only; the iterators are copied in line */
 namespace zdb {
 bool CNodeVector::Remove(const CNode* node)
 	{

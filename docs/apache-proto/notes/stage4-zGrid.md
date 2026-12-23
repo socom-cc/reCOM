@@ -91,10 +91,7 @@ path with `strcat`. `CGrid::Read` zeroes the parameters first. A cell is 288 byt
 
 ## Owed by other modules
 
-- zNode: `CWorld::SetFoliageSound` (0x2603d0) and the release of the name in `~CWorld`. Until then no sound plays, and
-  `ClutterTick` skips the lookup in the port (`SOCOM_PORT`). SOCOM 2's forms of the altitude functions: `GetAltitudes`
-  (0x2630e0) sets type 2 and clears `m_IntersectCharacters` for the walk. The virtual `FindChild` (0x25b240) that makes
-  the vtable of `CCell` (0x553e40) one entry longer.
+- zNode: done (`stage4-zNode.md`). `AltitudeWalk` and the port's guard in `ClutterTick` are gone.
 - zRender: `RenderWorld` calls `SetClutterActive` with true before and false after the cells; the caller of `RenderClutter`
   (0x27e580) tests the fog.
 - zCamera: the stored position (done with that module).

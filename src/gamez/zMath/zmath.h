@@ -47,6 +47,7 @@ class CPnt3D;
 class CPnt4D;
 class CQuat;
 class CMatrix;
+class CBBox;
 
 void zMath_Init();
 
@@ -412,6 +413,8 @@ public:
 
 	void Transform(const CPnt4D* in, CPnt4D* out, s32 count) const; /* 0x255040 (s2), new in SOCOM 2: all four components */
 	bool IsIdentity() const; /* 0x254fb0 (s2), new in SOCOM 2 */
+	CBBox* TransformBBox(const CBBox* in, CBBox* out, bool full) const; /* 0x25dc20 (s2), new in SOCOM 2 (node_model.cpp) */
+	rows_t& ToVu0() { return m_matrix; } /* 0x2562e0, 0x2562f0, 0x256300 (s2), new in SOCOM 2 (node_io.cpp): for the sceVu0 calls */
 
 	void Multiply(const CMatrix* other, CMatrix* out) const;
 

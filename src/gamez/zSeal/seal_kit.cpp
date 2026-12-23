@@ -1244,6 +1244,7 @@ CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, con
 		if (!weapon->IsDirectFire())
 		{
 			projectile->GetInstance()->m_character = 1;
+			projectile->GetInstance()->m_is_character = 1;
 			zdb::CWorld::m_world->AddTextureAssetCharacter(zdb::_RenderPhase::CHARSETCOMMON, projectile->GetInstance());
 		}
 
@@ -4165,6 +4166,7 @@ PlacedExplosive * CZKit::HandleRemotePlaceExplosive(const CPnt3D *pos, const CQu
 			explosive->SetPlacedOnNode(placed_on);
 
 		node->m_character = 1;
+		node->m_is_character = 1;
 		zdb::CWorld::m_world->AddTextureAssetCharacter((zdb::_RenderPhase)2, node);
 		node->SetActive(true);
 		CPnt3D zero(0.0f, 0.0f, 0.0f);

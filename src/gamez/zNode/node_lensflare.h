@@ -14,6 +14,7 @@ namespace zdb
 
 	/* @socom-skeleton decl Q23zdb10CLensFlare */
 public:
+	/* s2_proto 0x267090: deviating; compiler only; the vector's memory freed in line */
 	virtual ~CLensFlare() {} /* __dt__Q23zdb10CLensFlareFv (inline, 0x231d00): member and base destruction only */
 	CLensFlare();
 	/* @socom-skeleton end Q23zdb10CLensFlare */

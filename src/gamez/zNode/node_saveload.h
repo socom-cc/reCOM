@@ -24,6 +24,7 @@ namespace zdb
         bool LoadAssetLib_PS2(CWorld* world, CAssetLib* library, u32 type);
         bool LoadPalettes_PS2(CAssetLib* library);
         bool LoadTextures_PS2(CAssetLib* library);
+        bool LoadModels_PS2(CAssetLib* library); /* 0x25eae0 (s2), new in SOCOM 2 */
     public:
         CWorld* m_world;
         zar::CZAR m_zfile;

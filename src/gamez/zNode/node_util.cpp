@@ -14,6 +14,7 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub DEFAULT_CLOSESTNODE_DOT */
+/* s2_proto 0x51d5f0: deviating; compiler only; the same value from the same initialiser (0x54b780 (s2)), only the distance to the next object is another */
 static const float DEFAULT_CLOSESTNODE_DOT = cosf(1.13446403f /* 0x3f91361e */); /* __sinit_node_util.cpp 0x46b5e0: cos 65 degrees */
 
 /* @socom-skeleton stub GetClosestNode__Q23zdb5CNodeFPC6CPnt3DPC6CPnt3Dffff */

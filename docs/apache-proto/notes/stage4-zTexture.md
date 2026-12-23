@@ -74,8 +74,7 @@ answer reach the others through the module's own functions only.
 ## Owed by other modules
 
 - zRender: `_RenderPhase` (`zrender.h`) needs the phases 17 and 18, and `NUM_RENDER_PHASES` 19.
-- zNode: `CAssetList::FindTexHandle` (0x2664a0) calls `IsInReverseMipList`. `CSaveLoad`'s test of `Read`'s answer (`node_saveload.cpp`)
-  can no longer fail.
+- zNode: done (`stage4-zNode.md`).
 - zParticle: `Particle::CreateVisuals` (0x268060) calls `IsTransparent`.
 - Apps: `BitmapReticule::Init` (0x4d7a80) calls `SetGifReg`; `CCinematicState` calls `Setup` in blocks (0x4b2f1c) and `WipeChain`
   (0x4b2250), both on phase 18 (0x5c7818). `LoadWorld` (`database.cpp`) puts a library each into the three buffers of phase 17

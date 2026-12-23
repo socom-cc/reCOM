@@ -286,7 +286,7 @@ void CameraZoom::HandleNewZoom()
 	{
 	case ZOOMSTATE::ZOOMSTATE_NVG:
 	{
-		CPnt3D tint = world->m_lensfx_nvg;
+		CPnt3D tint(world->m_lensfx_nvg.x, world->m_lensfx_nvg.y, world->m_lensfx_nvg.z);
 		kit->Apply_LensEffects(true, &tint);
 		kit->NVG_Enabled(true);
 		/* release 0x48e5a8: new; this function-local static (200, sw 0x33addc, lwc1 0x33ade4 (release)); guess: the name */
@@ -298,7 +298,7 @@ void CameraZoom::HandleNewZoom()
 	case ZOOMSTATE::ZOOMSTATE_BINOCS:
 		if (world->m_night_mission)
 		{
-			CPnt3D tint = world->m_lensfx_starlightscope;
+			CPnt3D tint(world->m_lensfx_starlightscope.x, world->m_lensfx_starlightscope.y, world->m_lensfx_starlightscope.z);
 			kit->Apply_LensEffects(true, &tint);
 		}
 
@@ -315,7 +315,7 @@ void CameraZoom::HandleNewZoom()
 	case ZOOMSTATE::ZOOMSTATE_WEAPONDEF8:
 		if (world->m_night_mission)
 		{
-			CPnt3D tint = world->m_lensfx_starlightscope;
+			CPnt3D tint(world->m_lensfx_starlightscope.x, world->m_lensfx_starlightscope.y, world->m_lensfx_starlightscope.z);
 			kit->Apply_LensEffects(true, &tint);
 		}
 

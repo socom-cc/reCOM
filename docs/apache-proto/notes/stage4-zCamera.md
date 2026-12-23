@@ -90,7 +90,6 @@ None of this has a mark. Behaviour stays as it was, except where noted.
 
 - zFTS: `CMission::Read` (0x2237f0) for `Free_Fly_Camera_Extents` and `Scenic_Views`, the constructor's -1 and 1 for the extents.
 - zFTS, zUI: `IsSpectator` (0x239e00): the persona's bit 0x10000, `CZOnlineLobby::IsJoiningAsSpectator` for the player.
-- zNode: `CWorld::GetIntersects` with a third argument (0x2632f0). Until then `ChordIntersects` in `camera.cpp` sets the walk's flag.
 - zSeal: `CSealCtrl::TickAimPitch` (0x2cfbc0) sets throttle 3 (0x2cfe3c, 0x2cfedc); ours does not yet, so the death camera's and the
   orbit's pitch stay. It matters for the player's death too: `UpdateDeathCamState` calls it (0x214cc4) and reads the element right
   after (0x214d78); by the instructions the target may leave the death sequence there without the stick. The AI writes it as well

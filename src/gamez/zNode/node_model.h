@@ -18,10 +18,14 @@ namespace zdb
 		bool Read(CSaveLoad& sload);
 		void Release(CNode* node);
 
-		s32 m_variant;
+		void SetAssetLib(CAssetLib* library) { m_AssetLib = library; } /* 0x257170 (s2) */
+
+		/* SOCOM 2: m_bForceExport +0xc0, m_variant +0xc4, m_list +0xc8, m_bbox_valid +0xd4, m_AssetLib
+		   +0xd8 (the constructor clears them in SOCOM 1's order of the names, 0x25e1b0 (s2)); 220 bytes as before */
 		bool m_bForceExport;
-		bool m_bbox_valid;
+		s32 m_variant;
 		CRefList m_list;
+		bool m_bbox_valid;
 		CAssetLib* m_AssetLib;
 		/* @socom-skeleton decl Q23zdb6CModel */
 public:

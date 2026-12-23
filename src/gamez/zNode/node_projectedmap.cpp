@@ -9,14 +9,7 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub __ct__Q23zdb20CProjectedMap_ObjectFv */
-zdb::CProjectedMap_Object::CProjectedMap_Object()
-{
-	/* 0x22b2d0 (CWorld ctor): an empty vector, m_bandMax 256 (as the other band objects) */
-	m_bandMax = 256;
-}
+/* s2_proto: removed; the class is gone: CWorld has a list of CProjectedMap (node_world.cpp) in its place */
 
 /* @socom-skeleton stub __dt__Q23zdb20CProjectedMap_ObjectFv */
-zdb::CProjectedMap_Object::~CProjectedMap_Object()
-{
-	/* 0x22b260: nothing of its own; the vector base frees its storage */
-}
+/* s2_proto: removed; as the constructor */

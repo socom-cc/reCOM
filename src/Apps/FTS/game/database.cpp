@@ -107,6 +107,7 @@ extern bool testLoad()
 	CZWeapon::CreateMarkList();
 	CZWeapon::CreateWeaponList();
 	theMission.Open(db); /* 0x172e60 (release): the release's Open has no AI argument (zFTS) */
+	zdb::CWorld::m_world->AddAssetLibCharacters(); /* SOCOM 2 (0x4b0bd8 (s2)) */
 	theMission.m_ignore_objectives = gopt.noObjectives;
 	appCamera->AttachTo(ftsGetPlayer());
 	CSnd::m_listener = appCamera->m_camera;
@@ -298,6 +299,7 @@ extern bool LoadWorld(const char* name)
 	theWorld->GenerateLandmarkList();
 	theWorld->InheritRegionMasks(0, 0);
 	theWorld->GenerateLightList();
+	theWorld->UpdateProjectedMaps(); /* SOCOM 2 (0x4b09cc (s2)) */
 	zdb::CLight::m_tick_list.reserve(5);
 
 	/* 0x1733d0: the light-map texture joins both common character-set buffers and every

@@ -32,6 +32,7 @@ class CGameDlgDesign;
 namespace zdb
 {
 	class CAssetLib;
+	class CAssetList;
 	class CNode;
 }
 
@@ -206,6 +207,7 @@ public:
 	void Draw2dOnly();
 	void HandlePad(const CPad *);
 	void LoadFromDesign(const CGameDlgDesign &, CZAnimZAR *);
+	static void LoadDesignLibs(const char* const* names, int count, zdb::CAssetList& libs); /* 0x265d70 (s2), new in SOCOM 2 (node_assetlib.cpp) */
 	bool RunEventAnim(ActionItem::EVENT, const char *); /* port: bool - 0x382030 returns whether an anim ran (the skeleton had void) */
 	void MakeNextButtonActive(bool sound); /* release: the new argument says whether the selection sound plays (0x39de90 (release)) */
 	void MakePrevButtonActive(bool sound); /* release: the same (0x39db10 (release)) */

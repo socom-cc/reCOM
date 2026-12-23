@@ -46,13 +46,11 @@ namespace zdb
 /* @socom-skeleton decl include */
 #include "Apps/FTS/hud/hud.h"
 #include "gamez/zTexture/ztex.h"
-#include <algorithm> /* std::find, std::remove_copy (AddModel) */
+#include "gamez/zGame/zgame.h" /* CGameMenu::LoadDesignLibs */
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub m_conflictresolver__Q23zdb9CAssetLib */
-namespace zdb {
-int CAssetLib::m_conflictresolver;
-}
+/* SOCOM 2 has it no more: AddModel no longer asks what to do with a name another library holds */
 
 /* @socom-skeleton stub g_assetsRecycle__Q23zdb27@unnamed@node_assetlib_cpp@ */
 namespace zdb {
@@ -67,24 +65,20 @@ zdb::CAssetList CAssetMgr::m_assets;
 }
 
 /* @socom-skeleton stub EmptyAssetRecycleBin__3zdbFv */
+/* s2_proto 0x266fc0: deviating; compiler only; a tail call of CAssetList::Clear on the recycle bin (was in line) */
 void zdb::EmptyAssetRecycleBin()
 {
 	/* 0x231a10: delete every released library waiting in the recycle bin, then empty it */
-	for (CAssetList::iterator it = g_assetsRecycle.begin(); it != g_assetsRecycle.end(); ++it)
-	{
-		delete *it;
-		*it = NULL;
-	}
-
-	g_assetsRecycle.erase(g_assetsRecycle.begin(), g_assetsRecycle.end());
-	g_assetsRecycle.m_cache_model = NULL;
+	g_assetsRecycle.Clear();
 }
 
 /* @socom-skeleton body __ct__Q23zdb9CAssetLibFPCc */
+/* s2_proto 0x266e90: deviating; the new pointer after the name starts NULL; the line numbers in zassetlib.h, _zfree and _zstrdup, and the name is NULL between the two */
 namespace zdb {
 CAssetLib::CAssetLib(const char* name)
 	{
 		m_name = NULL;
+		m_filename = NULL;
 		m_texture_buffer = NULL;
 		m_model_buffer = NULL;
 		m_iRefCount = 1;
@@ -96,13 +90,15 @@ CAssetLib::CAssetLib(const char* name)
 		/* 0x231940: the inline SetName of zassetlib.h - its file and lines in the
 		   allocation records (0x2319d4 / 0x2319e8); was this file's */
 		if (m_name)
-			_free(m_name, "zassetlib.h", 86);
+			_zfree(m_name, "zassetlib.h", 76); /* release 86 */
 
-		m_name = _strdup(name, "zassetlib.h", 87);
+		m_name = NULL;
+		m_name = _zstrdup(name, "zassetlib.h", 77); /* release 87 */
 	}
 }
 
 /* @socom-skeleton stub __dt__Q23zdb9CAssetLibFv */
+/* s2_proto 0x266ba0: deviating; the new pointer after the name is freed too (line 122); the line numbers, and _zfree in place of _free */
 zdb::CAssetLib::~CAssetLib()
 {
 	/* 0x231750: the models (each forgets the library first, so its destructor does not
@@ -118,12 +114,12 @@ zdb::CAssetLib::~CAssetLib()
 	m_models.clear();
 
 	if (m_texture_buffer != NULL)
-		_free(m_texture_buffer, "node_assetlib.cpp", 0x6e);
+		_zfree(m_texture_buffer, "node_assetlib.cpp", 107); /* release 110 */
 
 	m_texture_buffer = NULL;
 
 	if (m_model_buffer != NULL)
-		_free(m_model_buffer, "node_assetlib.cpp", 0x72);
+		_zfree(m_model_buffer, "node_assetlib.cpp", 111); /* release 114 */
 
 	m_model_buffer = NULL;
 	m_textures.Free();
@@ -134,12 +130,18 @@ zdb::CAssetLib::~CAssetLib()
 	m_palettes.clear();
 
 	if (m_name != NULL)
-		_free(m_name, "node_assetlib.cpp", 0x7c);
+		_zfree(m_name, "node_assetlib.cpp", 121); /* release 124 */
 
 	m_name = NULL;
+
+	if (m_filename != NULL)
+		_zfree(m_filename, "node_assetlib.cpp", 122);
+
+	m_filename = NULL;
 }
 
 /* @socom-skeleton body RootName__Q23zdb9CAssetLibFv */
+/* s2_proto 0x266b10: deviating; compiler only; the same operations in another order */
 char * zdb::CAssetLib::RootName()
 	{
 		size_t length = strlen(m_name);
@@ -158,6 +160,7 @@ char * zdb::CAssetLib::RootName()
 	}
 
 /* @socom-skeleton body IsNamed__Q23zdb9CAssetLibFPCc */
+/* s2_proto 0x2669d0: deviating; compiler only; the same operations in another order */
 bool zdb::CAssetLib::IsNamed(const char *name)
 	{
 		bool isnamed = false;
@@ -202,16 +205,17 @@ bool zdb::CAssetLib::IsNamed(const char *name)
 	}
 
 /* @socom-skeleton body AddTexture__Q23zdb9CAssetLibFPCc */
+/* s2_proto 0x266910: deviating; the handle is returned, NULL without one (was a flag) */
 namespace zdb {
-bool CAssetLib::AddTexture(const char* name)
+CTexHandle* CAssetLib::AddTexture(const char* name)
 	{
 		/* 0x231480: the first loaded handle of that name hands its texture to
 		   AddTexture(CTexture *), whose answer is returned (0x23154c; was true) */
 		if (m_locked)
-			return false;
+			return NULL;
 
 		if (!name)
-			return false;
+			return NULL;
 
 		for (auto i = CAssetMgr::m_assets.begin(); i != CAssetMgr::m_assets.end(); i++)
 		{
@@ -221,111 +225,56 @@ bool CAssetLib::AddTexture(const char* name)
 				return AddTexture(handle->m_texture);
 		}
 
-		return false;
+		return NULL;
 	}
 }
 
 /* @socom-skeleton body AddTexture__Q23zdb9CAssetLibFPQ23zdb8CTexture */
+/* s2_proto 0x266880: deviating; the handle is returned, NULL without one (was a flag); the search is CAssetList::FindLibByTexture (was in line) */
 namespace zdb {
-bool CAssetLib::AddTexture(CTexture* texture)
+CTexHandle* CAssetLib::AddTexture(CTexture* texture)
 	{
-		/* 0x231360: a texture whose name a loaded library already holds is refused (false,
+		/* 0x231360: a texture whose name a loaded library already holds is refused (NULL,
 		   0x231430); otherwise appended (search on), owned by this library, and Append's
-		   handle answers. Was: appended whatever the search found, always true. */
+		   handle returned. */
 		if (m_locked)
-			return false;
+			return NULL;
 
 		if (!texture)
-			return false;
+			return NULL;
 
-		CAssetLib* holder = NULL;
-
-		for (auto i = CAssetMgr::m_assets.begin(); i != CAssetMgr::m_assets.end(); i++)
-		{
-			if ((*i)->m_textures.GetHandle(texture->m_name) != NULL)
-			{
-				holder = *i;
-				break;
-			}
-		}
-
-		if (holder != NULL)
-			return false;
+		if (CAssetMgr::m_assets.FindLibByTexture(texture->m_name) != NULL)
+			return NULL;
 
 		CTexHandle* handle = m_textures.Append(texture, true);
 		texture->m_AssetLib = this;
 
-		return handle != NULL;
+		return handle;
 	}
 }
 
 /* @socom-skeleton body AddModel__Q23zdb9CAssetLibFPQ23zdb6CModel */
+/* s2_proto 0x2667e0: deviating; a model whose name any loaded library holds is left alone (names compared without case): the resolver and the moving between libraries are gone */
 namespace zdb {
 CModel* CAssetLib::AddModel(CModel* model)
 	{
-		/* 0x2310b0: a locked library refuses (NULL). The first library holding a model of
-		   that name decides: none - the model is appended (0x2312f8; the port had inserted it
-		   first) and belongs here; this one - nothing; another - m_conflictresolver(name,
-		   this, holder) picks (none set in the ELF: it is only read, so nothing); picking
-		   this library takes the holder's model of that name out and adds here again, any
-		   other answer takes this library's out and adds to the holder (the model cache
-		   cleared, 0x231228 / 0x2312c0). The model is returned in every case but the lock. */
-		typedef CAssetLib* (*ConflictResolver)(const char*, CAssetLib*, CAssetLib*);
-
+		/* 0x2310b0: a locked library refuses (NULL); a model of a new name is appended and
+		   belongs here. The model is returned in every case but the lock. */
 		if (m_locked)
 			return NULL;
 
-		const char* name = model->m_name;
-		CAssetLib* holder = NULL;
-
-		for (auto i = CAssetMgr::m_assets.begin(); i != CAssetMgr::m_assets.end(); i++)
-		{
-			if ((*i)->m_models.GetModel(name) != NULL)
-			{
-				holder = *i;
-				break;
-			}
-		}
-
-		if (holder == NULL)
+		if (CAssetMgr::GetAssetList().FindLibByModel(model->m_name) == NULL)
 		{
 			m_models.push_back(model);
 			model->m_AssetLib = this;
-			return model;
 		}
 
-		if (holder == this)
-			return model;
-
-		CAssetLib* chosen = NULL;
-
-		if (m_conflictresolver != 0)
-			chosen = ((ConflictResolver)(size_t)(u32)m_conflictresolver)(model->m_name, this, holder);
-
-		if (chosen == NULL)
-			return model;
-
-		CAssetLib* from = chosen == this ? holder : this;
-		CAssetLib* to = chosen == this ? this : holder;
-		CModel* old = from->m_models.GetModel(model->m_name);
-
-		if (old != NULL)
-		{
-			CModelVector& models = from->m_models;
-			CModelVector::iterator it = std::find(models.begin(), models.end(), old);
-
-			if (it != models.end())
-				models.erase(std::remove_copy(it + 1, models.end(), it, old), models.end());
-
-			CAssetMgr::m_assets.m_cache_model = NULL;
-		}
-
-		to->AddModel(model);
 		return model;
 	}
 }
 
 /* @socom-skeleton body AddPalette__Q23zdb9CAssetLibFPQ23zdb11CTexPaletteb */
+/* s2_proto 0x266710: deviating; compiler only; the list walk in line */
 namespace zdb {
 CTexPalette* CAssetLib::AddPalette(CTexPalette* palette, bool checkDuplicate)
 	{
@@ -347,7 +296,10 @@ CTexPalette* CAssetLib::AddPalette(CTexPalette* palette, bool checkDuplicate)
 	}
 }
 
+/* s2_proto 0x2666e0: new; CAssetList's constructor, inline in node_assetlib.h: an empty list and no cached model. Data statics are zero before it runs, so it changes nothing for the two lists here */
+
 /* @socom-skeleton stub Clear__Q23zdb10CAssetListFv */
+/* s2_proto 0x266610: deviating; compiler only; the list walk in line */
 void zdb::CAssetList::Clear()
 {
 	/* 0x230f10: delete every library in the list and empty it */
@@ -362,6 +314,7 @@ void zdb::CAssetList::Clear()
 }
 
 /* @socom-skeleton body GetTexHandle__Q23zdb10CAssetListFPCc */
+/* s2_proto 0x2665a0: deviating; compiler only; the list walk in line */
 namespace zdb {
 CTexHandle* CAssetList::GetTexHandle(const char* name)
 	{
@@ -379,7 +332,31 @@ CTexHandle* CAssetList::GetTexHandle(const char* name)
 	}
 }
 
+/* s2_proto 0x2664a0: new; a texture handle of the libraries of a render phase whose texture is a smaller mip level of the given one's */
+zdb::CTexHandle* zdb::CAssetList::FindTexHandle(zdb::_RenderPhase phase, zdb::CTexHandle* handle)
+{
+	/* NUM_RENDER_PHASES stands for every phase. Both walks go on until a handle is found */
+	CTexHandle* found = NULL;
+
+	for (iterator it = begin(); it != end() && found == NULL; ++it)
+	{
+		CAssetLib* lib = *it;
+
+		if ((u8)phase != NUM_RENDER_PHASES && (u8)phase != (u8)lib->m_renderphase)
+			continue;
+
+		for (CTexList::iterator t = lib->m_textures.begin(); t != lib->m_textures.end() && found == NULL; ++t)
+		{
+			if ((*t)->m_texture->IsInReverseMipList(handle->m_texture))
+				found = *t;
+		}
+	}
+
+	return found;
+}
+
 /* @socom-skeleton body FindLib__Q23zdb10CAssetListFPCc */
+/* s2_proto 0x266340: deviating; compiler only; RootName and the list walks in line */
 namespace zdb {
 CAssetLib* CAssetList::FindLib(const char* name)
 	{
@@ -429,6 +406,7 @@ CAssetLib* CAssetList::FindLib(const char* name)
 }
 
 /* @socom-skeleton stub FindLib__Q23zdb10CAssetListFQ23zdb12_RenderPhase */
+/* s2_proto 0x2662f0: deviating; compiler only; the list walk in line */
 zdb::CAssetLib * zdb::CAssetList::FindLib(zdb::_RenderPhase phase)
 {
 	/* 0x230c40: the first library of that render phase (byte +0x2b), else NULL */
@@ -442,6 +420,7 @@ zdb::CAssetLib * zdb::CAssetList::FindLib(zdb::_RenderPhase phase)
 }
 
 /* @socom-skeleton body GetModel__Q23zdb10CAssetListFPCc */
+/* s2_proto 0x266120: deviating; compiler only; the list walk in line; the libraries' search takes no notice of case now (CModelVector::GetModel), the cache's strcmp does */
 namespace zdb {
 CModel* CAssetList::GetModel(const char* name)
 	{
@@ -468,8 +447,42 @@ CModel* CAssetList::GetModel(const char* name)
 	}
 }
 
+/* s2_proto 0x266260: new; the first library that holds a model of that name */
+zdb::CAssetLib* zdb::CAssetList::FindLibByModel(const char* name)
+{
+	for (iterator it = begin(); it != end(); ++it)
+	{
+		if ((*it)->m_models.GetModel(name) != NULL)
+			return *it;
+	}
+
+	return NULL;
+}
+
+/* s2_proto 0x2661d0: new; the first library that holds a texture of that name */
+zdb::CAssetLib* zdb::CAssetList::FindLibByTexture(const char* name)
+{
+	for (iterator it = begin(); it != end(); ++it)
+	{
+		if ((*it)->m_textures.GetHandle(name) != NULL)
+			return *it;
+	}
+
+	return NULL;
+}
+
+/* s2_proto 0x2660b0: new; makes a library of that name at the end of the loaded ones */
+zdb::CAssetLib* zdb::CAssetList::AddLib(const char* name)
+{
+	/* static: it always takes CAssetMgr's list. Both callers pass a second argument, 0, which it does not read */
+	CAssetLib* lib = new CAssetLib(name);
+	CAssetMgr::m_assets.push_back(lib);
+	return lib;
+}
+
 /* @socom-skeleton body GetLoadedLibRef__Q23zdb9CAssetMgrFPCc */
 /* release 0x233d70: deviating; source unchanged; the stack CSaveLoad is 16 bytes larger (its CZAR is 180 bytes; frame 1376, was 1360) */
+/* s2_proto 0x265f80: deviating; compiler only; the bin is emptied by CAssetList::Clear and the library made by AddLib (were in line) */
 namespace zdb {
 CAssetLib* CAssetMgr::GetLoadedLibRef(const char* name)
 	{
@@ -497,21 +510,77 @@ CAssetLib* CAssetMgr::GetLoadedLibRef(const char* name)
 			}
 			else
 			{
-				EmptyAssetRecycleBin(); /* inlined in the ELF */
+				g_assetsRecycle.Clear();
 				CSaveLoad sload;
-				CAssetLib* assetlib = new CAssetLib(name);
-				m_assets.insert(m_assets.end(), assetlib);
-				lib = assetlib;
-				sload.LoadAssetLib(NULL, assetlib, TYPE_ALL);
+				lib = CAssetList::AddLib(name);
+				sload.LoadAssetLib(NULL, lib, TYPE_ALL);
 			}
 		}
 
-		EmptyAssetRecycleBin(); /* inlined in the ELF */
+		g_assetsRecycle.Clear();
 		return lib;
 	}
 }
 
+/* s2_proto 0x265d70: new; gets the libraries a menu design names and appends them to `libs`: those loaded gain a reference, those in the recycle bin come back, then the bin is emptied and the rest is loaded */
+void CGameMenu::LoadDesignLibs(const char* const* names, int count, zdb::CAssetList& libs)
+{
+	/* static by guess (it reads no member; caller CGameMenu::LoadFromDesign 0x3eb490 (s2), zUI's,
+	   which still calls GetLoadedLibRef for each). Emptying the bin only once is what it is for: a design
+	   can take back several libraries of the one before. guess: the arguments' names. */
+	for (int i = 0; i < count; i++)
+	{
+		zdb::CAssetLib* lib = zdb::CAssetMgr::m_assets.FindLib(names[i]);
+
+		if (lib != NULL)
+		{
+			lib->m_iRefCount++;
+			libs.push_back(lib);
+			continue;
+		}
+
+		lib = zdb::g_assetsRecycle.FindLib(names[i]);
+
+		if (lib != NULL)
+		{
+			lib->m_iRefCount++;
+			zdb::g_assetsRecycle.remove(lib);
+			zdb::CAssetMgr::m_assets.push_back(lib);
+			libs.push_back(lib);
+		}
+	}
+
+	zdb::g_assetsRecycle.Clear();
+
+	for (int i = 0; i < count; i++)
+	{
+		if (libs.FindLib(names[i]) != NULL)
+			continue;
+
+		zdb::CSaveLoad sload;
+		zdb::CAssetLib* lib = zdb::CAssetList::AddLib(names[i]);
+		sload.LoadAssetLib(NULL, lib, TYPE_ALL);
+		libs.push_back(lib);
+	}
+}
+
+/* s2_proto 0x265c10: new; adds to the list, for each of its textures with mip levels, the textures of those levels from the libraries of a render phase */
+void zdb::CDynTexList::AddAssetTextures(int phase)
+{
+	/* caller CWorld::AddTextureAssetCharacter and LightList_Search. The size is read again each time, so the
+	   handles added here are asked too (each is at its chain's end by then) */
+	for (u32 i = 0; i < m_tex_list.size(); i++)
+	{
+		CTexHandle* handle = m_tex_list[i];
+
+		while (handle->m_texture->m_MIP1 != NULL
+			&& (handle = CAssetMgr::m_assets.FindTexHandle((_RenderPhase)phase, handle)) != NULL)
+			Add(handle, true);
+	}
+}
+
 /* @socom-skeleton stub ReleaseLibRef__Q23zdb9CAssetMgrFPQ23zdb9CAssetLib */
+/* s2_proto 0x265cd0: deviating; compiler only; the reference count is at +0x38 (was +0x34) */
 void zdb::CAssetMgr::ReleaseLibRef(zdb::CAssetLib *lib)
 {
 	/* 0x230700: the last reference moves the library from the loaded list to the end of
@@ -528,3 +597,8 @@ void zdb::CAssetMgr::ReleaseLibRef(zdb::CAssetLib *lib)
 	m_assets.m_cache_model = NULL;
 	g_assetsRecycle.insert(g_assetsRecycle.end(), lib);
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x51d6b8: new; the string "zassetlib.h" */
+/* s2_proto 0x51d6c8: new; the string "zassetlib.h" */
+/* s2_proto: removed; (0x467be0) a third "zassetlib.h": two copies are left */

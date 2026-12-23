@@ -9,8 +9,11 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub __ct__Q23zdb10CLensFlareFv */
+/* s2_proto 0x267040: deviating; compiler only; m_type is a halfword; the empty list in line */
 zdb::CLensFlare::CLensFlare()
 {
 	/* 0x231ca0 (CNode::Read, type 9): a node of type 9 (LENSFLARE) with an empty list */
-	m_type = (u32)TYPE::LENSFLARE;
+	m_type = (u16)TYPE::LENSFLARE;
 }
+
+/* s2_proto 0x5540d0: deviating; __vt__Q23zdb10CLensFlare: the vtable has one slot more, +0x2c, the new FindChild */

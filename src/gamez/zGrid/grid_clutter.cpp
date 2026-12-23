@@ -637,10 +637,7 @@ zdb::CNode * zdb::CClutterAnimManager::ClutterTick(zdb::CClutter *clutter)
 			{
 				const char* name = CWorld::m_world->m_foliage_sound;
 				g_bFoliageSoundFound = true;
-#ifdef SOCOM_PORT /* no world sets the name yet (CWorld::SetFoliageSound 0x2603d0 (s2), zNode); std::string(NULL) aborts */
-				if (name != NULL)
-#endif
-					g_pFoliageSound = CSnd::GetSoundByName(name);
+				g_pFoliageSound = CSnd::GetSoundByName(name);
 			}
 
 			if (g_pFoliageSound != NULL)

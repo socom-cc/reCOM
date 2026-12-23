@@ -829,12 +829,12 @@ void CZNewHudMap::SwitchToCompassMap()
 	{
 		if (zoom == 2)
 		{
-			CPnt3D colour = world->m_lensfx_nvg;
+			CPnt3D colour(world->m_lensfx_nvg.x, world->m_lensfx_nvg.y, world->m_lensfx_nvg.z);
 			owner->m_kit.Apply_LensEffects(true, &colour);
 		}
 		else if (zoom >= 3)
 		{
-			CPnt3D colour = world->m_lensfx_starlightscope;
+			CPnt3D colour(world->m_lensfx_starlightscope.x, world->m_lensfx_starlightscope.y, world->m_lensfx_starlightscope.z);
 			owner->m_kit.Apply_LensEffects(true, &colour);
 		}
 	}

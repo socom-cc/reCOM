@@ -170,6 +170,7 @@ public:
 		CTexHandle* Append(CTexture* texture, bool search);
 		CTexHandle* GetHandle(const char* name);
 		void FreeStorage(); /* 0x2699e0 (s2), new in SOCOM 2 (zparticle.cpp): empties the list and frees its memory */
+		bool Contains(const CTexList* list) const; /* 0x2628d0 (s2), new in SOCOM 2 (node_world.cpp) */
 		/* @socom-skeleton decl Q23zdb8CTexList */
 public:
 		zdb::CTexHandle * GetHandle(zdb::CTexture *);
@@ -192,6 +193,7 @@ public:
 		void Add(CTexPalette* palette, bool check);
 		void Add(CTexHandle* handle, bool check);
 		void Add(CDynTexList* list);
+		void AddAssetTextures(int phase); /* 0x265c10 (s2), new in SOCOM 2 (node_assetlib.cpp); phase: a zdb::_RenderPhase, which zrender.h declares after this header */
 	private:
 		friend class CGSTexBuffer; /* port: unproven access - CGSTexBuffer::Load (0x2fb610) reads both lists */
 		friend class CBatchRelocator; /* port: unproven access - Start/EndBatchReloc and ClearAll (0x2f9ab0-0x2f9ca0) clear and read buffer 0's lists */
@@ -436,6 +438,7 @@ public:
 		static RTPool<CRipple> *m_ripplefreepool; /* the prototype's Init 0x232080 makes new RTPool(16); the release's Init 0x235690 (release) makes none, so it stays NULL */
 		static std::list<CRipple *> m_ripplepool;
 		/* @socom-skeleton end Q23zdb7CRipple */
+		void ResetVertices(); /* 0x267360 (s2), new in SOCOM 2 (node_wave.cpp) */
 
 		u8 m_unk0[12];       /* +0x00: not read by Tick */
 		f32 m_age;           /* +0x0c */

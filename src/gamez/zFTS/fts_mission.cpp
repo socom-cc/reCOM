@@ -980,6 +980,7 @@ bool CMission::Init()
 	CWind::RegisterAnimCommands();
 
 	HUDRegisterCommands(); /* 0x1fb548 (release): the six inline registrations of the prototype and two new ones */
+	zdb::CWorld::RegisterAnimCommands(); /* SOCOM 2: in HUDRegisterCommands (0x224c9c (s2)) */
 	ZAnim.AddCmd("START_IMAGE_RECORDER", StartImageRecorderParse, NULL, StartImageRecorderTick, NULL);
 	ZAnim.AddCmd("STOP_IMAGE_RECORDER", StopImageRecorderParse, NULL, StopImageRecorderTick, NULL);
 
@@ -1564,6 +1565,7 @@ void CMission::ReOpen_Load()
 		ftsFixupAiMap((CAiMap*)*i);
 
 	Particle::ReserveNodePool();
+	zdb::CWorld::m_world->AddAssetLibCharacters(); /* SOCOM 2 (0x224f28 (s2)) */
 	appCamera->AttachTo(ftsGetPlayer());
 	CRdrArchive::CloseAll();
 	C2DMessage_Q* queues[3] = { &m_messenger, &m_ammoMessenger, &m_Subtitles }; /* ELF order: +0x100, +0x400, +0x280 (release +0x110, +0x410, +0x290) */
@@ -2710,6 +2712,7 @@ void ftsFixupAiMap(CAiMap *map)
 					zdb::CNode* node = zdb::CNode::CreateInstance(weapon->GetModelName(), NULL, NULL);
 					aiMapPlaceItem(node, pos, 1, &offset, has_rot ? &rot : NULL);
 					node->m_character = 1;
+					node->m_is_character = 1;
 					zdb::CWorld::m_world->AddTextureAssetCharacter((zdb::_RenderPhase)2, node);
 					CPickup::Create(CPickup::PU_WEAPON, node, weapon);
 #ifdef SOCOM_PORT
@@ -2738,6 +2741,7 @@ void ftsFixupAiMap(CAiMap *map)
 			aiMapPlaceItem(box_node, pos, 1, NULL, &rot);
 			zdb::CWorld::m_world->AddChild(box_node);
 			box_node->m_character = 1;
+			box_node->m_is_character = 1;
 			zdb::CWorld::m_world->AddTextureAssetCharacter((zdb::_RenderPhase)2, box_node);
 			CZAmmoPickupInstance* box = new CZAmmoPickupInstance;
 

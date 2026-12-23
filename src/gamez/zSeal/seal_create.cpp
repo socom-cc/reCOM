@@ -77,6 +77,7 @@ CCharacterType * CZSealBody::PreCreateSeal(const CCharacterType *type, const cha
 	acquired->CreateLODs(instance);
 	zdb::CWorld::m_world->AddChild(instance);
 	instance->m_character = true;
+	instance->m_is_character = true;
 	zdb::CWorld::m_world->AddTextureAssetCharacter((char*)"clib", instance);
 	return acquired;
 }

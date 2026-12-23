@@ -31,8 +31,8 @@ namespace zdb
 	public:
 		CAssetLib(const char* name);
 
-		bool AddTexture(const char* name);
-		bool AddTexture(CTexture* texture);
+		CTexHandle* AddTexture(const char* name); /* SOCOM 2: both return the handle, NULL without one (was bool) */
+		CTexHandle* AddTexture(CTexture* texture);
 		CModel* AddModel(CModel* model);
 		CTexPalette* AddPalette(CTexPalette* palette, bool checkDuplicate);
 
@@ -40,6 +40,8 @@ namespace zdb
 		char* RootName() const;
 
 		char* m_name;
+		char* m_filename; /* SOCOM 2: new member; +0x4: NULL from the constructor and freed by the destructor, nothing found that
+		                     sets it. guess: the name */
 
 		CModelVector m_models;
 		CTexList m_textures;
@@ -60,7 +62,9 @@ public:
 		~CAssetLib();
 		char * RootName();
 		bool IsNamed(const char *);
-		static int m_conflictresolver;
+		/* SOCOM 2: the static m_conflictresolver is gone */
+		CModel* GetModel(const char* name) { return m_models.GetModel(name); } /* 0x25e1a0 (s2) */
+		void RemoveModel(CModel* model);                                       /* 0x25e050 (s2) */
 		/* @socom-skeleton end Q23zdb9CAssetLib */
 	};
 
@@ -75,7 +79,15 @@ public:
 		 * g_assetsRecycle and CAssetMgr::m_assets: runs at static destruction only): Clear()
 		 * inline - each library deleted, its slot NULLed, the nodes erased, m_cache_model NULL -
 		 * then the list's own destructor */
+		/* s2_proto 0x266fd0: deviating; compiler only; Clear and the list's destructor, the nodes freed by another library function */
 		~CAssetList() { Clear(); }
+
+		CAssetList() { m_cache_model = NULL; } /* 0x2666e0 (s2), new in SOCOM 2 */
+		void ClearCacheModel() { m_cache_model = NULL; } /* 0x257180 (s2) */
+		static CAssetLib* AddLib(const char* name);        /* 0x2660b0 (s2) */
+		CAssetLib* FindLibByTexture(const char* name);     /* 0x2661d0 (s2) */
+		CAssetLib* FindLibByModel(const char* name);       /* 0x266260 (s2) */
+		CTexHandle* FindTexHandle(_RenderPhase phase, CTexHandle* handle); /* 0x2664a0 (s2) */
 
 		CModel* m_cache_model;
 		/* @socom-skeleton decl Q23zdb10CAssetList */
@@ -89,6 +101,8 @@ public:
 	{
 	public:
 		static CAssetLib* GetLoadedLibRef(const char* name);
+
+		static CAssetList& GetAssetList() { return m_assets; } /* 0x257190 (s2) */
 
 		static CAssetList m_assets;
 		/* @socom-skeleton decl Q23zdb9CAssetMgr */
@@ -110,7 +124,8 @@ public:
 	void TickGoal(float);
 	void Reset();
 
-	/* members: DWARF CWind (global), 104 bytes */
+	/* members: DWARF CWind (global), 104 bytes. SOCOM 2: m_Wind stands first (was after m_Azimuth) */
+	CPnt4D m_Wind;
 	f32 m_AzimuthGoal;
 	f32 m_ZenithGoal;
 	f32 m_SpeedGoal;
@@ -118,7 +133,6 @@ public:
 	f32 m_ZenithGoalDelta;
 	f32 m_SpeedGoalDelta;
 	f32 m_Azimuth;
-	CPnt4D m_Wind;
 	f32 m_Zenith;
 	f32 m_Speed;
 	f32 m_AzimuthOffset;
@@ -152,17 +166,19 @@ public:
 }
 /* @socom-skeleton end Q23zdb15CLightMapVector */
 
-/* SOCOM 2: a texture projected onto the nodes in a box. Only the data, for CPipe::BuildProjectedMapList
-   (zRender); the constructor 0x264970, BuildMatrix 0x264760, CWorld::AddProjectedMap 0x2646f0 and
-   UpdateProjectedMaps 0x264630 (s2) are zNode's and not written yet. 0x70 bytes; guess: the names of the members */
+/* SOCOM 2: a texture projected onto the nodes in a box: made of a node by CWorld::AddProjectedMap, collected
+   by CPipe::BuildProjectedMapList. 0x70 bytes; guess: the names of the members */
 namespace zdb {
 class CProjectedMap
 {
 public:
+	CProjectedMap(CNode* node); /* 0x264970 (s2) */
+	void BuildMatrix();         /* 0x264760 (s2) */
+
 	CMatrix m_worldToUV;
 	CPnt3D m_size;      /* +0x40 */
 	CNode* m_node;      /* +0x4c */
-	_word128* m_packet; /* +0x50: the texture's */
+	CTexture* m_texture; /* +0x50: the first one of the node's first visual (UpdateProjectedMaps); not set by the constructor */
 	CBBox m_bbox;       /* +0x54: in world space */
 	u32 m_unk6c;
 };
@@ -173,16 +189,7 @@ class CProjectedMapVector : public std::vector<CProjectedMap*>
 };
 }
 /* @socom-skeleton decl Q23zdb20CProjectedMap_Object */
-namespace zdb {
-/* DWARF zdb::CProjectedMap_Object: 16 bytes, base std::vector (MSL __vector_pod<unsigned int>) */
-class CProjectedMap_Object : public std::vector<unsigned int> /* port: element type from MSL pointer storage in DWARF; real element unproven */
-{
-public:
-	CProjectedMap_Object();
-	~CProjectedMap_Object();
-	s32 m_bandMax;
-};
-}
+/* SOCOM 2 has it no more: the class, its constructor and destructor (node_projectedmap.cpp) and CWorld's member are gone: CProjectedMapVector (above) has their place */
 /* @socom-skeleton end Q23zdb20CProjectedMap_Object */
 /* @socom-skeleton decl Q23zdb26CTextureAssetCharacterList */
 namespace zdb {

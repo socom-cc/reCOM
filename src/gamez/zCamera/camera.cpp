@@ -269,18 +269,6 @@ static void BlendView(CAppCamera *camera, f32 dT, CPnt3D *eye, CPnt3D *aim)
 	}
 }
 
-/* SOCOM 2's CWorld::GetIntersects with a third argument (0x2632f0 (s2), owed by zNode): the ray meets no characters when
-   it is set */
-static zdb::DiIntersect *ChordIntersects(const CPnt3D *tail, const CPnt3D *tip, bool noCharacters)
-{
-	zdb::CWorld *world = zdb::CWorld::m_world;
-	bool was = world->m_diInt->m_IntersectCharacters;
-	world->m_diInt->m_IntersectCharacters = !noCharacters;
-	zdb::DiIntersect *hits = world->GetIntersects(tail, tip);
-	world->m_diInt->m_IntersectCharacters = was;
-	return hits;
-}
-
 /* @socom-skeleton stub GetNearestIntersectCamPoint__FPQ23zdb11DiIntersectP6CPnt3D */
 /* release 0x1ede60: deviating; camera-type 1 surfaces are skipped within 2.5 of the start (was 5) */
 /* s2_proto 0x217b40: deviating; source unchanged; the surface's camera type is two bits of its byte +0xa now (+0x1a; zIntersect) */
@@ -371,7 +359,7 @@ void CAppCamera::ClipCameraChord(float dT, CPnt3D *start, CPnt3D *end, CPnt3D *o
 		carryActive = carry->GetNode()->SetActive(false);
 
 	camera_tether_intersects_something = false;
-	zdb::IntersectStruct* hit = GetNearestIntersectCamPoint(ChordIntersects(start, end, noCharacters), start);
+	zdb::IntersectStruct* hit = GetNearestIntersectCamPoint(zdb::CWorld::m_world->GetIntersects(start, end, noCharacters), start);
 
 	if (!(m_short_tether_timer <= 0.0f))
 		m_short_tether_timer -= dT;

@@ -37,6 +37,7 @@ namespace zdb
 /* @socom-skeleton end include */
 
 /* @socom-skeleton body __ct__Q23zdb6CModelFPCc */
+/* s2_proto 0x25e1b0: deviating; compiler only; m_type is a halfword and m_variant and m_bForceExport changed places */
 namespace zdb {
 CModel::CModel(const char* name)
 	{
@@ -50,6 +51,7 @@ CModel::CModel(const char* name)
 }
 
 /* @socom-skeleton stub __dt__Q23zdb6CModelFv */
+/* s2_proto 0x25dea0: deviating; compiler only; the library is asked and left through CAssetLib::GetModel and RemoveModel (were in line); the name compare without case is GetModel's */
 zdb::CModel::~CModel()
 {
 	/* 0x229dc0: leave the library's model list (the asset list's cached model is
@@ -58,15 +60,7 @@ zdb::CModel::~CModel()
 	   forgets the model name. The ELF calls SetModelname(NULL) twice for types 2 and 3. */
 	if (m_AssetLib != NULL)
 	{
-		CModel* model = m_AssetLib->m_models.GetModel(m_name);
-
-		if (model != NULL)
-		{
-			m_AssetLib->m_models.erase(std::remove(m_AssetLib->m_models.begin(), m_AssetLib->m_models.end(), model),
-				m_AssetLib->m_models.end());
-			CAssetMgr::m_assets.m_cache_model = NULL;
-		}
-
+		m_AssetLib->RemoveModel(m_AssetLib->GetModel(m_name));
 		m_AssetLib = NULL;
 	}
 
@@ -76,9 +70,9 @@ zdb::CModel::~CModel()
 		{
 			CNode* node = *it;
 
-			if (node->m_type == (u32)TYPE::CHILD || node->m_type == (u32)TYPE::INSTANCE)
+			if (node->m_type == (u16)TYPE::CHILD || node->m_type == (u16)TYPE::INSTANCE)
 			{
-				if (node->m_type == (u32)TYPE::CHILD)
+				if (node->m_type == (u16)TYPE::CHILD)
 					node->DeleteChildren();
 
 				node->m_model = NULL;
@@ -92,7 +86,20 @@ zdb::CModel::~CModel()
 	m_list.erase(m_list.begin(), m_list.end());
 }
 
+/* s2_proto 0x25e1a0: new; CAssetLib::GetModel, inline in node_assetlib.h */
+/* s2_proto 0x25e050: new; takes every copy of a model off the library's list; the model forgets the library, the asset list its cached model (was in ~CModel) */
+void zdb::CAssetLib::RemoveModel(zdb::CModel* model)
+{
+	if (model == NULL)
+		return;
+
+	m_models.erase(std::remove(m_models.begin(), m_models.end(), model), m_models.end());
+	CAssetMgr::m_assets.m_cache_model = NULL;
+	model->m_AssetLib = NULL;
+}
+
 /* @socom-skeleton stub Release__Q23zdb6CModelFPQ23zdb5CNode */
+/* s2_proto 0x25de40: deviating; compiler only; the same calls */
 void zdb::CModel::Release(zdb::CNode *node)
 {
 	/* 0x229d60: forget one user of the model */
@@ -102,23 +109,35 @@ void zdb::CModel::Release(zdb::CNode *node)
 		m_parent = NULL;
 }
 
-/* port: file-local helper for CBBox::Normalize (0x229cf0, an inline emitted in this unit;
-   the port's CBBox has no such method): each axis whose min is above its max is swapped */
-static void NormalizeBox(CBBox& box)
+/* s2_proto 0x25dc20: new; a box through the matrix: its two corners (swapped back where they cross), or with `full` the box around its eight corners */
+CBBox* CMatrix::TransformBBox(const CBBox* in, CBBox* out, bool full) const
 {
-	if (!(box.m_min.x <= box.m_max.x)) { f32 t = box.m_min.x; box.m_min.x = box.m_max.x; box.m_max.x = t; }
-	if (!(box.m_min.y <= box.m_max.y)) { f32 t = box.m_min.y; box.m_min.y = box.m_max.y; box.m_max.y = t; }
-	if (!(box.m_min.z <= box.m_max.z)) { f32 t = box.m_min.z; box.m_min.z = box.m_max.z; box.m_max.z = t; }
+	/* guess: the arguments' names. The one caller passes false */
+	if (!full)
+	{
+		Transform(&in->m_min, &out->m_min, 2);
+		out->Normalize();
+	}
+	else
+	{
+		CBBox8 corners;
+		corners.Build(*in);
+		Transform(corners.m_pnt, corners.m_pnt, 8);
+		out->Build(corners.m_pnt);
+	}
+
+	return out;
 }
 
 /* @socom-skeleton stub UpdateBBoxFromDI__Q23zdb5CNodeFb */
+/* s2_proto 0x25d7a0: deviating; every point of a DI counts (the first one was skipped); a child gives its UpdateBBoxFromDI(true) box (was UpdateBBox(true)), brought up by CMatrix::TransformBBox */
 CBBox * zdb::CNode::UpdateBBoxFromDI(bool children)
 {
 	/* 0x229870 (virtual; no direct caller): the node's box rebuilt from zero around the
-	   points of its DIs and, with `children`, each child's own UpdateBBox(true) box through
-	   the child's matrix (CBBox::Normalize after); returns the box the node uses (GetBBox).
-	   ELF quirks kept: each DI's point 0 is skipped (the loop starts at 1), and the box starts
-	   as zero (not empty) but the first point or child box replaces it. */
+	   points of its DIs and, with `children`, each child's own box, made the same way, through
+	   the child's matrix; returns the box the node uses (GetBBox). ELF quirk kept: the box starts
+	   as zero (not empty) but the first point or child box replaces it. SOCOM 1 skipped each DI's
+	   point 0 and took the child's UpdateBBox(true). */
 	m_bbox.m_max = CPnt3D::zero;
 	m_bbox.m_min = m_bbox.m_max;
 	bool first = true;
@@ -127,7 +146,7 @@ CBBox * zdb::CNode::UpdateBBoxFromDI(bool children)
 	{
 		CDI* di = *it;
 
-		for (u32 i = 1; i < di->m_ptcount; i++)
+		for (u32 i = 0; i < di->m_ptcount; i++)
 		{
 			const CPnt4D& p = di->m_pts[i];
 
@@ -157,9 +176,8 @@ CBBox * zdb::CNode::UpdateBBoxFromDI(bool children)
 		for (CNodeVector::iterator it = m_child.begin(); it != m_child.end(); ++it)
 		{
 			CNode* child = *it;
-			CBBox box = *child->UpdateBBox(true);
-			child->m_matrix.Transform(reinterpret_cast<CPnt3D*>(&box), reinterpret_cast<CPnt3D*>(&box), 2);
-			NormalizeBox(box);
+			CBBox box = *child->UpdateBBoxFromDI(true);
+			child->m_matrix.TransformBBox(&box, &box, false);
 
 			if (first)
 			{
@@ -181,7 +199,10 @@ CBBox * zdb::CNode::UpdateBBoxFromDI(bool children)
 	return GetBBox();
 }
 
+/* s2_proto 0x25d760: new; CNode::GetParent, inline in znode.h */
+
 /* @socom-skeleton stub UpdateBBox__Q23zdb5CNodeFb */
+/* s2_proto 0x25d770: deviating; compiler only; GetBBox is called (was in line) */
 CBBox * zdb::CNode::UpdateBBox(bool)
 {
 	/* 0x2297f0: nothing is recomputed: the node's bounding box (GetBBox, inline two
@@ -190,6 +211,7 @@ CBBox * zdb::CNode::UpdateBBox(bool)
 }
 
 /* @socom-skeleton body ComputeFacadeMatrix__Q23zdb5CNodeFPC7CMatrixP7CMatrix */
+/* s2_proto 0x25d520: deviating; compiler only; the direction goes through CMatrix::Transform for CPnt4D (was VU0 code in line) */
 namespace zdb {
 void CNode::ComputeFacadeMatrix(const CMatrix* matrix, CMatrix* model)
 	{
@@ -271,6 +293,7 @@ void CNode::ComputeFacadeMatrix(const CMatrix* matrix, CMatrix* model)
 }
 
 /* @socom-skeleton body GetMesh__Q23zdb5CNodeFv */
+/* s2_proto 0x25d4d0: deviating; compiler only; begin() in line */
 zdb::CMesh * zdb::CNode::GetMesh()
 	{
 		/* 0x229510: the first visual when it is a CMesh (vtype 1), else NULL. (The earlier
@@ -288,6 +311,7 @@ zdb::CMesh * zdb::CNode::GetMesh()
 	}
 
 /* @socom-skeleton stub GetSubMesh__Q23zdb5CNodeFv */
+/* s2_proto 0x25d450: deviating; compiler only; begin() in line */
 zdb::CSubMesh * zdb::CNode::GetSubMesh()
 {
 	/* 0x229490: the first visual when it is a CSubMesh (vtype 2; __dynamic_cast from
@@ -304,6 +328,7 @@ zdb::CSubMesh * zdb::CNode::GetSubMesh()
 }
 
 /* @socom-skeleton stub GetFirstVisual__Q23zdb5CNodeFv */
+/* s2_proto 0x25d420: deviating; compiler only; the same operations in another order */
 zdb::CVisual * zdb::CNode::GetFirstVisual()
 {
 	/* 0x229460: the first entry of m_visual, or NULL when it is empty */
@@ -314,6 +339,7 @@ zdb::CVisual * zdb::CNode::GetFirstVisual()
 }
 
 /* @socom-skeleton body CreateInstance__Q23zdb5CNodeFPQ23zdb6CModelPC6CPnt3DPC5CQuat */
+/* s2_proto 0x25d330: deviating; compiler only; m_type is a halfword; the list insert in line */
 namespace zdb {
 CNode* CNode::CreateInstance(CModel* model, const CPnt3D* position, const CQuat* rotation)
 	{
@@ -334,13 +360,14 @@ CNode* CNode::CreateInstance(CModel* model, const CPnt3D* position, const CQuat*
 		model->m_parent = model->m_list.size() == 1 ? instance : NULL;
 		instance->m_model = model;
 		instance->SetModelname(model->m_name);
-		instance->m_type = (u32)TYPE::INSTANCE;
+		instance->m_type = (u16)TYPE::INSTANCE;
 
 		return instance;
 	}
 }
 
 /* @socom-skeleton body CreateInstance__Q23zdb5CNodeFPCcPC6CPnt3DPC5CQuat */
+/* s2_proto 0x25d200: deviating; compiler only; m_type is a halfword; the list insert in line */
 namespace zdb {
 CNode* CNode::CreateInstance(const char* name, const CPnt3D* position, const CQuat* rotation)
 	{
@@ -369,13 +396,14 @@ CNode* CNode::CreateInstance(const char* name, const CPnt3D* position, const CQu
 		model->m_parent = model->m_list.size() == 1 ? instance : NULL;
 		instance->m_model = model;
 		instance->SetModelname(model->m_name);
-		instance->m_type = (u32)TYPE::INSTANCE;
+		instance->m_type = (u16)TYPE::INSTANCE;
 
 		return instance;
 	}
 }
 
 /* @socom-skeleton body CreateXRef__Q23zdb5CNodeFPQ23zdb6CModelPC6CPnt3DPC5CQuat */
+/* s2_proto 0x25d120: deviating; compiler only; m_type is a halfword */
 namespace zdb {
 CNode* CNode::CreateXRef(CModel* model, const CPnt3D* position, const CQuat* rotation)
 	{
@@ -390,7 +418,7 @@ CNode* CNode::CreateXRef(CModel* model, const CPnt3D* position, const CQuat* rot
 		if (rotation)
 			xref->SetRotation(rotation);
 
-		xref->m_type = static_cast<u32>(TYPE::CHILD);
+		xref->m_type = static_cast<u16>(TYPE::CHILD);
 		xref->SetName("XRef");
 		xref->AddChild(model);
 		return xref; /* 0x229208 (was missing: fell off the end) */
@@ -398,17 +426,19 @@ CNode* CNode::CreateXRef(CModel* model, const CPnt3D* position, const CQuat* rot
 }
 
 /* @socom-skeleton body CreateXRef__Q23zdb5CNodeFv */
+/* s2_proto 0x25d0c0: deviating; compiler only; m_type is a halfword */
 namespace zdb {
 CNode* CNode::CreateXRef()
 	{
 		CNode* xref = new CNode();
-		xref->m_type = static_cast<u32>(TYPE::CHILD);
+		xref->m_type = static_cast<u16>(TYPE::CHILD);
 		xref->SetName("XRef");
 		return xref;
 	}
 }
 
 /* @socom-skeleton body Delete__Q23zdb5CNodeFPQ23zdb5CNode */
+/* s2_proto 0x25cf80: deviating; compiler only; the switch reads the type's low byte */
 zdb::CNode * zdb::CNode::Delete(zdb::CNode *node)
 	{
 		/* 0x228fd0 (static): a type-4 node hands its first child to its parent; an
@@ -450,15 +480,16 @@ zdb::CNode * zdb::CNode::Delete(zdb::CNode *node)
 	}
 
 /* @socom-skeleton body SetModel__Q23zdb5CNodeFPQ23zdb6CModel */
+/* s2_proto 0x25ced0: deviating; compiler only; m_type is a halfword */
 namespace zdb {
 bool CNode::SetModel(CModel* model)
 	{
 		/* 0x228f20: only CHILD and INSTANCE nodes take a model; a CHILD node drops its
 		 * children and holds the model as its child */
-		if (m_type != (u32)TYPE::CHILD && m_type != (u32)TYPE::INSTANCE)
+		if (m_type != (u16)TYPE::CHILD && m_type != (u16)TYPE::INSTANCE)
 			return false;
 
-		if (m_type == (u32)TYPE::CHILD)
+		if (m_type == (u16)TYPE::CHILD)
 		{
 			DeleteChildren();
 			if (model != NULL)
@@ -470,3 +501,6 @@ bool CNode::SetModel(CModel* model)
 		return true;
 	}
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x553fe0: deviating; __vt__Q23zdb6CModel: the vtable has one slot more, +0x2c, the new FindChild */

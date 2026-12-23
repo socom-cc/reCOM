@@ -9,7 +9,7 @@
 #include "node_wind.h"
 #include "node_vector.h"
 #include "gamez/zVisual/vis_local.h" /* zdb::CLOD_Object ... held by value in CWorld */
-#include "node_assetlib.h" /* port: zdb::CProjectedMap_Object, held by value in CWorld */
+#include "node_assetlib.h" /* port: CWind and the map vectors, held by value in CWorld */
 
 namespace zdb
 {
@@ -61,6 +61,10 @@ namespace zdb
 
 		// undefined4 GetTextureByName(const char* name) const;
 
+		/* the members in SOCOM 2's order: the wind is the first (was after m_diIntDelayCnt), m_ProjectedMap_Object
+		   is gone, the lens colours have a fourth word. 27632 bytes as before */
+		CWind m_Wind; /* +0xc0 (s2) */
+
 		CCamera* m_camera;
 
 		u32 m_default_soiltype;
@@ -75,13 +79,11 @@ namespace zdb
 		   found in this module) */
 		f32 m_world_text_specs[4]; /* release: new member; +0xcc, 16 bytes; set at 0x233a44 (release) */
 
-		char* m_foliage_sound; /* SOCOM 2: new member; +0x134, the sound of clutter that gets pushed (zGrid's ClutterTick plays it); set by CWorld::SetFoliageSound (0x2603d0 (s2), approved name), which is not written yet; the name of the member is invented */
+		char* m_foliage_sound; /* SOCOM 2: new member; +0x134, the sound of clutter that gets pushed (zGrid's ClutterTick plays it); set by SetFoliageSound; the name of the member is invented */
 
 		DiIntersect* m_diInt;
 		DiIntersect* m_diIntDelay[256]; /* DWARF +0xd0 array [0..255] (was one pointer); diTick batches them */
 		s32 m_diIntDelayCnt;
-
-		CWind m_Wind;
 
 		_cellData** m_cellData;
 
@@ -91,19 +93,18 @@ namespace zdb
 
 		CRenderMapVector m_shadows;
 		CLightMapVector m_lightMaps; /* DWARF +0x55c: AddLightMap 0x22fb20 appends, CPipe::BuildLightMapList reads */
-		CProjectedMapVector m_projectedMaps; /* SOCOM 2: new; +0x580 (s2), after the light maps; empty until zNode's AddProjectedMap is written; guess: the name */
+		CProjectedMapVector m_projectedMaps; /* SOCOM 2: new; +0x580 (s2), after the light maps; AddProjectedMap appends; guess: the name */
 
 		CLOD_Object m_LOD_Object;
 		CMaterial_Object m_Material_Object;
 		CSubSurf_Object m_SubSurf_Object;
 		CPreLight_Object m_PreLight_Object;
-		CProjectedMap_Object m_ProjectedMap_Object;
 		CScrollingTexture_Object m_ScrollingTexture_Object;
 
 		bool m_night_mission;
 
-		CPnt3D m_lensfx_nvg;
-		CPnt3D m_lensfx_starlightscope;
+		CPnt4D m_lensfx_nvg; /* SOCOM 2: four words, +0x5e0 and +0x5f0 (were three) */
+		CPnt4D m_lensfx_starlightscope;
 
 		_globalLight m_gLight;
 
@@ -157,6 +158,18 @@ public:
 		f32 GetLightLevel(const CPnt3D *, u32, f32);
 		zdb::IntersectStruct * GetAltitude(const CPnt3D *, float, bool);
 		zdb::IntersectStruct * GetIntersect(const CPnt3D *, const CPnt3D *, bool);
+
+		/* SOCOM 2 */
+		static bool CmdTickRemoveDecals(_zanim_cmd_hdr* header, f32* delta); /* 0x260270 (s2) */
+		static _zanim_cmd_hdr* CmdParseRemoveDecals(_zrdr* reader);          /* 0x260320 (s2) */
+		static void RegisterAnimCommands();                                 /* 0x2603a0 (s2) */
+		void SetFoliageSound(const char* name);                             /* 0x2603d0 (s2) */
+		static CWorld* GetWorld() { return m_world; }                       /* 0x260440 (s2) */
+		DiIntersect* GetIntersects(const CPnt3D* tail, const CPnt3D* tip, bool characters); /* 0x2632f0 (s2) */
+		void AddAssetLibCharacters();                                       /* 0x2636f0 (s2) */
+		static void AddAssetLibCharacter(CNode* node, CNode** landmarks);   /* 0x263790 (s2) */
+		void UpdateProjectedMaps();                                         /* 0x264630 (s2) */
+		void AddProjectedMap(CNode* node);                                  /* 0x2646f0 (s2) */
 		/* @socom-skeleton end Q23zdb6CWorld */
 	};
 }

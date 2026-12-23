@@ -105,8 +105,10 @@ namespace zdb
 	{
 		CMatrix m_matrix;
 		CBBox m_bbox;
+		/* SOCOM 2: m_type is a halfword (was a word); the halfword after it is new. guess: the names of
+		   its two members, and that the rest of it is unused (InitNodeParams clears it) */
 		u16 m_type;
-		u16 m_render_group : 2;     /* +0x5a: SetRenderGroup, SetDescendantRenderGroup */
+		u16 m_render_group : 2;     /* +0x5a: SetRenderGroup, SetDescendantRenderGroup; also the index of the node's lens tint (CVisual::VuNodeSetup, 0x374460 (s2)) */
 		u16 m_no_landmark_mode : 1; /* CPipe::SetupAtom and RenderWorld draw a landmark with it without LandmarkEnable */
 		u16 m_unused5a : 13;
 		u32 m_active : 1;
@@ -119,11 +121,13 @@ namespace zdb
 		u32 m_transparent : 1;
 		u32 m_facade : 2;
 		u32 m_reflective : 1;
-		u32 m_bumpmap : 1;
+		u32 m_is_character : 1;     /* +0x5d bit 3; was m_bumpmap. SOCOM 2 sets it wherever it sets CNode::m_character, and
+		                               CPipe and CWorld::AddAssetLibCharacter ask it. guess: the name */
 		u32 m_hasDI : 1;
 		u32 m_region_shift : 5;
 		u32 m_has_visuals_prior_to_export : 1;
-		u32 m_shadow : 1;
+		u32 m_is_projected_map : 1; /* +0x5e bit 3; was m_shadow (now in CNode): CWorld::AddChild makes a CProjectedMap
+		                               of the node. guess: the name */
 		u32 m_worldchild : 1;
 		u32 m_char_common : 1;
 		u32 m_NOTUSED : 1;
@@ -206,6 +210,7 @@ public:
 		   and SetActive are virtual: declared in the skeleton region below, in the order of
 		   __vt__Q23zdb5CNode (0x471eb0) */
 		bool ReadDataBegin(CSaveLoad& sload);
+		bool ReadChildren(CSaveLoad& sload); /* 0x2568c0 (s2), new in SOCOM 2 */
 		bool Delete();
 
 		void RemoveFromParent();
@@ -276,13 +281,16 @@ public:
 		u16 m_flatten : 1;
 		u16 m_modified : 1;
 		u16 m_character : 1;
+		/* SOCOM 2: four new flags, bits 3 and 5 to 7 (m_character_infov is bit 4 now). guess: the names */
+		u16 m_placed_explosive : 1; /* set at 0x2f4b8c (CSealCtrlRemote::HandleRemotePlaceExplosive) and 0x2fd154
+		                               (CZKit::Fire), read at 0x3850d0 and 0x385128 (s2): zSeal's and zWeapon's, not written yet */
 		u16 m_character_infov : 1;
-		/* SOCOM 2: two new flags, bits 6 and 7 of the halfword there. zRender reads them; their
-		   writers are not written yet (SealProcessAltitude 0x2ee820 (s2), LightList_Search
-		   0x263ad0 (s2)), so both stay 0. guess: the names */
-		u16 m_projectedmap : 1;    /* CPipe::BuildProjectedMapList: the projected maps may fall on it */
-		u16 m_collect_lightmaps : 1; /* CPipe::CollectLightMaps: takes the light maps near it for its specular pass */
-		u16 m_unused : 10;
+		u16 m_shadow : 1;          /* moved here from the parameters: CWorld::AddChild gives the node a shadow map,
+		                              CPipe::RenderWorld and CWorld::DeleteChild ask it */
+		u16 m_projectedmap : 1;    /* CPipe::BuildProjectedMapList: the projected maps may fall on it. Its writer,
+		                              SealProcessAltitude (0x2ee820 (s2), zSeal's), is not written yet */
+		u16 m_collect_lightmaps : 1; /* CPipe::CollectLightMaps: takes the light maps near it for its specular pass (LightList_Search sets it) */
+		u16 m_unused : 8;
 		f32 m_Opacity;
 		CGridAtom** m_Atom;
 		s32 m_TickNum;
@@ -302,7 +310,8 @@ public:
 		   Overrides: CLight / CLightMap / CRenderMap _Copy, Read, SetActive, UpdateBBox (+ new
 		   _Write in the prototype; gone in the release); CCell IsCell, UpdateBBox (+ new Copy); CWorld ReserveChildren, AddChild,
 		   DeleteChild, DeleteChildren, Read (+ new AddLandmark, DeleteLandmark, FindLandmark);
-		   CModel Read. UpdateGrid, FindChild and SetActive were not virtual in the port, so a
+		   CModel Read. SOCOM 2 adds the FindChild with a start index after FindChild(CNode *), so
+		   IsCell and every later slot stand 4 further there. UpdateGrid, FindChild and SetActive were not virtual in the port, so a
 		   CNode * call never reached CLight::SetActive (the same body as CNode's) */
 		virtual ~CNode();
 		virtual zdb::CNode * _Copy(zdb::CNode *) const;
@@ -313,6 +322,7 @@ public:
 		virtual void DeleteChildren();
 		virtual CNode* FindChild(const char* child, bool nested);
 		virtual CNode* FindChild(CNode* child, bool nested);
+		virtual CNode* FindChild(const char* name, int first, int* next, bool nested); /* 0x25b240 (s2), new in SOCOM 2: slot +0x2c there */
 		virtual unsigned char IsCell() { return 0; } /* IsCell__Q23zdb5CNodeFv (inline, 0x1e44a0) */
 		virtual bool Read(CSaveLoad& sload);
 		virtual bool SetActive(bool active);
@@ -342,16 +352,26 @@ public:
 		static bool VisualEffectsTick(float, void *);
 		void ApplyDecal(zdb::CNode *, float, CPnt3D *, CPnt3D *, CPnt3D *, zdb::CTexHandle *, float, CPnt3D *);
 		void RemoveDecals(int id); /* release: the instance id argument (guess: name and type; 0x228960 (release)) */
-		void ScrollTexture(zdb::CNode *, float, float, bool);
+		int ScrollTexture(zdb::CNode *, float, float, bool, int); /* SOCOM 2: the id argument and the result are new (0x258c30 (s2)) */
 		bool SetDescendantDI(bool); /* bool: 0x224f30 */
 		bool SetDescendantVisuals(bool); /* bool: 0x224df0 */
-		zdb::CDynTexList * FindMeshTextures(); /* 0x224c20 returns the first mesh visual's texture list (v0) */
+		zdb::CDynTexList * FindMeshTextures(bool first, zdb::CDynTexList *list); /* SOCOM 2: both arguments are new (0x2583c0 (s2)) */
 		void SetBlendMode(const zdb::BLENDMODE &, bool, bool, bool);
 		zdb::CMesh * GetMesh();
 		zdb::CSubMesh * GetSubMesh();
-		void UpdateMeshMatrices(CMesh* mesh); /* new in SOCOM 2 (0x258ee0 (s2)) */
 		zdb::CVisual * GetFirstVisual();
 		static zdb::CNode * Delete(zdb::CNode *);
+
+		/* SOCOM 2 */
+		void CopyNodeParams(CNode* dest) const;                          /* 0x258140 (s2) */
+		static void SetDescendantRenderGroup(CNode* node, int group);    /* 0x258900 (s2): static by guess, it tests the node for NULL */
+		void SetRenderGroup(int group) { m_render_group = group; }       /* 0x258bf0 (s2) */
+		CNodeVector& GetChildren() { return m_child; }                   /* 0x258bd0 (s2) */
+		void SetDynamicMotion(bool dynamic, bool apply_to_children);     /* 0x259c70 (s2) */
+		void UpdateMeshMatrices(CMesh* mesh);                            /* 0x258ee0 (s2) */
+		void DeleteDIs();                                                /* 0x2593b0 (s2) */
+		CNode* GetParent() { return m_parent; }                          /* 0x25d760 (s2) */
+		const char* GetName() const { return m_name; }                   /* 0x25f420 (s2) */
 		/* @socom-skeleton end Q23zdb5CNode */
 	};
 
@@ -378,8 +398,16 @@ public:
 /* free functions of node_world.cpp (CZSealBody::AddDIPolys uses them) */
 void SetDIBBox(zdb::CNode *node, const CBBox *box, bool update); /* 0x22c420 */
 void SetMaterial(zdb::CNode *node, int material); /* 0x22c3c0 */
-/* new in the release (0x235620 (release), node_wave.cpp): a vertex unpack for CVisual::ApplyDecal (zVisual); the user's name (approved-names.tsv row 71) */
-void UnpackVertex(const s16 *vertex, const f32 *offset, f32 *out);
+/* A vertex decompressed: position and offset, the fourth word 1. The release's UnpackVertex (0x235620 (release)), which SOCOM 2
+   has in line in CVisual::ApplyDecal (zVisual); guess: the name, another one because the function is gone */
+inline void DecompressVertex(const s16 *vertex, const f32 *offset, f32 *out)
+{
+	/* the record's first four s16 have 4 fraction bits; called three times by CVisual::ApplyDecal */
+	out[0] = (f32)vertex[0] / 16.0f + offset[0];
+	out[1] = (f32)vertex[1] / 16.0f + offset[1];
+	out[2] = (f32)vertex[2] / 16.0f + offset[2];
+	out[3] = (f32)vertex[3] / 16.0f;
+}
 /* @socom-skeleton body SetActive__Q23zdb5CNodeFb */
 /* held from src/gamez/zNode/node_main.cpp:671 */
 namespace zdb {

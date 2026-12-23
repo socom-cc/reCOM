@@ -768,13 +768,6 @@ void CPipe::RenderAtom(zdb::CNode* atomNode)
 		RenderMesh(atomNode, NULL, NULL, zdb::tag_ZVIS_FOV::ZVIS_FOV_CLIP);
 }
 
-/* SOCOM 2's "character" of the node parameters: bit 3 of +0x5d (s2), the bit SOCOM 1 calls m_bumpmap. The target
-   tests it alone, and sets it wherever it sets m_character; ours does not yet (zNode, zSeal), so both are asked */
-static inline bool IsCharacterNode(const zdb::CNode *node)
-{
-	return node->m_bumpmap || node->m_character;
-}
-
 /* s2_proto 0x27f9f0: new; the release had the second half of it inline in RenderAtom */
 void CPipe::SetupAtom(zdb::CNode* node)
 {
@@ -783,7 +776,7 @@ void CPipe::SetupAtom(zdb::CNode* node)
 	   its own and is drawn as the landmarks of RenderWorld are. */
 	m_doFog = false;
 
-	if (IsCharacterNode(node) && !m_drawCharacters)
+	if (node->m_is_character && !m_drawCharacters)
 		return;
 
 	if (node->m_landmark)
@@ -800,7 +793,7 @@ void CPipe::SetupAtom(zdb::CNode* node)
 			fog = m_camera->TestLandmarkFOG(reinterpret_cast<CPnt3D*>(node->m_matrix.m_matrix[3]), node->GetRadius());
 
 		m_doFog = fog;
-		zdb::CVisual::LandmarkEnable(true); /* SOCOM 2: not for a node with bit 2 of +0x5a (s2), a flag CNode does not have yet (zNode) */
+		zdb::CVisual::LandmarkEnable(!node->m_no_landmark_mode);
 	}
 	else
 	{
@@ -1109,7 +1102,7 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 				fog = m_camera->TestLandmarkFOG((CPnt3D*)landmark->m_matrix.m_matrix[3], landmark->GetRadius());
 
 			m_doFog = fog;
-			zdb::CVisual::LandmarkEnable(true); /* SOCOM 2: not for a node with bit 2 of +0x5a (s2), see SetupAtom */
+			zdb::CVisual::LandmarkEnable(!landmark->m_no_landmark_mode);
 			RenderNode(m_node, zdb::tag_ZVIS_FOV::ZVIS_FOV_CLIP);
 		}
 
@@ -1605,7 +1598,7 @@ void CPipe::RenderNode(zdb::CNode* node, zdb::tag_ZVIS_FOV fov)
 		}
 	}
 
-	if (IsCharacterNode(node) && !m_drawCharacters)
+	if (node->m_is_character && !m_drawCharacters)
 	{
 		node->m_character_infov = 1;
 		PopNodeMatrix(identity);
@@ -1694,7 +1687,7 @@ void CPipe::RenderMesh(zdb::CNode *node, zdb::CMesh *mesh, CMatrix *mvp, zdb::ta
 
 			if (fov == zdb::tag_ZVIS_FOV::ZVIS_FOV_ALL_OUT)
 			{
-				if (IsCharacterNode(node))
+				if (node->m_is_character)
 					node->m_character_infov = 0;
 
 				CStack::m_pointer--;
@@ -1703,7 +1696,7 @@ void CPipe::RenderMesh(zdb::CNode *node, zdb::CMesh *mesh, CMatrix *mvp, zdb::ta
 			}
 		}
 
-		if (IsCharacterNode(node) && !m_drawCharacters)
+		if (node->m_is_character && !m_drawCharacters)
 		{
 			node->m_character_infov = 1;
 			CStack::m_pointer--;

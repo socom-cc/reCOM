@@ -42,12 +42,13 @@ namespace zdb
 /* release: removed; the slot (+0x40) is gone from the CLight, CLightMap and CRenderMap tables (no ZAR writer in the release, as the zVisual Writes); no caller */
 
 /* @socom-skeleton body Create__Q23zdb6CModelFRQ23zdb9CSaveLoadPQ23zdb9CAssetLib */
+/* s2_proto 0x257040: deviating; the model is added to the library only when there is one; after a failed read its library pointer is cleared before it is deleted */
 namespace zdb {
 CModel* CModel::Create(CSaveLoad& sload, CAssetLib* library)
 	{
 		CModel* model = new CModel(NULL);
 
-		if (library)
+		if (library && model)
 			library->AddModel(model);
 
 		if (model->Read(sload))
@@ -65,7 +66,8 @@ CModel* CModel::Create(CSaveLoad& sload, CAssetLib* library)
 			if (target != models.end())
 				models.erase(std::remove_copy(target + 1, models.end(), target, model), models.end());
 
-			CAssetMgr::m_assets.m_cache_model = NULL;
+			CAssetMgr::GetAssetList().ClearCacheModel();
+			model->SetAssetLib(NULL); /* new in SOCOM 2 (0x257120 (s2)): the destructor does not look it up there */
 		}
 
 		if (model != NULL)
@@ -75,7 +77,12 @@ CModel* CModel::Create(CSaveLoad& sload, CAssetLib* library)
 	}
 }
 
+/* s2_proto 0x257170: new; CModel::SetAssetLib, inline in node_model.h */
+/* s2_proto 0x257180: new; CAssetList::ClearCacheModel, inline in node_assetlib.h */
+/* s2_proto 0x257190: new; CAssetMgr::GetAssetList, inline in node_assetlib.h */
+
 /* @socom-skeleton body Read__Q23zdb6CModelFRQ23zdb9CSaveLoad */
+/* s2_proto 0x256f20: deviating; compiler only; the box is copied in line */
 namespace zdb {
 bool CModel::Read(CSaveLoad& sload)
 	{
@@ -105,13 +112,14 @@ bool CModel::Read(CSaveLoad& sload)
 
 /* @socom-skeleton body Read__Q23zdb5CNodeFRQ23zdb9CSaveLoadPQ23zdb5CNode */
 /* release 0x2273d0: deviating; source unchanged; CSaveLoad::m_version 16 bytes further (+1208, was +1192: the CZAR before it is 180 bytes) */
+/* s2_proto 0x256bc0: deviating; an instance that was made is returned (was NULL) */
 /* @socom-skeleton body Read__Q23zdb5CNodeFRQ23zdb9CSaveLoadPQ23zdb5CNode */
 /* port: file-local helper, not an ELF function - 0x223e40 / 0x223618 copy the node-params
-   flag word (+0x5c, the 32 bitfields after m_type) as one word */
+   flag word (+0x5c, the 32 bitfields after m_type) as one word. SOCOM 2: m_type's word goes whole as well,
+   with the render group and the no-landmark-mode bit in its upper half */
 static inline void ReadCopyNodeFlags(zdb::tag_NODE_PARAMS* dst, const zdb::tag_NODE_PARAMS* src)
 {
-	memcpy(reinterpret_cast<char*>(&dst->m_type) + sizeof(dst->m_type),
-		reinterpret_cast<const char*>(&src->m_type) + sizeof(src->m_type), sizeof(u32));
+	memcpy(&dst->m_type, &src->m_type, 2 * sizeof(u32));
 }
 
 #ifdef SOCOM_PORT
@@ -126,8 +134,8 @@ CNode* CNode::Read(CSaveLoad& sload, CNode* parent)
 		   its data, then joins `parent` - and type 2 is an instance of a model (it joins
 		   `parent`, or the world without one). A node with "NodeType" (version 0) is a
 		   plain CNode that reads itself. Was inverted (a found "NodeType" took the params
-		   path), and the params were copied from the new node instead of to it. ELF quirk
-		   kept: an instance is not returned (NULL). */
+		   path), and the params were copied from the new node instead of to it. SOCOM 1 did not
+		   return an instance (NULL); SOCOM 2 does. */
 		u32 nodetype = 0;
 		u32 regionmask = 0;
 		CNode* node = NULL;
@@ -169,7 +177,7 @@ CNode* CNode::Read(CSaveLoad& sload, CNode* parent)
 				CNode* inst = CreateInstance(sload);
 
 				if (inst == NULL)
-					return node;
+					return NULL;
 #ifdef SOCOM_PORT
 				socom_port_node_reads[10]++;
 #endif
@@ -179,7 +187,7 @@ CNode* CNode::Read(CSaveLoad& sload, CNode* parent)
 				else
 					CWorld::m_world->AddChild(inst);
 
-				return node;
+				return inst;
 			}
 
 			if (node == NULL)
@@ -188,7 +196,6 @@ CNode* CNode::Read(CSaveLoad& sload, CNode* parent)
 			sceVu0CopyMatrix(node->m_matrix.m_matrix, nparams.m_matrix.m_matrix);
 			node->m_bbox.m_min = nparams.m_bbox.m_min;
 			node->m_bbox.m_max = nparams.m_bbox.m_max;
-			node->m_type = nparams.m_type;
 			ReadCopyNodeFlags(node, &nparams);
 			node->m_region_mask = regionmask;
 
@@ -225,6 +232,7 @@ CNode* CNode::Read(CSaveLoad& sload, CNode* parent)
 
 /* @socom-skeleton body ReadDataBegin__Q23zdb5CNodeFRQ23zdb9CSaveLoad */
 /* release 0x227240: deviating; source unchanged; a key's children are an array now (zArchive: CKey's child list became a vector), so both walks are pointer loops */
+/* s2_proto 0x2569d0: deviating; compiler only; the key loops read their end again each time */
 namespace zdb {
 bool CNode::ReadDataBegin(CSaveLoad& sload)
 	{
@@ -290,26 +298,14 @@ bool CNode::ReadDataBegin(CSaveLoad& sload)
 
 /* @socom-skeleton body Read__Q23zdb5CNodeFRQ23zdb9CSaveLoad */
 /* release 0x226f40: deviating; source unchanged; a key's children are an array now (zArchive), so the four walks are pointer loops; CSaveLoad::m_version at +1208 (was +1192) */
+/* s2_proto 0x2565c0: deviating; the version 1 branch calls ReadChildren; in the version 0 branch a DI that could not be made is not added */
 namespace zdb {
 bool CNode::Read(CSaveLoad& sload)
 	{
 		if (sload.m_version == 1)
 		{
 			ReadDataBegin(sload);
-
-			if (zar::CKey* children = sload.m_zfile.OpenKey("children"))
-			{
-				ReserveChildren(children->GetSize());
-
-				for (auto i = children->begin(); i != children->end(); ++i)
-				{
-					zar::CKey* key = sload.m_zfile.OpenKey(*i);
-					Read(sload, this);
-					sload.m_zfile.CloseKey(key);
-				}
-
-				sload.m_zfile.CloseKey(children);
-			}
+			ReadChildren(sload);
 		}
 		else
 		{
@@ -346,7 +342,10 @@ bool CNode::Read(CSaveLoad& sload)
 					if (zar::CKey* key = sload.m_zfile.OpenKey(*i))
 					{
 						CDI* di = CDI::Create(sload);
-						AddDI(di);
+
+						if (di != NULL)
+							AddDI(di);
+
 						sload.m_zfile.CloseKey(key);
 					}
 				}
@@ -374,8 +373,29 @@ bool CNode::Read(CSaveLoad& sload)
 	}
 }
 
+/* s2_proto 0x2568c0: new; the nodes under the open key's "children" (was inline in Read); always false */
+bool zdb::CNode::ReadChildren(CSaveLoad& sload)
+{
+	if (zar::CKey* children = sload.m_zfile.OpenKey("children"))
+	{
+		ReserveChildren(children->GetSize());
+
+		for (auto i = children->begin(); i != children->end(); ++i)
+		{
+			zar::CKey* key = sload.m_zfile.OpenKey(*i);
+			Read(sload, this);
+			sload.m_zfile.CloseKey(key);
+		}
+
+		sload.m_zfile.CloseKey(children);
+	}
+
+	return false;
+}
+
 /* @socom-skeleton body CreateInstance__Q23zdb5CNodeFRQ23zdb9CSaveLoad */
 /* release 0x226da0: deviating; the allocation line tag 976 (was 980) */
+/* s2_proto 0x256430: deviating; neither the world nor the model's name is tested for NULL; the name is freed by _zfree at two places, lines 1036 (no such model) and 1042 */
 /* @socom-skeleton body CreateInstance__Q23zdb5CNodeFRQ23zdb9CSaveLoad */
 namespace zdb {
 CNode* CNode::CreateInstance(CSaveLoad& sload)
@@ -386,13 +406,9 @@ CNode* CNode::CreateInstance(CSaveLoad& sload)
 		tag_NODE_PARAMS nparams;
 		u32 regionmask = 0;
 		char* modelname = NULL;
-		CWorld* world = CWorld::m_world;
 
 		sceVu0UnitMatrix(nparams.m_matrix.m_matrix);
 		nparams.m_facade = 0;
-
-		if (world == NULL)
-			return NULL;
 
 		InitNodeParams(&nparams, NULL);
 
@@ -400,24 +416,25 @@ CNode* CNode::CreateInstance(CSaveLoad& sload)
 		sload.m_zfile.Fetch("nparams", &nparams, sizeof(tag_NODE_PARAMS));
 		sload.m_zfile.Fetch("regionmask", &regionmask, sizeof(u32));
 
-		if (modelname == NULL)
-			return NULL;
-
 		CModel* model = CWorld::GetModel(modelname);
 
+		if (model == NULL)
+		{
+			if (modelname != NULL)
+				_zfree(modelname, "node_io.cpp", 1036); /* one free in the release (976) and the prototype (980) */
+
+			return NULL;
+		}
+
 		if (modelname != NULL)
-			_free(modelname, "node_io.cpp", 976); /* the release's tag (0x226e88 (release)); prototype 980 */
+			_zfree(modelname, "node_io.cpp", 1042);
 
 		modelname = NULL;
-
-		if (model == NULL)
-			return NULL;
 
 		CNode* node = CreateInstance(model, NULL, NULL);
 		sceVu0CopyMatrix(node->m_matrix.m_matrix, nparams.m_matrix.m_matrix);
 		node->m_bbox.m_min = nparams.m_bbox.m_min;
 		node->m_bbox.m_max = nparams.m_bbox.m_max;
-		node->m_type = nparams.m_type;
 		ReadCopyNodeFlags(node, &nparams);
 		node->m_region_mask = regionmask;
 		node->m_type = 2;
@@ -428,6 +445,7 @@ CNode* CNode::CreateInstance(CSaveLoad& sload)
 
 /* @socom-skeleton body Read__Q23zdb6CLightFRQ23zdb9CSaveLoad */
 /* release 0x226c80: deviating; compiler only; sqrtf inline as sqrt.s (smaller frame) */
+/* s2_proto 0x256310: deviating; compiler only; UpdateBBox is one slot further in the virtual table */
 namespace zdb {
 bool CLight::Read(CSaveLoad& sload)
     {
@@ -462,6 +480,7 @@ bool CLight::Read(CSaveLoad& sload)
 }
 
 /* @socom-skeleton body BuildMTW__Q23zdb5CNodeFR7CMatrix */
+/* s2_proto 0x256080: deviating; compiler only; m_type is a halfword; the matrices go to the VU0 calls through ToVu0, and one identity through 0x2562d0 (s2) */
 namespace zdb {
 CMatrix* CNode::BuildMTW(CMatrix& mat)
 	{
@@ -486,11 +505,23 @@ CMatrix* CNode::BuildMTW(CMatrix& mat)
 	}
 }
 
+/* s2_proto 0x2562d0: new; a jump to sceVu0UnitMatrix, made for BuildMTW's identity (no function of its own here) */
+/* s2_proto 0x2562e0: new; CMatrix::ToVu0, inline in zmath.h */
+/* s2_proto 0x2562f0: new; CMatrix::ToVu0 again */
+/* s2_proto 0x256300: new; CMatrix::ToVu0 again */
+
 /* @socom-skeleton body TransformToWorld__Q23zdb5CNodeCFR6CPnt3D */
+/* s2_proto 0x256010: deviating; compiler only; CMatrix::Transform is called (was VU0 code in line); m_type is a halfword */
 void zdb::CNode::TransformToWorld(CPnt3D &point) const
 	{
 		/* 0x223180: through this node's matrix and each parent's (VU0 in the ELF:
 		 * p.x row0 + p.y row1 + p.z row2 + row3), up to but not through a grid node */
-		for (const CNode* node = this; node != NULL && node->m_type != (u32)TYPE::GRID; node = node->m_parent)
+		for (const CNode* node = this; node != NULL && node->m_type != (u16)TYPE::GRID; node = node->m_parent)
 			node->m_matrix.Transform(&point, 1);
 	}
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x2571a0: new; library instance; std::vector<zdb::CModel*>::erase */
+/* s2_proto 0x2571e0: new; library instance; std::remove<zdb::CModel**,zdb::CModel*> */
+/* s2_proto 0x2572c0: new; library instance; std::vector<zdb::CModel*>::begin */
+/* s2_proto 0x2572d0: new; library instance; std::vector<zdb::CModel*>::end */

@@ -110,7 +110,6 @@ void SendGameSignalMessage(int, unsigned char, unsigned char, unsigned char, int
 char* GetDatabase(); /* zanim_menu.cpp (0x1d6770) */
 char* SetDatabase(const char*); /* zanim_menu.cpp (0x1d6780) */
 
-s32 FilterMissionFolder(const char* prefix, const char* infix, const char* postfix, char* output);
 
 /* fts_mission.cpp: the full-screen map's zoom range (mission.rdr TACMAP_ZOOM, CMission::PreOpen)
  * and the AI maps visible from each other (LoadMissionMapVisibilities) */

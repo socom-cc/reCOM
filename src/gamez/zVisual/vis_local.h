@@ -88,5 +88,4 @@ public:
 }
 /* @socom-skeleton end Q23zdb15CSubSurf_Object */
 
-/* port: zdb::CProjectedMap_Object is defined in gamez/zNode/node_assetlib.h (its skeleton region) */
 #endif

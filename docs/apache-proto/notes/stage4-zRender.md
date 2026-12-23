@@ -105,11 +105,7 @@ No mark, behaviour as before:
 ## Owed by other modules
 
 - **zVisual:** nothing any more; done with that module.
-- **zNode:** the parameter flags SOCOM 2 tests: "character" is bit 3 of +0x5d (our `m_bumpmap`), set
-  wherever `m_character` is set (zNode, zSeal, zFTS) and by a node's own data; `IsCharacterNode` asks both until then;
-  `m_shadow` moved to bit 5 of
-  the halfword +0x9a; bit 2 of +0x5a, no landmark mode. The projected maps: 0x264970, 0x264760, 0x2646f0, 0x264630.
-  `LightList_Search` (0x263ad0) sets `m_collect_lightmaps`.
+- **zNode:** done (`stage4-zNode.md`): the parameter flags, the projected maps and `LightList_Search`; `IsCharacterNode` is gone.
 - **zSeal:** `SealProcessAltitude` (0x2ee820) sets `m_projectedmap`.
 - **zAnim:** the commands IRIS_EFFECT (0x1e0f10) and BLUR3D (0x1e1340).
 - **Apps/FTS:** `CCoreState::Tick` calls `COcclusionTest::Tick` (0x4b167c), `CCamIris::Tick` (0x4b1768), `RenderIris` and

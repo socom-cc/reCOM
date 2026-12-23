@@ -35,6 +35,7 @@ namespace zdb
 
 /* @socom-skeleton body __ct__Q23zdb9CSaveLoadFv */
 /* release 0x22e540: deviating; source unchanged; m_zed_filename at +184 (was +168: the CZAR before it is 180 bytes, zArchive) */
+/* s2_proto 0x25f4b0: deviating; compiler only; m_zed_filename at +188 (was +184: the CZAR before it, zArchive) */
 namespace zdb {
 CSaveLoad::CSaveLoad() : m_world(NULL), m_zfile(NULL, NULL)
 {
@@ -44,6 +45,7 @@ CSaveLoad::CSaveLoad() : m_world(NULL), m_zfile(NULL, NULL)
 }
 
 /* @socom-skeleton stub __dt__Q23zdb9CSaveLoadFv */
+/* s2_proto 0x25f450: deviating; compiler only; the same calls; the CZAR's destructor */
 zdb::CSaveLoad::~CSaveLoad()
 {
 	/* 0x22b1c0 */
@@ -51,39 +53,12 @@ zdb::CSaveLoad::~CSaveLoad()
 }
 
 /* @socom-skeleton body FilterMissionFolder__FPCcPCcPCcPc */
-s32 FilterMissionFolder(const char* prefix, const char* infix, const char* postfix, char* output)
-{
-	s32 result = 0;
+/* s2_proto: removed; written out in CSaveLoad::Load, its only caller */
 
-	if (!infix)
-	{
-		infix = "/";
-	}
-
-	/* 0x22b0e0: sprintf as the ELF (0x22b140 / 0x22b178 / 0x22b194); was snprintf with a
-	   128-byte limit the ELF does not have */
-	// Multiplayer map?
-	if (strncmp(prefix, "mp", 2) == 0)
-	{
-		result = sprintf(output, "%s/mp/%s", infix, postfix);
-	}
-	else
-	{
-		// Singleplayer map?
-		if (strncmp(prefix, "m", 1) == 0)
-		{
-			result = sprintf(output, "%s/sp/%s", infix, postfix);
-		}
-		else
-		{
-			result = sprintf(output, "%s/%s", infix, postfix);
-		}
-	}
-
-	return result;
-}
+/* s2_proto 0x25f420: new; CNode::GetName, inline in znode.h */
 
 /* @socom-skeleton stub find_node__FPQ23zdb5CNodePCc */
+/* s2_proto 0x25f1a0: deviating; compiler only; source unchanged; the vector's and the name's accessors are called, and one more level is in line */
 zdb::CNode * find_node(zdb::CNode *node, const char *name)
 {
 	/* 0x22af80 (CSaveLoad::Load's scrolling textures): the node or the first of its
@@ -108,6 +83,7 @@ zdb::CNode * find_node(zdb::CNode *node, const char *name)
 
 /* @socom-skeleton body LoadAssetLib_PS2__Q23zdb9CSaveLoadFPQ23zdb6CWorldPQ23zdb9CAssetLibi */
 /* release 0x22df80: deviating; source unchanged; a key's children are an array now (zArchive), so the walks are pointer loops */
+/* s2_proto 0x25ef00: deviating; a missing palette file no longer ends the load: the answer is false, but the models are loaded too; the models' walk is LoadModels_PS2 (was in line); the root name is cut to four characters in a 512-byte buffer (was a std::string) */
 bool zdb::CSaveLoad::LoadAssetLib_PS2(zdb::CWorld *world, zdb::CAssetLib *library, int type)
 	{
 		bool success = true;
@@ -116,10 +92,13 @@ bool zdb::CSaveLoad::LoadAssetLib_PS2(zdb::CWorld *world, zdb::CAssetLib *librar
 
 		if ((type & TYPE_TEXTURES) != 0)
 		{
-			std::string temp(library->RootName());
-			temp.assign(temp.substr(0, 4));
+			char root[512];
+			strcpy(root, library->RootName());
 
-			sprintf(m_zed_filename, "run/%s/%s%s.zed", library->m_name, temp.c_str(), "_txr");
+			if (strlen(root) > 4)
+				root[4] = '\0';
+
+			sprintf(m_zed_filename, "run/%s/%s%s.zed", library->m_name, root, "_txr");
 
 			if (!m_zfile.Open(m_zed_filename, CWorld::GetVersion(), 1, 16))
 			{
@@ -137,32 +116,38 @@ bool zdb::CSaveLoad::LoadAssetLib_PS2(zdb::CWorld *world, zdb::CAssetLib *librar
 
 		if ((type & TYPE_PALETTES) != 0)
 		{
-			std::string temp(library->RootName());
-			temp.assign(temp.substr(0, 4));
+			char root[512];
+			strcpy(root, library->RootName());
 
-			sprintf(m_zed_filename, "run/%s/%s%s.zed", library->m_name, temp.c_str(), "_pal");
+			if (strlen(root) > 4)
+				root[4] = '\0';
 
-			/* 0x22adc0: no palette file ends the load (false, no models); a failed palette
-			   load clears the result without setting it again (the port went on to the
-			   models, and a palette success overwrote a texture failure) */
+			sprintf(m_zed_filename, "run/%s/%s%s.zed", library->m_name, root, "_pal");
+
+			/* a failed palette load clears the result without setting it again (0x22adc0) */
 			if (!m_zfile.Open(m_zed_filename, CWorld::GetVersion(), 1, 16))
 			{
 				m_zfile.Close();
-				return false;
-			}
-
-			if (!LoadPalettes_PS2(library))
 				success = false;
+			}
+			else
+			{
+				if (!LoadPalettes_PS2(library))
+					success = false;
 
-			m_zfile.Close();
+				m_zfile.Close();
+			}
 		}
 
 		if ((type & TYPE_MODELS) != 0)
 		{
-			std::string temp(library->RootName());
-			temp.assign(temp.substr(0, 4));
+			char root[512];
+			strcpy(root, library->RootName());
 
-			snprintf(m_zed_filename, sizeof(m_zed_filename), "run/%s/%s%s.zed", library->m_name, temp.c_str(), "_mdl");
+			if (strlen(root) > 4)
+				root[4] = '\0';
+
+			sprintf(m_zed_filename, "run/%s/%s%s.zed", library->m_name, root, "_mdl");
 
 			if (!m_zfile.Open(m_zed_filename, CWorld::GetVersion(), 1, 16))
 			{
@@ -171,23 +156,8 @@ bool zdb::CSaveLoad::LoadAssetLib_PS2(zdb::CWorld *world, zdb::CAssetLib *librar
 			}
 			else
 			{
-				if (zar::CKey* key = m_zfile.OpenKey("models"))
-				{
-					for (auto i = key->begin(); i != key->end(); ++i)
-					{
-						if (zar::CKey* modelKey = m_zfile.OpenKey(*i))
-						{
-							CModel* model = CModel::Create(*this, NULL);
-
-							if (model)
-								library->AddModel(model);
-
-							m_zfile.CloseKey(modelKey);
-						}
-					}
-
-					m_zfile.CloseKey(key);
-				}
+				if (!LoadModels_PS2(library))
+					success = false;
 
 				m_zfile.Close();
 			}
@@ -196,8 +166,33 @@ bool zdb::CSaveLoad::LoadAssetLib_PS2(zdb::CWorld *world, zdb::CAssetLib *librar
 		return success;
 	}
 
+/* s2_proto 0x25eae0: new; reads every model of the open archive into the library (was in line in LoadAssetLib_PS2); it cannot fail */
+bool zdb::CSaveLoad::LoadModels_PS2(zdb::CAssetLib *library)
+{
+	if (zar::CKey* key = m_zfile.OpenKey("models"))
+	{
+		for (auto i = key->begin(); i != key->end(); ++i)
+		{
+			if (zar::CKey* modelKey = m_zfile.OpenKey(*i))
+			{
+				CModel* model = CModel::Create(*this, NULL);
+
+				if (model)
+					library->AddModel(model);
+
+				m_zfile.CloseKey(modelKey);
+			}
+		}
+
+		m_zfile.CloseKey(key);
+	}
+
+	return true;
+}
+
 /* @socom-skeleton body LoadTextures_PS2__Q23zdb9CSaveLoadFPQ23zdb9CAssetLib */
 /* release 0x22dde0: deviating; source unchanged; a key's children are an array now (zArchive), so the walk is a pointer loop */
+/* s2_proto 0x25ed20: deviating; compiler only; the end of the walk over a key's children is worked out differently; the library's members lie four bytes further (CAssetLib) */
 namespace zdb {
 bool CSaveLoad::LoadTextures_PS2(CAssetLib* library)
 	{
@@ -250,6 +245,7 @@ bool CSaveLoad::LoadTextures_PS2(CAssetLib* library)
 
 /* @socom-skeleton body LoadPalettes_PS2__Q23zdb9CSaveLoadFPQ23zdb9CAssetLib */
 /* release 0x22dcd0: deviating; source unchanged; a key's children are an array now (zArchive), so the walk is a pointer loop */
+/* s2_proto 0x25ebe0: deviating; compiler only; the end of the walk over a key's children is worked out differently; the library's members lie four bytes further (CAssetLib) */
 namespace zdb {
 bool CSaveLoad::LoadPalettes_PS2(CAssetLib* library)
 	{
@@ -287,20 +283,30 @@ unsigned char zdb::CSaveLoad::LoadAssetLib(zdb::CWorld *world, zdb::CAssetLib *l
 /* @socom-skeleton body Load__Q23zdb9CSaveLoadFPCc */
 /* release 0x22d560: deviating; a new "WorldTextSpecs" key (16 bytes, its name 0x4677d8 (release), new) is read after the starlight scope colour into the world's new m_world_text_specs (+0xcc (release)), kept when the key is missing; the free's line tag 1852 (was 1838); the world's members 16 bytes further (CWorld) */
 /* release 0x4677d8: new; the "WorldTextSpecs" key name (the literal below) */
+/* s2_proto 0x25e310: deviating; the key FoliageSound is read into the world's foliage sound, "none" without it; the two lens colours have four components; the four-word keys share one buffer and the shadow vector has its own, so that without its key it is zero (was the last lens colour read); the camera keeps the file's near and far planes a second time, and SetHalfHorizontalFOVRadians has a second argument, true (both zCamera's: not done here yet); ScrollTexture gets the id -1; the path is written in line; the line numbers and _zfree */
 namespace zdb {
 CWorld* CSaveLoad::Load(const char* name)
 	{
-		/* 0x22a170. The three vectors are fetched into one buffer, as the ELF does (sp+200):
-		   without a "ShadowVector" key the shadow vector is the last lens colour read. */
+		/* 0x22a170. SOCOM 1 fetched the three vectors into one buffer (sp+200): without a
+		   "ShadowVector" key its shadow vector was the last lens colour read. */
 		f32 metersperunit = 0.0f;
 		CPnt3D shadowvector = CPnt3D::zero;
 		bool gridterrain = false;
 		s32 nightmission = 0; /* 0x22a29c: Fetch(const char *, int *), 4 bytes (was bool, 1 byte) */
 		char* defaultmaterial = NULL;
+		char* foliagesound = NULL;
+		f32 words[4];
 
 		zdb::CWorld* world = NULL;
 
-		FilterMissionFolder(name, "/run", name, m_zed_filename);
+		/* "mp...": a multiplayer map, any other "m...": a single player one */
+		if (strncmp(name, "mp", 2) == 0)
+			sprintf(m_zed_filename, "%s/mp/%s", "/run", name);
+		else if (strncmp(name, "m", 1) == 0)
+			sprintf(m_zed_filename, "%s/sp/%s", "/run", name);
+		else
+			sprintf(m_zed_filename, "%s/%s", "/run", name);
+
 		strcat(m_zed_filename, "/");
 		strcat(m_zed_filename, name);
 		strcat(m_zed_filename, ".zed");
@@ -327,29 +333,33 @@ CWorld* CSaveLoad::Load(const char* name)
 		m_zfile.Fetch("NightMission", &nightmission);
 		m_world->m_night_mission = nightmission != 0;
 
-		if (m_zfile.Fetch("LensFX_NVG", &shadowvector, sizeof(CPnt3D)))
+		/* the four words of each of these keys are copied only when the key is there */
+		if (m_zfile.Fetch("LensFX_NVG", words, sizeof(words)))
 		{
-			m_world->m_lensfx_nvg = shadowvector; /* 0x22a2cc: +0x5cc (was stored to m_shadow_vector) */
+			m_world->m_lensfx_nvg.x = words[0]; /* 0x22a2cc: +0x5cc (was stored to m_shadow_vector) */
+			m_world->m_lensfx_nvg.y = words[1];
+			m_world->m_lensfx_nvg.z = words[2];
+			m_world->m_lensfx_nvg.w = words[3];
 		}
 
-		if (m_zfile.Fetch("LensFX_StarlightScope", &shadowvector, sizeof(CPnt3D)))
+		if (m_zfile.Fetch("LensFX_StarlightScope", words, sizeof(words)))
 		{
-			m_world->m_lensfx_starlightscope = shadowvector;
+			m_world->m_lensfx_starlightscope.x = words[0];
+			m_world->m_lensfx_starlightscope.y = words[1];
+			m_world->m_lensfx_starlightscope.z = words[2];
+			m_world->m_lensfx_starlightscope.w = words[3];
 		}
 
-		/* the release reads the four words at +0xcc (0x22d710.. (release)), fetched into their own
-		   stack buffer and copied only when the key is there */
-		f32 textspecs[4];
-
-		if (m_zfile.Fetch("WorldTextSpecs", textspecs, sizeof(textspecs)))
+		if (m_zfile.Fetch("WorldTextSpecs", words, sizeof(words)))
 		{
-			m_world->m_world_text_specs[0] = textspecs[0];
-			m_world->m_world_text_specs[1] = textspecs[1];
-			m_world->m_world_text_specs[2] = textspecs[2];
-			m_world->m_world_text_specs[3] = textspecs[3];
+			m_world->m_world_text_specs[0] = words[0];
+			m_world->m_world_text_specs[1] = words[1];
+			m_world->m_world_text_specs[2] = words[2];
+			m_world->m_world_text_specs[3] = words[3];
 		}
 
 		m_zfile.Fetch("DefaultMaterial", &defaultmaterial);
+		m_zfile.Fetch("FoliageSound", &foliagesound);
 		m_zfile.Fetch("MetersPerUnit", &metersperunit);
 		m_zfile.Fetch("GriddedTerrain", &gridterrain);
 		m_zfile.Fetch("ShadowVector", &shadowvector, sizeof(CPnt3D));
@@ -364,17 +374,31 @@ CWorld* CSaveLoad::Load(const char* name)
 
 		if (defaultmaterial)
 		{
-			m_world->m_default_soiltype_name = _strdup(defaultmaterial, "zworld.h", 376); /* both executables' tag */
-			_free(defaultmaterial, "node_saveload.cpp", 1852); /* the release's tag (0x22d834 (release)); prototype 1838 */
+			m_world->m_default_soiltype_name = _zstrdup(defaultmaterial, "zworld.h", 405); /* SOCOM 1 376 */
+			_zfree(defaultmaterial, "node_saveload.cpp", 2572); /* release 1852, prototype 1838 */
 			defaultmaterial = NULL;
+		}
+
+		if (foliagesound != NULL)
+		{
+			m_world->SetFoliageSound(foliagesound);
+			_zfree(foliagesound, "node_saveload.cpp", 2578);
+			foliagesound = NULL;
+		}
+		else
+		{
+			m_world->SetFoliageSound("none");
 		}
 
 		if (zar::CKey* key = m_zfile.OpenKey("cameras"))
 		{
 			m_zfile.Fetch("camera", static_cast<tag_CAMERA_PARAMS*>(m_world->m_camera), sizeof(tag_CAMERA_PARAMS)); /* 0x22a424: the params base (+0xc0 in the ELF), not the node */
+			/* SOCOM 2: the guard band takes the near and the far plane just read (0x25e758, 0x25e760 (s2)) */
+			m_world->m_camera->m_guardBand_min[3] = m_world->m_camera->m_near_plane;
+			m_world->m_camera->m_guardBand_max[3] = m_world->m_camera->m_far_plane;
 			CVisual::m_basefog_color = m_world->m_camera->m_fog_color;
 			CVisual::m_basefog_near = m_world->m_camera->m_fog_near; /* 0x22a480: params +100 */
-			m_world->m_camera->SetHalfHorizontalFOVRadians(0.610865236f /* 0x3f1c61aa, 35 degrees (was 0x3f1c2ea1) */);
+			m_world->m_camera->SetHalfHorizontalFOVRadians(0.610865236f /* 0x3f1c61aa, 35 degrees (was 0x3f1c2ea1) */, true);
 			m_zfile.CloseKey(key);
 		}
 
@@ -428,12 +452,12 @@ CWorld* CSaveLoad::Load(const char* name)
 				CNode* worldnode = find_node(worldmodel, band->m_nodename);
 
 				if (worldnode != NULL)
-					worldnode->ScrollTexture(NULL, band->m_du, band->m_dv, true);
+					worldnode->ScrollTexture(NULL, band->m_du, band->m_dv, true, -1);
 			}
 			else if (model != NULL && model->m_list.size() != 0 && node != NULL)
 			{
 				for (CRefList::iterator it = model->m_list.begin(); it != model->m_list.end(); ++it)
-					node->ScrollTexture(NULL, band->m_du, band->m_dv, true);
+					node->ScrollTexture(NULL, band->m_du, band->m_dv, true, -1);
 			}
 		}
 
@@ -449,20 +473,36 @@ CWorld* CSaveLoad::Load(const char* name)
 
 /* @socom-skeleton stub Read__Q23zdb6CWorldFRQ23zdb9CSaveLoad */
 /* release 0x22d4a0: deviating; source unchanged; a key's children are an array now (zArchive), so the walk is a pointer loop */
+/* s2_proto 0x25e220: deviating; a file without "world_tree" is accepted */
 bool zdb::CWorld::Read(zdb::CSaveLoad &sload)
 {
 	/* 0x22a080: every node under world_tree becomes a child of the world. */
 	zar::CKey* tree = sload.m_zfile.OpenKey("world_tree");
 
-	/* ELF quirk kept: the key is not NULL-tested; a file without "world_tree" would walk a
-	   list read from address 0 (every world file on the disc has one) */
-	for (auto i = tree->begin(); i != tree->end(); ++i)
+	/* SOCOM 1 did not test the key and would have walked a list read from address 0 */
+	if (tree != NULL)
 	{
-		sload.m_zfile.OpenKey(*i);
-		CNode::Read(sload, this);
-		sload.m_zfile.CloseKey(*i);
+		for (auto i = tree->begin(); i != tree->end(); ++i)
+		{
+			sload.m_zfile.OpenKey(*i);
+			CNode::Read(sload, this);
+			sload.m_zfile.CloseKey(*i);
+		}
+
+		sload.m_zfile.CloseKey(tree);
 	}
 
-	sload.m_zfile.CloseKey(tree);
 	return true;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x25f430: new; library instance; std::vector<zdb::CNode*>::end */
+/* s2_proto 0x51d3c0: new; the string "mp" */
+/* s2_proto 0x51d3f0: new; the string "%s/%s" */
+/* s2_proto 0x51d4c8: new; the string "none" */
+/* s2_proto 0x51d3b8: new; the string "/" */
+/* s2_proto 0x51d3d8: new; the string "m" */
+/* s2_proto: removed; (0x467788) the string "/", now 0x51d3b8 */
+/* s2_proto: removed; (0x467908) the string "mp", now 0x51d3c0 */
+/* s2_proto: removed; (0x467920) the string "m", now 0x51d3d8 */
+/* s2_proto: removed; (0x467938) the string "%s/%s", now 0x51d3f0 */

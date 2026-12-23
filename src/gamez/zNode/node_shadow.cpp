@@ -34,16 +34,20 @@
 CBBox * GetWorldBounds(zdb::CNode *node, CBBox *bounds);
 
 /* @socom-skeleton stub shadowTemplate */
+/* s2_proto 0x50ac10: deviating; compiler only; the same 208 bytes; only the distance to the next object is another */
 static unsigned char shadowTemplate[208] = {12, 128, 0, 0, 0, 0, 0, 16, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 76, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 71, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 36, 53, 96, 113, 53, 36, 113, 96, 68, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 69, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 0, 0, 0, 0, 0, 0, 0};
 
 /* @socom-skeleton stub boxAdjust */
-static float boxAdjust[3]; /* zero (__sinit_node_shadow.cpp 0x46b5b4 stores zeros) */
+/* SOCOM 2 (0x5900b8 (s2)): 5 on each axis (0x54b760 (s2)), was 0; still read by nothing */
+static float boxAdjust[3] = {5.0f, 5.0f, 5.0f}; /* the prototype and the release: zero (__sinit_node_shadow.cpp 0x46b5b4 stores zeros) */
 
 /* @socom-skeleton stub __ct__Q23zdb10CRenderMapFPQ23zdb5CNodeQ23zdb20_tag_render_map_typePCQ23zdb8CTexture */
 /* release 0x22ef10: deviating; the least axis of the shadow vector found with fabsf in float (was fabs in double with conversions); the world's shadow vector 16 bytes further (CWorld) */
+/* s2_proto 0x25fcc0: deviating; compiler only; the line number (99), the node type a halfword, the counter without its guard, the conversion of the width to unsigned in line */
 zdb::CRenderMap::CRenderMap(zdb::CNode *node, zdb::_tag_render_map_type type, const zdb::CTexture *texture)
 {
 	/* @socom-skeleton stub mapNum$1137 */
+	/* s2_proto 0x5594d4: deviating; compiler only; the start value 0 needs no guard byte any more */
 	static int mapNum = 0; /* guarded init (init$1138) */
 	/* 0x22bc30 (CWorld::AddShadow / AddChild): a render map of a node into a GS texture: its
 	 * light map (itself: a shadow map, range 1..30 until Update, its box from that range, named render_map_<n>,
@@ -58,8 +62,8 @@ zdb::CRenderMap::CRenderMap(zdb::CNode *node, zdb::_tag_render_map_type type, co
 	sceVu0UnitMatrix(m_viewToUV.m_matrix);
 	CWorld* world = CWorld::m_world;
 	m_type = (u8)type;
-	m_node = node->m_type == 2 ? node : NULL;
-	m_gsPacket = static_cast<_word128*>(_malloc(208, "node_shadow.cpp", 96));
+	m_node = node->m_type == (u16)CNode::TYPE::INSTANCE ? node : NULL;
+	m_gsPacket = static_cast<_word128*>(_malloc(208, "node_shadow.cpp", 99) /* release 96 */);
 	m_texture = texture;
 
 	if (m_type == 0)
@@ -156,19 +160,21 @@ zdb::CRenderMap::CRenderMap(zdb::CNode *node, zdb::_tag_render_map_type type, co
 }
 
 /* @socom-skeleton stub __dt__Q23zdb10CRenderMapFv */
+/* s2_proto 0x25fc30: deviating; compiler only; the line number, and _zfree in place of _free */
 zdb::CRenderMap::~CRenderMap()
 {
 	/* 0x22bba0: the light map leaves the world's list, the GS packet is freed */
 	CWorld::m_world->DeleteLightMap(m_lightmap);
 
 	if (m_gsPacket != NULL)
-		_free(m_gsPacket, "node_shadow.cpp", 248);
+		_zfree(m_gsPacket, "node_shadow.cpp", 251); /* release 248 */
 
 	m_gsPacket = NULL;
 }
 
 /* @socom-skeleton body Update__Q23zdb10CRenderMapFv */
 /* release 0x22e630: deviating; the caster's box is the bounds of its first child's subtree in the caster's space (GetWorldBounds, new 0x2b1d10 (release), zSeal, into a static box zeroed each call) instead of its own box widened by boxAdjust; the centre is that box's centre plus the caster's position (was through the whole caster matrix); the light range 1.5 times the largest side (was 2); the corners transformed with inline VU0 code */
+/* s2_proto 0x25f4f0: deviating; compiler only; the corners are transformed by CMatrix::Transform (was in line), and the method1 flag has no guard byte */
 void zdb::CRenderMap::Update()
 {
 	/* 0x22b310 (CPipe::RenderWorld, each frame before the caster is drawn): the caster's
@@ -299,3 +305,7 @@ void zdb::CRenderMap::Update()
 	p[7] = m_gifTag;
 	zSysFifoKick(reinterpret_cast<unsigned __int128*>(p), 8);
 }
+
+/* s2_proto: removed; (0x48d834) the guard of mapNum */
+/* s2_proto: removed; (0x48d838) not paired in the data map, but the same object: method1 of CRenderMap::Update, 0x5594d8 (s2) */
+/* s2_proto: removed; (0x48d83c) the guard of method1 */

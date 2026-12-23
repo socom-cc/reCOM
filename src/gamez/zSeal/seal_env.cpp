@@ -8270,6 +8270,7 @@ void CZSealBody::DropAmmo(int index)
 	node->SetName("Ammobox"); /* release: new (0x29a3a4 (release)) */
 	node->SetDynamic(true, true);
 	node->m_character = 1;
+	node->m_is_character = 1;
 	zdb::CWorld::m_world->AddTextureAssetCharacter((zdb::_RenderPhase)2, node);
 	CPickup *pickup = NULL;
 
@@ -8365,6 +8366,7 @@ CPickup * CZSealBody::DropItem(int index, bool noanim)
 	zdb::CWorld::m_world->AddChild(model);
 	model->SetDynamic(true, true);
 	model->m_character = 1;
+	model->m_is_character = 1;
 	zdb::CWorld::m_world->AddTextureAssetCharacter((zdb::_RenderPhase)2, model);
 	model->SetDescendantDI(true);
 	model->SetDescendantVisuals(true);
@@ -8770,6 +8772,7 @@ void CZSealBody::CreateNetWeaponPickup(unsigned short item, unsigned short netid
 
 	model->SetDynamic(true, true);
 	model->m_character = 1;
+	model->m_is_character = 1;
 	zdb::CWorld::m_world->AddTextureAssetCharacter((zdb::_RenderPhase)2, model);
 	model->SetDescendantDI(true);
 	CPickup *pickup = CPickup::Create(CPickup::PU_WEAPON, model, weapon);
@@ -8843,6 +8846,7 @@ void CZSealBody::CreateNetAmmoPickup(unsigned short count, unsigned short *items
 
 	node->SetDynamic(true, true);
 	node->m_character = 1;
+	node->m_is_character = 1;
 	zdb::CWorld::m_world->AddTextureAssetCharacter((zdb::_RenderPhase)2, node);
 	CPickup *pickup = CPickup::Create(CPickup::PU_AMMO, node, box);
 
@@ -9083,6 +9087,7 @@ bool CZSealBody::CreateMPBombPickup(const CPnt3D *pos, bool nopickup)
 	zdb::CWorld::m_world->AddChild(node);
 	node->SetDynamic(true, true);
 	node->m_character = 1;
+	node->m_is_character = 1;
 	zdb::CWorld::m_world->AddTextureAssetCharacter((zdb::_RenderPhase)2, node);
 	node->SetDescendantDI(true);
 	node->SetDescendantVisuals(true);

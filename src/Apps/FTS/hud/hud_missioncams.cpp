@@ -184,12 +184,12 @@ void CZHudMissionCams::CleanupCamera(CPad *pad)
 
 		if (cur_zoomstate == ZOOMSTATE::ZOOMSTATE_NVG)
 		{
-			CPnt3D lens = world->m_lensfx_nvg;
+			CPnt3D lens(world->m_lensfx_nvg.x, world->m_lensfx_nvg.y, world->m_lensfx_nvg.z);
 			kit->Apply_LensEffects(true, &lens);
 		}
 		else if (cur_zoomstate > ZOOMSTATE::ZOOMSTATE_NVG)
 		{
-			CPnt3D lens = world->m_lensfx_starlightscope;
+			CPnt3D lens(world->m_lensfx_starlightscope.x, world->m_lensfx_starlightscope.y, world->m_lensfx_starlightscope.z);
 			kit->Apply_LensEffects(true, &lens);
 		}
 

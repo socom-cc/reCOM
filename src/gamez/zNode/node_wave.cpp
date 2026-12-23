@@ -53,29 +53,35 @@ void zdb::CRipple::Uninit()
 }
 
 /* release 0x235620: new; UnpackVertex (the user's name, approved-names.tsv row 71, 2026-12-03; was the sheet's fn_00235620; no class: it takes no this); guess: the argument names */
-void UnpackVertex(const s16 *vertex, const f32 *offset, f32 *out)
+/* SOCOM 2 has it no more: it is in line in CVisual::ApplyDecal, see DecompressVertex in znode.h */
+
+/* s2_proto 0x267360: new; sets back every vertex of the ripple's visual and marks the ripple as over (was in line in Tick) */
+void zdb::CRipple::ResetVertices()
 {
-	/* VU0 / MMI in the release: the vertex record's first four s16 (one `lq`, which reads
-	   the aligned quadword holding the address, so the record is 16-aligned; sign-widened,
-	   VITOF4: 4 fraction bits) as floats, x / y / z plus the offset record's x / y / z (two
-	   `ld`, so that record is 8-aligned); w is the converted fourth s16;
-	   the quadword stored to out. Called three times by CVisual::ApplyDecal (0x320998,
-	   0x320a68, 0x320b40 (release), zVisual), which did this inline in scalar code in the
-	   prototype. The owner is by position only (between CRipple::Tick and Uninit). */
-	out[0] = (f32)vertex[0] / 16.0f + offset[0];
-	out[1] = (f32)vertex[1] / 16.0f + offset[1];
-	out[2] = (f32)vertex[2] / 16.0f + offset[2];
-	out[3] = (f32)vertex[3] / 16.0f;
+	/* the vertex record's halfword +0xc becomes 0x7fff: SOCOM 1 converted 32768.0f, which is -32768 in a halfword */
+	u32 vid = m_node != NULL ? m_node->m_vid : 0;
+	CVisData data;
+	data.Clear();
+
+	for (CVisData *vertex = data.SelectVertex(m_visual, vid, 0); vertex != NULL; vertex = vertex->NextVertex(1))
+	{
+		vertex->m_vertex[3] = 0;
+		vertex->m_vertex[6] = 0x7fff;
+		vertex->m_vertex[7] = 0;
+	}
+
+	m_active = false;
 }
 
 /* @socom-skeleton stub Tick__Q23zdb7CRippleFf */
 /* release 0x2353a0: deviating; compiler only; the float-to-s16 conversions inline (cvt.w.s, was fptosi calls) and the one 0 conversion shared */
+/* s2_proto 0x2671e0: deviating; the vertices are set back by ResetVertices, to 0x7fff at +0xc (was -32768) */
 void zdb::CRipple::Tick(float dT)
 {
 	/* 0x231dd0 (CNode::VisualEffectsTick): each running ripple ages by dT; one whose age
 	 * reaches its life leaves the running list for the free pool and, when no other running
-	 * ripple has its visual, every vertex of the visual's instance is reset (record +6 and
-	 * +14 to 0, +12 to 32768 as s16) and the ripple marked inactive. Nothing in the ELF
+	 * ripple has its visual, every vertex of the visual's instance is reset (ResetVertices)
+	 * and the ripple marked inactive. Nothing in the ELF
 	 * starts a ripple, so the list stays empty. */
 	std::list<CRipple *>::iterator it = m_ripplepool.begin();
 
@@ -108,17 +114,10 @@ void zdb::CRipple::Tick(float dT)
 		if (!last)
 			continue;
 
-		u32 vid = ripple->m_node != NULL ? ripple->m_node->m_vid : 0;
-		CVisData data;
-		data.Clear();
-
-		for (CVisData *vertex = data.SelectVertex(ripple->m_visual, vid, 0); vertex != NULL; vertex = vertex->NextVertex(1))
-		{
-			vertex->m_vertex[3] = (s16)(s32)0.0f;
-			vertex->m_vertex[6] = (s16)(s32)32768.0f;
-			vertex->m_vertex[7] = (s16)(s32)0.0f;
-		}
-
-		ripple->m_active = false;
+		ripple->ResetVertices();
 	}
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x267180: new; library instance; std::deque<unsigned_int,std::allocator<unsigned_int>>::back */
+/* s2_proto 0x2671d0: new; library instance; std::deque<unsigned_int,std::allocator<unsigned_int>>::empty */
