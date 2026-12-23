@@ -1370,8 +1370,13 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
         findings.append(f"the stage 4 base is not readable ({base.problem or base.describe()}): "
                         "fences and annotation lines not compared")
     elif not base_files:
-        findings.append(f"the stage 4 base {base.describe()} has no file under {module_dir}/: "
-                        "fences and annotation lines not compared")
+        # a folder that is new in the later build has nothing to compare; an older build's lines in it are not new
+        if any(kept_sequence(tree.lines(rel)) for rel in tree.files if rel.startswith(module_dir + "/")):
+            findings.append(f"the stage 4 base {base.describe()} has no file under {module_dir}/: "
+                            "fences and annotation lines not compared")
+        else:
+            notes.append(f"{module_dir}/ is new since the stage 4 base {base.describe()}, without a fence or an "
+                         "annotation line")
     else:
         for rel in base_files:
             old = base.text(rel)

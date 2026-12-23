@@ -203,6 +203,23 @@ def test_f_empty_base_is_a_finding(tmp_path, capsys):
     assert len(findings) == 1 and "has no file under src/gamez/zValve/" in findings[0]
 
 
+def test_f_a_folder_new_since_the_base_needs_no_comparison(tmp_path, capsys):
+    """A module of its own in the later build only: no fence and no annotation line in it, so nothing to compare."""
+    bare = "\n".join(line for line in CLEAN.splitlines() if not srcmarks.kept_sequence([line])) + "\n"
+    root, base = make_tree(tmp_path, source=bare, files={"src/gamez/zValve/zvalve.h": STRANGER}, base=False)
+    code = srcmarks.main(["--check", "gamez/zValve", "--json", "--root", str(root), "--base-dir", str(base)])
+    result = json.loads(capsys.readouterr().out)["modules"]["gamez/zValve"]
+    assert not any("has no file under" in f for f in result["findings"])
+    assert any(n.startswith("src/gamez/zValve/ is new since the stage 4 base") for n in result["notes"])
+
+
+def test_f_one_annotation_line_in_a_new_folder_stays_a_finding(tmp_path, capsys):
+    bare = "\n".join(line for line in CLEAN.splitlines() if not srcmarks.kept_sequence([line])) + "\n"
+    files = {"src/gamez/zValve/zvalve.h": "/* @socom-artifact emits main socom:function:0x2f7000 */\n" + STRANGER}
+    findings = findings_of(tmp_path, capsys, source=bare, files=files, base=False)
+    assert any("has no file under src/gamez/zValve/" in f for f in findings)
+
+
 def test_f_root_that_is_no_git_top_is_a_finding(tmp_path, capsys):
     root, _ = make_tree(tmp_path)
     code = srcmarks.main(["--check", "gamez/zValve", "--json", "--root", str(root), "--base", "no-such-ref"])
