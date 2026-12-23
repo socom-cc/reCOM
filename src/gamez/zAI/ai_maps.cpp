@@ -95,13 +95,14 @@ const char *CAiMaps::default_mapset = "aimaps.mps";
 template <class V, class T> bool ReadCellTable(CFileIO &io, V &table); /* ai_mapio.cpp */
 
 /* port: body GetCell__Q26CAiMap8scanlineCFUi (no owner in the render) */
-CAiCell * CAiMap::scanline::GetCell(unsigned int x) const
+/* s2_proto 0x1b3220: deviating; the cell's index in a layer (was a pointer), -1 outside the row's span (was the dummy cell) */
+s32 CAiMap::scanline::GetCell(unsigned int x) const
 {
-	/* 0x197660: the dummy cell outside the row's span */
+	/* 0x197660 */
 	if (x >= m_start && x < m_end)
-		return &m_cell[x - m_start];
+		return m_cell + (s32)(x - m_start);
 
-	return CAiMap::dummy_cell();
+	return -1;
 }
 
 /* @socom-skeleton stub AiMaps */
@@ -449,13 +450,14 @@ CPnt3D * CAiMaps::GetCellCenter(const CAiMapLoc &loc, CPnt3D *out)
 		return NULL;
 
 	CAiCell* cell = map->GetCell(loc);
+
+	if (cell == NULL) /* SOCOM 2's GetCell has no dummy cell */
+		return NULL;
+
 	out->x = map->m_bbox.m_min.x + ((f32)loc.x * map->m_dx + 0.5f * map->m_dx);
 	out->z = map->m_bbox.m_min.z + ((f32)loc.y * map->m_dy + 0.5f * map->m_dy);
 
-	if (cell != NULL)
-		out->y = cell_altitude(map, cell);
-	else
-		out->y = 0.0f;
+	out->y = cell_altitude(map, cell);
 
 	if (cell->m_action)
 	{
@@ -520,7 +522,7 @@ float CAiMaps::GetInterpolatedShadow(const CAiMapLoc &loc, const CPnt3D *pos, bo
 		}
 
 		CAiCell *cell = map->GetCell(at);
-		u32 shade = inside && cell->m_inside ? 3 : cell->m_shadow;
+		u32 shade = cell == NULL ? 0 : inside && cell->m_inside ? 3 : cell->m_shadow; /* no cell: as the dummy cell of SOCOM 1 */
 		f32 weight = wx * wy;
 		total += weight;
 		sum += (f32)(s32)shade * weight;
@@ -673,6 +675,36 @@ unsigned char CAiMaps::CanSeeLine(const CAiMapLoc &from, const CAiMapLoc &to, CA
 	return map != NULL ? map->CanSeeLine(from, to, blocked) : false;
 }
 
+/* port: the release's visibility walk (0x1a8f20, 0x1a8fe0 (release)), which CAiMap has no more, for this function's callers
+ * until they are SOCOM 2's: the cover, and whether a blocking cell was met. Not SOCOM 2's: there the seals look along a
+ * line between two points, and HandleEvent's form of this function (0x1d6590 (s2)) takes a height */
+struct OldVisLineRecord
+{
+	f32 m_cover;
+	u8 m_blocked;
+};
+
+static bool old_vis_line_callback(const MAP_LINEWALK_STRUCT &walk, void *data)
+{
+	OldVisLineRecord *vis = static_cast<OldVisLineRecord *>(data);
+	u32 soil = walk.m_cell->m_soil;
+
+	if (soil == 0 || soil == 8 || soil == 10)
+		vis->m_blocked = 1;
+
+	if (!(walk.m_dist <= 30.0f))
+	{
+		if (soil == 12)
+			vis->m_cover += 0.300000012f /* 0x3e99999a */;
+		else if (soil == 4)
+			vis->m_cover += 0.5f;
+		else if (soil == 5)
+			vis->m_cover += 0.98000002f /* 0x3f7ae148 */;
+	}
+
+	return vis->m_cover < 1.0f;
+}
+
 /* @socom-skeleton stub ComputeLineVisibility__7CAiMapsFRC9CAiMapLocRC9CAiMapLoc */
 /* release 0x199c00: deviating; a third argument passed on; across maps both ends' lines are walked to the other end's position (new 0x1a8e90 (release)) and 1 returned */
 float CAiMaps::ComputeLineVisibility(const CAiMapLoc &from, const CAiMapLoc &to, bool ignore_blocked)
@@ -682,22 +714,25 @@ float CAiMaps::ComputeLineVisibility(const CAiMapLoc &from, const CAiMapLoc &to,
 	 * (TransformTo) and measured there. 0x199c00 (release): the new third argument goes to
 	 * CAiMap::ComputeLineVisibility; across maps each end's map walks the line from that end
 	 * to the other end's cell position (GetCellPos inline, the new CPnt3D overload 0x1a8e90
-	 * (release)), and both results are dropped: the answer is 1. ELF: the maps are not
-	 * NULL-tested there, and a position off its map is used unset (port: zero) */
+	 * (release)), and both results are dropped: the answer is 1 (port: those two walks are left out) */
 	if (from.m_mapid == to.m_mapid)
 	{
 		CAiMap *map = GetMapByIndex(from.m_mapid);
-		return map != NULL ? map->ComputeLineVisibility(from, to, ignore_blocked) : 1.0f;
+
+		if (map == NULL)
+			return 1.0f;
+
+		OldVisLineRecord vis = { 0.0f, 0 };
+		map->WalkLine(from, to, old_vis_line_callback, &vis, 0.200000003f /* 0x3e4ccccd */);
+
+		if (!ignore_blocked && vis.m_blocked)
+			return 0.0f;
+
+		f32 v = vis.m_cover;
+		saturate<f32>(v, 0.0f, 1.0f);
+		return 1.0f - v;
 	}
 
-	CAiMap *mapFrom = GetMapByIndex(from.m_mapid);
-	CAiMap *mapTo = GetMapByIndex(to.m_mapid);
-	CPnt3D posFrom = CPnt3D::zero;
-	CPnt3D posTo = CPnt3D::zero;
-	mapFrom->GetCellPos(from, posFrom);
-	mapTo->GetCellPos(to, posTo);
-	mapFrom->ComputeLineVisibility(from, &posTo, ignore_blocked);
-	mapTo->ComputeLineVisibility(to, &posFrom, ignore_blocked);
 	return 1.0f;
 }
 
@@ -1144,7 +1179,7 @@ bool CAiMaps::ReadMapSet(const char *name, const char *dir)
 
 		for (u32 i = 0; i < m_map_count; i++)
 		{
-			CAiMap* map = new CAiMap();
+			CAiMap* map = new CAiMap(size());
 
 			if (map->Read(io))
 			{
@@ -1286,7 +1321,7 @@ unsigned char CAiMaps::Tile(const CAiMap::region *region, unsigned int value, un
 	if (map == NULL)
 		return 0;
 
-	unsigned char changed = map->Tile(region, value, flags);
+	unsigned char changed = map->Tile(region, value, flags, 0);
 	ai::ResetPathPlan();
 	return changed;
 }

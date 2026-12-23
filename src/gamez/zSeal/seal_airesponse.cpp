@@ -374,25 +374,8 @@ bool CAiSReload::Tick(float dT, CSealCtrlAi *ctrl)
 
 		if (m_evade)
 		{
+			/* a spot from the target's vis map, when he had one: nobody makes them any more, and SOCOM 2 has no such class */
 			m_evade = 0;
-			CZSealBody *ts = te != NULL && (u8)te->m_type == 2 ? static_cast<CZSealBody *>(te) : NULL;
-			CAiVisMap *vis = ts != NULL ? static_cast<CSealCtrl *>(ts->m_control)->m_vismap : NULL;
-
-			if (vis != NULL)
-			{
-				CAiMapLoc here = body->m_mapLocValid;
-				CAiMapLoc spot;
-				vis->FindEvadeLocation(here, spot);
-				u32 dx = spot.x < here.x ? here.x - spot.x : spot.x - here.x;
-				s32 sy = (s32)(u16)spot.y, hy = (s32)(u16)here.y;
-				u32 dy = (u32)(hy < sy ? sy - hy : hy - sy);
-
-				if (dx + dy < maxReloadRange && ctrl->SetRoute(spot))
-				{
-					ctrl->SetAiMode(AIM_PATH);
-					m_evade = 1;
-				}
-			}
 		}
 
 		phase = 1;
@@ -1800,7 +1783,11 @@ bool CAiSPathRecover::Tick(float, CSealCtrlAi *ctrl)
 
 			if (map != NULL)
 			{
-				map->FindOpenCells(loc, m_counts, m_ends, 5);
+				MAP_DIRCOUNT_STRUCT open;
+				open.m_depth = 5;
+				map->FindOpenCells(loc, open);
+				memcpy(m_counts, open.m_counts, sizeof(open.m_counts));
+				memcpy(m_ends, open.m_ends, sizeof(open.m_ends));
 				phase = 1;
 			}
 		}

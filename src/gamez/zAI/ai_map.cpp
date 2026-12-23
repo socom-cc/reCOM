@@ -76,6 +76,7 @@
 #include "gamez/zUtil/util_systemio.h"
 #include "zai.h"
 /* @socom-skeleton end include */
+#include "gamez/zGraph/graph_graph.h"
 #include <strings.h> /* strcasecmp */
 /* @socom-skeleton decl forward */
 class CAiCell;
@@ -86,7 +87,8 @@ class MAP_FOREACH_STRUCT;
 const unsigned short CAiMap::action::invalid[2] = {65535, 0};
 
 /* @socom-skeleton stub _dummy_cell */
-static unsigned char _dummy_cell[8]; /* a CAiCell (8 bytes); the CAiMap ctor sets its soil to 10 */
+/* s2_proto 0x5590a8: deviating; compiler only; a CAiCell made by its constructor; the CAiMap ctor sets its soil to 10, and nothing uses it any more */
+static CAiCell _dummy_cell;
 
 /* release 0x460a28: new; guess: the name; the diagonal component 0.5 * sqrt(2) of GetDirVec and GetDirDot, set by __sinit_ai_map.cpp 0x4817e0 (release) */
 static float dir_diagonal = 0.5f * sqrtf(2.0f);
@@ -99,7 +101,7 @@ template <class T> static inline const T &_max(const T &a, const T &b) { return 
 template <class T> static inline const T &_min(const T &a, const T &b) { return b < a ? b : a; }
 }
 
-/* s2_proto 0x1d2520: deviating; compiler only; the instance for u32, which zVehicle's ReadStartList uses; no other operand */
+/* s2_proto 0x1d2520: deviating; compiler only; the instance for u32, which zVehicle's ReadStartList uses; no other operand; nor have the others, 0x1b90e0 (int) and 0x1d7120 (float) */
 template <class T> static inline bool _saturate(T *value, const T &lo, const T &hi)
 {
 	if (hi < *value)
@@ -128,20 +130,124 @@ CAiMapLoc::CAiMapLoc(u32 mx, u32 my, u32 id)
 	y = my;
 }
 
+/* ai_mapio.cpp */
+template <class V, class T> bool ReadCellTable(CFileIO &io, V &table);
+template <class V, class T, class VO, class TO> bool ReadCellTableCvt(CFileIO &io, V &table);
+void _fixupRouteEdge(CGraph *, CGEdge *, bool, unsigned int &, void *);
+void _fixupRegionNode(CGraph *, CGNode *, bool, unsigned int &, void *);
+
+/* port: in line in the three readers of version 20 on (name invented): the graph, when the flag says that one follows */
+void CAiMap::read_graph(CFileIO &io)
+{
+	if (m_flags & MAP_GRAPH)
+		m_graph = CGraph::Create(io, _fixupRegionNode, _fixupRouteEdge, this);
+
+	if (m_graph == NULL)
+		m_flags &= ~MAP_GRAPH;
+}
+
+/* port: as read_graph: the layers after the map's own, each its record, then its cells */
+void CAiMap::read_layers(CFileIO &io)
+{
+	if (m_layer_count < 2)
+		return;
+
+	m_layers.reserve(m_layer_count);
+
+	for (u32 i = 1; i < m_layer_count; i++)
+	{
+		u32 count = m_cellcount;
+		CAiMapLayer *layer = new CAiMapLayer(NULL);
+		io.fread(layer, 0x28);
+
+		if (!(m_version >= 22 && (layer->m_flags & CAiMapLayer::LAYER_NO_CELLS)))
+		{
+			layer->Alloc(count);
+			io.fread(layer->m_cells, count * sizeof(CAiCell));
+		}
+
+		/* quirk kept: the layer is not added to m_layers; it is lost, and only layer 0 can be used */
+	}
+}
+
+/* s2_proto 0x1b9ec0: new; the same code as version 21's; read_layers tests the version */
+bool CAiMap::read_v22(CFileIO &io)
+{
+	return read_v21(io);
+}
+
+/* s2_proto 0x1ba0f0: new; as version 20, the names in their new record */
+bool CAiMap::read_v21(CFileIO &io)
+{
+	io.fread(static_cast<AIMAP_PARAMS*>(this), sizeof(AIMAP_PARAMS));
+	read_cells(io);
+	read_scanlines(io);
+	ReadCellTable<names, name>(io, m_namesTable);
+	ReadCellTable<actions, action>(io, m_actionTable);
+	ReadCellTable<links, link>(io, m_linksTable);
+	ReadCellTable<regions, region>(io, m_regionTable);
+	ReadCellTable<spores, spore>(io, m_sporeTable);
+	read_lines(io);
+	read_readers(io);
+	read_routes(io);
+
+	if (m_mapex_bytes != 0)
+	{
+		char* ex = AllocEx(m_mapex_bytes);
+		io.fread(ex, m_mapex_bytes * m_cellcount);
+	}
+
+	read_graph(io);
+	read_layers(io);
+	return true;
+}
+
+/* s2_proto 0x1ba320: new; version 19 with the graph and the layers after it */
+bool CAiMap::read_v20(CFileIO &io)
+{
+	read_v19(io);
+	read_graph(io);
+	read_layers(io);
+	return true;
+}
+
+/* s2_proto 0x1ba550: new; was a case of Read's switch; the names are converted */
+bool CAiMap::read_v19(CFileIO &io)
+{
+	io.fread(static_cast<AIMAP_PARAMS*>(this), sizeof(AIMAP_PARAMS));
+	read_cells(io);
+	read_scanlines(io);
+	ReadCellTableCvt<names, name, names_v20, name_v20>(io, m_namesTable);
+	ReadCellTable<actions, action>(io, m_actionTable);
+	ReadCellTable<links, link>(io, m_linksTable);
+	ReadCellTable<regions, region>(io, m_regionTable);
+	ReadCellTable<spores, spore>(io, m_sporeTable);
+	read_lines(io);
+	read_readers(io);
+	read_routes(io);
+
+	if (m_mapex_bytes != 0)
+	{
+		char* ex = AllocEx(m_mapex_bytes);
+		io.fread(ex, m_mapex_bytes * m_cellcount);
+	}
+
+	return true;
+}
+
 /* @socom-skeleton body read_scanlines__6CAiMapFR7CFileIO */
+/* s2_proto 0x1ba650: deviating; a row keeps the index of its first cell (was a pointer to it, and one into the extra data) */
 bool CAiMap::read_scanlines(CFileIO &io)
 {
-	/* 0x188e90: one 12-byte record per row, read raw; each row's cells follow the previous
-	 * row's in m_cell, and the map-ex pointers are cleared */
+	/* 0x188e90: one 12-byte record per row, read raw; each row's cells follow the previous row's */
 	m_scanlines.resize(m_ny);
 	io.fread(&m_scanlines[0], m_ny * sizeof(scanline));
 
-	u32 cell = 0;
+	s32 cell = 0;
 
 	for (scanlines::iterator i = m_scanlines.begin(); i != m_scanlines.end(); ++i)
 	{
-		i->m_cell = &m_cell[cell];
-		i->m_mapEx = NULL;
+		i->m_cell = cell;
 		cell += i->m_end - i->m_start;
 	}
 
@@ -149,14 +255,11 @@ bool CAiMap::read_scanlines(CFileIO &io)
 }
 
 /* @socom-skeleton body dummy_cell__6CAiMapFv */
-CAiCell * CAiMap::dummy_cell()
-{
-	/* 0x187e90 */
-	return reinterpret_cast<CAiCell*>(_dummy_cell);
-}
+/* s2_proto: removed; GetCell gives NULL outside a row's span */
 
 /* @socom-skeleton body GetDirVec__6CAiMapFQ26CAiMap3DIRR6CPnt3D */
 /* release 0x1870a0: deviating; the diagonals use dir_diagonal (0x460a28 (release), 0.5 * sqrt(2)) for the literal 0.707 */
+/* s2_proto 0x1b8f80: deviating; compiler only; the order of the stores */
 CPnt3D * CAiMap::GetDirVec(CAiMap::DIR dir, CPnt3D &vec)
 {
 	/* 0x187d90: unit xz vectors (N = -z); others as N. 0x1870a0 (release): the diagonal
@@ -181,6 +284,7 @@ CPnt3D * CAiMap::GetDirVec(CAiMap::DIR dir, CPnt3D &vec)
 /* release 0x187010: new; CAiMap::GetDirDot (name: the user's decision, name sheet row 20): the cosine between two
  * 8-way directions by their difference: 0 gives 1, +-1 the diagonal 0.5 * sqrt(2), +-2 0, +-3
  * its negative, any other -1; caller 0x2e6b70 (release) (zSeal) */
+/* s2_proto 0x1b8ed0: deviating; compiler only; the compares merged differently */
 float CAiMap::GetDirDot(CAiMap::DIR a, CAiMap::DIR b)
 {
 	int d = (int)(u8)a - (int)(u8)b;
@@ -201,6 +305,7 @@ float CAiMap::GetDirDot(CAiMap::DIR a, CAiMap::DIR b)
 }
 
 /* @socom-skeleton body GetDirQuat__6CAiMapFQ26CAiMap3DIRR5CQuatb */
+/* s2_proto 0x1b8cf0: deviating; compiler only; the copy goes over the stack */
 CQuat * CAiMap::GetDirQuat(CAiMap::DIR dir, CQuat &quat, bool flip)
 {
 	/* 0x187bd0: a y rotation per direction (N = pi, S = 0); flip turns it a further pi
@@ -234,6 +339,7 @@ CQuat * CAiMap::GetDirQuat(CAiMap::DIR dir, CQuat &quat, bool flip)
 }
 
 /* @socom-skeleton stub GetDirByName__6CAiMapFPCc */
+/* s2_proto 0x1b8bd0: deviating; compiler only; the names come from a switch in line (its jump table 0x516780), "XX" for any other number, which the loop never asks for */
 CAiMap::DIR CAiMap::GetDirByName(const char *name)
 {
 	/* 0x187ab0 (CTLookAt::Parse): the direction named N, NE, E, SE, S, SW, W or NW (any case;
@@ -253,6 +359,7 @@ CAiMap::DIR CAiMap::GetDirByName(const char *name)
 }
 
 /* @socom-skeleton stub GetDirDelta__6CAiMapFQ26CAiMap3DIRQ26CAiMap3DIR */
+/* s2_proto 0x1b8b90: deviating; compiler only; the order of the operations */
 int CAiMap::GetDirDelta(CAiMap::DIR from, CAiMap::DIR to)
 {
 	/* 0x187a70: the turn from one direction to the other, -4..4 eighths */
@@ -266,6 +373,7 @@ int CAiMap::GetDirDelta(CAiMap::DIR from, CAiMap::DIR to)
 	return d;
 }
 
+/* SOCOM 2: in line in the one caller that is left, GetClosestDir(vec) (was 0x186900 (release)) */
 /* port: 0x187680 GetClosestDir__FUiUiPC6CPnt3D (this file's artifact; no skeleton fence was
  * generated): of the directions first..last (mod 8) the one closest to the unit vector
  * (least 1 - dot), first when none is under 1 */
@@ -292,6 +400,7 @@ static CAiMap::DIR GetClosestDir(u32 first, u32 last, const CPnt3D *vec)
 }
 
 /* @socom-skeleton stub GetClosestDir__6CAiMapFPC6CPnt3D */
+/* s2_proto 0x1b89b0: deviating; compiler only; the helper above in line, twice */
 CAiMap::DIR CAiMap::GetClosestDir(const CPnt3D *vec)
 {
 	/* 0x187890: the direction closest to a unit vector: S half (E..W) when it points away
@@ -306,6 +415,7 @@ CAiMap::DIR CAiMap::GetClosestDir(const CPnt3D *vec)
 }
 
 /* @socom-skeleton stub GetClosestDir__6CAiMapFRC9CAiMapLocRC9CAiMapLoc */
+/* s2_proto 0x1b8930: deviating; the direction itself is asked of GetClosestDir(vec) (was its body once more) */
 CAiMap::DIR CAiMap::GetClosestDir(const CAiMapLoc &from, const CAiMapLoc &to)
 {
 	/* 0x187790 (CAiPath::PassesThrough): the direction of the cell step from one location to
@@ -315,21 +425,15 @@ CAiMap::DIR CAiMap::GetClosestDir(const CAiMapLoc &from, const CAiMapLoc &to)
 	d.y = 0.0f;
 	d.z = (f32)((s32)to.y - (s32)from.y);
 	d.Normalize();
-	CPnt3D n;
-	GetDirVec(N, n);
-
-	if (d.x * n.x + d.y * n.y + d.z * n.z < 0.0f)
-		return ::GetClosestDir(2, 6, &d);
-
-	return ::GetClosestDir(6, 10, &d);
+	return GetClosestDir(&d);
 }
 
 /* @socom-skeleton stub GetClosestDir__6CAiMapFRC9CAiMapLocPC6CPnt3D */
 /* release 0x1865c0: deviating; source unchanged; the inlined GetCellPos reads m_alt_quant (+0xb4) */
+/* s2_proto 0x1b8750: deviating; as the one above; no cell gives DIR_COUNT too (was: only off the map) */
 CAiMap::DIR CAiMap::GetClosestDir(const CAiMapLoc &loc, const CPnt3D *pos)
 {
-	/* 0x187330: the direction from the cell's position to a point (in x/z); DIR_COUNT for a
-	 * location off the map */
+	/* 0x187330: the direction from the cell's position to a point (in x/z); DIR_COUNT for no cell */
 	CPnt3D here;
 
 	if (!GetCellPos(loc, here))
@@ -339,17 +443,12 @@ CAiMap::DIR CAiMap::GetClosestDir(const CAiMapLoc &loc, const CPnt3D *pos)
 	pos->Sub(&here, &d);
 	d.y = 0.0f;
 	d.Normalize();
-	CPnt3D n;
-	GetDirVec(N, n);
-
-	if (d.x * n.x + d.y * n.y + d.z * n.z < 0.0f)
-		return ::GetClosestDir(2, 6, &d);
-
-	return ::GetClosestDir(6, 10, &d);
+	return GetClosestDir(&d);
 }
 
 /* release 0x1864e0: new; CAiMap::GetSoilName (name: the user's decision, name sheet row 19); new data: its jump table 0x460ac0, the strings "grass" 0x460aa0 and "collision" 0x460aa8
  * a soil's name by a 14-way switch, "default" for any other */
+/* s2_proto 0x1b8630: deviating; compiler only; its jump table 0x516700 */
 const char * CAiMap::GetSoilName(unsigned char soil)
 {
 	switch (soil)
@@ -374,6 +473,7 @@ const char * CAiMap::GetSoilName(unsigned char soil)
 
 /* @socom-skeleton stub GetSoilByName__6CAiMapFPCc */
 /* release 0x186460: deviating; a loop over the 14 soils through GetSoilName 0x1864e0 (release) (12 is "grass", 13 "collision"); the prototype's jump table 0x4491f0 gone */
+/* s2_proto 0x1b85b0: deviating; compiler only; the loop turned round */
 unsigned char CAiMap::GetSoilByName(const char *name)
 {
 	/* 0x1871d0 (CTPaint::Parse): the soil named (any case); default (1) for none or no name.
@@ -393,20 +493,20 @@ unsigned char CAiMap::GetSoilByName(const char *name)
 
 /* @socom-skeleton body __ct__6CAiMapFv */
 /* release 0x1860d0: deviating; m_alt_quant is no longer set to 1 (CAiMap::Read sets it) */
-CAiMap::CAiMap()
+/* s2_proto 0x1b82a0: deviating; it takes the map's place in the set; the map's own layer is the first of m_layers */
+CAiMap::CAiMap(int mapid) : m_layer(NULL)
 {
 	/* 0x186e40: the tables construct empty; the dummy cell's soil becomes 10. m_idx/m_idy,
 	 * m_light... are left to Read; 0x1860d0 (release) leaves m_alt_quant to Read too (the
 	 * prototype set 1) */
-	dummy_cell()->m_soil = 10;
+	_dummy_cell.m_soil = 10;
 	m_bbox.m_min = CPnt3D::zero;
 	m_bbox.m_max = CPnt3D::zero;
 	m_ny = 0;
 	m_nx = 0;
 	m_dy = 0.0f; /* port: the ELF stores integer 0 to these float words (same bits) */
 	m_dx = 0.0f;
-	m_cell = NULL;
-	m_mapid = 0;
+	m_mapid = mapid;
 	m_floor = -1;
 	m_name[0] = '\0';
 	m_resolution = 0.5f;
@@ -421,14 +521,15 @@ CAiMap::CAiMap()
 	m_light[0] = 0;
 	m_graph = NULL;
 	m_overlay = NULL;
+	m_layers.push_back(&m_layer);
 }
 
 /* @socom-skeleton stub __dt__6CAiMapFv */
 /* release 0x185eb0: deviating; the cells' _free tagged 388 (368) */
+/* s2_proto 0x1b8040: deviating; the map's own layer frees its cells; the other layers are deleted (FreeLayers) */
 CAiMap::~CAiMap()
 {
-	/* 0x186c20 (CAiMaps::Close): the bounds and grid size cleared, the cells (_malloc'd by
-	 * read_cells) freed, the extra data and the graph released; the tables go with their
+	/* 0x186c20 (CAiMaps::Close): the bounds and grid size cleared, the cells freed, the extra data and the graph released; the tables go with their
 	 * member destructors (the readers free their rdr files) */
 	m_bbox.m_min = CPnt3D::zero;
 	m_bbox.m_max = CPnt3D::zero;
@@ -437,11 +538,9 @@ CAiMap::~CAiMap()
 	m_dx = 0.0f;
 	m_dy = 0.0f;
 
-	if (m_cell != NULL)
-		_free(m_cell, "ai_map.cpp", 388); /* 368 in the prototype */
-
-	m_cell = NULL;
+	m_layer.Free();
 	FreeEx();
+	FreeLayers();
 	DestroyGraph();
 }
 
@@ -456,6 +555,7 @@ bool CAiMap::_reset_rtflag(const MAP_FOREACH_STRUCT &each, void *)
 /* release 0x185db0: new; CAiMap::_reset_cell (name: the user's decision, name sheet row 18): a cell back to its
  * read state: its action's state 0 and type valid again, soil 13 (collision) back to 1
  * (default), not occupied; returns 1. ResetCells calls it per cell, _validate_cell inlines it */
+/* s2_proto 0x1b7f00: deviating; compiler only; the order of the operations */
 bool CAiMap::_reset_cell(const MAP_FOREACH_STRUCT &fe, void *)
 {
 	CAiCell *cell = fe.m_cell;
@@ -480,6 +580,7 @@ bool CAiMap::_reset_cell(const MAP_FOREACH_STRUCT &fe, void *)
 
 /* @socom-skeleton body _validate_cell__6CAiMapFRC18MAP_FOREACH_STRUCTPv */
 /* release 0x185bc0: deviating; the inlined _reset_cell 0x185db0 (release) also turns soil 13 (collision) back to 1 */
+/* s2_proto 0x1b7d00: deviating; compiler only; the order of the operations */
 bool CAiMap::_validate_cell(const MAP_FOREACH_STRUCT &fe, void *)
 {
 	/* 0x186a30: resets the cell's search state and occupancy (and its action's state), and
@@ -504,27 +605,111 @@ bool CAiMap::_validate_cell(const MAP_FOREACH_STRUCT &fe, void *)
 	return true;
 }
 
+/* s2_proto 0x1b8000: new; the map's "modified" flag set or cleared; the old one returned. name: a guess */
+bool CAiMap::SetModified(bool set)
+{
+	bool old = (m_flags & MAP_MODIFIED) != 0;
+
+	if (set)
+		m_flags |= MAP_MODIFIED;
+	else
+		m_flags &= ~MAP_MODIFIED;
+
+	return old;
+}
+
+/* s2_proto 0x1b7570: new; a layer's cells, NULL for no such layer */
+CAiCell *CAiMap::GetLayerCells(int layer) const
+{
+	CAiMapLayer *l = IsValidMapId(layer) ? m_layers[layer] : NULL;
+	return l != NULL ? l->m_cells : NULL;
+}
+
+/* s2_proto 0x1b6e40: new; an array of default cells, NULL for none; the layers' cells (CAiMapLayer::Alloc) */
+CAiCell *CAiMap::AllocCellArray(u32 count)
+{
+	CAiCell *cells = NULL;
+
+	if (count != 0)
+	{
+		cells = static_cast<CAiCell *>(_calloc(count, sizeof(CAiCell), "ai_map.cpp", 682));
+
+		for (u32 i = 0; i < count; i++)
+			cells[i].Reset();
+	}
+
+	return cells;
+}
+
+/* s2_proto 0x1b6d20: new; a cell's altitude in the world; false (nothing written) for none. SOCOM 1 had it in line. A second copy: 0x1b3fe0 (s2) */
+bool CAiMap::GetCellAltitude(const CAiCell *cell, float *out) const
+{
+	if (cell == NULL)
+		return false;
+
+	*out = m_bbox.m_min.y + m_alt_quant * (f32)cell->m_altitude;
+	return true;
+}
+
+/* port: in line in the ELF (ValidateCells, ResetCells, Tile three times, FloodFill): a region's rows clamped to the
+ * scanlines, its columns to each row's span; every cell of the layer to the callback until that answers 0. Nothing for a
+ * layer that is not there. Returns whether it went through. */
+bool CAiMap::ForEach(const CAiMap::region *region, int layer, bool (*callback)(const MAP_FOREACH_STRUCT &, void *), void *data)
+{
+	MAP_FOREACH_STRUCT fe;
+	fe.m_map = this;
+	fe.m_region = region;
+	fe.m_loc.m_mapid = GetMapId();
+
+	int y0 = region->m_loc.y;
+	int y1 = region->m_loc.y + region->GetDy();
+	int rows0 = (int)m_scanlines.size();
+	_saturate(&y0, _saturate_zero_y0, rows0);
+	int rows1 = (int)m_scanlines.size();
+	_saturate(&y1, _saturate_zero_y1, rows1);
+	CAiCell *cells = GetLayerCells(layer);
+
+	if (cells == NULL)
+		return true;
+
+	for (int y = y0; y < y1; y++)
+	{
+		const scanline &row = m_scanlines[y];
+		fe.m_loc.y = y;
+		u16 left = region->m_loc.x;
+		u16 right = region->m_loc.x + region->GetDx();
+		int x0 = ai::_max(row.m_start, left);
+		int x1 = ai::_min(row.m_end, right);
+
+		for (int x = x0; x < x1; x++)
+		{
+			fe.m_loc.x = x;
+			fe.m_cell = &cells[row.m_cell + (x - row.m_start)];
+
+			if (!callback(fe, data))
+				return false;
+		}
+	}
+
+	return true;
+}
+
 /* @socom-skeleton body ValidateCells__6CAiMapFv */
+/* s2_proto 0x1b76c0: deviating; the names and the regions get the map's id; the cells are those of layer 0 */
 unsigned int CAiMap::ValidateCells()
 {
 	/* 0x186430: flags the cells under names, counts the links on missing or unwalkable cells
-	 * (soil 0, 8, 9, 10), then runs _validate_cell over the whole map (the ForEach of the map
-	 * region inlined: rows clamped to the scanlines, columns to each row's span) */
+	 * (soil 0, 8, 9, 10), then runs _validate_cell over the whole map */
 	unsigned int bad = 0;
 
 	for (names::iterator i = m_namesTable.begin(); i != m_namesTable.end(); ++i)
 	{
 		i->ValidateName();
-		int y = (u16)i->m_loc.y;
-		bool inside = false;
 
-		if (y >= 0 && (u32)y < m_ny)
-		{
-			const scanline &row = m_scanlines[y];
-			inside = i->m_loc.x >= row.m_start && i->m_loc.x < row.m_end;
-		}
+		if ((s32)i->m_loc.m_mapid != m_mapid)
+			i->m_loc.m_mapid = m_mapid;
 
-		if (!inside)
+		if (!IsValid(i->m_loc))
 			continue;
 
 		CAiCell* cell = GetCell(i->m_loc);
@@ -533,120 +718,43 @@ unsigned int CAiMap::ValidateCells()
 			cell->m_name = 1;
 	}
 
-	/* the ELF walks m_actionTable here with an empty body */
+	/* the ELF walks m_actionTable here and only looks the cells up */
 
 	for (links::iterator i = m_linksTable.begin(); i != m_linksTable.end(); ++i)
 	{
 		CAiCell* cell = GetCell(i->m_loc);
-		bool walkable = false;
 
-		if (cell != NULL)
-		{
-			u32 soil = cell->m_soil;
-			walkable = !(soil == 0 || soil == 10 || soil == 8 || soil == 9);
-		}
-
-		if (!walkable)
+		if (!(cell != NULL && cell->IsWalkable()))
 			bad++;
 	}
 
-	region whole;
-	whole.m_dx = 0;
-	whole.m_dy = 0;
-	whole.m_type = 0;
-	whole.m_nodisplay = 0;
-	whole.m_flags = 0;
-	whole.m_unused = 0;
-	whole.m_name[0] = '\0';
-	whole.m_loc = CAiMapLoc(0, 0, 0);
-	whole.m_dx = m_nx;
-	whole.m_dy = m_ny;
-
-	MAP_FOREACH_STRUCT fe;
-	fe.m_map = this;
-	fe.m_region = &whole;
-	fe.m_loc.m_mapid = m_mapid;
-
-	int y0 = whole.m_loc.y;
-	int y1 = whole.m_loc.y + whole.m_dy;
-	int rows0 = (int)m_scanlines.size();
-	_saturate(&y0, _saturate_zero_y0, rows0);
-	int rows1 = (int)m_scanlines.size();
-	_saturate(&y1, _saturate_zero_y1, rows1);
-
-	for (int y = y0; y < y1; y++)
+	for (regions::iterator i = m_regionTable.begin(); i != m_regionTable.end(); ++i)
 	{
-		fe.m_loc.y = y;
-		const scanline &row = m_scanlines[y];
-		u16 left = whole.m_loc.x;
-		u16 right = whole.m_loc.x + whole.m_dx;
-		int x0 = ai::_max(row.m_start, left);
-		int x1 = ai::_min(row.m_end, right);
-
-		for (int x = x0; x < x1; x++)
-		{
-			fe.m_loc.x = x;
-			fe.m_cell = &row.m_cell[x - row.m_start];
-
-			if (!_validate_cell(fe, NULL))
-				return bad;
-		}
+		if ((s32)i->m_loc.m_mapid != m_mapid)
+			i->m_loc.m_mapid = m_mapid;
 	}
 
+	region whole;
+	GetMapRegion(whole);
+	ForEach(&whole, 0, _validate_cell, NULL);
 	return bad;
 }
 
 /* @socom-skeleton stub ResetCells__6CAiMapFv */
 /* release 0x185280: deviating; each cell goes through the new _reset_cell 0x185db0 (release) (which also turns soil 13 back to 1) */
+/* s2_proto 0x1b72f0: deviating; the cells are those of layer 0 */
 void CAiMap::ResetCells()
 {
-	/* 0x186080 (CAiMaps::Reset: a mission replay): over the whole map (the ForEach of the map
-	 * region inlined, as ValidateCells) every action cell's action gets state 0 and a valid
+	/* 0x186080 (CAiMaps::Reset: a mission replay): over the whole map every action cell's action gets state 0 and a valid
 	 * type again, and every cell's occupied mark is cleared. 0x185280 (release): per cell
 	 * _reset_cell, which also turns soil 13 (collision) back to 1 */
 	region whole;
-	whole.m_dx = 0;
-	whole.m_dy = 0;
-	whole.m_type = 0;
-	whole.m_nodisplay = 0;
-	whole.m_flags = 0;
-	whole.m_unused = 0;
-	whole.m_name[0] = '\0';
-	whole.m_loc = CAiMapLoc(0, 0, 0);
-	whole.m_dx = m_nx;
-	whole.m_dy = m_ny;
-
-	MAP_FOREACH_STRUCT fe;
-	fe.m_map = this;
-	fe.m_region = &whole;
-	fe.m_loc.m_mapid = m_mapid;
-
-	int y0 = whole.m_loc.y;
-	int y1 = whole.m_loc.y + whole.m_dy;
-	int rows0 = (int)m_scanlines.size();
-	_saturate(&y0, _saturate_zero_y0, rows0);
-	int rows1 = (int)m_scanlines.size();
-	_saturate(&y1, _saturate_zero_y1, rows1);
-
-	for (int y = y0; y < y1; y++)
-	{
-		fe.m_loc.y = y;
-		const scanline &row = m_scanlines[y];
-		u16 left = whole.m_loc.x;
-		u16 right = whole.m_loc.x + whole.m_dx;
-		int x0 = ai::_max(row.m_start, left);
-		int x1 = ai::_min(row.m_end, right);
-
-		for (int x = x0; x < x1; x++)
-		{
-			fe.m_loc.x = x;
-			fe.m_cell = &row.m_cell[x - row.m_start];
-			_reset_cell(fe, NULL);
-		}
-	}
+	GetMapRegion(whole);
+	ForEach(&whole, 0, _reset_cell, NULL);
 }
 
 /* @socom-skeleton stub GetMapRegion__6CAiMapCFRQ26CAiMap6region */
+/* s2_proto 0x1b7260: deviating; compiler only; the grid size stands elsewhere in the map */
 void CAiMap::GetMapRegion(CAiMap::region &out) const
 {
 	/* 0x185ff0 (CAiMap::Tile without a region): the whole grid from (0, 0) on map id 0; the
@@ -658,6 +766,7 @@ void CAiMap::GetMapRegion(CAiMap::region &out) const
 
 /* @socom-skeleton stub TransformTo__6CAiMapFRC9CAiMapLocP6CAiMapR9CAiMapLoc */
 /* release 0x184d50: deviating; to the same map the location is copied (1); the inlined GetCellPos reads m_alt_quant */
+/* s2_proto 0x1b6ed0: deviating; the same map is tested first (so without another map too, which then is none); no cell gives 0 */
 unsigned char CAiMap::TransformTo(const CAiMapLoc &loc, CAiMap *other, CAiMapLoc &out)
 {
 	/* 0x185b50 (paths across maps: the dredge's floors): the cell's position on this map
@@ -665,14 +774,14 @@ unsigned char CAiMap::TransformTo(const CAiMapLoc &loc, CAiMap *other, CAiMapLoc
 	 * map (its GetLocation inline: inside its x/z box and grid), with the other map's id. 0
 	 * without the other map, off this map or outside the other. 0x184d50 (release): the
 	 * other map being this one gives the location itself (1) */
-	if (other == NULL)
-		return 0;
-
 	if (other == this)
 	{
 		out = loc;
 		return 1;
 	}
+
+	if (other == NULL)
+		return 0;
 
 	CPnt3D pos;
 
@@ -687,23 +796,25 @@ unsigned char CAiMap::TransformTo(const CAiMapLoc &loc, CAiMap *other, CAiMapLoc
 }
 
 /* @socom-skeleton stub GetCellRepelParams__7CAiMapsFRC9CAiMapLocPC6CPnt3DfR6CPnt3DRf */
-unsigned char CAiMaps::GetCellRepelParams(const CAiMapLoc &loc, const CPnt3D *pos, float radius, CPnt3D &repel, float &depth)
+/* s2_proto 0x1b6d90: deviating; a sixth argument, passed on; the map is AiMaps', whichever set it is asked of (0x1b6d9c) */
+unsigned char CAiMaps::GetCellRepelParams(const CAiMapLoc &loc, const CPnt3D *pos, float radius, CPnt3D &repel, float &depth, CAiMapLoc &from)
 {
 	/* 0x185ab0 (CZSealBody::PostComputeNextPosition): on the location's map; 0 off the set */
-	CAiMap *map = GetMapByIndex(loc.m_mapid);
+	CAiMap *map = AiMaps.GetMapByIndex(loc.m_mapid);
 
 	if (map == NULL)
 		return 0;
 
-	return map->GetCellRepelParams(loc, pos, radius, repel, depth);
+	return map->GetCellRepelParams(loc, pos, radius, repel, depth, from);
 }
 
 /* @socom-skeleton stub GetCellRepelParams__6CAiMapFRC9CAiMapLocPC6CPnt3DfR6CPnt3DRf */
 /* release 0x1845a0: deviating; depth is the length of the push when a neighbour pushed (untouched otherwise; the prototype set 1); m_alt_quant */
-unsigned char CAiMap::GetCellRepelParams(const CAiMapLoc &loc, const CPnt3D *pos, float radius, CPnt3D &repel, float &depth)
+/* s2_proto 0x1b6760: deviating; a sixth argument takes the first neighbour that pushed (left as it is without one); a location outside its row gives no push (the dummy cell pushed), nor does such a neighbour */
+unsigned char CAiMap::GetCellRepelParams(const CAiMapLoc &loc, const CPnt3D *pos, float radius, CPnt3D &repel, float &depth, CAiMapLoc &from)
 {
 	/* 0x1853a0: the push a character of that radius at pos gets from the cell's blocked
-	 * neighbours (soil 0, 8, 9, 10, off the row: the dummy cell). Of the two directions facing
+	 * neighbours (soil 0, 8, 9, 10). Of the two directions facing
 	 * pos's quadrant around the cell centre (x > 0: N/E when z < 0, else E/S; x <= 0: S/W when
 	 * z >= 0, else W/N), a blocked neighbour the character reaches into (its offset along the
 	 * direction plus the radius past half a cell) adds the overlap times the direction to
@@ -766,7 +877,12 @@ unsigned char CAiMap::GetCellRepelParams(const CAiMapLoc &loc, const CPnt3D *pos
 			CPnt3D push;
 			v.Scale(overlap, &push);
 			repel.Add(&push, &repel);
-			pushed = 1;
+
+			if (!pushed)
+			{
+				from = next;
+				pushed = 1;
+			}
 		}
 	}
 
@@ -775,3 +891,43 @@ unsigned char CAiMap::GetCellRepelParams(const CAiMapLoc &loc, const CPnt3D *pos
 
 	return pushed;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x5167c0: deviating; compiler only; the jump table of GetDirVec */
+/* s2_proto: removed; (0x460ba0, 0x460bc0) two library strings, which stand elsewhere now */
+/* s2_proto 0x1b7550: new; library instance; std::vector<CAiMap::scanline,std::allocator<CAiMap::scanline>>::operator[] */
+/* s2_proto 0x1b75d0: new; library instance; std::vector<CAiMap::scanline,std::allocator<CAiMap::scanline>>::size */
+/* s2_proto 0x1b8480: new; library instance; std::vector<CAiMap::spore,std::allocator<CAiMap::spore>>::~vector */
+/* s2_proto 0x1b8550: new; library instance; std::vector<CAiMap::name,std::allocator<CAiMap::name>>::~vector */
+/* s2_proto 0x516800: new; the string "Memory allocation failure" */
+/* 0x1b6260 (s2), changed: library instance; the vector of CAiMapLoc: clear */
+/* 0x1b6270 (s2), changed: library instance; the vector of CAiMapLoc: destructor */
+/* s2_proto 0x1b6cc0: new; CPnt3D's +=: Add in our source */
+/* s2_proto 0x1b6cd0: new; CPnt3D's *=: Scale */
+/* s2_proto 0x1b6ce0: new; CPnt3D's empty constructor */
+/* s2_proto 0x1b75f0: new; MAP_FOREACH_STRUCT's empty constructor, which the compiler makes */
+/* 0x1b84e0 (s2), changed: library instance; CAiMap::names' destructor, the vector's in line */
+/* 0x1b9130 (s2), changed: library instance; the vector of CAiMap::scanline: resize */
+/* 0x1b91d0 (s2), changed: library instance; the vector of CAiMap::name: destructor */
+/* 0x1b9240 (s2), changed: library instance; the vector of CAiMap::action: destructor */
+/* 0x1b92b0 (s2), changed: library instance; the vector of CAiMap::link: destructor */
+/* 0x1b9320 (s2), changed: library instance; the vector of CAiMap::region: destructor */
+/* 0x1b9390 (s2), changed: library instance; the vector of CAiMap::spore: destructor */
+/* 0x1b9400 (s2), changed: library instance; the vector of CAiMap::line: destructor */
+/* 0x1b9470 (s2), changed: library instance; the vector of CAiMap::reader: destructor */
+/* 0x1b94e0 (s2), changed: library instance; the vector of CAiMap::scanline: destructor */
+/* 0x1b9550 (s2), changed: library instance; the vector of CAiMap::route: destructor */
+/* 0x1b95c0 (s2), changed: library instance; the vector of CAiMap::scanline: erase */
+/* 0x1b97e0 (s2), changed: library instance; the vector of CAiMap::scanline: insert */
+/* 0x1b9cf0 (s2), changed: library instance; the vector of CAiMap::name: clear */
+/* 0x1b9d00 (s2), changed: library instance; the vector of CAiMap::action: clear */
+/* 0x1b9d10 (s2), changed: library instance; the vector of CAiMap::link: clear */
+/* 0x1b9d20 (s2), changed: library instance; the vector of CAiMap::region: clear */
+/* 0x1b9d30 (s2), changed: library instance; the vector of CAiMap::spore: clear */
+/* 0x1b9d40 (s2), changed: library instance; the vector of CAiMap::line: clear */
+/* 0x1b9dd0 (s2), changed: library instance; the vector of CAiMap::reader: clear */
+/* 0x1b9de0 (s2), changed: library instance; the vector of CAiMap::scanline: clear */
+/* 0x1b9df0 (s2), changed: library instance; the vector of CAiMap::route: clear */
+/* 0x1bbbe0 (s2), changed: library instance; the vector of CAiMapLoc: destructor */
+/* 0x1862d0, 0x1862f0, 0x186310, 0x186330, 0x186370, 0x186390, 0x1863b0, 0x187d00 (release), gone in SOCOM 2: library instances: the parts of the older library's */
+/* 0x187d10 (release), gone in SOCOM 2: library instances: the parts of the older library's */

@@ -1975,9 +1975,8 @@ static f32 viewer_visibility(const AI_VIEWER *viewer, zdb::DiIntersect *di, CTar
 		f32 concealment = (1.0f - shade) * (ambient + light * indoor);
 		saturate<f32>(concealment, 0.0f, 2.0f);
 		vis.Set(CAiVisibility::VIS_CONCEALMENT, concealment);
-		/* the target walks the line between the two end points of di (CAiMaps::ComputeLineVisibility 0x1d6690 (s2), zAI,
-		 * which our source does not have yet); here between the two entities' cells */
-		vis.Set(CAiVisibility::VIS_LINE, AiMaps.ComputeLineVisibility(me->m_mapLocValid, e->m_mapLocValid, true));
+		/* along the line between the two end points of di */
+		vis.Set(CAiVisibility::VIS_LINE, AiMaps.ComputeLineVisibility(&di->m_Tail, &di->m_Tip, true));
 		result = vis.Compute();
 
 		if (target->m_known && !(result <= 0.0f))

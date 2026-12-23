@@ -121,6 +121,7 @@ class MAP_FLOODFILL_STRUCT;
 class MAP_FOREACH_STRUCT;
 class MAP_LINEWALK_STRUCT;
 /* @socom-skeleton end forward */
+class MAP_DIRCOUNT_STRUCT;
 
 class CAiMap;
 class CAiAStar;
@@ -514,6 +515,7 @@ public: /* port: public - CAiMaps (0x19c8e0) sets m_mapid */
 	u32 y : 13;
 	CAiMapLoc() { } /* port: the ELF leaves a default CAiMapLoc unset (ReadMapSet/LoadVehicle locals) */
 	CAiMapLoc(u32 mx, u32 my, u32 id); /* 0x1863c0 (x, y, map id) */
+	float Distance(const CAiMapLoc &) const; /* SOCOM 2 (ai_mapdata.cpp) */
 	/* @socom-skeleton decl 9CAiMapLoc */
 public:
 	static const unsigned char invalid[4];
@@ -524,8 +526,6 @@ public:
 class CAiMapVec : public std::vector<CAiMap *> { }; /* the legs' maps (CAiPath::m_maps: MSL vector_pod<Ui> of map pointers, plan_addleg 0x195b90) */
 class CAiMapLocVec : public std::vector<CAiMapLoc> /* port: public (CAiPathStats::reset 0x1968e0 clears it) */
 {
-public:
-	float ComputeLength() const; /* 0x19dea0 */
 };
 
 struct AIMAP_PARAMS /* DWARF: byte_size 164; read whole from the map file (CAiMap::Read 0x189390) */
@@ -548,7 +548,9 @@ struct AIMAP_PARAMS /* DWARF: byte_size 164; read whole from the map file (CAiMa
 	u32 m_cellcount;
 	u32 m_revision;
 	u32 m_date[1];
-	u32 m_reserved[10];
+	u32 m_reserved_7c;
+	u32 m_layer_count; /* +0x80: SOCOM 2 took a reserved word: the cell layers in the file, the map's own included */
+	u32 m_reserved[8];
 };
 
 /* @socom-skeleton decl 7CAiCell */
@@ -572,8 +574,38 @@ public:
 	s16 m_astar_f;
 	s16 m_astar_g;
 	CAiCell();
+	void Reset();
+
+	/* s2_proto 0x1b2df0: new; a function of its own in SOCOM 2 (owner ai_astar.cpp): not soil 0, 8, 9 or 10 */
+	bool IsWalkable() const { return !(m_soil == 0 || m_soil == 10 || m_soil == 8 || m_soil == 9); }
+	/* s2_proto 0x1b6d00: new; an accessor */
+	bool HasAction() const { return m_action != 0; }
 };
 /* @socom-skeleton end 7CAiCell */
+
+/* SOCOM 2 (ai_maplayer.cpp): one layer of a map's cells; every map holds its own first layer. The first 0x28 bytes are
+ * the record in the file. Names from the notes; the members' are guesses. */
+class CAiMapLayer /* 0x2c bytes */
+{
+public:
+	CAiMapLayer(const char *name);
+	~CAiMapLayer();
+	CAiCell *Alloc(u32 count);
+	void Free();
+
+	/* m_flags. guess: the names */
+	enum
+	{
+		LAYER_VALID = 1,   /* set by the constructor, read by nothing */
+		LAYER_NO_CELLS = 2 /* version 22 on: no cells follow the record in the file */
+	};
+
+	char m_name[16];
+	u32 m_flags;       /* +0x10 */
+	u32 m_unk_14;      /* +0x14: 0; read by nothing */
+	u32 m_reserved[4]; /* +0x18: 0; read by nothing */
+	CAiCell *m_cells;  /* +0x28: as many as the map's m_cellcount */
+};
 
 class CAiMap : public AIMAP_PARAMS /* DWARF: byte_size 300 */
 {
@@ -583,19 +615,21 @@ public:
 	class link /* DWARF: byte_size 8 */
 	{
 	public:
+		/* s2_proto 0x1cec90: new; both are left unset */
+		link() { }
 		CAiMapLoc m_loc;
 		CAiMapLoc m_link;
 	};
 	class route;
 	class links : public std::vector<link> { }; /* DWARF: CAiMap::links */
-	class scanline /* DWARF: byte_size 12 (read raw from the map file; m_cell/m_mapEx fixed up after) */
+	class scanline /* DWARF: byte_size 12 (read raw from the map file; m_cell set after) */
 	{
 	public:
 		u16 m_start;
 		u16 m_end;
-		CAiCell *m_cell;
-		char *m_mapEx;
-		CAiCell * GetCell(unsigned int) const; /* 0x197660 */
+		s32 m_cell;   /* +4: SOCOM 2: the index of the row's first cell, in every layer and in m_mapex (was a pointer into the cells) */
+		u8 m_unk_08;  /* SOCOM 2: 0 in a new row, then the file's; read by nothing here (was the pointer m_mapEx) */
+		s32 GetCell(unsigned int) const; /* 0x197660: SOCOM 2: the cell's index, -1 outside the row's span */
 	};
 	class scanlines : public std::vector<scanline> { }; /* DWARF: scanlines */
 	enum DIR
@@ -625,6 +659,8 @@ public:
 		u32 : 27;
 		CAiMapLoc m_locEx[6];
 		CAiMapLoc m_region;
+		/* s2_proto 0x1b6cf0: new; an accessor */
+		u8 GetOffset() const { return m_offset; }
 		static const unsigned short invalid[2];
 		static const float offset_length;
 	};
@@ -633,9 +669,11 @@ public:
 	{
 	public:
 		CAiMapLoc m_loc;
-		f32 m_altitude;
-		char m_name[15];
-		u8 m_type;
+		char m_name[16]; /* +4: SOCOM 2: 15 characters and the end (was 15 bytes at +8, after an altitude that is gone) */
+		u8 m_dir;        /* +0x14: SOCOM 2: new; 8 in a new record. guess: a DIR, 8 none; read by nothing here */
+		u8 m_type;       /* +0x15 */
+		name() : m_dir(8), m_type(0) { m_name[0] = '\0'; } /* in line in 0x1bbec0 (s2) */
+		void SetName(const char *);
 		void ValidateName();
 	};
 	class names : public std::vector<name>
@@ -660,8 +698,17 @@ public:
 	};
 	class line; /* defined after CAiMapLoc */
 	class spore; /* defined after CAiMapLoc */
+	struct spore_range /* SOCOM 2: what GetSporeRange fills. guess: the names */
+	{
+		u32 m_id;
+		s32 m_first; /* index in the table, -1 for none */
+		s32 m_last;
+		s32 m_count;
+	};
 	class spores : public std::vector<spore> /* DWARF: CAiMap::spores, byte_size 12 */
 	{
+	public:
+		void GetSporeRange(u32 id, spore_range *out) const;
 	};
 	class region /* DWARF: byte_size 28 */
 	{
@@ -675,6 +722,12 @@ public:
 		u32 m_flags : 16;
 		u32 m_unused : 10;
 		char m_name[16];
+		/* s2_proto 0x1b7600: new; a function of its own; m_loc is left unset */
+		region() : m_dx(0), m_dy(0), m_type(0), m_nodisplay(0), m_flags(0), m_unused(0) { m_name[0] = '\0'; }
+		/* s2_proto 0x1b7540: new; an accessor */
+		u16 GetDx() const { return m_dx; }
+		/* s2_proto 0x1b75e0: new; an accessor */
+		u16 GetDy() const { return m_dy; }
 		void InflateRegion(int, int, int, int, const CAiMap *);
 		void Union(const CAiMapLoc &);
 		CAiMapLoc * GetCenter(CAiMapLoc &) const;
@@ -689,9 +742,12 @@ public:
 		CAiMapLocVec m_path;
 	};
 	class routes : public std::vector<route> { }; /* DWARF: routes */
-	class lines : public std::vector<line> { }; /* DWARF: lines */
+	class lines : public std::vector<line> /* DWARF: lines */
+	{
+	public:
+		line *FindByLocation(const CAiMapLoc &);
+	};
 	bool read_scanlines(CFileIO &); /* 0x188e90 returns 1 */
-	static CAiCell * dummy_cell();
 	static CPnt3D * GetDirVec(CAiMap::DIR, CPnt3D &); /* 0x187d90 returns the vector */
 	static CQuat * GetDirQuat(CAiMap::DIR, CQuat &, bool);
 	static CAiMap::DIR GetDirByName(const char *);
@@ -702,8 +758,22 @@ public:
 	static unsigned char GetSoilByName(const char *);
 	static const char * GetSoilName(unsigned char); /* 0x1864e0 (release), new */
 	static float GetDirDot(CAiMap::DIR, CAiMap::DIR); /* 0x187010 (release), new */
-	CAiMap();
+	CAiMap(int mapid); /* SOCOM 2: the map's place in the set */
 	~CAiMap();
+	static CAiCell *AllocCellArray(u32 count);
+	CAiCell *GetLayerCells(int layer) const;
+	bool GetCellAltitude(const CAiCell *, float *) const;
+	bool ForEach(const CAiMap::region *, int layer, bool (*)(const MAP_FOREACH_STRUCT &, void *), void *);
+	bool SetModified(bool);
+	void FreeLayers();
+	int GetRouteIndex(const CAiMap::route *) const;
+	CAiMap::route *GetRoute(u32);
+	void read_graph(CFileIO &);
+	void read_layers(CFileIO &);
+	bool read_v19(CFileIO &);
+	bool read_v20(CFileIO &);
+	bool read_v21(CFileIO &);
+	bool read_v22(CFileIO &);
 	static bool _reset_rtflag(const MAP_FOREACH_STRUCT &, void *); /* 0x186bf0 */
 	static bool _validate_cell(const MAP_FOREACH_STRUCT &, void *); /* 0x186a30: callback, returns 1 */
 	static bool _reset_cell(const MAP_FOREACH_STRUCT &, void *); /* 0x185db0 (release), new: returns 1 */
@@ -711,7 +781,7 @@ public:
 	void ResetCells();
 	void GetMapRegion(CAiMap::region &) const;
 	unsigned char TransformTo(const CAiMapLoc &, CAiMap *, CAiMapLoc &);
-	unsigned char GetCellRepelParams(const CAiMapLoc &, const CPnt3D *, float, CPnt3D &, float &); /* 0x1853a0: 1 when a blocked neighbour pushes */
+	unsigned char GetCellRepelParams(const CAiMapLoc &, const CPnt3D *, float, CPnt3D &, float &, CAiMapLoc &); /* 0x1853a0: 1 when a blocked neighbour pushes; SOCOM 2: the last one takes the first that did */
 	char * AllocEx(unsigned int);
 	void FreeEx();
 	char * GetMapEx(const CAiMapLoc &); /* 0x19f270 returns the cell's extra bytes (NULL without; ftsGetAltitudeApprox tests it) */
@@ -737,38 +807,53 @@ public:
 	unsigned char CanTravelLine(const CAiMapLoc &, const CAiMapLoc &, CAiMapLoc *);
 	unsigned char CanSeeLine(const CAiMapLoc &, const CAiMapLoc &, CAiMapLoc *);
 	bool CanSeeLine(const CAiMapLoc &, const CPnt3D *, CAiMapLoc *);
-	float ComputeLineVisibility(const CAiMapLoc &, const CAiMapLoc &, bool); /* the bool new in the release (0x1a8f20 (release)) */
-	float ComputeLineVisibility(const CAiMapLoc &, const CPnt3D *, bool); /* 0x1a8e90 (release), new */
-	bool WalkLine(const CAiMapLoc &, const CAiMapLoc &, bool (*)(const MAP_LINEWALK_STRUCT &, void *), void *); /* 0x1a7570: 0 when the callback stopped the walk */
-	bool WalkLine(const CAiMapLoc &, const CPnt3D *, bool (*)(const MAP_LINEWALK_STRUCT &, void *), void *); /* 0x1a6b00 */
+	float ComputeLineVisibility(const CAiMapLoc &, const CAiMapLoc &, bool, float, float); /* SOCOM 2: the heights of the two ends over their cells */
+	bool WalkLine(const CAiMapLoc &, const CAiMapLoc &, bool (*)(const MAP_LINEWALK_STRUCT &, void *), void *, float step); /* 0x1a7570: 0 when the callback stopped the walk; SOCOM 2: step in cells (every caller passes 0.2, the older code's constant) */
+	bool WalkLine(const CAiMapLoc &, const CPnt3D *, bool (*)(const MAP_LINEWALK_STRUCT &, void *), void *, float step); /* 0x1a6b00 */
 	bool FloodFill(const CAiMapLoc &, CAiMap::DIR, int, bool (*)(MAP_FLOODFILL_STRUCT &, void *), void *); /* 0x1a61e0: 1 when the callback stopped it */
-	unsigned char Tile(const CAiMap::region *, unsigned int, unsigned int);
-	void CountMapVisDir(const CAiMapLoc &, int *, CAiMapLoc *, int);
-	void CountMapTravelDir(const CAiMapLoc &, int *, CAiMapLoc *, int);
-	void FindOpenCells(const CAiMapLoc &, int *, CAiMapLoc *, int); /* 0x1a57d0 (release), new; name: the user's decision (sheet 2 row 453); port: void (the ELF returns 1, unread) */
+	unsigned char Tile(const CAiMap::region *, unsigned int, unsigned int, int layer);
+	void CountMapVisDir(const CAiMapLoc &, MAP_DIRCOUNT_STRUCT &);
+	void CountMapTravelDir(const CAiMapLoc &, MAP_DIRCOUNT_STRUCT &);
+	void FindOpenCells(const CAiMapLoc &, MAP_DIRCOUNT_STRUCT &); /* 0x1a57d0 (release), new; name: the user's decision (sheet 2 row 453); port: void (the ELF returns 1, unread) */
 	bool FindCoverLoc(const CAiMapLoc &, const CPnt3D *, CAiMapLoc &, CAiMap::DIR &, int); /* 0x1a9970 */
 	bool FindLookLoc(const CAiMapLoc &, const CPnt3D *, CAiMapLoc &, CAiMap::DIR &, int); /* 0x1a9590 */
-	bool CenterRegion(const CAiMapLoc &, CAiMap::region &) const; /* 0x1a2300 returns 1 */
 	bool GetInterpolationCells(const CAiMapLoc &, const CPnt3D *, IPNT2D *, PNT2D *) const; /* 0x19ba90 (ai_maps.cpp): false off the map */
 	bool GetBilinearAltitude(const CAiMapLoc &, const CPnt3D *, float *) const; /* 0x19a820 (ai_maps.cpp): false off the map or with no usable cell */
-	bool UpdateVisibilityMap(CAiVisMap &, int &); /* 0x1a0950: 0 for an unregistered vis map */
 	static const int version;
 	/* @socom-skeleton end 6CAiMap */
-	/* port: inline in the ELF (ValidateCells, SetCellLink, GetCellCenter, CAiMaps::GetCell): the
-	 * cell of a location, the dummy cell outside its row's span, NULL off the map */
-	CAiCell * GetCell(const CAiMapLoc &loc) const
+
+	/* s2_proto 0x1b32a0: new; the location lies in its row's span; the id is not looked at (owner ai_astar.cpp, as the next three) */
+	bool IsValid(const CAiMapLoc &loc) const
 	{
 		int y = (u16)loc.y;
 
-		if (y >= 0 && (u32)y < m_ny && loc.x < m_nx)
-			return m_scanlines[y].GetCell(loc.x);
+		if (y >= 0 && (u32)y < m_ny)
+			return loc.x >= m_scanlines[y].m_start && loc.x < m_scanlines[y].m_end;
 
-		return NULL;
+		return false;
 	}
 
+	/* s2_proto 0x1b3280: new; for all its name (the user's, of CAiMaps) it tests a layer's number */
+	bool IsValidMapId(int layer) const { return layer >= 0 && (u32)layer < m_layers.size(); }
+
+	/* s2_proto 0x1b2e30: new; a location's cell in a layer; NULL outside the row's span, off the map or for no such layer.
+	 * SOCOM 1 had it in line and gave a dummy cell of soil 10 outside the span. The target does not test for a layer
+	 * without cells. */
+	CAiCell * GetCell(const CAiMapLoc &loc, int layer = 0) const
+	{
+		if (!IsValid(loc) || !IsValidMapId(layer))
+			return NULL;
+
+		return &m_layers[layer]->m_cells[m_scanlines[loc.y].GetCell(loc.x)];
+	}
+
+	/* s2_proto 0x1b2f50: new; an accessor */
+	int GetMapId() const { return m_mapid; }
+
 	/* GetLocation__6CAiMapCFPC6CPnt3DR9CAiMapLoc 0x19b0f0 (emitted from this header, no unit
-	 * owns it): the cell under a point inside the map's x/z box (truncated grid indexes, map id
-	 * 0); false outside the box (loc untouched) or past the grid */
+	 * owns it): the cell under a point inside the map's x/z box (truncated grid indexes, SOCOM 2: the
+	 * map's id, was 0); false outside the box (loc untouched) or past the grid */
+	/* 0x1cb1c0 (s2), changed: the location gets the map's id (was 0) */
 	bool GetLocation(const CPnt3D *pos, CAiMapLoc &loc) const
 	{
 		if (!(pos->x >= m_bbox.m_min.x && pos->x <= m_bbox.m_max.x))
@@ -781,7 +866,7 @@ public:
 		s32 y = (s32)((pos->z - m_bbox.m_min.z) * m_idy);
 		loc.x = x & 0x1fff;
 		loc.y = y & 0x1fff;
-		loc.m_mapid = 0;
+		loc.m_mapid = m_mapid;
 		return loc.y < m_ny && loc.x < m_nx;
 	}
 
@@ -811,7 +896,7 @@ public:
 
 	/* port: inline in the ELF (GetClosestDir(loc, pnt) 0x187330, FindLookLoc/FindCoverLoc,
 	 * WalkLine): a cell's centre, y its quantized altitude, moved offset_length along an
-	 * action cell's offset direction (8 none); false off the map */
+	 * action cell's offset direction (8 none); false for no cell (SOCOM 2; was: only off the map) */
 	bool GetCellPos(const CAiMapLoc &loc, CPnt3D &out);
 
 	/* GetCellCenter__6CAiMapCFRC9CAiMapLocP6CPnt3D 0x197cb0 (an out-of-line copy of the same
@@ -825,17 +910,21 @@ public:
 	}
 
 	/* port: inline in the ELF everywhere (soil 0 none, 8, 9, 10 blocked) */
-	static bool IsWalkable(const CAiCell *cell)
+	static bool IsWalkable(const CAiCell *cell) { return cell->IsWalkable(); }
+
+	/* AIMAP_PARAMS::m_flags. guess: the names */
+	enum
 	{
-		u32 soil = cell->m_soil;
-		return !(soil == 0 || soil == 10 || soil == 8 || soil == 9);
-	}
+		MAP_GRAPH = 1,   /* has a graph; version 20 on: one follows in the file */
+		MAP_MODIFIED = 2 /* SOCOM 2: set by SetCellLink and FreeLayers; tested by nothing (guess: for the map editor) */
+	};
 
 	u32 m_version;
-	CAiCell *m_cell;
+	CAiMapLayer m_layer;                 /* +0xa8: SOCOM 2: the map's own cells (was a pointer, m_cell) */
+	std::vector<CAiMapLayer *> m_layers; /* +0xd4: SOCOM 2: m_layer first */
 	char *m_mapex;
 	s32 m_mapid;
-	f32 m_alt_quant; /* +0xb4 the altitude step: the prototype's constructor set 1 and nothing read
+	f32 m_alt_quant; /* +0xe8 (s2), +0xb4 (release) the altitude step: the prototype's constructor set 1 and nothing read
 	                  * it; in the release CAiMap::Read sets (max.y - min.y) * 0.000976563 and
 	                  * every altitude reads it (no layout change) */
 	CAiMap::names m_namesTable;
@@ -851,53 +940,20 @@ public:
 	CGraph *m_graph;
 };
 
-/* The old on-disk AI map records (CAiMap::Read 0x189390, versions 2-18). No DWARF: the action and
- * region records are named by the ELF's template arguments (ReadCellTableCvt<..., actions_v15,
- * action_v15> 0x18a940, <..., regions_v4, region_v4> 0x18ab70, <..., actions_v18, action_v18>
- * 0x18ad00) and laid out from those converters; the cell records (port names) from read_cells
- * 0x188f60, which reads them into locals. Bits a converter never reads are left unnamed. */
-class action_v15 /* 24 bytes: map versions 4-15 */
+/* SOCOM 1's name record in the file, map versions 19 and 20; the later ones hold CAiMap::name itself. guess: the names */
+class name_v20 /* 24 bytes */
 {
 public:
-	CAiMapLoc m_loc;         /* +0x0 */
-	u32 m_direction : 4;     /* +0x4 */
-	u32 m_actionId : 16;
-	u32 m_type : 5;          /* bit 20 (CAiMap::action: bit 23, after the m_state this record lacks) */
-	u32 : 3;
-	u32 m_locExValid : 1;    /* bit 28 */
-	u32 : 3;
-	u32 : 32;                /* +0x8: not read (the converted action's m_offset is 8) */
-	CAiMapLoc m_locEx[3];    /* +0xc (CAiMap::action has 6; the other 3 become invalid) */
+	CAiMapLoc m_loc;
+	f32 m_altitude; /* +0x04: not read any more */
+	char m_name[15]; /* +0x08 */
+	u8 m_type;       /* +0x17 */
 };
-class actions_v15 : public std::vector<action_v15> { };
+class names_v20 : public std::vector<name_v20> { };
 
-class action_v18 /* 36 bytes: map versions 16-18 (CAiMap::action without m_region) */
-{
-public:
-	CAiMapLoc m_loc;         /* +0x0 */
-	u32 m_direction : 4;     /* +0x4 */
-	u32 : 16;                /* bits 4-19: not read (the converted action keeps action::invalid) */
-	u32 m_type : 5;          /* bit 20, as action_v15 */
-	u32 : 3;
-	u32 m_locExValid : 1;    /* bit 28 */
-	u32 : 3;
-	u32 m_offset : 4;        /* +0x8 */
-	u32 m_type_invalid : 1;
-	u32 : 27;
-	CAiMapLoc m_locEx[6];    /* +0xc; copy ctor __ct__10action_v18FRC10action_v18 0x193330: memberwise */
-};
-class actions_v18 : public std::vector<action_v18> { };
-
-class region_v4 /* 24 bytes: map versions 4-8 */
-{
-public:
-	CAiMapLoc m_loc;         /* +0x0 */
-	u32 m_dx : 16;           /* +0x4 */
-	u32 m_dy : 16;
-	char m_name[16];         /* +0x8 (15 characters taken) */
-};
-class regions_v4 : public std::vector<region_v4> { };
-
+/* The old on-disk cell records (port names), laid out from read_cells 0x188f60, which reads them into locals; bits it
+ * never reads are left unnamed. SOCOM 2's Read refuses maps so old, read_cells still knows them. The old action and region
+ * records (action_v15, action_v18, region_v4) are gone. */
 class cell_v2 /* 12 bytes: map version 2 (port name) */
 {
 public:
@@ -941,10 +997,20 @@ public:
 	CAiMapLoc m_end;   /* +0x08 */
 	CAiMapLoc m_loc;   /* +0x0c the cell reached */
 	CAiCell *m_cell;   /* +0x10 its cell */
-	f32 m_dist;        /* +0x14 the distance walked (world units) */
+	f32 m_dist;        /* +0x14 the distance walked (world units; SOCOM 2: always in x and z only) */
 	CAiCell *m_prev;   /* +0x18 the cell before */
 	CPnt3D m_dir;      /* +0x1c release: new member; the line's direction (CAiMap::WalkLine: x and z divided by the x/z length, y as is, set at 0x1a78c0 / 0x1a86cc (release); CAiMaps::WalkLine: normalized in 3D, 0x1a554c (release)) */
 	CPnt3D m_pos;      /* +0x28 release: new member; the point reached (set by CAiMaps::WalkLine 0x1a53f0 only, through ai::_interp at 0x1a5570 (release); read by its callback 0x25fa70 (release)) */
+	f32 m_t;           /* +0x34 SOCOM 2: new member; the part of the line walked, 0..1 (name: a guess) */
+};
+
+/* SOCOM 2: what CAiMap's three direction counters take and fill (were three arguments). guess: the names */
+class MAP_DIRCOUNT_STRUCT
+{
+public:
+	s32 m_depth;         /* +0x00 how many cells to go at most */
+	s32 m_counts[8];     /* +0x04 per direction */
+	CAiMapLoc m_ends[8]; /* +0x24 */
 };
 
 class MAP_FOREACH_STRUCT /* port: no DWARF definition; layout from ValidateCells 0x186430 / _validate_cell 0x186a30 (names unproven) */
@@ -969,7 +1035,6 @@ public:
 	CAiCell *m_cell;        /* +0x14 the cell of m_loc (state 1) or m_next (state 0) */
 	u8 m_next_dir;          /* +0x18 the direction of m_next from m_loc */
 	u8 m_state;             /* +0x19 1 m_loc taken, 0 a neighbour offered; a callback sets 2 to stop */
-	CAiMap::region m_region; /* +0x20 the cells taken (their m_rtflag is cleared afterwards) */
 };
 
 struct line_data /* DWARF: line_data, byte_size 4 */
@@ -2033,7 +2098,7 @@ public:
 	CAiMapLocVec m_regions[7];
 	CGraph *m_graph;
 	unsigned char m_cookie;
-	unsigned char GetCellRepelParams(const CAiMapLoc &, const CPnt3D *, float, CPnt3D &, float &); /* 0x185ab0 */
+	unsigned char GetCellRepelParams(const CAiMapLoc &, const CPnt3D *, float, CPnt3D &, float &, CAiMapLoc &); /* 0x185ab0 */
 	~CAiMaps();
 	void FreeTables();
 	void Close();
@@ -2054,7 +2119,8 @@ public:
 	unsigned char CanTravelLine(const CAiMapLoc &, const CAiMapLoc &, CAiMapLoc *);
 	unsigned char CanSeeLine(const CAiMapLoc &, const CAiMapLoc &, CAiMapLoc *);
 	float ComputeLineVisibility(const CAiMapLoc &, const CAiMapLoc &, bool); /* the bool new in the release (0x199c00 (release)) */
-	bool WalkLine(const CPnt3D *, const CPnt3D *, bool (*)(const MAP_LINEWALK_STRUCT &, void *), void *); /* 0x1a53f0 (release), new; name: the user's decision (sheet row 219) */
+	float ComputeLineVisibility(const CPnt3D *, const CPnt3D *, bool); /* SOCOM 2, new (ai_mapwalk.cpp) */
+	bool WalkLine(const CPnt3D *, const CPnt3D *, bool (*)(const MAP_LINEWALK_STRUCT &, void *), void *, float step); /* 0x1a53f0 (release), new; name: the user's decision (sheet row 219) */
 	bool RegisterPathPlan(const CAiMapLoc &, const CAiMapLoc *, int, CAiPath *); /* 0x199870: 0 when a cell is unwalkable or a leg cannot be routed */
 	bool RegisterPathPlan(const CAiMapLoc &, const CAiMapLoc &, CAiPath *);
 	unsigned int GetLocationDelta(const CAiMapLoc &, const CAiMapLoc &);
@@ -2100,47 +2166,7 @@ public:
 };
 /* @socom-skeleton end 7CAiStar */
 /* @socom-skeleton decl 9CAiVisMap */
-/* port: no DWARF record; 92 bytes (CSealCtrl::Initalize 0x288050 news 92). Layout from the ctor
- * 0x1a1c40, RegisterDynamicVisMap 0x1a2500, UpdateDynamicVisMap 0x1a1f10, UpdateVisibilityMap
- * 0x1a0950 and visCallback 0x1a0460; member names invented. A seal's view of the cells of a
- * box around it: 2 bits per cell (1 seen), the lines from the eye cell to the box's edge cells
- * walked a few per frame (TickVisMaps). */
-class CAiVisMap
-{
-public:
-	/* the cell marks (port: enumerator names invented; only 0 and 1 are written) */
-	enum VIS_TYPE { VIS_UNSEEN = 0, VIS_SEEN = 1 };
-	static void TickVisMaps(float);
-	static bool UpdateDynamicVisMap(CAiVisMap *, const CAiMapLoc &); /* 0x1a1f10 (no `this`): 0 off the map set */
-	static void ReleaseDynamicVisMap(CAiVisMap *);
-	static void CloseAll();
-	CAiVisMap();
-	~CAiVisMap();
-	int GetMark(const CAiMapLoc &) const; /* 0x1a1b10: 0 outside the box */
-	bool CheckBoxEdges(const CAiMapLoc &, int, CAiMapLoc &, CAiVisMap::VIS_TYPE, bool, bool); /* 0x1a0fc0 */
-	bool FindEvadeLocation(const CAiMapLoc &, CAiMapLoc &); /* 0x1a0ea0 */
-	/* reset_line__9CAiVisMapFv (inline in UpdateVisibilityMap): the line's horizon starts flat
-	 * at MINIMUM_SLOPE */
-	void reset_line();
-
-	CAiMap *m_map;            /* +0x00 */
-	CAiMapLoc m_loc;          /* +0x04 the eye cell (invalid: none yet) */
-	f32 m_altitude;           /* +0x08 the eye cell's ground altitude */
-	f32 m_slope;              /* +0x0c the line's horizon: rise / run */
-	f32 m_run;                /* +0x10 */
-	f32 m_rise;               /* +0x14 */
-	f32 m_top;                /* +0x18 the highest ground on the line so far */
-	CAiMap::region m_region;  /* +0x1c the box (m_dx = m_dy = 2 * radius) */
-	s32 m_width;              /* +0x38 the box size the bits were sized for */
-	s32 m_height;             /* +0x3c */
-	u8 m_state;               /* +0x40 0 unregistered, 1 current, 2-5 walking the top, bottom, left, right edge */
-	s32 m_line;               /* +0x44 the next line of the edge */
-	u32 m_cells;              /* +0x48 */
-	u32 m_bytes;              /* +0x4c */
-	u32 *m_bits;              /* +0x50 new[] */
-	s32 m_id;                 /* +0x54 -1 */
-	f32 m_lifetime;           /* +0x58 -1: kept (globalVisMap's maps count down) */
-};
+/* SOCOM 2: the visibility maps are gone (ai_vismap.cpp); nobody made one since the release. CSealCtrl's pointer still names the class */
 /* @socom-skeleton end 9CAiVisMap */
 
 extern CAiMaps AiMaps; /* ai_maps.cpp (0x49b190) */

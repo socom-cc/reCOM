@@ -279,9 +279,7 @@ CSealCtrl::CSealCtrl() : CEntityCtrl(3)
 /* @socom-skeleton stub __dt__9CSealCtrlFv */
 CSealCtrl::~CSealCtrl()
 {
-	/* 0x2882b0: the vis map leaves the list and is deleted */
-	CAiVisMap::ReleaseDynamicVisMap(m_vismap);
-	delete m_vismap;
+	/* 0x2882b0: the vis map left the list and was deleted; nobody makes one any more, and SOCOM 2 has no such class */
 	m_vismap = NULL;
 }
 

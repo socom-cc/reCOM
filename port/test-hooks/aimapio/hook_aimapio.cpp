@@ -6,7 +6,8 @@
  *  - wraps CAiMap::Read: after every real read one line with the map's version, sizes, table
  *    counts and FNV-1a sums of its cells and tables ("HOOK: aimapio map ..."), so two builds can be
  *    compared on the disc's maps (all version 19). Builds against any tree.
- *  - -DAIMAPIO_SELFTEST (needs the old record types in zai.h): after the first real map, the old
+ *  - -DAIMAPIO_SELFTEST (needs the old record types in zai.h, which are gone since SOCOM 2: its reader
+ *    takes the versions 19 to 22 alone, so this test only fits an older tree): after the first real map, the old
  *    formats the disc does not have. For every version 0-20 the hook writes small synthetic files
  *    from the layouts declared in zai.h (cell_v2 / cell_v3 / action_v15 / action_v18 / region_v4,
  *    every bit a converter must not take set to 1) and serves them through CBufferIO:
@@ -44,7 +45,12 @@ template <class V> u32 fnv_table(u32 h, const V &v)
 
 void summary(const CAiMap *m, bool ok)
 {
-    u32 cells = m->m_cell != NULL ? fnv(2166136261u, m->m_cell, m->m_cellcount * sizeof(CAiCell)) : 0;
+    u32 cells = 2166136261u; /* SOCOM 2: the cells of every layer */
+
+    for (std::vector<CAiMapLayer *>::const_iterator i = m->m_layers.begin(); i != m->m_layers.end(); ++i)
+        if ((*i)->m_cells != NULL)
+            cells = fnv(cells, (*i)->m_cells, m->m_cellcount * sizeof(CAiCell));
+
     u32 t = 2166136261u;
     t = fnv_table(t, m->m_namesTable);
     t = fnv_table(t, m->m_actionTable);
@@ -62,7 +68,7 @@ void summary(const CAiMap *m, bool ok)
     {
         t = fnv(t, &i->m_start, 2);
         t = fnv(t, &i->m_end, 2);
-        u32 first = i->m_cell - m->m_cell; /* the row's first cell (pointers differ per heap) */
+        u32 first = i->m_cell; /* the row's first cell (SOCOM 2: an index already) */
         t = fnv(t, &first, 4);
     }
 

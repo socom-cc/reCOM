@@ -116,7 +116,7 @@ static bool ev_cell_inside(const CAiMapLoc &loc)
 	if (map == NULL)
 		return false;
 
-	CAiCell *cell = IsValidLoc(map, loc) ? map->m_scanlines[loc.y].GetCell(loc.x) : NULL;
+	CAiCell *cell = IsValidLoc(map, loc) ? map->GetCell(loc) : NULL;
 	return cell != NULL && cell->m_inside;
 }
 

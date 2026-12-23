@@ -200,7 +200,6 @@ void CAiEvent::Close()
 	}
 
 	m_pool.clear();
-	CAiVisMap::CloseAll();
 }
 
 /* @socom-skeleton stub Acquire__8CAiEventFv */
@@ -279,7 +278,6 @@ bool CAiEvent::Tick(float dT, void *)
 
 	dT = elapsed;
 	elapsed = 0.0f;
-	CAiVisMap::TickVisMaps(dT);
 #ifdef SOCOM_PORT
 	static u32 trace_count = 0;
 

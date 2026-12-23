@@ -96,13 +96,17 @@
 #include "gamez/zUtil/util_systemio.h"
 #include "zai.h"
 /* @socom-skeleton end include */
+#include "gamez/zGraph/graph_graph.h"
 
 /* @socom-skeleton stub version__6CAiMap */
-const int CAiMap::version = 19;
+/* the version a new map has (CAiMap's constructor) */
+/* s2_proto 0x516840: new; 22 (was 19: 0x460be0 (release), whose row the data map calls removed) */
+const int CAiMap::version = 22;
 
 /* ReadCellTable<V, T> (0x18a4a0 CAiMapLocVec, 0x18a540 readers, 0x18a5e0 names, 0x18a690 links,
  * 0x18a730 spores, 0x18a7e0 regions, 0x18a890 actions): a count, then count raw records.
  * True for a non-positive count; false when the count is short or the records are short. */
+/* s2_proto 0x1bb0f0: deviating; compiler only; no operand differs; the locations' instance. The others the same: 0x1bb1a0 readers, 0x1bb250 actions, 0x1bb310 links, 0x1bb3c0 regions, 0x1bb480 spores, 0x1bb540 names (in their new record) */
 template <class V, class T> bool ReadCellTable(CFileIO &io, V &table)
 {
 	int count = 0;
@@ -118,86 +122,28 @@ template <class V, class T> bool ReadCellTable(CFileIO &io, V &table)
 	return io.fread(&table[0], bytes) == bytes;
 }
 
-/* instantiated for CAiMaps::ReadMapSet (ai_maps.cpp) */
+/* instantiated for the readers in ai_map.cpp and CAiMaps::ReadMapSet (ai_maps.cpp) */
+template bool ReadCellTable<CAiMap::names, CAiMap::name>(CFileIO &, CAiMap::names &);
+template bool ReadCellTable<CAiMap::actions, CAiMap::action>(CFileIO &, CAiMap::actions &);
+template bool ReadCellTable<CAiMap::links, CAiMap::link>(CFileIO &, CAiMap::links &);
+template bool ReadCellTable<CAiMap::regions, CAiMap::region>(CFileIO &, CAiMap::regions &);
 template bool ReadCellTable<CAiMap::spores, CAiMap::spore>(CFileIO &, CAiMap::spores &);
 
-/* port: the table element's inline default constructor (the value resize__...action 0x18b300 /
- * resize__...region 0x18c560 copies into each new element), as a function: the port's records keep
- * their implicit constructors. What the ELF leaves unset (the locations: a stack temporary) is 0
- * here (the port's resize value-initialises). */
-static void DefaultRecord(CAiMap::action &a)
+/* SOCOM 2 dropped the conversions of the actions of versions 4 to 18 and the regions of versions 4 to 8 */
+
+/* port: what ReadCellTableCvt does with one record, in line in 0x1bb600 (s2) (name invented): SOCOM 1's name record, its
+ * altitude dropped; m_dir stays the new record's 8 */
+static void ConvertRecord(CAiMap::name &n, const name_v20 &o)
 {
-	a.m_direction = 0;
-	a.m_actionId = CAiMap::action::invalid[0];
-	a.m_state = 0;
-	a.m_type = 0;
-	a.m_locExValid = 0;
-	a.m_offset = 8;
-	a.m_type_invalid = 0;
+	n.m_loc = o.m_loc;
+	n.SetName(o.m_name);
+	n.m_type = o.m_type;
 }
 
-static void DefaultRecord(CAiMap::region &r)
-{
-	r.m_dx = 0;
-	r.m_dy = 0;
-	r.m_type = 0;
-	r.m_nodisplay = 1;
-	r.m_flags = 0;
-	r.m_unused = 0;
-	r.m_name[0] = '\0';
-}
-
-/* port: the conversions ReadCellTableCvt inlines per old record type (names invented) */
-
-/* 0x18aa10: version 4-15 actions. The type moves up past the new 3-bit m_state (left 0), m_offset
- * is 8, the three old extra locations are kept and the other three are invalid; m_region keeps the
- * element default (unset in the ELF) */
-static void ConvertRecord(CAiMap::action &a, const action_v15 &o)
-{
-	a.m_loc = o.m_loc;
-	a.m_direction = o.m_direction;
-	a.m_actionId = o.m_actionId;
-	a.m_type = o.m_type;
-	a.m_locExValid = o.m_locExValid;
-	a.m_offset = 8;
-	a.m_locEx[0] = o.m_locEx[0];
-	a.m_locEx[1] = o.m_locEx[1];
-	a.m_locEx[2] = o.m_locEx[2];
-	memcpy(&a.m_locEx[3], CAiMapLoc::invalid, 4);
-	memcpy(&a.m_locEx[4], CAiMapLoc::invalid, 4);
-	memcpy(&a.m_locEx[5], CAiMapLoc::invalid, 4);
-}
-
-/* 0x18adbc: version 16-18 actions. ELF quirk kept: the action id is not copied (the element keeps
- * action::invalid, 0xffff) and m_state stays 0; m_region (new in 19) is invalid */
-static void ConvertRecord(CAiMap::action &a, const action_v18 &o)
-{
-	a.m_loc = o.m_loc;
-	a.m_direction = o.m_direction;
-	a.m_type = o.m_type;
-	a.m_locExValid = o.m_locExValid;
-	a.m_offset = o.m_offset;
-	a.m_type_invalid = o.m_type_invalid;
-	memcpy(a.m_locEx, o.m_locEx, sizeof(a.m_locEx));
-	memcpy(&a.m_region, CAiMapLoc::invalid, 4);
-}
-
-/* 0x18ac2c: version 4-8 regions: location, size and 15 name characters; m_type 0, the rest
- * (m_nodisplay 1, m_flags 0) the element default */
-static void ConvertRecord(CAiMap::region &r, const region_v4 &o)
-{
-	r.m_loc = o.m_loc;
-	r.m_dx = o.m_dx;
-	r.m_dy = o.m_dy;
-	strncpy(r.m_name, o.m_name, 15);
-	r.m_name[15] = '\0';
-	r.m_type = 0;
-}
-
-/* ReadCellTableCvt<V, T, VO, TO> (0x18a940 actions_v15, 0x18ab70 regions_v4, 0x18ad00
- * actions_v18): as ReadCellTable, but the count's records are read in the old layout into a local
- * vector; when they all arrive the table is resized and each record converted. True for a
+/* ReadCellTableCvt<V, T, VO, TO> (0x18a940 and others): as ReadCellTable, but the count's records are read in the old layout
+ * into a local vector; when they all arrive the table is resized and each record converted. True for a
  * non-positive count; false when the count or the records are short (the table untouched). */
+/* s2_proto 0x1bb600: deviating; the one instance left converts the names of versions 19 and 20 (the map pairs it with the regions' conversion, which is gone) */
 template <class V, class T, class VO, class TO> bool ReadCellTableCvt(CFileIO &io, V &table)
 {
 	int count = 0;
@@ -215,11 +161,7 @@ template <class V, class T, class VO, class TO> bool ReadCellTableCvt(CFileIO &i
 
 	if (ok)
 	{
-		u32 first = table.size();
 		table.resize(count);
-
-		for (u32 i = first; i < (u32)count; i++)
-			DefaultRecord(table[i]);
 
 		for (int i = 0; i < count; i++)
 			ConvertRecord(table[i], old[i]);
@@ -228,16 +170,42 @@ template <class V, class T, class VO, class TO> bool ReadCellTableCvt(CFileIO &i
 	return ok;
 }
 
-/* port: the 52-byte parameter head of versions 2-12 (m_bbox to m_floor), read into a local and
- * copied over the map's parameters (Read 0x189400 and its siblings inline it) */
-static void read_params_v2(CFileIO &io, AIMAP_PARAMS *params)
+/* 0x1bb600 (s2) */
+template bool ReadCellTableCvt<CAiMap::names, CAiMap::name, names_v20, name_v20>(CFileIO &, CAiMap::names &);
+
+/* s2_proto 0x1bac80: new; for CGraph::Create and its counterpart that writes: the route of an edge, by its index in the file */
+void _fixupRouteEdge(CGraph *, CGEdge *edge, bool reading, unsigned int &ex, void *user)
 {
-	char head[52];
-	io.fread(head, 52);
-	memcpy(params, head, 52);
+	CAiMap *map = static_cast<CAiMap *>(user);
+
+	if (reading)
+		edge->m_edgeEx = map->GetRoute(ex);
+	else
+		ex = map->GetRouteIndex(static_cast<const CAiMap::route *>(edge->m_edgeEx));
+}
+
+/* s2_proto 0x1bace0: new; as _fixupRouteEdge: the region of a node, by its corner: the map's id in the top 6 bits, then x and y in 13 each */
+void _fixupRegionNode(CGraph *, CGNode *node, bool reading, unsigned int &ex, void *user)
+{
+	CAiMap *map = static_cast<CAiMap *>(user);
+
+	if (reading)
+	{
+		CAiMapLoc loc;
+		loc.m_mapid = ex >> 26;
+		loc.x = (ex >> 13) & 0x1fff;
+		loc.y = ex & 0x1fff;
+		node->m_nodeEx = map->GetRegion(loc);
+	}
+	else
+	{
+		const CAiMapLoc &loc = static_cast<const CAiMap::region *>(node->m_nodeEx)->m_loc;
+		ex = loc.m_mapid << 26 | loc.x << 13 | loc.y;
+	}
 }
 
 /* @socom-skeleton body read_lines__6CAiMapFR7CFileIO */
+/* s2_proto 0x1bafe0: deviating; compiler only; the compares of the loop */
 bool CAiMap::read_lines(CFileIO &io)
 {
 	/* 0x18a3c0: a count, then per line its locations and (version 10 on) its line_data word */
@@ -260,6 +228,7 @@ bool CAiMap::read_lines(CFileIO &io)
 }
 
 /* @socom-skeleton body read_routes__6CAiMapFR7CFileIO */
+/* s2_proto 0x1baec0: deviating; compiler only; the compares of the loop */
 bool CAiMap::read_routes(CFileIO &io)
 {
 	/* 0x18a2d0: a count, then per route its two region locations, flags, waypoints and path */
@@ -282,6 +251,7 @@ bool CAiMap::read_routes(CFileIO &io)
 }
 
 /* @socom-skeleton body read_readers__6CAiMapFR7CFileIO */
+/* s2_proto 0x1badc0: deviating; compiler only; the compares of the loop; CRdrFile has 52 bytes */
 bool CAiMap::read_readers(CFileIO &io)
 {
 	/* 0x18a200: the reader records, then each record's packed reader (m_bytes long); a reader
@@ -307,323 +277,61 @@ bool CAiMap::read_readers(CFileIO &io)
 
 /* @socom-skeleton body Read__6CAiMapFR7CFileIO */
 /* release 0x1886a0: deviating; a map read whole sets its altitude step m_alt_quant (+0xb4) to (max.y - min.y) * 0.000976563 before ValidateCells */
+/* s2_proto 0x1bab30: deviating; versions 19 to 22 only, each by a function of its own (ai_map.cpp); nothing is put right for older ones */
 bool CAiMap::Read(CFileIO &io)
 {
-	/* 0x189390: a version word, then a version-specific layout (jump table 0x449380, versions
-	 * 0-19; 0, 1 and 20 on fail). The disc's map sets are all version 19 (the m8 set;
-	 * RUN/UI/AIMAPS.MPS holds no maps). What each version adds:
-	 *   2-3   the 52-byte parameter head (m_bbox to m_floor) and the cells (2: 12-byte cell_v2,
-	 *         3: 8-byte cell_v3; read_cells converts both)
-	 *   4     the names, actions (action_v15), links, regions (region_v4) and spores
-	 *   5     m_name; 6 the lines (no line_data word before 10); 7-8 m_resolution
-	 *   9     regions in the current layout; 10 m_flags; 11-12 m_slope_threshold
-	 *   13    the whole 164-byte parameters and the map extra bytes (m_mapex_bytes per cell)
-	 *   14    the readers; 15 the scanlines (compressed cells); 16-17 actions as action_v18
-	 *   18    the routes; 19 actions in the current layout
-	 * After the layout: version fixups (< 12 the links dropped, < 15 one full-width scanline per
-	 * row, < 17 every action's m_offset 8), then ValidateCells, ValidateRoutes and the map's own
-	 * graph. Each case is its own copy in the ELF; identical ones share a label here.
- * 0x1886a0 (release): the same versions and layouts (the old formats stay); a map read whole
- * gets its altitude step m_alt_quant, which every altitude reads in the release, before
- * ValidateCells (the prototype's constructor set 1 and nothing read it). */
+	/* 0x189390, 0x1886a0 (release): a version word, then that version's layout. SOCOM 1's map sets are all version 19 (the m8
+	 * set; RUN/UI/AIMAPS.MPS holds no maps); 20 adds the graph and the layers, 21 the names' new record, 22 layers without
+	 * cells. A map read whole gets its altitude step m_alt_quant, which every altitude reads, before ValidateCells. */
 	u32 ver;
-	bool ok;
+	bool ok = false;
 
 	io.fread(&ver, 4);
 	m_version = ver;
 
-	switch (ver)
-	{
-	case 0:
-	case 1:
-		ok = false;
-		break;
-
-	case 2:
-	case 3:
-		read_params_v2(io, this);
-		read_cells(io);
-		ok = true;
-		break;
-
-	case 4:
-		read_params_v2(io, this);
-		read_cells(io);
-		ReadCellTable<names, name>(io, m_namesTable);
-		ReadCellTableCvt<actions, action, actions_v15, action_v15>(io, m_actionTable);
-		ReadCellTable<links, link>(io, m_linksTable);
-		ReadCellTableCvt<regions, region, regions_v4, region_v4>(io, m_regionTable);
-		ReadCellTable<spores, spore>(io, m_sporeTable);
-		ok = true;
-		break;
-
-	case 5:
-		read_params_v2(io, this);
-		io.fread(m_name, 32);
-		read_cells(io);
-		ReadCellTable<names, name>(io, m_namesTable);
-		ReadCellTableCvt<actions, action, actions_v15, action_v15>(io, m_actionTable);
-		ReadCellTable<links, link>(io, m_linksTable);
-		ReadCellTableCvt<regions, region, regions_v4, region_v4>(io, m_regionTable);
-		ReadCellTable<spores, spore>(io, m_sporeTable);
-		ok = true;
-		break;
-
-	case 6:
-		read_params_v2(io, this);
-		io.fread(m_name, 32);
-		read_cells(io);
-		ReadCellTable<names, name>(io, m_namesTable);
-		ReadCellTableCvt<actions, action, actions_v15, action_v15>(io, m_actionTable);
-		ReadCellTable<links, link>(io, m_linksTable);
-		ReadCellTableCvt<regions, region, regions_v4, region_v4>(io, m_regionTable);
-		ReadCellTable<spores, spore>(io, m_sporeTable);
-		read_lines(io);
-		ok = true;
-		break;
-
-	case 7:
-	case 8:
-		read_params_v2(io, this);
-		io.fread(m_name, 32);
-		io.fread(&m_resolution, 4);
-		read_cells(io);
-		ReadCellTable<names, name>(io, m_namesTable);
-		ReadCellTableCvt<actions, action, actions_v15, action_v15>(io, m_actionTable);
-		ReadCellTable<links, link>(io, m_linksTable);
-		ReadCellTableCvt<regions, region, regions_v4, region_v4>(io, m_regionTable);
-		ReadCellTable<spores, spore>(io, m_sporeTable);
-		read_lines(io);
-		ok = true;
-		break;
-
-	case 9:
-		read_params_v2(io, this);
-		io.fread(m_name, 32);
-		io.fread(&m_resolution, 4);
-		read_cells(io);
-		ReadCellTable<names, name>(io, m_namesTable);
-		ReadCellTableCvt<actions, action, actions_v15, action_v15>(io, m_actionTable);
-		ReadCellTable<links, link>(io, m_linksTable);
-		ReadCellTable<regions, region>(io, m_regionTable);
-		ReadCellTable<spores, spore>(io, m_sporeTable);
-		read_lines(io);
-		ok = true;
-		break;
-
-	case 10:
-		read_params_v2(io, this);
-		io.fread(m_name, 32);
-		io.fread(&m_resolution, 4);
-		io.fread(&m_flags, 4);
-		read_cells(io);
-		ReadCellTable<names, name>(io, m_namesTable);
-		ReadCellTableCvt<actions, action, actions_v15, action_v15>(io, m_actionTable);
-		ReadCellTable<links, link>(io, m_linksTable);
-		ReadCellTable<regions, region>(io, m_regionTable);
-		ReadCellTable<spores, spore>(io, m_sporeTable);
-		read_lines(io);
-		ok = true;
-		break;
-
-	case 11:
-	case 12:
-		read_params_v2(io, this);
-		io.fread(m_name, 32);
-		io.fread(&m_resolution, 4);
-		io.fread(&m_flags, 4);
-		io.fread(&m_slope_threshold, 4);
-		read_cells(io);
-		ReadCellTable<names, name>(io, m_namesTable);
-		ReadCellTableCvt<actions, action, actions_v15, action_v15>(io, m_actionTable);
-		ReadCellTable<links, link>(io, m_linksTable);
-		ReadCellTable<regions, region>(io, m_regionTable);
-		ReadCellTable<spores, spore>(io, m_sporeTable);
-		read_lines(io);
-		ok = true;
-		break;
-
-	case 13:
-		io.fread(static_cast<AIMAP_PARAMS*>(this), sizeof(AIMAP_PARAMS));
-		read_cells(io);
-		ReadCellTable<names, name>(io, m_namesTable);
-		ReadCellTableCvt<actions, action, actions_v15, action_v15>(io, m_actionTable);
-		ReadCellTable<links, link>(io, m_linksTable);
-		ReadCellTable<regions, region>(io, m_regionTable);
-		ReadCellTable<spores, spore>(io, m_sporeTable);
-		read_lines(io);
-
-		if (m_mapex_bytes != 0)
-		{
-			char* ex = AllocEx(m_mapex_bytes);
-			io.fread(ex, m_mapex_bytes * m_cellcount);
-		}
-
-		ok = true;
-		break;
-
-	case 14:
-		io.fread(static_cast<AIMAP_PARAMS*>(this), sizeof(AIMAP_PARAMS));
-		read_cells(io);
-		ReadCellTable<names, name>(io, m_namesTable);
-		ReadCellTableCvt<actions, action, actions_v15, action_v15>(io, m_actionTable);
-		ReadCellTable<links, link>(io, m_linksTable);
-		ReadCellTable<regions, region>(io, m_regionTable);
-		ReadCellTable<spores, spore>(io, m_sporeTable);
-		read_lines(io);
-		read_readers(io);
-
-		if (m_mapex_bytes != 0)
-		{
-			char* ex = AllocEx(m_mapex_bytes);
-			io.fread(ex, m_mapex_bytes * m_cellcount);
-		}
-
-		ok = true;
-		break;
-
-	case 15:
-		io.fread(static_cast<AIMAP_PARAMS*>(this), sizeof(AIMAP_PARAMS));
-		read_cells(io);
-		read_scanlines(io);
-		ReadCellTable<names, name>(io, m_namesTable);
-		ReadCellTableCvt<actions, action, actions_v15, action_v15>(io, m_actionTable);
-		ReadCellTable<links, link>(io, m_linksTable);
-		ReadCellTable<regions, region>(io, m_regionTable);
-		ReadCellTable<spores, spore>(io, m_sporeTable);
-		read_lines(io);
-		read_readers(io);
-
-		if (m_mapex_bytes != 0)
-		{
-			char* ex = AllocEx(m_mapex_bytes);
-			io.fread(ex, m_mapex_bytes * m_cellcount);
-		}
-
-		ok = true;
-		break;
-
-	case 16:
-	case 17:
-		io.fread(static_cast<AIMAP_PARAMS*>(this), sizeof(AIMAP_PARAMS));
-		read_cells(io);
-		read_scanlines(io);
-		ReadCellTable<names, name>(io, m_namesTable);
-		ReadCellTableCvt<actions, action, actions_v18, action_v18>(io, m_actionTable);
-		ReadCellTable<links, link>(io, m_linksTable);
-		ReadCellTable<regions, region>(io, m_regionTable);
-		ReadCellTable<spores, spore>(io, m_sporeTable);
-		read_lines(io);
-		read_readers(io);
-
-		if (m_mapex_bytes != 0)
-		{
-			char* ex = AllocEx(m_mapex_bytes);
-			io.fread(ex, m_mapex_bytes * m_cellcount);
-		}
-
-		ok = true;
-		break;
-
-	case 18:
-		io.fread(static_cast<AIMAP_PARAMS*>(this), sizeof(AIMAP_PARAMS));
-		read_cells(io);
-		read_scanlines(io);
-		ReadCellTable<names, name>(io, m_namesTable);
-		ReadCellTableCvt<actions, action, actions_v18, action_v18>(io, m_actionTable);
-		ReadCellTable<links, link>(io, m_linksTable);
-		ReadCellTable<regions, region>(io, m_regionTable);
-		ReadCellTable<spores, spore>(io, m_sporeTable);
-		read_lines(io);
-		read_readers(io);
-		read_routes(io);
-
-		if (m_mapex_bytes != 0)
-		{
-			char* ex = AllocEx(m_mapex_bytes);
-			io.fread(ex, m_mapex_bytes * m_cellcount);
-		}
-
-		ok = true;
-		break;
-
-	case 19:
-		io.fread(static_cast<AIMAP_PARAMS*>(this), sizeof(AIMAP_PARAMS));
-		read_cells(io);
-		read_scanlines(io);
-		ReadCellTable<names, name>(io, m_namesTable);
-		ReadCellTable<actions, action>(io, m_actionTable);
-		ReadCellTable<links, link>(io, m_linksTable);
-		ReadCellTable<regions, region>(io, m_regionTable);
-		ReadCellTable<spores, spore>(io, m_sporeTable);
-		read_lines(io);
-		read_readers(io);
-		read_routes(io);
-
-		if (m_mapex_bytes != 0)
-		{
-			char* ex = AllocEx(m_mapex_bytes);
-			io.fread(ex, m_mapex_bytes * m_cellcount);
-		}
-
-		ok = true;
-		break;
-
-	default: /* 20 on */
-		ok = false;
-		break;
-	}
-
-	if (m_version < 12)
-	{
-		while (m_linksTable.size() != 0)
-		{
-			CAiMapLoc loc = CAiMapLoc(m_linksTable[0].m_loc.x, m_linksTable[0].m_loc.y, m_linksTable[0].m_loc.m_mapid);
-			SetCellLink(loc, false);
-		}
-	}
-
-	if (m_version < 15)
-	{
-		/* one full-width scanline per row */
-		m_scanlines.resize(m_ny);
-
-		for (u32 y = 0; y < m_ny; y++)
-		{
-			scanline &row = m_scanlines[y];
-			row.m_start = 0;
-			row.m_end = m_nx;
-			row.m_cell = &m_cell[y * m_nx];
-			row.m_mapEx = m_mapex != NULL ? m_mapex + m_mapex_bytes * (y * m_nx) : NULL;
-		}
-
-		m_cellcount = m_nx * m_ny;
-	}
-
-	if (m_version < 17)
-	{
-		for (actions::iterator i = m_actionTable.begin(); i != m_actionTable.end(); ++i)
-			i->m_offset = 8;
-	}
-
-	if (!ok)
+	if (m_version < 19)
 		return false;
 
-	m_alt_quant = 0.00097656297f /* 0x3a800004 */ * (m_bbox.m_max.y - m_bbox.m_min.y);
-	ValidateCells();
-	ValidateRoutes(false);
-	CreateGraph(false);
+	switch (m_version)
+	{
+	case 19:
+		ok = read_v19(io);
+		break;
+
+	case 20:
+		ok = read_v20(io);
+		break;
+
+	case 21:
+		ok = read_v21(io);
+		break;
+
+	case 22:
+		ok = read_v22(io);
+		break;
+	}
+
+	if (ok)
+	{
+		m_alt_quant = 0.00097656297f /* 0x3a800004 */ * (m_bbox.m_max.y - m_bbox.m_min.y);
+		ValidateCells();
+		ValidateRoutes(false);
+		/* quirk kept: with routes in the map it makes a new graph and forgets the one read; without, it destroys that one */
+		CreateGraph(false);
+	}
+
 	return ok;
 }
 
 /* @socom-skeleton body read_cells__6CAiMapFR7CFileIO */
 /* release 0x188270: deviating; the cells' _malloc tagged 598 (597) */
+/* s2_proto 0x1ba740: deviating; the cells go into the map's own layer (CAiMapLayer::Alloc: default cells, not zeros); a short read goes unnoticed */
 bool CAiMap::read_cells(CFileIO &io)
 {
-	/* 0x188f60: before version 15 the cell count is nx * ny (no compression); the cells are
-	 * zeroed, then read (jump table 0x449330 for versions 0-16): version 2's 12-byte cell_v2 and
+	/* 0x188f60: before version 15 the cell count is nx * ny (no compression); then the cells are
+	 * read (jump table 0x449330 for versions 0-16; none of them gets here any more): version 2's 12-byte cell_v2 and
 	 * versions 3-7's 8-byte cell_v3 records are converted one by one (soil widened to 5 bits,
-	 * m_occupied 0, the fields the old record lacks left 0); every other version is the current
+	 * m_occupied 0, the fields the old record lacks left as they are); every other version is the current
 	 * 8-byte cell, read whole */
 	if (m_version < 15)
 	{
@@ -632,9 +340,9 @@ bool CAiMap::read_cells(CFileIO &io)
 	}
 
 	u32 bytes = m_cellcount * sizeof(CAiCell);
-	m_cell = static_cast<CAiCell*>(_malloc(bytes, "ai_mapio.cpp", 598)); /* 597 in the prototype */
-	memset(m_cell, 0, bytes);
 	u32 count = m_cellcount;
+	CAiCell *cells = m_layer.Alloc(count);
+	bool ok = true;
 
 	switch (m_version)
 	{
@@ -644,7 +352,7 @@ bool CAiMap::read_cells(CFileIO &io)
 		{
 			cell_v2 old;
 			io.fread(&old, sizeof(old));
-			CAiCell &cell = m_cell[i];
+			CAiCell &cell = cells[i];
 			cell.m_soil = old.m_soil;
 			cell.m_occupied = 0;
 			cell.m_name = old.m_name;
@@ -667,7 +375,7 @@ bool CAiMap::read_cells(CFileIO &io)
 		{
 			cell_v3 old;
 			io.fread(&old, sizeof(old));
-			CAiCell &cell = m_cell[i];
+			CAiCell &cell = cells[i];
 			cell.m_soil = old.m_soil;
 			cell.m_occupied = 0;
 			cell.m_name = old.m_name;
@@ -684,9 +392,76 @@ bool CAiMap::read_cells(CFileIO &io)
 		break;
 
 	default:
-		io.fread(m_cell, bytes);
+		/* the target reads only if bytes is count * 8 (it always is), and answers false if not; what fread gives is not looked at */
+		if (bytes == count * sizeof(CAiCell))
+			io.fread(cells, bytes);
+		else
+			ok = false;
+
 		break;
 	}
 
-	return true;
+	return ok;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x516850: new; the jump table of read_cells: the versions 0 to 16 */
+/* s2_proto: removed; (0x460be8) the string "ai_mapio.cpp": the cells are allocated in ai_map.cpp */
+/* s2_proto: removed; (0x460c00) the jump table of read_cells, 0x516850 (s2) */
+/* s2_proto: removed; (0x460c50) the jump table of Read: its cases are compared one by one now */
+/* s2_proto: removed; (0x460ca0, 0x460d00) two library strings "vector::insert length error", "Memory allocation failure", which stand elsewhere now */
+/* s2_proto 0x1bc520: new; library instance; std::__vector_deleter<CAiMapLoc,std::allocator<CAiMapLoc>>::cap */
+/* s2_proto 0x1bc530: new; library instance; std::__vector_deleter<CAiMapLoc,std::allocator<CAiMapLoc>>::alloc */
+/* s2_proto 0x5168a0: new; the string "vector::insert length error\n" */
+/* s2_proto 0x516900: new; the string "vector::assign length error\n" */
+/* s2_proto 0x516920: new; the string "Memory allocation failure" */
+/* s2_proto 0x516940: new; the string "Memory allocation failure" */
+/* s2_proto 0x516960: new; the string "Memory allocation failure" */
+/* s2_proto 0x516980: new; the string "Memory allocation failure" */
+/* s2_proto 0x5169a0: new; the string "Memory allocation failure" */
+/* s2_proto 0x5169c0: new; the string "Memory allocation failure" */
+/* s2_proto 0x5169e0: new; the string "Memory allocation failure" */
+/* s2_proto 0x516a00: new; the string "Memory allocation failure" */
+/* s2_proto 0x516a20: new; the string "Memory allocation failure" */
+/* 0x1b4720 (s2), changed: library instance; the vector of CAiMapLoc: insert */
+/* 0x1bb900 (s2), changed: library instance; the vector of CAiMap::line: resize */
+/* 0x1bba50 (s2), changed: library instance; CAiMapLocVec's destructor, the vector's in line */
+/* 0x1bbac0 (s2), changed: library instance; the vector of CAiMap::route: resize */
+/* 0x1bbc80 (s2), changed: library instance; the vector of CAiMap::reader: resize */
+/* 0x1bbd30 (s2), changed: library instance; the vector of CAiMapLoc: resize */
+/* 0x1bbda0 (s2), changed: library instance; the vector of CAiMapLoc: erase */
+/* 0x1bbec0 (s2), changed: library instance; the vector of CAiMap::name: resize */
+/* 0x1bbf60 (s2), changed: library instance; the vector of CAiMap::action: resize */
+/* 0x1bc0d0 (s2), changed: library instance; the vector of CAiMap::link: resize */
+/* 0x1bc140 (s2), changed: library instance; the vector of CAiMap::region: resize */
+/* 0x1bc290 (s2), changed: library instance; the vector of CAiMap::spore: resize */
+/* 0x1bc390 (s2), changed: library instance; the vector of CAiMap::line: erase */
+/* 0x1bc540 (s2), changed: library instance; the vector of CAiMap::line: insert */
+/* 0x1bca00 (s2), changed: library instance; the vector of CAiMapLoc: copy constructor */
+/* s2_proto 0x1bca60: new; the library's placement new */
+/* 0x1bca70 (s2), changed: library instance; the vector of CAiMap::reader: erase */
+/* 0x1bcc60 (s2), changed: library instance; the vector of CAiMap::reader: insert */
+/* 0x1bd3f0 (s2), changed: library instance; the vector of CAiMap::route: erase */
+/* 0x1bd5a0 (s2), changed: library instance; the vector of CAiMap::route: insert */
+/* s2_proto 0x1bdb10: new; CAiMap::route's copy constructor, which the compiler makes */
+/* 0x1bdc80 (s2), changed: library instance; the vector of SOCOM 1's name records (name_v20; the map pairs it with that of region_v4): resize */
+/* 0x1bdd20 (s2), changed: library instance; the vector of SOCOM 1's name records (name_v20; the map pairs it with that of region_v4): destructor */
+/* 0x1bdd90 (s2), changed: library instance; the vector of CAiMapLoc: init */
+/* 0x1bdf10 (s2), changed: library instance; the vector of CAiMapLoc: do_assign */
+/* 0x1be280 (s2), changed: library instance; the vector of CAiMap::name: erase */
+/* 0x1be600 (s2), changed: library instance; the vector of CAiMap::name: insert */
+/* 0x1bef10 (s2), changed: library instance; the vector of CAiMap::action: erase */
+/* 0x1bf2e0 (s2), changed: library instance; the vector of CAiMap::action: insert */
+/* 0x1c0020 (s2), changed: library instance; the vector of CAiMap::link: erase */
+/* 0x1c0180 (s2), changed: library instance; the vector of CAiMap::link: insert */
+/* 0x1c0aa0 (s2), changed: library instance; the vector of CAiMap::region: erase */
+/* 0x1c0e30 (s2), changed: library instance; the vector of CAiMap::region: insert */
+/* 0x1c1750 (s2), changed: library instance; the vector of CAiMap::spore: erase */
+/* 0x1c1930 (s2), changed: library instance; the vector of CAiMap::spore: insert */
+/* 0x1c20c0 (s2), changed: library instance; the vector of SOCOM 1's name records (name_v20; the map pairs it with that of region_v4): erase */
+/* 0x1c2420 (s2), changed: library instance; the vector of SOCOM 1's name records (name_v20; the map pairs it with that of region_v4): insert */
+/* 0x1c2d30 (s2), changed: library instance; the vector of SOCOM 1's name records (name_v20; the map pairs it with that of region_v4): clear */
+/* 0x189e80, 0x18a010, 0x18a220, 0x18a3e0, 0x18afe0, 0x18b680, 0x18bc00, 0x18c080 (release), gone in SOCOM 2: library instances: the parts of the older library's */
+/* 0x18c0a0, 0x18c9a0, 0x18d660, 0x18d700, 0x18d840, 0x18d960, 0x18d9d0, 0x18df10 (release), gone in SOCOM 2: library instances: the parts of the older library's */
+/* 0x18e910, 0x18f300, 0x18fd30, 0x1905c0, 0x190fe0, 0x190ff0, 0x191010, 0x191130 (release), gone in SOCOM 2: library instances: the parts of the older library's */
+/* 0x191fd0, 0x191fe0, 0x192000, 0x192140, 0x192630, 0x192640, 0x1927d0, 0x192820 (release), gone in SOCOM 2: library instances: the parts of the older library's */

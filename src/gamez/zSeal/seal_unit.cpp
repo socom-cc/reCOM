@@ -2824,7 +2824,7 @@ bool CZSealBody::CheckPathProximity(const CAiPath &path, int cells, float range)
 
 		CAiMap *map = AiMaps.GetMapByIndex(last.m_loc.m_mapid);
 
-		if (!map->WalkLine(last.m_loc, pt.m_loc, _check_proximity, &w))
+		if (!map->WalkLine(last.m_loc, pt.m_loc, _check_proximity, &w, 0.200000003f /* 0x3e4ccccd */))
 			return w.m_dist < w.m_range;
 	}
 

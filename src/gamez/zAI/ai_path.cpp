@@ -706,7 +706,7 @@ bool CAiPath::SmoothPathLeg(int leg)
 		point &m = m_points[mid];
 		point &n = m_points[mid - 1];
 		bool ok = smooth_point_ok(this, map, a.m_loc) && smooth_point_ok(this, map, m.m_loc) && smooth_point_ok(this, map, n.m_loc)
-			&& map->WalkLine(a.m_loc, n.m_loc, _SmoothLineCallback, this);
+			&& map->WalkLine(a.m_loc, n.m_loc, _SmoothLineCallback, this, 0.200000003f /* 0x3e4ccccd */);
 
 		if (ok)
 		{
@@ -1117,7 +1117,7 @@ bool CAiPath::AddAvoidPoints(const CAiMapLoc &from, const CPnt3D *pos, const CAi
 	side.Scale(walk.m_max_dist, &offset);
 	CPnt3D target;
 	pos->Add(&offset, &target);
-	map->WalkLine(from, &target, _avoid_walk_cb, &walk); /* ELF: map not NULL-tested */
+	map->WalkLine(from, &target, _avoid_walk_cb, &walk, 0.200000003f /* 0x3e4ccccd */); /* ELF: map not NULL-tested */
 	const CAiMapLoc &invalid = reinterpret_cast<const CAiMapLoc &>(CAiMapLoc::invalid);
 
 	if (walk.m_found.x == invalid.x && walk.m_found.y == invalid.y)
@@ -1127,7 +1127,7 @@ bool CAiPath::AddAvoidPoints(const CAiMapLoc &from, const CPnt3D *pos, const CAi
 		side.z = -side.z;
 		side.Scale(walk.m_max_dist, &offset);
 		pos->Add(&offset, &target);
-		map->WalkLine(from, &target, _avoid_walk_cb, &walk);
+		map->WalkLine(from, &target, _avoid_walk_cb, &walk, 0.200000003f /* 0x3e4ccccd */);
 	}
 
 	if (walk.m_found.x == invalid.x && walk.m_found.y == invalid.y)

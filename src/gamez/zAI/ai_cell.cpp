@@ -8,11 +8,17 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub __ct__7CAiCellFv */
+/* s2_proto 0x1b6730: deviating; the body is Reset */
 CAiCell::CAiCell()
 {
-	/* 0x185200: default soil (1), every flag clear, altitude 0, no search state (direction 8,
-	 * costs -1). ELF: m_mes is left as it was. (The map cells are read raw: nothing in the
-	 * ELF calls this ctor by jal.) */
+	/* 0x185200 */
+	Reset();
+}
+
+/* s2_proto 0x1b6590: new; the constructor's old body */
+void CAiCell::Reset()
+{
+	/* default soil (1), every flag clear, altitude 0, no search state (direction 8, costs -1). ELF: m_mes is left as it was */
 	m_soil = 1;
 	m_occupied = 0;
 	m_name = 0;

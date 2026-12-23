@@ -3593,7 +3593,7 @@ bool CSealCtrlAi::LookAhead(float dist, const CAiMapLoc *loc, PATH_LOOKAHEAD *lo
 	if ((u8)(top != NULL ? top->m_state : 0) == STATE_FOLLOW && !theNetwork.m_bNetwork)
 		look->m_check_height = seal->m_restrained;
 
-	map->WalkLine(here, *loc, _look_ahead, look);
+	map->WalkLine(here, *loc, _look_ahead, look, 0.200000003f /* 0x3e4ccccd */);
 
 	if (look->m_occupied)
 	{
@@ -8531,17 +8531,20 @@ CAiMap::DIR CSealCtrlAi::ChooseLookDir(const CAiMapLoc &loc, const CPnt3D *towar
 	 * toward a point gets one more and is where the search starts (else N); the far cell of
 	 * that direction and its count are returned too.
 	 * port: the counts start at 0 (the ELF leaves them unset off the map) */
-	int counts[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
-	CAiMapLoc locs[8];
+	MAP_DIRCOUNT_STRUCT open;
+	memset(open.m_counts, 0, sizeof(open.m_counts));
+	open.m_depth = depth;
+	const s32 *counts = open.m_counts;
+	const CAiMapLoc *locs = open.m_ends;
 	u32 best = 0;
 	CAiMap *map = AiMaps.GetMapByIndex(loc.m_mapid);
 
 	if (map != NULL)
 	{
 		if (travel)
-			map->CountMapTravelDir(loc, counts, locs, depth);
+			map->CountMapTravelDir(loc, open);
 		else
-			map->CountMapVisDir(loc, counts, locs, depth);
+			map->CountMapVisDir(loc, open);
 
 		/* the release (0x261310 .. 0x261424 (release)): the directions tried come from a list,
 		 * all eight in order (a copy of the new constant 0x48ca68 (release)), or with a point
@@ -8913,7 +8916,11 @@ void CSealCtrlAi::LookAroundTick()
 				la.m_loc = *here;
 				la.m_index = la.m_index == 0;
 				s32 other = la.m_index == 0;
-				map->CountMapVisDir(*here, la.m_counts[la.m_index], la.m_cells, la.m_range);
+				MAP_DIRCOUNT_STRUCT open;
+				open.m_depth = la.m_range;
+				map->CountMapVisDir(*here, open);
+				memcpy(la.m_counts[la.m_index], open.m_counts, sizeof(open.m_counts));
+				memcpy(la.m_cells, open.m_ends, sizeof(open.m_ends));
 
 				for (int i = 0; i < 8; i++)
 				{
@@ -9274,7 +9281,8 @@ bool CSealCtrlAi::FindDeployLoc(const CPnt3D *from, const CPnt3D *to, CPnt3D *ta
 				found = false;
 			else
 			{
-				AiMaps.WalkLine(from, to, _check_goto_cell, &w);
+				CAiMap *map0 = AiMaps.GetMapByIndex(0);
+				AiMaps.WalkLine(from, to, _check_goto_cell, &w, 2.0f / map0->m_dx); /* a step of 2 units, as before */
 
 				if (!w.m_found)
 					found = false;

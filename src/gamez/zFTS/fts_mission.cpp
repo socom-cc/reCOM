@@ -2782,9 +2782,9 @@ void ftsFixupAiMap(CAiMap *map)
 		if (cell != NULL)
 			pos.y = map->m_bbox.m_min.y + map->m_alt_quant * (f32)cell->m_altitude; /* 0x1f75dc (release): the map's altitude step (was its y range over 1024) */
 		else
-			pos.y = 0.0f;
+			pos.y = map->m_bbox.m_min.y; /* outside its row; what the dummy cell of SOCOM 1 gave */
 
-		if (cell->m_action) /* ELF: no NULL test (a cell on the map is never NULL) */
+		if (cell != NULL && cell->m_action)
 		{
 			CAiMap::action *act = map->GetCellAction(loc);
 

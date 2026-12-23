@@ -164,12 +164,8 @@ void CSealCtrl::PostMortemPreTick(float dT)
 bool CSealCtrl::UpdateAiVisMap()
 {
 	/* 0x283e60 (CZSealBody::UpdateAiMapLoc on a new cell): the vis map follows the body's
-	 * valid AI map location; 0 without a vis map */
-	if (m_vismap == NULL)
-		return false;
-
-	CAiMapLoc loc = static_cast<CZSealBody *>(m_entity)->m_mapLocValid;
-	return CAiVisMap::UpdateDynamicVisMap(m_vismap, loc);
+	 * valid AI map location; 0 without a vis map, and nobody makes one any more (the class is gone in SOCOM 2) */
+	return false;
 }
 
 /* @socom-skeleton stub SetViewRange__9CSealCtrlFf */
