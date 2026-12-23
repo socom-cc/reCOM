@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -679,6 +680,26 @@ def test_a_fenceless_function_defined_and_marked_in_another_modules_file(tmp_pat
     code, result = fenceless_check(tmp_path / "b", capsys, files=files)
     assert code == 1 and any("without a mark" in f for f in result["findings"])
     assert len(other(tmp_path / "b")) == 1
+
+
+def test_a_removed_function_without_a_fence_may_stay_inline_under_its_mark(tmp_path, capsys, monkeypatch):
+    gone = ("-", "removed", "0x2f7180", "__ct__4CTagFi")
+    monkeypatch.setattr(sys.modules[__name__], "EXTRA_ROWS", [*EXTRA_ROWS, gone])
+    body = "class CTag\n{\npublic:\n\tCTag(int n);\n};\n%sinline CTag::CTag(int n)\n{\n}\nvoid UseTag()\n{\n\tCTag* tag = new CTag(1);\n}\n"
+    path = "src/gamez/zValve/tag.cpp"
+    code, result = fenceless_check(tmp_path / "a", capsys, files={path: body % "/* release: removed; inlined; into UseTag */\n"})
+    assert (code, result["findings"]) == (0, [])
+    assert any("defined inline at src/gamez/zValve/tag.cpp:7" in n for n in result["notes"])
+    # without the mark, without the word, or no longer inline: the uses are findings
+    for number, text in enumerate((body % "", body % "/* release: removed; the tag */\n",
+                                   (body % "/* release: removed; inlined; into UseTag */\n").replace("inline CTag", "CTag"))):
+        code, result = fenceless_check(tmp_path / str(number), capsys, files={path: text})
+        assert code == 1 and any(f.startswith("__ct__4CTagFi: removed, but") for f in result["findings"])
+
+
+def test_a_template_member_in_readable_spelling():
+    assert srcmarks.split_symbol("RTArray<zdb::CMeshDecal>::GetNext") == ("GetNext", "RTArray")
+    assert srcmarks.split_symbol("zdb::RTArray<int>::~RTArray") == ("~RTArray", "zdb::RTArray")
 
 
 def test_an_overload_with_other_parameters_is_not_the_function(tmp_path):

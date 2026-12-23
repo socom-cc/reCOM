@@ -129,20 +129,16 @@ No mark, behaviour as before:
   bands and materials, `GetTextureSelectBlock`, `ResolveTextureName`, `ColConvTo3D`.
 - `diff4.py` before each "compiler only".
 - `zrndr_vu1.vsm` assembled again: no word differs.
-- `srcmarks.py --lane apache-proto --check` of every other listed module: ok. `--all`: exit 0. Of this module: six findings, see below.
+- `srcmarks.py --lane apache-proto --check` of every other listed module: ok. `--all`: exit 0. Of this module: ok.
 - All 250 units of `src/` compiled with the port's compiler on the final source: no failure. `zrndr_pipe.cpp` and `seal_kit.cpp` once more with
   the trace on: no error.
 - `literals.py`: 998 literals, 0 off. `audit docblocks`, `audit source-trace`, `guard provider`, `audit docs --strict`: ok.
 
 ## Open points
 
-- `srcmarks.py --check gamez/zVisual` leaves six findings (exit 1), which are limits of the checker. One: it reads
-  `RTArray<zdb::CMeshDecal>::GetNext` (0x37cf70) as a free function `RTArray` and finds the constructor in `rt/rtarray.h`. Five: `CVisBase`'s
-  constructor and destructor are removed rows that never had a fence, so no "inlined" mark can stand for them, and their
-  declarations, definitions and one `new` count as uses.
 - Callers not written yet: zAnim's RIPPLE (0x1e0890), RIPPLE_NODE_GROUP (0x1e0720) and scroll commands (0x1dd4f0, 0x1dd960);
   `CCoreState::Tick` (0x4b14f0) calls `CRippleFX::Tick` after the interpolated tick when not paused; `CMission` (0x225090) calls `CRippleFX::Uninit`.
 - SOCOM 1's data never set the bit `m_fog_altitude`; the constructor does.
-- Test sources that no longer compile, not changed here: `port/test/vu1_test.cpp` (line 124), `port/test-hooks/kit/hook_kit.cpp` (344, 345),
-  `port/test-hooks/znode/hook_znode.cpp` (it reads the texture effects' lists).
+- `port/test/vu1_test.cpp` sends the node's packet now (`VuUpdateNode`) before it draws; it and `port/test-hooks/kit/hook_kit.cpp` compile
+  again. The picture of the first was not looked at.
 - Not run in PCSX2.

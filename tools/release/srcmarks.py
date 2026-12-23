@@ -224,6 +224,8 @@ def _names(text: str, count: int) -> tuple[list[str], str] | None:
     return parts, text
 
 
+# RTArray<zdb::CMeshDecal>::GetNext: a template's member in the map's readable spelling
+READABLE_TEMPLATE_MEMBER = re.compile(r"([A-Za-z_][\w:]*)<.*>::(~?[A-Za-z_]\w*)")
 READABLE_MEMBER = re.compile(r"[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*::~?[A-Za-z_]\w*")
 
 
@@ -237,6 +239,9 @@ def live_name(symbol: str) -> tuple[str | None, str | None]:
 
 def split_symbol(symbol: str) -> tuple[str | None, str | None]:
     """(function name as the source spells it, qualifying class ``A::B`` or None) of a symbol."""
+    readable = READABLE_TEMPLATE_MEMBER.fullmatch(symbol)
+    if readable:
+        return readable.group(2), readable.group(1)
     special = re.match(r"__(ct|dt)__", symbol)
     head, rest = (special.group(1), symbol[special.end():]) if special else (None, None)
     if head is None:
@@ -775,6 +780,26 @@ def check_inlined(tree: Tree, row, live_names, own_files, findings, notes, fence
     return True
 
 
+def inlined_without_fence(tree: Tree, row, live_names, own_files) -> list[tuple[str, int, int]]:
+    """(file, line, 0-based mark line) of a removed function's definitions when it never had a fence and was inlined.
+
+    Every definition must be inline, in the module's files, with a ``removed; inlined`` mark
+    directly above it, and no other function of the class may share the name; else an empty list
+    (then its uses are findings).
+    """
+    name, cls = split_symbol(row["prototype_symbol"])
+    if name is None or any(n_c == cls or not cls for s, n_c in live_names.get(name, []) if s != row["prototype_symbol"]):
+        return []
+    result = []
+    for rel, line, kind in definitions(tree, name, cls):
+        above = mark_above(tree, rel, line)
+        if (rel not in own_files or kind == "out-of-line" or not above or above[1] != "removed"
+                or not re.search(r"\binlined\b", tree.lines(rel)[above[0]].split("*/")[0])):
+            return []
+        result.append((rel, line, above[0]))
+    return result
+
+
 def mark_above(tree: Tree, rel: str, line: int, pattern: re.Pattern[str] | None = None):
     """(0-based line, kind, release address) of the mark on the line(s) directly above a definition, or None.
 
@@ -1026,6 +1051,13 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
             where = defined_now(tree, row, own_files) if cls == "deviating" else None
             label = f"{symbol} ({cls}{f', {WORD} ' + norm(release) if cls == 'deviating' else ''})"
             if cls == "removed":
+                inlined = inlined_without_fence(tree, row, live_names, own_files)
+                if inlined:
+                    for rel, line, above in inlined:
+                        marks_above[(rel, above)] = row
+                        notes.append(f"{symbol}: removed as a function, inlined: defined inline at {rel}:{line}")
+                    counts["removed"] += 1
+                    continue
                 check_uses(tree, row, live_names, module_scope, findings, notes)
             if where:
                 rel, _, line = where.rpartition(":")
@@ -1143,7 +1175,7 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
                     or (kind == "deviating" and clauses[0] in DETAILS and not any(clauses[1:]))):
                 findings.append(f"{where}: malformed mark: {line.strip()}")
             elif kind == "removed":
-                if not any(r["class"] == "removed" for r in above_rows):
+                if not any(r["class"] == "removed" for r in above_rows) and (rel, number) not in marks_above:
                     named = fenceless_named(line, "removed")
                     if named:
                         notes.append(f"{data_label(named)}: data without a fence: marked at {where}")

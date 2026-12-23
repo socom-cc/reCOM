@@ -264,6 +264,7 @@ int CVisBase::m_instance_count;
 /* port: __ct__8CVisBaseFUib (0x30d470) - this unit defines it (owner annotation); body from the assembly.
    SOCOM 2: inline in its class (vis_local.h), so only copies: 0x380e54 (s2), 0x370db4 (s2) */
 /* release 0x3244e0: deviating; the _malloc line tag 100 (was 101) */
+/* s2_proto: removed; inlined; into CopyBuffer and the hookup, vis_local.h line tag 263 */
 inline CVisBase::CVisBase(unsigned int size, bool external)
 {
 	if (!external && size != 0)
@@ -280,6 +281,7 @@ inline CVisBase::CVisBase(unsigned int size, bool external)
 /* port: __dt__8CVisBaseFv (0x30ddc0) - frees an owned buffer, then drops the instance count.
    SOCOM 2: inline in its class (vis_local.h), so only copies: 0x370e18 (s2), 0x3816d4 (s2) */
 /* release 0x324e30: deviating; the _free line tag 115 (was 116; also in the copy hookupVisuals inlines) */
+/* s2_proto: removed; inlined; _zfree, vis_local.h line tag 278 */
 inline CVisBase::~CVisBase()
 {
 	if (!m_active)

@@ -4,7 +4,7 @@
  * at the end of each menu frame (zSysFifoEnd is wrapped with -Wl,--wrap) it kicks a
  * hand-built VU1 frame-setup packet (the layout of CCamera's tag_FrameSetup: DMA CNT 24,
  * UNPACK of 23 qwords to VU1 qword 4) and then draws one CVisual through the real EE path:
- * CVisual::Render -> VuUpdate -> VuObjectSetup / VuBatchProgram / VuExecuteState0 ->
+ * CVisual::VuUpdateNode, CVisual::Render -> VuUpdate -> VuObjectSetup / VuBatchProgram / VuExecuteState0 ->
  * CSPR::Copy / Kick -> zSysFifoKick -> VIF1 MFIFO. The visual's one-instance chain is a DMA
  * CNT carrying one batch (UNPACK with FLG) and a CNT 0 with VIF MSCNT, laid out as the VU1
  * microcode reads it (src/gamez/zRender/zrndr_vu1.vsm: vuDecompress0, vuXForm0,
@@ -115,16 +115,18 @@ namespace
 		zdb::CVisual::m_camera = s_camera;
 		zdb::CVisual::m_ModelToWorld = &s_identity;
 		sceVu0UnitMatrix(zdb::CVisual::m_WorldToModel.m_matrix);
-		zdb::CVisual::m_fovStatus = 1; /* ZVIS_FOV_ALL_IN: no clipping program */
 		zdb::CVisual::m_fovClipWord = 0;
 		zdb::CVisual::m_fogEnable = false;
 		zdb::CVisual::m_lightingEnable = false;
 		zdb::CVisual::m_applyLocalLights = false;
 		zdb::CVisual::m_applyMultipass = false;
-		zdb::CVisual::m_applyScaleColor = false;
+		zdb::CVisual::m_applyLensTint = false; /* so VuNodeSetup asks no node */
 		zdb::CVisual::m_renderMap = false;
 
 		zdb::CVisual::m_stack_vid.push_back(0);
+		/* SOCOM 2: the matrix, the add colour and the opacity go in the node's own packet;
+		   1: ZVIS_FOV_ALL_IN, no clipping program */
+		zdb::CVisual::VuUpdateNode(NULL, 1, 1.0f);
 		s_visual->Render(&s_identity);
 		zdb::CVisual::m_stack_vid.pop_back();
 	}

@@ -337,12 +337,12 @@ void trace(CZSealBody *body, int frame, const char *why)
     CZKit &k = body->m_kit;
     CZFTSWeapon *w = k.m_item[k.m_selected_item];
     CHUD *hud = theHUD;
-    SOCOM_PORT_TRACE("HOOK: f%d %s: item %d %s mag %d, zoom state %d range %.1f cam %.2f->%.2f view %d, ret type %d (kit %d), hud mode %d, nvg %d binocs %d lensfx %d scaled %d (%.2f %.2f %.2f), scope poly %d, zoom text %d '%s', range text %d, wait fire %d t %.2f",
+    SOCOM_PORT_TRACE("HOOK: f%d %s: item %d %s mag %d, zoom state %d range %.1f cam %.2f->%.2f view %d, ret type %d (kit %d), hud mode %d, nvg %d binocs %d lensfx %d tinted %d (%.2f %.2f %.2f), scope poly %d, zoom text %d '%s', range text %d, wait fire %d t %.2f",
         frame, why, k.m_selected_item, itemname(w), k.m_reloads[k.m_selected_item][k.m_currentmag[k.m_selected_item]],
         (int)body->m_zoomstate, body->m_zoom_range, CameraZoom::m_current, CameraZoom::m_goal, (int)appCamera->m_ctrl_view,
         hud != NULL ? hud->m_bitmapReticule.m_rettype : -9, k.m_curitemreticule, hud != NULL ? (int)hud->m_hudmode : -9,
-        (int)k.NVG_Enabled(), (int)k.IsUsingBinocs(), (int)k.m_lensfx_enable, (int)zdb::CVisual::m_applyScaleColor,
-        zdb::CVisual::m_scaleColor[0], zdb::CVisual::m_scaleColor[1], zdb::CVisual::m_scaleColor[2],
+        (int)k.NVG_Enabled(), (int)k.IsUsingBinocs(), (int)k.m_lensfx_enable, (int)zdb::CVisual::m_applyLensTint,
+        zdb::CVisual::m_lensTint[0].x, zdb::CVisual::m_lensTint[0].y, zdb::CVisual::m_lensTint[0].z,
         hud != NULL ? (int)hud->m_bitmapReticule.m_scopepoly[0].IsOn() : -9,
         hud != NULL ? (int)hud->m_zoomleveltext.IsOn() : -9, "",
         hud != NULL ? (int)hud->m_rangetext.IsOn() : -9, (int)k.m_waiting_to_fire, k.m_firetime);
