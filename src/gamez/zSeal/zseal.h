@@ -1682,6 +1682,27 @@ inline CZSealBody *SealOfEntity(CEntity *ent)
 	return ent != NULL && ent->m_type == CEntity::ENT_TYPE_SEAL ? static_cast<CZSealBody *>(ent) : NULL;
 }
 
+/* a weapon's kind of seal item: SOCOM 2's CZFTSWeapon has no m_type, CZKit::GetCurItemType (0x2f0eb0 (s2)) works it out from
+ * the weapon's type */
+inline SEAL_ITEM SealItemOf(CZFTSWeapon *weapon)
+{
+	EQUIP_ITEM type = weapon->GetIDType();
+
+	if (CZWeapon::IsPrimaryType(type))
+		return SEAL_ITEM::itemRifle;
+
+	if (CZWeapon::IsSecondaryType(type))
+		return SEAL_ITEM::itemPistol;
+
+	if (CZWeapon::IsRocketLauncherType(type))
+		return SEAL_ITEM::itemDone;
+
+	if (type == EQUIP_ITEM::EQUIP_GRENADE || type == EQUIP_ITEM::EQUIP_EXPLOSIVE)
+		return SEAL_ITEM::itemThrowable;
+
+	return SEAL_ITEM::itemNone;
+}
+
 /* DWARF UnitPointData (20 bytes, orders.cpp): a unit's point-out (hand signal) state for its
  * leader or its followers */
 struct UnitPointData

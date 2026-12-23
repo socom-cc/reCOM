@@ -34,6 +34,7 @@
 #include "gamez/zNode/node_world.h" /* CWorld::m_scale (ZWepReader::Read) */
 #include "gamez/zNetwork/znet.h" /* theNetwork (Clear) */
 #include "gamez/zEntity/zentity.h" /* CPickup::Destroy */
+#include "gamez/zReader/zrdr.h" /* ZWepReader */
 #include "gamez/zSeal/zseal.h" /* CZAmmoPickupInstance (its release members are here) */
 #include <string.h>
 #include <stdio.h>
@@ -42,6 +43,7 @@ class PlacedExplosive;
 /* @socom-skeleton end forward */
 
 /* release 0x337320: new */
+/* s2_proto 0x38c130: deviating; source unchanged; the vector's constructor in line */
 CZAmmoPickupInstance::CZAmmoPickupInstance()
 {
 	/* name: the user's decision, row 217. Three empty vectors, no drop animation; built by
@@ -51,6 +53,7 @@ CZAmmoPickupInstance::CZAmmoPickupInstance()
 }
 
 /* release 0x337280: new */
+/* s2_proto 0x38c0a0: deviating; source unchanged; the vector walk in line */
 void CZAmmoPickupInstance::AddEntry(CZFTSWeapon *weapon, CZAmmo *ammo, s32 count)
 {
 	/* name: the user's decision, row 216. One entry appended to the three vectors */
@@ -60,6 +63,7 @@ void CZAmmoPickupInstance::AddEntry(CZFTSWeapon *weapon, CZAmmo *ammo, s32 count
 }
 
 /* release 0x337180: new */
+/* s2_proto 0x38bff0: deviating; source unchanged; the vector walk in line */
 void CZAmmoPickupInstance::SetEntry(int i, CZFTSWeapon *weapon, CZAmmo *ammo, s32 count)
 {
 	/* name: the user's decision (name sheet -2, row 439). CZKit::PickupAmmo: entry i written. ELF quirk
@@ -74,6 +78,7 @@ void CZAmmoPickupInstance::SetEntry(int i, CZFTSWeapon *weapon, CZAmmo *ammo, s3
 }
 
 /* release 0x337060: new */
+/* s2_proto 0x38bf20: deviating; source unchanged; the vector walk in line */
 bool CZAmmoPickupInstance::GetEntry(int i, CZFTSWeapon **weapon, CZAmmo **ammo, s32 *count)
 {
 	/* name: the user's decision (name sheet -2, row 438). Entry i copied out; false past the entries.
@@ -88,6 +93,7 @@ bool CZAmmoPickupInstance::GetEntry(int i, CZFTSWeapon **weapon, CZAmmo **ammo, 
 }
 
 /* release 0x337020: new */
+/* s2_proto 0x38bea0: deviating; source unchanged; the vector walk in line */
 int CZAmmoPickupInstance::GetNumEntries()
 {
 	/* name: the user's decision (name sheet -2, row 437). The entries whose count is not 0 */
@@ -103,6 +109,7 @@ int CZAmmoPickupInstance::GetNumEntries()
 }
 
 /* release 0x336f40: new */
+/* s2_proto 0x38bdf0: deviating; source unchanged; the vector walk in line */
 void CZAmmoPickupInstance::ClearEntry(int i)
 {
 	/* name: the user's decision (name sheet -2, row 436). CZSealBody::HandlePickupAck: entry i zeroed in
@@ -116,6 +123,7 @@ void CZAmmoPickupInstance::ClearEntry(int i)
 }
 
 /* release 0x336e90: new */
+/* s2_proto 0x38bcd0: deviating; source unchanged; the vector walk in line */
 void CZAmmoPickupInstance::Compact()
 {
 	/* name: the user's decision, row 215. CPickup::CleanupAmmoPickup: the entries whose
@@ -163,366 +171,511 @@ ZWepReader::ZWepReader()
 }
 
 /* @socom-skeleton stub __dt__10ZWepReaderFv */
+/* s2_proto 0x38bc50: deviating; compiler only; the same operations in another order */
 ZWepReader::~ZWepReader()
 {
 	/* 0x31c940: nothing to destroy */
 }
 
-/* zar::CZAR::FetchString of SOCOM 1, which SOCOM 2's archive class does not have; here until this module
- * is worked. Returns the string's size, or 0 if it is missing or longer than size */
-static s32 fetch_string(zar::CZAR &archive, const char *name, char *buf, s32 size)
-{
-	s32 length = archive.GetSize(name);
-
-	if (length == -1 || size < length)
-		return 0;
-
-	return archive.Fetch(name, buf, length) ? length : 0;
-}
-
 /* @socom-skeleton body Read__10ZWepReaderFRQ23zar4CZARP12CZWeaponListP10CZAmmoList */
 /* release 0x335d80: deviating; two new stance keys after "FRKRD(%d)": "KC(%d)" (an int, CTargetMods::SetKickCount) and "KES(%d)" (a float, SetKickEndScale); CZFTSWeapon is 484 bytes (new) and its m_type at +0x1d4 (the layout) */
-bool ZWepReader::Read(zar::CZAR &archive, CZWeaponList *weapons, CZAmmoList *ammo)
+/* s2_proto 0x38a4f0: deviating; it reads zweapon.rdr (was run/zweapon.zar); an ammo and a weapon have their own functions, ReadAmmo and ReadWeapon */
+bool ZWepReader::Read(const char *file)
 {
-	/* 0x31b920 (CZWeapon::Init, run/zweapon.zar): version 1, then the Ammunition key (AMMO%d
-	 * entries) and the Weapons key (WEP%d entries: a CZFTSWeapon each, appended to the list).
-	 * Distances are scaled by the world scale. ELF quirks kept: an ammo is added only when it
-	 * has an ExplosionRadius (others leak); a weapon's NumMags is set only when its ID was
-	 * found; ReloadAfterShot sets the flag on a positive value only. Was a provisional body
-	 * (version 0, ammo setters commented out, no weapons). */
-	s32 count = 0;
-	s32 version = 0;
-	archive.Fetch("WEAPON_ZAR_VERSION", &version);
+	/* 0x31b920 (CZWeapon::Init, "zweapon.rdr"): the distances of the fire sounds, the ammo types and the weapons, each
+	 * list appended to its static list. Distances are scaled by the world scale. ELF quirk kept: the file is never freed.
+	 * SOCOM 1 read run/zweapon.zar; without the reader file the lists stay empty */
+	CRdrFile *rdr = zrdr_read(file, NULL, 0);
 
-	if (version != 1)
+	if (rdr == NULL)
+	{
+		printf("File %s not found\n", file);
 		return false;
-
-	char key[256];
-	char str[256];
-	char mod[128];
-	s32 ival;
-	f32 fval;
-	zar::CKey *section = archive.OpenKey("Ammunition");
-	sprintf(key, "AMMO:NumEntries");
-
-	if (archive.Fetch(key, &count))
-	{
-		for (s32 i = 0; i < count; i++)
-		{
-			sprintf(key, "AMMO%d", i);
-			zar::CKey *entry = archive.OpenKey(key);
-			CZAmmo *zammo = new CZAmmo();
-
-			if (fetch_string(archive, "Name", str, 255) > 0)
-				zammo->SetName(str);
-
-			if (archive.Fetch("ID", &ival))
-				zammo->m_ID = (EQUIP_AMMO)ival;
-
-			if (fetch_string(archive, "DESCRIPTION", str, 255) > 0)
-				zammo->SetDescription(str);
-
-			if (fetch_string(archive, "HitAnimName", str, 255) > 0)
-				zammo->SetHitAnim(str);
-
-			if (archive.Fetch("ImpactDamage", &fval))
-				zammo->SetImpactDamage(fval);
-
-			if (archive.Fetch("Stun", &fval))
-				zammo->SetStun(fval);
-
-			if (archive.Fetch("ArmorPierce", &fval))
-				zammo->SetArmorPierce(fval);
-
-			if (archive.Fetch("ExplosionDamage", &fval))
-				zammo->SetExplosionDamage(fval);
-
-			bool radius = archive.Fetch("ExplosionRadius", &fval);
-
-			if (radius)
-				zammo->SetExplosionRadius(fval * zdb::CWorld::m_scale);
-
-			if (radius)
-				ammo->AddAmmo(zammo);
-
-			if (entry != NULL)
-				archive.CloseKey(entry);
-		}
 	}
 
-	if (section != NULL)
-		archive.CloseKey(section);
+	_zrdr *global = zrdr_findtag(rdr, "WEAPON_GLOBAL");
+	f32 distance = 0.0f;
 
-	section = archive.OpenKey("Weapons");
-	count = 0;
-	sprintf(key, "WEP:NumEntries");
+	if (zrdr_findreal(global, "SoundDistanceClose", &distance, 1))
+		CZWeapon::SetFireSoundDistance(0, distance * zdb::CWorld::m_scale);
 
-	if (archive.Fetch(key, &count))
-	{
-		for (s32 i = 0; i < count; i++)
-		{
-			sprintf(key, "WEP%d", i);
-			zar::CKey *entry = archive.OpenKey(key);
-			CZFTSWeapon *weapon = new CZFTSWeapon();
+	if (zrdr_findreal(global, "SoundDistanceMed", &distance, 1))
+		CZWeapon::SetFireSoundDistance(1, distance * zdb::CWorld::m_scale);
 
-			if (fetch_string(archive, "Name", str, 255) > 0)
-				weapon->SetName(str);
-			else
-				weapon->SetName(NULL);
+	if (zrdr_findreal(global, "SoundDistanceFar", &distance, 1))
+		CZWeapon::SetFireSoundDistance(2, distance * zdb::CWorld::m_scale);
 
-			if (fetch_string(archive, "Description", str, 255) > 0)
-				weapon->SetDescription(str);
+	/* ELF: neither tag is tested for NULL */
+	_zrdr *list = zrdr_findtag(rdr, "ZAMMO");
+	s32 count = (s32)list->GetArraySize();
 
-			if (archive.Fetch("BurstMode", &ival))
-				weapon->SetHasFireMode(FIREMODE::BURST);
+	for (s32 i = 0; i < count; i++)
+		ReadAmmo(list->Get(i));
 
-			if (archive.Fetch("SingleMode", &ival))
-				weapon->SetHasFireMode(FIREMODE::SINGLE);
+	list = zrdr_findtag(rdr, "ZWEAPON");
+	count = (s32)list->GetArraySize();
 
-			if (archive.Fetch("AutoMode", &ival))
-				weapon->SetHasFireMode(FIREMODE::AUTOFIRE);
-
-			if (archive.Fetch("AmmoCapacity", &ival))
-				weapon->SetAmmoCapacity(ival);
-
-			if (archive.Fetch("SoundRadius", &fval))
-				weapon->SetSoundRadius(fval * zdb::CWorld::m_scale);
-
-			if (archive.Fetch("ImpactRadius", &fval))
-				weapon->SetImpactRadius(fval * zdb::CWorld::m_scale);
-
-			if (archive.Fetch("Encumbrance", &ival))
-				weapon->SetEncumbrance((ENCUMBRANCE)(u8)ival);
-
-			if (archive.Fetch("MaxRange", &fval))
-				weapon->SetMaxRange(fval * zdb::CWorld::m_scale);
-
-			bool id = archive.Fetch("ID", &ival);
-
-			if (id)
-				weapon->m_ID = (EQUIP_ITEM)ival;
-
-			archive.Fetch("ai_params", &weapon->m_ai_params, 12);
-			weapon->m_ai_params.SetDefaults(weapon->m_ID);
-			archive.Fetch("NumMags", &ival);
-
-			if (id)
-				weapon->SetNumMags(ival);
-
-			if (archive.Fetch("EffectiveRange", &fval))
-				weapon->SetEffectiveRange(fval * zdb::CWorld::m_scale);
-
-			if (archive.Fetch("MuzzleVelocity", &fval))
-				weapon->SetMuzzleVelocity(fval * zdb::CWorld::m_scale);
-
-			weapon->SetFireAnimName(fetch_string(archive, "FireAnimName", str, 255) > 0 ? str : NULL);
-			weapon->SetHitAnimName(fetch_string(archive, "HitAnimName", str, 255) > 0 ? str : NULL);
-			weapon->SetDefaultSpecialAnimName(fetch_string(archive, "DefaultSpecialAnimName", str, 255) > 0 ? str : NULL);
-			weapon->SetSpecialMaterialAnimName(fetch_string(archive, "SpecialMaterialAnimName", str, 255) > 0 ? str : NULL);
-
-			if (fetch_string(archive, "DecalSetName", str, 255) <= 0)
-				sprintf(str, "NODECAL");
-
-			weapon->SetDecalSetName(str);
-
-			if (fetch_string(archive, "IconTextureName", str, 255) > 0)
-				weapon->SetIconTextureName(str);
-
-			if (fetch_string(archive, "AssociatedGearName", str, 255) > 0)
-				weapon->SetAssociatedGearName(str);
-
-			if (fetch_string(archive, "ModelName", str, 255) > 0)
-				weapon->SetModelName(str);
-
-			weapon->SetReloadSoundName(fetch_string(archive, "ReloadSound", str, 255) > 0 ? str : NULL);
-
-			if (archive.Fetch("ReloadTime", &fval))
-				weapon->m_reloadtime = fval;
-
-			s32 after = 0;
-			archive.Fetch("ReloadAfterShot", &after);
-
-			if (after > 0)
-				weapon->m_reloadAfterShot = true;
-
-			s32 legal = 0; /* port: the ELF's slot (sp+796) is not initialised */
-			archive.Fetch("LegAmmoLen", &legal);
-
-			for (s32 j = 0; j < legal; j++)
-			{
-				sprintf(key, "LegAmmo%d", j);
-
-				if (fetch_string(archive, key, str, 255) > 0)
-				{
-					CZAmmo *found = ammo->GetAmmo(str);
-
-					if (found != NULL)
-						weapon->AddLegalAmmo(found);
-				}
-			}
-
-			if (archive.Fetch("RumbleHighTime", &fval))
-				weapon->SetRumbleHigh_Time(fval);
-
-			if (archive.Fetch("RumbleLowTime", &fval))
-				weapon->SetRumbleLow_Time(fval);
-
-			if (archive.Fetch("RumbleLowPower", &fval))
-				weapon->SetRumbleLow_Power(fval);
-
-			for (s32 stance = 0; stance < 3; stance++)
-			{
-				CTargetMods *mods = weapon->TargetMods(stance);
-				sprintf(mod, "RK(%d)", stance);
-
-				if (archive.Fetch(mod, &fval))
-					mods->SetReticuleKnock(fval);
-
-				sprintf(mod, "RKR(%d)", stance);
-
-				if (archive.Fetch(mod, &fval))
-					mods->SetReticuleKnock_Return(fval);
-
-				sprintf(mod, "RKMax(%d)", stance);
-
-				if (archive.Fetch(mod, &fval))
-					mods->SetReticuleKnock_Max(fval);
-
-				sprintf(mod, "TDUF(%d)", stance);
-
-				if (archive.Fetch(mod, &fval))
-					mods->SetTarget_DilateUponFire(fval);
-
-				sprintf(mod, "TDUM(%d)", stance);
-
-				if (archive.Fetch(mod, &fval))
-					mods->SetTarget_DilateUponMovement(fval);
-
-				sprintf(mod, "TC(%d)", stance);
-
-				if (archive.Fetch(mod, &fval))
-					mods->SetTarget_Constrict(fval);
-
-				sprintf(mod, "TMin(%d)", stance);
-
-				if (archive.Fetch(mod, &fval))
-					mods->SetTarget_Min(fval);
-
-				sprintf(mod, "TMax(%d)", stance);
-
-				if (archive.Fetch(mod, &fval))
-					mods->SetTarget_Max(fval);
-
-				sprintf(mod, "SDPPFrameX(%d)", stance);
-
-				if (archive.Fetch(mod, &fval))
-					mods->SetSniper_DistPPFrame_PosX(fval);
-
-				sprintf(mod, "SDLimitX(%d)", stance);
-
-				if (archive.Fetch(mod, &fval))
-					mods->SetSniper_DistLimit_PosX(fval);
-
-				sprintf(mod, "SDPPFrameY(%d)", stance);
-
-				if (archive.Fetch(mod, &fval))
-					mods->SetSniper_DistPPFrame_PosY(fval);
-
-				sprintf(mod, "SDLimitY(%d)", stance);
-
-				if (archive.Fetch(mod, &fval))
-					mods->SetSniper_DistLimit_PosY(fval);
-
-				sprintf(mod, "SDR(%d)", stance);
-
-				if (archive.Fetch(mod, &fval))
-					mods->SetSniper_DecayRate(fval);
-
-				sprintf(mod, "FRKR(%d)", stance);
-
-				if (archive.Fetch(mod, &fval))
-					mods->SetFireRifle_KickRate(fval);
-
-				sprintf(mod, "FRKRR(%d)", stance);
-
-				if (archive.Fetch(mod, &fval))
-					mods->SetFireRifle_KickReturnRate(fval);
-
-				sprintf(mod, "FRKBD(%d)", stance);
-
-				if (archive.Fetch(mod, &fval))
-					mods->SetFireRifle_KickBaseDist(fval);
-
-				sprintf(mod, "FRKRD(%d)", stance);
-
-				if (archive.Fetch(mod, &fval))
-					mods->SetFireRifle_KickRandomDist(fval);
-
-				/* release 0x470e50: new; the "KC(%d)" key */
-				sprintf(mod, "KC(%d)", stance);
-
-				if (archive.Fetch(mod, &ival))
-					mods->SetKickCount(ival);
-
-				/* release 0x470e58: new; the "KES(%d)" key */
-				sprintf(mod, "KES(%d)", stance);
-
-				if (archive.Fetch(mod, &fval))
-					mods->SetKickEndScale(fval);
-
-				sprintf(mod, "WR(%d)", stance);
-
-				if (archive.Fetch(mod, &fval))
-					mods->SetWiggleReport(fval);
-			}
-
-			if (archive.Fetch("FireWait", &fval))
-				weapon->m_firewait = fval;
-
-			if (archive.Fetch("Type", &ival))
-				weapon->m_type = (SEAL_ITEM)(u8)ival;
-
-			archive.Fetch("NumZoomModes", &ival); /* ELF: the shared int slot (Type's value without the key) */
-			s32 zooms = ival;
-
-			for (s32 j = 0; j < zooms; j++)
-			{
-				sprintf(key, "ZoomMode%d", j);
-
-				if (archive.Fetch(key, &fval))
-					weapon->AddZoommode(fval);
-			}
-
-			if (archive.Fetch("AccBurstCnt_Min", &ival))
-				weapon->AccuracyBurstCnt_Min(ival);
-
-			if (archive.Fetch("AccBurstCnt_Max", &ival))
-				weapon->AccuracyBurstCnt_Max(ival);
-
-			if (archive.Fetch("AccScalar_Min", &fval))
-				weapon->AccuracyScalar_Min(fval);
-
-			if (archive.Fetch("AccScalar_Max", &fval))
-				weapon->AccuracyScalar_Max(fval);
-
-			CZWeapon *base = weapon;
-			weapons->insert(weapons->end(), base);
-
-			if (entry != NULL)
-				archive.CloseKey(entry);
-		}
-	}
-
-	if (section != NULL)
-		archive.CloseKey(section);
+	for (s32 i = 0; i < count; i++)
+		ReadWeapon(list->Get(i));
 
 #ifdef SOCOM_PORT
-	SOCOM_PORT_TRACE("WEP: zweapon.zar: %d ammo, %d weapons", (int)ammo->size(), (int)weapons->size());
+	SOCOM_PORT_TRACE("WEP: %s: %d ammo, %d weapons", file, (int)CZAmmo::m_ammolist.size(), (int)CZWeapon::m_listWeapons.size());
 #endif
 	return true;
 }
 
+/* s2_proto 0x38b870: new; a ZAMMO entry of zweapon.rdr: a CZAmmo at the end of the ammo list */
+void ZWepReader::ReadAmmo(_zrdr *entry)
+{
+	char not_found[] = "NOT FOUND";
+	const char *str = NULL;
+	f32 fval;
+	s32 ival;
+	CZAmmo *ammo = new CZAmmo();
+
+	if (!zrdr_findSTRING(entry, "InternalName", &str))
+		str = not_found;
+
+	ammo->SetName((char *)str);
+
+	if (!zrdr_findSTRING(entry, "DisplayName", &str))
+		str = not_found;
+
+	ammo->SetDisplayName((char *)str);
+
+	if (!zrdr_findSTRING(entry, "Description", &str))
+		str = not_found;
+
+	ammo->SetDescription((char *)str);
+
+	if (!zrdr_findint(entry, "ID", &ival, 1))
+		ival = 0;
+
+	ammo->m_ID = (EQUIP_AMMO)(u8)ival;
+
+	if (!zrdr_findreal(entry, "ImpactDamage", &fval, 1))
+		fval = 0.0f;
+
+	ammo->SetImpactDamage(fval);
+
+	if (zrdr_findSTRING(entry, "HitAnimName", &str))
+		ammo->SetHitAnim(str);
+
+	if (!zrdr_findreal(entry, "Stun", &fval, 1))
+		fval = 0.0f;
+
+	ammo->SetStun(fval);
+
+	if (!zrdr_findreal(entry, "Piercing", &fval, 1))
+		fval = 0.0f;
+
+	ammo->SetArmorPierce(fval);
+
+	if (!zrdr_findreal(entry, "Explosion_Damage", &fval, 1))
+		fval = 0.0f;
+
+	ammo->SetExplosionDamage(fval);
+
+	if (!zrdr_findreal(entry, "Explosion_Radius", &fval, 1))
+		fval = 0.0f;
+
+	ammo->SetExplosionRadius(fval * zdb::CWorld::m_scale);
+
+	if (!zrdr_findint(entry, "NumProjectilesFired", &ival, 1))
+		ival = 1;
+
+	ammo->SetNumProjectilesFired(ival);
+
+	if (!zrdr_findreal(entry, "Blowback_Falloff", &fval, 1))
+		fval = 0.0f;
+
+	ammo->SetBlowback(0, fval * zdb::CWorld::m_scale);
+
+	if (!zrdr_findreal(entry, "Blowback_End", &fval, 1))
+		fval = 0.0f;
+
+	ammo->SetBlowback(1, fval * zdb::CWorld::m_scale);
+
+	if (!zrdr_findreal(entry, "ProximityDistance", &fval, 1))
+		fval = 0.0f;
+
+	ammo->SetProximityDistance(fval * zdb::CWorld::m_scale);
+
+	if (!zrdr_findreal(entry, "AccelerationFactor", &fval, 1))
+		fval = 1.0f;
+
+	ammo->SetAccelerationFactor(fval * zdb::CWorld::m_scale);
+
+	if (zrdr_findtag(entry, "Volitile") != NULL)
+		ammo->SetVolitile(true);
+
+	if (zrdr_findtag(entry, "IgnoreExplosionDI") != NULL)
+		ammo->SetIgnoreExplosionDI(true);
+
+	CZAmmo::m_ammolist.AddAmmo(ammo);
+}
+
+/* s2_proto 0x38a730: new; a ZWEAPON entry of zweapon.rdr: a CZFTSWeapon at the end of the weapon list */
+void ZWepReader::ReadWeapon(_zrdr *entry)
+{
+	char not_found[] = "NOT FOUND";
+	const char *str = NULL;
+	f32 fval;
+	s32 ival;
+	CZFTSWeapon *weapon = new CZFTSWeapon();
+
+	if (!zrdr_findSTRING(entry, "InternalName", &str))
+		str = not_found;
+
+	weapon->SetName(str);
+
+	if (!zrdr_findSTRING(entry, "DisplayName", &str))
+		str = not_found;
+
+	weapon->SetDisplayName(str);
+
+	if (!zrdr_findSTRING(entry, "Description", &str))
+		str = not_found;
+
+	weapon->SetDescription(str);
+
+	_zrdr *rumble = zrdr_findtag(entry, "Rumble_Modifiers");
+
+	if (rumble != NULL)
+	{
+		f32 value = 0.0f;
+
+		if (zrdr_findreal(rumble, "RumbleHighTime", &value, 1))
+			weapon->SetRumbleHigh_Time(value);
+
+		if (zrdr_findreal(rumble, "RumbleLowTime", &value, 1))
+			weapon->SetRumbleLow_Time(value);
+
+		if (zrdr_findreal(rumble, "RumbleLowPower", &value, 1))
+			weapon->SetRumbleLow_Power(value);
+	}
+
+	_zrdr *reticule = zrdr_findtag(entry, "Reticule_Modifiers");
+
+	if (reticule != NULL)
+	{
+		f32 value = 0.0f;
+		s32 count = 0;
+		_zrdr *stance = NULL;
+
+		for (u32 i = 0; i < 3; i++)
+		{
+			switch (i)
+			{
+			case 0:
+				stance = zrdr_findtag(reticule, "STANCE_STAND");
+				break;
+
+			case 1:
+				stance = zrdr_findtag(reticule, "STANCE_CROUCH");
+				break;
+
+			case 2:
+				stance = zrdr_findtag(reticule, "STANCE_PRONE");
+				break;
+			}
+
+			CTargetMods *mods = weapon->TargetMods(i);
+
+			/* what a stance does not name it takes from the one before it */
+			if (i != 0)
+				*mods = *weapon->TargetMods(i - 1);
+
+			if (zrdr_findreal(stance, "ReticuleKnock", &value, 1))
+				mods->SetReticuleKnock(value);
+
+			if (zrdr_findreal(stance, "ReticuleKnockReturn", &value, 1))
+				mods->SetReticuleKnock_Return(value);
+
+			if (zrdr_findreal(stance, "ReticuleKnockMax", &value, 1))
+				mods->SetReticuleKnock_Max(value);
+
+			if (zrdr_findreal(stance, "TargetDilateUponFire", &value, 1))
+				mods->SetTarget_DilateUponFire(value);
+
+			if (zrdr_findreal(stance, "TargetDilateUponMovement", &value, 1))
+				mods->SetTarget_DilateUponMovement(value);
+
+			if (zrdr_findreal(stance, "TargetConstrict", &value, 1))
+				mods->SetTarget_Constrict(value);
+
+			if (zrdr_findreal(stance, "TargetMin", &value, 1))
+				mods->SetTarget_Min(value);
+
+			if (zrdr_findreal(stance, "TargetMax", &value, 1))
+				mods->SetTarget_Max(value);
+
+			if (zrdr_findreal(stance, "SniperDistPPFrameX", &value, 1))
+				mods->SetSniper_DistPPFrame_PosX(value);
+
+			if (zrdr_findreal(stance, "SniperDistLimitX", &value, 1))
+				mods->SetSniper_DistLimit_PosX(value);
+
+			if (zrdr_findreal(stance, "SniperDistPPFrameY", &value, 1))
+				mods->SetSniper_DistPPFrame_PosY(value);
+
+			if (zrdr_findreal(stance, "SniperDistLimitY", &value, 1))
+				mods->SetSniper_DistLimit_PosY(value);
+
+			if (zrdr_findreal(stance, "SniperDecayRate", &value, 1))
+				mods->SetSniper_DecayRate(value);
+
+			if (zrdr_findreal(stance, "FireRifleKickRate", &value, 1))
+				mods->SetFireRifle_KickRate(value);
+
+			if (zrdr_findreal(stance, "FireRifleKickReturnRate", &value, 1))
+				mods->SetFireRifle_KickReturnRate(value);
+
+			if (zrdr_findreal(stance, "FireRifleKickBaseDist", &value, 1))
+				mods->SetFireRifle_KickBaseDist(value);
+
+			if (zrdr_findreal(stance, "FireRifleKickRandomDist", &value, 1))
+				mods->SetFireRifle_KickRandomDist(value);
+
+			if (zrdr_findint(stance, "KnockCount", &count, 1))
+				mods->SetKickCount(count);
+
+			if (zrdr_findreal(stance, "KnockEntryStrength", &value, 1))
+				mods->SetKickEndScale(value);
+
+			if (zrdr_findreal(stance, "WiggleReport", &value, 1))
+				mods->SetWiggleReport(value);
+		}
+	}
+
+	f32 firewait = 0.100000002f /* 0x3dcccccd */;
+	s32 zooms = 0;
+	f32 zoom = 0.0f;
+	zrdr_findreal(entry, "FireWait", &firewait, 1);
+	weapon->m_firewait = firewait;
+	zrdr_findint(entry, "NumZoomModes", &zooms, 1);
+
+	for (s32 i = 0; i < zooms; i++)
+	{
+		char key[64];
+		sprintf(key, "ZoomMode%d", i);
+
+		if (!zrdr_findreal(entry, key, &zoom, 1))
+			zoom = -1.0f;
+
+		weapon->AddZoommode(zoom);
+	}
+
+	if (zrdr_findint(entry, "AccBurstCnt_Min", &ival, 1))
+		weapon->AccuracyBurstCnt_Min(ival);
+
+	if (zrdr_findint(entry, "AccBurstCnt_Max", &ival, 1))
+		weapon->AccuracyBurstCnt_Max(ival);
+
+	if (zrdr_findreal(entry, "AccScalar_Min", &fval, 1))
+		weapon->AccuracyScalar_Min(fval);
+
+	if (zrdr_findreal(entry, "AccScalar_Max", &fval, 1))
+		weapon->AccuracyScalar_Max(fval);
+
+	if (zrdr_findreal(entry, "Muzzle_Velocity", &fval, 1))
+		weapon->SetMuzzleVelocity(fval * zdb::CWorld::m_scale);
+
+	if (zrdr_findreal(entry, "Gravity_Acceleration", &fval, 1))
+		weapon->SetGravity_Acceleration(fval * zdb::CWorld::m_scale);
+	else
+		weapon->SetGravity_Acceleration(9.8000002f /* 0x411ccccd */ * zdb::CWorld::m_scale);
+
+	if (zrdr_findreal(entry, "ImpactRadius", &fval, 1))
+		weapon->SetImpactRadius(fval * zdb::CWorld::m_scale);
+
+	if (!zrdr_findreal(entry, "Effective_Range", &fval, 1))
+		fval = 0.0f;
+
+	weapon->SetEffectiveRange(fval * zdb::CWorld::m_scale);
+
+	if (!zrdr_findreal(entry, "Maximum_Range", &fval, 1))
+		fval = 0.0f;
+
+	weapon->SetMaxRange(fval * zdb::CWorld::m_scale);
+
+	if (!zrdr_findint(entry, "ID", &ival, 1))
+		ival = 0;
+
+	weapon->m_ID = (EQUIP_ITEM)(u8)ival;
+
+	if (!zrdr_findint(entry, "NumMags", &ival, 1))
+		ival = 0;
+
+	weapon->SetNumMags(ival);
+
+	_zrdr *types = zrdr_findtag(entry, "AMMO_TYPES"); /* ELF: not tested for NULL */
+	s32 count = (s32)types->GetArraySize();
+
+	for (s32 i = 0; i < count; i++)
+	{
+		if (!zrdr_findSTRING(types->Get(i), "NAME", &str))
+			str = not_found;
+
+		CZAmmo *ammo = CZAmmo::m_ammolist.GetAmmo(str);
+
+		/* ELF quirk kept: for an unknown name an ammo is made and lost, and NULL added (which AddAmmo ignores) */
+		if (ammo == NULL)
+			new CZAmmo();
+
+		weapon->AddLegalAmmo(ammo);
+	}
+
+	if (!zrdr_findint(entry, "Ammo_Capacity", &ival, 1))
+		ival = 0;
+
+	weapon->SetAmmoCapacity(ival);
+
+	if (!zrdr_findreal(entry, "Damage_Modifier", &fval, 1))
+		fval = 0.0f;
+
+	weapon->SetDamage_Modifier(fval);
+
+	if (!zrdr_findreal(entry, "ArmingDistance", &fval, 1))
+		fval = 0.0f;
+
+	weapon->SetArmingDistance(fval * zdb::CWorld::m_scale);
+
+	if (!zrdr_findreal(entry, "Sound_Radius", &fval, 1))
+		fval = 0.0f;
+
+	weapon->SetSoundRadius(fval * zdb::CWorld::m_scale);
+	weapon->m_ai_params.Parse(zrdr_findtag(entry, "ai_params"));
+
+	if (!zrdr_findint(entry, "Encumbrance", &ival, 1))
+		ival = 0;
+
+	weapon->SetEncumbrance((ENCUMBRANCE)(u8)ival);
+
+	if (!zrdr_findint(entry, "MaxFireMode", &ival, 1))
+		ival = 0;
+
+	weapon->SetMaxFireMode((FIREMODE)(u8)ival);
+
+	if (zrdr_findtag(entry, "BurstMode") != NULL)
+		weapon->SetHasFireMode(FIREMODE::BURST);
+
+	if (zrdr_findtag(entry, "SingleMode") != NULL)
+		weapon->SetHasFireMode(FIREMODE::SINGLE);
+
+	if (zrdr_findtag(entry, "AutoMode") != NULL)
+		weapon->SetHasFireMode(FIREMODE::AUTOFIRE);
+
+	if (!zrdr_findSTRING(entry, "IconTextureName", &str))
+		str = not_found;
+
+	weapon->SetIconTextureName(str);
+
+	if (!zrdr_findSTRING(entry, "AssociatedGear", &str))
+		str = not_found;
+
+	weapon->SetAssociatedGearName(str);
+
+	if (!zrdr_findSTRING(entry, "ModelName", &str))
+		str = not_found;
+
+	weapon->SetModelName(str);
+
+	if (!zrdr_findSTRING(entry, "ReloadSound", &str))
+		str = not_found;
+
+	weapon->SetReloadSoundName((char *)str);
+
+	if (!zrdr_findSTRING(entry, "ReloadAfterShotSound", &str))
+		str = not_found;
+
+	weapon->SetReloadAfterShotSoundName((char *)str);
+
+	if (!zrdr_findreal(entry, "ReloadTime", &fval, 1))
+		fval = 0.0f;
+
+	weapon->m_reloadtime = fval;
+
+	if (!zrdr_findreal(entry, "ReloadDelay", &fval, 1))
+		fval = 0.01f;
+
+	weapon->SetReloadDelay(fval);
+
+	if (!zrdr_findreal(entry, "ReloadDelayAfterShot", &fval, 1))
+		fval = 0.01f;
+
+	weapon->SetReloadDelayAfterShot(fval);
+
+	if (zrdr_findtag(entry, "ReloadAfterShot") != NULL)
+		weapon->m_reloadAfterShot = true;
+
+	if (!zrdr_findSTRING(entry, "FireAnimName", &str))
+		str = not_found;
+
+	weapon->SetFireAnimName(str);
+
+	if (!zrdr_findSTRING(entry, "HitAnimName", &str))
+		str = not_found;
+
+	weapon->SetHitAnimName(str);
+
+	if (!zrdr_findSTRING(entry, "DefaultSpecialAnimName", &str))
+		str = not_found;
+
+	weapon->SetDefaultSpecialAnimName(str);
+
+	if (!zrdr_findSTRING(entry, "SpecialMaterialAnimName", &str))
+		str = not_found;
+
+	weapon->SetSpecialMaterialAnimName(str);
+
+	if (!zrdr_findreal(entry, "Timer1", &fval, 1))
+		fval = 9999999.0f;
+
+	weapon->SetTimer(0, fval);
+
+	if (!zrdr_findreal(entry, "Timer2", &fval, 1))
+		fval = 9999999.0f;
+
+	weapon->SetTimer(1, fval);
+
+	if (!zrdr_findSTRING(entry, "DecalSet", &str))
+		str = "NODECAL";
+
+	weapon->SetDecalSetName(str);
+
+	if (!zrdr_findSTRING(entry, "FireSoundClose", &str))
+		str = not_found;
+
+	weapon->SetFireSoundName(0, str);
+
+	if (!zrdr_findSTRING(entry, "FireSoundMed", &str))
+		str = not_found;
+
+	weapon->SetFireSoundName(1, str);
+
+	if (!zrdr_findSTRING(entry, "FireSoundFar", &str))
+		str = not_found;
+
+	weapon->SetFireSoundName(2, str);
+
+	if (!zrdr_findint(entry, "SlotCost", &ival, 1))
+		ival = 1;
+
+	weapon->SetSlotCost(ival);
+
+	if (zrdr_findtag(entry, "HasBackblast") != NULL)
+		weapon->SetHasBackblast(true);
+
+	if (!zrdr_findreal(entry, "RecoilPct", &fval, 1))
+		fval = 0.0f;
+
+	weapon->SetRecoilPct(fval);
+	CZWeapon::m_listWeapons.AddWeapon(weapon);
+}
+
 /* @socom-skeleton stub __ct__16CZProjectileListFi */
+/* s2_proto 0x38a420: deviating; compiler only; the loops unrolled another way */
 CZProjectileList::CZProjectileList(int size)
 {
 	/* 0x31b750 (CZWeapon::CreateProjectileList): no projectiles or DIs yet, then Init */
@@ -542,6 +695,7 @@ CZProjectileList::CZProjectileList(int size)
 }
 
 /* @socom-skeleton stub __dt__16CZProjectileListFv */
+/* s2_proto 0x38a390: deviating; compiler only; the vector's destructor in line */
 CZProjectileList::~CZProjectileList()
 {
 	/* 0x31b6e0 */
@@ -550,6 +704,7 @@ CZProjectileList::~CZProjectileList()
 
 /* @socom-skeleton stub Init__16CZProjectileListFv */
 /* release 0x3358e0: deviating; source unchanged; the array of 184-byte projectiles (__construct_new_array, the layout) */
+/* s2_proto 0x38a160: deviating; source unchanged; the loops unrolled another way; the layout */
 void CZProjectileList::Init()
 {
 	/* 0x31b480: the projectiles (each with an inactive XRef node as its instance), 60 direct
@@ -596,6 +751,7 @@ void CZProjectileList::Init()
 
 /* @socom-skeleton stub Clear__16CZProjectileListFv */
 /* release 0x335720: deviating; every placed explosive goes (was: in a network game only the local ones), its weapon name read first (the release's debug output compiled out, its argument kept); the array stride 184 (the layout) */
+/* s2_proto 0x389ea0: deviating; the mine list cleared; the flyouts and the vector's memory freed in line; the layout */
 void CZProjectileList::Clear()
 {
 	/* 0x31b2a0 (CZWeapon::Close): the placed explosives (in a network game only the local
@@ -610,6 +766,7 @@ void CZProjectileList::Clear()
 		explosive->m_grenadestate = GRENADE_STATE::REMOVE;
 		explosive->ReportGrenadeStatus();
 		CPickup::Destroy(explosive->m_pickup);
+		CZWeapon::m_mine_list.Remove(explosive);
 		delete (PlacedExplosive *)explosive;
 		it = m_explosives.erase(it);
 	}
@@ -630,13 +787,7 @@ void CZProjectileList::Clear()
 			if (m_used != NULL)
 			{
 				m_projectiles[i].Cleanup();
-				m_used[i] = 0;
-
-				if (i < m_firstfree)
-					m_firstfree = i;
-
-				if (i == m_lastused)
-					FindLastUsed();
+				FreeIdx(i);
 			}
 		}
 	}
@@ -644,23 +795,28 @@ void CZProjectileList::Clear()
 
 /* @socom-skeleton stub Clear__16CZProjectileListFi */
 /* release 0x335570: deviating; a placed explosive's weapon name is read first (the release's debug output compiled out, its argument kept); a live projectile is set to be removed (SetProjectileState, not forced) before its report; the layout */
-void CZProjectileList::Clear(int shooter)
+/* s2_proto 0x389c00: deviating; an item argument: with one only the shooter's placed explosives of it go, with EQUIP_NONE all his projectiles; a removed charge leaves the mine list; the layout */
+void CZProjectileList::Clear(int shooter, EQUIP_ITEM item)
 {
 	/* 0x31b110 (a network player leaving): Clear() for one shooter's placed explosives and
-	   live projectiles */
+	   live projectiles; with an item (not EQUIP_NONE) only for the placed explosives of that item */
+	bool any = item == EQUIP_ITEM::EQUIP_NONE;
+
 	if (m_used == NULL || m_projectiles == NULL)
 		return;
 
 	for (std::vector<CZProjectile*>::iterator it = m_explosives.begin(); it != m_explosives.end();)
 	{
 		CZProjectile *explosive = *it;
+		EQUIP_ITEM id = explosive->m_weapon != NULL ? explosive->m_weapon->m_ID : EQUIP_ITEM::EQUIP_NONE;
 
-		if ((s32)explosive->m_shooterID == shooter)
+		if ((any || item == id) && (s32)explosive->m_shooterID == shooter)
 		{
 			explosive->m_weapon->GetName();
 			explosive->m_grenadestate = GRENADE_STATE::REMOVE;
 			explosive->ReportGrenadeStatus();
 			CPickup::Destroy(explosive->m_pickup);
+			CZWeapon::m_mine_list.Remove(explosive);
 			delete (PlacedExplosive *)explosive;
 			it = m_explosives.erase(it);
 		}
@@ -672,7 +828,7 @@ void CZProjectileList::Clear(int shooter)
 
 	s32 last = m_lastused;
 
-	if (last == -1 || last < 0)
+	if (last == -1 || !any)
 		return;
 
 	for (s32 i = 0; i <= last; i++)
@@ -686,19 +842,14 @@ void CZProjectileList::Clear(int shooter)
 			if (m_used != NULL)
 			{
 				m_projectiles[i].Cleanup();
-				m_used[i] = 0;
-
-				if (i < m_firstfree)
-					m_firstfree = i;
-
-				if (i == m_lastused)
-					FindLastUsed();
+				FreeIdx(i);
 			}
 		}
 	}
 }
 
 /* release 0x3354a0: new */
+/* s2_proto 0x389b00: deviating; source unchanged; the vector walk in line; m_frozen is two bits on; the layout */
 void CZProjectileList::FreezeAll()
 {
 	/* name: the user's decision, row 214. _OnMissionComplete: every placed explosive and
@@ -723,6 +874,7 @@ void CZProjectileList::FreezeAll()
 }
 
 /* @socom-skeleton stub UnInit__16CZProjectileListFv */
+/* s2_proto 0x389a30: deviating; compiler only; the arrays cleared in one go */
 void CZProjectileList::UnInit()
 {
 	/* 0x31b020 */
@@ -757,9 +909,10 @@ void CZProjectileList::UnInit()
 
 /* @socom-skeleton stub GetNextFreeProjectile__16CZProjectileListFv */
 /* release 0x3352b0: deviating; source unchanged; the array stride 184 (the layout) */
+/* s2_proto 0x389910: deviating; the projectile's members set as new (Init); the layout */
 CZProjectile * CZProjectileList::GetNextFreeProjectile()
 {
-	/* 0x31af20: the first free projectile, its instance shown; the free index advances */
+	/* 0x31af20: the first free projectile, its instance shown and its members as new; the free index advances */
 	s32 index = m_firstfree;
 
 	if (index == -1 || index >= m_size)
@@ -789,39 +942,19 @@ CZProjectile * CZProjectileList::GetNextFreeProjectile()
 	}
 
 	m_projectiles[index].GetInstance()->SetActive(true);
+	m_projectiles[index].Init();
 	return &m_projectiles[index];
 }
 
 /* @socom-skeleton stub FreeIdx__16CZProjectileListFi */
-void CZProjectileList::FreeIdx(int index)
-{
-	/* 0x31aea0 */
-	m_used[index] = 0;
-
-	if (index < m_firstfree)
-		m_firstfree = index;
-
-	if (index == m_lastused)
-		FindLastUsed();
-}
+/* s2_proto: removed; inlined in every caller */
 
 /* @socom-skeleton stub FindLastUsed__16CZProjectileListFv */
-void CZProjectileList::FindLastUsed()
-{
-	/* 0x31ae50 */
-	s32 last = -1;
-
-	for (s32 i = 0; i < m_size; i++)
-	{
-		if (m_used[i] == 1)
-			last = i;
-	}
-
-	m_lastused = last;
-}
+/* s2_proto: removed; inlined in every caller */
 
 /* @socom-skeleton stub PreTick__16CZProjectileListFf */
 /* release 0x335110: deviating; source unchanged; the array stride 184 (the layout) */
+/* s2_proto 0x389810: deviating; source unchanged; the vector walk in line; the layout */
 void CZProjectileList::PreTick(float dT)
 {
 	/* 0x31ad80 (CZWeapon::PreTick): the tracers move, the placed explosives and every
@@ -843,6 +976,7 @@ void CZProjectileList::PreTick(float dT)
 
 /* @socom-skeleton stub PostTick__16CZProjectileListFf */
 /* release 0x334f90: deviating; a finished placed explosive's weapon name is read before its pickup goes (the release's debug output compiled out, its argument kept); the array stride 184 (the layout) */
+/* s2_proto 0x3895f0: deviating; a removed charge leaves the mine list; FreeIdx and FindLastUsed in line; the layout */
 void CZProjectileList::PostTick(float dT)
 {
 	/* 0x31ac00 (CZWeapon::PostTick): finished placed explosives are destroyed; projectiles
@@ -858,6 +992,7 @@ void CZProjectileList::PostTick(float dT)
 			PlacedExplosive *explosive = (PlacedExplosive *)*it;
 			explosive->m_weapon->GetName();
 			CPickup::Destroy(explosive->m_pickup);
+			CZWeapon::m_mine_list.Remove(explosive);
 			delete explosive;
 			it = m_explosives.erase(it);
 		}
@@ -873,32 +1008,52 @@ void CZProjectileList::PostTick(float dT)
 		if (m_used[i] == 1 && m_projectiles[i].PostTick(dT) == 1 && m_used != NULL)
 		{
 			m_projectiles[i].Cleanup();
-			m_used[i] = 0;
-
-			if (i < m_firstfree)
-				m_firstfree = i;
-
-			if (i == m_lastused)
-				FindLastUsed();
+			FreeIdx(i);
 		}
 	}
 }
 
+/* s2_proto 0x389500: new; whether a projectile is one of the used slots or of the placed explosives */
+bool CZProjectileList::Contains(CZProjectile *projectile)
+{
+	/* ELF quirk kept: without the slots a placed explosive is not found either */
+	if (projectile == NULL || m_used == NULL)
+		return false;
+
+	for (s32 i = 0; i < m_size; i++)
+	{
+		if (m_used[i] != 0 && &m_projectiles[i] == projectile)
+			return true;
+	}
+
+	for (std::vector<CZProjectile*>::iterator it = m_explosives.begin(); it != m_explosives.end(); ++it)
+	{
+		if (*it == projectile)
+			return true;
+	}
+
+	return false;
+}
+
 /* @socom-skeleton stub NetRemoveProjectile__16CZProjectileListFP12CZProjectile */
 /* release 0x334e80: deviating; the detonating state too (states 3-6, renumbered); m_remove_ASAP is a bit; RemoveExplosive takes the projectile without a dynamic_cast (any one not in the explosives' list is left alone there); the layout */
+/* s2_proto 0x389380: deviating; nothing for a projectile that is not of this list (Contains); RemoveProjectile in line; the layout */
 void CZProjectileList::NetRemoveProjectile(CZProjectile *projectile)
 {
-	/* 0x31aae0 (a remote removal): a projectile in states 3-6 (to be detonated .. was
-	   detonated) is removed as soon as it can be; otherwise its slot is cleaned and freed,
-	   and a placed explosive leaves the list. ELF: the state is read before the NULL test */
+	/* 0x31aae0 (a remote removal): one of this list's projectiles in states 3-6 (to be detonated .. was
+	   detonated) is removed as soon as it can be; the others at once */
+	if (!Contains(projectile))
+		return;
+
 	u8 state = (u8)projectile->m_state;
 
-	if (state == 3 || state == 4 || state == 5 || state == 6)
+	if ((u32)(state - 3) < 3 || state == 6)
 	{
 		projectile->m_remove_ASAP = 1;
 		return;
 	}
 
+	/* RemoveProjectile inline */
 	if (projectile == NULL || m_used == NULL)
 		return;
 
@@ -906,7 +1061,7 @@ void CZProjectileList::NetRemoveProjectile(CZProjectile *projectile)
 	{
 		if (m_used[i] != 0 && &m_projectiles[i] == projectile && m_used != NULL)
 		{
-			projectile->Cleanup();
+			m_projectiles[i].Cleanup();
 			FreeIdx(i);
 		}
 	}
@@ -917,6 +1072,7 @@ void CZProjectileList::NetRemoveProjectile(CZProjectile *projectile)
 
 /* @socom-skeleton stub RemoveProjectile__16CZProjectileListFP12CZProjectile */
 /* release 0x334d00: deviating; no dynamic_cast: the projectile is looked for in the explosives' list by address (with NetRemoveProjectile's, the casts were the only users of the RTTI records __RTTI__12CZProjectile 0x459d20 and __RTTI__15PlacedExplosive 0x459d38, gone in the release); the weapon's name is read before the pickup goes (the release's debug output compiled out, its argument kept); the layout */
+/* s2_proto 0x389240: deviating; RemoveExplosive in line; FreeIdx and FindLastUsed in line; the layout */
 void CZProjectileList::RemoveProjectile(CZProjectile *projectile)
 {
 	/* 0x31a950: the projectile's slot cleaned up and freed; a placed explosive is also
@@ -929,32 +1085,17 @@ void CZProjectileList::RemoveProjectile(CZProjectile *projectile)
 		if (m_used[i] != 0 && &m_projectiles[i] == projectile && m_used != NULL)
 		{
 			m_projectiles[i].Cleanup();
-			m_used[i] = 0;
-
-			if (i < m_firstfree)
-				m_firstfree = i;
-
-			if (i == m_lastused)
-				FindLastUsed();
+			FreeIdx(i);
 		}
 	}
 
-	for (std::vector<CZProjectile*>::iterator it = m_explosives.begin(); it != m_explosives.end(); ++it)
-	{
-		if (*it == projectile)
-		{
-			PlacedExplosive *explosive = static_cast<PlacedExplosive *>(*it);
-			explosive->m_weapon->GetName();
-			CPickup::Destroy(explosive->m_pickup);
-			delete explosive;
-			m_explosives.erase(it);
-			return;
-		}
-	}
+	if (projectile != NULL)
+		RemoveExplosive(static_cast<PlacedExplosive *>(projectile)); /* compared by address only */
 }
 
 /* @socom-skeleton stub RemoveExplosive__16CZProjectileListFP15PlacedExplosive */
 /* release 0x334c70: deviating; the weapon's name is read before the pickup goes (the release's debug output compiled out, its argument kept) */
+/* s2_proto 0x389150: deviating; the charge leaves the mine list; the vector walk in line */
 void CZProjectileList::RemoveExplosive(PlacedExplosive *explosive)
 {
 	/* 0x31a8c0: a listed placed explosive loses its pickup, is destroyed and leaves the list */
@@ -967,6 +1108,7 @@ void CZProjectileList::RemoveExplosive(PlacedExplosive *explosive)
 		{
 			explosive->m_weapon->GetName();
 			CPickup::Destroy(explosive->m_pickup);
+			CZWeapon::m_mine_list.Remove(explosive);
 			delete explosive;
 			m_explosives.erase(it);
 			return;
@@ -976,6 +1118,7 @@ void CZProjectileList::RemoveExplosive(PlacedExplosive *explosive)
 
 /* @socom-skeleton stub GetNumRemoteExplosives__16CZProjectileListFi */
 /* release 0x334bc0: deviating; source unchanged; m_remote and m_shooterID further on (the layouts) */
+/* s2_proto 0x389070: deviating; IsRemote (a new function); the vector walk in line; the layout */
 int CZProjectileList::GetNumRemoteExplosives(int shooter)
 {
 	/* 0x31a810: the shooter's placed explosives that are remote (PlacedExplosive +0xa9) and
@@ -986,7 +1129,7 @@ int CZProjectileList::GetNumRemoteExplosives(int shooter)
 	{
 		PlacedExplosive *explosive = (PlacedExplosive *)*it;
 
-		if (explosive->m_remote && shooter == explosive->m_shooterID && explosive->GetInstance()->m_active)
+		if (explosive->IsRemote() && shooter == explosive->m_shooterID && explosive->GetInstance()->m_active)
 			count++;
 	}
 
@@ -995,6 +1138,7 @@ int CZProjectileList::GetNumRemoteExplosives(int shooter)
 
 /* @socom-skeleton body GetNextDirectFireDI__16CZProjectileListFPPQ23zdb11DiIntersectPi */
 /* release 0x334b00: deviating; the DI handed out keeps every node again (m_NodeExOnly cleared, 0x334b6c (release)) */
+/* s2_proto 0x388fa0: deviating; compiler only; the same operations in another order */
 bool CZProjectileList::GetNextDirectFireDI(zdb::DiIntersect** di, s32* free_handle)
 {
 	/* 0x31a770: the first free direct-fire DI (false with none left or none allocated) */
@@ -1030,6 +1174,7 @@ void CZProjectileList::ReleaseDirectFireDI(zdb::DiIntersect **, int *handle)
 
 /* @socom-skeleton body GetNextIndirectFireDI__16CZProjectileListFPPQ23zdb11DiIntersectPi */
 /* release 0x334a00: deviating; the bound test reads m_indirect_firstfree (+0x204, 0x334a14 (release); the prototype read the direct list's); the DI handed out keeps every node again (m_NodeExOnly cleared, 0x334a6c (release)) */
+/* s2_proto 0x388e90: deviating; compiler only; the same operations in another order */
 bool CZProjectileList::GetNextIndirectFireDI(zdb::DiIntersect** di, s32* free_handle)
 {
 	/* 0x31a690 */
@@ -1067,11 +1212,12 @@ void CZProjectileList::ReleaseIndirectFireDI(zdb::DiIntersect **, int *handle)
 
 /* @socom-skeleton stub AcquireProjectile__16CZProjectileListFR8CZWeaponR6CZAmmo */
 /* release 0x334850: deviating; source unchanged; the array stride 184 and m_currange at +0x8c (the layout) */
+/* s2_proto 0x388cd0: deviating; the projectile's members set as new (Init); the layout */
 CZProjectile * CZProjectileList::AcquireProjectile(CZWeapon &weapon, CZAmmo &ammo)
 {
 	/* 0x31a4e0: takes the first free projectile (NULL when none or past the end), marks it
 	 * used, moves the first-free index on to the next unused slot (-1 when none), shows its
-	 * instance and sets its weapon (range, direct-fire shot type) and ammo */
+	 * instance, clears its members and sets its weapon (range, direct-fire shot type) and ammo */
 	s32 index = m_firstfree;
 	CZProjectile* projectile;
 
@@ -1099,6 +1245,7 @@ CZProjectile * CZProjectileList::AcquireProjectile(CZWeapon &weapon, CZAmmo &amm
 
 		m_firstfree = next < m_size ? next : -1;
 		m_projectiles[index].GetInstance()->SetActive(true); /* virtual slot 0x34 in the ELF */
+		m_projectiles[index].Init();
 		projectile = &m_projectiles[index];
 	}
 
@@ -1120,6 +1267,7 @@ CZProjectile * CZProjectileList::AcquireProjectile(CZWeapon &weapon, CZAmmo &amm
 }
 
 /* release 0x334730: new */
+/* s2_proto 0x388b40: deviating; a removed charge leaves the mine list; the vector walk in line; the layout */
 void CZProjectileList::RemoveSatchels(const CPnt3D *pos, float radius)
 {
 	/* name: the user's decision (name sheet -2, row 433). CZWeapon::RemoveSatchels (the REMOVE_SATCHELS
@@ -1142,6 +1290,7 @@ void CZProjectileList::RemoveSatchels(const CPnt3D *pos, float radius)
 			(*it)->ReportGrenadeStatus();
 			CPickup::Destroy(explosive->m_pickup);
 			explosive->m_weapon->GetName();
+			CZWeapon::m_mine_list.Remove(explosive);
 			delete explosive;
 			it = m_explosives.erase(it);
 		}
@@ -1153,6 +1302,7 @@ void CZProjectileList::RemoveSatchels(const CPnt3D *pos, float radius)
 }
 
 /* release 0x334620: new */
+/* s2_proto 0x388a10: deviating; source unchanged; the vector walk in line; the layout */
 void CZProjectileList::Dump()
 {
 	/* name: the user's decision (name sheet -2, row 432). CMission::Close: walks the placed explosives
@@ -1179,10 +1329,11 @@ void CZProjectileList::Dump()
 }
 
 /* release 0x334440: new */
+/* s2_proto 0x3887d0: deviating; the launched missiles count too; the vector walk in line; the layout */
 int CZProjectileList::GetNumActiveExplosives(int owner)
 {
 	/* name: the user's decision (name sheet -2, row 431). CZKit::WillFireWeapon: the owner's (shooter
-	 * id) placed and live projectiles of the grenade, explosive and launched-grenade types; -1
+	 * id) placed and live projectiles of the grenade, explosive, launched-grenade and launched-missile types; -1
 	 * without the arrays. ELF quirk kept: -1 also when no projectile slot was ever used
 	 * (m_lastused -1), whatever the placed ones counted */
 	if (m_used == NULL || m_projectiles == NULL)
@@ -1200,7 +1351,7 @@ int CZProjectileList::GetNumActiveExplosives(int owner)
 		CZWeapon *weapon = explosive->m_weapon;
 
 		if (weapon != NULL && (weapon->GetIDType() == EQUIP_ITEM::EQUIP_GRENADE || weapon->GetIDType() == EQUIP_ITEM::EQUIP_EXPLOSIVE
-			|| weapon->GetIDType() == EQUIP_ITEM::EQUIP_LAUNCHED_GRENADE))
+			|| weapon->GetIDType() == EQUIP_ITEM::EQUIP_LAUNCHED_GRENADE || weapon->GetIDType() == EQUIP_ITEM::EQUIP_LAUNCHED_MISSILE))
 		{
 			count++;
 		}
@@ -1219,7 +1370,7 @@ int CZProjectileList::GetNumActiveExplosives(int owner)
 		CZWeapon *weapon = m_projectiles[i].m_weapon;
 
 		if (weapon != NULL && (weapon->GetIDType() == EQUIP_ITEM::EQUIP_GRENADE || weapon->GetIDType() == EQUIP_ITEM::EQUIP_EXPLOSIVE
-			|| weapon->GetIDType() == EQUIP_ITEM::EQUIP_LAUNCHED_GRENADE))
+			|| weapon->GetIDType() == EQUIP_ITEM::EQUIP_LAUNCHED_GRENADE || weapon->GetIDType() == EQUIP_ITEM::EQUIP_LAUNCHED_MISSILE))
 		{
 			count++;
 		}
@@ -1227,3 +1378,120 @@ int CZProjectileList::GetNumActiveExplosives(int owner)
 
 	return count;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x38a0f0: new; library instance; std::vector<CZProjectile*,std::allocator<CZProjectile*>>::swap */
+/* s2_proto 0x38a130: new; library instance; std::vector<CZProjectile*,std::allocator<CZProjectile*>>::clear */
+/* s2_proto 0x38a140: new; library instance; std::vector<CZProjectile*,std::allocator<CZProjectile*>>::vector */
+/* s2_proto 0x50c118: new; the string "NOT FOUND" */
+/* s2_proto 0x50c128: new; the string "NOT FOUND" */
+/* s2_proto 0x527e00: new; the string "File %s not found\n" */
+/* s2_proto 0x527e18: new; the string "WEAPON_GLOBAL" */
+/* s2_proto 0x527e30: new; the string "SoundDistanceClose" */
+/* s2_proto 0x527e50: new; the string "SoundDistanceMed" */
+/* s2_proto 0x527e70: new; the string "SoundDistanceFar" */
+/* s2_proto 0x527e88: new; the string "ZAMMO" */
+/* s2_proto 0x527e90: new; the string "ZWEAPON" */
+/* s2_proto 0x527e98: new; the string "InternalName" */
+/* s2_proto 0x527ea8: new; the string "DisplayName" */
+/* s2_proto 0x527ed0: new; the string "Rumble_Modifiers" */
+/* s2_proto 0x527f20: new; the string "Reticule_Modifiers" */
+/* s2_proto 0x527f38: new; the string "STANCE_STAND" */
+/* s2_proto 0x527f48: new; the string "STANCE_CROUCH" */
+/* s2_proto 0x527f58: new; the string "STANCE_PRONE" */
+/* s2_proto 0x527f68: new; the string "ReticuleKnock" */
+/* s2_proto 0x527f80: new; the string "ReticuleKnockReturn" */
+/* s2_proto 0x527fa0: new; the string "ReticuleKnockMax" */
+/* s2_proto 0x527fc0: new; the string "TargetDilateUponFire" */
+/* s2_proto 0x527fe0: new; the string "TargetDilateUponMovement" */
+/* s2_proto 0x528000: new; the string "TargetConstrict" */
+/* s2_proto 0x528010: new; the string "TargetMin" */
+/* s2_proto 0x528020: new; the string "TargetMax" */
+/* s2_proto 0x528030: new; the string "SniperDistPPFrameX" */
+/* s2_proto 0x528050: new; the string "SniperDistLimitX" */
+/* s2_proto 0x528070: new; the string "SniperDistPPFrameY" */
+/* s2_proto 0x528090: new; the string "SniperDistLimitY" */
+/* s2_proto 0x5280b0: new; the string "SniperDecayRate" */
+/* s2_proto 0x5280c0: new; the string "FireRifleKickRate" */
+/* s2_proto 0x5280e0: new; the string "FireRifleKickReturnRate" */
+/* s2_proto 0x528100: new; the string "FireRifleKickBaseDist" */
+/* s2_proto 0x528120: new; the string "FireRifleKickRandomDist" */
+/* s2_proto 0x528138: new; the string "KnockCount" */
+/* s2_proto 0x528150: new; the string "KnockEntryStrength" */
+/* s2_proto 0x528168: new; the string "WiggleReport" */
+/* s2_proto 0x5281f0: new; the string "Muzzle_Velocity" */
+/* s2_proto 0x528200: new; the string "Gravity_Acceleration" */
+/* s2_proto 0x528230: new; the string "Effective_Range" */
+/* s2_proto 0x528240: new; the string "Maximum_Range" */
+/* s2_proto 0x528250: new; the string "ID" */
+/* s2_proto 0x528270: new; the string "NAME" */
+/* s2_proto 0x528278: new; the string "Ammo_Capacity" */
+/* s2_proto 0x528290: new; the string "Damage_Modifier" */
+/* s2_proto 0x5282a0: new; the string "ArmingDistance" */
+/* s2_proto 0x5282b0: new; the string "Sound_Radius" */
+/* s2_proto 0x5282c0: new; the string "ai_params" */
+/* s2_proto 0x5282e0: new; the string "MaxFireMode" */
+/* s2_proto 0x528360: new; the string "ReloadAfterShotSound" */
+/* s2_proto 0x528388: new; the string "ReloadDelay" */
+/* s2_proto 0x5283a0: new; the string "ReloadDelayAfterShot" */
+/* s2_proto 0x528430: new; the string "Timer2" */
+/* s2_proto 0x528438: new; the string "DecalSet" */
+/* s2_proto 0x528460: new; the string "FireSoundMed" */
+/* s2_proto 0x528470: new; the string "FireSoundFar" */
+/* s2_proto 0x528480: new; the string "SlotCost" */
+/* s2_proto 0x528490: new; the string "HasBackblast" */
+/* s2_proto 0x5284a0: new; the string "RecoilPct" */
+/* s2_proto 0x5284c8: new; the string "Piercing" */
+/* s2_proto 0x5284e0: new; the string "Explosion_Damage" */
+/* s2_proto 0x528500: new; the string "Explosion_Radius" */
+/* s2_proto 0x528520: new; the string "NumProjectilesFired" */
+/* s2_proto 0x528540: new; the string "Blowback_Falloff" */
+/* s2_proto 0x528558: new; the string "Blowback_End" */
+/* s2_proto 0x528570: new; the string "ProximityDistance" */
+/* s2_proto 0x528590: new; the string "AccelerationFactor" */
+/* s2_proto 0x5285a8: new; the string "Volitile" */
+/* s2_proto 0x5285c0: new; the string "IgnoreExplosionDI" */
+/* s2_proto: removed; (0x470a90) the string "WEAPON_ZAR_VERSION", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470aa8) the string "Ammunition", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470ac0) the string "AMMO:NumEntries", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470ad0) the string "AMMO%d", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470ad8) the string "Name", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470ae0) the string "ID", now 0x528250 */
+/* s2_proto: removed; (0x470ae8) the string "DESCRIPTION", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470b20) the string "ArmorPierce", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470b30) the string "ExplosionDamage", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470b40) the string "ExplosionRadius", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470b50) the string "Weapons", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470b58) the string "WEP:NumEntries", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470b68) the string "WEP%d", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470bb0) the string "AmmoCapacity", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470bc0) the string "SoundRadius", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470bf0) the string "MaxRange", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470c00) the string "ai_params", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470c18) the string "EffectiveRange", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470c28) the string "MuzzleVelocity", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470c88) the string "DecalSetName", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470cb0) the string "AssociatedGearName", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470d10) the string "LegAmmoLen", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470d20) the string "LegAmmo%d", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470d60) the string "RK(%d)", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470d68) the string "RKR(%d)", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470d70) the string "RKMax(%d)", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470d80) the string "TDUF(%d)", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470d90) the string "TDUM(%d)", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470da0) the string "TC(%d)", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470da8) the string "TMin(%d)", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470db8) the string "TMax(%d)", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470dc8) the string "SDPPFrameX(%d)", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470dd8) the string "SDLimitX(%d)", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470de8) the string "SDPPFrameY(%d)", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470df8) the string "SDLimitY(%d)", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470e08) the string "SDR(%d)", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470e10) the string "FRKR(%d)", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470e20) the string "FRKRR(%d)", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470e30) the string "FRKBD(%d)", a key of run/zweapon.zar */
+/* release 0x470e50: new; the "KC(%d)" key */
+/* release 0x470e58: new; the "KES(%d)" key */
+/* s2_proto: removed; (0x470e40) the string "FRKRD(%d)", a key of run/zweapon.zar, and the two after it, (0x470e50) "KC(%d)" and (0x470e58) "KES(%d)" */
+/* s2_proto: removed; (0x470e60) the string "WR(%d)", a key of run/zweapon.zar */
+/* s2_proto: removed; (0x470e78) the string "Type", a key of run/zweapon.zar */

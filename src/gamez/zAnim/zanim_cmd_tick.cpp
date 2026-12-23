@@ -3580,6 +3580,31 @@ bool zAnimStopSequenceTick(_zanim_cmd_hdr *header, float *)
 	return true;
 }
 
+/* SOCOM 1's CZWeapon::Fire(CZProjectile &), which SOCOM 2 does not have: the projectile's instance joins the world, the
+ * projectile takes its DI and a loud weapon makes an AI noise event. Its network test always passed here: in a network game
+ * the projectile is not the player's */
+static void FireScriptedProjectile(CZProjectile &projectile)
+{
+	zdb::CNode *instance = projectile.GetInstance();
+
+	if (instance != NULL && instance->m_parent != zdb::CWorld::m_world)
+		zdb::CWorld::m_world->AddChild(instance);
+
+	projectile.PreFireProjectile();
+
+	if (projectile.m_weapon->m_soundradius <= 1.0f)
+		return;
+
+	f32 radius = projectile.m_weapon->m_soundradius;
+	CAiEvent *ev = CAiEvent::Acquire();
+	ev->m_pos = projectile.m_framestartpos;
+	ev->m_rangeSq = radius * radius;
+	ev->m_duration = 0.100000002f /* 0x3dcccccd */;
+	ev->m_type = CAiEvent::AIE_WEPFIRE;
+	ev->m_owner = projectile.m_shooterID;
+	CAiEvent::Create(ev);
+}
+
 /* @socom-skeleton stub zAnimFireWeaponTick__FP14_zanim_cmd_hdrPf */
 /* release 0x1b8b80: deviating; a network game clears the projectile's m_isplayer (the prototype set it) and calls SetAnimFired(true) after Fire; CZProjectile's members moved (zWeapon) */
 bool zAnimFireWeaponTick(_zanim_cmd_hdr *header, float *)
@@ -3694,8 +3719,9 @@ bool zAnimFireWeaponTick(_zanim_cmd_hdr *header, float *)
 	if (theNetwork.m_bNetwork)
 		projectile->m_isplayer = 0;
 
+	projectile->m_fired_by_player = 0;
 	projectile->m_state = static_cast<PROJECTILE_STATE>(1);
-	CZWeapon::Fire(*projectile);
+	FireScriptedProjectile(*projectile);
 
 	/* in the release: a network game's scripted projectile is marked (0x1b8f08 (release)) */
 	if (theNetwork.m_bNetwork)

@@ -108,7 +108,15 @@ void CZGrenadeState::RemoteGrenadeUpdateCallback(int, int index, int)
 
 	CPnt3D position = state->GrenadePosition;
 	CPnt3D velocity = state->GrenadeVelocity;
-	state->pProjectile->UpdateGrenade(&position, &velocity, (GRENADE_STATE)state->GrenadeState);
+	CZProjectile *projectile = state->pProjectile;
+
+	if ((u8)state->GrenadeState != 3 && !(projectile->m_weapon == NULL && projectile->m_ammo == NULL))
+	{
+		projectile->UpdateGrenadeVel(&velocity);
+		projectile->UpdateGrenadePos(&position);
+	}
+
+	projectile->UpdateGrenade((GRENADE_STATE)state->GrenadeState);
 }
 
 /* @socom-skeleton stub RemoteGrenadePostUpdateCallback__14CZGrenadeStateFiii */

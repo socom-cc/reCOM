@@ -126,6 +126,52 @@ class RecoTuple;
 class TEAM_TABLE;
 /* @socom-skeleton end forward */
 
+/* the throwables' and explosives' names in the deploy orders, on the screen and spoken: SOCOM 1's CZWeapon::GetWeaponUIName and
+ * GetWeaponVUIName, which SOCOM 2 does not have (its weapons bring their names from the data) */
+static const char *DeployItemName(EQUIP_ITEM id)
+{
+	switch ((u8)id)
+	{
+	case 121: return "Frag";
+	case 126: return "HE";
+	case 122: return "Smoke";
+	case 123: return "Bang";
+	case 124: return "Willie Pete";
+	case 125: return "Gas";
+	case 171: return "HE II";
+	case 172: return "Illum";
+	case 173: return "Smoke II";
+	case 174: return "Gas II";
+	case 175: return "Frag II";
+	case 151: return "C4";
+	case 152: return "Satchel";
+	case 153: return "Claymore";
+	default: return "error";
+	}
+}
+
+static const char *DeployItemVUIName(EQUIP_ITEM id)
+{
+	switch ((u8)id)
+	{
+	case 121: return "Frag";
+	case 126: return "H E";
+	case 122: return "Smoke";
+	case 123: return "Bang";
+	case 124: return "WILLIE PETE";
+	case 125: return "Gas";
+	case 171: return "H E Two";
+	case 172: return "Illum";
+	case 175: return "Frag Two";
+	case 173: return "Smoke Two";
+	case 174: return "Gas Two";
+	case 151: return "Sea For";
+	case 152: return "Satchel";
+	case 153: return "Claymore";
+	default: return "error";
+	}
+}
+
 /* release 0x446f00: new; the voice reply table, 55 RecoReplyTuple records of 176 bytes (orders.h) in .data before team_table: column 0's entries 0..34 (a team and an order), column 1's 35..46, column 2's 47..54 (an object only); the subject, verb and object IDs and the subject number are written by SetupTuples, the rest is read only; entry 0's sound field 0x446f4c (release) is the second map row (HandleRecoCmd's base for the sound test). The prototype has no such table. Initialisers generated from the image; guess: the name and the file static */
 static RecoReplyTuple recoReplyTuples[55] = {
 	{"TEAM", 0, "HOLD FIRE", 0, 0, "SND_TEAM_1_WILL_HOLDFIRE", "", 0, 0}, /* 0: 0x446f00 (release) */
@@ -880,7 +926,7 @@ void OrdersMenu::RefreshContext(CMD_TABLE *cmd)
 
 			EQUIP_ITEM item = CSealCtrlAi::aiDeployList[i];
 			CSubMenu *sub = &cmd->submenu[n++];
-			sub->m_display = _strdup(CZWeapon::GetWeaponUIName(item), "orders.cpp", 289) /* was 182 */;
+			sub->m_display = _strdup(DeployItemName(item), "orders.cpp", 289) /* was 182 */;
 			sub->m_data = (void *)(uintptr_t)(u8)item;
 			sub->m_explanation = _strdup("DEPLOY THIS WEAPON", "orders.cpp", 289) /* was 182 */;
 		}
@@ -1175,7 +1221,7 @@ void OrdersMenu::SetupTuples(int col)
 						continue;
 
 					EQUIP_ITEM item = CSealCtrlAi::aiDeployList[i];
-					const char *name = CZWeapon::GetWeaponVUIName(item);
+					const char *name = DeployItemVUIName(item);
 
 					if (name == NULL)
 						name = "NoName";

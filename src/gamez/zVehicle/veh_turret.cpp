@@ -706,6 +706,7 @@ void CTurret::Fire()
 	m_shots++;
 	projectile->m_tracer_count = m_shots;
 	projectile->m_isplayer = 0;
+	projectile->m_fired_by_player = 0;
 	CZAnim *anim = m_weapon->GetFireAnim(false);
 
 	if (anim != NULL)
@@ -713,7 +714,9 @@ void CTurret::Fire()
 
 	CPnt3D aim = m_aimdir;
 	m_target.ModifyAimDir(&aim, m_aiParams.accuracy, 0.267948986f /* 0x3e89309c (release), about tan 15 degrees; was 0x3eba5a47 */);
-	CZWeapon::Fire(m_node, m_weapon, ammo, &m_firepos, &aim, &CPnt3D::zero, NULL, projectile, m_id, 0.0f, 0.0f);
+	m_weapon->Fire(m_node, ammo, &m_firepos, &aim, &CPnt3D::zero, projectile, m_id, NULL);
+	projectile->m_time = 0.0f;
+	projectile->m_removaltime = 0.0f;
 	m_fire_timer.m_timer = turret_draw(m_fire_timer.m_period);
 }
 

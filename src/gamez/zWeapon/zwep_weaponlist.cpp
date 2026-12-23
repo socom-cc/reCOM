@@ -27,6 +27,7 @@ CZWeaponList::CZWeaponList()
 }
 
 /* @socom-skeleton stub __dt__12CZWeaponListFv */
+/* s2_proto 0x382460: deviating; compiler only; the list walk in line */
 CZWeaponList::~CZWeaponList()
 {
 	/* 0x314dc0: deletes every weapon (virtual deleting dtor), then the nodes */
@@ -39,7 +40,15 @@ CZWeaponList::~CZWeaponList()
 	clear();
 }
 
+/* s2_proto 0x382410: new; a weapon at the end of the list, nothing for NULL */
+void CZWeaponList::AddWeapon(CZWeapon *weapon)
+{
+	if (weapon != NULL)
+		insert(end(), weapon);
+}
+
 /* @socom-skeleton stub GetWeapon__12CZWeaponListFPCc */
+/* s2_proto 0x382360: deviating; compiler only; the list walk in line */
 CZWeapon * CZWeaponList::GetWeapon(const char *name)
 {
 	/* 0x314d00: by name (strcmp) */
@@ -53,32 +62,29 @@ CZWeapon * CZWeaponList::GetWeapon(const char *name)
 }
 
 /* @socom-skeleton stub GetWeaponId__12CZWeaponListFPCc */
+/* s2_proto 0x382330: deviating; GetWeapon finds it */
 EQUIP_ITEM CZWeaponList::GetWeaponId(const char *name)
 {
 	/* 0x314c30: the named weapon's id (strcmp), EQUIP_NONE when unknown */
-	for (iterator it = begin(); it != end(); ++it)
-	{
-		if (strcmp(name, (*it)->GetName()) == 0)
-			return (*it)->m_ID;
-	}
-
-	return EQUIP_ITEM::EQUIP_NONE;
+	CZWeapon *weapon = GetWeapon(name);
+	return weapon != NULL ? weapon->m_ID : EQUIP_ITEM::EQUIP_NONE;
 }
 
 /* @socom-skeleton stub GetWeaponName__12CZWeaponListF10EQUIP_ITEM */
+/* s2_proto 0x3822b0: deviating; GetWeapon finds it; the display name (was the internal name) */
 char * CZWeaponList::GetWeaponName(EQUIP_ITEM id)
 {
-	/* 0x314b70 */
-	for (iterator it = begin(); it != end(); ++it)
-	{
-		if ((*it)->m_ID == id)
-			return (*it)->GetName();
-	}
+	/* 0x314b70: the name to show */
+	CZWeapon *weapon = GetWeapon(id);
+
+	if (weapon != NULL)
+		return weapon->GetDisplayName();
 
 	return (char *)"Unknown Weapon";
 }
 
 /* @socom-skeleton stub GetWeapon__12CZWeaponListF10EQUIP_ITEM */
+/* s2_proto 0x382260: deviating; source unchanged; the layout; the list walk in line */
 CZWeapon * CZWeaponList::GetWeapon(EQUIP_ITEM id)
 {
 	/* 0x314ae0 */
@@ -92,6 +98,7 @@ CZWeapon * CZWeaponList::GetWeapon(EQUIP_ITEM id)
 }
 
 /* @socom-skeleton stub GetWeaponByIndex__12CZWeaponListFi */
+/* s2_proto 0x382220: deviating; compiler only; the list walk in line */
 CZWeapon * CZWeaponList::GetWeaponByIndex(int index)
 {
 	/* 0x314a40 */
@@ -106,14 +113,29 @@ CZWeapon * CZWeaponList::GetWeaponByIndex(int index)
 	return NULL;
 }
 
+/* s2_proto 0x3821d0: new; the place of a weapon in the list, -1 without it */
+int CZWeaponList::GetWeaponIndex(CZWeapon *weapon)
+{
+	s32 index = 0;
+
+	for (iterator it = begin(); it != end(); ++it, index++)
+	{
+		if (*it == weapon)
+			return index;
+	}
+
+	return -1;
+}
+
 /* @socom-skeleton stub InitializeWeapons__12CZWeaponListFv */
+/* s2_proto 0x381e30: deviating; the fire sounds, the sound after a shot and the "_zoom_TT" fire anim looked up; the bullet pass sounds are ".BUL_PASSING" (was "THIP_SOUNDS") */
 void CZWeaponList::InitializeWeapons()
 {
 	/* 0x314710 (CZWeapon::Open): the bullet-pass sound, then per weapon its decal set,
-	 * reload sound, icon texture (kept only with a texture), the per-material hit and
-	 * special-material anim tables, the fire anim and its "_zoom" variant, the hit anims
+	 * reload and fire sounds, icon texture (kept only with a texture), the per-material hit and
+	 * special-material anim tables, the fire anim and its "_zoom" and "_zoom_TT" variants, the hit anims
 	 * "<name>_<material>" and the default special anim. */
-	CZWeapon::SetBulletPassSound(CSnd::GetSoundByName("THIP_SOUNDS"));
+	CZWeapon::SetBulletPassSound(CSnd::GetSoundByName(".BUL_PASSING"));
 
 	for (iterator it = begin(); it != end(); ++it)
 	{
@@ -122,6 +144,15 @@ void CZWeaponList::InitializeWeapons()
 
 		if (weapon->m_reloadsoundname != NULL)
 			weapon->m_reloadsound = CSnd::GetSoundByName(weapon->m_reloadsoundname);
+
+		if (weapon->m_reload_after_shot_sound_name != NULL)
+			weapon->m_reload_after_shot_sound = CSnd::GetSoundByName(weapon->m_reload_after_shot_sound_name);
+
+		for (s32 i = 0; i < 3; i++)
+		{
+			if (weapon->GetFireSoundName(i) != NULL)
+				weapon->SetFireSound(i, CSnd::GetSoundByName(weapon->GetFireSoundName(i)));
+		}
 
 		if (weapon->GetIconTextureName() != NULL)
 		{
@@ -151,6 +182,16 @@ void CZWeaponList::InitializeWeapons()
 
 			if (anim != NULL)
 				weapon->SetZoomedFireAnim(anim);
+		}
+
+		if (fire != NULL)
+		{
+			char name[32];
+			sprintf(name, "%s_zoom_TT", fire);
+			anim = ZAnim.GetAnim(name, NULL);
+
+			if (anim != NULL)
+				weapon->SetZoomTTAnim(anim);
 		}
 
 		char *hit = weapon->GetHitAnimName();
@@ -206,9 +247,13 @@ void CZWeaponList::InitializeWeapons()
 }
 
 /* @socom-skeleton stub ClearAnimations__12CZWeaponListFv */
+/* s2_proto 0x381dd0: deviating; compiler only; the list walk in line */
 void CZWeaponList::ClearAnimations()
 {
 	/* 0x314690 (CZWeapon::Close) */
 	for (iterator it = begin(); it != end(); ++it)
 		(*it)->ClearAnims();
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x527d58: deviating; the string ".BUL_PASSING" */

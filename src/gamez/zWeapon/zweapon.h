@@ -11,6 +11,7 @@
 
 #include "gamez/zAnim/zanim.h"
 #include "gamez/zEntity/zentity.h"
+#include "gamez/zNode/znode.h" /* CNodeEx */
 #include "gamez/zSystem/zsys.h"
 /* @socom-skeleton decl forward */
 class CFlyout;
@@ -24,6 +25,7 @@ class CZMarkList;
 
 class CZWeapon;
 class CZWeaponList;
+class CZMineList;
 class CZProjectile;
 class CZProjectileList;
 class CZAmmoList;
@@ -45,11 +47,14 @@ enum class ENCUMBRANCE : unsigned char /* DWARF byte_size 1 */
 
 enum class EQUIP_ITEM : unsigned char /* DWARF byte_size 1; zai.h declares it opaquely */
 {
+	/* SOCOM 2: the types (EQUIP_*), which GetIDType returns, have new values and there are four more; MELEE is gone. The items
+	   keep SOCOM 1's numbers, but BINOCULARS and OLD_NVG_ID, which GetWeaponId returns: its data gives the numbers, and some
+	   numbers name another item there (186 is a missile). guess: the four new names, after the texts of GetIDTypeName */
 	EQUIP_NONE = 0xff,
 
 	// Pistols
-	EQUIP_PISTOL = 0,
-	GLOCK18,
+	EQUIP_PISTOL = 4,
+	GLOCK18 = 1,
 	MARK23,
 	MARK23SD,
 	FIVE_SEVEN,
@@ -62,8 +67,8 @@ enum class EQUIP_ITEM : unsigned char /* DWARF byte_size 1; zai.h declares it op
 	DESIGNATOR,
 
 	// SMGs
-	EQUIP_SMG = 30,
-	MP5,
+	EQUIP_SMG = 31,
+	MP5 = 31,
 	STEYR_AUG9,
 	MP5SD,
 	FNP90,
@@ -72,8 +77,8 @@ enum class EQUIP_ITEM : unsigned char /* DWARF byte_size 1; zai.h declares it op
 	USI,
 	
 	// Assault rifles
-	EQUIP_ASSAULT_RIFLE = 50,
-	M16A2,
+	EQUIP_ASSAULT_RIFLE = 51,
+	M16A2 = 51,
 	M16_M203,
 	HKG11,
 	M4A1_CARBINE,
@@ -87,22 +92,22 @@ enum class EQUIP_ITEM : unsigned char /* DWARF byte_size 1; zai.h declares it op
 	M4A1_CARBINE_SILENCED,
 
 	// Shotguns
-	EQUIP_SHOTGUN = 80,
-	SPAS121,
+	EQUIP_SHOTGUN = 81,
+	SPAS121 = 81,
 	RM3_SUPER_COMBAT,
 	JACKHAMMER,
 	REMINGTON870,
 
 	// Heavy machine guns
-	EQUIP_MACHINEGUN = 90, /* DWARF EQUIP_ITEM: 90 (was 85, after REMINGTON870) */
-	M60E,
+	EQUIP_MACHINEGUN = 91, /* 90 in SOCOM 1 */
+	M60E = 91,
 	STONER_M63A,
 	PK,
 	MARK46MOD0,
 
 	// Sniper rifles
-	EQUIP_SNIPER_RIFLE = 100,
-	BARRETM82A1,
+	EQUIP_SNIPER_RIFLE = 101,
+	BARRETM82A1 = 101,
 	REMMINGTON700,
 	MCMILLAN,
 	DRAGUNOV,
@@ -110,8 +115,8 @@ enum class EQUIP_ITEM : unsigned char /* DWARF byte_size 1; zai.h declares it op
 	STONER_SR25,
 
 	// Grenades
-	EQUIP_GRENADE = 120,
-	GRENADE,
+	EQUIP_GRENADE = 121,
+	GRENADE = 121,
 	SMOKE_GRENADE,
 	FLASHBANG,
 	PHOS_GRENADE,
@@ -119,14 +124,17 @@ enum class EQUIP_ITEM : unsigned char /* DWARF byte_size 1; zai.h declares it op
 	HE_GRENADE,
 
 	// Heavy weapons
-	EQUIP_HEAVYWEAPON = 140,
-	M203,
+	EQUIP_HEAVYWEAPON = 141,
+	M203 = 141,
 	MULTI_GRENADE_LAUNCHER,
 	M79,
 	
+	// Launchers
+	EQUIP_LAUNCHER = 145,
+
 	// Explosives
-	EQUIP_EXPLOSIVE = 150,
-	C4,
+	EQUIP_EXPLOSIVE = 151,
+	C4 = 151,
 	SATCHEL_CHARGE,
 	CLAYMORE,
 	MPBOMB,
@@ -134,12 +142,11 @@ enum class EQUIP_ITEM : unsigned char /* DWARF byte_size 1; zai.h declares it op
 	EXPLODING_BARREL,
 
 	// Melee weapons
-	EQUIP_MELEE = 160,
-	TASER,
+	TASER = 161,
 
 	// Launched grenades
-	EQUIP_LAUNCHED_GRENADE = 170,
-	M203_HE,
+	EQUIP_LAUNCHED_GRENADE = 171,
+	M203_HE = 171,
 	M203_IL,
 	M203_SMOKE,
 	M203_GAS,
@@ -149,21 +156,28 @@ enum class EQUIP_ITEM : unsigned char /* DWARF byte_size 1; zai.h declares it op
 	GL_SMOKE,
 	GL_FRAG,
 
+	// Launched missiles
+	EQUIP_LAUNCHED_MISSILE = 185,
+
 	// Equipment
-	EQUIP_EQUIPMENT = 180,
-	FLASHLIGHT,
-	BINOCULARS,
-	RESTRAINTS,
-	OLD_NVG_ID,
-	OLD_DESIGNATOR,
+	EQUIP_EQUIPMENT = 190,
+	FLASHLIGHT = 181,
+	BINOCULARS = 190,
+	RESTRAINTS = 183,
+	OLD_NVG_ID = 191,
+	OLD_DESIGNATOR = 185,
 	KNIFE,
 	DETONATOR,
 	DOUBLE_AMMO_LOAD,
 
 	// Armor
-	EQUIP_ARMOR = 200,
-	KEVLAR_ARMOR,
+	EQUIP_ARMOR = 201,
+	KEVLAR_ARMOR = 201,
 	KEVLAR_INSERT_ARMOR,
+
+	// Turrets
+	EQUIP_TURRETED_WEAPON = 205,
+	EQUIP_TURRETED_LAUNCHER = 230,
 
 	EQUIP_END = 254
 };
@@ -228,7 +242,7 @@ enum class PROJECTILE_TYPE : unsigned char /* CZProjectile +0x9: 1 byte */
 {
 	NORMAL,
 	ONE_FRAME,
-	ONE_FRAME_SHOTGUN
+	ONE_FRAME_SHOTGUN /* SOCOM 2 sets it nowhere: its shotguns fire ONE_FRAME shots; zSeal still tests it */
 };
 
 enum class PROJECTILE_STATE : unsigned char /* CZProjectile +0xa: 1 byte */
@@ -269,6 +283,7 @@ inline EQUIP_ITEM operator^(EQUIP_ITEM lhs, EQUIP_ITEM rhs)
 namespace zwep
 {
 	extern u32 personMaterialId;
+	extern f32 unarmedVelScale; /* 0x558a68 (s2) */
 }
 
 class ZWepReader
@@ -280,30 +295,54 @@ public:
 	/* @socom-skeleton decl 10ZWepReader */
 public:
 	~ZWepReader();
-	bool Read(zar::CZAR &, CZWeaponList *, CZAmmoList *);
+	bool Read(const char *file); /* SOCOM 2: a reader file in place of the archive and the two lists; guess: the return, which no caller reads */
+	void ReadWeapon(_zrdr *); /* 0x38a730 (s2), new */
+	void ReadAmmo(_zrdr *); /* 0x38b870 (s2), new */
 	/* @socom-skeleton end 10ZWepReader */
 };
 
 class CZAmmo
 {
 public:
-	/* DWARF CZAmmo (36 bytes): the provisional members (internal/display names, projectile
-	 * count, blowback, proximity, acceleration, volatile) and their setters were not the ELF's */
+	/* DWARF CZAmmo (36 bytes); 64 in SOCOM 2, with the display name, the projectile count, the acceleration, the two
+	 * flags, the blowback and the proximity distance. guess: the new members' names, after their functions and keys */
 	char* m_name;
+	char* m_display_name;
 	char* m_description;
 	f32 m_impactDamage;
 	f32 m_stun;
 	f32 m_pierce;
 	f32 m_explosionDamage;
 	f32 m_explosionRadius;
+	s32 m_num_projectiles; /* the shots one round fires */
+	f32 m_acceleration_factor; /* of a launched missile (CZProjectile::PreTick) */
+	u32 m_volatile : 1; /* a projectile of it can be shot down: its node gets the hit extension */
+	u32 m_ignore_explosion_di : 1; /* its blast needs no free line to what it hits */
 	CZAnim* m_hitanim;
 	EQUIP_AMMO m_ID;
+	f32 m_blowback[2]; /* squared: the distance the backblast is full to, and the one it ends at */
+	f32 m_proximity_distance; /* squared */
 
 	CZAmmo();
 	void SetImpactDamage(float);
 	void SetStun(float);
 	void SetExplosionDamage(float);
 	void SetExplosionRadius(float);
+	/* new in SOCOM 2, 0x390040 to 0x3902f0 (s2) */
+	void SetIgnoreExplosionDI(bool);
+	bool GetIgnoreExplosionDI();
+	void SetVolitile(bool);
+	bool GetVolitile();
+	void SetAccelerationFactor(float);
+	float GetAccelerationFactor();
+	float GetProximityDistance();
+	void SetProximityDistance(float);
+	float GetBlowbackScale(float);
+	void SetBlowback(unsigned char, float);
+	int GetNumProjectilesFired();
+	void SetNumProjectilesFired(int);
+	char * GetDisplayName();
+	void SetDisplayName(char *);
 	/* @socom-skeleton decl 6CZAmmo */
 public:
 	~CZAmmo();
@@ -373,7 +412,6 @@ public:
 	void SetTarget_Min(float);
 	void SetTarget_Max(float);
 	float GetTarget_DilateUponMovement() const;
-	float GetTarget_DilateUponMovementSqrt() const;
 	float GetTarget_Constrict() const;
 	float GetTarget_Min() const;
 	float GetTarget_Max() const;
@@ -472,8 +510,8 @@ public:
 		/* @socom-skeleton decl Q28CZWeapon9AI_PARAMS */
 public:
 		float GetAccuracy(float) const;
-		void SetDefaults(EQUIP_ITEM);
 		/* @socom-skeleton end Q28CZWeapon9AI_PARAMS */
+		void Parse(_zrdr *); /* 0x38c3f0 (s2), new */
 	};
 
 	CZWeapon();
@@ -502,11 +540,6 @@ public:
 	static void ClearTimer(float *timer = NULL); /* 0x31c9b0: statics only. release: the timer to clear as an argument (NULL: any; 0x3373c0 (release)); the default keeps zSeal's calls compiling (guess: the type) */
 
 	bool HasFireMode(s32 id) const;
-
-	static void Fire(CZProjectile& projectile); /* 0x31eff0: a0 is the projectile */
-	static void Fire(zdb::CNode* owner, CZWeapon* weapon, CZAmmo* ammo, const CPnt3D* startpos,
-		const CPnt3D* velscale, const CPnt3D* vel, zdb::CModel* model, CZProjectile* projectile,
-		u32 id, f32 time, f32 removal_time); /* 0x31f100: a0 is the owner node */
 
 	char*        GetDescription()                const;
 	char*        GetIconTextureName()            const;
@@ -564,8 +597,18 @@ public:
 
 	static CZMarkList* m_pMarklist; /* 0x476680 (CreateMarkList) */
 
-	/* DWARF CZWeapon (176 bytes, vptr at +0) */
+	/* new in SOCOM 2; guess: the names */
+	static CZMineList m_mine_list; /* 0x5d8c50 (s2) */
+	static bool m_timer_bIncrTimer_v2; /* 0x558a7c (s2) */
+	static f32 m_timer_maxval_v2; /* 0x559acc (s2) */
+	static f32* m_timer_pCurval_v2; /* 0x559ad0 (s2) */
+	static bool m_timer_bTimerRegistered_v2; /* 0x559ad4 (s2) */
+	static f32 m_fire_sound_distance[3]; /* 0x5d8cb0 (s2), squared: close, medium, far */
+
+	/* DWARF CZWeapon (176 bytes, vptr at +0); 248 bytes in SOCOM 2. guess: the new members' names, after their
+	 * functions and the keys of zweapon.rdr */
 	char* m_name;
+	char* m_display_name;
 	char* m_description;
 	char* m_texname;
 	char* m_icontexname;
@@ -586,10 +629,16 @@ public:
 	f32 m_maxrange;
 	f32 m_effectiverange;
 	f32 m_muzzlevel;
+	f32 m_gravity; /* the fall of its projectiles, -1 from the constructor */
 	f32 m_impactradius;
 	f32 m_firewait;
 	f32 m_reloadtime;
 	bool m_reloadAfterShot;
+	f32 m_reload_delay; /* not set by the constructor, like the next */
+	f32 m_reload_delay_after_shot;
+	f32 m_damage_modifier; /* added to the ammo's damage */
+	f32 m_arming_distance; /* a shot that hits something nearer than this bounces */
+	f32 m_recoil_pct;
 
 	AI_PARAMS m_ai_params;
 
@@ -598,11 +647,14 @@ public:
 	CZAnim** m_hitanim; /* one per material (AllocateHitAnimMem) */
 	CZAnim* m_fireanim;
 	CZAnim* m_zoomedfireanim;
+	CZAnim* m_zoom_tt_anim; /* "<fire anim>_zoom_TT", for a player on a turret (CZKit::Fire) */
 	CZAnim* m_defaultspecialanim;
 	CZAnim** m_specialmaterialanim; /* one per material (AllocateSpecialMaterialAnimMem) */
 
 	CSnd* m_reloadsound;
 	char* m_reloadsoundname;
+	CSnd* m_reload_after_shot_sound;
+	char* m_reload_after_shot_sound_name;
 
 	char* m_hitanimname;
 	char* m_fireanimname;
@@ -615,9 +667,13 @@ public:
 
 	CZAmmoList m_LegalAmmoList;
 	bool m_hasFireModes[5];
+	bool m_has_backblast; /* a shot also fires weapon 159 backwards */
+	f32 m_timers[2]; /* a projectile's m_time and m_removaltime; not set by the constructor */
+	CSnd* m_fire_sounds[3]; /* by the camera's distance: close, medium, far */
+	char* m_fire_sound_names[3];
 	/* @socom-skeleton decl 8CZWeapon */
 public:
-	virtual void Fire(zdb::CNode *, CZAmmo *, const CPnt3D *, const CPnt3D *, const CPnt3D *, CZProjectile *, int, zdb::CModel *, float, float);
+	virtual void Fire(zdb::CNode *, CZAmmo *, const CPnt3D *, const CPnt3D *, const CPnt3D *, CZProjectile *, int, zdb::CModel *); /* SOCOM 2: without the two times, which are the weapon's now */
 	static void AddWeaponEventCallback(void (*)(CZProjectile *, unsigned int, void *), unsigned int, void *); /* static: 0x2936e0 passes the callback in a0 */
 	static void RemoveWeaponEventCallback(void (*)(CZProjectile *, unsigned int, void *)); /* static: 0x292288 passes the callback in a0 (UninitDatabaseHandles) */
 	static void MakeWeaponEventCallbacks(unsigned int, CZProjectile *);
@@ -627,7 +683,6 @@ public:
 	static CSnd * GetBulletPassSound();
 	int GetAmmoCapacity();
 	int GetNumMags();
-	ENCUMBRANCE GetEncumbrance();
 	float GetMaxRange();
 	float GetEffectiveRange();
 	float GetMuzzleVelocity();
@@ -653,10 +708,8 @@ public:
 	static void UnpackItemAndAmmoEnums(unsigned short, EQUIP_ITEM *, EQUIP_AMMO *);
 	static unsigned short PackItemAndAmmoEnums(EQUIP_ITEM, EQUIP_AMMO);
 	static char * GetWeaponName(EQUIP_ITEM);
-	static char * GetWeaponUIName(EQUIP_ITEM);
-	static char * GetWeaponVUIName(EQUIP_ITEM);
 	static bool Init(); /* 0x31ccd0: the archive opened */
-	static void OpenDecals();
+	static void OpenDecals(const char *); /* SOCOM 2: an argument, "decals.rdr", which it does not read */
 	static void RegisterTimer(float *, float, bool);
 	static void RetrieveTimerRegistration(float **, float *, bool *);
 	static unsigned char TimerRegistered();
@@ -664,10 +717,46 @@ public:
 	static CSnd *m_bulletpassSound; /* m_bulletpassSound__8CZWeapon 0x476684 (the ELF's spelling; owner zwep_weapon.cpp) */
 	static CFlyoutMachine m_flyout_machine; /* 0x511db0 */
 	/* @socom-skeleton end 8CZWeapon */
+	/* new in SOCOM 2, 0x38c210 to 0x38f8a0 (s2) */
+	static bool TimerRegistered_v2();
+	static void RetrieveTimerRegistration_v2(float **, float *, bool *);
+	static void RegisterTimer_v2(float *, float, bool);
+	static void SetFireSoundDistance(int, float);
+	char * GetFireSoundName(int);
+	void SetFireSoundName(int, const char *);
+	void SetFireSound(int, CSnd *);
+	static void OpenDecals();
+	static const char * GetIDTypeName(EQUIP_ITEM);
+	static bool IsRocketLauncher(EQUIP_ITEM);
+	static bool IsRocketLauncherType(EQUIP_ITEM);
+	static bool IsSecondaryType(EQUIP_ITEM);
+	static bool IsPrimaryType(EQUIP_ITEM);
+	float GetRecoilPct();
+	void SetRecoilPct(float);
+	void SetHasBackblast(bool);
+	float GetArmingDistance();
+	void SetArmingDistance(float);
+	float GetDamage_Modifier();
+	void SetDamage_Modifier(float);
+	void SetReloadAfterShotSoundName(char *);
+	float GetTimer(int);
+	void SetTimer(int, float);
+	void SetZoomTTAnim(CZAnim *);
+	CZAnim * GetZoomTTAnim();
+	float GetGravity_Acceleration();
+	void SetGravity_Acceleration(float);
+	char * GetDisplayName();
+	void SetDisplayName(const char *);
+	void SetMaxFireMode(FIREMODE);
+	void SetReloadDelayAfterShot(float);
+	float GetReloadDelayAfterShot();
+	void SetReloadDelay(float);
+	float GetReloadDelay();
+	void PlayFireSound(const CPnt3D *);
+	static int GetWeaponUIIndex(EQUIP_ITEM);
+	static int GetSlotCost(EQUIP_ITEM);
 	static void RemoveSatchels(const CPnt3D *, float); /* release: new, 0x3373a0 (release); name: the user's decision (sheet 2 row 440) */
 };
-
-enum class SEAL_ITEM; /* zseal.h */
 
 class CZFTSWeapon : public CZWeapon
 {
@@ -677,8 +766,7 @@ public:
 	 * its vtable, m_zoommode, ~CZWeapon, delete when asked. audit-unmarked-a2: was declared and
 	 * never defined, and with ~CZWeapon not virtual ~CZWeaponList's delete ran only ~CZWeapon */
 
-	/* DWARF CZFTSWeapon (460 bytes); the provisional zoom-level / slot-cost members were not
-	 * the ELF's */
+	/* DWARF CZFTSWeapon (460 bytes); 556 in SOCOM 2 */
 	CTargetMods targetmods[3]; /* +0xb0, by stance (TargetMods 0x315800). release: 3 x 84 bytes (stride 84 in the constructor's loop 0x32f1d0 and TargetMods 0x32ea90 (release)) */
 	bool m_rumblehigh_enable; /* release: moved from +0x194 to +0x1ac, as every member after it (+24): the constructor 0x32f208..0x32f234 (release), the rumble, accuracy and zoom accessors; the class is 484 bytes (was 460: operator new in ZWepReader::Read, 0x335d80 (release)) */
 	f32 m_rumblehigh_time;
@@ -690,7 +778,7 @@ public:
 	f32 m_accuracy_scalar_min;
 	f32 m_accuracy_scalar_max;
 	f32 m_accuracy_slope;
-	SEAL_ITEM m_type; /* DWARF +0x1bc (CZKit::GetCurItemType 0x2aec60); ZWepReader 'Type' */
+	s32 m_slot_cost; /* SOCOM 2: in the place of m_type, which is gone with the key 'Type' (CZKit::GetCurItemType takes the item's type from its number); guess: the name */
 	std::vector<f32> m_zoommode; /* DWARF +0x1c0: the zoom ranges (GetZoomRange 0x315760 reads f32 elements) */
 	/* @socom-skeleton decl 11CZFTSWeapon */
 public:
@@ -709,16 +797,54 @@ public:
 	unsigned char GetRumbleLow_Enable() const;
 	float GetRumbleLow_Time() const;
 	float GetRumbleLow_Power() const;
-	float GetZoommode(int);
 	void AddZoommode(float);
 	static float ResolveFTSDamage(float);
 	bool IsM203Weapon(); /* bool: 0x3158c0 */
 	bool IsGrenadeLauncherWeapon(); /* bool: 0x315880 */
 	bool IsGrenadeLauncherAmmo(); /* 0x315850: 0/1 */
-	bool IsGrenadeLauncherGrenade(); /* release: new, 0x32eb20 (release): ids 176-179; name: the user's decision (sheet 2 row 426) */
 	CTargetMods * TargetMods(int);
 	float GetZoomRange(unsigned int);
 	/* @socom-skeleton end 11CZFTSWeapon */
+	/* new in SOCOM 2, 0x382f10 to 0x383400 (s2) */
+	static float InvFTSDamage(float);
+	void SetSlotCost(int);
+	int GetSlotCost();
+	static bool IsSilenced(EQUIP_ITEM);
+	EQUIP_ITEM GetWeaponID();
+	bool IsLauncherAmmoOfKind(int);
+	bool IsRocketLauncherAmmo();
+	bool IsLaunchedMissile();
+	bool IsRocketLauncher();
+	bool IsGrenadeLauncherId();
+	static bool IsM203Weapon(EQUIP_ITEM);
+};
+
+/* SOCOM 2: a node extension a projectile carries; its instance node has it while the ammo is volatile, so that a shot that hits
+ * the projectile in the air ends it. New, 8 bytes; guess: the member's name */
+class CProjectileNodeEx : public zdb::CNodeEx
+{
+public:
+	CZProjectile* m_projectile;
+
+	CProjectileNodeEx(); /* 0x390880 (s2) */
+	void SetProjectile(CZProjectile *); /* 0x390870 (s2) */
+	virtual int OnWeaponHit(zdb::CNode *, zdb::IntersectStruct *, CZProjectile *); /* 0x390840 (s2) */
+};
+
+/* SOCOM 2: the claymores in place: CZKit::HandleRemotePlaceExplosive adds them and CZSealBody::CheckProximityExplosives goes
+ * through them (both zSeal's, not worked yet). New, 12 bytes; guess: the member's name */
+class CZMineList
+{
+public:
+	std::vector<CZProjectile*> m_mines;
+
+	CZMineList(); /* 0x390790 (s2) */
+	~CZMineList(); /* 0x3906a0 (s2) */
+	void Clear(); /* 0x390600 (s2) */
+	void Add(CZProjectile *); /* 0x3905c0 (s2) */
+	void Remove(CZProjectile *); /* 0x390500 (s2) */
+	int GetCount(); /* 0x3904f0 (s2) */
+	CZProjectile * GetMine(int); /* 0x3904d0 (s2) */
 };
 
 class CZProjectile
@@ -726,8 +852,6 @@ class CZProjectile
 public:
 	static f32 ResolveDamage(f32* health, f32* armor, f32 damage, f32 multiplier);
 
-	bool FireValidityCheck();
-	
 	void Reset();
 
 	zdb::CNode* GetInstance() const;
@@ -738,16 +862,18 @@ public:
 
 	u32 m_done : 1;
 	u32 m_isfirsthit : 1;
-	u32 m_isplayer : 1;
+	u32 m_isplayer : 1; /* SOCOM 2: CZKit::Fire sets it for every seal of this machine, not for the player alone */
+	u32 m_fired_by_player : 1; /* SOCOM 2: new, bit 3; the bits after it are one on. CZKit::Fire sets it for the player's body, zAnim and the turrets clear it, Fire hands it on to the backblast; in a network game only such a projectile ends another one (OnProjectileDestroyed) and takes proximity hits; guess: the name */
 	u32 m_animfired : 1; /* release: new member; bit 3 of +4, set by 0x3304b0 (release) after a scripted fire (zAnimFireWeaponTick); where the prototype tested m_shooterID == 0 for a projectile of this machine the release tests it (SetProjectileState 0x3308c8, HandleTimers, the PostTicks (release)); name: the user's decision, row M248 */
 	u32 m_useflyout : 1; /* release: bit 4, was 3, as the three bits after it (one on): SetProjectile 0x333f24 (release) */
 	u32 m_lastHitWasPerson : 1;
 	u32 m_lastHitWasVolumetric : 1;
 	u32 m_echo : 1;
+	u32 m_ignore_blast_los : 1; /* SOCOM 2: new, bit 9: the blast needs no free line to what it hits; guess: the name, after its functions */
 	u32 m_hitindex : 7; /* release: new member; the low 7 bits of +5: the next proximity hit the blast reaches (HandleDelayedDetonate clears it, 0x331980 (release); BlastLOSTest and the PostTicks advance it); name: the user's decision, row M249 */
 	u32 m_remove_ASAP : 1; /* release: moved from the bool at +0xa0 to bit 7 of +5 (SetProjectile clears it 0x334108, HandleTimers sets it 0x332ba4 (release)) */
 	u32 m_frozen : 1; /* release: new member; bit 0 of +6: set on every projectile at the end of a mission (FreezeAll 0x3354a0 (release)): a detonating one reaches no more proximity hits, one also to be removed asap is ended by the ticks; name: the user's decision, row M250 */
-	u32 m_unused : 15; /* release: 15 bits, was 25 */
+	u32 m_unused : 13; /* release: 15 bits, was 25; 13 in SOCOM 2 */
 
 	GRENADE_STATE m_grenadestate;
 	PROJECTILE_TYPE m_shottype;
@@ -757,6 +883,8 @@ public:
 	CZAmmo* m_ammo;
 	
 	CPickup* m_pickup;
+
+	CProjectileNodeEx m_node_ex; /* SOCOM 2: new, +0x18; guess: the name. The class is 192 bytes */
 
 	zdb::CNode* m_instance;
 	zdb::CNode* m_owner;
@@ -801,27 +929,23 @@ public:
 	virtual bool PostTick(float); /* 0x319540: 1 when the slot can be freed */
 	CZProjectile();
 	~CZProjectile();
-	bool SetProjectile(zdb::CNode *, CZWeapon *, CZAmmo *, const CPnt3D *, const CPnt3D *, const CPnt3D *, int, zdb::CModel *, float, float);
+	bool SetProjectile(zdb::CNode *, CZWeapon *, CZAmmo *, const CPnt3D *, const CPnt3D *, const CPnt3D *, int, zdb::CModel *); /* SOCOM 2: without the two times */
 	void SetVelW(const CPnt3D *);
 	void SetModelOrientation(bool, const CPnt3D *);
 	bool HandleIntersections(float); /* 0x319190: 0/1 */
 	bool HandleTimers(); /* 0x318f90: 0/1 */
 	bool DoMiss(float, CPnt3D *); /* 0x318d70: 0/1 */
-	void DoHit(zdb::IntersectStruct *, float, float, CPnt3D *);
 	bool HandleBounce(zdb::IntersectStruct *, float, CPnt3D *); /* 0x318750: 0/1 */
-	bool HandleShotgunImpact(zdb::IntersectStruct *, float, float, CPnt3D *); /* 0x3185d0: 0/1 */
 	bool HandleImpact(zdb::IntersectStruct *, float, float, CPnt3D *); /* 0x318230: 0/1 */
 	void Cleanup();
 	void HandleDelayedDetonate();
 	zdb::CNode * GetInstance();
 	void SetInstance(zdb::CNode *);
-	float GetExplosionDamage();
 	float GetDamage(const CPnt3D *, float);
-	void GetDamage(const CPnt3D *, float *, float *, float);
-	void SetAnimInstance(CZAnim *);
+	float GetDamage(const CPnt3D *, float *, float *, float); /* SOCOM 2: returns the damage that went through */
 	bool IsInRange(const CPnt3D *, float); /* 0x317550: 0/1 */
 	void ReportGrenadeStatus();
-	void UpdateGrenade(CPnt3D *, CPnt3D *, GRENADE_STATE);
+	bool UpdateGrenade(GRENADE_STATE); /* SOCOM 2: position and velocity have their own functions; guess: the return, which no caller reads */
 	void SetProjectileState(PROJECTILE_STATE, bool);
 	bool WasDetonated(); /* 0x317350: 0/1 */
 	/* @socom-skeleton end 12CZProjectile */
@@ -831,6 +955,14 @@ public:
 	void SetPosStill(const CPnt3D *); /* release: new, 0x330620 (release); name: the user's decision (sheet 2 row 430) */
 	bool BlastLOSTest(); /* release: new, 0x331340 (release); name: the user's decision, row 212 */
 	bool InBlastRadius(zdb::DiIntersect *); /* release: new, 0x331550 (release); name: the user's decision, row 213 */
+	/* new in SOCOM 2 */
+	void Init(); /* 0x388500 (s2) */
+	bool UpdateGrenadeVel(const CPnt3D *); /* 0x3845d0 (s2) */
+	bool UpdateGrenadePos(const CPnt3D *); /* 0x384650 (s2) */
+	bool IsInExplosionCone(const CPnt3D *, const CPnt3D *, const CPnt3D *, float); /* 0x3847f0 (s2) */
+	void HandleDetonateExplosion(); /* 0x384fd0 (s2) */
+	void SetIgnoreBlastLOS(bool); /* 0x3856d0 (s2) */
+	bool GetIgnoreBlastLOS(); /* 0x3856f0 (s2) */
 };
 
 class CZWeaponList : public std::list<CZWeapon*>
@@ -849,6 +981,8 @@ public:
 	void InitializeWeapons();
 	void ClearAnimations();
 	/* @socom-skeleton end 12CZWeaponList */
+	int GetWeaponIndex(CZWeapon *); /* 0x3821d0 (s2), new */
+	void AddWeapon(CZWeapon *); /* 0x382410 (s2), new */
 };
 
 class CAccuracy
@@ -895,9 +1029,14 @@ public:
 	void Init(unsigned int);
 	void HookupReset();
 	void ReleaseAllActive();
-	void AcquireFlyout(CPnt3D &, CPnt3D &, CZAnim *, CZWeapon *, float, CMatrix *, CBBox *);
-	void ReleaseFlyout(CFlyout *, int);
-	void Tick(float);
+	bool AcquireFlyout(CPnt3D &, CPnt3D &, CZAnim *, CZWeapon *, float, CMatrix *, CBBox *); /* SOCOM 2: 0/1 */
+	bool ReleaseFlyout(CFlyout *, int); /* SOCOM 2: 0/1 */
+	bool Tick(float); /* SOCOM 2: 0/1 */
+	/* new in SOCOM 2; guess: the three statics' names */
+	static void RegisterFlyoutModel(zdb::CModel *); /* 0x3908a0 (s2) */
+	static CZAnim* m_tracer_anim_ally; /* 0x559ae8 (s2) */
+	static CZAnim* m_tracer_anim_enemy; /* 0x559aec (s2) */
+	static bool m_use_tracer_anims; /* 0x559af0 (s2): nothing sets it, so the tracers stay models */
 };
 /* @socom-skeleton end 14CFlyoutMachine */
 /* DWARF CZDecalDef (12 bytes): one decal texture and the size range it is drawn at */
@@ -941,17 +1080,17 @@ public:
 	~CZMarkList()
 	{
 		if (m_decalTexture != NULL)
-			_free(m_decalTexture, "zweapon.h", 1819); /* was 1826 */
+			_zfree(m_decalTexture, "zweapon.h", 2048);
 
 		m_decalTexture = NULL;
 
 		if (m_decalminsize != NULL)
-			_free(m_decalminsize, "zweapon.h", 1820); /* was 1827 */
+			_zfree(m_decalminsize, "zweapon.h", 2049);
 
 		m_decalminsize = NULL;
 
 		if (m_decalmaxsize != NULL)
-			_free(m_decalmaxsize, "zweapon.h", 1821); /* was 1828 */
+			_zfree(m_decalmaxsize, "zweapon.h", 2050);
 
 		m_decalmaxsize = NULL;
 	}
@@ -986,6 +1125,7 @@ class PlacedExplosive : public CZProjectile
 public:
 	bool m_detonate; /* DWARF +0xa8 (RemoteDetonate 0x315650). release: moved to +0xb8, as every member after it (+16: CZProjectile is 184 bytes; RemoteDetonate 0x32e878 (release)) */
 	bool m_remote; /* DWARF +0xa9 (CZProjectileList::GetNumRemoteExplosives) */
+	bool m_hold_detonation; /* SOCOM 2: new, +0xc2: the timed detonation waits; guess: the name, after its function */
 	zdb::CNode* m_attach_node; /* release: new member; +0xbc: the node the charge rides on (0x32e400 (release)); PostTick rebuilds the instance matrix from it every tick (0x32e5e8 (release)); name: the user's decision, row M256 */
 	zdb::CNode* m_placed_on; /* release: new member; +0xc0 (0x32e430 (release)): a C4 or claymore whose node (or a parent) is no longer active detonates (PostTick 0x32e564 (release)); name: the user's decision, row M257 */
 	CMatrix m_attach_matrix; /* release: new member; +0xd0, 16-aligned: the charge's matrix relative to m_attach_node (identity without one, 0x32e410 (release)); the class is 272 bytes (was 172: operator new in CZKit's placing, 0x2b5ae0 (release)); name: the user's decision, row M258 */
@@ -997,6 +1137,10 @@ public:
 	void SetAttachNode(zdb::CNode *, const CMatrix *); /* release: new, 0x32e400 (release); name: the user's decision (sheet 2 row 420) */
 	void SetPlacedOnNode(zdb::CNode *); /* release: new, 0x32e430 (release); name: the user's decision (sheet 2 row 421) */
 	bool HandleProximityHit(); /* release: new, 0x331280 (release); name: the user's decision, row 211 */
+	/* new in SOCOM 2 */
+	void SetHoldDetonation(bool); /* 0x3828c0 (s2) */
+	bool IsRemote(); /* 0x3828d0 (s2) */
+	void SetRemote(bool); /* 0x3828e0 (s2) */
 };
 /* @socom-skeleton end 15PlacedExplosive */
 

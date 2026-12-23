@@ -24,59 +24,87 @@
  * socom-owner-annotations end socom:work:source-segment-044 */
 
 #include "zweapon.h"
-#include "gamez/zSystem/zsys.h" /* _free, _strdup */
+#include "gamez/zSystem/zsys.h" /* _zfree, _zstrdup */
 
 /* @socom-skeleton stub m_ammolist__6CZAmmo */
 CZAmmoList CZAmmo::m_ammolist;
 
 /* @socom-skeleton body __ct__6CZAmmoFv */
+/* s2_proto 0x390460: deviating; the new members set (one projectile fired, acceleration 1, the rest 0) */
 CZAmmo::CZAmmo()
 {
-	/* 0x31fcd0: name, description and hit anim cleared, no id; the damage values are not
+	/* 0x31fcd0: names, description and hit anim cleared, no id; the damage values are not
 	 * set (ZWepReader reads them) */
 	m_name = NULL;
+	m_display_name = NULL;
 	m_description = NULL;
 	m_hitanim = NULL;
 	m_ID = EQUIP_AMMO::AMMO_NONE;
+	m_num_projectiles = 1;
+	m_blowback[0] = 0.0f;
+	m_blowback[1] = 0.0f;
+	m_proximity_distance = 0.0f;
+	m_acceleration_factor = 1.0f;
+	m_volatile = 0;
+	m_ignore_explosion_di = 0;
 }
 
 /* @socom-skeleton stub __dt__6CZAmmoFv */
+/* s2_proto 0x3903b0: deviating; the display name freed too; the line numbers */
 CZAmmo::~CZAmmo()
 {
 	/* 0x31fc40 */
 	if (m_name != NULL)
-		_free(m_name, "zwep_ammo.cpp", 27);
+		_zfree(m_name, "zwep_ammo.cpp", 35);
 
 	m_name = NULL;
 
+	if (m_display_name != NULL)
+		_zfree(m_display_name, "zwep_ammo.cpp", 36);
+
+	m_display_name = NULL;
+
 	if (m_description != NULL)
-		_free(m_description, "zwep_ammo.cpp", 28);
+		_zfree(m_description, "zwep_ammo.cpp", 37);
 
 	m_description = NULL;
 }
 
 /* @socom-skeleton body SetName__6CZAmmoFPc */
+/* s2_proto 0x390350: deviating; the line numbers; the layout */
 void CZAmmo::SetName(char *name)
 {
 	/* 0x31fbe0 */
 	if (m_name != NULL)
-		_free(m_name, "zwep_ammo.cpp", 33);
+		_zfree(m_name, "zwep_ammo.cpp", 42);
 
 	m_name = NULL;
-	m_name = _strdup(name, "zwep_ammo.cpp", 34);
+	m_name = _zstrdup(name, "zwep_ammo.cpp", 43);
+}
+
+/* s2_proto 0x3902f0: new; the name to show */
+void CZAmmo::SetDisplayName(char *name)
+{
+	if (m_display_name != NULL)
+		_zfree(m_display_name, "zwep_ammo.cpp", 47);
+
+	m_display_name = NULL;
+	m_display_name = _zstrdup(name, "zwep_ammo.cpp", 48);
 }
 
 /* @socom-skeleton stub SetDescription__6CZAmmoFPc */
+/* s2_proto 0x390290: deviating; the line numbers; the layout */
 void CZAmmo::SetDescription(char *description)
 {
 	/* 0x31fb80 */
 	if (m_description != NULL)
-		_free(m_description, "zwep_ammo.cpp", 40);
+		_zfree(m_description, "zwep_ammo.cpp", 54);
 
-	m_description = _strdup(description, "zwep_ammo.cpp", 42);
+	m_description = _zstrdup(description, "zwep_ammo.cpp", 56);
 }
 
 /* @socom-skeleton stub SetHitAnim__6CZAmmoFPCc */
+/* s2_proto 0x390250: deviating; source unchanged; the layout (CZAmmo has new members) */
 void CZAmmo::SetHitAnim(const char *name)
 {
 	/* 0x31fb40 */
@@ -84,30 +112,35 @@ void CZAmmo::SetHitAnim(const char *name)
 }
 
 /* @socom-skeleton stub SetImpactDamage__6CZAmmoFf */
+/* s2_proto 0x390240: deviating; source unchanged; the layout (CZAmmo has new members) */
 void CZAmmo::SetImpactDamage(float damage)
 {
 	m_impactDamage = damage;
 }
 
 /* @socom-skeleton stub SetStun__6CZAmmoFf */
+/* s2_proto 0x390230: deviating; source unchanged; the layout (CZAmmo has new members) */
 void CZAmmo::SetStun(float stun)
 {
 	m_stun = stun;
 }
 
 /* @socom-skeleton stub SetArmorPierce__6CZAmmoFf */
+/* s2_proto 0x390220: deviating; source unchanged; the layout (CZAmmo has new members) */
 void CZAmmo::SetArmorPierce(float pierce)
 {
 	m_pierce = pierce;
 }
 
 /* @socom-skeleton stub SetExplosionDamage__6CZAmmoFf */
+/* s2_proto 0x390210: deviating; source unchanged; the layout (CZAmmo has new members) */
 void CZAmmo::SetExplosionDamage(float damage)
 {
 	m_explosionDamage = damage;
 }
 
 /* @socom-skeleton stub SetExplosionRadius__6CZAmmoFf */
+/* s2_proto 0x390200: deviating; source unchanged; the layout (CZAmmo has new members) */
 void CZAmmo::SetExplosionRadius(float radius)
 {
 	m_explosionRadius = radius;
@@ -119,28 +152,119 @@ char * CZAmmo::GetName()
 	return m_name;
 }
 
+/* s2_proto 0x3901f0: new; the name to show */
+char * CZAmmo::GetDisplayName()
+{
+	return m_display_name;
+}
+
 /* @socom-skeleton stub GetImpactDamage__6CZAmmoFv */
+/* s2_proto 0x3901d0: deviating; source unchanged; the layout (CZAmmo has new members) */
 float CZAmmo::GetImpactDamage()
 {
 	return m_impactDamage;
 }
 
 /* @socom-skeleton stub GetArmorPierce__6CZAmmoFv */
+/* s2_proto 0x3901c0: deviating; source unchanged; the layout (CZAmmo has new members) */
 float CZAmmo::GetArmorPierce()
 {
 	return m_pierce;
 }
 
 /* @socom-skeleton stub GetExplosionDamage__6CZAmmoFv */
+/* s2_proto 0x3901b0: deviating; source unchanged; the layout (CZAmmo has new members) */
 float CZAmmo::GetExplosionDamage()
 {
 	return m_explosionDamage;
 }
 
 /* @socom-skeleton stub GetExplosionRadius__6CZAmmoFv */
+/* s2_proto 0x3901a0: deviating; source unchanged; the layout (CZAmmo has new members) */
 float CZAmmo::GetExplosionRadius()
 {
 	return m_explosionRadius;
+}
+
+/* s2_proto 0x390190: new; the shots one round fires */
+void CZAmmo::SetNumProjectilesFired(int count)
+{
+	m_num_projectiles = count;
+}
+
+/* s2_proto 0x390180: new; the shots one round fires */
+int CZAmmo::GetNumProjectilesFired()
+{
+	return m_num_projectiles;
+}
+
+/* s2_proto 0x390160: new; one of the two blowback distances, kept squared */
+void CZAmmo::SetBlowback(unsigned char index, float distance)
+{
+	m_blowback[index] = distance * distance;
+}
+
+/* s2_proto 0x3900f0: new; the backblast's strength at a squared distance: 1 to the first distance, down to 0 at the second */
+float CZAmmo::GetBlowbackScale(float distance_sq)
+{
+	if (m_blowback[1] == 0.0f)
+		return 0.0f;
+
+	if (distance_sq < m_blowback[0])
+		return 1.0f;
+
+	if (distance_sq < m_blowback[1])
+		return 1.0f - (distance_sq - m_blowback[0]) / (m_blowback[1] - m_blowback[0]);
+
+	return 0.0f;
+}
+
+/* s2_proto 0x3900e0: new; kept squared */
+void CZAmmo::SetProximityDistance(float distance)
+{
+	m_proximity_distance = distance * distance;
+}
+
+/* s2_proto 0x3900d0: new; the squared distance */
+float CZAmmo::GetProximityDistance()
+{
+	return m_proximity_distance;
+}
+
+/* s2_proto 0x3900c0: new; of a launched missile */
+float CZAmmo::GetAccelerationFactor()
+{
+	return m_acceleration_factor;
+}
+
+/* s2_proto 0x3900b0: new; of a launched missile */
+void CZAmmo::SetAccelerationFactor(float factor)
+{
+	m_acceleration_factor = factor;
+}
+
+/* s2_proto 0x3900a0: new; whether a shot can end its projectile */
+bool CZAmmo::GetVolitile()
+{
+	return m_volatile;
+}
+
+/* s2_proto 0x390080: new; whether a shot can end its projectile */
+void CZAmmo::SetVolitile(bool volitile)
+{
+	m_volatile = volitile;
+}
+
+/* s2_proto 0x390060: new; whether its blast needs no free line */
+bool CZAmmo::GetIgnoreExplosionDI()
+{
+	return m_ignore_explosion_di;
+}
+
+/* s2_proto 0x390040: new; whether its blast needs no free line */
+void CZAmmo::SetIgnoreExplosionDI(bool ignore)
+{
+	m_ignore_explosion_di = ignore;
 }
 
 /* @socom-skeleton stub GetAmmo__6CZAmmoF10EQUIP_AMMO */
@@ -156,3 +280,8 @@ EQUIP_AMMO CZAmmo::GetAmmoId(const char *name)
 	/* 0x31fa80 */
 	return m_ammolist.GetAmmoId(name);
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* 0x54f060 (s2), changed: compiler only; the static initialiser: only the addresses */
+/* s2_proto 0x5d8cc0: new; the exit record of m_ammolist (__register_global_object) */
+/* s2_proto: removed; (0x52a4f0) the exit record of m_ammolist, now 0x5d8cc0 */

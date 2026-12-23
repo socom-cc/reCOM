@@ -292,7 +292,7 @@ void CSealCtrl::OnWeaponEvent(CZProjectile *proj, unsigned int, void *)
 	/* 0x288150 (a projectile's flight past the seal): another's bullet whose frame segment
 	 * passes within 70 of the seal makes a shot-at AI event (12, 0.5 s, radius 1500, by the
 	 * shooter); within 20 the weapon's bullet-pass sound plays where it passed closest */
-	if (proj->m_weapon == NULL || !proj->m_weapon->IsDirectFire() || proj->m_isplayer)
+	if (proj->m_weapon == NULL || !proj->m_weapon->IsDirectFire() || proj->m_fired_by_player)
 		return;
 
 	const CPnt3D *pos = m_entity->GetPosW();
@@ -1352,7 +1352,7 @@ bool CSealCtrl::PreTick(float dT)
 			break;
 		}
 
-		bool grenade = kit->GetCurItemIDType() == (EQUIP_ITEM)0x78;
+		bool grenade = kit->GetCurItemIDType() == EQUIP_ITEM::EQUIP_GRENADE;
 
 		switch (m_trigger)
 		{

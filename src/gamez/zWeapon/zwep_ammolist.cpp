@@ -21,6 +21,7 @@ CZAmmoList::CZAmmoList()
 }
 
 /* @socom-skeleton stub __dt__10CZAmmoListFv */
+/* s2_proto 0x382790: deviating; compiler only; the list walk in line */
 CZAmmoList::~CZAmmoList()
 {
 	/* 0x3152a0: deletes every ammo, then the nodes */
@@ -34,6 +35,7 @@ CZAmmoList::~CZAmmoList()
 }
 
 /* @socom-skeleton stub AddAmmo__10CZAmmoListFP6CZAmmo */
+/* s2_proto 0x382740: deviating; compiler only; the push_back in line */
 void CZAmmoList::AddAmmo(CZAmmo *ammo)
 {
 	/* 0x315250: appended unless NULL */
@@ -42,6 +44,7 @@ void CZAmmoList::AddAmmo(CZAmmo *ammo)
 }
 
 /* @socom-skeleton stub GetAmmo__10CZAmmoListFPCc */
+/* s2_proto 0x382690: deviating; compiler only; the list walk in line */
 CZAmmo * CZAmmoList::GetAmmo(const char *name)
 {
 	/* 0x315180: by name (strcmp); NULL for a NULL name */
@@ -58,6 +61,7 @@ CZAmmo * CZAmmoList::GetAmmo(const char *name)
 }
 
 /* @socom-skeleton stub GetAmmo__10CZAmmoListFi */
+/* s2_proto 0x382650: deviating; compiler only; the list walk in line */
 CZAmmo * CZAmmoList::GetAmmo(int index)
 {
 	/* 0x3150e0 */
@@ -73,6 +77,7 @@ CZAmmo * CZAmmoList::GetAmmo(int index)
 }
 
 /* @socom-skeleton stub GetAmmo__10CZAmmoListF10EQUIP_AMMO */
+/* s2_proto 0x3825d0: deviating; compiler only; the list walk in line */
 CZAmmo * CZAmmoList::GetAmmo(EQUIP_AMMO id)
 {
 	/* 0x315030 */
@@ -86,22 +91,10 @@ CZAmmo * CZAmmoList::GetAmmo(EQUIP_AMMO id)
 }
 
 /* @socom-skeleton stub GetAmmoId__10CZAmmoListFPCc */
+/* s2_proto 0x3825a0: deviating; GetAmmo finds it */
 EQUIP_AMMO CZAmmoList::GetAmmoId(const char *name)
 {
 	/* 0x314f50: by name; AMMO_NONE for a NULL or unknown name */
-	CZAmmo *ammo = NULL;
-
-	if (name != NULL)
-	{
-		for (iterator it = begin(); it != end(); ++it)
-		{
-			if (strcmp(name, (*it)->GetName()) == 0)
-			{
-				ammo = *it;
-				break;
-			}
-		}
-	}
-
+	CZAmmo *ammo = GetAmmo(name);
 	return ammo != NULL ? ammo->m_ID : EQUIP_AMMO::AMMO_NONE;
 }

@@ -1920,7 +1920,7 @@ void _OnMissionComplete()
 			/* 0x1f9364 (release): first zSeal's new CZSealBody::ResetGear (0x279bc0 (release))
 			 * on the player (name: the user's decision, row 135) */
 			player->ResetGear();
-			projectiles->Clear(player->m_id);
+			projectiles->Clear(player->m_id, EQUIP_ITEM::EQUIP_NONE);
 		}
 
 		CPickup::Close(false);

@@ -3592,7 +3592,7 @@ void CZSealBody::HandleDamageNonExplosive(CZProjectile *projectile, CZBodyPart *
 	 * hips), the legs (thigh, calf). Head and body hits remember the projectile. A leg hit
 	 * once the right leg is spent goes to the body instead. ELF quirk kept: the left leg
 	 * tests m_rleg_health too. The location argument is not read. */
-	if (theNetwork.m_bNetwork && !projectile->m_isplayer)
+	if (theNetwork.m_bNetwork && !projectile->m_fired_by_player)
 		return;
 
 	bool body = false;
@@ -5770,7 +5770,7 @@ bool CZSealBody::DamageHead(CZProjectile *projectile)
 			m_stats.WasHit(*this);
 		}
 
-		if (m_stats.m_headhits < 1 && projectile->GetExplosionDamage() == 0.0f)
+		if (m_stats.m_headhits < 1 && projectile->m_ammo->GetExplosionDamage() == 0.0f)
 		{
 			if (shooter != NULL)
 				shooter->m_stats.HeadShot(*shooter);
@@ -8313,9 +8313,9 @@ CPickup * CZSealBody::DropItem(int index, bool noanim)
 	CPnt3D local = CPnt3D::zero;
 	CZBodyPart *part;
 
-	if (weapon->m_type == SEAL_ITEM::itemPistol)
+	if (SealItemOf(weapon) == SEAL_ITEM::itemPistol)
 		part = m_weapons[(u32)SEAL_ITEM::itemPistol];
-	else if (weapon->m_type == SEAL_ITEM::itemRifle)
+	else if (SealItemOf(weapon) == SEAL_ITEM::itemRifle)
 		part = m_weapons[(u32)SEAL_ITEM::itemRifle];
 	else
 		return NULL;
@@ -8357,7 +8357,7 @@ CPickup * CZSealBody::DropItem(int index, bool noanim)
 	CPickup *pickup = CPickup::Create(m_id, CPickup::PU_WEAPON, model, weapon);
 
 	if (pickup != NULL && weapon != NULL)
-		pickup->m_secondary = weapon->m_type == SEAL_ITEM::itemPistol;
+		pickup->m_secondary = SealItemOf(weapon) == SEAL_ITEM::itemPistol;
 
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("PICKUP: %s drops %s (pickup %d%s) at %.1f %.1f %.1f", m_node != NULL ? m_node->m_name : "-",
@@ -8442,7 +8442,7 @@ void CZSealBody::PickupItem(CPickup *pickup)
 	if (weapon == NULL)
 		return;
 
-	SEAL_ITEM type = weapon->m_type;
+	SEAL_ITEM type = SealItemOf(weapon);
 	s32 slot;
 
 	if (type == SEAL_ITEM::itemPistol)
@@ -8528,7 +8528,7 @@ void CZSealBody::RemotePickupItem(CPickup *pickup)
 		return;
 
 	CZFTSWeapon *weapon = static_cast<CZFTSWeapon *>(pickup->m_data);
-	SEAL_ITEM type = weapon->m_type;
+	SEAL_ITEM type = SealItemOf(weapon);
 	int slot = -1;
 
 	if (type == SEAL_ITEM::itemPistol)
@@ -8753,7 +8753,7 @@ void CZSealBody::CreateNetWeaponPickup(unsigned short item, unsigned int netid, 
 	}
 
 	if (weapon != NULL)
-		pickup->m_secondary = weapon->m_type == SEAL_ITEM::itemPistol;
+		pickup->m_secondary = SealItemOf(weapon) == SEAL_ITEM::itemPistol;
 
 	if (m_dropanim != NULL)
 		m_dropanim->ActivateArg(1, 3, pickup->m_node, 0);

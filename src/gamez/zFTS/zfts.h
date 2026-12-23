@@ -634,6 +634,7 @@ public:
 	static void RemoteGrenadeDeletionCallback(int, int);
 	static int CreateLocalGrenade(CZProjectile *);
 	static void UpdateLocalGrenade(CZProjectile *);
+	static void OnProjectileDestroyed(CZProjectile *, zdb::IntersectStruct *, CZProjectile *); /* 0x383f50 (s2), new; zWeapon's (zwep_projectile.cpp) */
 	/* port: no DWARF type; the 36-byte "GrenadeState" network structure (zNetRegisterGrenade
 	 * 0x206d20; the two pointers are local, not sent) */
 	struct TypeGrenadeState

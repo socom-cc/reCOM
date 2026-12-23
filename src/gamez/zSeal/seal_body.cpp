@@ -3938,7 +3938,7 @@ void CZSealBody::Recoil()
 		CTargetMods *mods = weapon->TargetMods((u8)GetStance(false));
 
 		if (mods->GetTarget_DilateUponMovement() > 0.0f)
-			t *= mods->GetTarget_DilateUponMovementSqrt();
+			t *= mods->m_target_dilateuponmovementSqrt;
 	}
 
 	t *= 0.5f;

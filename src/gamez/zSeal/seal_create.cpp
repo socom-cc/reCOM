@@ -148,9 +148,9 @@ void CZSealBody::PostCreateSeal(CZSealBody *seal, CSealCtrl *controller)
 				strlen(model); /* ELF: the length is computed and dropped */
 				const char *where = "grenade";
 
-				if (weapon->m_type == SEAL_ITEM::itemPistol)
+				if (SealItemOf(weapon) == SEAL_ITEM::itemPistol)
 					where = "pistol";
-				else if (weapon->m_type == SEAL_ITEM::itemRifle)
+				else if (SealItemOf(weapon) == SEAL_ITEM::itemRifle)
 					where = "rifle";
 
 				kit->InitItemModel(model, where);
@@ -172,7 +172,7 @@ void CZSealBody::PostCreateSeal(CZSealBody *seal, CSealCtrl *controller)
 		CZFTSWeapon *first = kit->m_item[0];
 		SOCOM_PORT_TRACE("WEP: seal kit %d items (type weapons %d), slot 0 %s model %s type %d", kit->m_num_items,
 			(int)type->m_weapons.size(), first != NULL ? first->GetName() : "-", first != NULL ? first->GetModelName() : "-",
-			first != NULL ? (int)first->m_type : -1);
+			first != NULL ? (int)first->GetIDType() : -1);
 #endif
 	}
 
@@ -353,7 +353,7 @@ void CZSealBody::Destroy(CZSealBody *seal)
 		return;
 
 	if (CZWeapon::m_pProjectilelist != NULL)
-		CZWeapon::m_pProjectilelist->Clear((int)id);
+		CZWeapon::m_pProjectilelist->Clear((int)id, EQUIP_ITEM::EQUIP_NONE);
 
 	CZSealState::SealDeleteCleanup((int)id);
 	seal->SetHealth(0.0f, (SEAL_DEATH_TYPE)0);

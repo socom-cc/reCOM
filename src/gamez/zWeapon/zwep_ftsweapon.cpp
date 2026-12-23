@@ -72,10 +72,11 @@ class CTargetMods;
 
 /* @socom-skeleton body __ct__11CZFTSWeaponFv */
 /* release 0x32f1a0: deviating; source unchanged; the three CTargetMods are 84 bytes each, the members after them 24 further (the layout) */
+/* s2_proto 0x3838f0: deviating; one slot (m_slot_cost); SOCOM 1's m_type is gone; the layout */
 CZFTSWeapon::CZFTSWeapon()
 {
 	/* 0x315e90: three target mods, the rumbles off, burst counts 0xffffff, accuracy scalars 1,
-	 * slope 0. ELF: m_type is not set here (ZWepReader reads 'Type'). */
+	 * slope 0, one slot. */
 	m_rumblehigh_enable = false;
 	m_rumblehigh_time = 0.0f;
 	m_rumblelow_enable = false;
@@ -86,10 +87,12 @@ CZFTSWeapon::CZFTSWeapon()
 	m_accuracy_scalar_min = 1.0f;
 	m_accuracy_scalar_max = 1.0f;
 	m_accuracy_slope = 0.0f;
+	m_slot_cost = 1;
 }
 
 /* @socom-skeleton stub AccuracyBurstCnt_Min__11CZFTSWeaponCFv */
 /* release 0x32f190: deviating; source unchanged; m_accuracy_burstcnt_min at +0x1c0 (the layout) */
+/* s2_proto 0x3838e0: deviating; source unchanged; the layout (CZWeapon has new members) */
 int CZFTSWeapon::AccuracyBurstCnt_Min() const
 {
 	/* 0x315e80 */
@@ -98,6 +101,7 @@ int CZFTSWeapon::AccuracyBurstCnt_Min() const
 
 /* @socom-skeleton stub AccuracyBurstCnt_Max__11CZFTSWeaponCFv */
 /* release 0x32f180: deviating; source unchanged; m_accuracy_burstcnt_max at +0x1c4 (the layout) */
+/* s2_proto 0x3838d0: deviating; source unchanged; the layout (CZWeapon has new members) */
 int CZFTSWeapon::AccuracyBurstCnt_Max() const
 {
 	/* 0x315e70 */
@@ -106,6 +110,7 @@ int CZFTSWeapon::AccuracyBurstCnt_Max() const
 
 /* @socom-skeleton stub AccuracyBurstCnt_Min__11CZFTSWeaponFi */
 /* release 0x32f120: deviating; source unchanged; the accuracy members 24 further (the layout) */
+/* s2_proto 0x383880: deviating; source unchanged; the layout (CZWeapon has new members) */
 void CZFTSWeapon::AccuracyBurstCnt_Min(int count)
 {
 	/* 0x315e10: the scalar slope over the burst count span (0 for an empty span) */
@@ -116,6 +121,7 @@ void CZFTSWeapon::AccuracyBurstCnt_Min(int count)
 
 /* @socom-skeleton stub AccuracyBurstCnt_Max__11CZFTSWeaponFi */
 /* release 0x32f0c0: deviating; source unchanged; the accuracy members 24 further (the layout) */
+/* s2_proto 0x383830: deviating; source unchanged; the layout (CZWeapon has new members) */
 void CZFTSWeapon::AccuracyBurstCnt_Max(int count)
 {
 	/* 0x315db0 */
@@ -126,6 +132,7 @@ void CZFTSWeapon::AccuracyBurstCnt_Max(int count)
 
 /* @socom-skeleton stub AccuracyScalar_Min__11CZFTSWeaponFf */
 /* release 0x32f060: deviating; source unchanged; the accuracy members 24 further (the layout) */
+/* s2_proto 0x3837e0: deviating; source unchanged; the layout (CZWeapon has new members) */
 void CZFTSWeapon::AccuracyScalar_Min(float scalar)
 {
 	/* 0x315d50 */
@@ -136,6 +143,7 @@ void CZFTSWeapon::AccuracyScalar_Min(float scalar)
 
 /* @socom-skeleton stub AccuracyScalar_Max__11CZFTSWeaponFf */
 /* release 0x32f000: deviating; source unchanged; the accuracy members 24 further (the layout) */
+/* s2_proto 0x383790: deviating; source unchanged; the layout (CZWeapon has new members) */
 void CZFTSWeapon::AccuracyScalar_Max(float scalar)
 {
 	/* 0x315cf0 */
@@ -234,10 +242,7 @@ float CTargetMods::GetTarget_DilateUponMovement() const
 }
 
 /* @socom-skeleton stub GetTarget_DilateUponMovementSqrt__11CTargetModsCFv */
-float CTargetMods::GetTarget_DilateUponMovementSqrt() const
-{
-	return m_target_dilateuponmovementSqrt;
-}
+/* s2_proto: removed; nothing calls it any more */
 
 /* @socom-skeleton stub GetTarget_Constrict__11CTargetModsCFv */
 float CTargetMods::GetTarget_Constrict() const
@@ -367,6 +372,7 @@ float CTargetMods::GetFireRifle_KickRandomDist() const
 
 /* @socom-skeleton stub SetRumbleHigh_Time__11CZFTSWeaponFf */
 /* release 0x32ed80: deviating; source unchanged; the rumble members 24 further (the layout) */
+/* s2_proto 0x383530: deviating; source unchanged; the layout (CZWeapon has new members) */
 void CZFTSWeapon::SetRumbleHigh_Time(float time)
 {
 	/* 0x315a70: enabled by a positive time */
@@ -376,6 +382,7 @@ void CZFTSWeapon::SetRumbleHigh_Time(float time)
 
 /* @socom-skeleton stub GetRumbleHigh_Enable__11CZFTSWeaponCFv */
 /* release 0x32ed70: deviating; source unchanged; m_rumblehigh_enable at +0x1ac (the layout) */
+/* s2_proto 0x383520: deviating; source unchanged; the layout (CZWeapon has new members) */
 unsigned char CZFTSWeapon::GetRumbleHigh_Enable() const
 {
 	return m_rumblehigh_enable;
@@ -383,6 +390,7 @@ unsigned char CZFTSWeapon::GetRumbleHigh_Enable() const
 
 /* @socom-skeleton stub GetRumbleHigh_Time__11CZFTSWeaponCFv */
 /* release 0x32ed60: deviating; source unchanged; m_rumblehigh_time at +0x1b0 (the layout) */
+/* s2_proto 0x383510: deviating; source unchanged; the layout (CZWeapon has new members) */
 float CZFTSWeapon::GetRumbleHigh_Time() const
 {
 	return m_rumblehigh_time;
@@ -390,6 +398,7 @@ float CZFTSWeapon::GetRumbleHigh_Time() const
 
 /* @socom-skeleton stub SetRumbleLow_Time__11CZFTSWeaponFf */
 /* release 0x32ed30: deviating; source unchanged; the rumble members 24 further (the layout) */
+/* s2_proto 0x3834f0: deviating; source unchanged; the layout (CZWeapon has new members) */
 void CZFTSWeapon::SetRumbleLow_Time(float time)
 {
 	/* 0x315a20 */
@@ -399,6 +408,7 @@ void CZFTSWeapon::SetRumbleLow_Time(float time)
 
 /* @socom-skeleton stub SetRumbleLow_Power__11CZFTSWeaponFf */
 /* release 0x32ed00: deviating; source unchanged; the rumble members 24 further (the layout) */
+/* s2_proto 0x3834d0: deviating; source unchanged; the layout (CZWeapon has new members) */
 void CZFTSWeapon::SetRumbleLow_Power(float power)
 {
 	/* 0x3159f0: ELF: the power also sets the low rumble's enable */
@@ -408,6 +418,7 @@ void CZFTSWeapon::SetRumbleLow_Power(float power)
 
 /* @socom-skeleton stub GetRumbleLow_Enable__11CZFTSWeaponCFv */
 /* release 0x32ecf0: deviating; source unchanged; m_rumblelow_enable at +0x1b4 (the layout) */
+/* s2_proto 0x3834c0: deviating; source unchanged; the layout (CZWeapon has new members) */
 unsigned char CZFTSWeapon::GetRumbleLow_Enable() const
 {
 	return m_rumblelow_enable;
@@ -415,6 +426,7 @@ unsigned char CZFTSWeapon::GetRumbleLow_Enable() const
 
 /* @socom-skeleton stub GetRumbleLow_Time__11CZFTSWeaponCFv */
 /* release 0x32ece0: deviating; source unchanged; m_rumblelow_time at +0x1b8 (the layout) */
+/* s2_proto 0x3834b0: deviating; source unchanged; the layout (CZWeapon has new members) */
 float CZFTSWeapon::GetRumbleLow_Time() const
 {
 	return m_rumblelow_time;
@@ -422,6 +434,7 @@ float CZFTSWeapon::GetRumbleLow_Time() const
 
 /* @socom-skeleton stub GetRumbleLow_Power__11CZFTSWeaponCFv */
 /* release 0x32ecd0: deviating; source unchanged; m_rumblelow_power at +0x1bc (the layout) */
+/* s2_proto 0x3834a0: deviating; source unchanged; the layout (CZWeapon has new members) */
 float CZFTSWeapon::GetRumbleLow_Power() const
 {
 	return m_rumblelow_power;
@@ -429,20 +442,11 @@ float CZFTSWeapon::GetRumbleLow_Power() const
 
 /* @socom-skeleton stub GetZoommode__11CZFTSWeaponFi */
 /* release 0x32ec60: deviating; source unchanged; m_zoommode at +0x1d8 (the layout) */
-float CZFTSWeapon::GetZoommode(int index)
-{
-	/* 0x315950: zoom index-1 for 1 <= index <= count, else 0 */
-	if ((u32)m_zoommode.size() < (u32)index || index < 0)
-		return 0.0f;
-
-	if (index - 1 < 0)
-		return 0.0f;
-
-	return m_zoommode[index - 1];
-}
+/* s2_proto: removed; inlined in its last caller (zSeal) */
 
 /* @socom-skeleton stub AddZoommode__11CZFTSWeaponFf */
 /* release 0x32ec10: deviating; source unchanged; m_zoommode at +0x1d8 (the layout) */
+/* s2_proto 0x383460: deviating; source unchanged; the layout (CZWeapon has new members) */
 void CZFTSWeapon::AddZoommode(float range)
 {
 	/* 0x315900 */
@@ -456,7 +460,14 @@ float CZFTSWeapon::ResolveFTSDamage(float damage)
 	return 14.0f * damage;
 }
 
+/* s2_proto 0x383400: new; weapon ids 52 and 61 */
+bool CZFTSWeapon::IsM203Weapon(EQUIP_ITEM id)
+{
+	return (u8)id == 52 || (u8)id == 61;
+}
+
 /* @socom-skeleton stub IsM203Weapon__11CZFTSWeaponFv */
+/* s2_proto 0x383430: deviating; source unchanged; the layout (CZWeapon has new members) */
 bool CZFTSWeapon::IsM203Weapon()
 {
 	/* 0x3158c0: weapon ids 52 and 61 */
@@ -464,28 +475,87 @@ bool CZFTSWeapon::IsM203Weapon()
 }
 
 /* @socom-skeleton stub IsGrenadeLauncherWeapon__11CZFTSWeaponFv */
+/* s2_proto 0x383370: deviating; weapon 63 and the launchers too */
 bool CZFTSWeapon::IsGrenadeLauncherWeapon()
 {
-	/* 0x315880: weapon ids 52, 61, 142 and 143 */
-	u8 id = (u8)m_ID;
-	return id == 52 || id == 61 || id == 142 || id == 143;
+	/* 0x315880: weapon ids 52, 61, 63, 142 and 143, or a launcher */
+	return IsGrenadeLauncherId() || GetIDType() == EQUIP_ITEM::EQUIP_LAUNCHER;
 }
 
 /* @socom-skeleton stub IsGrenadeLauncherAmmo__11CZFTSWeaponFv */
+/* s2_proto 0x383310: deviating; a launched missile too */
 bool CZFTSWeapon::IsGrenadeLauncherAmmo()
 {
-	/* 0x315850: a launched grenade */
-	return GetIDType() == EQUIP_ITEM::EQUIP_LAUNCHED_GRENADE;
+	/* 0x315850: a launched grenade or missile */
+	return GetIDType() == EQUIP_ITEM::EQUIP_LAUNCHED_GRENADE || GetIDType() == EQUIP_ITEM::EQUIP_LAUNCHED_MISSILE;
+}
+
+/* s2_proto 0x3832c0: new; weapon ids 52, 61, 63, 142 and 143 */
+bool CZFTSWeapon::IsGrenadeLauncherId()
+{
+	u8 id = (u8)m_ID;
+	return id == 52 || id == 61 || (u32)(id - 142) < 2 || id == 63;
+}
+
+/* s2_proto 0x383290: new; a launcher (type 145) */
+bool CZFTSWeapon::IsRocketLauncher()
+{
+	return GetIDType() == EQUIP_ITEM::EQUIP_LAUNCHER;
+}
+
+/* s2_proto 0x383260: new; a launched missile (type 185) */
+bool CZFTSWeapon::IsLaunchedMissile()
+{
+	return GetIDType() == EQUIP_ITEM::EQUIP_LAUNCHED_MISSILE;
+}
+
+/* s2_proto 0x383210: new; a launched missile (type 185) */
+bool CZFTSWeapon::IsRocketLauncherAmmo()
+{
+	/* the ELF calls GetIDType twice and drops the first result */
+	return GetIDType() == EQUIP_ITEM::EQUIP_LAUNCHED_MISSILE;
+}
+
+/* s2_proto 0x383110: new; the rounds of one kind of launcher: 1 a grenade launcher's (ids 176 to 179), 2 an M203's (171 to 175), 3 to 5 the missiles 185, 186 and 181 to 183 */
+bool CZFTSWeapon::IsLauncherAmmoOfKind(int kind)
+{
+	u8 id = (u8)m_ID;
+
+	switch ((u8)kind)
+	{
+	case 1:
+		return (u32)(id - 176) < 3 || id == 179;
+
+	case 2:
+		return (u32)(id - 171) < 3 || id == 175 || id == 174;
+
+	case 3:
+		return id == 185;
+
+	case 4:
+		return id == 186;
+
+	case 5:
+		return (u32)(id - 181) < 2 || id == 183;
+	}
+
+	return false;
+}
+
+/* s2_proto 0x383100: new; the item's number */
+EQUIP_ITEM CZFTSWeapon::GetWeaponID()
+{
+	return m_ID;
+}
+
+/* s2_proto 0x3830a0: new; the silenced weapons: ids 67, 33, 105, 62 and 16 */
+bool CZFTSWeapon::IsSilenced(EQUIP_ITEM id)
+{
+	return (u8)id == 67 || (u8)id == 33 || (u8)id == 105 || (u8)id == 62 || (u8)id == 16;
 }
 
 /* release 0x32eb20: new */
-bool CZFTSWeapon::IsGrenadeLauncherGrenade()
-{
-	/* name: the user's decision (name sheet -2, row 426). CZKit::FindNextGrenadeLauncherAmmo: the
-	 * grenade launcher's rounds, ids 176-179 (GL_HE, GL_IL, GL_SMOKE, GL_FRAG) */
-	u8 id = (u8)m_ID;
-	return id == 176 || (u32)(id - 177) < 2 || id == 179;
-}
+/* gone in SOCOM 2: CZFTSWeapon::IsGrenadeLauncherGrenade; IsLauncherAmmoOfKind(1) in its place */
 
 /* @socom-skeleton stub GetWiggleReport__11CTargetModsFv */
 float CTargetMods::GetWiggleReport()
@@ -529,6 +599,7 @@ void CTargetMods::SetKickEndScale(float v)
 
 /* @socom-skeleton stub TargetMods__11CZFTSWeaponFi */
 /* release 0x32ea90: deviating; source unchanged; the stride 84 (the CTargetMods layout) */
+/* s2_proto 0x383010: deviating; source unchanged; the layout (CZWeapon has new members) */
 CTargetMods * CZFTSWeapon::TargetMods(int stance)
 {
 	/* 0x315800: 0 past the three */
@@ -568,6 +639,7 @@ CTargetMods::CTargetMods()
 
 /* @socom-skeleton body GetZoomRange__11CZFTSWeaponFUi */
 /* release 0x32e9e0: deviating; source unchanged; m_zoommode at +0x1d8 (the layout) */
+/* s2_proto 0x382f60: deviating; source unchanged; the layout (CZWeapon has new members) */
 float CZFTSWeapon::GetZoomRange(unsigned int range_level)
 {
 	/* 0x315760: the zoom mode's range, 500 past the list (was a provisional body on the
@@ -576,4 +648,22 @@ float CZFTSWeapon::GetZoomRange(unsigned int range_level)
 		return m_zoommode[range_level];
 
 	return 500.0f;
+}
+
+/* s2_proto 0x382f50: new; the slots the item takes in a kit */
+int CZFTSWeapon::GetSlotCost()
+{
+	return m_slot_cost;
+}
+
+/* s2_proto 0x382f40: new; the slots the item takes in a kit */
+void CZFTSWeapon::SetSlotCost(int cost)
+{
+	m_slot_cost = cost;
+}
+
+/* s2_proto 0x382f10: new; the other way round than ResolveFTSDamage */
+float CZFTSWeapon::InvFTSDamage(float damage)
+{
+	return damage / 14.0f;
 }

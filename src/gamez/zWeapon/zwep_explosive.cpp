@@ -19,13 +19,15 @@
 #include "gamez/zNode/node_world.h" /* CWorld (texture sets, the blast) */
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
-static unsigned char MultiplayerMsgStrings[28];
+/* s2_proto: removed; (0x52a3c0, its exit record 0x52a3b0) the unit has no copy of the table any more (some others still have theirs) and no initialiser */
 
 /* @socom-skeleton stub __ct__15PlacedExplosiveFv */
 /* release 0x32e960: deviating; the new members: no attach node or placed-on node, the attach matrix the identity (its constructor, then again in the body); the layout */
+/* s2_proto 0x382eb0: deviating; source unchanged; the layout; the new members m_remote and m_hold_detonation are not set here either */
 PlacedExplosive::PlacedExplosive()
 {
-	/* 0x315710: not detonating, no fuse (9999999) */
+	/* 0x315710: not detonating, no fuse (9999999). ELF quirk kept: m_remote and m_hold_detonation
+	 * are not set (HandleRemotePlaceExplosive sets both) */
 	m_detonate = false;
 	m_time = 9999999.0f;
 	m_attach_node = NULL;
@@ -35,6 +37,7 @@ PlacedExplosive::PlacedExplosive()
 
 /* @socom-skeleton stub __dt__15PlacedExplosiveFv */
 /* release 0x32e880: deviating; each DI is released only when set, and the blast's line-test DI (m_los_di) goes back to the direct-fire pool too; the layout */
+/* s2_proto 0x382dc0: deviating; source unchanged; the layout (CZProjectile has new members) */
 PlacedExplosive::~PlacedExplosive()
 {
 	/* 0x315660: the instance leaves the character texture sets and the DI goes back to its
@@ -57,6 +60,7 @@ PlacedExplosive::~PlacedExplosive()
 
 /* @socom-skeleton stub RemoteDetonate__15PlacedExplosiveFv */
 /* release 0x32e870: deviating; source unchanged; m_detonate at +0xb8 (the layout) */
+/* s2_proto 0x382db0: deviating; source unchanged; the layout (CZProjectile has new members) */
 void PlacedExplosive::RemoteDetonate()
 {
 	/* 0x315650 (CZKit::DetonateRemoteExplosives): the next PostTick detonates it */
@@ -65,13 +69,15 @@ void PlacedExplosive::RemoteDetonate()
 
 /* @socom-skeleton stub PostTick__15PlacedExplosiveFf */
 /* release 0x32e540: deviating; first a C4 or claymore in the flyout state whose placed-on node (or a parent) is no longer active detonates, and an attached charge takes its node's world matrix; a frozen charge to be removed ends as a removed one; the new detonating state hands one proximity hit per tick to HandleProximityHit (none when frozen), then the charge is detonated (removed when m_remove_ASAP); the states renumbered; the layout */
+/* s2_proto 0x382a30: deviating; one to be removed as soon as it can be is removed after its blast; the fuse of a held charge (m_hold_detonation) ends nothing; the layout */
 bool PlacedExplosive::PostTick(float dT)
 {
 	/* 0x315490 (CZProjectileList::PostTick; true: finished, the list destroys it). Removed:
 	 * done (a network game reports the removal). Blast registered: the detonation (anim,
 	 * damage). Detonated: the removal time runs out (none set: at once), then removed.
 	 * Otherwise the fuse runs (a network game only for the local player's; none set: never)
-	 * and a timed charge whose fuse is out detonates; so does a remote one told to. */
+	 * and a timed charge whose fuse is out, and that is not held, detonates; so does a remote
+	 * one told to. */
 	if (m_state == PROJECTILE_STATE::PROJECTILE_FLYOUT && m_placed_on != NULL && !m_detonate && m_weapon != NULL
 		&& (m_weapon->m_ID == EQUIP_ITEM::CLAYMORE || m_weapon->m_ID == EQUIP_ITEM::C4))
 	{
@@ -129,6 +135,8 @@ bool PlacedExplosive::PostTick(float dT)
 
 		if (m_removaltime <= 0.0f || m_removaltime == 9999999.0f)
 			SetProjectileState(PROJECTILE_STATE::PROJECTILE_TO_BE_REMOVED, false);
+		else if (m_remove_ASAP)
+			SetProjectileState(PROJECTILE_STATE::PROJECTILE_TO_BE_REMOVED, true);
 
 		return false;
 	}
@@ -138,7 +146,7 @@ bool PlacedExplosive::PostTick(float dT)
 		if (m_isplayer || !theNetwork.m_bNetwork)
 			m_time -= dT;
 
-		if (m_time <= 0.0f && !m_remote)
+		if (m_time <= 0.0f && !m_remote && !m_hold_detonation)
 			m_detonate = true;
 	}
 
@@ -158,6 +166,7 @@ bool PlacedExplosive::PostTick(float dT)
 
 /* @socom-skeleton stub PreTick__15PlacedExplosiveFf */
 /* release 0x32e440: deviating; nothing for a frozen charge to be removed; the blast's proximity test only with a DI, which keeps only nodes with an extension (m_NodeExOnly); a detonating charge that is not frozen registers the line test to its next proximity hit (BlastLOSTest); the layout */
+/* s2_proto 0x382930: deviating; source unchanged; the layout (CZProjectile has new members) */
 bool PlacedExplosive::PreTick(float)
 {
 	/* 0x315420 (CZProjectileList::PreTick): a charge to be detonated registers its blast
@@ -185,6 +194,7 @@ bool PlacedExplosive::PreTick(float)
 }
 
 /* release 0x32e430: new */
+/* s2_proto 0x382920: deviating; source unchanged; the layout (CZProjectile has new members) */
 void PlacedExplosive::SetPlacedOnNode(zdb::CNode *node)
 {
 	/* name: the user's decision (name sheet -2, row 421). CZKit::HandleRemotePlaceExplosive: the node the
@@ -193,6 +203,7 @@ void PlacedExplosive::SetPlacedOnNode(zdb::CNode *node)
 }
 
 /* release 0x32e400: new */
+/* s2_proto 0x3828f0: deviating; source unchanged; the layout (CZProjectile has new members) */
 void PlacedExplosive::SetAttachNode(zdb::CNode *node, const CMatrix *matrix)
 {
 	/* name: the user's decision (name sheet -2, row 420). CZKit::HandleRemotePlaceExplosive: the node the
@@ -200,4 +211,22 @@ void PlacedExplosive::SetAttachNode(zdb::CNode *node, const CMatrix *matrix)
 	 * (sceVu0CopyMatrix in the release) */
 	m_attach_node = node;
 	m_attach_matrix = matrix != NULL ? *matrix : CMatrix::identity;
+}
+
+/* s2_proto 0x3828e0: new; CZKit::HandleRemotePlaceExplosive: the charge waits for RemoteDetonate */
+void PlacedExplosive::SetRemote(bool remote)
+{
+	m_remote = remote;
+}
+
+/* s2_proto 0x3828d0: new; CZProjectileList::GetNumRemoteExplosives */
+bool PlacedExplosive::IsRemote()
+{
+	return m_remote;
+}
+
+/* s2_proto 0x3828c0: new; CZKit::HandleRemotePlaceExplosive: the fuse of a held charge ends nothing */
+void PlacedExplosive::SetHoldDetonation(bool hold)
+{
+	m_hold_detonation = hold;
 }

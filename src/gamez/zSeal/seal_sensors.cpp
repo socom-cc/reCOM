@@ -2361,7 +2361,10 @@ void CSealCtrlAi::UpdateViewCone()
 	seal->m_kit.GetCurWeapon(&weapon, &ammo);
 
 	if (weapon != NULL)
-		zoom = 1.0f + (weapon->GetZoommode((int)weapon->m_zoommode.size()) - 1.0f) / 2.0f;
+	{
+		f32 last = weapon->m_zoommode.size() != 0 ? weapon->m_zoommode[weapon->m_zoommode.size() - 1] : 0.0f;
+		zoom = 1.0f + (last - 1.0f) / 2.0f;
+	}
 
 	CPnt3D pos;
 	CPnt3D dir;

@@ -139,7 +139,6 @@
 #include "gamez/zNetwork/znet.h" /* CZNetGame::m_game_type */
 
 #include "gamez/zNode/node_world.h"
-#include "gamez/zArchive/zar.h" /* CZAR (Init) */
 #include "gamez/zSystem/zsys.h" /* _malloc, _free, _strdup */
 #include <string.h>
 #include <stdlib.h> /* rand (CZMarkList::AddNewMark) */
@@ -171,10 +170,15 @@ class CZMarkList;
 /* @socom-skeleton stub personMaterialId__4zwep */
 namespace zwep {
 u32 personMaterialId = 0xffffffff;
+
+/* SOCOM 2 only, 0x558a68 (s2), which the data map does not have: what is left of the speed of a shot that hits short of its weapon's arming distance (CZProjectile::HandleImpact); guess: the name */
+f32 unarmedVelScale = 0.5f;
 }
 
-/* @socom-skeleton stub m_allowFireAnimations__8CZWeapon */
 bool CZWeapon::m_allowFireAnimations = true; /* .sdata: 1 */
+
+/* @socom-skeleton stub m_allowFireAnimations__8CZWeapon */
+/* s2_proto: removed; (0x48cfa4) not paired in the data map, but the same object, 0x558a6c: defined above this fence */
 
 /* @socom-skeleton stub m_allowImpactAnimations__8CZWeapon */
 bool CZWeapon::m_allowImpactAnimations = true; /* .sdata: 1 */
@@ -184,6 +188,9 @@ bool CZWeapon::m_allowWeaponIntersection = true; /* .sdata: 1 */
 
 /* @socom-skeleton stub m_timer_bIncrTimer__8CZWeapon */
 bool CZWeapon::m_timer_bIncrTimer = true; /* .sdata: 1 */
+
+/* s2_proto 0x558a7c: new; the second timer's direction (RegisterTimer_v2) */
+bool CZWeapon::m_timer_bIncrTimer_v2 = true;
 
 /* @socom-skeleton stub version__Q28CZWeapon9AI_PARAMS */
 u32 CZWeapon::AI_PARAMS::version = 1;
@@ -212,24 +219,44 @@ bool CZWeapon::m_timer_bTimerRegistered = false;
 /* @socom-skeleton stub m_timer_bTimerCleared__8CZWeapon */
 bool CZWeapon::m_timer_bTimerCleared = false;
 
+/* s2_proto 0x559acc: new; a second timer beside the first (the satchel's, by zSeal), without a cleared flag */
+f32 CZWeapon::m_timer_maxval_v2;
+
+/* s2_proto 0x559ad0: new */
+f32* CZWeapon::m_timer_pCurval_v2;
+
+/* s2_proto 0x559ad4: new */
+bool CZWeapon::m_timer_bTimerRegistered_v2;
+
+/* s2_proto 0x5d8cb0: new; the squares of the three distances of the fire sounds (SetFireSoundDistance, PlayFireSound); guess: the name */
+f32 CZWeapon::m_fire_sound_distance[3];
+/* s2_proto 0x5d8cb4: new; m_fire_sound_distance[1] */
+/* s2_proto 0x5d8cb8: new; m_fire_sound_distance[2] */
+
 /* @socom-skeleton stub MultiplayerMsgStrings */
-static unsigned char MultiplayerMsgStrings[28];
+/* s2_proto: removed; (0x52a460) the unit has no copy of the table any more (some others still have theirs) */
 
 /* @socom-skeleton stub m_listWeapons__8CZWeapon */
 CZWeaponList CZWeapon::m_listWeapons;
+
+/* s2_proto 0x5d8c50: new; the claymores in place */
+CZMineList CZWeapon::m_mine_list;
 
 /* @socom-skeleton stub m_flyout_machine__8CZWeapon */
 CFlyoutMachine CZWeapon::m_flyout_machine;
 
 /* @socom-skeleton stub m_decalsets__10CZDecalSet */
+/* s2_proto 0x5d8ca0: deviating; source unchanged; the library's vector has its members in another order */
 std::vector<CZDecalSet*> CZDecalSet::m_decalsets;
 
 /* @socom-skeleton body __ct__8CZWeaponFv */
+/* s2_proto 0x38fd90: deviating; the new members set (gravity -1, the rest 0), but not the two reload delays and the two timers; the layout */
 CZWeapon::CZWeapon()
 {
 	/* 0x31f850: AI ranges 50..1000 (version current, not custom), every name and anim
-	 * cleared, fire wait 0.1, single shot (safety) only. ELF: the id starts 0 (EQUIP_PISTOL),
-	 * not EQUIP_NONE; m_firewait is the only nonzero float. */
+	 * cleared, fire wait 0.1, single shot (safety) only. ELF: the id starts 0, which
+	 * SOCOM 2 gives no type, not EQUIP_NONE; m_firewait and m_gravity are the only nonzero floats. ELF quirk kept:
+	 * the two reload delays and the two timers are not set. */
 	m_ai_params.m_min_range = 50.0f;
 	m_ai_params.m_max_range = 1000.0f;
 	m_ai_params.m_version = AI_PARAMS::version;
@@ -237,6 +264,7 @@ CZWeapon::CZWeapon()
 	m_ai_params.m_hard_min = false;
 
 	m_name = NULL;
+	m_display_name = NULL;
 	m_description = NULL;
 	m_maxfiremode = FIREMODE::SAFETY;
 	m_ammocap = 0;
@@ -250,7 +278,7 @@ CZWeapon::CZWeapon()
 	m_associatedgearname = NULL;
 	m_modelname = NULL;
 	m_icontex = NULL;
-	m_ID = EQUIP_ITEM::EQUIP_PISTOL;
+	m_ID = static_cast<EQUIP_ITEM>(0);
 	m_nummags = 0;
 	m_specialmaterialanimname = NULL;
 	m_defaultspecialanimname = NULL;
@@ -259,6 +287,7 @@ CZWeapon::CZWeapon()
 	m_hitanim = NULL;
 	m_specialmaterialanim = NULL;
 	m_defaultspecialanim = NULL;
+	m_zoom_tt_anim = NULL;
 	m_zoomedfireanim = NULL;
 	m_fireanim = NULL;
 	m_texture = NULL;
@@ -266,9 +295,12 @@ CZWeapon::CZWeapon()
 	m_decalsetname = NULL;
 	m_decalset = NULL;
 	m_muzzlevel = 0.0f;
+	m_gravity = -1.0f;
 	m_impactradius = 0.0f;
 	m_reloadsoundname = NULL;
 	m_reloadsound = NULL;
+	m_reload_after_shot_sound_name = NULL;
+	m_reload_after_shot_sound = NULL;
 	m_reloadtime = 0.0f;
 	m_reloadAfterShot = false;
 	m_hasFireModes[0] = true;
@@ -276,61 +308,86 @@ CZWeapon::CZWeapon()
 	m_hasFireModes[2] = false;
 	m_hasFireModes[3] = false;
 	m_hasFireModes[4] = false;
+
+	for (s32 i = 0; i < 3; i++)
+	{
+		m_fire_sounds[i] = NULL;
+		m_fire_sound_names[i] = NULL;
+	}
+
+	m_damage_modifier = 0.0f;
+	m_arming_distance = 0.0f;
+	m_has_backblast = false;
+	m_recoil_pct = 0.0f;
 }
 
 /* @socom-skeleton stub __dt__8CZWeaponFv */
+/* s2_proto 0x38fae0: deviating; the display name and the three names of the fire sounds freed too; the line numbers; the layout */
 CZWeapon::~CZWeapon()
 {
 	/* 0x31f640: every allocated name and the hit anim tables are freed (zwep_weapon.cpp lines
-	   92-105), then the legal ammo list is emptied */
+	   121-137), then the legal ammo list is emptied. ELF quirk kept: the name of the sound for
+	   the reload after a shot is not freed */
 	if (m_name != NULL)
-		_free(m_name, "zwep_weapon.cpp", 92);
+		_zfree(m_name, "zwep_weapon.cpp", 121);
 	m_name = NULL;
+	if (m_display_name != NULL)
+		_zfree(m_display_name, "zwep_weapon.cpp", 122);
+	m_display_name = NULL;
 	if (m_description != NULL)
-		_free(m_description, "zwep_weapon.cpp", 93);
+		_zfree(m_description, "zwep_weapon.cpp", 123);
 	m_description = NULL;
 	if (m_icontexname != NULL)
-		_free(m_icontexname, "zwep_weapon.cpp", 94);
+		_zfree(m_icontexname, "zwep_weapon.cpp", 124);
 	m_icontexname = NULL;
 	if (m_texname != NULL)
-		_free(m_texname, "zwep_weapon.cpp", 95);
+		_zfree(m_texname, "zwep_weapon.cpp", 125);
 	m_texname = NULL;
 	if (m_hitanimname != NULL)
-		_free(m_hitanimname, "zwep_weapon.cpp", 96);
+		_zfree(m_hitanimname, "zwep_weapon.cpp", 126);
 	m_hitanimname = NULL;
 	if (m_fireanimname != NULL)
-		_free(m_fireanimname, "zwep_weapon.cpp", 97);
+		_zfree(m_fireanimname, "zwep_weapon.cpp", 127);
 	m_fireanimname = NULL;
 	if (m_defaultspecialanimname != NULL)
-		_free(m_defaultspecialanimname, "zwep_weapon.cpp", 98);
+		_zfree(m_defaultspecialanimname, "zwep_weapon.cpp", 128);
 	m_defaultspecialanimname = NULL;
 	if (m_specialmaterialanimname != NULL)
-		_free(m_specialmaterialanimname, "zwep_weapon.cpp", 99);
+		_zfree(m_specialmaterialanimname, "zwep_weapon.cpp", 129);
 	m_specialmaterialanimname = NULL;
 	if (m_associatedgearname != NULL)
-		_free(m_associatedgearname, "zwep_weapon.cpp", 100);
+		_zfree(m_associatedgearname, "zwep_weapon.cpp", 130);
 	m_associatedgearname = NULL;
 	if (m_modelname != NULL)
-		_free(m_modelname, "zwep_weapon.cpp", 101);
+		_zfree(m_modelname, "zwep_weapon.cpp", 131);
 	m_modelname = NULL;
 	if (m_hitanim != NULL)
-		_free(m_hitanim, "zwep_weapon.cpp", 102);
+		_zfree(m_hitanim, "zwep_weapon.cpp", 132);
 	m_hitanim = NULL;
 	if (m_specialmaterialanim != NULL)
-		_free(m_specialmaterialanim, "zwep_weapon.cpp", 103);
+		_zfree(m_specialmaterialanim, "zwep_weapon.cpp", 133);
 	m_specialmaterialanim = NULL;
 	if (m_decalsetname != NULL)
-		_free(m_decalsetname, "zwep_weapon.cpp", 104);
+		_zfree(m_decalsetname, "zwep_weapon.cpp", 134);
 	m_decalsetname = NULL;
 	if (m_reloadsoundname != NULL)
-		_free(m_reloadsoundname, "zwep_weapon.cpp", 105);
+		_zfree(m_reloadsoundname, "zwep_weapon.cpp", 135);
 	m_reloadsoundname = NULL;
+
+	for (s32 i = 0; i < 3; i++)
+	{
+		if (m_fire_sound_names[i] != NULL)
+			_zfree(m_fire_sound_names[i], "zwep_weapon.cpp", 137);
+		m_fire_sound_names[i] = NULL;
+	}
+
 	/* the legal ammo list is erased here (0x31f80c), so ~CZAmmoList (0x31f818) deletes none of
 	   the ammo, which CZAmmo::m_ammolist owns */
 	m_LegalAmmoList.clear();
 }
 
 /* @socom-skeleton stub CreateProjectileList__8CZWeaponFi */
+/* s2_proto 0x38fa90: deviating; compiler only; the same operations in another order */
 bool CZWeapon::CreateProjectileList(int count)
 {
 	/* 0x31f5f0 (testLoad: 100) */
@@ -339,6 +396,7 @@ bool CZWeapon::CreateProjectileList(int count)
 }
 
 /* @socom-skeleton stub DestroyProjectileList__8CZWeaponFv */
+/* s2_proto 0x38fa50: deviating; compiler only; the same operations in another order */
 bool CZWeapon::DestroyProjectileList()
 {
 	/* 0x31f5b0 */
@@ -351,6 +409,7 @@ bool CZWeapon::DestroyProjectileList()
 }
 
 /* @socom-skeleton stub CreateMarkList__8CZWeaponFv */
+/* s2_proto 0x38f9e0: deviating; compiler only; the lists' constructors in line */
 bool CZWeapon::CreateMarkList()
 {
 	/* 0x31f530: the mark (decal) list, a 52-byte CZMarkList */
@@ -360,6 +419,7 @@ bool CZWeapon::CreateMarkList()
 
 /* @socom-skeleton stub DestroyMarkList__8CZWeaponFv */
 /* release 0x339fc0: deviating; the inline ~CZMarkList's _free line tags (zweapon.h) 1819-1821 (were 1826-1828) */
+/* s2_proto 0x38f910: deviating; the line numbers */
 bool CZWeapon::DestroyMarkList()
 {
 	/* 0x31f440: false without a mark list */
@@ -369,6 +429,97 @@ bool CZWeapon::DestroyMarkList()
 	delete m_pMarklist;
 	m_pMarklist = NULL;
 	return true;
+}
+
+/* s2_proto 0x38f8a0: new; what the weapon costs of an equipment slot, 1 for one that is not in the list */
+int CZWeapon::GetSlotCost(EQUIP_ITEM item)
+{
+	CZFTSWeapon *weapon = static_cast<CZFTSWeapon *>(m_listWeapons.GetWeapon(item));
+
+	if (weapon == NULL)
+		return 1;
+
+	return weapon->GetSlotCost();
+}
+
+/* s2_proto 0x38f390: new; the weapon's picture in the menus (zUI, not worked yet), -1 for none */
+int CZWeapon::GetWeaponUIIndex(EQUIP_ITEM item)
+{
+	switch ((u8)item)
+	{
+	case 51: return 1;
+	case 33: return 2;
+	case 31: return 3;
+	case 58: return 4;
+	case 59: return 5;
+	case 60: return 7;
+	case 57: return 8;
+	case 37: return 9;
+	case 102: return 10;
+	case 91: return 11;
+	case 92: return 12;
+	case 106: return 13;
+	case 105: return 14;
+	case 101: return 15;
+	case 103: return 17;
+	case 54: return 18;
+	case 61: return 19;
+	case 62: return 20;
+	case 143: return 21;
+	case 142: return 22;
+	case 34: return 23;
+	case 52: return 24;
+	case 83: return 25;
+	case 81: return 26;
+	case 84: return 27;
+	case 32: return 28;
+	case 65: return 29;
+	case 64: return 30;
+	case 66: return 31;
+	case 38: return 32;
+	case 63: return 33;
+	case 104: return 34;
+	case 67: return 65;
+	case 15: return 75;
+	case 16: return 76;
+	case 6: return 77;
+	case 5: return 81;
+	case 14: return 79;
+	case 4: return 80;
+	case 8: return 78;
+	case 7: return 82;
+	case 11: return 83;
+	case 12: return 84;
+	case 13: return 85;
+	case 194: return 35;
+	case 121: return 36;
+	case 126: return 37;
+	case 122: return 38;
+	case 123: return 39;
+	case 152: return 40;
+	case 153: return 41;
+	case 151: return 42;
+	case 171: return 43;
+	case 173: return 44;
+	case 175: return 45;
+	case 179: return 46;
+	case 178: return 47;
+	case 176: return 48;
+	case 158: return 49;
+	case 145: return 50;
+	case 146: return 51;
+	case 195: return 52;
+	case 127: return 53;
+	case 186: return 54;
+	case 181: return 55;
+	case 182: return 56;
+	case 183: return 57;
+	case 128: return 58;
+	case 185: return 254;
+	case 254: return 255;
+	case 255: return 0;
+	default: return -1;
+	}
 }
 
 /* @socom-skeleton stub CreateWeaponList__8CZWeaponFv */
@@ -393,17 +544,42 @@ void CZWeapon::SetBulletPassSound(CSnd *sound)
 }
 
 /* @socom-skeleton stub Fire__8CZWeaponFPQ23zdb5CNodeP6CZAmmoPC6CPnt3DPC6CPnt3DPC6CPnt3DP12CZProjectileiPQ23zdb6CModelff */
-void CZWeapon::Fire(zdb::CNode *owner, CZAmmo *ammo, const CPnt3D *from, const CPnt3D *dir, const CPnt3D *vel, CZProjectile *projectile, int id, zdb::CModel *model, float time, float removal)
+/* s2_proto 0x38eef0: deviating; no times any more; the backblast: weapon 159 fired the other way; the fire sound (PlayFireSound) */
+void CZWeapon::Fire(zdb::CNode *owner, CZAmmo *ammo, const CPnt3D *from, const CPnt3D *dir, const CPnt3D *vel, CZProjectile *projectile, int id, zdb::CModel *model)
 {
 	/* 0x31f2b0 (virtual, CZKit::Fire): the projectile set up (a refused one is freed); a
-	 * direct-fire weapon with a sound radius over 1 makes an AI noise event */
-	if (!projectile->SetProjectile(owner, this, ammo, from, dir, vel, id, model, time, removal))
+	 * direct-fire weapon with a sound radius over 1 makes an AI noise event; the fire sound.
+	 * A weapon with a backblast first fires weapon 159 the other way, with the same marks of
+	 * who fired */
+	if (m_has_backblast)
 	{
-		m_pProjectilelist->RemoveProjectile(projectile);
-		return;
+		CPnt3D back;
+		CPnt3D backvel;
+		dir->Scale(-1.0f, &back);
+		vel->Scale(-1.0f, &backvel);
+		/* ELF: a point 9 off from against the way of back is worked out here and never read */
+		bool isplayer = projectile->m_isplayer;
+		bool byplayer = projectile->m_fired_by_player;
+		CZWeapon *blast = m_listWeapons.GetWeapon(static_cast<EQUIP_ITEM>(159));
+		CZAmmo *blastammo = blast->GetDefaultAmmo();
+		CZProjectile *second = m_pProjectilelist->GetNextFreeProjectile();
+#ifdef SOCOM_PORT
+		if (second != NULL) /* the ELF does not test it */
+#endif
+		{
+			second->m_fired_by_player = byplayer;
+			second->m_isplayer = isplayer;
+			second->SetAnimFired(true);
+			blast->Fire(owner, blastammo, from, &back, &backvel, second, id, NULL);
+		}
 	}
 
-	if (IsDirectFire() && !(m_soundradius <= 1.0f)) /* c.le.s radius, 1 (0x31f378) */
+	if (!projectile->SetProjectile(owner, this, ammo, from, dir, vel, id, model))
+	{
+		/* ELF quirk kept: a shot whose projectile could not be set is still heard */
+		m_pProjectilelist->RemoveProjectile(projectile);
+	}
+	else if (IsDirectFire() && !(m_soundradius <= 1.0f)) /* c.le.s radius, 1 (0x31f378) */
 	{
 		/* an AIE_WEPFIRE AI event (0x31f388): at from, range the sound radius, 0.1 s, owner
 		 * id; heard by the AIs around (CSealCtrlAi::HandleEvent) */
@@ -415,102 +591,106 @@ void CZWeapon::Fire(zdb::CNode *owner, CZAmmo *ammo, const CPnt3D *from, const C
 		ev->m_owner = id;
 		CAiEvent::Create(ev);
 	}
+
+	PlayFireSound(from); /* inline in the ELF */
 }
 
 /* @socom-skeleton stub Fire__8CZWeaponFPQ23zdb5CNodeP8CZWeaponP6CZAmmoPC6CPnt3DPC6CPnt3DPC6CPnt3DPQ23zdb6CModelP12CZProjectileUiff */
-void CZWeapon::Fire(zdb::CNode *owner, CZWeapon *weapon, CZAmmo *ammo, const CPnt3D *from, const CPnt3D *dir, const CPnt3D *vel, zdb::CModel *model, CZProjectile *projectile, unsigned int id, float time, float removal)
-{
-	/* 0x31f100 (remote seals): the projectile's instance takes the model and joins the world,
-	 * then as the virtual Fire (the sound event of weapon) */
-	if (model != NULL && projectile != NULL)
-	{
-		zdb::CNode *instance = projectile->GetInstance();
-
-		if (instance != NULL)
-		{
-			instance->SetModel(model);
-
-			if (instance->m_parent != zdb::CWorld::m_world)
-				zdb::CWorld::m_world->AddChild(instance);
-		}
-	}
-
-	if (!projectile->SetProjectile(owner, weapon, ammo, from, dir, vel, id, model, time, removal))
-	{
-		m_pProjectilelist->RemoveProjectile(projectile);
-		return;
-	}
-
-	if (!(weapon->m_soundradius <= 1.0f)) /* c.le.s radius, 1 (0x31f1f4) */
-	{
-		/* the AIE_WEPFIRE AI event (0x31f204): at from, range the sound radius, 0.1 s, owner id */
-		CAiEvent *ev = CAiEvent::Acquire();
-		ev->m_pos = *from;
-		ev->m_rangeSq = weapon->m_soundradius * weapon->m_soundradius;
-		ev->m_duration = 0.100000002f /* 0x3dcccccd */;
-		ev->m_type = CAiEvent::AIE_WEPFIRE;
-		ev->m_owner = id;
-		CAiEvent::Create(ev);
-	}
-}
+/* s2_proto: removed; a remote seal fires with the virtual Fire (its caller was in zSeal) */
 
 /* @socom-skeleton body Fire__8CZWeaponFR12CZProjectile */
 /* release 0x339b70: deviating; source unchanged; m_framestartpos and m_shooterID further on (the CZProjectile layout) */
-void CZWeapon::Fire(CZProjectile& projectile)
+/* s2_proto: removed; its caller in zAnim uses the virtual Fire (its work stays there until zAnim is worked) */
+
+/* s2_proto 0x38edd0: new; the shot heard from pos: one of three sounds, by the distance of the listener */
+void CZWeapon::PlayFireSound(const CPnt3D *pos)
 {
-	/* 0x31eff0 (network): the instance joins the world, the projectile takes its DI; a
-	 * refused one is freed, a loud weapon makes an AI noise event */
-	zdb::CNode *instance = projectile.GetInstance();
+	CPnt3D listener(CSnd::m_listener->m_matrix.m_matrix[3][0], CSnd::m_listener->m_matrix.m_matrix[3][1], CSnd::m_listener->m_matrix.m_matrix[3][2]);
+	CPnt3D d;
+	listener.Sub(pos, &d);
+	f32 distsq = d.x * d.x + d.y * d.y + d.z * d.z;
+	CSnd *sound;
 
-	if (instance != NULL && instance->m_parent != zdb::CWorld::m_world)
-		zdb::CWorld::m_world->AddChild(instance);
+	if (!(distsq <= m_fire_sound_distance[2]))
+		sound = m_fire_sounds[2];
+	else if (!(distsq <= m_fire_sound_distance[1]))
+		sound = m_fire_sounds[1];
+	else
+		sound = m_fire_sounds[0];
 
-	projectile.PreFireProjectile();
+	if (sound != NULL)
+		sound->PlaySound3D(pos, 1.0f, 0, NULL, 255);
+}
 
-	if (!projectile.FireValidityCheck())
-	{
-		m_pProjectilelist->RemoveProjectile(&projectile);
-		return;
-	}
+/* s2_proto 0x38edc0: new */
+float CZWeapon::GetReloadDelay()
+{
+	return m_reload_delay;
+}
 
-	if (!(projectile.m_weapon->m_soundradius <= 1.0f)) /* c.le.s radius, 1 (0x31f05c) */
-	{
-		/* the AIE_WEPFIRE AI event (0x31f06c): at the projectile's frame start, range the
-		 * sound radius, 0.1 s, owner the shooter */
-		f32 radius = projectile.m_weapon->m_soundradius;
-		CAiEvent *ev = CAiEvent::Acquire();
-		ev->m_pos = projectile.m_framestartpos;
-		ev->m_rangeSq = radius * radius;
-		ev->m_duration = 0.100000002f /* 0x3dcccccd */;
-		ev->m_type = CAiEvent::AIE_WEPFIRE;
-		ev->m_owner = projectile.m_shooterID;
-		CAiEvent::Create(ev);
-	}
+/* s2_proto 0x38edb0: new */
+void CZWeapon::SetReloadDelay(float delay)
+{
+	m_reload_delay = delay;
+}
+
+/* s2_proto 0x38eda0: new */
+float CZWeapon::GetReloadDelayAfterShot()
+{
+	return m_reload_delay_after_shot;
+}
+
+/* s2_proto 0x38ed90: new */
+void CZWeapon::SetReloadDelayAfterShot(float delay)
+{
+	m_reload_delay_after_shot = delay;
 }
 
 /* @socom-skeleton stub SetName__8CZWeaponFPCc */
+/* s2_proto 0x38ed20: deviating; the line numbers; the layout */
 void CZWeapon::SetName(const char *name)
 {
 	/* 0x31ef80 */
 	if (m_name != NULL)
-		_free(m_name, "zwep_weapon.cpp", 459);
+		_zfree(m_name, "zwep_weapon.cpp", 551);
 
 	m_name = NULL;
-	m_name = name != NULL ? _strdup(name, "zwep_weapon.cpp", 460) : NULL;
+	m_name = name != NULL ? _zstrdup(name, "zwep_weapon.cpp", 552) : NULL;
+}
+
+/* s2_proto 0x38ecb0: new */
+void CZWeapon::SetDisplayName(const char *name)
+{
+	if (m_display_name != NULL)
+		_zfree(m_display_name, "zwep_weapon.cpp", 556);
+
+	m_display_name = NULL;
+	m_display_name = name != NULL ? _zstrdup(name, "zwep_weapon.cpp", 557) : NULL;
 }
 
 /* @socom-skeleton stub SetDescription__8CZWeaponFPCc */
+/* s2_proto 0x38ec40: deviating; the line numbers; the layout */
 void CZWeapon::SetDescription(const char *description)
 {
 	/* 0x31ef10 */
 	if (m_description != NULL)
-		_free(m_description, "zwep_weapon.cpp", 465);
+		_zfree(m_description, "zwep_weapon.cpp", 562);
 
 	m_description = NULL;
-	m_description = description != NULL ? _strdup(description, "zwep_weapon.cpp", 466) : NULL;
+	m_description = description != NULL ? _zstrdup(description, "zwep_weapon.cpp", 563) : NULL;
+}
+
+/* s2_proto 0x38ec00: new; every fire mode up to this one */
+void CZWeapon::SetMaxFireMode(FIREMODE mode)
+{
+	m_maxfiremode = mode;
+
+	for (s32 i = 0; i <= (u8)m_maxfiremode && i < 5; i++)
+		m_hasFireModes[i] = true;
 }
 
 /* @socom-skeleton body HasFireMode__8CZWeaponCFi */
+/* s2_proto 0x38ebe0: deviating; source unchanged; the layout (CZWeapon has new members) */
 bool CZWeapon::HasFireMode(s32 id) const
 {
 	/* 0x31eee0 */
@@ -518,6 +698,7 @@ bool CZWeapon::HasFireMode(s32 id) const
 }
 
 /* @socom-skeleton body SetHasFireMode__8CZWeaponF8FIREMODE */
+/* s2_proto 0x38ebb0: deviating; source unchanged; the layout (CZWeapon has new members) */
 void CZWeapon::SetHasFireMode(FIREMODE mode)
 {
 	/* 0x31eeb0 */
@@ -528,18 +709,21 @@ void CZWeapon::SetHasFireMode(FIREMODE mode)
 }
 
 /* @socom-skeleton stub SetAmmoCapacity__8CZWeaponFi */
+/* s2_proto 0x38eba0: deviating; source unchanged; the layout (CZWeapon has new members) */
 void CZWeapon::SetAmmoCapacity(int capacity)
 {
 	m_ammocap = capacity;
 }
 
 /* @socom-skeleton stub SetNumMags__8CZWeaponFi */
+/* s2_proto 0x38eb90: deviating; source unchanged; the layout (CZWeapon has new members) */
 void CZWeapon::SetNumMags(int mags)
 {
 	m_nummags = mags;
 }
 
 /* @socom-skeleton stub SetSoundRadius__8CZWeaponFf */
+/* s2_proto 0x38eb80: deviating; source unchanged; the layout (CZWeapon has new members) */
 void CZWeapon::SetSoundRadius(float radius)
 {
 	/* 0x31ee80: and its square */
@@ -548,94 +732,114 @@ void CZWeapon::SetSoundRadius(float radius)
 }
 
 /* @socom-skeleton stub SetEncumbrance__8CZWeaponF11ENCUMBRANCE */
+/* s2_proto 0x38eb70: deviating; source unchanged; the layout (CZWeapon has new members) */
 void CZWeapon::SetEncumbrance(ENCUMBRANCE encumb)
 {
 	m_encumb = encumb;
 }
 
 /* @socom-skeleton stub SetMaxRange__8CZWeaponFf */
+/* s2_proto 0x38eb60: deviating; source unchanged; the layout (CZWeapon has new members) */
 void CZWeapon::SetMaxRange(float range)
 {
 	m_maxrange = range;
 }
 
 /* @socom-skeleton stub SetEffectiveRange__8CZWeaponFf */
+/* s2_proto 0x38eb50: deviating; source unchanged; the layout (CZWeapon has new members) */
 void CZWeapon::SetEffectiveRange(float range)
 {
 	m_effectiverange = range;
 }
 
 /* @socom-skeleton stub SetImpactRadius__8CZWeaponFf */
+/* s2_proto 0x38eb40: deviating; source unchanged; the layout (CZWeapon has new members) */
 void CZWeapon::SetImpactRadius(float radius)
 {
 	m_impactradius = radius;
 }
 
 /* @socom-skeleton stub SetMuzzleVelocity__8CZWeaponFf */
+/* s2_proto 0x38eb30: deviating; source unchanged; the layout (CZWeapon has new members) */
 void CZWeapon::SetMuzzleVelocity(float velocity)
 {
 	m_muzzlevel = velocity;
 }
 
+/* s2_proto 0x38eb20: new */
+void CZWeapon::SetGravity_Acceleration(float gravity)
+{
+	m_gravity = gravity;
+}
+
 /* @socom-skeleton stub SetAssociatedGearName__8CZWeaponFPCc */
+/* s2_proto 0x38eab0: deviating; the line numbers; the layout */
 void CZWeapon::SetAssociatedGearName(const char *name)
 {
 	/* 0x31edc0 */
 	if (m_associatedgearname != NULL)
-		_free(m_associatedgearname, "zwep_weapon.cpp", 539);
+		_zfree(m_associatedgearname, "zwep_weapon.cpp", 640);
 
 	m_associatedgearname = NULL;
-	m_associatedgearname = name != NULL ? _strdup(name, "zwep_weapon.cpp", 540) : NULL;
+	m_associatedgearname = name != NULL ? _zstrdup(name, "zwep_weapon.cpp", 641) : NULL;
 }
 
 /* @socom-skeleton stub SetModelName__8CZWeaponFPCc */
+/* s2_proto 0x38ea40: deviating; the line numbers; the layout */
 void CZWeapon::SetModelName(const char *name)
 {
 	/* 0x31ed50 */
 	if (m_modelname != NULL)
-		_free(m_modelname, "zwep_weapon.cpp", 544);
+		_zfree(m_modelname, "zwep_weapon.cpp", 645);
 
 	m_modelname = NULL;
-	m_modelname = name != NULL ? _strdup(name, "zwep_weapon.cpp", 545) : NULL;
+	m_modelname = name != NULL ? _zstrdup(name, "zwep_weapon.cpp", 646) : NULL;
 }
 
 /* @socom-skeleton stub SetIconTextureName__8CZWeaponFPCc */
+/* s2_proto 0x38e9d0: deviating; the line numbers; the layout */
 void CZWeapon::SetIconTextureName(const char *name)
 {
 	/* 0x31ece0 */
 	if (m_icontexname != NULL)
-		_free(m_icontexname, "zwep_weapon.cpp", 550);
+		_zfree(m_icontexname, "zwep_weapon.cpp", 651);
 
 	m_icontexname = NULL;
-	m_icontexname = name != NULL ? _strdup(name, "zwep_weapon.cpp", 551) : NULL;
+	m_icontexname = name != NULL ? _zstrdup(name, "zwep_weapon.cpp", 652) : NULL;
 }
 
 /* @socom-skeleton body GetName__8CZWeaponCFv */
 char * CZWeapon::GetName() const { return m_name; }
 
+/* s2_proto 0x38e9b0: new */
+char * CZWeapon::GetDisplayName()
+{
+	return m_display_name;
+}
+
 /* @socom-skeleton body GetDescription__8CZWeaponCFv */
+/* s2_proto 0x38e9a0: deviating; source unchanged; the layout (CZWeapon has new members) */
 char * CZWeapon::GetDescription() const { return m_description; }
 
 /* @socom-skeleton stub GetAmmoCapacity__8CZWeaponFv */
+/* s2_proto 0x38e990: deviating; source unchanged; the layout (CZWeapon has new members) */
 int CZWeapon::GetAmmoCapacity()
 {
 	return m_ammocap;
 }
 
 /* @socom-skeleton stub GetNumMags__8CZWeaponFv */
+/* s2_proto 0x38e980: deviating; source unchanged; the layout (CZWeapon has new members) */
 int CZWeapon::GetNumMags()
 {
 	return m_nummags;
 }
 
 /* @socom-skeleton stub GetEncumbrance__8CZWeaponFv */
-ENCUMBRANCE CZWeapon::GetEncumbrance()
-{
-	/* 0x31ec90: lb */
-	return m_encumb;
-}
+/* s2_proto: removed; nothing asks for it */
 
 /* @socom-skeleton stub GetMaxRange__8CZWeaponFv */
+/* s2_proto 0x38e970: deviating; source unchanged; the layout (CZWeapon has new members) */
 float CZWeapon::GetMaxRange()
 {
 	/* 0x31ec80 */
@@ -643,21 +847,31 @@ float CZWeapon::GetMaxRange()
 }
 
 /* @socom-skeleton stub GetEffectiveRange__8CZWeaponFv */
+/* s2_proto 0x38e960: deviating; source unchanged; the layout (CZWeapon has new members) */
 float CZWeapon::GetEffectiveRange()
 {
 	return m_effectiverange;
 }
 
 /* @socom-skeleton body GetImpactRadius__8CZWeaponCFv */
+/* s2_proto 0x38e950: deviating; source unchanged; the layout (CZWeapon has new members) */
 float CZWeapon::GetImpactRadius() const { return m_impactradius; }
 
 /* @socom-skeleton stub GetMuzzleVelocity__8CZWeaponFv */
+/* s2_proto 0x38e940: deviating; source unchanged; the layout (CZWeapon has new members) */
 float CZWeapon::GetMuzzleVelocity()
 {
 	return m_muzzlevel;
 }
 
+/* s2_proto 0x38e930: new */
+float CZWeapon::GetGravity_Acceleration()
+{
+	return m_gravity;
+}
+
 /* @socom-skeleton body AddLegalAmmo__8CZWeaponFP6CZAmmo */
+/* s2_proto 0x38e8f0: deviating; source unchanged; the layout (CZWeapon has new members) */
 void CZWeapon::AddLegalAmmo(CZAmmo* ammo)
 {
 	/* 0x31ec00: appended (also NULL) */
@@ -665,19 +879,23 @@ void CZWeapon::AddLegalAmmo(CZAmmo* ammo)
 }
 
 /* @socom-skeleton stub GetAssociatedGearName__8CZWeaponFv */
+/* s2_proto 0x38e8e0: deviating; source unchanged; the layout (CZWeapon has new members) */
 char * CZWeapon::GetAssociatedGearName()
 {
 	return m_associatedgearname;
 }
 
 /* @socom-skeleton body GetModelName__8CZWeaponCFv */
+/* s2_proto 0x38e8d0: deviating; source unchanged; the layout (CZWeapon has new members) */
 char * CZWeapon::GetModelName() const { return m_modelname; }
 
 /* @socom-skeleton body GetIconTextureName__8CZWeaponCFv */
+/* s2_proto 0x38e8c0: deviating; source unchanged; the layout (CZWeapon has new members) */
 char * CZWeapon::GetIconTextureName() const { return m_icontexname; }
 
 /* @socom-skeleton stub IsLegalAmmo__8CZWeaponFP6CZAmmo */
 /* release 0x339660: deviating; false for a NULL ammo */
+/* s2_proto 0x38e800: deviating; source unchanged; the layout (CZWeapon has new members); the list walk in line */
 bool CZWeapon::IsLegalAmmo(CZAmmo *ammo)
 {
 	/* 0x31eaf0: a legal ammo of the same name */
@@ -695,89 +913,99 @@ bool CZWeapon::IsLegalAmmo(CZAmmo *ammo)
 
 /* @socom-skeleton stub SetHitAnimName__8CZWeaponFPCc */
 /* release 0x3395f0: deviating; the line tags 655 and 656 (were 652 and 653) */
+/* s2_proto 0x38e790: deviating; the line numbers; the layout */
 void CZWeapon::SetHitAnimName(const char *name)
 {
 	/* 0x31ea80 */
 	if (m_hitanimname != NULL)
-		_free(m_hitanimname, "zwep_weapon.cpp", 655); /* was 652 */
+		_zfree(m_hitanimname, "zwep_weapon.cpp", 767);
 
 	m_hitanimname = NULL;
-	m_hitanimname = name != NULL ? _strdup(name, "zwep_weapon.cpp", 656) : NULL; /* was 653 */
+	m_hitanimname = name != NULL ? _zstrdup(name, "zwep_weapon.cpp", 768) : NULL; /* was 653 */
 }
 
 /* @socom-skeleton stub SetFireAnimName__8CZWeaponFPCc */
 /* release 0x339580: deviating; the line tags 660 and 661 (were 657 and 658) */
+/* s2_proto 0x38e720: deviating; the line numbers; the layout */
 void CZWeapon::SetFireAnimName(const char *name)
 {
 	/* 0x31ea10 */
 	if (m_fireanimname != NULL)
-		_free(m_fireanimname, "zwep_weapon.cpp", 660); /* was 657 */
+		_zfree(m_fireanimname, "zwep_weapon.cpp", 772);
 
 	m_fireanimname = NULL;
-	m_fireanimname = name != NULL ? _strdup(name, "zwep_weapon.cpp", 661) : NULL; /* was 658 */
+	m_fireanimname = name != NULL ? _zstrdup(name, "zwep_weapon.cpp", 773) : NULL; /* was 658 */
 }
 
 /* @socom-skeleton stub SetDefaultSpecialAnimName__8CZWeaponFPCc */
 /* release 0x339510: deviating; the line tags 665 and 666 (were 662 and 663) */
+/* s2_proto 0x38e6b0: deviating; the line numbers; the layout */
 void CZWeapon::SetDefaultSpecialAnimName(const char *name)
 {
 	/* 0x31e9a0 */
 	if (m_defaultspecialanimname != NULL)
-		_free(m_defaultspecialanimname, "zwep_weapon.cpp", 665); /* was 662 */
+		_zfree(m_defaultspecialanimname, "zwep_weapon.cpp", 777);
 
 	m_defaultspecialanimname = NULL;
-	m_defaultspecialanimname = name != NULL ? _strdup(name, "zwep_weapon.cpp", 666) : NULL; /* was 663 */
+	m_defaultspecialanimname = name != NULL ? _zstrdup(name, "zwep_weapon.cpp", 778) : NULL; /* was 663 */
 }
 
 /* @socom-skeleton stub SetSpecialMaterialAnimName__8CZWeaponFPCc */
 /* release 0x3394a0: deviating; the line tags 670 and 671 (were 667 and 668) */
+/* s2_proto 0x38e640: deviating; the line numbers; the layout */
 void CZWeapon::SetSpecialMaterialAnimName(const char *name)
 {
 	/* 0x31e930 */
 	if (m_specialmaterialanimname != NULL)
-		_free(m_specialmaterialanimname, "zwep_weapon.cpp", 670); /* was 667 */
+		_zfree(m_specialmaterialanimname, "zwep_weapon.cpp", 782);
 
 	m_specialmaterialanimname = NULL;
-	m_specialmaterialanimname = name != NULL ? _strdup(name, "zwep_weapon.cpp", 671) : NULL; /* was 668 */
+	m_specialmaterialanimname = name != NULL ? _zstrdup(name, "zwep_weapon.cpp", 783) : NULL; /* was 668 */
 }
 
 /* @socom-skeleton stub AllocateSpecialMaterialAnimMem__8CZWeaponFv */
 /* release 0x339450: deviating; the _malloc line tag 676 (was 673) */
+/* s2_proto 0x38e5f0: deviating; the line numbers; the layout */
 bool CZWeapon::AllocateSpecialMaterialAnimMem()
 {
 	/* 0x31e8e0: one anim per material (not cleared) */
-	m_specialmaterialanim = (CZAnim **)_malloc(CMaterialExArray::m_materialex_list.size() * 4, "zwep_weapon.cpp", 676); /* was 673 */
+	m_specialmaterialanim = (CZAnim **)_malloc(CMaterialExArray::m_materialex_list.size() * 4, "zwep_weapon.cpp", 788);
 	return m_specialmaterialanim != NULL;
 }
 
 /* @socom-skeleton stub AllocateHitAnimMem__8CZWeaponFv */
 /* release 0x339400: deviating; the _malloc line tag 682 (was 679) */
+/* s2_proto 0x38e5a0: deviating; the line numbers; the layout */
 bool CZWeapon::AllocateHitAnimMem()
 {
 	/* 0x31e890: one anim per material (not cleared) */
-	m_hitanim = (CZAnim **)_malloc(CMaterialExArray::m_materialex_list.size() * 4, "zwep_weapon.cpp", 682); /* was 679 */
+	m_hitanim = (CZAnim **)_malloc(CMaterialExArray::m_materialex_list.size() * 4, "zwep_weapon.cpp", 794);
 	return m_hitanim != NULL;
 }
 
 /* @socom-skeleton stub GetHitAnimName__8CZWeaponFv */
+/* s2_proto 0x38e590: deviating; source unchanged; the layout (CZWeapon has new members) */
 char * CZWeapon::GetHitAnimName()
 {
 	return m_hitanimname;
 }
 
 /* @socom-skeleton stub GetDefaultSpecialAnimName__8CZWeaponFv */
+/* s2_proto 0x38e580: deviating; source unchanged; the layout (CZWeapon has new members) */
 char * CZWeapon::GetDefaultSpecialAnimName()
 {
 	return m_defaultspecialanimname;
 }
 
 /* @socom-skeleton stub GetSpecialMaterialAnimName__8CZWeaponFv */
+/* s2_proto 0x38e570: deviating; source unchanged; the layout (CZWeapon has new members) */
 char * CZWeapon::GetSpecialMaterialAnimName()
 {
 	return m_specialmaterialanimname;
 }
 
 /* @socom-skeleton stub SetHitAnim__8CZWeaponFiP6CZAnim */
+/* s2_proto 0x38e530: deviating; source unchanged; the layout (CZWeapon has new members) */
 void CZWeapon::SetHitAnim(int material, CZAnim *anim)
 {
 	/* 0x31e830: ELF returns 1 inside the material range (callers drop it) */
@@ -786,18 +1014,21 @@ void CZWeapon::SetHitAnim(int material, CZAnim *anim)
 }
 
 /* @socom-skeleton stub SetFireAnim__8CZWeaponFP6CZAnim */
+/* s2_proto 0x38e520: deviating; source unchanged; the layout (CZWeapon has new members) */
 void CZWeapon::SetFireAnim(CZAnim *anim)
 {
 	m_fireanim = anim;
 }
 
 /* @socom-skeleton stub SetDefaultSpecialAnim__8CZWeaponFP6CZAnim */
+/* s2_proto 0x38e510: deviating; source unchanged; the layout (CZWeapon has new members) */
 void CZWeapon::SetDefaultSpecialAnim(CZAnim *anim)
 {
 	m_defaultspecialanim = anim;
 }
 
 /* @socom-skeleton stub SetSpecialMaterialAnim__8CZWeaponFiP6CZAnim */
+/* s2_proto 0x38e4d0: deviating; source unchanged; the layout (CZWeapon has new members) */
 void CZWeapon::SetSpecialMaterialAnim(int material, CZAnim *anim)
 {
 	/* 0x31e7e0: ELF returns 1 inside the material range (callers drop it) */
@@ -806,6 +1037,7 @@ void CZWeapon::SetSpecialMaterialAnim(int material, CZAnim *anim)
 }
 
 /* @socom-skeleton stub GetSpecialMaterialAnim__8CZWeaponFi */
+/* s2_proto 0x38e4a0: deviating; source unchanged; the layout (CZWeapon has new members) */
 CZAnim * CZWeapon::GetSpecialMaterialAnim(int material)
 {
 	/* 0x31e7b0 */
@@ -816,12 +1048,14 @@ CZAnim * CZWeapon::GetSpecialMaterialAnim(int material)
 }
 
 /* @socom-skeleton stub GetFireAnimName__8CZWeaponFv */
+/* s2_proto 0x38e490: deviating; source unchanged; the layout (CZWeapon has new members) */
 char * CZWeapon::GetFireAnimName()
 {
 	return m_fireanimname;
 }
 
 /* @socom-skeleton stub GetHitAnim__8CZWeaponFi */
+/* s2_proto 0x38e460: deviating; source unchanged; the layout (CZWeapon has new members) */
 CZAnim * CZWeapon::GetHitAnim(int material)
 {
 	/* 0x31e770 */
@@ -832,47 +1066,80 @@ CZAnim * CZWeapon::GetHitAnim(int material)
 }
 
 /* @socom-skeleton stub GetDefaultSpecialAnim__8CZWeaponFv */
+/* s2_proto 0x38e450: deviating; source unchanged; the layout (CZWeapon has new members) */
 CZAnim * CZWeapon::GetDefaultSpecialAnim()
 {
 	return m_defaultspecialanim;
 }
 
 /* @socom-skeleton stub GetFireAnim__8CZWeaponFb */
+/* s2_proto 0x38e430: deviating; source unchanged; the layout (CZWeapon has new members) */
 CZAnim * CZWeapon::GetFireAnim(bool zoomed)
 {
 	/* 0x31e740 */
 	return zoomed ? m_zoomedfireanim : m_fireanim;
 }
 
+/* s2_proto 0x38e420: new */
+CZAnim * CZWeapon::GetZoomTTAnim()
+{
+	return m_zoom_tt_anim;
+}
+
 /* @socom-skeleton stub SetZoomedFireAnim__8CZWeaponFP6CZAnim */
+/* s2_proto 0x38e410: deviating; source unchanged; the layout (CZWeapon has new members) */
 void CZWeapon::SetZoomedFireAnim(CZAnim *anim)
 {
 	m_zoomedfireanim = anim;
 }
 
+/* s2_proto 0x38e400: new */
+void CZWeapon::SetZoomTTAnim(CZAnim *anim)
+{
+	m_zoom_tt_anim = anim;
+}
+
+/* s2_proto 0x38e3f0: new */
+void CZWeapon::SetTimer(int index, float time)
+{
+	m_timers[index] = time;
+}
+
+/* s2_proto 0x38e3a0: new; the times a projectile starts with: 0 its fuse, 1 until it is removed. The satchel (152) takes the mission's SATCHEL_TIMER for both, never when that is negative */
+float CZWeapon::GetTimer(int index)
+{
+	if (m_ID == EQUIP_ITEM::SATCHEL_CHARGE)
+		return theMission.m_satcheltimer < 0.0f ? 9999999.0f : theMission.m_satcheltimer;
+
+	return m_timers[index];
+}
+
 /* @socom-skeleton body ClearAnims__8CZWeaponFv */
 /* release 0x339230: deviating; the _free line tags 787 and 795 (were 784 and 792) */
+/* s2_proto 0x38e330: deviating; the "_zoom_TT" anim cleared too; the line numbers; the layout */
 void CZWeapon::ClearAnims()
 {
 	/* 0x31e6c0 */
 	if (m_hitanim != NULL)
 	{
-		_free(m_hitanim, "zwep_weapon.cpp", 787); /* was 784 */
+		_zfree(m_hitanim, "zwep_weapon.cpp", 926);
 		m_hitanim = NULL;
 	}
 
 	m_fireanim = NULL;
 	m_zoomedfireanim = NULL;
+	m_zoom_tt_anim = NULL;
 	m_defaultspecialanim = NULL;
 
 	if (m_specialmaterialanim != NULL)
 	{
-		_free(m_specialmaterialanim, "zwep_weapon.cpp", 795); /* was 792 */
+		_zfree(m_specialmaterialanim, "zwep_weapon.cpp", 935);
 		m_specialmaterialanim = NULL;
 	}
 }
 
 /* @socom-skeleton stub GetDecalSetName__8CZWeaponFv */
+/* s2_proto 0x38e320: deviating; source unchanged; the layout (CZWeapon has new members) */
 char * CZWeapon::GetDecalSetName()
 {
 	return m_decalsetname;
@@ -880,48 +1147,113 @@ char * CZWeapon::GetDecalSetName()
 
 /* @socom-skeleton stub SetDecalSetName__8CZWeaponFPCc */
 /* release 0x3391b0: deviating; the line tags 806 and 808 (were 803 and 805) */
+/* s2_proto 0x38e2b0: deviating; the line numbers; the layout */
 void CZWeapon::SetDecalSetName(const char *name)
 {
 	/* 0x31e640: ELF quirk: no NULL test before the strdup */
 	if (m_decalsetname != NULL)
-		_free(m_decalsetname, "zwep_weapon.cpp", 806); /* was 803 */
+		_zfree(m_decalsetname, "zwep_weapon.cpp", 946);
 
 	m_decalsetname = NULL;
-	m_decalsetname = _strdup(name, "zwep_weapon.cpp", 808); /* was 805 */
+	m_decalsetname = _zstrdup(name, "zwep_weapon.cpp", 948);
 }
 
 /* @socom-skeleton stub SetReloadSoundName__8CZWeaponFPc */
 /* release 0x339140: deviating; the line tags 812 and 815 (were 809 and 812) */
+/* s2_proto 0x38e240: deviating; the line numbers; the layout */
 void CZWeapon::SetReloadSoundName(char *name)
 {
 	/* 0x31e5d0 */
 	if (m_reloadsoundname != NULL)
-		_free(m_reloadsoundname, "zwep_weapon.cpp", 812); /* was 809 */
+		_zfree(m_reloadsoundname, "zwep_weapon.cpp", 952);
 
 	m_reloadsoundname = NULL;
 
 	if (name != NULL)
-		m_reloadsoundname = _strdup(name, "zwep_weapon.cpp", 815); /* was 812 */
+		m_reloadsoundname = _zstrdup(name, "zwep_weapon.cpp", 955);
+}
+
+/* s2_proto 0x38e1d0: new */
+void CZWeapon::SetReloadAfterShotSoundName(char *name)
+{
+	if (m_reload_after_shot_sound_name != NULL)
+		_zfree(m_reload_after_shot_sound_name, "zwep_weapon.cpp", 959);
+
+	m_reload_after_shot_sound_name = NULL;
+
+	if (name != NULL)
+		m_reload_after_shot_sound_name = _zstrdup(name, "zwep_weapon.cpp", 962);
+}
+
+/* s2_proto 0x38e1c0: new */
+void CZWeapon::SetDamage_Modifier(float modifier)
+{
+	m_damage_modifier = modifier;
+}
+
+/* s2_proto 0x38e1b0: new */
+float CZWeapon::GetDamage_Modifier()
+{
+	return m_damage_modifier;
+}
+
+/* s2_proto 0x38e1a0: new */
+void CZWeapon::SetArmingDistance(float distance)
+{
+	m_arming_distance = distance;
+}
+
+/* s2_proto 0x38e190: new */
+float CZWeapon::GetArmingDistance()
+{
+	return m_arming_distance;
+}
+
+/* s2_proto 0x38e180: new */
+void CZWeapon::SetHasBackblast(bool backblast)
+{
+	m_has_backblast = backblast;
+}
+
+/* s2_proto 0x38e170: new */
+void CZWeapon::SetRecoilPct(float pct)
+{
+	m_recoil_pct = pct;
+}
+
+/* s2_proto 0x38e160: new */
+float CZWeapon::GetRecoilPct()
+{
+	return m_recoil_pct;
 }
 
 /* @socom-skeleton stub PreTick__8CZWeaponFfPv */
 /* release 0x3390e0: deviating; source unchanged; CZNetGame::m_game_type at +0xe9 (was +0xd9; zNetwork's layout) */
+/* s2_proto 0x38e0f0: deviating; a bomb game by CZNetGame's own test */
 bool CZWeapon::PreTick(float dT, void *)
 {
-	/* 0x31e570 (task weapon_pre_tick 3.0): the projectiles, and the bomb in a footbomb
-	   network game */
+	/* 0x31e570 (task weapon_pre_tick 3.0): the projectiles, and the bomb in a
+	   network game with one */
 	if (m_weaponTickDisabled)
 		return false;
 
 	m_pProjectilelist->PreTick(dT);
 
-	if (theMission.m_pNetGame != NULL && theMission.m_pNetGame->m_game_type == MP_GAME_TYPE::MP_GAME_FOOTBOMB)
-		CZBombState::UpdateLocalBomb();
+	if (theMission.m_pNetGame != NULL)
+	{
+		/* CZNetGame::IsBombGame (0x21ff30 (s2)), zNetwork's: types 1 and 2 of SOCOM 2. FOOTBOMB stays until zNetwork and
+		 * zFTS have SOCOM 2's types: UpdateLocalBomb still asks for it itself */
+		u8 type = (u8)theMission.m_pNetGame->m_game_type;
+
+		if (type == 1 || type == 2 || type == (u8)MP_GAME_TYPE::MP_GAME_FOOTBOMB)
+			CZBombState::UpdateLocalBomb();
+	}
 
 	return false;
 }
 
 /* @socom-skeleton stub PostTick__8CZWeaponFfPv */
+/* s2_proto 0x38e0b0: deviating; compiler only; the same operations in another order */
 bool CZWeapon::PostTick(float dT, void *)
 {
 	/* 0x31e530 (task weapon_post_tick 8.0) */
@@ -933,6 +1265,7 @@ bool CZWeapon::PostTick(float dT, void *)
 }
 
 /* @socom-skeleton stub GetDefaultAmmo__8CZWeaponFv */
+/* s2_proto 0x38e060: deviating; source unchanged; the layout (CZWeapon has new members); the list walk in line */
 CZAmmo * CZWeapon::GetDefaultAmmo()
 {
 	/* 0x31e4f0: the first legal ammo */
@@ -943,6 +1276,7 @@ CZAmmo * CZWeapon::GetDefaultAmmo()
 }
 
 /* @socom-skeleton stub GetDefaultAmmoId__8CZWeaponFv */
+/* s2_proto 0x38e000: deviating; source unchanged; the layout (CZWeapon has new members); the list walk in line */
 EQUIP_AMMO CZWeapon::GetDefaultAmmoId()
 {
 	/* 0x31e480 */
@@ -951,13 +1285,16 @@ EQUIP_AMMO CZWeapon::GetDefaultAmmoId()
 }
 
 /* @socom-skeleton body IsDirectFire__8CZWeaponFv */
+/* s2_proto 0x38df80: deviating; a launched missile and a turret's launcher are not direct fire either; the values of the types; the layout */
 bool CZWeapon::IsDirectFire()
 {
-	/* 0x31e420: not launched grenades, grenades, explosives or equipment */
+	/* 0x31e420: not launched grenades and missiles, grenades, explosives, equipment or a
+	 * turret's launcher */
 	EQUIP_ITEM type = GetIDType(m_ID);
 
-	if (type == EQUIP_ITEM::EQUIP_LAUNCHED_GRENADE || type == EQUIP_ITEM::EQUIP_GRENADE
-		|| type == EQUIP_ITEM::EQUIP_EXPLOSIVE || type == EQUIP_ITEM::EQUIP_EQUIPMENT)
+	if (type == EQUIP_ITEM::EQUIP_LAUNCHED_GRENADE || type == EQUIP_ITEM::EQUIP_LAUNCHED_MISSILE
+		|| type == EQUIP_ITEM::EQUIP_GRENADE || type == EQUIP_ITEM::EQUIP_EXPLOSIVE
+		|| type == EQUIP_ITEM::EQUIP_EQUIPMENT || type == EQUIP_ITEM::EQUIP_TURRETED_LAUNCHER)
 	{
 		return false;
 	}
@@ -966,13 +1303,35 @@ bool CZWeapon::IsDirectFire()
 }
 
 /* @socom-skeleton body GetIDType__8CZWeaponFv */
+/* s2_proto 0x38df70: deviating; source unchanged; the layout (CZWeapon has new members) */
 EQUIP_ITEM CZWeapon::GetIDType()
 {
 	/* 0x31e410 (was a provisional EQUIP_NONE) */
 	return GetIDType(m_ID);
 }
 
+/* s2_proto 0x38df10: new; IsPrimary for a type */
+bool CZWeapon::IsPrimaryType(EQUIP_ITEM type)
+{
+	return type == EQUIP_ITEM::EQUIP_SMG || type == EQUIP_ITEM::EQUIP_ASSAULT_RIFLE
+		|| type == EQUIP_ITEM::EQUIP_SHOTGUN || type == EQUIP_ITEM::EQUIP_MACHINEGUN
+		|| type == EQUIP_ITEM::EQUIP_HEAVYWEAPON || type == EQUIP_ITEM::EQUIP_SNIPER_RIFLE;
+}
+
+/* s2_proto 0x38df00: new; IsSecondary for a type */
+bool CZWeapon::IsSecondaryType(EQUIP_ITEM type)
+{
+	return type == EQUIP_ITEM::EQUIP_PISTOL;
+}
+
+/* s2_proto 0x38def0: new; IsRocketLauncher for a type */
+bool CZWeapon::IsRocketLauncherType(EQUIP_ITEM type)
+{
+	return type == EQUIP_ITEM::EQUIP_LAUNCHER;
+}
+
 /* @socom-skeleton body IsPrimary__8CZWeaponF10EQUIP_ITEM */
+/* s2_proto 0x38de70: deviating; source unchanged; the values of the types */
 bool CZWeapon::IsPrimary(EQUIP_ITEM item)
 {
 	/* 0x31e3a0: SMGs, rifles, shotguns, machine guns, heavy weapons, sniper rifles */
@@ -983,10 +1342,17 @@ bool CZWeapon::IsPrimary(EQUIP_ITEM item)
 }
 
 /* @socom-skeleton body IsSecondary__8CZWeaponF10EQUIP_ITEM */
+/* s2_proto 0x38de40: deviating; source unchanged; the values of the types */
 bool CZWeapon::IsSecondary(EQUIP_ITEM item)
 {
 	/* 0x31e370 */
 	return GetIDType(item) == EQUIP_ITEM::EQUIP_PISTOL;
+}
+
+/* s2_proto 0x38de10: new */
+bool CZWeapon::IsRocketLauncher(EQUIP_ITEM item)
+{
+	return GetIDType(item) == EQUIP_ITEM::EQUIP_LAUNCHER;
 }
 
 /* @socom-skeleton stub UnpackItemAndAmmoEnums__8CZWeaponFUsP10EQUIP_ITEMP10EQUIP_AMMO */
@@ -998,6 +1364,7 @@ void CZWeapon::UnpackItemAndAmmoEnums(unsigned short packed, EQUIP_ITEM *item, E
 }
 
 /* @socom-skeleton stub PackItemAndAmmoEnums__8CZWeaponF10EQUIP_ITEM10EQUIP_AMMO */
+/* s2_proto 0x38ddd0: deviating; compiler only; the bytes are not masked again */
 unsigned short CZWeapon::PackItemAndAmmoEnums(EQUIP_ITEM item, EQUIP_AMMO ammo)
 {
 	/* 0x31e320 */
@@ -1005,52 +1372,69 @@ unsigned short CZWeapon::PackItemAndAmmoEnums(EQUIP_ITEM item, EQUIP_AMMO ammo)
 }
 
 /* @socom-skeleton body GetIDType__8CZWeaponF10EQUIP_ITEM */
+/* s2_proto 0x38dbc0: deviating; the ranges of the types moved; four new types, the launchers, the launched missiles, the armor and the turrets; nothing below 4 */
 EQUIP_ITEM CZWeapon::GetIDType(EQUIP_ITEM id)
 {
-	/* 0x31e1c0: the id's category (the range base); 180..253 (equipment and armor) give
-	 * EQUIP_EQUIPMENT, 254 and up EQUIP_END (was a provisional body: armor 200, 0 none) */
+	/* 0x31e1c0: the id's category (the range base); below the pistols and from 254 on
+	 * EQUIP_END */
 	u8 v = (u8)id;
 
-	if (v < 30)
+	if (v < 4)
+		return EQUIP_ITEM::EQUIP_END;
+
+	if (v < 31)
 		return EQUIP_ITEM::EQUIP_PISTOL;
 
-	if (v < 50)
+	if (v < 51)
 		return EQUIP_ITEM::EQUIP_SMG;
 
-	if (v < 80)
+	if (v < 81)
 		return EQUIP_ITEM::EQUIP_ASSAULT_RIFLE;
 
-	if (v < 90)
+	if (v < 91)
 		return EQUIP_ITEM::EQUIP_SHOTGUN;
 
-	if (v < 100)
+	if (v < 101)
 		return EQUIP_ITEM::EQUIP_MACHINEGUN;
 
-	if (v < 120)
+	if (v < 121)
 		return EQUIP_ITEM::EQUIP_SNIPER_RIFLE;
 
-	if (v < 140)
+	if (v < 141)
 		return EQUIP_ITEM::EQUIP_GRENADE;
 
-	if (v < 150)
+	if (v < 145)
 		return EQUIP_ITEM::EQUIP_HEAVYWEAPON;
 
-	if (v < 160)
+	if (v < 151)
+		return EQUIP_ITEM::EQUIP_LAUNCHER;
+
+	if (v < 171)
 		return EQUIP_ITEM::EQUIP_EXPLOSIVE;
 
-	if (v < 170)
-		return EQUIP_ITEM::EQUIP_MELEE;
-
-	if (v < 180)
+	if (v < 185)
 		return EQUIP_ITEM::EQUIP_LAUNCHED_GRENADE;
 
-	if (v < 254)
+	if (v < 190)
+		return EQUIP_ITEM::EQUIP_LAUNCHED_MISSILE;
+
+	if (v < 201)
 		return EQUIP_ITEM::EQUIP_EQUIPMENT;
+
+	if (v < 205)
+		return EQUIP_ITEM::EQUIP_ARMOR;
+
+	if (v < 230)
+		return EQUIP_ITEM::EQUIP_TURRETED_WEAPON;
+
+	if (v < 254)
+		return EQUIP_ITEM::EQUIP_TURRETED_LAUNCHER;
 
 	return EQUIP_ITEM::EQUIP_END;
 }
 
 /* @socom-skeleton body GetWeaponId__8CZWeaponFPCc */
+/* s2_proto 0x38db40: deviating; NVG is 191 and BINOCULARS 190 (were 184 and 182) */
 EQUIP_ITEM CZWeapon::GetWeaponId(const char *name)
 {
 	/* 0x31e150: NVG and BINOCULARS by name (case-insensitive), else the weapon list's id
@@ -1067,6 +1451,31 @@ EQUIP_ITEM CZWeapon::GetWeaponId(const char *name)
 	return m_listWeapons.GetWeaponId(name);
 }
 
+/* s2_proto 0x38d930: new; the texts as the ELF spells them */
+const char * CZWeapon::GetIDTypeName(EQUIP_ITEM type)
+{
+	switch (type)
+	{
+	case EQUIP_ITEM::EQUIP_PISTOL: return "PISTOL";
+	case EQUIP_ITEM::EQUIP_SMG: return "SMG";
+	case EQUIP_ITEM::EQUIP_ASSAULT_RIFLE: return "ASSLT RIFLE";
+	case EQUIP_ITEM::EQUIP_SHOTGUN: return "SHOTGUN";
+	case EQUIP_ITEM::EQUIP_MACHINEGUN: return "MACHINE GUN";
+	case EQUIP_ITEM::EQUIP_SNIPER_RIFLE: return "SNIPER RIFLE";
+	case EQUIP_ITEM::EQUIP_GRENADE: return "GRENADE";
+	case EQUIP_ITEM::EQUIP_HEAVYWEAPON: return "HEVY WEAPON";
+	case EQUIP_ITEM::EQUIP_LAUNCHER: return "LAUNCHER";
+	case EQUIP_ITEM::EQUIP_EXPLOSIVE: return "EXPLOSIVE";
+	case EQUIP_ITEM::EQUIP_LAUNCHED_GRENADE: return "LAUNCHED";
+	case EQUIP_ITEM::EQUIP_LAUNCHED_MISSILE: return "LAUNCHED MISSLE";
+	case EQUIP_ITEM::EQUIP_EQUIPMENT: return "MISC EQUIP";
+	case EQUIP_ITEM::EQUIP_ARMOR: return "ARMOR";
+	case EQUIP_ITEM::EQUIP_TURRETED_WEAPON: return "TURRETED WEAPON";
+	case EQUIP_ITEM::EQUIP_TURRETED_LAUNCHER: return "TURRETED LAUNCHER";
+	default: return "UNKNOWN";
+	}
+}
+
 /* @socom-skeleton stub GetWeaponName__8CZWeaponF10EQUIP_ITEM */
 /* release 0x338c80: deviating; id 253 is "falling damage" (0x4710f0 (release), new) */
 char * CZWeapon::GetWeaponName(EQUIP_ITEM id)
@@ -1080,56 +1489,14 @@ char * CZWeapon::GetWeaponName(EQUIP_ITEM id)
 
 /* @socom-skeleton stub GetWeaponUIName__8CZWeaponF10EQUIP_ITEM */
 /* release 0x338b50: deviating; 171 (M203 HE) is "HE II" (0x4710c0 (release), new; was "Frag II"), the new 175 (M203 frag) "Frag II", 152 "Satchel" (was "Satchel Charge"); "HE" and "C4" are other copies (0x4710a8, 0x4710e8 (release)) */
-char * CZWeapon::GetWeaponUIName(EQUIP_ITEM id)
-{
-	/* 0x31e020: the throwables' and explosives' HUD names */
-	switch ((u8)id)
-	{
-	case 121: return (char *)"Frag";
-	case 126: return (char *)"HE";
-	case 122: return (char *)"Smoke";
-	case 123: return (char *)"Bang";
-	case 124: return (char *)"Willie Pete";
-	case 125: return (char *)"Gas";
-	case 171: return (char *)"HE II";
-	case 172: return (char *)"Illum";
-	case 173: return (char *)"Smoke II";
-	case 174: return (char *)"Gas II";
-	case 175: return (char *)"Frag II";
-	case 151: return (char *)"C4";
-	/* release 0x471088: new; the string "Satchel" (was "Satchel Charge"), also GetWeaponVUIName's */
-	case 152: return (char *)"Satchel";
-	case 153: return (char *)"Claymore";
-	default: return (char *)"error";
-	}
-}
+/* s2_proto: removed; the weapon's display name (zweapon.rdr) took its place; Apps/FTS keeps the table for its orders menu until it is worked */
 
 /* @socom-skeleton stub GetWeaponVUIName__8CZWeaponF10EQUIP_ITEM */
 /* release 0x338a20: deviating; 126 (HE) is "H E" (0x471018 (release), new; was "HE"), 171 (M203 HE) "H E Two" (0x471048 (release), new; was "Frag Two"), the new 175 (M203 frag) "Frag Two", 152 "Satchel" (was "Satchel Charge": that string, 0x45a320, is gone) */
-char * CZWeapon::GetWeaponVUIName(EQUIP_ITEM id)
-{
-	/* 0x31df00: the voice names (as GetWeaponUIName but spelled out) */
-	switch ((u8)id)
-	{
-	case 121: return (char *)"Frag";
-	case 126: return (char *)"H E";
-	case 122: return (char *)"Smoke";
-	case 123: return (char *)"Bang";
-	case 124: return (char *)"WILLIE PETE";
-	case 125: return (char *)"Gas";
-	case 171: return (char *)"H E Two";
-	case 172: return (char *)"Illum";
-	case 175: return (char *)"Frag Two";
-	case 173: return (char *)"Smoke Two";
-	case 174: return (char *)"Gas Two";
-	case 151: return (char *)"Sea For";
-	case 152: return (char *)"Satchel"; /* 0x471088 (release); was "Satchel Charge" */
-	case 153: return (char *)"Claymore";
-	default: return (char *)"error";
-	}
-}
+/* s2_proto: removed; like GetWeaponUIName */
 
 /* @socom-skeleton stub Init__10CZMarkListFv */
+/* s2_proto 0x38d810: deviating; compiler only; the push_back in line */
 void CZMarkList::Init()
 {
 	/* 0x31de10 (CMission::Open): 40 instances of the model "bullet_mark" in the world,
@@ -1154,6 +1521,7 @@ void CZMarkList::Init()
 
 /* @socom-skeleton stub UnInit__10CZMarkListFv */
 /* release 0x338830: deviating; the _free line tags 1109-1111 (were 1098-1100) */
+/* s2_proto 0x38d710: deviating; the line numbers */
 void CZMarkList::UnInit()
 {
 	/* 0x31dd10 (CCoreState::auxUnload): the list emptied, the three tables freed, the four
@@ -1162,17 +1530,17 @@ void CZMarkList::UnInit()
 	m_marklist.clear();
 
 	if (m_decalTexture != NULL)
-		_free(m_decalTexture, "zwep_weapon.cpp", 1109); /* was 1098 */
+		_zfree(m_decalTexture, "zwep_weapon.cpp", 1379);
 
 	m_decalTexture = NULL;
 
 	if (m_decalminsize != NULL)
-		_free(m_decalminsize, "zwep_weapon.cpp", 1110); /* was 1099 */
+		_zfree(m_decalminsize, "zwep_weapon.cpp", 1380);
 
 	m_decalminsize = NULL;
 
 	if (m_decalmaxsize != NULL)
-		_free(m_decalmaxsize, "zwep_weapon.cpp", 1111); /* was 1100 */
+		_zfree(m_decalmaxsize, "zwep_weapon.cpp", 1381);
 
 	m_decalmaxsize = NULL;
 	m_decal_list_size = 0;
@@ -1189,19 +1557,20 @@ void CZMarkList::UnInit()
 
 /* @socom-skeleton stub ReadDecalNames__10CZMarkListFPc */
 /* release 0x338600: deviating; the _malloc line tags 1132-1134 (were 1119-1121) */
+/* s2_proto 0x38d4e0: deviating; the overflow of the temporary decals is 50 (was BASE + 50), their mesh pool 50 more than BASE; the line numbers */
 bool CZMarkList::ReadDecalNames(char *)
 {
 	/* 0x31dae0: the per-material tables (no texture, sizes 0.3 to 1.8), then from the
 	   mission's decals.rdr (theMission.m_decalsRdr; the name argument is not read) the pool
-	   sizes - TEMP_DECAL_POOL BASE 300 / OVERFLOW BASE + 50, PERM_DECAL_POOL 1 / 1 unless
-	   given - and the WEAPON_DECALS and BLOOD_DECALS lists */
+	   sizes - TEMP_DECAL_POOL BASE 300 / OVERFLOW 50 (the mesh decals' pool 50 more than
+	   BASE), PERM_DECAL_POOL 1 / 1 unless given - and the WEAPON_DECALS and BLOOD_DECALS lists */
 	m_decal_list_size = CMaterialExArray::m_materialex_list.size();
 
 	if (m_decal_list_size > 0)
 	{
-		m_decalTexture = static_cast<zdb::CTexHandle**>(_malloc(m_decal_list_size * 4, "zwep_weapon.cpp", 1132)); /* was 1119 */
-		m_decalminsize = static_cast<f32*>(_malloc(m_decal_list_size * 4, "zwep_weapon.cpp", 1133)); /* was 1120 */
-		m_decalmaxsize = static_cast<f32*>(_malloc(m_decal_list_size * 4, "zwep_weapon.cpp", 1134)); /* was 1121 */
+		m_decalTexture = static_cast<zdb::CTexHandle**>(_malloc(m_decal_list_size * 4, "zwep_weapon.cpp", 1405));
+		m_decalminsize = static_cast<f32*>(_malloc(m_decal_list_size * 4, "zwep_weapon.cpp", 1406));
+		m_decalmaxsize = static_cast<f32*>(_malloc(m_decal_list_size * 4, "zwep_weapon.cpp", 1407));
 
 		for (s32 i = 0; i < m_decal_list_size; i++)
 		{
@@ -1223,12 +1592,11 @@ bool CZMarkList::ReadDecalNames(char *)
 	if (pool != NULL)
 	{
 		zrdr_findint(pool, "BASE", &base, 1);
-		overflow = base + 50;
 		zrdr_findint(pool, "OVERFLOW", &overflow, 1);
 	}
 
 	zdb::CDecal::m_tempPool.Init(base, overflow);
-	zdb::CMeshDecal::m_tempPool.Init(base, overflow);
+	zdb::CMeshDecal::m_tempPool.Init(base + 50, overflow);
 	base = 1;
 	overflow = 1;
 	pool = zrdr_findtag(rdr, "PERM_DECAL_POOL");
@@ -1251,6 +1619,7 @@ bool CZMarkList::ReadDecalNames(char *)
 }
 
 /* @socom-skeleton stub ReadWeaponDecals__10CZMarkListFP5_zrdr */
+/* s2_proto 0x38d330: deviating; source unchanged; the size of an array node from its 16-bit field */
 void CZMarkList::ReadWeaponDecals(_zrdr *rdr)
 {
 	/* 0x31d960: WEAPON_DECALS entries (MATERIALNAME, TEXTURENAME, MIN_SIZE 0.3, MAX_SIZE
@@ -1298,6 +1667,7 @@ void CZMarkList::ReadWeaponDecals(_zrdr *rdr)
 }
 
 /* @socom-skeleton stub ReadBloodDecals__10CZMarkListFP5_zrdr */
+/* s2_proto 0x38d1a0: deviating; source unchanged; the size of an array node from its 16-bit field */
 void CZMarkList::ReadBloodDecals(_zrdr *rdr)
 {
 	/* 0x31d800: BLOOD_DECALS entries (TEXTURENAME, MIN_SIZE, MAX_SIZE) into m_bloodDecals;
@@ -1344,6 +1714,7 @@ void CZMarkList::ReadBloodDecals(_zrdr *rdr)
 }
 
 /* @socom-skeleton stub GetDecalNode__FPQ23zdb5CNode */
+/* s2_proto 0x38d150: deviating; source unchanged; the layout (CNode::m_type is a byte) */
 zdb::CNode * GetDecalNode(zdb::CNode *node)
 {
 	/* 0x31d7b0: the node or its nearest ancestor of type 2 (below the world), else NULL */
@@ -1362,6 +1733,7 @@ zdb::CNode * GetDecalNode(zdb::CNode *node)
 }
 
 /* @socom-skeleton stub GetVisualNode__FPQ23zdb5CNode */
+/* s2_proto 0x38d110: deviating; compiler only; the same operations in another order */
 zdb::CNode * GetVisualNode(zdb::CNode *node)
 {
 	/* 0x31d770: the node or its nearest ancestor with visuals; the world's child when none
@@ -1384,6 +1756,7 @@ zdb::CNode * GetVisualNode(zdb::CNode *node)
 
 /* @socom-skeleton stub AddNewMark__10CZMarkListFPQ23zdb15IntersectStructP12CZProjectilef */
 /* release 0x337e70: deviating; a blood mark (after a person hit) only when the hit node is not a dead seal (the new CZSealBody::CanMarkNode); the layout (m_lastHitWasPerson bit 5, m_vel, m_lastPlayerHitPos) */
+/* s2_proto 0x38ccf0: deviating; IsDirectFire decides about the round mark (was a test of the types); the layouts */
 void CZMarkList::AddNewMark(zdb::IntersectStruct *hit, CZProjectile *projectile, float scale)
 {
 	/* 0x31d360 (CZProjectile::HandleImpact, HandleDetonateExplosion): leave a mark at a hit.
@@ -1496,9 +1869,7 @@ void CZMarkList::AddNewMark(zdb::IntersectStruct *hit, CZProjectile *projectile,
 
 	if (projectile->m_weapon != NULL)
 	{
-		u32 type = (u8)CZWeapon::GetIDType(projectile->m_weapon->m_ID);
-
-		round = !(type == 170 || type == 120 || type == 150 || type == 180);
+		round = projectile->m_weapon->IsDirectFire(); /* inline in the ELF */
 	}
 
 	if (round)
@@ -1511,6 +1882,7 @@ void CZMarkList::AddNewMark(zdb::IntersectStruct *hit, CZProjectile *projectile,
 
 /* @socom-skeleton stub DestroyDecalSet__10CZDecalSetFv */
 /* release 0x337cf0: deviating; the _free line tags 1524 and 1525 (were 1505 and 1506) */
+/* s2_proto 0x38cb10: deviating; the line numbers; the vector's functions in line */
 bool CZDecalSet::DestroyDecalSet()
 {
 	/* 0x31d1e0 (CMission::Close): every set freed from the back, the list's storage
@@ -1527,12 +1899,12 @@ bool CZDecalSet::DestroyDecalSet()
 		if (set != NULL)
 		{
 			if (set->m_decals != NULL)
-				_free(set->m_decals, "zwep_weapon.cpp", 1524); /* was 1505 */
+				_zfree(set->m_decals, "zwep_weapon.cpp", 1801);
 
 			set->m_decals = NULL;
 
 			if (set->m_name != NULL)
-				_free(set->m_name, "zwep_weapon.cpp", 1525); /* was 1506 */
+				_zfree(set->m_name, "zwep_weapon.cpp", 1802);
 
 			set->m_name = NULL;
 			delete set;
@@ -1544,6 +1916,7 @@ bool CZDecalSet::DestroyDecalSet()
 }
 
 /* @socom-skeleton stub GetDecalSetByName__10CZDecalSetFPCc */
+/* s2_proto 0x38ca70: deviating; compiler only; the vector walk in line */
 CZDecalSet * CZDecalSet::GetDecalSetByName(const char *name)
 {
 	/* 0x31d150: by name (strcmp); none until OpenDecals reads DECAL_SETS */
@@ -1558,6 +1931,7 @@ CZDecalSet * CZDecalSet::GetDecalSetByName(const char *name)
 
 /* @socom-skeleton stub ReadDecalSet__10CZDecalSetFP5_zrdr */
 /* release 0x337a60: deviating; the _malloc line tag 1512 (was 1493) */
+/* s2_proto 0x38c770: deviating; the line number; the vector's functions in line */
 void CZDecalSet::ReadDecalSet(_zrdr *rdr)
 {
 	/* 0x31cf50: one DECAL_SETS entry: a new set (inline constructor: one cleared CZDecalDef
@@ -1572,7 +1946,7 @@ void CZDecalSet::ReadDecalSet(_zrdr *rdr)
 	{
 		s32 count = CMaterialExArray::m_materialex_list.size();
 
-		set->m_decals = static_cast<CZDecalDef*>(_malloc(count * 12, "zwep_weapon.cpp", 1512)); /* was 1493 */
+		set->m_decals = static_cast<CZDecalDef*>(_malloc(count * 12, "zwep_weapon.cpp", 1789));
 		set->m_name = NULL;
 
 		for (s32 i = 0; i < count; i++)
@@ -1597,6 +1971,7 @@ void CZDecalSet::ReadDecalSet(_zrdr *rdr)
 
 /* @socom-skeleton stub ReadDecalEntry__10CZDecalSetFP5_zrdr */
 /* release 0x3378a0: deviating; the line tags 1529 and 1530 (were 1510 and 1511) */
+/* s2_proto 0x38c5b0: deviating; the line numbers */
 void CZDecalSet::ReadDecalEntry(_zrdr *entry)
 {
 	/* 0x31cd90: one entry of a decal set: SETNAME (the set's name), PERMENANT (as the ELF
@@ -1611,10 +1986,10 @@ void CZDecalSet::ReadDecalEntry(_zrdr *entry)
 	if (zrdr_findSTRING(entry, "SETNAME", &name))
 	{
 		if (m_name != NULL)
-			_free(m_name, "zwep_weapon.cpp", 1529); /* was 1510 */
+			_zfree(m_name, "zwep_weapon.cpp", 1806);
 
 		m_name = NULL;
-		m_name = _strdup(name, "zwep_weapon.cpp", 1530); /* was 1511 */
+		m_name = _zstrdup(name, "zwep_weapon.cpp", 1807);
 		return;
 	}
 
@@ -1661,20 +2036,15 @@ void CZDecalSet::ReadDecalEntry(_zrdr *entry)
 
 /* @socom-skeleton stub Init__8CZWeaponFv */
 /* release 0x3377d0: deviating; the 100 flyouts first, before the archive is opened (were made only after a successful read); CZAR::Open's new last argument 0 (the default; CZAR is 16 bytes larger, zArchive's layout) */
+/* s2_proto 0x38c560: deviating; the weapons come from zweapon.rdr (was the archive run/zweapon.zar), after the flyouts; always true */
 bool CZWeapon::Init()
 {
-	/* 0x31ccd0 (CMission::Init): run/zweapon.zar (world version, 16-byte alignment) read
-	 * into the weapon and ammo lists, then 100 flyouts (tracers) */
+	/* 0x31ccd0 (CMission::Init): 100 flyouts (tracers), then zweapon.rdr read into the weapon
+	 * and ammo lists; always true */
 	m_flyout_machine.Init(100);
-	zar::CZAR archive(NULL, NULL);
-	bool open = archive.Open("run/zweapon.zar", zdb::CWorld::GetVersion(), 1, 16);
-
-	if (!open)
-		return open;
-
 	ZWepReader reader;
-	reader.Read(archive, &m_listWeapons, &CZAmmo::m_ammolist);
-	return open;
+	reader.Read("zweapon.rdr");
+	return true;
 }
 
 /* @socom-skeleton stub Open__8CZWeaponFv */
@@ -1689,9 +2059,11 @@ bool CZWeapon::Open()
 }
 
 /* @socom-skeleton stub OpenDecals__8CZWeaponFv */
-void CZWeapon::OpenDecals()
+/* s2_proto 0x38c9b0: deviating; a name argument, which it does not read */
+void CZWeapon::OpenDecals(const char *)
 {
-	/* 0x31cbb0 (CMission::Open): the DECAL_SETS of the mission's decals.rdr */
+	/* 0x31cbb0 (CMission::Open): the DECAL_SETS of the mission's decals.rdr; the name is not
+	 * read */
 	CRdrFile* rdr = theMission.m_decalsRdr;
 
 	if (rdr == NULL)
@@ -1708,22 +2080,50 @@ void CZWeapon::OpenDecals()
 		CZDecalSet::ReadDecalSet(sets->Get(i));
 }
 
+/* s2_proto 0x38c510: new */
+void CZWeapon::OpenDecals()
+{
+	OpenDecals("decals.rdr");
+}
+
 /* @socom-skeleton body Close__8CZWeaponFv */
+/* s2_proto 0x38c4b0: deviating; the mine list cleared too */
 bool CZWeapon::Close()
 {
-	/* 0x31cb60: the tracers back, the projectiles cleared, the anims dropped */
+	/* 0x31cb60: the tracers back, the projectiles and the mines cleared, the anims dropped */
 	m_flyout_machine.ReleaseAllActive();
 
 	if (m_pProjectilelist != NULL)
 		m_pProjectilelist->Clear();
 
+	m_mine_list.Clear();
 	m_listWeapons.ClearAnimations();
 	zwep::personMaterialId = 0xffffffff;
 	return true;
 }
 
+/* s2_proto 0x38c3f0: new; the AI's ranges with this weapon are in zweapon.rdr now (SetDefaults had them by the type): optimal_range, two numbers in rising order, and the tag hard_min */
+void CZWeapon::AI_PARAMS::Parse(_zrdr *rdr)
+{
+	if (rdr == NULL)
+		return;
+
+	m_custom = 1;
+	f32 range[2];
+
+	if (zrdr_findreal(rdr, "optimal_range", range, 2) && range[0] < range[1])
+	{
+		m_min_range = range[0];
+		m_max_range = range[1];
+	}
+
+	if (zrdr_findtag(rdr, "hard_min") != NULL)
+		m_hard_min = 1;
+}
+
 /* @socom-skeleton stub GetAccuracy__Q28CZWeapon9AI_PARAMSCFf */
 /* release 0x3375b0: deviating; the accuracy from the range (was 1.0 always): 0 at range 0 or less; below the minimum range 0 with a hard minimum, else range / minimum; 1.0 up to the maximum and below twice it; 0 from twice the maximum on */
+/* s2_proto 0x38c340: deviating; compiler only; the same operations in another order */
 float CZWeapon::AI_PARAMS::GetAccuracy(float range) const
 {
 	/* 0x31cb50 (PerturbAimVector, GetWeaponAccuracy) */
@@ -1749,58 +2149,63 @@ float CZWeapon::AI_PARAMS::GetAccuracy(float range) const
 
 /* @socom-skeleton stub SetDefaults__Q28CZWeapon9AI_PARAMSF10EQUIP_ITEM */
 /* release 0x337450: deviating; grenades 100..550 (was 150..550); heavy weapons (140) 150..800 with a hard minimum; any other category 50..1000 (was: left as read) */
-void CZWeapon::AI_PARAMS::SetDefaults(EQUIP_ITEM id)
+/* s2_proto: removed; the ranges come from zweapon.rdr (Parse); a weapon without them has the constructor's 50..1000 */
+
+/* s2_proto 0x38c320: new */
+void CZWeapon::SetFireSound(int index, CSnd *sound)
 {
-	/* 0x31ca20: an old version is reset (custom and hard-min off); without custom
-	 * values the ranges come from the category: pistols 0..300, SMGs / rifles / machine guns
-	 * 50..1000, sniper rifles 150..1000, grenades 100..550 and heavy weapons 150..800 with a hard
-	 * minimum, any other 50..1000 (the release's ranges) */
-	if (m_version != (u8)version)
+	m_fire_sounds[(u8)index] = sound;
+}
+
+/* s2_proto 0x38c2a0: new */
+void CZWeapon::SetFireSoundName(int index, const char *name)
+{
+	char **slot = &m_fire_sound_names[(u8)index];
+
+	if (*slot != NULL)
 	{
-		m_version = (u8)version;
-		m_custom = 0;
-		m_hard_min = 0;
+		_zfree(*slot, "zwep_weapon.cpp", 2251);
+		*slot = NULL;
 	}
 
-	if (m_custom)
-		return;
+	if (name != NULL)
+		*slot = _zstrdup(name, "zwep_weapon.cpp", 2253);
+}
 
-	switch (CZWeapon::GetIDType(id))
-	{
-	case EQUIP_ITEM::EQUIP_PISTOL:
-		m_min_range = 0.0f;
-		m_max_range = 300.0f;
-		break;
+/* s2_proto 0x38c280: new */
+char * CZWeapon::GetFireSoundName(int index)
+{
+	return m_fire_sound_names[(u8)index];
+}
 
-	case EQUIP_ITEM::EQUIP_SMG:
-	case EQUIP_ITEM::EQUIP_ASSAULT_RIFLE:
-	case EQUIP_ITEM::EQUIP_MACHINEGUN:
-		m_min_range = 50.0f;
-		m_max_range = 1000.0f;
-		break;
+/* s2_proto 0x38c260: new; kept squared */
+void CZWeapon::SetFireSoundDistance(int index, float distance)
+{
+	m_fire_sound_distance[(u8)index] = distance * distance;
+}
 
-	case EQUIP_ITEM::EQUIP_SNIPER_RIFLE:
-		m_min_range = 150.0f;
-		m_max_range = 1000.0f;
-		break;
+/* s2_proto 0x38c240: new */
+void CZWeapon::RegisterTimer_v2(float *value, float max, bool incr)
+{
+	m_timer_bIncrTimer_v2 = incr;
+	m_timer_maxval_v2 = max;
+	m_timer_pCurval_v2 = value;
+	m_timer_bTimerRegistered_v2 = true;
+}
 
-	case EQUIP_ITEM::EQUIP_GRENADE:
-		m_min_range = 100.0f;
-		m_max_range = 550.0f;
-		m_hard_min = 1;
-		break;
+/* s2_proto 0x38c220: new */
+void CZWeapon::RetrieveTimerRegistration_v2(float **value, float *max, bool *incr)
+{
+	*incr = m_timer_bIncrTimer_v2;
+	*max = m_timer_maxval_v2;
+	*value = m_timer_pCurval_v2;
+	m_timer_bTimerRegistered_v2 = false;
+}
 
-	case EQUIP_ITEM::EQUIP_HEAVYWEAPON:
-		m_min_range = 150.0f;
-		m_max_range = 800.0f;
-		m_hard_min = 1;
-		break;
-
-	default:
-		m_min_range = 50.0f;
-		m_max_range = 1000.0f;
-		break;
-	}
+/* s2_proto 0x38c210: new */
+bool CZWeapon::TimerRegistered_v2()
+{
+	return m_timer_bTimerRegistered_v2;
 }
 
 /* @socom-skeleton stub RegisterTimer__8CZWeaponFPffb */
@@ -1832,6 +2237,7 @@ unsigned char CZWeapon::TimerRegistered()
 
 /* @socom-skeleton body ClearTimer__8CZWeaponFv */
 /* release 0x3373c0: deviating; a new argument, the timer to clear: the registration is cleared only when it is NULL or the registered one */
+/* s2_proto 0x38c180: deviating; compiler only; the same operations in another order */
 void CZWeapon::ClearTimer(float *timer)
 {
 	/* 0x31c9b0 */
@@ -1859,3 +2265,32 @@ void CZWeapon::RemoveSatchels(const CPnt3D *pos, float radius)
 	 * list (a jump) */
 	m_pProjectilelist->RemoveSatchels(pos, radius);
 }
+
+/* release 0x471088: new; the string "Satchel" (was "Satchel Charge"), also GetWeaponVUIName's */
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x38cc80: new; library instance; std::vector<CZDecalSet*,std::allocator<CZDecalSet*>>::swap */
+/* s2_proto 0x38ccc0: new; library instance; std::vector<CZDecalSet*,std::allocator<CZDecalSet*>>::clear */
+/* s2_proto 0x38ccd0: new; library instance; std::vector<CZDecalSet*,std::allocator<CZDecalSet*>>::vector */
+/* s2_proto 0x528600: new; the string "hard_min" */
+/* s2_proto 0x528610: new; the string "decals.rdr" */
+/* s2_proto 0x528650: new; the string "MATERIALNAME" */
+/* s2_proto 0x528660: new; the string "TEXTURENAME" */
+/* s2_proto 0x528670: new; the string "MIN_SIZE" */
+/* s2_proto 0x528680: new; the string "MAX_SIZE" */
+/* s2_proto 0x528748: new; the string "SNIPER RIFLE" */
+/* s2_proto 0x5287a0: new; the string "LAUNCHED MISSLE" */
+/* s2_proto 0x528828: new; the string "zweapon.h" */
+/* s2_proto 0x528838: new; the string "zweapon.h" */
+/* 0x54efa0 (s2), changed: the static initialiser: the mine list too; no MultiplayerMsgStrings */
+/* 0x38cc10 (s2), changed: compiler only; library instance; the vector's other layout */
+/* 0x38ff00 (s2), changed: the instance of RTArray (rt/rtarray.h) for CDecal: objects made up front go as one array */
+/* s2_proto 0x5d8c20: new; the exit record of m_listWeapons (__register_global_object) */
+/* s2_proto 0x5d8c40: new; the exit record of m_mine_list (__register_global_object) */
+/* s2_proto 0x5d8c60: new; the exit record of m_flyout_machine (__register_global_object) */
+/* s2_proto: removed; (0x52a480) the exit record of m_listWeapons, now 0x5d8c20 */
+/* s2_proto: removed; (0x52a4a0) the exit record of m_flyout_machine, now 0x5d8c60 */
+/* s2_proto: removed; (0x52a450) the exit record of MultiplayerMsgStrings */
+/* s2_proto: removed; (0x470f50) the string "MATERIALNAME", now 0x528650 */
+/* s2_proto: removed; (0x470f60) the string "TEXTURENAME", now 0x528660 */
+/* s2_proto: removed; (0x470f70) the string "MIN_SIZE", now 0x528670 */
+/* s2_proto: removed; (0x470f80) the string "MAX_SIZE", now 0x528680 */

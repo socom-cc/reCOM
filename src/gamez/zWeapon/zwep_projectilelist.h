@@ -4,6 +4,7 @@
 /* port: forward declarations for names this header uses */
 class CZAmmo;
 class CZWeapon;
+enum class EQUIP_ITEM : unsigned char;
 #include "vector"
 
 #include "gamez/zIntersect/zintersect.h"
@@ -42,11 +43,9 @@ public:
     ~CZProjectileList();
     void Init();
     void Clear();
-    void Clear(int);
+    void Clear(int, EQUIP_ITEM); /* SOCOM 2: with an item only its placed explosives */
     void UnInit();
     CZProjectile * GetNextFreeProjectile();
-    void FreeIdx(int);
-    void FindLastUsed();
     void PreTick(float);
     void PostTick(float);
     void NetRemoveProjectile(CZProjectile *);
@@ -60,6 +59,30 @@ public:
     int GetNumActiveExplosives(int); /* release: new, 0x334440 (release); name: the user's decision (sheet 2 row 431) */
     void Dump(); /* release: new, 0x334620 (release); name: the user's decision (sheet 2 row 432) */
     void RemoveSatchels(const CPnt3D *, float); /* release: new, 0x334730 (release); name: the user's decision (sheet 2 row 433) */
+    /* SOCOM 2 has both inline everywhere */
+    void FindLastUsed()
+    {
+        s32 last = -1;
+
+        for (s32 i = 0; i < m_size; i++)
+        {
+            if (m_used[i] == 1)
+                last = i;
+        }
+
+        m_lastused = last;
+    }
+    void FreeIdx(int index)
+    {
+        m_used[index] = 0;
+
+        if (index < m_firstfree)
+            m_firstfree = index;
+
+        if (index == m_lastused)
+            FindLastUsed();
+    }
+    bool Contains(CZProjectile *); /* 0x389500 (s2), new */
     void FreezeAll(); /* release: new, 0x3354a0 (release); name: the user's decision, row 214 */
 };
 #endif

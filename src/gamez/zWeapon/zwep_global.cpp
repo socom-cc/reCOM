@@ -23,6 +23,7 @@
  * socom-owner-annotations end socom:work:source-segment-043 */
 
 #include "zweapon.h"
+#include <algorithm>
 #include <list>
 
 namespace zwep
@@ -60,7 +61,15 @@ void CZWeapon::AddWeaponEventCallback(void (*func)(CZProjectile *, unsigned int,
 	m_callbacks.insert(m_callbacks.end(), callback);
 }
 
+/* What RemoveWeaponEventCallback removes by; guess: the name (no symbol: a word on the stack, the comparison inline) */
+struct IsWeaponCallback
+{
+	void (*m_func)(CZProjectile *, unsigned int, void *);
+	bool operator()(const WEAPON_CALLBACK_STRUCT &callback) const { return callback.m_func == m_func; }
+};
+
 /* @socom-skeleton stub RemoveWeaponEventCallback__8CZWeaponFPFP12CZProjectileUiPv_v */
+/* s2_proto 0x383a30: deviating; std::remove_if and erase (was a loop) */
 void CZWeapon::RemoveWeaponEventCallback(void (*func)(CZProjectile *, unsigned int, void *))
 {
 	/* 0x315ff0: every callback of func (NULL: all) */
@@ -70,16 +79,13 @@ void CZWeapon::RemoveWeaponEventCallback(void (*func)(CZProjectile *, unsigned i
 		return;
 	}
 
-	for (std::list<WEAPON_CALLBACK_STRUCT>::iterator it = m_callbacks.begin(); it != m_callbacks.end();)
-	{
-		if (it->m_func == func)
-			it = m_callbacks.erase(it);
-		else
-			++it;
-	}
+	IsWeaponCallback is_callback;
+	is_callback.m_func = func;
+	m_callbacks.erase(std::remove_if(m_callbacks.begin(), m_callbacks.end(), is_callback), m_callbacks.end());
 }
 
 /* @socom-skeleton stub MakeWeaponEventCallbacks__8CZWeaponFUiP12CZProjectile */
+/* s2_proto 0x3839a0: deviating; compiler only; the list's functions in line */
 void CZWeapon::MakeWeaponEventCallbacks(unsigned int events, CZProjectile *projectile)
 {
 	/* 0x315f40 (HandleIntersections): the callbacks listening for any of the events */
@@ -89,3 +95,10 @@ void CZWeapon::MakeWeaponEventCallbacks(unsigned int events, CZProjectile *proje
 			it->m_func(projectile, events, it->m_data);
 	}
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x383e50: new; library instance; std::__list_deleter<WEAPON_CALLBACK_STRUCT,std::allocator<WEAPON_CALLBACK_STRUCT>>::~__list_deleter */
+/* s2_proto 0x383ed0: new; library instance; std::__list_deleter<WEAPON_CALLBACK_STRUCT,std::allocator<WEAPON_CALLBACK_STRUCT>>::end */
+/* s2_proto 0x383ee0: new; library instance; std::__list_deleter<WEAPON_CALLBACK_STRUCT,std::allocator<WEAPON_CALLBACK_STRUCT>>::begin */
+/* 0x383ef0 (s2), changed: compiler only; library instance; ~__list_deleter called (was in line) */
+/* s2_proto: removed; (0x48e554) an empty object of the library's compressed_pair */
