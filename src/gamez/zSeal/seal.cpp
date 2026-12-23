@@ -3654,6 +3654,7 @@ void CZSealBody::OnDeath()
 	 * Network: a "fragged" message for a seal killer, the remote
 	 * voice messages (a hostage's own), and the team valves are recounted. */
 	CEntity::OnDeath();
+	CSnd::RemoveVocal(m_id); /* 0x28cff8 (s2): a dead man's line stops and his waiting ones are dropped */
 	AiMaps.SetOccupied(m_mapLocValid, reinterpret_cast<const CAiMapLoc &>(CAiMapLoc::invalid), m_id);
 	m_time_of_death = theMission.m_timer;
 	ReleaseLadder(); /* 0x254230 (release) */

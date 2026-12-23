@@ -2,7 +2,7 @@
  * in the ELF). Not SCE-RT code; nothing here is evidence for the matching lane. The servers are
  * gone and the port has no network, so the lobby (CZOnlineLobby, src/gamez/zNetwork/zNetMedius.cpp)
  * must reach its "connect failure" path:
- *   - MediusConnect: a nonzero error, no callback: AuxInitNetwork queues CONNECT_ERROR itself and
+ *   - MediusConnect: a nonzero error, no callback: CZOnlineLobby::Open queues CONNECT_ERROR itself and
  *     ticks the lobby, the socom_online_state valve becomes 2 and dlgNetConnect shows
  *     "STATE: Connect Failure", then bails out to the previous screen;
  *   - MediusInitializeBare / VersionClient / GetBuildTimeStamp / SetDefaultConnectInfo: done, empty

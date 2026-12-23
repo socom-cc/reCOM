@@ -47,7 +47,7 @@
 /* s2_proto: removed; (0x48e6c0) no worker thread, nor its stack (0x545290), its zeroed address and port arrays (0x48e6d0, 0x48e6d8), m_ptt_timeout (0x48e6c4) and m_sm_changed (0x48e6c8), below */
 
 /* @socom-skeleton stub theVoice */
-/* s2_proto 0x5636d0: deviating; a pointer now, at 0x559b04; the object is made by CZNetwork::zNetEnableVoice (0x391e70). The paired 0x5636d0 holds other data */
+/* s2_proto 0x5636d0: deviating; a pointer now, at 0x559b04; the object is made by CZNetwork::zNetEnableVoice (0x393170). The paired 0x5636d0 holds other data */
 CZNetVoice *theVoice;
 
 /* release 0x48e6c4: new; set when a libptt request was given up (WorkerThread); UnInit then reports net error 33 instead of shutting libptt down */

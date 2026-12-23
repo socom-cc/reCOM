@@ -2460,7 +2460,7 @@ void cbSessionEnd(int, int, int, MediusSessionEndResponse *)
 void EndSessionStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 {
 	/* 0x32c190: on entry the session ended; on exit the lobby disconnected from Medius, DME
-	 * closed and the lobby closed (no checks) */
+	 * closed and the lobby closed (each tests by itself whether there is anything to close) */
 	if (flag == CZOnlineLobby::ENTRY)
 	{
 		MediusSessionEndRequest request;
@@ -3506,32 +3506,6 @@ bool CZOnlineLobby::Open(const char *host, int port)
 	return true;
 }
 
-/* Not the game's: Open as the menus of SOCOM 1 call it, without a server. What SOCOM 2's menus do one after the other
- * before they open the lobby (UIInitNetwork 0x1f2930: the network's settings and modules; UIDMEInit 0x1f2850: DME, the
- * voice, the packets; UIMediusInit 0x1f27d0: LobbyInitialize) is done here, then the server of network.rdr is taken (theirs
- * comes from the servers' list, CZUniversInformationServer). It goes when they do it (UILobbyConnect 0x1f2360).
- * Offline the network does not come up and the lobby ends in CONNECT_ERROR, as before */
-bool CZOnlineLobby::Open()
-{
-	if (m_isopen)
-		return false;
-	if (!theNetwork.m_network_init)
-	{
-		theNetwork.zNetReadConfig();
-		if (theNetwork.zNetLoadIRX())
-		{
-			GetKeyPair();
-			if (theNetwork.zNetInitialize() == 0)
-			{
-				theNetwork.zNetEnableVoice(true);
-				DMERegister();
-			}
-		}
-	}
-	LobbyInitialize();
-	return Open((const char *)theNetwork.m_MediusIP, theNetwork.m_MediusPort);
-}
-
 /* @socom-skeleton stub Tick__13CZOnlineLobbyFv */
 /* s2_proto 0x430130: deviating; the clock's variable is only written when its kind or value changes */
 void CZOnlineLobby::Tick()
@@ -3578,7 +3552,7 @@ void CZOnlineLobby::Tick()
 }
 
 /* @socom-skeleton stub Close__13CZOnlineLobbyFv */
-/* s2_proto: removed; inlined: the menus call CZNetwork::zNetClose (0x4300b0), which closes an open lobby (znet.h) */
+/* s2_proto: removed; the menus and the lobby call CZNetwork::zNetClose (0x4300b0), which closes an open lobby */
 
 /* @socom-skeleton stub ReleaseUIResources__13CZOnlineLobbyFv */
 /* s2_proto 0x42fc80: deviating; also the clans' ladder and the three new variables; the lists by LobbyFreeList */

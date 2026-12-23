@@ -173,7 +173,7 @@ unsigned char CNetCnf::libnetCd[60];
 static int modid_EZNETCNF;
 
 /* release 0x57fe80: new; CNetCnf::m_combo, the selected combination's settings at 0x57f080 (release), 4928 bytes: UINetCnfSelectCombo has ezNetCnf fill them (0x1d1c78 (release)), InitFromCombo gives them to ezNetCtl; LoadConfigModules reads vendor 0x57fe80, ifc_type 0x580380, dev_type 0x58038c and pppoe 0x5803a5, InitFromCombo's message vendor and product 0x57ff80 (release). guess: the name */
-/* s2_proto 0x5e3c40: new; m_combo's vendor and product, source unchanged */
+/* s2_proto 0x5e3c40: new; m_combo's product (m_combo is at 0x5e2d40, its vendor at 0x5e3b40), source unchanged */
 /* s2_proto 0x5e4040: new; its interface's type */
 /* s2_proto 0x5e404c: new; its device's type */
 /* s2_proto 0x5e4065: new; its pppoe */

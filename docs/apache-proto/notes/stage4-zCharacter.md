@@ -47,7 +47,7 @@ a parent has the parent number -1 (was 0, the first type), so `GetBaseName` give
 
 ## Quirks of the target kept in the source
 
-- `Open` compares a name with "m83" and prints an empty line for it, `ParseSounds` compares an unknown name with "multiplayer": both without
+- `Open` compares a name with "m83" and prints an empty string (0x51e858, so nothing) for it, `ParseSounds` compares an unknown name with "multiplayer": both without
   effect; only a comment says so.
 - `ParseSounds` adds up the lengths of all file names in a word that nothing reads.
 - `Create`'s callers write to the answer untested. `CleanupTemporary` runs before them in `CMission::PreOpen`.
@@ -97,3 +97,11 @@ Data: the finished code loads SOCOM 2's `character.rdr` and SOCOM 1's. In SOCOM 
 - zSeal: `CSealCtrl::PlayAiSound` (slot +0x24) answers bool and takes a chance in SOCOM 2; ours is still SOCOM 1's.
 - zFTS and `zanim_menu.cpp`: `FillSlots` has no caller here yet (0x1fd238, `CreateCustomCharTypes` 0x228480).
 - zAnim (`zanim_menu.cpp`): `UIChangeCharacterType` (0x1f4ae0) gives `CVoiceFont`'s values to the voice library.
+- zSeal, sounds: `PlayUnitResponse` (0x31fc90) answers bool, takes a chance and picks a random member of the unit. New callers of sounds: `PlayHudResponse` (0x31fc20),
+  0x2d06c8 (PLAYER_IDLE), 0x4ed7e0, 0x4ed870, 0x2ae350 (sound 18), and the hostage's 0x3352a8 and 0x3352f0 (sounds 69 and 68).
+
+## Second agent (2026-12-23)
+
+One fault, outside the module: since `PlayAt` queues spoken lines, a man's death has to clear them. `CZSealBody::OnDeath` (0x28cfb0) calls `CSnd::RemoveVocal`
+right after the entity's; ours did not, so a dead man went on speaking. Corrected in `seal.cpp`. Read, not run. The made-up files (fresh seed, 3535 checks)
+and SOCOM 2's own `character.rdr` (450) again show no difference; no type in that file sets a voice font.

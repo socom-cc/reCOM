@@ -2115,7 +2115,7 @@ unsigned char UIUnInitNetwork(C2DAnimCmdHdr *, float *)
 	/* 0x1d54e0: the lobby loses its event handler and closes, the network and the voice shut down.
 	 * Written, untested (online only) */
 	theLobby.m_event_handler = NULL;
-	theLobby.Close();
+	theNetwork.zNetClose();
 	theNetwork.zNetShutdown();
 	theNetwork.zNetEnableVoice(false);
 	return true;
@@ -4934,7 +4934,7 @@ unsigned char UILobbyConnect(C2DAnimCmdHdr *cmd, float *)
 
 		UiShowAccount(host, port, 0, false);
 		UpdatePersonaListUiVar(host, port);
-		opened = theLobby.Open();
+		opened = theLobby.Open(host, port);
 	}
 
 	theLobby.m_event_handler = UILobbyEventHandler;
@@ -5293,7 +5293,7 @@ unsigned char UILobbyDisconnect(C2DAnimCmdHdr *, float *)
 	if (ComeFromLan())
 		LanCloseGameList();
 	else
-		theLobby.Close();
+		theNetwork.zNetClose();
 
 	return true;
 }

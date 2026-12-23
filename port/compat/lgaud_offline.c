@@ -1,8 +1,9 @@
 /* Functional port lane: offline stand-ins for the Logitech USB headset audio library (lgAud, the EE
  * client of LGAUD.IRX; provider code in the release). Not provider code; nothing here is evidence
  * for the matching lane. The port has no USB audio: LGAUD.IRX and HEADSETO.IRX are offline modules
- * (port/compat/sce_iop.c), so there is no lgAud server to bind. The game's callers are the
- * release's two headset helpers (src/gamez/zSystem/zsys_bench.cpp), and neither reads the result:
+ * (port/compat/sce_iop.c), so there is no lgAud server to bind. The SOCOM 1
+ * release calls two of them from its headset helpers (src/gamez/zSystem/zsys_bench.cpp) and reads no
+ * result; SOCOM 2's voice (src/gamez/zNetwork/zNetVoice.cpp) calls the others, below:
  *   - lgAudInit (release 0x3d4f40, tail-called by HeadsetAudioInit 0x30ad30 (release)): the real
  *     one binds the RPC server, checks the module version (1.06) and creates its semaphore,
  *     returns 0 and halts the system on any failure; offline nothing is started and the answer

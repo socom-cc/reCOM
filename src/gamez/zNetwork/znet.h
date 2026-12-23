@@ -690,9 +690,7 @@ public:
 	void SetPlayerDescription(const char *);
 	unsigned char * GetKeyPair(); /* 0x328b50: the 128-byte RSA key pair (zNetInitialize) */
 	bool Open(const char *, int); /* 0x430310 (s2): the server's name and its port */
-	bool Open(); /* not the game's: for SOCOM 1's menus (zNetMedius.cpp) */
 	void Tick();
-	void Close() { theNetwork.zNetClose(); } /* gone in SOCOM 2, whose menus call zNetClose; for SOCOM 1's */
 	void ReleaseUIResources();
 	void RegisterUIVariables();  /* 0x42fa50 (s2) */
 	void RegisterStateHandlers(); /* 0x43cfa0 (s2) */

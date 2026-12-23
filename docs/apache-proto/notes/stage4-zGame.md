@@ -65,3 +65,7 @@ Data: the module reads none.
   planner and reserves there; `StartEngine` says so in a comment.
 - zSeal: `CSealAnim::CSealAnim` (0x2b3270) and its destructor make, store and free the object themselves; ours is made by `StartEngine`.
 - Offline nothing ticked in `theVoice`: `m_isOn` is only set by `Init`, which a game without network does not call.
+
+## Second agent (2026-12-23)
+
+No fault. The emulator test with fresh seeds: 3245 steps, 0 differ.

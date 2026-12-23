@@ -40,7 +40,9 @@ Names: `g_pNetHeap`, `g_pNetThreadStack`, `g_NetThreadId`, `m_password_flags`, `
 `JoinedGamePlayerCount`, `ClanLadderVec`, `ClanLadderLeadersVec`, `LobbyConnectionType`, `LobbyConnectCallback`, `g_bForceSpectator`, and the voice's statics
 (`g_iFramesCoded`, `g_iRecordFill`, `g_iPlayFill`, `g_iNoHeadsetTicks`, `g_HeadsetDevice`, `g_RecordBuffer`, `g_PlayBuffer`, `g_RadioBeep`).
 
-- `zNetClose` is 0x4300b0, as the map pairs them. That function takes the lobby as its object and closes it, so it may have been `CZOnlineLobby::Close`.
+- `zNetClose` is 0x4300b0, as the map pairs them (settled 2026-12-14 by two of three callers). The object is `theLobby` (0x5e8c40) at all four callers (0x1f0c3c, 0x1f9534,
+  0x442c34, 0x442d00), and the function tests the lobby's +0x7d and calls two of the lobby's functions on it: it is rather `CZOnlineLobby::Close`, and `zNetClose` is
+  gone. The map and the Ghidra name are unchanged; the behaviour is the same either way.
 - `g_PlayBuffer` has 0x500 bytes; one frame of 0x140 is used.
 
 ## Quirks of the target kept in the source
@@ -55,11 +57,11 @@ Names: `g_pNetHeap`, `g_pNetThreadStack`, `g_NetThreadId`, `m_password_flags`, `
 
 ## Where the source stands apart from the map
 
-- `srcmarks.py` reports 7 findings for this module. `Init`, `UnInit`, `Channel` and the constructor of `CZNetVoice` are "removed" rows (SOCOM 1's functions) and
-  the new functions 0x394d90, 0x394b60, 0x3949f0 and 0x394ff0 have the same approved names. The tool takes the new ones for the removed. Both are marked.
+- `Init`, `UnInit`, `Channel`, `Tick` and the constructor of `CZNetVoice` are "removed" rows (SOCOM 1's functions), and new functions have the same approved names.
+  `srcmarks.py` accepts that since 2026-12-23 because one of the two marks names the other function's address (listed as notes).
 - Functions with zLobby's owner stand at the end of `zNetMedius.cpp` for now (`LobbyConnect`, `LobbyUpdate`, `LobbyDisconnect`, `LobbyInitialize`, `RegisterStateHandlers`, `PushState`,
   `IsJoiningAsSpectator`, `IsClanGame`, `ResetTeamGame`, `GetAccountName`, `LanSetGameValves`), with the statics they need.
-- `CZOnlineLobby::Open()` without arguments is not the game's: SOCOM 1's menus call it. It goes when the menus open the lobby as SOCOM 2's do.
+- The menus open the lobby with the chosen server's host and port (`UILobbyConnect` 0x1f2360) and close it with `zNetClose`, as SOCOM 2's do.
 
 ## Touched outside the module
 
@@ -86,8 +88,8 @@ connection error.
   DME and voice (`t1.py`, every function of the two units with a row but destructors): 43255 steps, 0 differ. The lobby (`t2.py`: `Init`, `Open`, `Tick`, the clock, the
   handlers' registration, the connection, `LanSetGameValves`): 20719 steps, 0 differ. `zNetEnableVoice` (`t3.py`): 480 steps, 0 differ.
 - Found while it was written and run: the byte behind the beep's table, `calloc` (was `malloc`) for the coder, the first value of `myConnectionIndex` (-1).
-- Controls: 140 single instructions altered, 105 noticed. The 35 others: three lie in the voice's constructor, which runs before the alteration, the rest change nothing
-  (saved registers, low address bits, unused bits, values equal anyway).
+- Controls: 140 single instructions altered, 105 noticed. The 35 others: three lie in the voice's constructor, which runs before the alteration; 23 change nothing
+  (saved registers, low address bits, unused bits, values equal anyway); nine have an effect these runs do not show (second agent, below).
 - Not reached: `Init`'s copy of an empty clan name, the volume's branch for a whole number, the branch of 0x395120 that nothing takes (all dead there), `SaseFree`.
 - Stand-ins on both sides, so not tested: the DME, Medius, `lgAud`, `sase` and SIF library, `zSysLoadIRX`, the reader (`zrdr_*`), `CFirstFitHeap`, `CUIVarManager`, `CUIVariable`,
   `CRdrEditor`, `CValve`'s calls, `CSnd`'s three, `CNetCnf`'s three, the KM library, `CSMHash::CRC32`, `ComeFromLan`, `zRemoteDelayedAction`, `RecoverFromNetError`, `SetConnectionInfo`,
@@ -95,8 +97,7 @@ connection error.
 - Read only, not run: `zNetCnf.cpp`, the lobby's lists and callbacks, `ReleaseUIResources` with filled lists, the destructors, all edits outside the module.
 - Compile sweeps: every unit of `gamez/` and `Apps/`, 256 of 256, fail 0; the four `port/compat` files compile. Test hooks, with and without the trace: 40 of 41 compile;
   `spawn/hook_spawn.cpp` does not, as before this change.
-- `srcmarks.py --lane apache-proto --check`: the other listed modules ok, this one's 7 findings are explained above. `srcmarks.py --all`: exit 1 with 3 findings: the release marks 0x343950,
-  0x349b00 and 0x343650 stood above functions without a fence, which SOCOM 2 does not have; the marks are kept as they were, but the tool wants a function under them.
+- `srcmarks.py --all`: 0 findings in both lanes. The release marks 0x343950, 0x349b00 and 0x343650 stay above the line that says SOCOM 2 dropped their functions.
 - `literals.py`: 0 off. `audit docblocks`, `audit source-trace`, `guard provider`, `audit docs --strict`: exit 0.
 
 Data: `network.rdr` is only in SOCOM 2's data; without it the network does not start, as with SOCOM 1's. Nothing else is read.
@@ -111,3 +112,15 @@ Data: `network.rdr` is only in SOCOM 2's data; without it the network does not s
 - `OnChatMessage` of the core state (0x4b2110) and the menu state (0x4b8940).
 - The radio icon for channel 10, the spectators' (0x4f7060).
 - The character's type for the net is read from the game object there (0x5845a8, +0x124); ours stays in `theNetwork`.
+- zLobby, before going online: `RecoverFromNetError` (0x442a30) goes to the reboot state for an error of 32 and more without asking `m_net_error_handler`, and its texts
+  are the numbers 0x42b and 0x42c; `GetRoomList` (0x433b00) always asks (page 1, 999 entries); `cbRoomList` (0x433b60) does not show the list; `cbGameList` decodes the
+  statistics and the mission (0x446d30, 0x4320a0); `LobbyReadyToConnectStateHandler` (0x43ece0) is much changed; `EndSessionStateHandler` (0x43e1d0) without a session
+  only pushes state 0.
+
+## Second agent (2026-12-23)
+
+No fault in the module. Fresh seeds: DME and voice 3273 steps, the lobby 8324, 0 differ. Single player neither starts nor waits for the network or the voice (read).
+The nine altered instructions with an effect the runs did not show: 0x3927f0 (other seeds do notice it), 0x394638, 0x392cbc, 0x4519a4, 0x4519d4, 0x42fbe4, 0x42fc3c,
+0x430354, 0x430878; ours agrees there by reading, except `ComeFromLan`'s argument (0x42fc3c), which ours does not have. Wrong comments corrected (the address of
+`zNetEnableVoice`, `m_combo`'s parts, `ezNetCtl`'s `event`, the off channel in `seal_unit.cpp`, the stand-ins' heads).
+Corrected with it: the menus' `Open` and `Close` above; the stand-ins `Open()` and `Close()` are gone.

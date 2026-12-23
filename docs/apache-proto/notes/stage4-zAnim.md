@@ -235,11 +235,8 @@ Behaviour kept, no mark:
 - **zLobby:** all functions in `lobby_offline.cpp`. Differences where ours is still SOCOM 1's: `CZOnlineLobby::SendChat` takes the player the text is for; `GetClanMessages` has no argument
   (ours is called with the release's); a mission sequence has 32 entries (ours 12, so the port cuts it to 11); `ezNetCnfGetCombinationList` has a further
   argument, 0. The save module `CZUniversInformationServer::CAcctDB` (table 0x5568f8) is registered by nobody yet.
-- **zNetwork, zLobby, before anything goes online:** `CZOnlineLobby::Open` (0x430310) takes the chosen server's host and port (0x1f2620); ours has no argument and
-  goes to `m_MediusIP`. It connects on the caller's thread, with DME and Medius up already, and registers handlers and UI variables; ours starts a thread and
-  does all of it itself, so Medius would be started twice. The lobby's close (0x4300b0; the map calls it `zNetClose`) acts only on an open lobby (+0x7d) and
-  disconnects Medius (0x44fd00); ours always releases the lists and never disconnects. `UIGetServerList` (0x449680) makes the valve that its argument names
-  and sets it; the stand-in leaves it alone. `JoinGame` knows the name "RANDOM"; ours was not compared.
+- **zLobby, before anything goes online:** `UIGetServerList` (0x449680) makes the valve that its argument names and sets it; the stand-in leaves it alone. `JoinGame` knows
+  the name "RANDOM"; ours was not compared. (The lobby's opening and closing are SOCOM 2's since zNetwork.)
 - **zFTS, zNetwork:** `CZPersonaState::GetPersonaName` (0x23a860) takes an index into the 24 personas, ours a client's number; whether the two are the same here is open.
 - **zUI, records:** `CRenderableString::TickZAnimCmd` (0x3f3030) takes the text's number at +0xc before the name, and has a second sub-command (a valve's value).
   `CUIListBox::TickZAnimCmd` (0x3f5c70) has sub-commands with a 20-byte record and a second name at +0x10. `UIGetTextFromUser` reads the whole 172-byte

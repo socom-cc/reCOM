@@ -12,7 +12,7 @@
  * (release)). The game reads `state` (+0xc: 3 the interface is up, 5 an error with `message`),
  * stores ezNetCtlSetProperties's result in `id` (+0x4) and gives `message` (+0x10) to the lobby's
  * event handler (CNetCnf::PollStatus 0x403f80 (release)). guess: the member names; `result` (+0x0,
- * printed by ezNetCtlGetStatus when nonzero) and `event` (+0x8) are not read by the game */
+ * printed by ezNetCtlGetStatus when nonzero) is not read by the game; `event` (+0x8) is, by SOCOM 2's (0x4203b0 (s2)) */
 typedef struct ezNetCtlStatus
 {
     int result;         /* +0x0 */

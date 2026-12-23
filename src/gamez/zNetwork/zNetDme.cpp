@@ -498,11 +498,11 @@ void CZNetwork::zNetShutdown()
 
 /* @socom-skeleton stub zNetClose__9CZNetworkFv */
 /* release 0x33c7d0: deviating; then CNetCnf::CloseInterface() (0x404010 (release)) takes the interface down */
-/* s2_proto 0x4300b0: deviating; closes the lobby's connection and its variables (it stands among the lobby's functions and works on theLobby; CZOnlineLobby::Close calls it); what it did is zNetShutdown's now */
+/* s2_proto 0x4300b0: deviating; closes the lobby's connection and its variables (it stands among the lobby's functions and works on theLobby); what it did is zNetShutdown's now */
 void CZNetwork::zNetClose()
 {
 	/* 0x321900 closed DME; 0x4300b0 (s2): the lobby, once. guess: that the two are one function; the
-	 * target's gets theLobby */
+	 * target's object is theLobby at all four callers, so it may be CZOnlineLobby::Close */
 	if (theLobby.m_isopen)
 	{
 		theLobby.m_isopen = false;

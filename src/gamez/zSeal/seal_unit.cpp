@@ -1739,8 +1739,8 @@ CZSealBody * CSealUnit::IssueCommand(CZSealBody *source, FT_COMMAND cmd, void *b
 			if (change != 0)
 				valve->MakeCallbacks((VALVE_STATE)change);
 
-			/* SOCOM 2's channels: 0-3, 11 when the radio is off, and 4 added for the
-			 * terrorists (0x239a70 (s2); was 8), which the off channel does not take. Port: NULL without a network's voice */
+			/* SOCOM 2's channels: 0-3, and 4 added for the terrorists (0x239a70 (s2); was 8). guess:
+			 * channel 11, off, for SOCOM 1's channel 5; the target's has no such case. Port: NULL without a network's voice */
 			if (theVoice != NULL)
 			{
 				if (channel == 5)
