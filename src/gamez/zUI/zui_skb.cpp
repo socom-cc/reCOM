@@ -473,7 +473,7 @@ void PrepSkbsForDisplay(zdb::CNode *parent, zdb::CTextureRelocMgr *reloc, C2DFon
 
 /* @socom-skeleton stub ReadIntPair__21@unnamed@zui_skb_cpp@FP5_zrdrPCc */
 /* release 0x3c69e0: deviating; compiler only; the float's conversion inline (cvt.w.s for fptosi), fewer saved registers */
-/* s2_proto: removed; 0x416c90 (s2) in zui_skb_srv.cpp */
+/* s2_proto 0x416c90: deviating; the size of an array stands in its node; the definition is in zui_skb_srv.cpp */
 
 /* @socom-skeleton stub SkbHandleInput__FRC4CPadP9CGameMenu */
 /* s2_proto 0x40fa80: deviating; ReadSkbStick first: a direction, CROSS, L2 or R2 that has just gone down goes to HandleSkbNav, else HandleInput has the pad */

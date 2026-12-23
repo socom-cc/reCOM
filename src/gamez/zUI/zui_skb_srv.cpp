@@ -440,7 +440,7 @@ void ResetCursorFlash()
 	g_fSkbCursorFlashTime = 0.0f;
 }
 
-/* s2_proto 0x416c90: new; ReadIntPair: the first two elements of a tag as ints (0 when absent), as SOCOM 1's */
+/* 0x416c90 (s2), its mark is at the fence in zui_skb.cpp: the first two elements of a tag as ints (0 when absent) */
 CIntPair ReadIntPair(_zrdr *rdr, const char *name)
 {
 	_zrdr* tag = zrdr_findtag(rdr, name);
@@ -918,7 +918,7 @@ const char * ParseTextFromUserArgs(C2DAnimCmdHdr *cmd_hdr)
 {
 	const _zui_cmd_get_text_input* cmd = reinterpret_cast<const _zui_cmd_get_text_input*>(cmd_hdr);
 #ifdef SOCOM_PORT
-	/* SOCOM 1's data: its command is the bare header (8 bytes), what follows is the next command */
+	/* a record of SOCOM 1's form is shorter; what follows is the next command. None comes today: the port loads no anims of SOCOM 1 */
 	static _zui_cmd_get_text_input bare;
 
 	if (cmd_hdr->header.data_size < sizeof(_zui_cmd_get_text_input))

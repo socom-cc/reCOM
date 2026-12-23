@@ -68,20 +68,20 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 2221 | 6265 | 0 | 4192 | 1374 | 233992 | 2516724 | 0 | 906856 | 316260 |
-| authored (by prototype classification) | 806 | 4757 | 0 | 0 | 1222 | 23316 | 1967460 | 0 | 0 | 289720 |
-| authored, with new functions placed in authored modules | 806 | 4757 | 0 | 3067 | 1222 | 23316 | 1967460 | 0 | 684388 | 289720 |
+| all functions | 2221 | 6266 | 0 | 4191 | 1373 | 233992 | 2517044 | 0 | 906536 | 315956 |
+| authored (by prototype classification) | 806 | 4758 | 0 | 0 | 1221 | 23316 | 1967780 | 0 | 0 | 289416 |
+| authored, with new functions placed in authored modules | 806 | 4758 | 0 | 3066 | 1221 | 23316 | 1967780 | 0 | 684068 | 289416 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
-1579 pairs are out of order relative to the order anchors (`moved`).
+1580 pairs are out of order relative to the order anchors (`moved`).
 
 ## By prototype classification
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| authored | 806 | 4757 | 0 | 0 | 1222 | 23316 | 1967460 | 0 | 0 | 289720 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 4192 | 0 | 0 | 0 | 0 | 906856 | 0 |
+| authored | 806 | 4758 | 0 | 0 | 1221 | 23316 | 1967780 | 0 | 0 | 289416 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 4191 | 0 | 0 | 0 | 0 | 906536 | 0 |
 | provider: Medius | 246 | 446 | 0 | 0 | 35 | 15120 | 114064 | 0 | 0 | 4628 |
 | provider: SCE | 604 | 73 | 0 | 0 | 44 | 88376 | 17476 | 0 | 0 | 5792 |
 | provider: speech middleware | 124 | 569 | 0 | 0 | 7 | 3032 | 293180 | 0 | 0 | 964 |
@@ -119,7 +119,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | Apps/FTS/hud | 36 | 304 | 0 | 271 | 50 | 1404 | 182068 | 0 | 82204 | 21768 |
 | gamez/zAnim | 89 | 373 | 0 | 136 | 142 | 2508 | 140296 | 0 | 39108 | 76724 |
 | (provider: Medius) | 246 | 446 | 0 | 706 | 35 | 15120 | 114064 | 0 | 126620 | 4628 |
-| gamez/zUI | 74 | 376 | 0 | 318 | 104 | 1148 | 145052 | 0 | 67544 | 20892 |
+| gamez/zUI | 74 | 377 | 0 | 317 | 103 | 1148 | 145372 | 0 | 67224 | 20588 |
 | gamez/zAI | 30 | 302 | 0 | 124 | 129 | 1580 | 139148 | 0 | 15780 | 22040 |
 | gamez/zFTS | 44 | 293 | 0 | 156 | 57 | 1164 | 110096 | 0 | 25960 | 3952 |
 | gamez/zLobby | 17 | 157 | 0 | 268 | 0 | 412 | 53944 | 0 | 77692 | 0 |
@@ -414,7 +414,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 11760 rows.
+deviating). 11759 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -7673,7 +7673,7 @@ deviating). 11760 rows.
 | 0x416ab0 | new | moves the cursor node 0x5e1a20 (CNode::SetPosition); callers the cursor setters 0x41ab00, 0x41ace0, 0x41b920 | apache-proto-check-g34 | 2026-12-17 | src/gamez/zUI/zui_skb_srv.cpp |
 | 0x416ad0 | new | sets a key bitmap's UVs for a key state (C2DBitmap::SetUV); callers the key-state helper 0x40d750 and ShowSkb | apache-proto-check-g34 | 2026-12-17 | src/gamez/zUI/zui_skb_srv.cpp |
 | 0x416c80 | new | clears the gp word gp-0x5db0; callers 0x41b380, 0x41b620 | apache-proto-check-g34 | 2026-12-17 | src/gamez/zUI/zui_skb_srv.cpp |
-| 0x416c90 | new | reads a tagged pair of reals from a reader node (zrdr_findtag); callers 0x40fb00, the property reader 0x417d10, 0x418520 | apache-proto-check-g34 | 2026-12-17 | src/gamez/zUI/zui_skb_srv.cpp |
+| 0x416c90 | 0x3c69e0 | ReadIntPair: the same steps (zrdr_findtag, elements 0 and 1 as int, a float converted, 0 when absent) and the same signature; only an array's size is read from the node itself | stage 4, second agent of zUI part 3 | 2026-12-23 | src/gamez/zUI/zui_skb_srv.cpp |
 | 0x416dd0 | new | sets a C2DString's font and position; caller 0x41a6d0 (three times) | apache-proto-check-g34 | 2026-12-17 | src/gamez/zUI/zui_skb_srv.cpp |
 | 0x416ed0 | new | lays out the keyboard's text nodes on show (GetKeyReadThisFrame, SetPosition, SetFont); caller ShowSkb | apache-proto-check-g34 | 2026-12-17 | src/gamez/zUI/zui_skb_srv.cpp |
 | 0x417250 | new | builds the keyboards' display (node "AllSkbsRoot", "SkbHighlight.tif", sound lookups 0x419440); caller PrepSkbsForDisplay | apache-proto-check-g34 | 2026-12-17 | src/gamez/zUI/zui_skb_srv.cpp |
@@ -12017,7 +12017,6 @@ deviating). 11760 rows.
 | removed | 0x3c6550 | UiSetSkbPurpose: removed with its only caller, the anim command OnSetSkbPurpose (zanim_menu), which SOCOM 2 lacks; the purpose is read from rdr ("Purpose", 0x417890) | g14 | 2026-12-14 | - |
 | removed | 0x3c6950 | _zrdr::GetInt: inlined; hudReadHelpPopup 0x4ec7d0, its other caller, calls the new 0x4ead00 at its places | g14 | 2026-12-14 | - |
 | removed | 0x3c6990 | _zrdr::Get: inlined; hudReadHelpPopup 0x4ec7d0 calls the new 0x4ead00 at its places | g14 | 2026-12-14 | - |
-| removed | 0x3c69e0 | ReadIntPair: removed; the reader uses the new rdr helpers 0x4124c0, 0x4124f0 | g14 | 2026-12-14 | - |
 | removed | 0x3c8160 | CInit<int,0>::operator=: not called by SOCOM 2 keyboard code; the exact pair with 0x412d60 (Korean input code) is dropped | g14 | 2026-12-14 | - |
 | removed | 0x3c8170 | GetRdrArrayInt: removed; the reader uses the new rdr helpers 0x4124c0, 0x4124f0 (zrdr_flat_findtag_startidx) | g14 | 2026-12-14 | - |
 | removed | 0x3c8210 | CInit<int,0>(): not called by SOCOM 2 keyboard code; the exact pair with font code 0x359a70 is dropped | g14 | 2026-12-14 | - |

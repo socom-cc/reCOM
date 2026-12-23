@@ -8952,11 +8952,11 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x416340	136	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	owner-settled	-
 0x4163d0	908	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	owner-settled	-
 0x416760	420	deviating	0x3c1ab0	496	TickScaling__Q221@unnamed@zui_skb_cpp@13CSoftKeyboardFf	authored	-	src/gamez/zUI/zui_skb.cpp	0.349	0.419	0.533	-76	settled	moved	-
-0x416910	416	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	owner-settled	-
-0x416ab0	20	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	owner-settled	-
-0x416ad0	432	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	owner-settled	-
-0x416c80	8	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	copy,owner-settled	-
-0x416c90	320	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	owner-settled	-
+0x416910	416	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	owner-settled	gamez/zUI
+0x416ab0	20	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	owner-settled	gamez/zUI
+0x416ad0	432	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	owner-settled	gamez/zUI
+0x416c80	8	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	copy,owner-settled	gamez/zUI
+0x416c90	320	deviating	0x3c69e0	304	ReadIntPair__21@unnamed@zui_skb_cpp@FP5_zrdrPCc	authored	-	src/gamez/zUI/zui_skb_srv.cpp	0.564	0.474	0.577	+16	settled	moved,owner-settled	-
 0x416dd0	248	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	owner-settled	-
 0x416ed0	896	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	owner-settled	-
 0x417250	1100	new	-	-	-	-	-	src/gamez/zUI/zui_skb_srv.cpp	-	-	-	-	settled	owner-settled	-
@@ -13893,7 +13893,6 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x3c6550	112	UiSetSkbPurpose__FP13C2DAnimCmdHdrPf	authored	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x3c6950	64	GetInt__5_zrdrCFv	authored	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x3c6990	72	Get__5_zrdrFUi	authored	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	-	-
--	-	removed	0x3c69e0	304	ReadIntPair__21@unnamed@zui_skb_cpp@FP5_zrdrPCc	authored	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x3c8160	8	__as__Q221@unnamed@zui_skb_cpp@10CInit<i,0>Fi	authored	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x3c8170	156	GetRdrArrayInt__21@unnamed@zui_skb_cpp@FP5_zrdri	authored	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x3c8210	12	__ct__Q221@unnamed@zui_skb_cpp@10CInit<i,0>Fv	authored	-	src/gamez/zUI/zui_skb.cpp	-	-	-	-	settled	-	-

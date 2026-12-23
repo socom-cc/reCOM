@@ -7254,7 +7254,7 @@ release	prototype	basis	checker	date	owner	flags
 0x416ab0	new	moves the cursor node 0x5e1a20 (CNode::SetPosition); callers the cursor setters 0x41ab00, 0x41ace0, 0x41b920	apache-proto-check-g34	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
 0x416ad0	new	sets a key bitmap's UVs for a key state (C2DBitmap::SetUV); callers the key-state helper 0x40d750 and ShowSkb	apache-proto-check-g34	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
 0x416c80	new	clears the gp word gp-0x5db0; callers 0x41b380, 0x41b620	apache-proto-check-g34	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
-0x416c90	new	reads a tagged pair of reals from a reader node (zrdr_findtag); callers 0x40fb00, the property reader 0x417d10, 0x418520	apache-proto-check-g34	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
+0x416c90	0x3c69e0	ReadIntPair: the same steps (zrdr_findtag, elements 0 and 1 as int, a float converted, 0 when absent) and the same signature; only an array's size is read from the node itself	stage 4, second agent of zUI part 3	2026-12-23	src/gamez/zUI/zui_skb_srv.cpp	
 0x416dd0	new	sets a C2DString's font and position; caller 0x41a6d0 (three times)	apache-proto-check-g34	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
 0x416ed0	new	lays out the keyboard's text nodes on show (GetKeyReadThisFrame, SetPosition, SetFont); caller ShowSkb	apache-proto-check-g34	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
 0x417250	new	builds the keyboards' display (node "AllSkbsRoot", "SkbHighlight.tif", sound lookups 0x419440); caller PrepSkbsForDisplay	apache-proto-check-g34	2026-12-17	src/gamez/zUI/zui_skb_srv.cpp	
@@ -11598,7 +11598,6 @@ removed	0x3c6540	CInit<int,0> copy constructor: inlined or gone with the rewritt
 removed	0x3c6550	UiSetSkbPurpose: removed with its only caller, the anim command OnSetSkbPurpose (zanim_menu), which SOCOM 2 lacks; the purpose is read from rdr ("Purpose", 0x417890)	g14	2026-12-14		
 removed	0x3c6950	_zrdr::GetInt: inlined; hudReadHelpPopup 0x4ec7d0, its other caller, calls the new 0x4ead00 at its places	g14	2026-12-14		
 removed	0x3c6990	_zrdr::Get: inlined; hudReadHelpPopup 0x4ec7d0 calls the new 0x4ead00 at its places	g14	2026-12-14		
-removed	0x3c69e0	ReadIntPair: removed; the reader uses the new rdr helpers 0x4124c0, 0x4124f0	g14	2026-12-14		
 removed	0x3c8160	CInit<int,0>::operator=: not called by SOCOM 2 keyboard code; the exact pair with 0x412d60 (Korean input code) is dropped	g14	2026-12-14		
 removed	0x3c8170	GetRdrArrayInt: removed; the reader uses the new rdr helpers 0x4124c0, 0x4124f0 (zrdr_flat_findtag_startidx)	g14	2026-12-14		
 removed	0x3c8210	CInit<int,0>(): not called by SOCOM 2 keyboard code; the exact pair with font code 0x359a70 is dropped	g14	2026-12-14		

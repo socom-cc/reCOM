@@ -299,9 +299,11 @@ No marks.
 # Part 3: the soft keyboard
 
 Files of this part: `src/gamez/zUI/zui_skb.cpp`, `zui_skb_edit.cpp` (the typed text), `zui_skb_korean.cpp` (Korean letters), `zui_skb_srv.cpp` (what all keyboards share, and the
-command `GetTextInput`), and their header `zui_skb.h`. Map rows: `zui_skb.cpp` 34 deviating, 35 new, 47 removed, 9 exact; new 48, 78 and 56. Written 2026-12-23.
+command `GetTextInput`), and their header `zui_skb.h`. Map rows: `zui_skb.cpp` 34 deviating, 35 new, 46 removed, 9 exact; new 48, 78 and 55, and `ReadIntPair`. Written 2026-12-23.
 
-Second agent (part 3): pending.
+Second agent (part 3, 2026-12-23): one difference that the note did not name: `WrapText` at bytes above 127 (below, "Where the port differs"); kept. `ReadIntPair` is SOCOM 1's function, not a new one; the map is
+corrected. Again with fresh seeds, 0 differ: keyboards at random, two lines, changed keyboards, 516 Korean sequences; new, 0 differ: the USB keyboard's codes 0 to 109 with each modifier, 1632 sequences of pad
+buttons, Caps Lock with Shift and L1. Read: about 65 functions, all callers from outside, the tables, the 29 records of `GetTextInput` in the prototype's archives. Not compared: the static initialisers, the library's functions.
 
 ## What SOCOM 2 changed
 
@@ -328,10 +330,9 @@ the menu for that, and shows the USB keyboard's sign after `IsKeyboardConnected`
 
 - SOCOM 2's prototype: all 12 keyboards of `/UiParams.rdr` (`READERC.ZAR`), 74 to 79 keys in 7 rows each, went through the target's instructions and through our source: nothing different.
   The data has no `KoreanInputRules`, no Korean, kana or `WideNarrow` key and none of `UsbKbdOn`, `UsbKbdMode`: that code ran with made-up data only.
-- SOCOM 1's data, which the port loads today: checked with keyboards in its form (only the tags its executable reads, a key `Alt`). They load, open, type and close, as in the target.
-  `Alt` is no key any more. SOCOM 1's command has a bare record of 8 bytes; behind it the target would read the next command. The port takes
-  a default there: no limits, no titles, the keyboard "KEYBOARD". So a menu that opens a keyboard gets one, always this one. If it is not in the data, `skb_done` is
-  set at once and nothing waits.
+- SOCOM 1's data: checked with keyboards in its form (only the tags its executable reads, a key `Alt`). They load, open, type and close, as in the target. `Alt` is no key any more.
+  The port reads none of SOCOM 1's anims, so with that data no command opens a keyboard. Were one to come, with its shorter record, the port takes defaults for what is missing: no limits, no titles, the
+  keyboard "KEYBOARD"; if that is not in the data, `skb_done` is set at once and nothing waits.
 - `SkbWidth` without a value is the screen's width (`zVid.renderWidth`; was 640).
 
 ## Guesses
@@ -356,11 +357,14 @@ Where the port differs, each at an `SOCOM_PORT` or a comment in place:
 - `ComposeRange` never ends in the target once the first part of a pattern of several fits (0x4137e8). The port looks for the next part behind it.
 - `RemoveLastJamo` reads in front of the stack when the letters left make no syllable; the port answers 0.
 - Characters outside 0 to 255 are no spaces; the target looks them up outside the C library's table.
+- `WrapText` (0x41c510) takes the bytes of a longer UTF-8 character for letters. The target loads a byte signed and looks those above 127 up in front of the table (0x531208), where other data lies: 38 of
+  them count as spaces there, among them 0xc3, the first byte of most accented letters. So the target breaks a line behind that byte, within the letter, and goes on in the second line, where ours refuses
+  letters once the word fills the line (run: a word of 26 letters, an accented one, 52 letters). The comparisons below set those 128 bytes to 0 on the target's side, except for that run.
 
 ## Where the source stands apart from the map
 
-- The functions `ReadIntPair` (0x416c90) and `SetInsertPt` (0x41b920) are new and have the names of two functions of SOCOM 1's unnamed namespace that are gone. The marks name each other's
-  addresses; `srcmarks.py` accepts that since 2026-12-23 for new functions outside the namespace too.
+- `SetInsertPt` (0x41b920) is new and has the name of a function of SOCOM 1's unnamed namespace that is gone. The marks name each other's addresses; `srcmarks.py` accepts that since 2026-12-23 for new
+  functions outside the namespace too. `ReadIntPair` (0x416c90) is defined in `zui_skb_srv.cpp`, its fence and mark are in `zui_skb.cpp`.
 - The copy constructors, destructors and vector functions the compiler made have marks at the end of each unit, no source.
 - `_zrdr::GetInt` (a row of `zui_skb.cpp`) stands in `zrdr.h`, with the mark of its copy at 0x27a4b0.
 - `CListItemTypeImpl` and `~ListItem` (part 1) moved from `zui_2d.cpp` to `zui.h`.
@@ -390,7 +394,7 @@ Where the port differs, each at an `SOCOM_PORT` or a comment in place:
 - In 37 of the keyboards' runs the target ended or went round for ever (CROSS without a key, `MoveHighlight`, `ComposeRange`); ours went on in the 17 that were checked for it.
 - Changed instructions in the target as a control: 230. 98 were noticed, 53 only by an exception (not counted), 79 by nothing. Each of the 79 was looked at; the open ones ran
   again with other seeds or in a test of their own. Found that way: the test had no letter widths (its font lacked the keyboards' face), so no text was ever too wide; the zoom always ended in one tick; the
-  made-up rules lacked an element in front of `Name`. All repeated since. The others cannot be noticed: signed against unsigned at a small count, a member set twice, a string's emptiness read from a
+  made-up rules lacked an element in front of `Name`. All repeated since. The second agent tried six of the others: four are noticed with other seeds or tests (0x40f030, 0x418618, 0x4165ac, 0x41c4cc), and ours is right there. The first reading's reasons for the rest: signed against unsigned at a small count, a member set twice, a string's emptiness read from a
   byte beside it, memory that is zero already, a node this data does not have, a jump onto an equal path, the first-use guard, what is freed (not compared), growth of the library's vectors, a limit of exactly
   11 pieces (read: `slti` 11, as ours).
 - Stand-ins on both sides, so not tested: `CNode`'s functions, `Add2dNode`'s relocator, `CAssetList::GetTexHandle`, `CSnd::GetSoundByName` and `PlaySound`, `CValve::Create`, `GetByName` and `MakeCallbacks`,
@@ -403,3 +407,4 @@ Where the port differs, each at an `SOCOM_PORT` or a comment in place:
 - `port/test-hooks/zui/hook_zui.cpp` (`SOCOM_HOOK_SKB`) compiles with and without the trace, but looks for the texts below the keyboard's own node. They hang below the common node now, so
   its trace will show "-" for both. It also expects `MPPLAYERNAME`, which SOCOM 1's record cannot name any more.
 - `st_menu.cpp`'s table of event names (Apps/FTS) lacks `ON_SKB_APPLY2`; the keyboard raises it by number, so only a command that names it would miss it.
+- `hudOpenHelpPopup` (Apps/FTS, 0x4eae40, call at 0x4eafb8) wraps its text with `WrapText`; ours in `hud_scorepopup.cpp` does not yet.
