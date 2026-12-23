@@ -656,6 +656,24 @@ def test_another_lanes_mark_may_stand_between_the_mark_and_a_fenceless_definitio
     assert (code, result["findings"]) == (0, []) and result["marked"]["deviating"] == 3
 
 
+DROPPED = "/* release 0x30e100: deviating; the ring */\n/* SOCOM 2: removed; with the class */\n"
+
+
+def test_the_mark_of_a_function_a_later_build_dropped_may_stay(tmp_path, capsys):
+    code, result = fenceless_check(tmp_path, capsys, source=CLEAN + "\n" + DROPPED)
+    assert (code, result["findings"]) == (0, []) and any("a later build dropped it" in n for n in result["notes"])
+
+
+def test_a_mark_without_a_function_needs_the_removed_line_below_it(tmp_path, capsys):
+    code, result = fenceless_check(tmp_path, capsys, source=CLEAN + "\n" + DROPPED.split("\n")[0] + "\n\n" + DROPPED.split("\n")[1] + "\n")
+    assert code == 1 and any("0x30e100 is not under the fence" in f for f in result["findings"])
+
+
+def test_a_dropped_function_that_is_still_defined_is_a_finding(tmp_path, capsys):
+    code, result = fenceless_check(tmp_path, capsys, source=CLEAN + "\n" + DROPPED + "\nCKeyRing::~CKeyRing()\n{\n}\n")
+    assert code == 1 and result["findings"]
+
+
 def test_the_definition_with_the_mark_is_chosen_among_two_of_one_name(tmp_path, capsys):
     plain = "namespace other {\nCKeyRing::~CKeyRing()\n{\n}\n}\n"
     marked = "/* release 0x30e100: deviating; the ring */\nCKeyRing::~CKeyRing()\n{\n}\n"
@@ -1007,3 +1025,39 @@ def test_lane_mark_with_a_release_address_is_a_finding(tmp_path, capsys, lane_re
     source = LANE_SOURCE.replace("s2_proto 0x352000", "s2_proto 0x30d7e0")
     assert srcmarks.main(lane_tree(tmp_path, source)) == 1
     assert "0x30d7e0 is no s2_proto address" in capsys.readouterr().out
+
+
+# a new function of the build with a removed one's name
+
+SAME_NAME = LANE_SOURCE.replace("void CValve::Sort()", "void CValve::DeleteCallbacks()").replace(
+    "/* s2_proto: removed; no caller */", "/* s2_proto: removed; DeleteCallbacks 0x352100, another function, is new */")
+SAME_NAME_USED = SAME_NAME + "void Caller(CValve& valve)\n{\n\tvalve.DeleteCallbacks();\n}\n"
+
+
+def test_a_new_function_may_have_a_removed_ones_name(tmp_path, capsys, lane_restored):
+    assert srcmarks.main(lane_tree(tmp_path, SAME_NAME_USED)) == 0, capsys.readouterr().out
+    assert "a new function has its name" in capsys.readouterr().out
+
+
+def test_the_new_mark_may_name_the_removed_function(tmp_path, capsys, lane_restored):
+    source = SAME_NAME_USED.replace("DeleteCallbacks 0x352100, another function, is new", "no caller")
+    source = source.replace("/* s2_proto 0x352100: new */", "/* s2_proto 0x352100: new; not SOCOM 1's (0x30d680 (release)) */")
+    assert srcmarks.main(lane_tree(tmp_path, source)) == 0, capsys.readouterr().out
+
+
+def test_without_the_other_address_in_a_mark_the_uses_stay_findings(tmp_path, capsys, lane_restored):
+    source = SAME_NAME_USED.replace("DeleteCallbacks 0x352100, another function, is new", "no caller")
+    assert srcmarks.main(lane_tree(tmp_path, source)) == 1
+    assert "DeleteCallbacks__6CValveFv: removed, but" in capsys.readouterr().out
+
+
+def test_every_definition_of_that_name_needs_a_new_mark(tmp_path, capsys, lane_restored):
+    source = SAME_NAME_USED + "\nvoid CValve::DeleteCallbacks(int)\n{\n}\n"
+    assert srcmarks.main(lane_tree(tmp_path, source)) == 1
+    assert "DeleteCallbacks__6CValveFv: removed, but" in capsys.readouterr().out
+
+
+def test_a_use_of_the_removed_function_without_a_new_one_stays_a_finding(tmp_path, capsys, lane_restored):
+    source = LANE_SOURCE + "void Caller(CValve& valve)\n{\n\tvalve.DeleteCallbacks();\n}\n"
+    assert srcmarks.main(lane_tree(tmp_path, source)) == 1
+    assert "DeleteCallbacks__6CValveFv: removed, but" in capsys.readouterr().out

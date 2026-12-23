@@ -77,6 +77,14 @@ The check, per module (the map rows whose owner file lies in ``src/<module>/``):
 - in the release lane, a removed row whose function a later build has again (every definition of it in
   ``src/`` and ``port/`` stands directly under a later lane's ``new`` mark, ``s2_proto 0x...: new``)
   keeps its removed mark; the definition and the uses are accepted (a note);
+- in every lane, a removed row whose name a new function of the same build has keeps its removed mark
+  and the uses are taken for the new function's (a note), when the marks say so: every definition of
+  that name in ``src/`` and ``port/`` stands directly under this lane's own ``new`` mark, and the
+  removed mark names that mark's address (or the new mark names the removed function's, for a row
+  without a fence). Without that statement the uses stay findings;
+- in the release lane, the mark of a deviating function that had no fence at the base may stay after a
+  later build dropped the function: nothing in ``src/`` or ``port/`` defines it any more and the comment
+  directly below the mark begins with ``SOCOM 2: removed;`` (a note);
 - the fence and annotation lines of the module's files are, per file and in order, those of the
   stage 4 base commit (``BASE_REF``, which must be an ancestor of HEAD; ``--base`` another ref,
   ``--base-dir`` a snapshot tree). An empty or unreadable base is a finding.
@@ -755,6 +763,35 @@ def back_again(tree: Tree, row) -> str | None:
     return f"{found[0][0]}:{found[0][1]}" if found else None
 
 
+def new_of_that_name(tree: Tree, row, removed_mark: str = "") -> str | None:
+    """Where this build has a new function with a removed one's name (file:line), or None.
+
+    Every definition of the name must stand directly under this lane's own ``new`` mark, and one of
+    the two marks must name the other function's address: ``removed_mark`` (the removed row's mark
+    line) the new one's, or the new mark the removed one's.
+    """
+    def names(text: str, address: str | None) -> bool:
+        return bool(address) and norm(address) in {norm(a) for a in re.findall(r"0x[0-9a-fA-F]+", text)}
+
+    name, cls = split_symbol(row["prototype_symbol"])
+    found = definitions(tree, name, cls) if name else []
+    for rel, line, _ in found:
+        mark = mark_above(tree, rel, line)
+        if not mark or mark[1] != "new" or not mark[2]:
+            return None
+        if not names(removed_mark, mark[2]) and not names(tree.lines(rel)[mark[0]], row["prototype_address"]):
+            return None
+    return f"{found[0][0]}:{found[0][1]}" if found else None
+
+
+def dropped_later(tree: Tree, row, lines, number: int) -> bool:
+    """Whether the function of the mark on a line (0-based) went in a later build, which the next comment says."""
+    if WORD != "release" or not re.match(r"\s*/\*\s*SOCOM 2: removed;", "".join(lines[number + 1:number + 2])):
+        return False
+    name, cls = split_symbol(row["prototype_symbol"])
+    return bool(name) and not definitions(tree, name, cls)
+
+
 def check_inlined(tree: Tree, row, live_names, own_files, findings, notes, fence_file=None) -> bool:
     """A removed function whose mark says it was inlined: accepted inline in a header of the module.
 
@@ -1092,6 +1129,12 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
                     notes.append(f"{symbol}: removed; src/ writes no such member, the compiler makes it: its uses are not checked")
                     counts["without source"] += 1
                     continue
+                same_name = new_of_that_name(tree, row)
+                if same_name:
+                    notes.append(f"{symbol}: removed; a new function has its name ({same_name}, under its new mark): "
+                                 "its uses are not checked")
+                    counts["without source"] += 1
+                    continue
                 check_uses(tree, row, live_names, module_scope, findings, notes)
             if where:
                 rel, _, line = where.rpartition(":")
@@ -1142,7 +1185,11 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
                            and check_inlined(tree, row, live_names, own_files, findings, notes,
                                              fence[0] if fence else None))
             again = None if inlined else back_again(tree, row)
-            if again:
+            same_name = None if inlined or again else new_of_that_name(tree, row, mark_line)
+            if same_name:
+                notes.append(f"{symbol}: removed; a new function has its name ({same_name}, under its new mark): "
+                             "its uses are not checked")
+            elif again:
                 notes.append(f"{symbol}: removed; a later lane's build has it again ({again}, under its new mark): "
                              "its uses are not checked")
             elif not inlined:
@@ -1155,7 +1202,7 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
                 findings.append(f"{symbol}: no '{WORD}: removed' mark under its fence ({fence[0]}:{fence[1] + 1})")
                 continue
             counts["removed"] += 1
-            if inlined or again:
+            if inlined or again or same_name:
                 continue
             lines = tree.lines(fence[0])
             last_copy = tree.copies.get(fence, [fence[1]])[-1]
@@ -1230,6 +1277,8 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
                             counts[clauses[0]] += 1
                     elif lent(row, rel, number):
                         notes.append(f"{row['prototype_symbol']}: owned by {row['owner_file']}, defined and marked at {where}")
+                    elif address in by_release and not_at_base(row["prototype_symbol"]) and dropped_later(tree, row, lines, number):
+                        notes.append(f"{row['prototype_symbol']}: a later build dropped it, which stands under its mark at {where}")
                     else:
                         findings.append(f"{where}: the mark for {address} is not under the fence of {row['prototype_symbol']}")
                 elif clauses[0] in DETAILS:
