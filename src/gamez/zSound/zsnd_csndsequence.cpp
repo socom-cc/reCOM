@@ -27,6 +27,7 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub __ct__12CSndSequenceFv */
+/* s2_proto 0x34ae70: deviating; compiler only; the vector's constructor in line */
 CSndSequence::CSndSequence()
 {
 	/* 0x2f2410 */
@@ -37,16 +38,18 @@ CSndSequence::CSndSequence()
 }
 
 /* @socom-skeleton stub __dt__12CSndSequenceFv */
+/* s2_proto 0x34ade0: deviating; _zfree instead of _free, the same line */
 CSndSequence::~CSndSequence()
 {
 	/* 0x2f2380 */
 	if (m_name != NULL)
-		_free(m_name, "zsnd_csndsequence.cpp", 29);
+		_zfree(m_name, "zsnd_csndsequence.cpp", 29);
 
 	m_name = NULL;
 }
 
 /* @socom-skeleton stub CreateSequence__12CSndSequenceFP5_zrdr */
+/* s2_proto 0x34ac40: deviating; _zfree and _zstrdup instead of _free and _strdup, the same lines */
 void CSndSequence::CreateSequence(_zrdr *reader)
 {
 	/* 0x2f21d0: (SEQ_NAME "name" [PAUSETIME t] (SNDNAME "SND_X" PAUSETIME t) ...): the
@@ -59,10 +62,10 @@ void CSndSequence::CreateSequence(_zrdr *reader)
 	if (name != NULL)
 	{
 		if (m_name != NULL)
-			_free(m_name, "zsnd_csndsequence.cpp", 42);
+			_zfree(m_name, "zsnd_csndsequence.cpp", 42);
 
 		m_name = NULL;
-		m_name = _strdup(name, "zsnd_csndsequence.cpp", 43);
+		m_name = _zstrdup(name, "zsnd_csndsequence.cpp", 43);
 	}
 
 	f32 pause = 0.0f;
@@ -86,6 +89,7 @@ void CSndSequence::CreateSequence(_zrdr *reader)
 }
 
 /* @socom-skeleton stub Tick__12CSndSequenceFf */
+/* s2_proto 0x34ab60: deviating; compiler only; the order of instructions and nops */
 bool CSndSequence::Tick(float dT)
 {
 	/* 0x2f2100: play the entries one after the other; true once done */
@@ -131,6 +135,7 @@ void CSndSequence::Play()
 }
 
 /* @socom-skeleton stub Stop__12CSndSequenceFv */
+/* s2_proto 0x34aae0: deviating; compiler only; the order of instructions and nops */
 void CSndSequence::Stop()
 {
 	/* 0x2f2080 */
@@ -153,6 +158,7 @@ bool CSndSequence::IsFading()
 }
 
 /* @socom-skeleton stub FadeOut__12CSndSequenceFv */
+/* s2_proto 0x34aa20: deviating; compiler only; the order of instructions and nops */
 void CSndSequence::FadeOut()
 {
 	/* 0x2f1fc0: fade the playing entry and end after it; before the first entry it
@@ -180,6 +186,7 @@ CSndSequenceEntry::CSndSequenceEntry(CSnd *sound, float pausetime)
 }
 
 /* @socom-skeleton stub Tick__17CSndSequenceEntryFf */
+/* s2_proto 0x34a940: deviating; compiler only; the order of instructions and nops */
 bool CSndSequenceEntry::Tick(float dT)
 {
 	/* 0x2f1ef0: a sound entry ends when its sound does, a pause entry after its time */
@@ -217,6 +224,7 @@ void CSndSequenceEntry::Play()
 }
 
 /* @socom-skeleton stub Stop__17CSndSequenceEntryFv */
+/* s2_proto 0x34a8a0: deviating; compiler only; the order of instructions and nops */
 void CSndSequenceEntry::Stop()
 {
 	/* 0x2f1e60 */
@@ -231,6 +239,7 @@ void CSndSequenceEntry::Stop()
 
 /* @socom-skeleton stub FadeOut__17CSndSequenceEntryFv */
 /* release 0x308e80: deviating; the sound fades over 3 s (was 5.5) */
+/* s2_proto 0x34a850: deviating; compiler only; the order of instructions and nops */
 void CSndSequenceEntry::FadeOut()
 {
 	/* 0x2f1e20: a pause entry just ends */
@@ -249,3 +258,9 @@ bool CSndSequenceEntry::IsFading()
 
 	return m_instance->IsFading();
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* library instances of the vector of CSndSequenceEntry, changed (calls they made are in line now): insert 0x34aea0 (s2), the destructor 0x34b370 (s2), clear 0x34b3e0 (s2); compressed_pair's constructor 0x3094c0 (release) and swap 0x309980 (release) are in line now */
+/* s2_proto: removed; (0x46f6d0) the string "vector::insert length error" */
+/* s2_proto: removed; (0x46f6f0) the string "Memory allocation failure", now 0x5264d0 (s2) */
+/* s2_proto 0x5264d0: new; the string "Memory allocation failure" */

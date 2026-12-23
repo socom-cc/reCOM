@@ -157,7 +157,7 @@ static bool IOPRebootHandler(CIOPManager::RebootPhase phase, CIOPManager::Reboot
 	snd_SetReverbType(3, 3);
 	CSnd::LoadSounds("sounds.rdr", "HUDUI");
 	CSnd::LoadSounds("sounds.rdr", "SMUS");
-	CSnd::SetupSoundGroups();
+	CSnd::SetupSoundGroups("UI"); /* 0x4b8f4c (s2) */
 
 	if (closed_sound)
 		CSnd::UIOpen();
@@ -303,7 +303,7 @@ bool CMenuState::Init()
 
 	CSnd::LoadSounds("sounds.rdr", "HUDUI");
 	CSnd::LoadSounds("sounds.rdr", "SMUS");
-	CSnd::SetupSoundGroups(); /* 0x396114 (release); was CSnd::Close before the loads and UIOpen here */
+	CSnd::SetupSoundGroups("UI"); /* 0x4b8720 (s2) */ /* 0x396114 (release); was CSnd::Close before the loads and UIOpen here */
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("MENU: sounds loaded, opening run/uizanim.zar");
 #endif

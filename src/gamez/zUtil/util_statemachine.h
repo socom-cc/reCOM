@@ -6,10 +6,18 @@
 
 #include "gamez/zSystem/zsys.h"
 
+/* a name's hash; CSnd finds a sound by it (0x346230 (s2)). guess: the member's name */
 class CSMHash
 {
 public:
+	CSMHash(u32 hash = 0) : m_hash(hash) { }
+
 	static u32 CRC32(const char* str);
+
+	bool operator<(const CSMHash& other) const { return m_hash < other.m_hash; }   /* 0x3464d0 (s2) */
+	bool operator==(const CSMHash& other) const { return m_hash == other.m_hash; } /* 0x3464e0 (s2) */
+
+	u32 m_hash;
 };
 
 class CSimpleStateMachine

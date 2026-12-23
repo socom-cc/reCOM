@@ -1164,11 +1164,7 @@ void CMission::PreOpen(const char* db)
 	g_fTacMapZoomNear = count >= 2 ? MissionRealAt(zoom, 1) : 2.20000005f /* 0x400ccccd */;
 	g_fTacMapZoomFar = count >= 3 ? MissionRealAt(zoom, 2) : 0.550000012f /* 0x3f0ccccd */;
 
-	_zrdr* reverb = zrdr_findtag(mission, "Reverb");
-	f32 depth = 0.0f;
-	CSnd::SetReverbDepth(zrdr_findreal(reverb, "Depth", &depth, 1) ? &depth : NULL);
-	f32 seconds = 0.0f;
-	CSnd::SetReverbSeconds(zrdr_findreal(reverb, "Seconds", &seconds, 1) ? &seconds : NULL);
+	CSnd::LoadReverbLists(mission); /* 0x2260ec (s2); was the tag Reverb with Depth and Seconds */
 	zrdr_free(mission);
 
 	CUIVariable* name = theUIVarManager.Add("DBNAME", NULL, (UIVAR_LONGEVITY)1);
@@ -1267,29 +1263,11 @@ void CMission::Open(const char *db)
 	zTaskScheduler.AddTask("Update visual effects", zdb::CNode::VisualEffectsTick, 0.5f, NULL);
 
 	CSnd::Close();
-	CSnd::LoadSounds("HUDUI");
-	CSnd::LoadSounds("VOICE");
-	CSnd::LoadSounds("WEAPONS");
-	CSnd::LoadSounds("SMUS");
-	CSnd::LoadSounds("TCM_ECHO");
-
-	if (theNetwork.m_bNetwork)
-		CSnd::LoadSounds("run/sounds.rdr", "MULTI");
-
-	char name[32];
-	sprintf(name, "%s_vce", m_database);
-	CSnd::LoadSounds(m_database, name);
-	sprintf(name, "%s_efx", m_database);
-	CSnd::LoadSounds(m_database, name);
-	sprintf(name, "%s_amb", m_database);
-	CSnd::LoadSounds(m_database, name);
-	sprintf(name, "%s_svo", m_database);
-	CSnd::LoadSounds(m_database, name);
-	sprintf(name, "%s_smu", m_database);
-	CSnd::LoadSounds(m_database, name);
-	CSnd::SetupSoundGroups();
+	/* 0x2255dc (s2): the sets and the groups are zSound's choice now (were ten sets by name here) */
+	CSnd::UnloadAllSounds();
+	CSnd::LoadMissionSounds(m_database);
+	CSnd::LoadMissionSoundGroups(m_database);
 	CSnd::SetupJukebox("sndjukeboxm.rdr");
-	CSnd::CleanupLoading();
 	CSndJukebox::Start();
 
 	CMaterialExArray::ReadMaterials(m_materialsRdr);
@@ -3647,10 +3625,15 @@ void CMission::TickInFirefight(f32 dT)
 	 * of the player (timer 4 s while aware); it ends once, when the timer runs out */
 	if ((s32)aware_counter > 0) /* ELF: blez (signed) */
 	{
-		if (m_fighttimer == 0.0f)
-			CSndJukebox::IsInFight(true);
+		/* 0x21e038 (s2): the jukebox gets the number of aware enemies, again every second (was: once
+		 * that there is a fight, timer 4 s); it needs the repeat to see that the level has not changed */
+		if (m_fighttimer <= 0.0f)
+		{
+			CSndJukebox::IsInFight((s32)aware_counter);
+			m_fighttimer = 1.0f;
+		}
 
-		m_fighttimer = 4.0f;
+		m_fighttimer -= dT;
 	}
 	else if (m_fighttimer != 0.0f)
 	{
@@ -3659,7 +3642,7 @@ void CMission::TickInFirefight(f32 dT)
 		if (m_fighttimer <= 0.0f)
 		{
 			m_fighttimer = 0.0f;
-			CSndJukebox::IsInFight(false);
+			CSndJukebox::IsInFight(0);
 		}
 	}
 }

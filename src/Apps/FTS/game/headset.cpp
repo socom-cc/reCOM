@@ -101,6 +101,30 @@ static inline bool PlaysAfterStop(const CSnd *sound)
 	return sound->m_type == SND_DEATH_DAMAGE || sound->m_playAfterDeath;
 }
 
+/* where a line's VAG lies: in VAGSTORE.ZAR or in the language's archive (CSnd::vagReadOffset's answer
+ * 1 or 2). Written out twice in SOCOM 2 (0x34b998, 0x34bd50 (s2)), whose quirk is kept: a file at the
+ * very start of a sector is not played */
+static bool FindLine(const char *name, int &sector, u32 &offset)
+{
+	u32 size = 0;
+	offset = 0;
+	sector = 0;
+	unsigned char archive = CSnd::vagReadOffset(name, offset, size);
+
+	if (archive == 1)
+	{
+		sector = (int)(offset >> 11) + CSnd::m_vagoffset;
+		offset &= 0x7ff;
+	}
+	else if (archive == 2 && CSnd::m_voiceoffset != -1)
+	{
+		sector = (int)(offset >> 11) + CSnd::m_voiceoffset;
+		offset &= 0x7ff;
+	}
+
+	return archive != 0 && sector != 0 && offset != 0;
+}
+
 /* @socom-skeleton body ftsGetHeadset__7HeadsetFv */
 /* release 0x30ac30: deviating; a USB headset is looked for first (FindDevice): found, the headset is connected (state 1) with the device's words; else disconnected and idle as before */
 void * Headset::ftsGetHeadset()
@@ -490,14 +514,11 @@ void Headset::DisconnectedTick(float)
 	if (found)
 	{
 		/* ConnectedTick's start, inline (0x30a1d0 (release)) */
-		u32 offset = 0;
-		u32 size = 0;
-		sprintf(soundname, "%s.WAV", m_sound->m_headsetstreamname);
-		bool ok = CSnd::vagReadOffset(soundname, offset, size);
-		int sector = (int)(offset >> 11) + CSnd::m_vagoffset;
-		offset &= 0x7ff;
+		u32 offset;
+		int sector;
+		sprintf(soundname, "%s.VAG", m_sound->m_stream1name); /* SOCOM 2 has no names of their own for the headset */
 
-		if (!ok)
+		if (!FindLine(soundname, sector, offset))
 			return;
 
 		m_volume = (int)((f32)m_volume * sound_mod);
@@ -579,14 +600,11 @@ void Headset::ConnectedTick(float)
 		return;
 	}
 
-	u32 offset = 0;
-	u32 size = 0;
-	sprintf(soundname, "%s.WAV", m_sound->m_headsetstreamname);
-	bool found = CSnd::vagReadOffset(soundname, offset, size);
-	int sector = (int)(offset >> 11) + CSnd::m_vagoffset;
-	offset &= 0x7ff;
+	u32 offset;
+	int sector;
+	sprintf(soundname, "%s.VAG", m_sound->m_stream1name); /* SOCOM 2 has no names of their own for the headset */
 
-	if (!found)
+	if (!FindLine(soundname, sector, offset))
 		return;
 
 	m_volume = (int)((f32)m_volume * sound_mod); /* compiler only: cvt.w.s inline (was fptosi) */

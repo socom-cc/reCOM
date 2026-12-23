@@ -57,9 +57,12 @@
 float CSndInstance::m_mastervol = 1.0f;
 
 /* @socom-skeleton stub m_allpaused__12CSndInstance */
+/* s2_proto 0x5598bc: deviating; source unchanged; the same byte; the row takes in the word up to numSoundInstances */
 bool CSndInstance::m_allpaused;
 
 /* @socom-skeleton stub numSoundInstances */
+/* s2_proto: removed; (0x48e3a8) not paired in the data map, but the same object: next line */
+/* s2_proto 0x5598c0: new; numSoundInstances */
 int numSoundInstances;
 
 /* @socom-skeleton stub m_instancelist__12CSndInstance */
@@ -76,7 +79,7 @@ std::vector<CSndInstance *> CSndInstance::m_removallist;
 
 /* port: ELF quirk in Remove (0x2efbbc) and AwarenessUpgrade (0x2efad4): the parent type
  * test is inverted - false for any instance with a parent, and for one without a parent
- * it reads the type at address 0x20 (as here: through the NULL parent). Every instance
+ * it reads the type at address 0x20 (0x29 (s2); as here: through the NULL parent). Every instance
  * has a parent, so neither function stops a sound. */
 static bool snd_parent_is(const CSndInstance* instance, u8 type)
 {
@@ -94,6 +97,7 @@ void CSndInstance::Cleanup()
 }
 
 /* release 0x307140: new; name: the user's decision, row 177 */
+/* s2_proto 0x3489e0: deviating; compiler only; the list's iterators in line */
 void CSndInstance::CleanupInstances()
 {
 	/* a walk over the instance list whose body is empty: the release never advances the
@@ -105,26 +109,50 @@ void CSndInstance::CleanupInstances()
 }
 
 /* @socom-skeleton stub AcquireSoundInstance__12CSndInstanceFUiP4CSnd */
+/* s2_proto 0x348680: deviating; compiler only for its own part; InitInstance is in line (twice in the ELF); operator new(36) (was 40); the flags are bits of +0x18 (were bytes) */
 CSndInstance * CSndInstance::AcquireSoundInstance(unsigned int handle, CSnd *parent)
 {
 	/* 0x2f0170: the last pool instance, or a new one when the pool is empty */
 	CSndInstance* instance;
+	bool pooled = false;
 
 	if (m_sound_instance_pool.size() == 0)
 	{
 		instance = static_cast<CSndInstance*>(operator new(sizeof(CSndInstance)));
-
-		if (instance != NULL && !CSnd::m_isDisabled)
-			instance->InitInstance(handle, parent);
 
 		numSoundInstances++;
 	}
 	else
 	{
 		instance = m_sound_instance_pool[m_sound_instance_pool.size() - 1];
-		instance->InitInstance(handle, parent);
-		m_sound_instance_pool.pop_back();
+		pooled = true;
 	}
+
+	/* 0x2efeb0: reset and append to the instance list. Written once here (its order against the
+	 * counter and the pop does not show) */
+	if (pooled || (instance != NULL && !CSnd::m_isDisabled))
+	{
+		/* s2_proto 0x5598c4: new; pushcounter */
+		static int pushcounter;
+
+		instance->m_parent = parent;
+		instance->m_handle = handle;
+		instance->m_paused = false;
+		m_instancelist.insert(m_instancelist.end(), instance);
+		pushcounter++;
+		instance->m_vol = 1.0f;
+		instance->m_pos = CPnt3D::zero;
+		instance->m_is3D = false;
+		instance->m_fadeTime = 0.0f;
+		instance->m_terminateOnFinish = false;
+		instance->m_terminateASAP = false;
+		instance->m_pauseASAP = false;
+		instance->m_continueASAP = false;
+		instance->m_forcedLoop = false;
+	}
+
+	if (pooled)
+		m_sound_instance_pool.pop_back();
 
 	CSnd::m_num_sounds_playing++;
 	return instance;
@@ -132,6 +160,7 @@ CSndInstance * CSndInstance::AcquireSoundInstance(unsigned int handle, CSnd *par
 
 /* @socom-skeleton body ReleaseSoundInstance__12CSndInstanceFP12CSndInstance */
 /* release 0x306e00: deviating; a released stream ends the HQ ducking (ReleaseStreamGroupVolTemp) when no other instance of an HQ sound is left */
+/* s2_proto 0x348530: deviating; the search for another HQ sound is IsOtherPlaying, the way off the list EraseFromInstanceList (were in line); the flags are bits of +0x18 (were bytes) */
 void CSndInstance::ReleaseSoundInstance(CSndInstance* instance)
 {
 	/* 0x2effa0: back to the pool and off the instance list; one still waiting for its
@@ -154,18 +183,7 @@ void CSndInstance::ReleaseSoundInstance(CSndInstance* instance)
 		CSnd::m_num_streams_used--;
 
 		/* 0x306ea4 (release) */
-		bool hq = false;
-
-		for (std::list<CSndInstance*>::iterator it = m_instancelist.begin(); it != m_instancelist.end(); ++it)
-		{
-			if (*it != instance && (*it)->m_parent->m_isHQ)
-			{
-				hq = true;
-				break;
-			}
-		}
-
-		if (!hq)
+		if (!IsOtherPlaying(instance))
 			CSnd::ReleaseStreamGroupVolTemp();
 	}
 
@@ -175,7 +193,24 @@ void CSndInstance::ReleaseSoundInstance(CSndInstance* instance)
 		m_sound_instance_pool.reserve(m_sound_instance_pool.size() + 16);
 
 	m_sound_instance_pool.insert(m_sound_instance_pool.end(), instance);
+	EraseFromInstanceList(instance);
+}
 
+/* s2_proto 0x347550: new; the release had it in line in ReleaseSoundInstance */
+bool CSndInstance::IsOtherPlaying(CSndInstance* instance)
+{
+	for (std::list<CSndInstance*>::iterator it = m_instancelist.begin(); it != m_instancelist.end(); ++it)
+	{
+		if (*it != instance && (*it)->m_parent->m_isHQ)
+			return true;
+	}
+
+	return false;
+}
+
+/* s2_proto 0x347920: new; the release had it in line in ReleaseSoundInstance */
+void CSndInstance::EraseFromInstanceList(CSndInstance* instance)
+{
 	for (std::list<CSndInstance*>::iterator it = m_instancelist.begin(); it != m_instancelist.end(); ++it)
 	{
 		if (*it == instance)
@@ -188,30 +223,14 @@ void CSndInstance::ReleaseSoundInstance(CSndInstance* instance)
 
 /* @socom-skeleton stub InitInstance__12CSndInstanceFUiP4CSnd */
 /* release 0x306d10: deviating; m_forcedLoop (now +0x1e) cleared last; the flags at their new offsets */
-void CSndInstance::InitInstance(unsigned int handle, CSnd *parent)
-{
-	/* 0x2efeb0: reset and append to the instance list */
-	/* @socom-skeleton stub pushcounter$1052 */
-	static int pushcounter;
+/* s2_proto: removed; inlined in AcquireSoundInstance (0x3486d0, 0x348878 (s2)) */
 
-	m_parent = parent;
-	m_handle = handle;
-	m_paused = false;
-	m_instancelist.insert(m_instancelist.end(), this);
-	pushcounter++;
-	m_vol = 1.0f;
-	m_pos = CPnt3D::zero;
-	m_is3D = false;
-	m_fadeTime = 0.0f;
-	m_terminateOnFinish = false;
-	m_terminateASAP = false;
-	m_pauseASAP = false;
-	m_continueASAP = false;
-	m_forcedLoop = false;
-}
+	/* @socom-skeleton stub pushcounter$1052 */
+	/* s2_proto: removed; (0x48e3ac) not paired in the data map, but the same object: 0x5598c4 (s2), in AcquireSoundInstance above; its guard (0x48e3b0) is gone: it starts at 0 without one */
 
 /* @socom-skeleton body Stop__12CSndInstanceFv */
 /* release 0x306cc0: deviating; source unchanged; m_terminateASAP and m_terminateOnFinish at +0x1b / +0x1a (were +0x1c / +0x1b) */
+/* s2_proto 0x3484c0: deviating; source unchanged; the flags are bits of +0x18 (were bytes) */
 void CSndInstance::Stop()
 {
 	/* 0x2efe60 */
@@ -230,7 +249,8 @@ void CSndInstance::Stop()
 }
 
 /* release 0x306bf0: new; name: the user's decision, row 176 */
-void CSndInstance::FadeTo(float volume, float time)
+/* s2_proto: removed; inlined in FadeSounds */
+inline void CSndInstance::FadeTo(float volume, float time)
 {
 	/* to a volume over a time (989snd time in 1/240 s), after at most 500 waits for the
 	 * handle; as in SetVol the volume is applied twice */
@@ -254,6 +274,7 @@ void CSndInstance::FadeTo(float volume, float time)
 
 /* @socom-skeleton stub SetVol__12CSndInstanceFf */
 /* release 0x306b40: deviating; at most 500 waits for the handle (was unbounded), nothing sent after the last */
+/* s2_proto 0x348400: deviating; source unchanged; the flags are bits of +0x18 (were bytes) */
 void CSndInstance::SetVol(float volume)
 {
 	/* 0x2efdb0: 2D sounds only; ELF quirk: the volume is applied twice */
@@ -280,6 +301,7 @@ void CSndInstance::SetVol(float volume)
 }
 
 /* @socom-skeleton stub SetPan__12CSndInstanceFi */
+/* s2_proto 0x348390: deviating; compiler only; nops */
 void CSndInstance::SetPan(int pan)
 {
 	/* 0x2efd40 */
@@ -293,6 +315,7 @@ void CSndInstance::SetPan(int pan)
 }
 
 /* @socom-skeleton stub SetPitch__12CSndInstanceFi */
+/* s2_proto 0x348320: deviating; compiler only; nops */
 void CSndInstance::SetPitch(int pitch)
 {
 	/* 0x2efcd0 */
@@ -306,6 +329,7 @@ void CSndInstance::SetPitch(int pitch)
 }
 
 /* @socom-skeleton stub SetPos__12CSndInstanceFPC6CPnt3D */
+/* s2_proto 0x3482f0: deviating; compiler only; nops */
 void CSndInstance::SetPos(const CPnt3D *pos)
 {
 	/* 0x2efca0 */
@@ -319,6 +343,7 @@ void CSndInstance::SetPos(const CPnt3D *pos)
 
 /* @socom-skeleton stub Remove__12CSndInstanceFUibb */
 /* release 0x3068e0: deviating; a fourth argument: every sound of the entity */
+/* s2_proto 0x348190: deviating; source unchanged; the flags are bits of +0x18 (were bytes), m_entityID at +0x20, the parent's m_type at +0x29 */
 void CSndInstance::Remove(unsigned int entity, bool conversational, bool sitrep, bool all)
 {
 	/* 0x2efb60: stop the entity's conversational / sitrep sounds (see snd_parent_is:
@@ -365,6 +390,7 @@ void CSndInstance::AwarenessUpgrade(unsigned int entity)
 
 /* @socom-skeleton stub PostTick__12CSndInstanceFfPv */
 /* release 0x306790: deviating; the replay of a forced loop is gone */
+/* s2_proto 0x348040: deviating; source unchanged; the flags are bits of +0x18 (were bytes), the list's and the vector's functions in line */
 bool CSndInstance::PostTick(float dT, void *)
 {
 	/* 0x2ef890: tick every instance with the commands cached, send them, release the
@@ -400,6 +426,7 @@ bool CSndInstance::PostTick(float dT, void *)
 
 /* @socom-skeleton stub Tick__12CSndInstanceFf */
 /* release 0x306600: deviating; a 3D sound's parameters sent with mask 5 (was 1); the flags at their new offsets */
+/* s2_proto 0x347e60: deviating; source unchanged; the flags are bits of +0x18 (were bytes), m_fadeTime at +0x1c */
 bool CSndInstance::Tick(float dT)
 {
 	/* 0x2ef700: act on the pending stop/pause/continue and the fade, then ask the IOP
@@ -466,6 +493,7 @@ bool CSndInstance::Tick(float dT)
 
 /* @socom-skeleton stub FadeOut__12CSndInstanceFf */
 /* release 0x306540: deviating; at most 500 waits for the handle (was unbounded), nothing sent after the last */
+/* s2_proto 0x347da0: deviating; source unchanged; m_fadeTime at +0x1c (was +0x20) */
 void CSndInstance::FadeOut(float time)
 {
 	/* 0x2ef650: to silence over time (989snd time in 1/240 s); Tick stops it at the end */
@@ -490,6 +518,7 @@ void CSndInstance::FadeOut(float time)
 }
 
 /* @socom-skeleton stub IsFading__12CSndInstanceFv */
+/* s2_proto 0x347d70: deviating; source unchanged; m_fadeTime at +0x1c (was +0x20) */
 bool CSndInstance::IsFading()
 {
 	/* 0x2ef620 */
@@ -498,6 +527,7 @@ bool CSndInstance::IsFading()
 
 /* @socom-skeleton stub IsPlaying__12CSndInstanceFv */
 /* release 0x3064e0: deviating; a forced loop counts as playing */
+/* s2_proto 0x347d40: deviating; source unchanged; the flags are bits of +0x18 (were bytes) */
 bool CSndInstance::IsPlaying()
 {
 	/* 0x2ef610: a handle or a pending answer */
@@ -508,6 +538,7 @@ bool CSndInstance::IsPlaying()
 }
 
 /* @socom-skeleton stub Set3D__12CSndInstanceFf */
+/* s2_proto 0x347d20: deviating; source unchanged; the flags are bits of +0x18 (were bytes) */
 void CSndInstance::Set3D(float volume)
 {
 	/* 0x2ef600 */
@@ -517,6 +548,7 @@ void CSndInstance::Set3D(float volume)
 
 /* @socom-skeleton stub TerminateOnFinish__12CSndInstanceFv */
 /* release 0x3064c0: deviating; source unchanged; m_terminateOnFinish at +0x1a (was +0x1b) */
+/* s2_proto 0x347d00: deviating; source unchanged; the flags are bits of +0x18 (were bytes) */
 void CSndInstance::TerminateOnFinish()
 {
 	/* 0x2ef5f0 */
@@ -524,6 +556,7 @@ void CSndInstance::TerminateOnFinish()
 }
 
 /* release 0x306430: new; name: the user's decision, row 175 */
+/* s2_proto 0x347c00: deviating; compiler only; FadeTo and the list's iterators in line; m_fadeTime at +0x1c */
 void CSndInstance::FadeSounds()
 {
 	/* every instance to silence over 1.5 s (its fade time 1.5, so Tick stops it at the
@@ -545,6 +578,7 @@ void CSndInstance::FadeSounds()
 
 /* @socom-skeleton stub UIStopAllSounds__12CSndInstanceFv */
 /* release 0x306400: deviating; one 989snd call stops every sound (0x301b30 (release), new in 989snd) instead of the walk over the instances */
+/* s2_proto 0x347bd0: deviating; compiler only; nops */
 void CSndInstance::UIStopAllSounds()
 {
 	/* 0x2ef540: stop every live instance; one without a sound handle yet is marked to
@@ -558,6 +592,7 @@ void CSndInstance::UIStopAllSounds()
 
 /* @socom-skeleton stub StopAllSounds__12CSndInstanceFv */
 /* release 0x306330: deviating; the group volumes back first (StopGroupVolTemp), one 989snd call stops every sound, every instance's handle is zeroed and all of them released; no first clear of the removal list, no final erase */
+/* s2_proto 0x347b00: deviating; compiler only; the list's functions in line */
 void CSndInstance::StopAllSounds()
 {
 	/* 0x2ef400: stop everything, release the answered instances, tick once and empty
@@ -588,6 +623,7 @@ void CSndInstance::StopAllSounds()
 
 /* @socom-skeleton stub StopAllSounds__12CSndInstanceF10SOUND_MODE */
 /* release 0x306260: deviating; source unchanged; the parent's m_soundmode at +0x23 and the flags at their new offsets */
+/* s2_proto 0x347a20: deviating; source unchanged; the flags are bits of +0x18 (were bytes), the parent's m_soundmode at +0x28 */
 void CSndInstance::StopAllSounds(SOUND_MODE mode)
 {
 	/* 0x2ef330: the instances of one sound mode */
@@ -615,6 +651,7 @@ void CSndInstance::StopAllSounds(SOUND_MODE mode)
 
 /* @socom-skeleton body PauseAllSounds__12CSndInstanceFv */
 /* release 0x306230: deviating; one 989snd call pauses every group (0x301b00 (release), new in 989snd) instead of the walk; m_allpaused set after it */
+/* s2_proto 0x3479e0: deviating; compiler only; nops */
 void CSndInstance::PauseAllSounds()
 {
 	/* 0x2ef260 (the port body tested m_handle = 0xffffffff, an assignment). 0x306244
@@ -629,6 +666,7 @@ void CSndInstance::PauseAllSounds()
 
 /* @socom-skeleton stub ResumeAllSounds__12CSndInstanceFv */
 /* release 0x306200: deviating; one 989snd call continues every group (0x301ad0 (release), new in 989snd) instead of the walk */
+/* s2_proto 0x3479b0: deviating; compiler only; nops */
 void CSndInstance::ResumeAllSounds()
 {
 	/* 0x2ef190: continue the paused instances (ELF: m_paused and m_allpaused stay set).
@@ -641,6 +679,7 @@ void CSndInstance::ResumeAllSounds()
 }
 
 /* @socom-skeleton stub Init__12CSndInstanceFv */
+/* s2_proto 0x347990: deviating; compiler only; nops */
 void CSndInstance::Init()
 {
 	/* 0x2ef170 */
@@ -652,25 +691,15 @@ void CSndInstance::Init()
 }
 
 /* @socom-skeleton stub DebugSoundList__12CSndInstanceFv */
-void CSndInstance::DebugSoundList()
-{
-	/* 0x2ef100: walks the instance list; the listing itself is compiled out */
-#ifdef SOCOM_PORT
-	static int reported;
-
-	if (reported < 4)
-	{
-		reported++;
-		SOCOM_PORT_TRACE("SND: %d sounds playing (limit 30): play refused, %d instances listed",
-			CSnd::m_num_sounds_playing, (int)m_instancelist.size());
-	}
-#endif
-}
+/* s2_proto 0x34c8c0: deviating; compiler only (the list's iterators in line); moved to zsnd_dbg.cpp */
 
 /* @socom-skeleton stub RemoveFromList__12CSndInstanceFv */
+/* s2_proto 0x347820: deviating; compiler only; the list's functions in line */
 void CSndInstance::RemoveFromList()
 {
-	/* 0x2ef010: release the instances collected in m_removallist */
+	/* 0x2ef010: release the instances collected in m_removallist. ReleaseSoundInstance has taken an
+	 * instance off the list already, unless it was in the pool; the ELF's search below then also looks
+	 * at the list's own end node (0x3478a8 (s2)), which is no instance */
 	for (std::vector<CSndInstance*>::iterator r = m_removallist.begin(); r != m_removallist.end(); ++r)
 	{
 		CSndInstance* instance = *r;
@@ -692,6 +721,7 @@ void CSndInstance::RemoveFromList()
 }
 
 /* @socom-skeleton stub InitInstancePool__12CSndInstanceFi */
+/* s2_proto 0x347660: deviating; source unchanged; operator new(36) (was 40); the flags are bits of +0x18 (were bytes) */
 void CSndInstance::InitInstancePool(int count)
 {
 	/* 0x2eee90: count pool instances (ELF quirk: when the removal list has to grow too,
@@ -738,3 +768,6 @@ void CSndInstance::PlaySoundCallback(unsigned int handle, unsigned long instance
 	/* 0x2eedf0: the IOP's answer (a handle, 0 = ended) into the instance */
 	reinterpret_cast<CSndInstance*>(instance)->m_handle = handle;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* library instances, changed (calls they made are in line now): the destructors 0x3475f0 (s2) of the vectors, 0x348a30 (s2) of CSndInstanceVec, 0x348ab0 (s2) of the list. 0x54e4c0 (s2), changed: the static initialiser: the list, the removal list, the pool */

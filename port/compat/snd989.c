@@ -23,7 +23,11 @@
  *    and written through the uncached segment instead of relying on FlushCache(0) before
  *    each read; the original FlushCache(0) calls stay where 989snd.c has them;
  *  - each IOP-written buffer sits in its own 64-byte block;
- *  - the library's printf messages go to the port trace with an "SND:" prefix. */
+ *  - the library's printf messages go to the port trace with an "SND:" prefix.
+ *
+ * SOCOM 2's module takes other words for two commands (start, stream by location) and has two more
+ * (78, 100). Define SOCOM_PORT_SND989_SOCOM2 for a disc with that module; without it the calls are
+ * translated for SOCOM 1's, whose data the port loads today. */
 #include <kernel.h>
 #include <sifrpc.h>
 #include <stdio.h>
@@ -157,10 +161,10 @@ static void snd_SendFillBuffer(void)
     gCommandBuffeBytesAvail[gCommandFillBuffer] = SND_BUFFER_BYTES - 4;
 }
 
-/* 0x2ebb70 */
-int snd_StartSoundSystem(void)
+/* 0x2ebb70. SOCOM 2 (0x342840 (s2)): the start command carries the flags behind the statistics' address */
+int snd_StartSoundSystem(int flags)
 {
-    void *stats = gStats;
+    int start[2];
     int r;
 
     gSndCommandBuffePtr[0] = gSndCommandBuffer1;
@@ -212,7 +216,13 @@ int snd_StartSoundSystem(void)
     gSndCommandBuffer1[0] = 0;
     gCommandBuffeBytesAvail[1] = SND_BUFFER_BYTES - 4;
     gSndCommandBuffer2[0] = 0;
-    r = snd_SendIOPCommandAndWait(0, 4, (char *)&stats);
+    start[0] = (int)gStats;
+    start[1] = flags;
+#ifdef SOCOM_PORT_SND989_SOCOM2
+    r = snd_SendIOPCommandAndWait(0, 8, (char *)start);
+#else
+    r = snd_SendIOPCommandAndWait(0, 4, (char *)start);
+#endif
     socom_port_trace("SND: sound system started (RPC 0x%x and 0x%x bound, start -> %d)", SND_RPC_COMMANDS, SND_RPC_LOADER, r);
     return r;
 }
@@ -578,6 +588,32 @@ void snd_AutoReverb(int core, int depth, int time, int channels)
     snd_SendIOPCommandNoWait(16, 16, (char *)data, NULL, 0);
 }
 
+/* SOCOM 2's commands 100 and 78 (0x341f90, 0x341fc0 (s2)); SOCOM 1's module does not know them */
+void snd_SetOption100(int value)
+{
+#ifdef SOCOM_PORT_SND989_SOCOM2
+    snd_SendIOPCommandNoWait(100, 4, (char *)&value, NULL, 0);
+#else
+    (void)value;
+#endif
+}
+
+void snd_SetGroupVoiceRange(int group, int first, int last)
+{
+#ifdef SOCOM_PORT_SND989_SOCOM2
+    int data[3];
+
+    data[0] = group;
+    data[1] = first;
+    data[2] = last;
+    snd_SendIOPCommandNoWait(78, 12, (char *)data, NULL, 0);
+#else
+    (void)group;
+    (void)first;
+    (void)last;
+#endif
+}
+
 static void snd_TracePlay(int kind, const char *what, int bank, int sound, int volume, int pan)
 {
     if (snd_trace_plays[kind] < 12)
@@ -862,9 +898,9 @@ void snd_StopAllStreams(void)
 
 /* 0x2ea7e0: offsets and volume/pan share words (offset in the low 16 bits) */
 void snd_PlayVAGStreamByLoc_CB(int loc1, int loc2, int offset1, int offset2, int volume, int pan, int vol_group,
-    int a7, int a8, SndCompleteProc proc, unsigned long user)
+    int a7, int a8, int a9, SndCompleteProc proc, unsigned long user)
 {
-    int data[7];
+    int data[8];
 
     if (snd_trace_plays[2] < 12)
     {
@@ -879,8 +915,15 @@ void snd_PlayVAGStreamByLoc_CB(int loc1, int loc2, int offset1, int offset2, int
     data[3] = (pan << 16) | (offset2 & 0xffff);
     data[4] = vol_group;
     data[5] = a7;
+#ifdef SOCOM_PORT_SND989_SOCOM2
     data[6] = a8;
+    data[7] = a9;
+    snd_SendIOPCommandNoWait(44, 32, (char *)data, proc, user);
+#else
+    (void)a8; /* SOCOM 1's module: the flags are the seventh word */
+    data[6] = a9;
     snd_SendIOPCommandNoWait(44, 28, (char *)data, proc, user);
+#endif
 }
 
 /* 0x2ea7b0 */

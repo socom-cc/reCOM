@@ -24,7 +24,7 @@ int snd_StreamSafeCdGetError(void);
 
 /* Sound-system start and set-up the game calls from CSnd::Init (0x2ee2c4-0x2ee31c) and
  * CSnd::UIOpen (0x2ee124). */
-int snd_StartSoundSystem(void);
+int snd_StartSoundSystem(int flags); /* SOCOM 2: the flags are new (0x342840 (s2)); the game passes 0 */
 void snd_SetReverbType(int core, int type);
 void snd_AutoReverb(int core, int depth, int time, int channels);
 int snd_InitVAGStreamingEx(int streams, int buffer_size, int a2, int a3);
@@ -79,7 +79,7 @@ void snd_AutoVol(unsigned int handle, int volume, int time, int mode);
 void snd_CloseVAGStreaming(void);
 void snd_StopAllStreams(void);
 void snd_PlayVAGStreamByLoc_CB(int loc1, int loc2, int offset1, int offset2, int volume, int pan, int vol_group,
-    int a7, int a8, SndCompleteProc proc, unsigned long user);
+    int a7, int a8, int a9, SndCompleteProc proc, unsigned long user); /* SOCOM 2: eight words (0x341210 (s2)): a8 is new, a9 the flags (was a8) */
 int snd_StreamSafeCheckCDIdle(int wait);
 
 /* MPEG audio (0x2ea540 .. 0x2ea4e0) and calls into other IOP modules (0x2ea4a0 ..). */
@@ -91,6 +91,11 @@ int snd_GetTransStatus(void);
 int snd_DoExternCall(int a0, int a1, int a2, int a3, int a4, int a5, int a6);
 void snd_DoExternCall_A(int a0, int a1, int a2, int a3, int a4, int a5, int a6);
 void snd_DoExternCall_CB(int a0, int a1, int a2, int a3, int a4, int a5, int a6, SndCompleteProc proc, unsigned long user);
+
+/* New in SOCOM 2's library (0x341f90, 0x341fc0 (s2)): commands 100 and 78, sent without waiting. Only
+ * their words are known; guess: the names and the meaning (voices first..last of the 48 for a volume group). */
+void snd_SetOption100(int value);
+void snd_SetGroupVoiceRange(int group, int first, int last);
 
 #ifdef __cplusplus
 }

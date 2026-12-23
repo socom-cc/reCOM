@@ -40,6 +40,7 @@
 #include <stdlib.h> /* rand */
 
 /* @socom-skeleton stub m_jukebox_stopped__11CSndJukebox */
+/* s2_proto 0x5589c4: deviating; source unchanged; the same byte; the row takes in the bytes up to the headset's sound_mod */
 unsigned char CSndJukebox::m_jukebox_stopped = 1;
 
 /* @socom-skeleton stub m_cursound__11CSndJukebox */
@@ -52,25 +53,34 @@ CSndSequence* CSndJukebox::m_cursequence;
 signed char CSndJukebox::m_currentmode;
 
 /* @socom-skeleton stub m_playlists_loaded__11CSndJukebox */
+/* s2_proto 0x5598d4: deviating; source unchanged; the same byte; the row takes in the bytes up to the fight's level */
 unsigned char CSndJukebox::m_playlists_loaded;
 
 /* @socom-skeleton stub m_isinfight__11CSndJukebox */
-bool CSndJukebox::m_isinfight;
+/* s2_proto: removed; (0x48e3c4) not paired in the data map, but the same object: next line */
+/* s2_proto 0x5598d8: new; m_isinfight, the fight's level 0..3 (was a bool) */
+signed char CSndJukebox::m_isinfight;
+
+/* s2_proto 0x5598dc: new; the last IsInFight changed the level */
+bool CSndJukebox::m_fightChanged;
 
 /* @socom-skeleton stub m_queue__11CSndJukebox */
 CSndJukebox::Queued CSndJukebox::m_queue;
 
 /* @socom-skeleton stub m_playlist__11CSndJukebox */
-std::vector<CSndSequence*> CSndJukebox::m_playlist[2];
+/* s2_proto 0x5c6f20: deviating; four playlists (were two) */
+std::vector<CSndSequence*> CSndJukebox::m_playlist[4];
 
 /* @socom-skeleton stub m_weights__11CSndJukebox */
-std::vector<float> CSndJukebox::m_weights[2];
+/* s2_proto 0x5c6f60: deviating; four playlists (were two) */
+std::vector<float> CSndJukebox::m_weights[4];
 
 /* @socom-skeleton stub Cleanup__11CSndJukeboxFv */
+/* s2_proto 0x34a550: deviating; the four playlists (were two) */
 void CSndJukebox::Cleanup()
 {
-	/* 0x2f1b70: delete both playlists */
-	for (int mode = 0; mode < 2; mode++)
+	/* 0x2f1b70: delete the playlists */
+	for (int mode = 0; mode < 4; mode++)
 	{
 		if (m_playlist[mode].size() != 0)
 		{
@@ -91,9 +101,11 @@ void CSndJukebox::Cleanup()
 }
 
 /* @socom-skeleton stub LoadPlaylists__11CSndJukeboxFPCc */
+/* s2_proto 0x34a440: deviating; two playlists more: MED_FIGHT_MUSIC and HEAVY_FIGHT_MUSIC */
 void CSndJukebox::LoadPlaylists(const char *name)
 {
-	/* 0x2f1ab0: JUKEBOX (STEALTH_MUSIC (sequences) FIGHT_MUSIC (sequences)) */
+	/* 0x2f1ab0: JUKEBOX (STEALTH_MUSIC (sequences) FIGHT_MUSIC (sequences) MED_FIGHT_MUSIC (sequences)
+	 * HEAVY_FIGHT_MUSIC (sequences)) */
 	if (m_playlists_loaded == 1)
 		Cleanup();
 
@@ -106,14 +118,18 @@ void CSndJukebox::LoadPlaylists(const char *name)
 		if (jukebox != NULL)
 		{
 			_zrdr* fight = zrdr_findtag(jukebox, "FIGHT_MUSIC");
+			_zrdr* medium = zrdr_findtag(jukebox, "MED_FIGHT_MUSIC");
+			_zrdr* heavy = zrdr_findtag(jukebox, "HEAVY_FIGHT_MUSIC");
 			LoadMusicLists(zrdr_findtag(jukebox, "STEALTH_MUSIC"), 0);
 			LoadMusicLists(fight, 1);
+			LoadMusicLists(medium, 2);
+			LoadMusicLists(heavy, 3);
 		}
 	}
 
 #ifdef SOCOM_PORT
-	SOCOM_PORT_TRACE("SND: jukebox %s: %s, %d stealth and %d fight sequences", name, rdr != NULL ? "read" : "missing",
-		(int)m_playlist[0].size(), (int)m_playlist[1].size());
+	SOCOM_PORT_TRACE("SND: jukebox %s: %s, %d stealth and %d, %d, %d fight sequences", name, rdr != NULL ? "read" : "missing",
+		(int)m_playlist[0].size(), (int)m_playlist[1].size(), (int)m_playlist[2].size(), (int)m_playlist[3].size());
 #endif
 
 	if (rdr != NULL)
@@ -122,11 +138,12 @@ void CSndJukebox::LoadPlaylists(const char *name)
 
 /* @socom-skeleton stub LoadMusicLists__11CSndJukeboxFP5_zrdri */
 /* release 0x308920: deviating; compiler only; the mode test in $v1 (was $at) */
+/* s2_proto 0x34a260: deviating; four playlists (were two) */
 void CSndJukebox::LoadMusicLists(_zrdr *list, int mode)
 {
 	/* 0x2f18b0: one CSndSequence per entry, equal weights (ELF quirk: m_playlists_loaded
 	 * is never set, so LoadPlaylists never cleans up and each mission appends) */
-	if (list == NULL || mode >= 2)
+	if (list == NULL || mode >= 4)
 		return;
 
 	for (s32 i = 0; i < (s32)list->GetArraySize(); i++)
@@ -145,6 +162,7 @@ void CSndJukebox::LoadMusicLists(_zrdr *list, int mode)
 
 /* @socom-skeleton body Tick__11CSndJukeboxFf */
 /* release 0x3087a0: deviating; each "next music" step is ProcessQueue; fight music is mode 2 (was 1); leaving the fight fades the music out (3 s) before the next */
+/* s2_proto 0x34a0b0: deviating; a changed fight level also takes ProcessQueue while the fight music plays */
 void CSndJukebox::Tick(float delta)
 {
 	/* 0x2f1640: next sequence or queued sound when the current one ends; switch between
@@ -180,7 +198,9 @@ void CSndJukebox::Tick(float delta)
 	if (m_currentmode == 1 && m_isinfight)
 		ProcessQueue();
 
-	if ((m_currentmode == 0 || m_currentmode == -1) && m_isinfight)
+	/* 0x34a184 (s2): or the fight music plays and its level is another one: Play fades it out and
+	 * queues itself, so the next sequence is of the new level */
+	if ((m_currentmode == 0 || m_currentmode == -1 || (m_currentmode == 2 && m_fightChanged)) && m_isinfight)
 	{
 		ProcessQueue();
 		return;
@@ -204,6 +224,7 @@ void CSndJukebox::Tick(float delta)
 }
 
 /* release 0x308640: new; name: the user's decision, row 178 */
+/* s2_proto 0x349f30: deviating; compiler only; the fight test is of a signed byte */
 void CSndJukebox::ProcessQueue()
 {
 	/* the queued request of mode 3; else the fight music (2) in a fight; else stealth music
@@ -246,6 +267,7 @@ void CSndJukebox::ProcessQueue()
 
 /* @socom-skeleton stub FadeOut__11CSndJukeboxFv */
 /* release 0x3085d0: deviating; the sound fades over 3 s (was 5.5) */
+/* s2_proto 0x349eb0: deviating; compiler only; the order of instructions and nops */
 void CSndJukebox::FadeOut()
 {
 	/* 0x2f15d0: the sequence, else the sound, over 5.5 s (3 s in the release, 0x3085fc) */
@@ -261,6 +283,7 @@ void CSndJukebox::FadeOut()
 }
 
 /* @socom-skeleton stub ClearQueue__11CSndJukeboxFv */
+/* s2_proto 0x349ea0: deviating; compiler only; the order of instructions and nops */
 void CSndJukebox::ClearQueue()
 {
 	/* 0x2f15c0 */
@@ -270,6 +293,7 @@ void CSndJukebox::ClearQueue()
 
 /* @socom-skeleton stub Play__11CSndJukeboxF10MUSIC_MODEP4CSnd */
 /* release 0x308370: deviating; the current music fades (3 s, was 5.5) only for a higher mode; mode 1 plays the given sound, mode 2 the fight music (were the fight music and a given sound) */
+/* s2_proto 0x349c30: deviating; mode 2 plays the playlist of the fight's level (was playlist 1) */
 void CSndJukebox::Play(MUSIC_MODE mode, CSnd *sound)
 {
 	/* 0x2f1380: while something plays it fades out and the request is queued unless the
@@ -277,7 +301,7 @@ void CSndJukebox::Play(MUSIC_MODE mode, CSnd *sound)
 	 * otherwise 0/1 start a random stealth/fight sequence, 2/3 play the given sound.
 	 * 0x308370 (release): the first fade only when the request is above m_currentmode;
 	 * 0 stealth music, 1 the given sound (while no higher music plays), 2 the fight music
-	 * (random sequence of playlist 1), 3 the given sound */
+	 * (random sequence of playlist 1; SOCOM 2: of the fight's level), 3 the given sound */
 	if (m_currentmode < (signed char)mode)
 	{
 		if (m_cursequence != NULL)
@@ -345,7 +369,7 @@ void CSndJukebox::Play(MUSIC_MODE mode, CSnd *sound)
 		break;
 	case 2:
 		if (m_currentmode < 2)
-			PlayRandom(MODE_1);
+			PlayRandom((MUSIC_MODE)m_isinfight); /* 0x349e50 (s2). ELF quirk: a request from outside a fight (level 0) gets stealth music */
 		break;
 	case 3:
 		if (m_cursequence != NULL)
@@ -364,10 +388,26 @@ void CSndJukebox::Play(MUSIC_MODE mode, CSnd *sound)
 }
 
 /* @socom-skeleton body IsInFight__11CSndJukeboxFb */
-void CSndJukebox::IsInFight(bool inFight) { m_isinfight = inFight; }
+/* s2_proto 0x349bd0: deviating; the number of enemies aware of the player sets a level (was a bool), and m_fightChanged says whether it is another one */
+void CSndJukebox::IsInFight(int aware)
+{
+	signed char before = m_isinfight;
+
+	if (aware == 0)
+		m_isinfight = 0;
+	else if (aware < 3)
+		m_isinfight = 1;
+	else if (aware < 5)
+		m_isinfight = 2;
+	else
+		m_isinfight = 3;
+
+	m_fightChanged = m_isinfight != before;
+}
 
 /* @socom-skeleton stub PlayRandom__11CSndJukeboxF10MUSIC_MODE */
 /* release 0x3081f0: deviating; a fight sequence (playlist 1) sets m_currentmode 2, a stealth one 0 (was the playlist's index); the index zero-extended */
+/* s2_proto 0x349a20: deviating; every playlist but the first sets m_currentmode 2 (was playlist 1) */
 void CSndJukebox::PlayRandom(MUSIC_MODE mode)
 {
 	/* 0x2f1220: a weighted random sequence of the mode; its weight drops to a tenth. The
@@ -398,10 +438,10 @@ void CSndJukebox::PlayRandom(MUSIC_MODE mode)
 		m_cursound = NULL;
 		m_cursequence = m_playlist[(unsigned char)mode][i];
 
-		/* 0x3082c4 (release): the fight music is mode 2 */
-		if ((unsigned char)mode == 1)
+		/* 0x3082c4 (release): the fight music is mode 2, of any level (0x349b64 (s2)) */
+		if ((unsigned char)mode != 0)
 			m_currentmode = 2;
-		else if ((unsigned char)mode == 0)
+		else
 			m_currentmode = 0;
 
 		return;
@@ -410,6 +450,7 @@ void CSndJukebox::PlayRandom(MUSIC_MODE mode)
 
 /* @socom-skeleton stub NormalizeWeights__11CSndJukeboxF10MUSIC_MODE */
 /* release 0x308010: deviating; the mode's index zero-extended (andi 0xff, was sign-extended) */
+/* s2_proto 0x349800: deviating; compiler only; the vector's operator[] in line */
 void CSndJukebox::NormalizeWeights(MUSIC_MODE mode)
 {
 	/* 0x2f1040: as CSndGroup::NormalizeWeights */
@@ -437,6 +478,7 @@ void CSndJukebox::NormalizeWeights(MUSIC_MODE mode)
 }
 
 /* @socom-skeleton body Start__11CSndJukeboxFv */
+/* s2_proto 0x3497e0: deviating; compiler only; the order of instructions and nops */
 void CSndJukebox::Start()
 {
 	/* 0x2f1020 */
@@ -446,6 +488,7 @@ void CSndJukebox::Start()
 }
 
 /* @socom-skeleton stub Stop__11CSndJukeboxFv */
+/* s2_proto 0x349780: deviating; compiler only; the order of instructions and nops */
 void CSndJukebox::Stop()
 {
 	/* 0x2f0fc0 */
@@ -464,3 +507,13 @@ void CSndJukebox::Stop()
 	m_queue.sound = NULL;
 	m_queue.mode = -1;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* library instances, changed: the constructors and destructors 0x34a6e0, 0x34a700, 0x34a7c0 (s2) of the two vectors and 0x34a7e0, 0x34a800 (s2) of the two arrays. 0x54e570 (s2), changed: the static initialiser: four playlists and four lists of weights */
+/* s2_proto 0x5c6f50: deviating; the destructor-chain record of m_weights */
+/* s2_proto 0x34a690: new; library instance; std::vector<float,std::allocator<float>>::swap */
+/* s2_proto 0x34a6d0: new; library instance; std::vector<float,std::allocator<float>>::clear */
+/* s2_proto 0x34a770: new; library instance; std::vector<CSndSequence*,std::allocator<CSndSequence*>>::swap */
+/* s2_proto 0x34a7b0: new; library instance; std::vector<CSndSequence*,std::allocator<CSndSequence*>>::clear */
+/* s2_proto 0x526430: new; the string "MED_FIGHT_MUSIC" */
+/* s2_proto 0x526440: new; the string "HEAVY_FIGHT_MUSIC" */
