@@ -412,14 +412,34 @@ namespace zdb
 		u32 m_padding;
 	};
 
+	/* SOCOM 2: 60 bytes, was 28 (m_rgb, m_opacity, m_intensity, a byte m_material_id, a BLENDMODE
+	   pointer): a visual's material (tag_VIS_PARAMS::m_material_band, 1-based). Only type 2, an
+	   environment map, does something (CVisual::VuMapPasses). CMaterial_Object::Read fills the
+	   record from the "Material_Palette" key and swaps the texture's name for its handle; the
+	   names of the new members are invented */
 	class CMaterial_band
 	{
 	public:
+		CMaterial_band();
+		CMaterial_band(const CMaterial_band& other);
+		~CMaterial_band();
+		CMaterial_band& operator=(const CMaterial_band& other); /* 0x378e70 (s2) */
+
 		CPnt3D m_rgb;
 		f32 m_opacity;
 		f32 m_intensity;
-		u8 m_material_id;
-		BLENDMODE* m_pBlendmode;
+		s32 m_type;             /* +0x14: 2 an environment map */
+		u32 m_unk18;            /* +0x18: 0; not read */
+		u32 m_owns_name : 1;    /* +0x1c: the union holds a name of its own */
+		u32 m_unused : 31;
+		CPnt4D m_direction;     /* +0x20: the environment map's axis, (0, 1, 0, 0) */
+		f32 m_ramp;             /* +0x30: 0.8 and its inverse, the VU1 program's (vuMPSpecMap) */
+		f32 m_inv_ramp;         /* +0x34 */
+		union
+		{
+			char* m_name;           /* +0x38: "tex_name", while it is read */
+			CTexHandle* m_texture;  /* NULL: CVisual::m_specMapTexture */
+		};
 	};
 
 	class CSubSurf_band

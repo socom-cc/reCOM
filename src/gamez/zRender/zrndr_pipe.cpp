@@ -946,7 +946,7 @@ u32 CPipe::RenderWorld(zdb::CWorld* world)
 	m_alpha.m_camera = m_camera;
 	m_drawCharacters = false;
 
-	/* the bilinear distance the release set here is gone: CVisual::m_adjustBilinearRange stays 0 */
+	/* the bilinear distance the release set here is gone, and CVisual::m_adjustBilinearRange with it */
 	camera = m_camera;
 	grid->SetTraversalBoundaryOrdered((CPnt3D*)camera->m_matrix.m_matrix[3], camera->m_fullfrustum, camera->m_fullfrustum_points, false);
 	zdb::CGridAtom* atom = grid->StartTraversalOrdered();
@@ -1858,7 +1858,7 @@ void CPipe::RenderDelayedNodes()
 
 /* @socom-skeleton stub RenderNodeShadow__5CPipeFPQ23zdb5CNode */
 /* release 0x246620: deviating; an identity node matrix (m_mtx_is_identity, set here) pushes and pops nothing */
-/* s2_proto 0x27c7e0: deviating; the identity test is CMatrix::IsIdentity and its result is not kept in the node; the node's packet is VuUpdateNode's (not here yet, zVisual) */
+/* s2_proto 0x27c7e0: deviating; the identity test is CMatrix::IsIdentity and its result is not kept in the node; the node's packet is VuUpdateNode's */
 void CPipe::RenderNodeShadow(zdb::CNode *node)
 {
 	/* 0x242b70 (RenderWorld, a render map's caster without a mesh): an active node with
@@ -1874,7 +1874,8 @@ void CPipe::RenderNodeShadow(zdb::CNode *node)
 
 	if (node->GetFirstVisual() != NULL)
 	{
-		zdb::CVisual::NodeSetup(m_node, node, matrix, 1); /* SOCOM 2: the FOV status goes to CVisual::VuUpdateNode (0x3746a0 (s2)) with the opacity 1 instead; zVisual's, not written yet */
+		zdb::CVisual::NodeSetup(m_node, node, matrix);
+		zdb::CVisual::VuUpdateNode(node, 1, 1.0f);
 
 		for (u32 i = 0; i < node->m_visual.size(); i++)
 		{
@@ -1910,7 +1911,7 @@ void CPipe::RenderNodeShadow(zdb::CNode *node)
 
 /* @socom-skeleton stub RenderMeshShadow__5CPipeFPQ23zdb5CNodePQ23zdb5CMeshP7CMatrix */
 /* release 0x2463e0: deviating; the shadow mesh LOD is the literal 1 (the guarded static shadowLOD$2090 gone) */
-/* s2_proto 0x27c570: deviating; the node's packet is VuUpdateNode's (not here yet, zVisual), else unchanged */
+/* s2_proto 0x27c570: deviating; the node's packet is VuUpdateNode's, else unchanged */
 void CPipe::RenderMeshShadow(zdb::CNode *node, zdb::CMesh *mesh, CMatrix *mvp)
 {
 	/* @socom-skeleton stub shadowLOD$2090 */
@@ -1958,7 +1959,8 @@ void CPipe::RenderMeshShadow(zdb::CNode *node, zdb::CMesh *mesh, CMatrix *mvp)
 
 	if (own != NULL)
 	{
-		zdb::CVisual::NodeSetup(m_node, node, matrix, 1); /* SOCOM 2: the FOV status goes to CVisual::VuUpdateNode (0x3746a0 (s2)) with the opacity 1 instead; zVisual's, not written yet */
+		zdb::CVisual::NodeSetup(m_node, node, matrix);
+		zdb::CVisual::VuUpdateNode(node, 1, 1.0f);
 		own->SetLOD(0, 1u);
 		own->Render(matrix);
 		CStack::m_pointer--;
@@ -1971,7 +1973,7 @@ void CPipe::RenderMeshShadow(zdb::CNode *node, zdb::CMesh *mesh, CMatrix *mvp)
 
 /* @socom-skeleton body RenderVisual__5CPipeFPQ23zdb5CNodeQ23zdb12tag_ZVIS_FOV */
 /* release 0x245fd0: deviating; no render-node or visual counters (CBench); BuildNodeLocalLightList takes the node only; m_LODFilter at +0x641 */
-/* s2_proto 0x27c060: deviating; the bilinear switch is gone; a visual waits for the alpha pass when it is transparent and not bump-mapped (was m_alpha_blend); the node's packet is VuUpdateNode's (not here yet, zVisual) */
+/* s2_proto 0x27c060: deviating; the bilinear switch is gone; a visual waits for the alpha pass when it is transparent and not bump-mapped (was m_alpha_blend); the node's packet is VuUpdateNode's */
 bool CPipe::RenderVisual(zdb::CNode* node, zdb::tag_ZVIS_FOV fov)
 {
 #ifdef SOCOM_PORT
@@ -2034,13 +2036,12 @@ bool CPipe::RenderVisual(zdb::CNode* node, zdb::tag_ZVIS_FOV fov)
 			if (FirstVisDrawn)
 			{
 				FirstVisDrawn = false;
-				zdb::CVisual::NodeSetup(m_node, node, modelToWorld, static_cast<s32>(fov));
+				zdb::CVisual::NodeSetup(m_node, node, modelToWorld);
 
 				if (zdb::CVisual::m_applyLocalLights)
 					BuildNodeLocalLightList(node);
 
-				/* SOCOM 2: CVisual::VuUpdateNode(node, fov, 1) (0x3746a0 (s2)) sends the node's
-				   packet here, and NodeSetup has no FOV argument; zVisual's, not written yet */
+				zdb::CVisual::VuUpdateNode(node, static_cast<s32>(fov), 1.0f);
 			}
 
 			visual->Render(modelToWorld);
@@ -2050,9 +2051,21 @@ bool CPipe::RenderVisual(zdb::CNode* node, zdb::tag_ZVIS_FOV fov)
 			m_alpha.Add(m_node, node, visual, fov, opacity);
 			m_alpha.m_dyntexlist.Add(&visual->m_dyn_tex_list);
 
-			/* SOCOM 2: a visual with a material (the parameters' last byte, 1-based) adds the
-			   material's own texture too: CMaterial_band's CTexHandle at +0x38 (s2), a record of 60
-			   bytes there that zVisual's vis_bands.cpp has to read first; not here yet */
+			/* SOCOM 2: the material's own texture too */
+			if (visual->m_material_band != 0)
+			{
+				zdb::CMaterial_band* material = NULL;
+
+				if (visual->m_material_band <= m_world->m_Material_Object.size())
+					material = &m_world->m_Material_Object[visual->m_material_band - 1];
+
+				/* ELF quirk: read without a test for a number past the table */
+#ifdef SOCOM_PORT
+				if (material != NULL)
+#endif
+				if (material->m_texture != NULL)
+					m_alpha.m_dyntexlist.Add(material->m_texture, true);
+			}
 		}
 	}
 
@@ -2135,7 +2148,7 @@ void CPipe::CAlpha::Add(zdb::CNode *atom, zdb::CNode *node, zdb::CVisual *visual
 
 /* @socom-skeleton stub Render__Q25CPipe6CAlphaFv */
 /* release 0x245840: deviating; the particles are always drawn (__doParticles gone); BuildNodeLocalLightList takes the node only; no alpha-visual counter (CBench) */
-/* s2_proto 0x27ba10: deviating; the multipass effects stay on; no landmark mode and no projected maps; the bilinear switch is gone; the node's packet is VuUpdateNode's (not here yet, zVisual) */
+/* s2_proto 0x27ba10: deviating; the multipass effects stay on; no landmark mode and no projected maps; the bilinear switch is gone; the node's packet is VuUpdateNode's */
 void CPipe::CAlpha::Render()
 {
 	/* 0x241d30: draw the recorded transparent visuals farthest first, each with its saved
@@ -2168,15 +2181,14 @@ void CPipe::CAlpha::Render()
 			zdb::CVisual::m_addColor[2] = entry->m_addColor[2];
 
 			zdb::CVisual::m_stack_vid.push_back(entry->m_vid);
-			zdb::CVisual::NodeSetup(entry->m_atom, entry->m_node, &entry->m_matrix, entry->m_fov);
+			zdb::CVisual::NodeSetup(entry->m_atom, entry->m_node, &entry->m_matrix);
 
 			if (zdb::CVisual::m_applyLocalLights)
 				BuildNodeLocalLightList(entry->m_node);
 
-			/* SOCOM 2: CVisual::VuUpdateNode(entry->m_node, entry->m_fov, entry->m_opacity) here, see
-			   RenderVisual */
+			zdb::CVisual::VuUpdateNode(entry->m_node, entry->m_fov, entry->m_opacity);
 			zdb::CVisual::m_GlobalLightScale = entry->m_globalLightScale;
-			visual->VuUpdate(entry->m_opacity);
+			visual->VuUpdate();
 			zdb::CVisual::m_stack_vid.pop_back();
 		}
 

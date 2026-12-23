@@ -8,8 +8,8 @@ with the target, assembled the microcode again and read the edits outside the mo
 maps' texture out of the alpha buffer; "character" was asked of `m_character` alone; one float constant was a bit low;
 several wordings here.
 
-**The microcode is SOCOM 2's, but `src/gamez/zVisual/` still sends it SOCOM 1's packets. Until zVisual is done, nothing with
-a mesh is drawn right.** The six lens tint functions of zVisual were written with zParticle.
+The microcode's packets are sent by `src/gamez/zVisual/`, which followed later (`stage4-zVisual.md`): with it came the calls of
+`VuUpdateNode` and the material's own texture in `zrndr_pipe.cpp`. The six lens tint functions of zVisual were written with zParticle.
 
 Method: every deviating and new authored function read in the instructions of `s2_proto.elf`, then the instructions run
 (see Checks). Addresses here are SOCOM 2's unless tagged.
@@ -104,11 +104,7 @@ No mark, behaviour as before:
 
 ## Owed by other modules
 
-- **zVisual:** the packets for the new microcode: `VuUpdateNode` (0x3746a0), `VuNodeSetup` (0x374410), `VuObjectSetup`
-  (0x374940), `VuUpdate`. zRender has a comment at each place that must call `VuUpdateNode`. `NodeSetup` without its status
-  argument, `VuUpdate` (0x3724c0) without its opacity (that goes to `VuUpdateNode`); ours passes both until then.
-  `CMaterial_band` with a texture handle at +0x38, which `RenderVisual` adds to the dynamic list.
-  `m_adjustBilinearRange` has no writer any more. `CMesh::Clone`.
+- **zVisual:** nothing any more; done with that module.
 - **zNode:** the parameter flags SOCOM 2 tests: "character" is bit 3 of +0x5d (our `m_bumpmap`), set
   wherever `m_character` is set (zNode, zSeal, zFTS) and by a node's own data; `IsCharacterNode` asks both until then;
   `m_shadow` moved to bit 5 of
@@ -136,14 +132,16 @@ So the iris, the blur, the occlusion test and the projected maps are written, an
   - 40 runs each: `Flush` with the three `Clear` functions and `~CPipe`; `InterruptFromVIF1`, `Init`, `Uninit`,
     `InstallVif1Handler`.
   - After the last edits all of them again, 40 runs each. No difference in any. It found one mistake, corrected: alpha in the shadow pass.
-  - Left out of the comparison: the calls of `VuUpdateNode` and the status argument of `NodeSetup` (zVisual). The specular fade
+  - Left out of the comparison then: the calls of `VuUpdateNode` and the status argument of `NodeSetup`. With zVisual they are in
+    it: `RenderVisual`, `RenderNode`, `RenderAtom`, `RenderUiNode`, the shadow functions 150 runs each, `RenderWorld` 60, with materials
+    that have a texture. No difference; a material number past the table was left out (the target reads address 0x38). The specular fade
     is compared to 3 decimals: its last bit differs in some runs (madd there, mul and add here).
 - Replaced by stand-ins in these runs: everything outside the module, among it the heap, the texture buffers, the visuals'
   drawing, the depth buffer and the lens tint.
 - After the second agent's corrections, with the texture at 0x559a5c set in some scenes and nodes that have bit 3 of +0x5d
   without `m_character`: `RenderWorld` 30 runs, `RenderNode`, `RenderMesh`, `RenderAtom`, `SetupAtom`, `RenderVisual` 40, the rest
   20. No difference; the source as it was before differs in both.
-- Never reached in these runs, read by the second agent: bit 2 of +0x5a, the material's own texture in `RenderVisual`, `CCamera::Project`, `CMesh::MarkRendered`. The iris goal
+- Never reached in these runs, read by the second agent: bit 2 of +0x5a, `CCamera::Project`, `CMesh::MarkRendered`. The iris goal
   the target leaves unset was 0 in the runs; in the target that stack word last held a cell pointer, as a float nearly 0.
 - By reading only: `RenderLineWorld`, `zRndrInit`.
 - Every unit of `src` compiles.
@@ -154,4 +152,4 @@ So the iris, the blur, the occlusion test and the projected maps are written, an
   `CDynTexList`. New: it also uses `numCharactersRendered`, which is gone, so once it compiles it will not link.
 - `data-map.tsv` has 0x559a5c as new and 0x48e4fc (prototype), `CVisual::m_lightMapTexture`, without a target: they are one
   object (`LoadWorld` stores it at 0x4b0814 after `strstr(name, "light_map")`).
-- The microcode was compared as words, not run. Not run in PCSX2.
+- The microcode was compared as words here; zVisual's check ran it in an interpreter. Not run in PCSX2.

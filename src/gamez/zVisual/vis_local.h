@@ -17,6 +17,8 @@ public:
 	/* layout: __ct__8CVisBaseFUib (0x30d470) and its inlined copy in hookupVisuals
 	   (0x30a110: new(0x14)); the earlier zdb::CVisBase in zvis.h had these members
 	   in the wrong namespace */
+	/* SOCOM 2: both inline in this class (their line tags name this file); here inline in vis_main.cpp,
+	   the only file that uses them, under the release's marks */
 	CVisBase(unsigned int size, bool external);
 	~CVisBase();
 

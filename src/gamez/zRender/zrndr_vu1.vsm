@@ -31,7 +31,7 @@
 ;   hdr[12] -> VU1_ADD_COLOR (w opacity), hdr[13] -> VU1_SCALE_COLOR
 ;   hdr[14..21] optional global light directions and colours (hdr[0].x qwords)
 ;   then the local lights -> VU1_LOCAL_LIGHTS.
-; Object packet, one per visual (CVisual::VuObjectSetup 0x374940 (s2)):
+; Object packet, one per visual (CVisual::VuObjectSetup 0x374250 (s2)):
 ;   hdr[1]  -> VU1_OBJ_PARAMS     x clip word (CVisual::m_fovClipWord >> 8, or 63), y global light
 ;                                 scale, z ambient light scale
 ;   hdr[2]  -> VU1_OBJ_HDR3       xyz factor of the vertex colours, w what is added to them
@@ -40,8 +40,7 @@
 ; Command entry: x command code (below), y list index the clip loops resume at, z per-command count
 ; (lights, passes), w unused here. The data of a multipass command follow its entry in the list.
 ;
-; ---- EE -> VU1 contract of SOCOM 1 (CVisual::VuUpdate 0x30a900 and its Vu* helpers); src/gamez/zVisual
-; still sends these packets, so nothing with a mesh is drawn right until it is SOCOM 2's as well ----
+; ---- For comparison: EE -> VU1 contract of SOCOM 1 (CVisual::VuUpdate 0x30a900 and its Vu* helpers) ----
 ; Object packet (one per visual): DMA CNT, VIF STCYCL 1,1 + UNPACK V4-32 with FLG (addresses relative
 ; to TOPS, i.e. into the current input buffer) of the object header, then VIF MSCALF 0 (0x15000000)
 ; = VU1_STATE_0 (CVisual::VuExecuteState0 0x30b740; saved texture selects m_savedTS 0x511340 are

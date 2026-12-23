@@ -58,6 +58,7 @@ namespace zdb
 #include "gamez/zArchive/zar.h"
 #include "gamez/zMath/zmath.h"
 #include "gamez/zVideo/zvid.h" /* zVid.frameNumber (CMesh::MarkRendered) */
+#include "gamez/zNode/znode.h" /* SOCOM 2: CNode::UpdateMeshMatrices, the node's matrix */
 /* @socom-skeleton end include */
 /* @socom-skeleton decl forward */
 union _word128;
@@ -70,27 +71,33 @@ union _word128;
 static u32* locals;
 
 /* @socom-skeleton stub localsI */
-static int localsI;
+/* s2_proto: removed; (0x48e538) the count is a local of CMesh::ApplyDecal */
+
+/* s2_proto 0x558a48: new; how far from the decal plane a corner may be (CMesh::ApplyDecal); the name is invented */
+static f32 _MeshDecalDepth = 2.5f;
+/* s2_proto 0x558a4c: new; whether that is tested; the name is invented */
+static bool _MeshDecalTestDepth = true;
 
 /* @socom-skeleton stub Init__Q23zdb5CMeshFv */
+/* s2_proto 0x3771a0: deviating; no count to clear */
 void zdb::CMesh::Init()
 {
 	/* 0x30fa90 */
 	locals = static_cast<u32*>(_malloc(1184, "vis_mesh.cpp", 42));
-	localsI = 0;
 }
 
 /* @socom-skeleton body __ct__Q23zdb5CMeshFv */
+/* s2_proto 0x3770e0: deviating; the first detail level reaches to 1e12 (was FLT_MAX); m_node and m_frame_rendered are cleared */
 namespace zdb {
 CMesh::CMesh()
     {
-        /* 0x30f990: vtype 1, mode 3, one LOD {FLT_MAX, 0, 0} */
+        /* 0x30f990: vtype 1, mode 3, one LOD {FLT_MAX, 0, 0} (SOCOM 2: 1e12, squared world units) */
         m_vtype = 1;
         m_clone_src = NULL;
         m_render_mode = 3;
 
         CMeshLOD lod;
-        lod.m_range_sqd = 3.4028235e38f; /* 0x7f7fffff */
+        lod.m_range_sqd = 1.0e12f; /* 0x5368d4a5; the release: 3.4028235e38f */
         lod.m_vertex = NULL;
         lod.m_chain = NULL;
         m_lods.reserve(1);
@@ -98,6 +105,7 @@ CMesh::CMesh()
 
         m_mtx_count = 0;
         m_mesh_decals = NULL;
+        m_node = NULL;
         m_frame_rendered = 0; /* SOCOM 2's (0x37717c (s2)) */
     }
 }
@@ -109,6 +117,7 @@ void zdb::CMesh::MarkRendered()
 }
 
 /* @socom-skeleton stub InitMatrices__Q23zdb5CMeshFv */
+/* s2_proto 0x377040: deviating; compiler only; the members are 12 bytes further */
 void zdb::CMesh::InitMatrices()
 {
 	/* 0x30f8f0: append m_mtx_count unit matrices */
@@ -142,6 +151,7 @@ static void CopyMeshLOD(zdb::CMesh* to, zdb::CMesh* from)
 
 /* @socom-skeleton stub AddLOD__Q23zdb5CMeshFPQ23zdb5CMeshf */
 /* release 0x326f50: deviating; the inlined copy's _malloc line tag 89 (was 87; in CopyMeshLOD) */
+/* s2_proto 0x376f00: deviating; compiler only; the members are 8 bytes further */
 void zdb::CMesh::AddLOD(zdb::CMesh *lod, float range)
 {
 	/* 0x30f7b0: append lod's LOD 0 (a relocated copy of its chain); the previous LOD ends at
@@ -152,6 +162,7 @@ void zdb::CMesh::AddLOD(zdb::CMesh *lod, float range)
 }
 
 /* @socom-skeleton stub SetLOD__Q23zdb5CMeshFUif */
+/* s2_proto 0x376e60: deviating; compiler only; the iterator comparisons */
 void zdb::CMesh::SetLOD(unsigned int instance, float rangeSqd)
 {
 	/* 0x30f740: the instance draws the first LOD whose range is beyond rangeSqd */
@@ -169,20 +180,32 @@ void zdb::CMesh::SetLOD(unsigned int instance, float rangeSqd)
 }
 
 /* @socom-skeleton stub SetLOD__Q23zdb5CMeshFUiUi */
+/* s2_proto 0x376e10: deviating; a level past the last takes the last */
 void zdb::CMesh::SetLOD(unsigned int instance, unsigned int lod)
 {
 	/* 0x30f710 */
+	if (!(lod < m_lods.size())) /* SOCOM 2 */
+		lod = m_lods.size() - 1;
+
 	m_buffers[instance] = m_lods[lod].m_chain;
+}
+
+/* s2_proto 0x376df0: new; the chain of a detail level */
+_word128 * zdb::CMesh::GetLODChain(unsigned int lod)
+{
+	return m_lods[lod].m_chain;
 }
 
 /* @socom-skeleton stub Clone__Q23zdb5CMeshFv */
 /* release 0x326ad0: deviating; the inlined copy's _malloc line tag 89 (was 87; in CopyMeshLOD); InitMatrices is called through slot +0x20 (was +0x24: Write gone) */
-zdb::CMesh * zdb::CMesh::Clone()
+/* s2_proto 0x376af0: deviating; a node argument, kept in m_node: the copy's root; this mesh's frame of drawing is cleared */
+zdb::CMesh * zdb::CMesh::Clone(zdb::CNode *node)
 {
 	/* 0x30f330: a new CMesh with this one's members (memberwise assignment), its own
 	   matrices and a relocated copy of LOD 0's chain as instance 0's buffer. ELF quirks kept:
 	   the copied m_matrices (this mesh's pointers) stay in front of the ones InitMatrices
-	   appends, and the copied m_lods keep this mesh's other LOD chains. */
+	   appends, and the copied m_lods keep this mesh's other LOD chains.
+	   SOCOM 2, kept: m_frame_rendered is cleared here, not in the copy, which has this one's. */
 	CMesh* mesh = new CMesh();
 
 	*mesh = *this;
@@ -190,6 +213,8 @@ zdb::CMesh * zdb::CMesh::Clone()
 	m_ref_count++;
 	mesh->m_clone_src = this; /* __dynamic_cast to CMesh of this */
 	mesh->InitMatrices();     /* virtual */
+	mesh->m_node = node;
+	m_frame_rendered = 0;
 	CopyMeshLOD(mesh, this);
 	mesh->m_buffers[0] = mesh->m_lods.back().m_chain;
 	return mesh;
@@ -209,6 +234,7 @@ void zdb::CMesh::UpdateCentroid()
 
 /* @socom-skeleton stub __dt__Q23zdb5CMeshFv */
 /* release 0x3268f0: deviating; the _free line tag 240 (was 238) */
+/* s2_proto 0x3768c0: deviating; _zfree, line tag 269; a decal goes back to its own pool */
 zdb::CMesh::~CMesh()
 {
 	/* 0x30f150: drop the decals; a clone releases its source and frees its LOD chains; the
@@ -226,7 +252,7 @@ zdb::CMesh::~CMesh()
 			CMeshLOD* lod = &m_lods.back();
 
 			if (lod->m_chain != NULL)
-				_free(lod->m_chain, "vis_mesh.cpp", 240); /* was 238 */
+				_zfree(lod->m_chain, "vis_mesh.cpp", 269); /* the release: _free, 240 */
 
 			lod->m_chain = NULL;
 			m_lods.pop_back();
@@ -256,6 +282,7 @@ bool zdb::CMesh::Read(zar::CZAR &archive)
 /* release: removed; the release has no ZAR writer for visuals: slot +0x1c is gone from the CMesh table, InitMatrices moves to +0x20 (vtable 0x48a950 (release)); its "vtype" string (@1537, 0x459a40) is gone with the CSubMesh one */
 
 /* @socom-skeleton stub SetMeshBuffer__Q23zdb5CMeshFP8_word128P8_word128P8_word128 */
+/* s2_proto 0x376760: deviating; a matrix index past the list makes unit matrices up to it */
 void zdb::CMesh::SetMeshBuffer(_word128 *chain, _word128 *vertex, _word128 *)
 {
 	/* 0x30f050: relocate a chain copy: types 7, 10, 11, 12 address the vertex buffer, type 9
@@ -277,6 +304,16 @@ void zdb::CMesh::SetMeshBuffer(_word128 *chain, _word128 *vertex, _word128 *)
 			tag->u32[1] += reinterpret_cast<u32>(vertex);
 			break;
 		case 9:
+			while (!(tag->u32[1] < m_matrices.size())) /* SOCOM 2 */
+			{
+				CMatrix* mtx = static_cast<CMatrix*>(::operator new(sizeof(CMatrix)));
+
+				if (mtx != NULL)
+					sceVu0UnitMatrix(mtx->m_matrix);
+
+				m_matrices.insert(m_matrices.end(), 1, mtx);
+			}
+
 			tag->u32[1] = reinterpret_cast<u32>(m_matrices[tag->u32[1]]);
 			break;
 		default:
@@ -286,6 +323,7 @@ void zdb::CMesh::SetMeshBuffer(_word128 *chain, _word128 *vertex, _word128 *)
 }
 
 /* @socom-skeleton body SetMeshTextureSelects__Q23zdb5CMeshFP8_word128P8_word128 */
+/* s2_proto 0x3766b0: deviating; compiler only; ResolveTextureName's place */
 namespace zdb {
 void CMesh::SetMeshTextureSelects(_word128* wtexture, _word128* wname)
     {
@@ -324,6 +362,7 @@ CSubMesh::CSubMesh(CMesh* mesh)
 }
 
 /* @socom-skeleton stub __dt__Q23zdb8CSubMeshFv */
+/* s2_proto 0x3765f0: deviating; compiler only; ~CVisual's place */
 zdb::CSubMesh::~CSubMesh()
 {
 	/* 0x30eee0: only the CVisual part */
@@ -340,52 +379,42 @@ bool zdb::CSubMesh::Read(zar::CZAR &archive)
 /* @socom-skeleton stub Write__Q23zdb8CSubMeshFRQ23zar4CZAR */
 /* release: removed; the release has no ZAR writer for visuals: slot +0x1c is gone from the CSubMesh table (vtable 0x48a930 (release)); with CMesh::Write its "vtype" string (@1537, 0x459a40) is gone too */
 
+/* SOCOM 2 has no CMesh::ApplyDecalRender (0x3264b0 (release)): CMesh::ApplyDecal makes the matrices itself */
 /* release 0x3264b0: new; CMesh::ApplyDecalRender (name: the user's decision, name sheet -2 row 419; the callers' symmetry decides it: CNode::ApplyDecal calls this for a sub-mesh, 0x228b80 (release), where it calls CVisual::ApplyDecalRender for other visuals, 0x228bac (release), and both build the matrices and call the walk) */
-void zdb::CMesh::ApplyDecalRender(CMatrix *mtw, unsigned int matrix_id, CPnt3D *proj, float opacity, CPnt3D *dir, zdb::CTexHandle *handle, CMatrix *worldToUV)
-{
-	/* CNode::ApplyDecal 0x228b80 (release), for a sub-mesh visual: its mesh, the node's
-	   model-to-world matrix and its matrix id. As CVisual::ApplyDecalRender: proj and dir
-	   rotated into model space by the inverse of mtw, the model-to-UV matrix = worldToUV
-	   after mtw; here the rotated proj is passed on (and not read) */
-	CMatrix toUV;
-	CMatrix inverse;
-
-	sceVu0MulMatrix(toUV.m_matrix, worldToUV->m_matrix, mtw->m_matrix);
-	sceVu0CopyMatrix(inverse.m_matrix, mtw->m_matrix);
-	Vu0MatrixInverseWithUniformScale(&inverse, &inverse);
-
-	CPnt3D localProj;
-	CPnt3D localDir;
-
-	localProj.x = inverse.m_matrix[0][0] * proj->x + inverse.m_matrix[1][0] * proj->y + inverse.m_matrix[2][0] * proj->z;
-	localProj.y = inverse.m_matrix[0][1] * proj->x + inverse.m_matrix[1][1] * proj->y + inverse.m_matrix[2][1] * proj->z;
-	localProj.z = inverse.m_matrix[0][2] * proj->x + inverse.m_matrix[1][2] * proj->y + inverse.m_matrix[2][2] * proj->z;
-	localDir.x = inverse.m_matrix[0][0] * dir->x + inverse.m_matrix[1][0] * dir->y + inverse.m_matrix[2][0] * dir->z;
-	localDir.y = inverse.m_matrix[0][1] * dir->x + inverse.m_matrix[1][1] * dir->y + inverse.m_matrix[2][1] * dir->z;
-	localDir.z = inverse.m_matrix[0][2] * dir->x + inverse.m_matrix[1][2] * dir->y + inverse.m_matrix[2][2] * dir->z;
-
-	ApplyDecal(matrix_id, opacity, &localProj, &localDir, &toUV, handle);
-}
 
 /* release 0x325fb0: new; CMesh::ApplyDecal (name: the user's decision, name sheet -2 row 418; the callers' symmetry decides it: the walk, called by 0x3264b0 (release) as CVisual::ApplyDecalRender calls CVisual::ApplyDecal) */
-s32 zdb::CMesh::ApplyDecal(unsigned int matrix_id, float opacity, CPnt3D *, CPnt3D *dir, CMatrix *toUV, zdb::CTexHandle *handle)
+/* s2_proto 0x376010: deviating; the matrices are made here for each batch's own matrix, below the node's; a triangle needs one corner within 2.5 of the decal plane (was all three within 2) and faces away from dir by 0.1 (was 0.005) */
+s32 zdb::CMesh::ApplyDecal(CMatrix *, unsigned int matrix_id, float opacity, CPnt3D *dir, zdb::CTexHandle *handle, CMatrix *worldToUV)
 {
 	/* every triangle of the mesh's matrix_id batches that faces against dir (its normal
-	   from the corners, . dir < -0.005) and whose corners, through the model-to-UV matrix,
-	   touch the unit square within 2 of the decal plane, goes into the decal builder: each
-	   new vertex (by its number in the batch, kept in `locals` / `localsI`) opens a group,
-	   every corner pushes its group's slot. A batch of triangles is attached as one mesh
+	   from the corners, . dir < -0.1) and whose corners, through the model-to-UV matrix,
+	   touch the unit square with one of them within 2.5 of the decal plane, goes into the
+	   decal builder: each new vertex (by its number in the batch, kept in `locals`) opens a
+	   group, every corner pushes its group's slot. A batch of triangles is attached as one mesh
 	   decal when the walk crosses into the next batch or 85 indices are in. Positions are
-	   the records' s16 / 32768 * 10. Returns the triangles taken. The third argument (the
-	   rotated proj) is not read. */
+	   the records' s16 / 32768 * 10. Returns the triangles taken.
+	   SOCOM 2: the matrices of a mesh that was not drawn in this frame are brought up to date
+	   first; dir and the model-to-UV matrix follow the matrix of the batch the triangle is in,
+	   which the packet names. The first argument (the model-to-world matrix) is not read. */
 	CVisData data;
 	bool crossed = false;
 	u32 tris = 0;
 	u32 count = 0;
 	s32 total = 0;
+	u32 local_count = 0;
+	u32 batch_matrix = 99999999;
+	CMatrix toUV;
+	CPnt3D localDir;
 
 	data.Clear();
+	sceVu0UnitMatrix(toUV.m_matrix);
 	CreateDecalBuilder();
+
+	if ((u64)m_frame_rendered < (u64)zVid.frameNumber)
+#ifdef SOCOM_PORT
+		if (m_node != NULL) /* port: guard - the ELF passes a mesh's own NULL on */
+#endif
+			m_node->UpdateMeshMatrices(NULL);
 
 	CVisData* vd = data.SelectMeshVertex(this, matrix_id);
 
@@ -399,7 +428,7 @@ s32 zdb::CMesh::ApplyDecal(unsigned int matrix_id, float opacity, CPnt3D *, CPnt
 				tris = 0;
 			}
 
-			localsI = 0;
+			local_count = 0;
 			ResetDecalBuilder();
 			count = 0;
 		}
@@ -423,6 +452,28 @@ s32 zdb::CMesh::ApplyDecal(unsigned int matrix_id, float opacity, CPnt3D *, CPnt
 				vd = vd->NextMeshVertex(&crossed);
 		}
 
+		u32 packet_matrix = vd->m_saved_pkt->u32[2];
+
+		if (packet_matrix != batch_matrix)
+		{
+			CMatrix mtw;
+			CMatrix inverse;
+
+			batch_matrix = packet_matrix;
+#ifdef SOCOM_PORT
+			if (m_node == NULL) /* port: guard - see above */
+				sceVu0CopyMatrix(mtw.m_matrix, m_matrices[batch_matrix]->m_matrix);
+			else
+#endif
+			sceVu0MulMatrix(mtw.m_matrix, m_node->m_matrix.m_matrix, m_matrices[batch_matrix]->m_matrix);
+			sceVu0MulMatrix(toUV.m_matrix, worldToUV->m_matrix, mtw.m_matrix);
+			sceVu0UnitMatrix(inverse.m_matrix);
+			Vu0MatrixInverseWithUniformScale(&inverse, &mtw);
+			localDir.x = inverse.m_matrix[0][0] * dir->x + inverse.m_matrix[1][0] * dir->y + inverse.m_matrix[2][0] * dir->z;
+			localDir.y = inverse.m_matrix[0][1] * dir->x + inverse.m_matrix[1][1] * dir->y + inverse.m_matrix[2][1] * dir->z;
+			localDir.z = inverse.m_matrix[0][2] * dir->x + inverse.m_matrix[1][2] * dir->y + inverse.m_matrix[2][2] * dir->z;
+		}
+
 		CPnt3D e1;
 		CPnt3D e2;
 
@@ -442,28 +493,20 @@ s32 zdb::CMesh::ApplyDecal(unsigned int matrix_id, float opacity, CPnt3D *, CPnt
 		normal.z = cross[2];
 		normal.Normalize();
 
-		if (normal.x * dir->x + normal.y * dir->y + normal.z * dir->z < -0.005f)
+		if (normal.x * localDir.x + normal.y * localDir.y + normal.z * localDir.z < -0.100000002f /* 0xbdcccccd */)
 		{
 			CPnt3D uv[3];
 
-			for (u32 i = 0; i < 3; i++)
-			{
-				f32 x = pos[i].x;
-				f32 y = pos[i].y;
-				f32 z = pos[i].z;
+			toUV.Transform(pos, uv, 3);
 
-				uv[i].x = toUV->m_matrix[0][0] * x + toUV->m_matrix[1][0] * y + toUV->m_matrix[2][0] * z + toUV->m_matrix[3][0];
-				uv[i].y = toUV->m_matrix[0][1] * x + toUV->m_matrix[1][1] * y + toUV->m_matrix[2][1] * z + toUV->m_matrix[3][1];
-				uv[i].z = toUV->m_matrix[0][2] * x + toUV->m_matrix[1][2] * y + toUV->m_matrix[2][2] * z + toUV->m_matrix[3][2];
-			}
-
-			if (UVCompare(&uv[0], &uv[1], &uv[2]) && fabsf(uv[0].z) <= 2.0f && fabsf(uv[1].z) <= 2.0f && fabsf(uv[2].z) <= 2.0f)
+			if (UVCompare(&uv[0], &uv[1], &uv[2]) &&
+				(!_MeshDecalTestDepth || fabsf(uv[0].z) <= _MeshDecalDepth || fabsf(uv[1].z) <= _MeshDecalDepth || fabsf(uv[2].z) <= _MeshDecalDepth))
 			{
 				for (u32 i = 0; i < 3; i++)
 				{
 					s32 slot = -1;
 
-					for (s32 k = 0; k < localsI; k++)
+					for (u32 k = 0; k < local_count; k++)
 					{
 						if (vertex[i] == locals[k])
 						{
@@ -474,10 +517,10 @@ s32 zdb::CMesh::ApplyDecal(unsigned int matrix_id, float opacity, CPnt3D *, CPnt
 
 					if (slot < 0)
 					{
-						slot = localsI;
-						locals[localsI] = vertex[i];
-						localsI++;
-						DecalBuilderAddGroup(record[i], matrix_id, &uv[i], (u16)vertex[i], (s16)slot, vd);
+						slot = local_count;
+						locals[local_count] = vertex[i];
+						local_count++;
+						DecalBuilderAddGroup(record[i], batch_matrix, &uv[i], (u16)vertex[i], (s16)slot, vd);
 					}
 
 					DecalBuilderPushIndex(slot);
@@ -495,12 +538,12 @@ s32 zdb::CMesh::ApplyDecal(unsigned int matrix_id, float opacity, CPnt3D *, CPnt
 	if (tris != 0)
 		AttachMeshDecal(opacity, tris, handle);
 
-	localsI = 0;
 	DestroyDecalBuilder();
 	return total;
 }
 
 /* release 0x325ea0: new; CMesh::AttachMeshDecal (name: the user's decision, name sheet -2 row 417) */
+/* s2_proto 0x375ee0: deviating; compiler only; CMesh's matrices are 8 bytes further, the pools' addresses */
 void zdb::CMesh::AttachMeshDecal(float life, unsigned int tris, zdb::CTexHandle *handle)
 {
 	/* as CVisual::AttachDecal: a mesh decal from the perm pool (negative life) or the temp
@@ -539,6 +582,7 @@ void zdb::CMesh::AttachMeshDecal(float life, unsigned int tris, zdb::CTexHandle 
 }
 
 /* @socom-skeleton stub RemoveMeshDecal__Q23zdb5CMeshFPQ23zdb10CMeshDecal */
+/* s2_proto 0x375e80: deviating; compiler only; the order of the branches */
 void zdb::CMesh::RemoveMeshDecal(zdb::CMeshDecal *decal)
 {
 	/* 0x30ede0: unlink from m_mesh_decals */
@@ -560,15 +604,17 @@ void zdb::CMesh::RemoveMeshDecal(zdb::CMeshDecal *decal)
 }
 
 /* @socom-skeleton stub DereferenceDecals__Q23zdb5CMeshFUi */
+/* s2_proto 0x375dd0: deviating; a permanent decal (negative life) goes back to the permanent pool */
 void zdb::CMesh::DereferenceDecals(unsigned int)
 {
-	/* 0x30ed60: every mesh decal freed, cleared and back to the temp pool (the list is
-	   never filled: see CMeshDecal) */
+	/* 0x30ed60: every mesh decal freed, cleared and back to its pool (SOCOM 1: always the
+	   temp pool) */
 	CMeshDecal* decal = m_mesh_decals;
 
 	while (decal != NULL)
 	{
 		CMeshDecal* next = decal->m_next;
+		bool temp = !(decal->m_life < 0.0f);
 
 		decal->FreeMem();
 		decal->m_life = 0;
@@ -577,9 +623,19 @@ void zdb::CMesh::DereferenceDecals(unsigned int)
 		decal->m_mem = NULL;
 		decal->m_chain = NULL;
 		decal->m_qwc = 0;
-		CMeshDecal::PutTempDecal(decal);
+
+		if (temp)
+			CMeshDecal::PutTempDecal(decal);
+		else
+			CMeshDecal::PutPermDecal(decal);
+
 		decal = next;
 	}
 
 	m_mesh_decals = NULL;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x376cb0: new; library instance; std::vector<zdb::CMesh::CMeshLOD,std::allocator<zdb::CMesh::CMeshLOD>>::operator= */
+/* s2_proto 0x527b30: new; the string "vector::insert length error\n" */
+/* s2_proto: removed; (0x470860) the string "vector::insert length error\n", at 0x527b30 (s2) now */

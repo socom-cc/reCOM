@@ -171,6 +171,9 @@ namespace zdb
 #include "gamez/zTexture/ztex.h"
 #include "vis_local.h"
 /* @socom-skeleton end include */
+#include "gamez/zNode/node_assetlib.h" /* SOCOM 2: zdb::CProjectedMap */
+#include "gamez/zNode/node_world.h"    /* SOCOM 2: CWorld::m_Material_Object */
+#include "gamez/zCamera/zcam.h"
 #ifdef SOCOM_PORT
 extern unsigned socom_port_pipe_stats[8]; /* port: zrndr_pipe.cpp boot trace (Render) */
 #endif
@@ -184,16 +187,22 @@ class CLightMapVector;
 /* @socom-skeleton end forward */
 
 /* @socom-skeleton stub NoAltFogBottomV */
+/* s2_proto: removed; (0x4705a0) the array's first row now */
+/* s2_proto 0x5279e0: new; _NoAltFog, the two rows as one array (VuObjectSetup); its words 0x5279e4, 0x5279e8, 0x5279ec */
 /* __sinit_vis_main.cpp fills both (0x485b28 (release), an exact pair with the prototype's
    0x46e190; the file's bytes are zero): the altitude fog rows when the camera's altitude fog is
    off, a bottom of -1e8 (0xccbebc20) and an up vector over a range of 1, so the VU1 fog's
    altitude factor clamp((position - bottom) . vector, 0, 1) is 1 and only the depth fog acts.
    As zeros the factor was 0: every fogged vertex took the full fog colour (a world with
    FOG_ALTITUDE off drew in one flat colour, black at night) */
-static const CPnt4D NoAltFogBottomV(0.0f, -100000000.0f, 0.0f, 1.0f);
+static const CPnt4D _NoAltFog[2] = {
+	CPnt4D(0.0f, -100000000.0f, 0.0f, 1.0f), /* NoAltFogBottomV */
+	CPnt4D(0.0f, 1.0f, 0.0f, 0.0f),          /* NoAltFogVectorV, 0x5279f0 (s2) */
+};
 
 /* @socom-skeleton stub NoAltFogVectorV */
-static const CPnt4D NoAltFogVectorV(0.0f, 1.0f, 0.0f, 0.0f);
+/* s2_proto: removed; (0x4705b0) the array's second row now */
+/* s2_proto 0x5279f0: new; _NoAltFog[1], defined above; its words 0x5279f4, 0x5279f8, 0x5279fc */
 
 extern _word128 m_savedTS[32]; /* defined below (GLOBAL m_savedTS, 512 bytes) */
 
@@ -235,25 +244,30 @@ bool CVisual::m_lightingEnable = 1;
 /* @socom-skeleton stub m_GlobalLightScale__Q23zdb7CVisual */
 namespace zdb {
 float CVisual::m_GlobalLightScale = 1.0f;
+float CVisual::m_AmbientLightScale = 1.0f; /* 0x558a40 (s2) */
 }
 
 /* @socom-skeleton stub m_AmbientLightScale__Q23zdb7CVisual */
-namespace zdb {
-float CVisual::m_AmbientLightScale = 1.0f;
-}
+/* s2_proto: removed; (0x48cf8c) the same float at 0x558a40 (s2), without a row in the map: defined above */
 
 /* @socom-skeleton stub node_index */
+/* s2_proto: removed; (0x48cf98) the same counter at its new place */
+/* s2_proto 0x558a44: new; node_index, -1 */
 static int node_index = -1;
+
+/* s2_proto 0x559a90: new; the visual's instances share one chain (hookupVisuals): SetBuffer counts it once in the CVisBase; the name is invented */
+static bool _SharedChain;
 
 /* @socom-skeleton stub m_instance_count__8CVisBase */
 int CVisBase::m_instance_count;
 
-/* port: __ct__8CVisBaseFUib (0x30d470) - this unit defines it (owner annotation); body from the assembly */
+/* port: __ct__8CVisBaseFUib (0x30d470) - this unit defines it (owner annotation); body from the assembly.
+   SOCOM 2: inline in its class (vis_local.h), so only copies: 0x380e54 (s2), 0x370db4 (s2) */
 /* release 0x3244e0: deviating; the _malloc line tag 100 (was 101) */
-CVisBase::CVisBase(unsigned int size, bool external)
+inline CVisBase::CVisBase(unsigned int size, bool external)
 {
 	if (!external && size != 0)
-		m_data_buffer = (_word128*)_malloc(size, "vis_main.cpp", 100); /* was 101 */
+		m_data_buffer = (_word128*)_malloc(size, "vis_local.h", 263);
 	else
 		m_data_buffer = NULL;
 
@@ -263,14 +277,15 @@ CVisBase::CVisBase(unsigned int size, bool external)
 	m_active = external;
 }
 
-/* port: __dt__8CVisBaseFv (0x30ddc0) - frees an owned buffer, then drops the instance count */
+/* port: __dt__8CVisBaseFv (0x30ddc0) - frees an owned buffer, then drops the instance count.
+   SOCOM 2: inline in its class (vis_local.h), so only copies: 0x370e18 (s2), 0x3816d4 (s2) */
 /* release 0x324e30: deviating; the _free line tag 115 (was 116; also in the copy hookupVisuals inlines) */
-CVisBase::~CVisBase()
+inline CVisBase::~CVisBase()
 {
 	if (!m_active)
 	{
 		if (m_data_buffer != NULL)
-			_free(m_data_buffer, "vis_main.cpp", 115); /* was 116 */
+			_zfree(m_data_buffer, "vis_local.h", 278);
 
 		m_data_buffer = NULL;
 	}
@@ -286,12 +301,12 @@ zdb::CCamera *CVisual::m_camera;
 /* @socom-skeleton stub m_primAlpha__Q23zdb7CVisual */
 namespace zdb {
 int CVisual::m_primAlpha;
+/* 0x559a44 (s2): the end of the whole command list with its data (in the release of the multipass entries) */
+_word128 *CVisual::m_sprEndOfMP;
 }
 
 /* @socom-skeleton stub m_sprEndOfMP__Q23zdb7CVisual */
-namespace zdb {
-_word128 *CVisual::m_sprEndOfMP;
-}
+/* s2_proto: removed; (0x48e4c0) the same pointer at 0x559a44 (s2), which the map leaves unsure: defined above */
 
 /* @socom-skeleton stub m_landmarkFlag__Q23zdb7CVisual */
 namespace zdb {
@@ -304,9 +319,7 @@ bool CVisual::m_renderMap;
 }
 
 /* @socom-skeleton stub m_applyScaleColor__Q23zdb7CVisual */
-namespace zdb {
-bool CVisual::m_applyScaleColor;
-}
+/* s2_proto: removed; (0x48e4cc) the lens tints take its place (m_applyLensTint, SetLensTint) */
 
 /* @socom-skeleton stub m_applyDetailTexture__Q23zdb7CVisual */
 namespace zdb {
@@ -324,11 +337,14 @@ unsigned int CVisual::m_dmaQwc;
 }
 
 /* @socom-skeleton stub m_opacity__Q23zdb7CVisual */
+/* the map leaves its pair unsure (it has 0x559a3c (s2), the packet header below): */
+/* s2_proto 0x559a24: new; m_opacity */
 namespace zdb {
 float CVisual::m_opacity;
 }
 
 /* @socom-skeleton body m_rangeSqdToCamera__Q23zdb7CVisual */
+/* 0x559a28 (s2); the map leaves its pair unsure (it has 0x559a40 (s2), the packet below) */
 f32 zdb::CVisual::m_rangeSqdToCamera = 1.0f;
 
 /* @socom-skeleton stub m_basefog_near__Q23zdb7CVisual */
@@ -337,8 +353,9 @@ float CVisual::m_basefog_near;
 }
 
 /* @socom-skeleton stub m_mtl_band__Q23zdb7CVisual */
+/* s2_proto 0x559a2c: deviating; the visual's material (was an int, always 0) */
 namespace zdb {
-int CVisual::m_mtl_band;
+zdb::CMaterial_band *CVisual::m_mtl_band;
 }
 
 /* @socom-skeleton stub m_local_light_cnt__Q23zdb7CVisual */
@@ -374,14 +391,20 @@ int CVisual::m_lightMapCnt;
 /* @socom-skeleton stub m_shadowMapCnt__Q23zdb7CVisual */
 namespace zdb {
 int CVisual::m_shadowMapCnt;
+/* 0x559a68 (s2), new in SOCOM 2 without a row in the map: of m_projectedMapList, as VuUpdate last took it */
+int CVisual::m_projectedMapCnt;
 }
 
 /* @socom-skeleton stub m_envFrontMapTexture__Q23zdb7CVisual */
+/* s2_proto: removed; (0x48e508) the same handle at its new place */
+/* s2_proto 0x559a6c: new; m_envFrontMapTexture; LoadWorld sets it, nothing here reads it */
 namespace zdb {
 zdb::CTexHandle *CVisual::m_envFrontMapTexture;
 }
 
 /* @socom-skeleton stub m_envBackMapTexture__Q23zdb7CVisual */
+/* s2_proto: removed; (0x48e50c) the same handle at its new place */
+/* s2_proto 0x559a70: new; m_envBackMapTexture; LoadWorld sets it, nothing here reads it */
 namespace zdb {
 zdb::CTexHandle *CVisual::m_envBackMapTexture;
 }
@@ -389,24 +412,25 @@ zdb::CTexHandle *CVisual::m_envBackMapTexture;
 /* @socom-skeleton stub m_fovClipWord__Q23zdb7CVisual */
 namespace zdb {
 unsigned int CVisual::m_fovClipWord;
+CMatrix *CVisual::m_ModelToWorld; /* 0x559a78 (s2) */
 }
 
 /* @socom-skeleton stub m_ModelToWorld__Q23zdb7CVisual */
-namespace zdb {
-CMatrix *CVisual::m_ModelToWorld;
-}
+/* s2_proto: removed; (0x48e514) the same pointer at 0x559a78 (s2), without a row in the map: defined above */
 
 /* @socom-skeleton stub m_fovStatus__Q23zdb7CVisual */
+/* s2_proto: removed; (0x48e518) the same word at its new place */
+/* s2_proto 0x559a7c: new; m_fovStatus; VuUpdateNode sets it */
 namespace zdb {
 int CVisual::m_fovStatus;
 }
 
 /* @socom-skeleton stub m_adjustBilinearRange__Q23zdb7CVisual */
-namespace zdb {
-float CVisual::m_adjustBilinearRange;
-}
+/* s2_proto: removed; (0x48e51c) nothing sets or reads a bilinear distance any more */
 
 /* @socom-skeleton stub m_dmaSubfaceChain__Q23zdb7CVisual */
+/* s2_proto: removed; (0x48e520) the same pointer at its new place */
+/* s2_proto 0x559a80: new; m_dmaSubfaceChain */
 namespace zdb {
 _word128 *CVisual::m_dmaSubfaceChain;
 }
@@ -417,7 +441,19 @@ int CVisual::m_dmaSubfaceQwc;
 }
 
 /* @socom-skeleton stub _DoMultipass */
-static unsigned char _DoMultipass;
+/* s2_proto: removed; (0x48e528) VuMapPasses goes by the maps' counts */
+
+/* 0x559a3c (s2), new in SOCOM 2 (the map leaves it unsure): the header of the packet being written (VuPacketSetup); its name and the next three are invented */
+static tag_ObjectHeader *_Header;
+
+/* 0x559a40 (s2), new in SOCOM 2 (the map leaves it unsure): that packet: its qword 0 is written last (VuExecuteState0) */
+static _word128 *_Packet;
+
+/* 0x559a48 (s2), new in SOCOM 2 without a row in the map: the command entries before the per-vertex stages, the index of every later command */
+static u32 _ListIndex;
+
+/* s2_proto 0x5d8940: new; the colour of a projected map's pass; its words 0x5d8944, 0x5d8948, 0x5d894c */
+static const CPnt4D _ProjectedMapColor(128.0f, 128.0f, 128.0f, 240.0f);
 
 /* @socom-skeleton stub _DoDetail */
 static unsigned char _DoDetail;
@@ -434,15 +470,18 @@ static unsigned char _TextureChange;
    GIF stall) */
 _word128 m_savedTS[32] __attribute__((aligned(16)));
 
-/* @socom-skeleton stub _StartingMatrix */
-static unsigned char _StartingMatrix[64];
-
-/* @socom-skeleton stub m_customGlobalLight__Q23zdb7CVisual */
 namespace zdb {
-tag_GlobalLight CVisual::m_customGlobalLight[4]; /* __sinit_vis_main.cpp: four tag_GlobalLight() */
+tag_GlobalLight CVisual::m_customGlobalLight[4]; /* 0x5d83b0 (s2); __sinit_vis_main.cpp: four tag_GlobalLight() */
 }
 
+/* @socom-skeleton stub _StartingMatrix */
+/* s2_proto: removed; (0x529c40) the matrix that the release's static initialiser sets and nothing reads is gone */
+
+/* @socom-skeleton stub m_customGlobalLight__Q23zdb7CVisual */
+/* s2_proto: removed; (0x529c80) the same four lights at 0x5d83b0 (s2), without a row in the map: defined above */
+
 /* @socom-skeleton stub m_stack_vid__Q23zdb7CVisual */
+/* s2_proto 0x5d85c0: deviating; compiler only; the library's deque has its words in another order */
 namespace zdb {
 std::deque<unsigned int, std::allocator<unsigned int> > CVisual::m_stack_vid;
 }
@@ -463,9 +502,7 @@ zdb::CLight *CVisual::localLightPtr[10];
 }
 
 /* @socom-skeleton stub m_scaleColor__Q23zdb7CVisual */
-namespace zdb {
-float CVisual::m_scaleColor[3] = {1.0f, 1.0f, 1.0f}; /* __sinit_vis_main.cpp (0x485b28 (release)); was zero */
-}
+/* s2_proto: removed; (0x52a028) m_lensTint */
 
 /* @socom-skeleton stub m_addColor__Q23zdb7CVisual */
 namespace zdb {
@@ -493,34 +530,28 @@ CProjectedMapVector CVisual::m_projectedMapList;
 }
 
 /* @socom-skeleton stub m_WorldToModel__Q23zdb7CVisual */
+/* s2_proto: removed; (0x52a0d0) the same matrix at its new place */
+/* s2_proto 0x5d8900: new; m_WorldToModel */
 namespace zdb {
 CMatrix CVisual::m_WorldToModel;
 }
 
 /* @socom-skeleton stub visData */
-static unsigned char visData[96];
+/* s2_proto: removed; (0x52a120, with its exit record 0x52a110) a local of CVisual::ApplyDecal now */
 
 /* @socom-skeleton stub decaldata */
+/* s2_proto: removed; (0x52a180) the same six records at their new place */
+/* s2_proto 0x5d8950: new; decaldata */
 static zdb::AddonPoint decaldata[6]; /* 288 bytes: the corners CVisual::ApplyDecal gathers */
 
 /* decalps 0x43b530 (.data, 24 bytes, LOCAL; no skeleton stub): the six records by address,
    the point list ApplyDecal hands to AttachDecal */
+/* s2_proto: removed; (0x44c030) decalps, the same six pointers at their new place */
+/* s2_proto 0x50c100: new; decalps */
 static zdb::AddonPoint* decalps[6] = { &decaldata[0], &decaldata[1], &decaldata[2], &decaldata[3], &decaldata[4], &decaldata[5] };
 
-/* port: file-local helpers, not ELF functions - CVisual::VuUpdate 0x30a900 and VuBatchProgram
-   0x30bda0 write these steps inline at every use */
-
-/* a fresh scratchpad packet (CSPR::m_sprPacket); qwords 1-2 (the tag_ObjectHeader) cleared */
-static inline _word128* VuNewPacket()
-{
-	_word128* packet = reinterpret_cast<_word128*>(
-		zSysSprGetPacket(reinterpret_cast<unsigned __int128**>(&CSPR::m_sprPacketEnd)));
-
-	CSPR::m_sprPacket = packet;
-	packet[1].u128 = 0;
-	packet[2].u128 = 0;
-	return packet;
-}
+/* port: file-local helpers, not ELF functions - CVisual::VuUpdate 0x3724c0 (s2) and the batch
+   programs write these steps inline at every use */
 
 /* one VU1 command entry {x code, y index, z count}; w is left as it is (the ELF never stores it) */
 static inline _word128* VuCommand(_word128* p, u32 code, u32 index, u32 count)
@@ -556,41 +587,14 @@ static _word128* VuCopyChain(_word128* p, _word128* chain, u32 qwc)
 	return CSPR::Kick(p, true);
 }
 
-/* the multipass entries after a batch program (their count goes to the header) */
-static _word128* VuMultipass(zdb::CVisual* visual, _word128* p, tag_ObjectHeader* header, zdb::tag_DETAIL_PARAMS* detail)
-{
-	if (!_DoMultipass)
-		return p;
-
-	_word128* start = p;
-	zdb::CVisual::m_sprEndOfMP = p + 40;
-
-	if (detail != NULL && zdb::CVisual::m_applyDetailTexture)
-		p = visual->VuDetailMap(p, detail);
-
-	if (zdb::CVisual::m_shadowMapCnt != 0)
-		p = visual->VuShadowMap(p);
-
-	if (zdb::CVisual::m_lightMapCnt != 0)
-		p = visual->VuLightMap(p);
-
-	header->m_multipass_qwc += p - start;
-	return p;
-}
-
-/* a detail chain: its own batch program and multipass entries, then the chain */
-static _word128* VuDetailPacket(zdb::CVisual* visual, zdb::tag_DETAIL_PARAMS* detail, _word128* chain)
-{
-	_word128* packet = VuNewPacket();
-	tag_ObjectHeader* header = reinterpret_cast<tag_ObjectHeader*>(packet + 1);
-	_word128* p = visual->VuBatchProgram(packet + 3, header, detail);
-
-	p = VuMultipass(visual, p, header, detail);
-	p = visual->VuExecuteState0(p, packet);
-	return VuCopyChain(p, chain, detail->m_chain_qwc);
-}
+/* their bodies follow VuUpdate */
+static void * VuNextChunk(void *chunk);
+static void VuCopyQword(_word128 *to, const _word128 *from);
+static u32 VuSprQwcLeft(_word128 *p);
+static _word128 * VuNextQword(void *chunk);
 
 /* @socom-skeleton stub Init__Q23zdb7CVisualFv */
+/* s2_proto 0x381a10: deviating; compiler only; in vis_init.cpp; push_back's twin instance */
 void zdb::CVisual::Init()
 {
 	/* 0x30e250: push visual ids 0-31 and pop them again (grows the deque), size the light-,
@@ -609,6 +613,7 @@ void zdb::CVisual::Init()
 }
 
 /* @socom-skeleton body Create__Q23zdb7CVisualFRQ23zar4CZAR */
+/* s2_proto 0x3818d0: deviating; compiler only; in vis_init.cpp; CMesh is 148 bytes (was 140) */
 namespace zdb {
 CVisual* CVisual::Create(zar::CZAR& archive)
 	{
@@ -647,6 +652,7 @@ CVisual* CVisual::Create(zar::CZAR& archive)
 }
 
 /* @socom-skeleton body __ct__Q23zdb7CVisualFv */
+/* s2_proto 0x381ac0: deviating; in vis_init.cpp; the new bit 19 (m_fog_altitude) is set */
 namespace zdb {
 CVisual::CVisual()
 	{
@@ -666,9 +672,10 @@ CVisual::CVisual()
 		m_apply_decals = 1;
 		m_flag17 = 0;
 		m_flag18 = 0;
+		m_fog_altitude = 1; /* SOCOM 2 */
 
 		m_unk06 = 0;
-		m_unk07 = 0;
+		m_material_band = 0;
 		m_lod_band = 0;
 		m_vtype = -1;
 		m_render_mode = 3;
@@ -682,6 +689,7 @@ CVisual::CVisual()
 
 /* @socom-skeleton stub __dt__Q23zdb7CVisualFv */
 /* release 0x324c10: deviating; the _free line tags 448 / 468 (were 450 / 470) */
+/* s2_proto 0x3815d0: deviating; in vis_init.cpp; _zfree, line tags 241 / 256 */
 zdb::CVisual::~CVisual()
 {
 	/* 0x30dba0: a plain visual (vtype -1 or 0; meshes keep theirs) frees each instance
@@ -702,7 +710,7 @@ zdb::CVisual::~CVisual()
 			for (u32 i = 0; i < count; i++, tag++)
 			{
 				if (tag->u8[2] == 8 && tag->u32[1] != 0)
-					_free(reinterpret_cast<void*>(tag->u32[1]), "vis_main.cpp", 448); /* was 0x1c2 (450) */
+					_zfree(reinterpret_cast<void*>(tag->u32[1]), "vis_init.cpp", 241); /* the release: _free, "vis_main.cpp", 448 */
 			}
 
 			::CVisBase* vbase = header != NULL ? reinterpret_cast<::CVisBase*>(header->u32[2]) : NULL;
@@ -717,7 +725,7 @@ zdb::CVisual::~CVisual()
 	m_buffers.clear();
 
 	if (m_detail_params != NULL)
-		_free(m_detail_params, "vis_main.cpp", 468); /* was 0x1d6 (470) */
+		_zfree(m_detail_params, "vis_init.cpp", 256); /* the release: _free, 468 */
 
 	m_detail_params = NULL;
 	m_detail_params = NULL;
@@ -725,6 +733,7 @@ zdb::CVisual::~CVisual()
 }
 
 /* @socom-skeleton stub Flush__Q23zdb7CVisualFv */
+/* s2_proto 0x381880: deviating; compiler only; in vis_init.cpp; the vector's own functions are called */
 void zdb::CVisual::Flush()
 {
 	/* 0x30db60: empty the spec-map list and release its storage */
@@ -735,12 +744,13 @@ void zdb::CVisual::Flush()
 
 /* @socom-skeleton stub GetTextureSelectBlock__Q23zdb7CVisualFUiPP8_word128P8_word128P8_word128 */
 /* release 0x324ad0: deviating; the _calloc line tag 517 (was 519) */
+/* s2_proto 0x3814d0: deviating; in vis_init.cpp, line tag 321 */
 _word128 * zdb::CVisual::GetTextureSelectBlock(unsigned int qwc, _word128 **select, _word128 *dmaRef, _word128 *dmaRefVu)
 {
 	/* 0x30da60 (CTexture::SetupSpecialTextures): GetTextureSelectBlock_ver2 on a block of its
 	 * own - a zeroed header qword, the qwc-qword select block (*select) and the MSCALF qword
 	 * after it, allocated here (calloc, freed by the texture) */
-	_word128* header = static_cast<_word128*>(_calloc(1, (qwc + 2) * 16, "vis_main.cpp", 517)); /* was 519 */
+	_word128* header = static_cast<_word128*>(_calloc(1, (qwc + 2) * 16, "vis_init.cpp", 321)); /* the release: "vis_main.cpp", 517 */
 
 	*select = header + 1;
 	header->u8[12] = (header->u8[12] & ~2) | 2;
@@ -800,6 +810,7 @@ _word128 * zdb::CVisual::GetTextureSelectBlock_ver2(unsigned int qwc, _word128 *
 }
 
 /* @socom-skeleton body ResolveTextureName__Q23zdb7CVisualFP8_word128P8_word128 */
+/* s2_proto 0x381370: deviating; compiler only; in vis_init.cpp */
 namespace zdb {
 CTexture* CVisual::ResolveTextureName(_word128* packet, _word128* entry)
 	{
@@ -831,39 +842,41 @@ CTexture* CVisual::ResolveTextureName(_word128* packet, _word128* entry)
 }
 
 /* @socom-skeleton body ResolveTextureName__Q23zdb7CVisualFP8_word128Ui */
-zdb::CTexture * zdb::CVisual::ResolveTextureName(_word128 *packet, unsigned int offset)
-	{
-		/* 0x30d890: the texture named at packet + offset (bytes), else null_xmas.bmp; it and its
-		   palette join the visual's texture list */
-		CTexture* texture = NULL;
-		CTexHandle* handle = CWorld::GetTexHandle(reinterpret_cast<char*>(packet->u8 + offset));
+/* s2_proto: removed; inlined twice in SetBuffer (0x3810c8 (s2), 0x381270 (s2)) */
 
-		if (handle == NULL)
-			handle = CWorld::GetTexHandle("null_xmas.bmp");
+/* port: file-local helper, inline in the ELF: the texture named at base + offset (bytes), else
+   null_xmas.bmp; it and its palette join the visual's texture list */
+static inline zdb::CTexture* ResolveTexture(zdb::CVisual* visual, _word128* base, u32 offset)
+{
+	zdb::CTexHandle* handle = zdb::CWorld::GetTexHandle(reinterpret_cast<char*>(base->u8 + offset));
 
-		if (handle != NULL)
-		{
-			texture = handle->m_texture;
-			m_dyn_tex_list.Add(handle, true);
+	if (handle == NULL)
+		handle = zdb::CWorld::GetTexHandle("null_xmas.bmp");
 
-			if (texture->m_palette != NULL)
-				m_dyn_tex_list.Add(texture->m_palette, true);
-		}
+	if (handle == NULL)
+		return NULL;
 
-		return texture;
-	}
+	zdb::CTexture* texture = handle->m_texture;
+	visual->m_dyn_tex_list.Add(handle, true);
+
+	if (texture->m_palette != NULL)
+		visual->m_dyn_tex_list.Add(texture->m_palette, true);
+
+	return texture;
+}
 
 /* @socom-skeleton body SetBuffer__Q23zdb7CVisualFP8_word128UiP8CVisBase */
 /* release 0x324560: deviating; the _malloc line tag 746 (was 742) */
+/* s2_proto 0x380ff0: deviating; in vis_init.cpp, line tag 559; a chain several instances share counts once; batch data is copied only for a nonzero z, no longer for one-bit transparent textures */
 void zdb::CVisual::SetBuffer(_word128 *chain, unsigned int instance, ::CVisBase *vbase)
 	{
 		/* 0x30d4f0: install an instance's chain (header qword: x count, byte 2 "relocated",
 		   z the CVisBase; then count DMA tags with a type in byte 2) and relocate it once:
 		   types 1/2/4/7 address the model buffer, 6 names a texture (it becomes the texture's VU
 		   select REF, type 5, one qword shorter when a type 3 follows), 5 is such a REF, 3 is
-		   batch data - copied out of the buffer (type 8) for some textures or a nonzero z, else
-		   relocated. The detail records' texture names are resolved once too. */
-		vbase->m_buffer_count++;
+		   batch data - copied out of the buffer (type 8) for a nonzero z, else relocated. The detail records' texture names are resolved once too. */
+		if (!_SharedChain)
+			vbase->m_buffer_count++;
 
 		if (instance >= m_buffers.size())
 			m_buffers.resize(instance + 1, NULL); /* port: guard - the ELF stores into m_buffers' storage without a size check */
@@ -897,13 +910,11 @@ void zdb::CVisual::SetBuffer(_word128 *chain, unsigned int instance, ::CVisBase 
 				{
 					u32 qwc = tag->u16[0];
 					u16 keep = tag->u16[6];
-					bool plain = texture->m_transparent && !texture->m_bumpmap &&
-						!(texture->m_transp_1bit && !texture->m_bilinear);
 
-					if (keep != 0 || (!plain && texture->m_transp_1bit))
+					if (keep != 0)
 					{
 						_word128* src = reinterpret_cast<_word128*>(tag->u32[1] + reinterpret_cast<u32>(base));
-						_word128* copy = static_cast<_word128*>(_malloc(qwc * 16, "vis_main.cpp", 746)); /* was 742 */
+						_word128* copy = static_cast<_word128*>(_malloc(qwc * 16, "vis_init.cpp", 559)); /* the release: "vis_main.cpp", 746 */
 						_word128* dst = copy;
 
 						do /* ELF quirk kept: a zero count would copy 65536 qwords */
@@ -914,8 +925,7 @@ void zdb::CVisual::SetBuffer(_word128 *chain, unsigned int instance, ::CVisBase 
 						tag->u32[1] = reinterpret_cast<u32>(copy);
 						tag->u8[2] = 8;
 
-						if (keep != 0)
-							m_alloc_blocks.insert(m_alloc_blocks.end(), 1, copy);
+						m_alloc_blocks.insert(m_alloc_blocks.end(), 1, copy);
 					}
 					else
 						tag->u32[1] += reinterpret_cast<u32>(base);
@@ -928,7 +938,7 @@ void zdb::CVisual::SetBuffer(_word128 *chain, unsigned int instance, ::CVisBase 
 				break;
 
 			case 6:
-				texture = ResolveTextureName(base, tag->u32[1]);
+				texture = ResolveTexture(this, base, tag->u32[1]);
 
 				if (texture != NULL)
 				{
@@ -953,23 +963,8 @@ void zdb::CVisual::SetBuffer(_word128 *chain, unsigned int instance, ::CVisBase 
 			{
 				for (u32 j = 0; j < detail->m_tex_cnt; j++)
 				{
-					CTexture* tex = NULL;
 					u32 name = reinterpret_cast<u32>(detail->m_tex[j].m_texture);
-					CTexHandle* handle = CWorld::GetTexHandle(reinterpret_cast<char*>(base->u8 + name));
-
-					if (handle == NULL)
-						handle = CWorld::GetTexHandle("null_xmas.bmp");
-
-					if (handle != NULL)
-					{
-						tex = handle->m_texture;
-						m_dyn_tex_list.Add(handle, true);
-
-						if (tex->m_palette != NULL)
-							m_dyn_tex_list.Add(tex->m_palette, true);
-					}
-
-					detail->m_tex[j].m_texture = tex;
+					detail->m_tex[j].m_texture = ResolveTexture(this, base, name);
 				}
 			}
 
@@ -981,6 +976,7 @@ void zdb::CVisual::SetBuffer(_word128 *chain, unsigned int instance, ::CVisBase 
 
 /* @socom-skeleton stub CopyBuffer__Q23zdb7CVisualFPP8CVisBaseUi */
 /* release 0x324320: deviating; the _malloc line tag 879 (was 875) */
+/* s2_proto 0x380e00: deviating; in vis_init.cpp, line tag 688; CVisBase's constructor is inlined */
 _word128 * zdb::CVisual::CopyBuffer(::CVisBase **out, unsigned int vid)
 {
 	/* 0x30d2b0 (Particle::CreateVisuals): a private copy of instance vid's model buffer in a new
@@ -1024,7 +1020,7 @@ _word128 * zdb::CVisual::CopyBuffer(::CVisBase **out, unsigned int vid)
 			if (type == 8)
 			{
 				u32 n = tag->u16[0];
-				_word128* block = static_cast<_word128*>(_malloc(n * 16, "vis_main.cpp", 879)); /* was 875 */
+				_word128* block = static_cast<_word128*>(_malloc(n * 16, "vis_init.cpp", 688)); /* the release: "vis_main.cpp", 879 */
 				_word128* src = reinterpret_cast<_word128*>(tag->u32[1]);
 				_word128* dst = block;
 
@@ -1073,6 +1069,7 @@ void zdb::CVisual::UpdateCentroid()
 
 /* @socom-skeleton body Read__Q23zdb7CVisualFRQ23zar4CZAR */
 /* release 0x3241a0: deviating; the _free / _malloc line tags 942 / 955 (were 938 / 951) */
+/* s2_proto 0x380c90: deviating; in vis_init.cpp; _zfree; line tags 746 / 759 */
 namespace zdb {
 bool CVisual::Read(zar::CZAR& archive)
 	{
@@ -1088,7 +1085,7 @@ bool CVisual::Read(zar::CZAR& archive)
 			m_render_mode = 3;
 
 		if (m_detail_params != NULL)
-			_free(m_detail_params, "vis_main.cpp", 942); /* was 938 */
+			_zfree(m_detail_params, "vis_init.cpp", 746); /* the release: _free, "vis_main.cpp", 942 */
 
 		m_detail_params = NULL;
 		m_detail_cnt = 0;
@@ -1097,7 +1094,7 @@ bool CVisual::Read(zar::CZAR& archive)
 		if (m_detail_cnt != 0)
 		{
 			archive.Fetch("detail_size", &detail_size, sizeof(u32));
-			m_detail_params = static_cast<tag_DETAIL_PARAMS*>(_malloc(detail_size, "vis_main.cpp", 955)); /* was 951 */
+			m_detail_params = static_cast<tag_DETAIL_PARAMS*>(_malloc(detail_size, "vis_init.cpp", 759)); /* the release: "vis_main.cpp", 955 */
 			archive.Fetch("detail_buff", m_detail_params, detail_size);
 
 			tag_DETAIL_PARAMS* detail = m_detail_params;
@@ -1118,6 +1115,7 @@ bool CVisual::Read(zar::CZAR& archive)
 /* release: removed; the release has no ZAR writer for visuals: slot +0x1c is gone from the CVisual and C2DVisual tables (vtables 0x48a910, 0x48ada0 (release)) */
 
 /* @socom-skeleton body DrawLOD__Q23zdb7CVisualFPQ23zdb9CLOD_bandfPf */
+/* s2_proto 0x375530: deviating; compiler only; the returns are apart */
 namespace zdb {
 bool CVisual::DrawLOD(zdb::CLOD_band* lod, f32 range, f32* opacity)
 	{
@@ -1164,8 +1162,35 @@ void CVisual::LandmarkEnable(bool enable)
 	}
 }
 
+/* s2_proto 0x2541e0: new; a view matrix at pos looking along dir; its up is square to dir and to the world axis (x or z) dir has less of, and never points down */
+void zdb::CalcBasisMatrix(CPnt4D *dir, CPnt4D *pos, CMatrix *out)
+{
+	sceVu0FVECTOR yd;
+	/* port: zeroed - the ELF sets only the one component and w and leaves the others as it
+	   finds them on the stack */
+	sceVu0FVECTOR axis = { 0.0f, 0.0f, 0.0f, 1.0f };
+
+	if (fabsf(dir->x) < fabsf(dir->z))
+		axis[0] = 1.0f;
+	else
+		axis[2] = 1.0f;
+
+	sceVu0OuterProduct(yd, reinterpret_cast<f32*>(dir), axis);
+	sceVu0Normalize(yd, yd);
+
+	if (yd[1] < 0.0f)
+	{
+		yd[0] = -yd[0];
+		yd[1] = -yd[1];
+		yd[2] = -yd[2];
+	}
+
+	sceVu0CameraMatrix(out->m_matrix, reinterpret_cast<f32*>(pos), reinterpret_cast<f32*>(dir), yd);
+}
+
 /* @socom-skeleton stub CalcWorldToUV__3zdbFP6CPnt3DP6CPnt3DP6CPnt3DPQ23zdb8CTexturefP7CMatrix */
-void zdb::CalcWorldToUV(CPnt3D *pos, CPnt3D *dir, CPnt3D *up, zdb::CTexture *texture, float size, CMatrix *out)
+/* s2_proto 0x2544a0: deviating; the texture's width is an argument (was the texture) */
+void zdb::CalcWorldToUV(CPnt3D *pos, CPnt3D *dir, CPnt3D *up, float width, float size, CMatrix *out)
 {
 	/* 0x30ce20: the world-to-UV matrix of a decal size wide at pos, projected along dir, its
 	   v axis from up: a view matrix at pos looking along dir (side = up x dir, the view's up
@@ -1189,7 +1214,6 @@ void zdb::CalcWorldToUV(CPnt3D *pos, CPnt3D *dir, CPnt3D *up, zdb::CTexture *tex
 	sceVu0CameraMatrix(view.m_matrix, p, zd, yd);
 	sceVu0UnitMatrix(scale.m_matrix);
 
-	f32 width = texture->m_width;
 	f32 factor = (width - 1.0f) / (size * width);
 
 	scale.m_matrix[3][1] = 0.5f;
@@ -1200,7 +1224,8 @@ void zdb::CalcWorldToUV(CPnt3D *pos, CPnt3D *dir, CPnt3D *up, zdb::CTexture *tex
 }
 
 /* @socom-skeleton stub CalcWorldToUV__3zdbFP6CPnt3DP6CPnt3DPQ23zdb8CTexturefP7CMatrix */
-void zdb::CalcWorldToUV(CPnt3D *pos, CPnt3D *dir, zdb::CTexture *texture, float size, CMatrix *out)
+/* s2_proto 0x2542f0: deviating; the texture's width is an argument (was the texture) */
+void zdb::CalcWorldToUV(CPnt3D *pos, CPnt3D *dir, float width, float size, CMatrix *out)
 {
 	/* 0x30cc50: as above without an up vector: the view's up is dir x the world axis dir
 	   has the least of. */
@@ -1235,7 +1260,6 @@ void zdb::CalcWorldToUV(CPnt3D *pos, CPnt3D *dir, zdb::CTexture *texture, float 
 	sceVu0CameraMatrix(view.m_matrix, p, zd, yd);
 	sceVu0UnitMatrix(scale.m_matrix);
 
-	f32 width = texture->m_width;
 	f32 factor = (width - 1.0f) / (size * width);
 
 	scale.m_matrix[3][1] = 0.5f;
@@ -1246,86 +1270,88 @@ void zdb::CalcWorldToUV(CPnt3D *pos, CPnt3D *dir, zdb::CTexture *texture, float 
 }
 
 /* @socom-skeleton stub VuBatchProgram_Decals__Q23zdb7CVisualFP8_word128P16tag_ObjectHeader */
-_word128 * zdb::CVisual::VuBatchProgram_Decals(_word128 *p, tag_ObjectHeader *header)
+/* s2_proto 0x3721a0: deviating; the list index is the static _ListIndex; the lens tint commands (was m_applyScaleColor's); the count goes to the 16-byte header and the packet is closed here */
+_word128 * zdb::CVisual::VuBatchProgram_Decals(_word128 *p, tag_ObjectHeader *)
 {
 	/* 0x30c9c0: the command list for decal batches: as VuBatchProgram's mode 3 without
-	   texture kick and multipass, and with vuColorToFloat0 for vuDecompress (a decal's
+	   texture kick and map passes, and with vuColorToFloat0 for vuDecompress (a decal's
 	   vertices are floats already) */
 	_word128* start = p;
-	u32 n = 0;
+	_ListIndex = 0;
 
 	if (m_vtype == 1)
 	{
 		p = VuCommand(p, VU1_CMESH, 0, 1);
 		p = VuCommand(p, VU1_BUILD_NORMALS, 0, 1);
-		n += 2;
+		_ListIndex += 2;
 	}
 	else
 	{
 		p = VuCommand(p, VU1_COLOR_TO_FLOAT0, 0, 1);
-		n++;
+		_ListIndex++;
 	}
 
 	if (m_flag3)
 	{
 		p = VuCommand(p, VU1_FRONT_FACE, 0, 1);
-		n++;
+		_ListIndex++;
 	}
 
-	if (m_fovStatus == 0)
-	{
-		p = VuCommand(p, VU1_GATHER_CLIP_TRI, 0, 1);
-		n++;
-		p = VuCommand(p, VU1_XFORM1, n, 1);
-
-		if (m_fogEnable)
-			p = VuCommand(p, VU1_FOG1, n, 1);
-
-		if (m_lightingEnable)
-		{
-			p = VuCommand(p, VU1_INIT_LIGHT1, n, 1);
-
-			if (m_applyLocalLights && m_local_light_cnt != 0)
-				p = VuCommand(p, VU1_LOCAL_LIGHT1, n, m_local_light_cnt);
-
-			p = VuCommand(p, VU1_GLOBAL_LIGHT1, n, 1);
-		}
-
-		if (m_applyScaleColor)
-			p = VuCommand(p, VU1_SCALE_COLOR1, n, 1);
-
-		p = VuCommand(p, VU1_FIX_KICK1, n, 1);
-		p = VuCommand(p, VU1_NEXT_CLIP_TRI, n, 1);
-	}
-	else
+	if (m_fovStatus != 0)
 	{
 		p = VuCommand(p, VU1_XFORM0, 0, 1);
 
 		if (m_fogEnable)
-			p = VuCommand(p, VU1_FOG0, n, 1);
+			p = VuCommand(p, VU1_FOG0, _ListIndex, 1);
 
 		if (m_lightingEnable)
 		{
-			p = VuCommand(p, VU1_INIT_LIGHT0, n, 1);
+			p = VuCommand(p, VU1_INIT_LIGHT0, _ListIndex, 1);
 
 			if (m_applyLocalLights && m_local_light_cnt != 0)
-				p = VuCommand(p, VU1_LOCAL_LIGHT0, n, m_local_light_cnt);
+				p = VuCommand(p, VU1_LOCAL_LIGHT0, _ListIndex, m_local_light_cnt);
 
-			p = VuCommand(p, VU1_GLOBAL_LIGHT0, n, 1);
+			p = VuCommand(p, VU1_GLOBAL_LIGHT0, _ListIndex, 1);
 		}
 
-		if (m_applyScaleColor)
-			p = VuCommand(p, VU1_SCALE_COLOR0, n, 1);
+		if (m_applyLensTint)
+			p = VuCommand(p, VU1_SCALE_COLOR0, _ListIndex, 1);
 
-		p = VuCommand(p, VU1_GATHER_FIX_KICK, n, 1);
+		p = VuCommand(p, VU1_GATHER_FIX_KICK, _ListIndex, 1);
+	}
+	else
+	{
+		p = VuCommand(p, VU1_GATHER_CLIP_TRI, 0, 1);
+		_ListIndex++;
+		p = VuCommand(p, VU1_XFORM1, _ListIndex, 1);
+
+		if (m_fogEnable)
+			p = VuCommand(p, VU1_FOG1, _ListIndex, 1);
+
+		if (m_lightingEnable)
+		{
+			p = VuCommand(p, VU1_INIT_LIGHT1, _ListIndex, 1);
+
+			if (m_applyLocalLights && m_local_light_cnt != 0)
+				p = VuCommand(p, VU1_LOCAL_LIGHT1, _ListIndex, m_local_light_cnt);
+
+			p = VuCommand(p, VU1_GLOBAL_LIGHT1, _ListIndex, 1);
+		}
+
+		if (m_applyLensTint)
+			p = VuCommand(p, VU1_SCALE_COLOR1, _ListIndex, 1);
+
+		p = VuCommand(p, VU1_FIX_KICK1, _ListIndex, 1);
+		p = VuCommand(p, VU1_NEXT_CLIP_TRI, _ListIndex, 1);
 	}
 
-	p = VuCommand(p, VU1_SLEEP, n, 1);
-	header->m_batch_qwc = p - start;
-	return p;
+	p = VuCommand(p, VU1_SLEEP, _ListIndex, 1);
+	_Header->m_batch_qwc = p - start;
+	return VuExecuteState0(p);
 }
 
 /* @socom-skeleton body Render__Q23zdb7CVisualFP7CMatrix */
+/* s2_proto 0x3730f0: deviating; VuUpdate has no opacity (was 1) */
 namespace zdb {
 void CVisual::Render(CMatrix* transform)
 	{
@@ -1334,11 +1360,12 @@ void CVisual::Render(CMatrix* transform)
 		socom_port_pipe_stats[7]++;
 #endif
 		if (m_buffers.size() != 0)
-			VuUpdate(1.0f);
+			VuUpdate();
 	}
 }
 
 /* @socom-skeleton stub AddLocalLight__Q23zdb7CVisualFPQ23zdb6CLightP6CPnt3D */
+/* s2_proto 0x374b00: deviating; compiler only; order of the loads and stores */
 void zdb::CVisual::AddLocalLight(zdb::CLight *light, CPnt3D *position)
 {
 	/* 0x30c8f0: two qwords per light in localLightBuf - {model-space position, max range
@@ -1360,6 +1387,7 @@ void zdb::CVisual::AddLocalLight(zdb::CLight *light, CPnt3D *position)
 
 /* @socom-skeleton body GetChainData__Q23zdb7CVisualFv */
 /* release 0x323850: deviating; the subface qwords are taken off m_dmaQwc (0x323918 (release)) */
+/* s2_proto 0x374940: deviating; compiler only; the deque's empty and back are called */
 namespace zdb {
 bool CVisual::GetChainData()
 	{
@@ -1395,16 +1423,16 @@ bool CVisual::GetChainData()
 }
 
 /* @socom-skeleton body NodeSetup__Q23zdb7CVisualFPQ23zdb5CNodePQ23zdb5CNodeP7CMatrixi */
+/* s2_proto 0x374860: deviating; no FOV status argument (VuUpdateNode) */
 namespace zdb {
-void CVisual::NodeSetup(CNode* atom, CNode* node, CMatrix* matrix, s32 status)
+void CVisual::NodeSetup(CNode* atom, CNode* node, CMatrix* matrix)
 	{
-		/* 0x30c6d0: the object matrices and FOV status for the next visuals; lighting for a
+		/* 0x30c6d0: the object matrices for the next visuals; lighting for a
 		   dynamic-motion atom or a dynamic-light node (not in the render-map pass), with the
 		   atom's custom global light level (/127, or 1 when negative); clutter gets no local
 		   lights */
 		m_ModelToWorld = matrix;
 		Vu0MatrixInverseWithUniformScale(&m_WorldToModel, m_ModelToWorld);
-		m_fovStatus = status;
 
 		if (!m_renderMap && (atom->m_dynamic_motion || node->m_dynamic_light))
 		{
@@ -1427,11 +1455,13 @@ void CVisual::NodeSetup(CNode* atom, CNode* node, CMatrix* matrix, s32 status)
 
 /* @socom-skeleton stub VuObjectSetup__Q23zdb7CVisualFP8_word128P16tag_ObjectHeader */
 /* release 0x3233e0: deviating; m_vtype is read at the scale-colour test (0x323594 (release)), no longer kept in a bool from the entry; the same result */
-_word128 * zdb::CVisual::VuObjectSetup(_word128 *p, tag_ObjectHeader *header)
+/* s2_proto 0x374250: deviating; 4 qwords (was 17): the matrices, the clip vectors, the add colour and the tint are the node's packet (VuNodeSetup); new: the true-colour scale, the visual's own altitude-fog bit */
+_word128 * zdb::CVisual::VuObjectSetup(_word128 *p, tag_ObjectHeader *)
 {
-	/* 0x30c350: the object part of the VU1 header from hdr[2] (p): clip word and light
-	   scales, fog vectors (hdr[4..5]), model-to-world (hdr[6..9]), the camera's 7 clip vectors
-	   in model space (hdr[10..16]), add colour + opacity (hdr[17]), scale colour (hdr[18]) */
+	/* the object part of the VU1 header from hdr[1] (p): clip word and light scales, the
+	   true-colour scale (hdr[2]), the fog vectors in model space (hdr[3..4]) */
+	*reinterpret_cast<CPnt4D*>(&p[1]) = m_trueColorScale;
+
 	if (m_render_mode == -2)
 		p[0].u32[0] = 63;
 	else
@@ -1440,38 +1470,18 @@ _word128 * zdb::CVisual::VuObjectSetup(_word128 *p, tag_ObjectHeader *header)
 	p[0].f32[1] = m_global_light_enable ? m_GlobalLightScale : 0.0f;
 	p[0].f32[2] = m_ambient_light_enable ? m_AmbientLightScale : 0.0f;
 
-	/* vmulax/vmadday/vmaddaz/vmaddw with m_WorldToModel (sceVu0ApplyMatrix computes the same) */
-	CPnt4D* clip = &m_camera->m_ClipSet.ViewPlanePoint; /* +976: 7 consecutive CPnt4D */
-
-	for (u32 i = 0; i < 7; i++)
-		sceVu0ApplyMatrix(p[8 + i].f32, m_WorldToModel.m_matrix, reinterpret_cast<f32*>(&clip[i]));
-
-	sceVu0CopyMatrix(reinterpret_cast<f32(*)[4]>(&p[4]), m_ModelToWorld->m_matrix);
-
 	if (m_fogEnable)
 	{
-		const f32* fog[2];
+		const CPnt4D* fog;
 
 		if (m_landmarkFlag)
-		{
-			fog[0] = reinterpret_cast<f32*>(&m_camera->m_landmark_fog_alt[0]);
-			fog[1] = reinterpret_cast<f32*>(&m_camera->m_landmark_fog_alt[1]);
-		}
-		else if (m_camera->m_fog_alt_enabled)
-		{
-			fog[0] = reinterpret_cast<f32*>(&m_camera->m_fog_alt[0]);
-			fog[1] = reinterpret_cast<f32*>(&m_camera->m_fog_alt[1]);
-		}
+			fog = m_camera->m_landmark_fog_alt;
+		else if (m_camera->m_fog_alt_enabled && m_fog_altitude)
+			fog = m_camera->m_fog_alt;
 		else
-		{
-			/* ELF quirk: the asm reads two qwords from NoAltFogBottomV; the second is the
-			   adjacent NoAltFogVectorV */
-			fog[0] = reinterpret_cast<const f32*>(&NoAltFogBottomV);
-			fog[1] = reinterpret_cast<const f32*>(&NoAltFogVectorV);
-		}
+			fog = _NoAltFog;
 
-		for (u32 i = 0; i < 2; i++)
-			sceVu0ApplyMatrix(p[2 + i].f32, m_WorldToModel.m_matrix, const_cast<f32*>(fog[i]));
+		m_WorldToModel.Transform(fog, reinterpret_cast<CPnt4D*>(&p[2]), 2);
 
 		if (m_landmarkFlag)
 		{
@@ -1485,203 +1495,319 @@ _word128 * zdb::CVisual::VuObjectSetup(_word128 *p, tag_ObjectHeader *header)
 		}
 	}
 
-	if (m_applyScaleColor)
+	*reinterpret_cast<u32*>(&_Header->m_batch_qwc + 1) = 0; /* sw zero over the flag word, then bit 3 */
+	_Header->m_setup = 1;
+	return p + 4;
+}
+
+/* s2_proto 0x3743d0: new; a fresh scratchpad packet for the VU1: qword 0 is VuExecuteState0's, the header behind it is cleared; the first qword after it */
+_word128 * zdb::CVisual::VuPacketSetup()
+{
+	_word128* packet = reinterpret_cast<_word128*>(
+		zSysSprGetPacket(reinterpret_cast<unsigned __int128**>(&CSPR::m_sprPacketEnd)));
+
+	CSPR::m_sprPacket = packet;
+	_Packet = packet;
+	_Header = reinterpret_cast<tag_ObjectHeader*>(packet + 1);
+	packet[1].u128 = 0;
+	return packet + 2;
+}
+
+/* s2_proto 0x374410: new; what the VU1 keeps for all visuals of a node (it was in every object packet): the matrix, the clip vectors in model space, the add colour with the opacity, the lens tint */
+_word128 * zdb::CVisual::VuNodeSetup(_word128 *p, zdb::CNode *node)
+{
+	/* from hdr[1] (p): model-to-world (hdr[1..4]), the camera's 7 clip vectors in model space
+	   (hdr[5..11]), add colour + opacity (hdr[12]), lens tint (hdr[13]; not written without one) */
+	m_WorldToModel.Transform(&m_camera->m_ClipSet.ViewPlanePoint, reinterpret_cast<CPnt4D*>(&p[4]), 7);
+	sceVu0CopyMatrix(reinterpret_cast<f32(*)[4]>(&p[0]), m_ModelToWorld->m_matrix);
+
+	if (m_applyLensTint)
 	{
-		if (m_vtype != 1)
+		/* which of the four tints the node takes */
+		u32 index = node->m_render_group;
+		CPnt4D* out = reinterpret_cast<CPnt4D*>(&p[12]);
+
+		if (index < 2)
 		{
-			p[16].f32[0] = m_scaleColor[0] * 0.330000014f /* 0x3ea8f5c3 */;
-			p[16].f32[1] = m_scaleColor[1] * 0.330000014f /* 0x3ea8f5c3 */;
-			p[16].f32[2] = m_scaleColor[2] * 0.330000014f /* 0x3ea8f5c3 */;
+			*out = m_lensTint[index];
+		}
+		else if (m_lensTintByDistance)
+		{
+			/* from tint 0 to the node's own: all of it up to 500 from the camera, none from 800 on */
+			f32 z = m_camera->GetZ(reinterpret_cast<CPnt3D*>(m_ModelToWorld->m_matrix[3]));
+			f32 t;
+
+			if (!(z < 800.0f))
+				t = 0.0f;
+			else if (z <= 500.0f)
+				t = 1.0f;
+			else
+				t = (800.0f - z) * 0.003333333415f /* 0x3b5a740e */;
+
+			f32 d[4] __attribute__((aligned(16)));
+			sceVu0SubVector(d, reinterpret_cast<f32*>(&m_lensTint[index]), reinterpret_cast<f32*>(&m_lensTint[0]));
+			sceVu0ScaleVector(d, d, t);
+			sceVu0AddVector(p[12].f32, reinterpret_cast<f32*>(&m_lensTint[0]), d);
 		}
 		else
 		{
-			p[16].f32[0] = (m_scaleColor[0] * 1.4f) * 0.330000014f /* 0x3ea8f5c3 */;
-			p[16].f32[1] = (m_scaleColor[1] * 1.4f) * 0.330000014f /* 0x3ea8f5c3 */;
-			p[16].f32[2] = (m_scaleColor[2] * 1.4f) * 0.330000014f /* 0x3ea8f5c3 */;
+			*out = m_lensTint[index];
 		}
-
-		p[16].u32[3] = 0x42b5d174; /* 90.909 */
 	}
 
-	if (!(m_opacity <= 1.0f))
-		m_opacity = 1.0f;
-	else if (m_opacity < 0.0f)
-		m_opacity = 0.0f;
+	p[11].f32[0] = m_addColor[0];
+	p[11].f32[1] = m_addColor[1];
+	p[11].f32[2] = m_addColor[2];
+	p[11].f32[3] = m_opacity;
 
-	p[15].f32[0] = m_addColor[0];
-	p[15].f32[1] = m_addColor[1];
-	p[15].f32[2] = m_addColor[2];
-	p[15].f32[3] = m_opacity;
+	*reinterpret_cast<u32*>(&_Header->m_batch_qwc + 1) = 0; /* sw zero over the flag word, then bit 0 */
+	_Header->m_node_packet = 1;
+	return p + 13;
+}
 
-	header->m_setup = 0; /* sw zero over the flag word, then bit 0 */
-	header->m_gs_packet = 0;
-	header->m_unused = 0;
-	header->m_setup = 1;
-	return p + 17;
+/* s2_proto 0x3746a0: new; the node's packet before its visuals (CPipe::RenderVisual, RenderNodeShadow, RenderMeshShadow, CPipe::CAlpha::Render, after NodeSetup and the local lights): VuNodeSetup's qwords, then two per local light */
+void zdb::CVisual::VuUpdateNode(zdb::CNode *node, s32 fov, f32 opacity)
+{
+	m_fovStatus = fov;
+	m_opacity = opacity; /* not clamped any more (VuObjectSetup did) */
+
+	_word128* p = VuNodeSetup(VuPacketSetup(), node);
+
+	if (m_lightingEnable && m_customGlobalLightIdx != -1)
+		m_GlobalLightScale = m_customGlobalLightIdx * 0.00787401572f /* 0x3c010204 */;
+	else
+		_Header->m_light_qwc = 0;
+
+	if (m_lightingEnable && m_applyLocalLights && m_local_light_cnt != 0)
+	{
+		CPnt4D* light = localLightBuf;
+
+		for (u32 i = 0; i < (u32)m_local_light_cnt; i++)
+		{
+			reinterpret_cast<CPnt4D*>(p)[0] = light[0];
+			reinterpret_cast<CPnt4D*>(p)[1] = light[1];
+			p += 2;
+			light += 2;
+		}
+
+		_Header->m_local_light_qwc = m_local_light_cnt * 2;
+	}
+
+	CSPR::Kick(VuExecuteState0(p), true);
 }
 
 /* @socom-skeleton stub VuBatchProgram__Q23zdb7CVisualFP8_word128P16tag_ObjectHeaderPQ23zdb17tag_DETAIL_PARAMS */
 /* release 0x322e30: deviating; the MULTIPASSING entry follows the detail-map entries (was before them), in both clip modes */
-_word128 * zdb::CVisual::VuBatchProgram(_word128 *p, tag_ObjectHeader *header, zdb::tag_DETAIL_PARAMS *detail)
+/* s2_proto 0x373bd0: deviating; the map passes are VuMapPasses' commands with their data behind them, inside the list (was the commands here, the data after the list); the lens tint commands, one for the line program too; the list index is static; the packet is closed here */
+_word128 * zdb::CVisual::VuBatchProgram(_word128 *p, tag_ObjectHeader *, zdb::tag_DETAIL_PARAMS *detail)
 {
 	/* 0x30bda0: the command list the VU1 runs on every batch of the chain (entries
 	   {code, index, count}; index = entries before the per-vertex stages). Mode 3 is the full
 	   program: decompress, [front face], clip-tested (m_fovStatus 0) or plain transform, base
-	   texture kick, fog, lights, scale colour, kick, multipass; other modes a fixed lit strip
-	   program. ELF quirk kept: the detail loop tests the same record count times. */
+	   texture kick, fog, lights, lens tint, kick, map passes; other modes a fixed lit strip
+	   program. */
 	_word128* start = p;
-	bool doDetail = detail != NULL && _DoDetail;
-	bool texKick = doDetail || _TextureChange;
-	u32 n = 0;
+	bool texKick = (detail != NULL && _DoDetail) || _TextureChange;
 
 	if (m_render_mode == 3)
 	{
+		_ListIndex = 0;
+		m_sprEndOfMP = p + 57;
+
 		if (m_vtype == 1)
 		{
 			p = VuCommand(p, VU1_CMESH, 0, 1);
 			p = VuCommand(p, VU1_BUILD_NORMALS, 0, 1);
-			n += 2;
+			_ListIndex += 2;
 		}
 		else
 		{
 			p = VuCommand(p, m_flag17 ? VU1_DECOMPRESS4 : VU1_DECOMPRESS0, 0, 1);
-			n++;
+			_ListIndex++;
 		}
 
 		if (m_flag3)
 		{
 			p = VuCommand(p, VU1_FRONT_FACE, 0, 1);
-			n++;
+			_ListIndex++;
 		}
 
-		if (m_fovStatus == 0)
-		{
-			p = VuCommand(p, VU1_GATHER_CLIP_TRI, 0, 1);
-			n++;
-			p = VuCommand(p, VU1_XFORM1, n, 1);
-
-			if (texKick)
-				p = VuCommand(p, VU1_BASE_TEXTURE_KICK, 0, 1);
-
-			if (m_fogEnable)
-				p = VuCommand(p, VU1_FOG1, n, 1);
-
-			if (m_lightingEnable)
-			{
-				p = VuCommand(p, VU1_INIT_LIGHT1, n, 1);
-
-				if (m_applyLocalLights && m_local_light_cnt != 0)
-					p = VuCommand(p, VU1_LOCAL_LIGHT1, n, m_local_light_cnt);
-
-				p = VuCommand(p, VU1_GLOBAL_LIGHT1, n, 1);
-			}
-
-			if (m_applyScaleColor)
-				p = VuCommand(p, VU1_SCALE_COLOR1, n, 1);
-
-			p = VuCommand(p, VU1_FIX_KICK1, n, 1);
-
-			if (_DoMultipass)
-			{
-				if (doDetail)
-				{
-					for (u32 i = 0; i < detail->m_tex_cnt; i++)
-					{
-						if (m_rangeSqdToCamera <= detail->m_range_sqd_to_camera)
-							p = VuCommand(p, VU1_MP_DETAIL_MAP1, n, 1);
-					}
-				}
-
-				p = VuCommand(p, VU1_MULTIPASSING, n, 1); /* after the detail entries (0x323248 (release)) */
-
-				for (u32 i = 0; i < (u32)m_shadowMapCnt; i++)
-					p = VuCommand(p, VU1_MP_SHADOW_MAP1, n, 1);
-
-				if (m_lightMapCnt != 0)
-					p = VuCommand(p, VU1_MP_LIGHT_MAP1, n, m_lightMapCnt);
-
-				p = VuCommand(p, VU1_NOT_MULTIPASSING, n, 1);
-			}
-
-			p = VuCommand(p, VU1_NEXT_CLIP_TRI, n, 1);
-		}
-		else
+		if (m_fovStatus != 0)
 		{
 			if (texKick)
 			{
 				p = VuCommand(p, VU1_BASE_TEXTURE_KICK, 0, 1);
-				n++;
+				_ListIndex++;
 			}
 
 			p = VuCommand(p, VU1_XFORM0, 0, 1);
 
 			if (m_fogEnable)
-				p = VuCommand(p, VU1_FOG0, n, 1);
+				p = VuCommand(p, VU1_FOG0, _ListIndex, 1);
 
 			if (m_lightingEnable)
 			{
-				p = VuCommand(p, VU1_INIT_LIGHT0, n, 1);
+				p = VuCommand(p, VU1_INIT_LIGHT0, _ListIndex, 1);
 
 				if (m_applyLocalLights && m_local_light_cnt != 0)
-					p = VuCommand(p, VU1_LOCAL_LIGHT0, n, m_local_light_cnt);
+					p = VuCommand(p, VU1_LOCAL_LIGHT0, _ListIndex, m_local_light_cnt);
 
-				p = VuCommand(p, VU1_GLOBAL_LIGHT0, n, 1);
+				p = VuCommand(p, VU1_GLOBAL_LIGHT0, _ListIndex, 1);
 			}
 
-			if (m_applyScaleColor)
-				p = VuCommand(p, VU1_SCALE_COLOR0, n, 1);
+			if (m_applyLensTint)
+				p = VuCommand(p, VU1_SCALE_COLOR0, _ListIndex, 1);
 
-			p = VuCommand(p, VU1_GATHER_FIX_KICK, n, 1);
+			p = VuCommand(p, VU1_GATHER_FIX_KICK, _ListIndex, 1);
 
-			if (_DoMultipass)
+			if (_TextureChange || detail != NULL)
+				p = VuMapPasses(p, detail);
+		}
+		else
+		{
+			p = VuCommand(p, VU1_GATHER_CLIP_TRI, 0, 1);
+			_ListIndex++;
+			p = VuCommand(p, VU1_XFORM1, _ListIndex, 1);
+
+			if (texKick)
+				p = VuCommand(p, VU1_BASE_TEXTURE_KICK, 0, 1);
+
+			if (m_fogEnable)
+				p = VuCommand(p, VU1_FOG1, _ListIndex, 1);
+
+			if (m_lightingEnable)
 			{
-				if (doDetail)
-				{
-					for (u32 i = 0; i < detail->m_tex_cnt; i++)
-					{
-						if (m_rangeSqdToCamera <= detail->m_range_sqd_to_camera)
-							p = VuCommand(p, VU1_MP_DETAIL_MAP0, n, 1);
-					}
-				}
+				p = VuCommand(p, VU1_INIT_LIGHT1, _ListIndex, 1);
 
-				p = VuCommand(p, VU1_MULTIPASSING, n, 1); /* after the detail entries (0x323070 (release)) */
+				if (m_applyLocalLights && m_local_light_cnt != 0)
+					p = VuCommand(p, VU1_LOCAL_LIGHT1, _ListIndex, m_local_light_cnt);
 
-				for (u32 i = 0; i < (u32)m_shadowMapCnt; i++)
-					p = VuCommand(p, VU1_MP_SHADOW_MAP0, n, 1);
-
-				if (m_lightMapCnt != 0)
-					p = VuCommand(p, VU1_MP_LIGHT_MAP0, n, m_lightMapCnt);
-
-				p = VuCommand(p, VU1_NOT_MULTIPASSING, n, 1);
+				p = VuCommand(p, VU1_GLOBAL_LIGHT1, _ListIndex, 1);
 			}
+
+			if (m_applyLensTint)
+				p = VuCommand(p, VU1_SCALE_COLOR1, _ListIndex, 1);
+
+			p = VuCommand(p, VU1_FIX_KICK1, _ListIndex, 1);
+
+			if (_TextureChange || detail != NULL)
+				p = VuMapPasses(p, detail);
+
+			p = VuCommand(p, VU1_NEXT_CLIP_TRI, _ListIndex, 1);
 		}
 	}
 	else
 	{
+		_ListIndex = 0;
 		p = VuCommand(p, VU1_COLOR_TO_FLOAT1, 0, 1);
+		_ListIndex++;
 		p = VuCommand(p, VU1_GATHER_CLIP_LINE, 0, 1);
-		n += 2;
-		p = VuCommand(p, VU1_XFORM2, n, 1);
+		_ListIndex++;
+		p = VuCommand(p, VU1_XFORM2, _ListIndex, 1);
 
 		if (m_fogEnable)
-			p = VuCommand(p, VU1_FOG2, n, 1);
+			p = VuCommand(p, VU1_FOG2, _ListIndex, 1);
 
 		if (m_lightingEnable)
 		{
-			p = VuCommand(p, VU1_INIT_LIGHT2, n, 1);
-			p = VuCommand(p, VU1_GLOBAL_LIGHT2, n, 1);
+			p = VuCommand(p, VU1_INIT_LIGHT2, _ListIndex, 1);
+			p = VuCommand(p, VU1_GLOBAL_LIGHT2, _ListIndex, 1);
 		}
 
-		p = VuCommand(p, VU1_FIX_KICK2, n, 1);
-		p = VuCommand(p, VU1_NEXT_CLIP_LINE, n, 1);
+		if (m_applyLensTint)
+			p = VuCommand(p, VU1_SCALE_COLOR2, _ListIndex, 1);
+
+		p = VuCommand(p, VU1_FIX_KICK2, _ListIndex, 1);
+		p = VuCommand(p, VU1_NEXT_CLIP_LINE, _ListIndex, 1);
 	}
 
-	p = VuCommand(p, VU1_SLEEP, n, 1);
-	header->m_batch_qwc = p - start;
-	return p;
+	p = VuCommand(p, VU1_SLEEP, _ListIndex, 1);
+	_Header->m_batch_qwc = p - start;
+	return VuExecuteState0(p);
+}
+
+/* s2_proto 0x3738c0: new; the map passes of a batch program: detail maps, then between MULTIPASSING and NOT_MULTIPASSING the material's environment map, the projected map, the shadow maps and the light maps. The first that finds the packet full ends them */
+_word128 * zdb::CVisual::VuMapPasses(_word128 *p, zdb::tag_DETAIL_PARAMS *detail)
+{
+	/* the ELF has the whole body twice, for plain (m_fovStatus not 0) and clipped triangles;
+	   the clipped commands are the plain ones + 2 */
+	s32 clipped = m_fovStatus != 0 ? 0 : 2;
+	bool room = true;
+
+	if (detail != NULL)
+		room = VuDetailMap(&p, VU1_MP_DETAIL_MAP0 + clipped, detail);
+
+	if (room)
+	{
+		p = VuCommand(p, VU1_MULTIPASSING, _ListIndex, 1);
+
+		if (m_specMapGlobal)
+		{
+			room = p + 12 < m_sprEndOfMP;
+
+			if (room)
+			{
+				_word128* q = VuCommand(p, VU1_MP_SPEC_MAP0 + clipped, _ListIndex, 1);
+				zdb::CTexHandle* handle = m_mtl_band->m_texture;
+
+				if (handle == NULL)
+					handle = m_specMapTexture;
+
+				handle->m_texture->CopyTextureSelect(q);
+				SaveTextureSelect(q, handle->m_texture, 0x4000000000000000ULL);
+
+				CPnt4D dir(m_mtl_band->m_direction);
+				VuEnvMap(q, &dir, &m_mtl_band->m_rgb, m_mtl_band->m_opacity);
+				p = q + 11;
+			}
+		}
+
+		if (room && m_projectedMapCnt != 0)
+			room = VuProjectedMap(&p, VU1_MP_PROJECTED_MAP0 + clipped);
+
+		if (room && m_shadowMapCnt != 0)
+			room = VuShadowMap(&p, VU1_MP_SHADOW_MAP0 + clipped);
+
+		if (room && m_lightMapCnt != 0)
+			VuLightMap(&p, VU1_MP_LIGHT_MAP0 + clipped);
+	}
+
+	return VuCommand(p, VU1_NOT_MULTIPASSING, _ListIndex, 1);
+}
+
+/* s2_proto 0x373120: new; the environment map's data behind its texture select: the matrix from model space into the map's basis (rows, the camera's model-space position in the first three w's), the material's colour and factors */
+void zdb::CVisual::VuEnvMap(_word128 *q, CPnt4D *dir, CPnt3D *color, f32 opacity)
+{
+	CPnt4D origin(CPnt4D::unit_w);
+	CMatrix basis;
+	CMatrix m; /* the ELF sets it to the identity too */
+
+	CalcBasisMatrix(dir, &origin, &basis);
+	sceVu0MulMatrix(m.m_matrix, basis.m_matrix, m_ModelToWorld->m_matrix);
+	sceVu0CopyMatrix(reinterpret_cast<f32(*)[4]>(&q[6]), m.m_matrix);
+
+	q[10].f32[0] = m_mtl_band->m_intensity;
+	q[10].f32[1] = m_mtl_band->m_ramp;
+	q[10].f32[3] = m_mtl_band->m_inv_ramp;
+
+	f32 eye[4] __attribute__((aligned(16)));
+	eye[0] = m_camera->m_matrix.m_matrix[3][0];
+	eye[1] = m_camera->m_matrix.m_matrix[3][1];
+	eye[2] = m_camera->m_matrix.m_matrix[3][2];
+	eye[3] = 1.0f;
+	sceVu0ApplyMatrix(eye, m_WorldToModel.m_matrix, eye);
+	q[6].f32[3] = eye[0];
+	q[7].f32[3] = eye[1];
+	q[8].f32[3] = eye[2];
+
+	q[9].f32[0] = color->x; /* over the matrix's last row */
+	q[9].f32[1] = color->y;
+	q[9].f32[2] = color->z;
+	q[9].f32[3] = opacity;
 }
 
 /* @socom-skeleton stub SaveTextureSelect__Q23zdb7CVisualFP8_word128PQ23zdb8CTextureUl */
+/* s2_proto 0x374a30: deviating; compiler only; the texture's select is read twice */
 void zdb::CVisual::SaveTextureSelect(_word128 *cursor, zdb::CTexture *texture, u64 alpha)
 {
 	/* 0x30bcd0: queue (through the uncached alias) a REF of the texture's TEX0_1 select qword
@@ -1710,17 +1836,21 @@ void zdb::CVisual::SaveTextureSelect(_word128 *cursor, zdb::CTexture *texture, u
 }
 
 /* @socom-skeleton stub VuDetailMap__Q23zdb7CVisualFP8_word128PQ23zdb17tag_DETAIL_PARAMS */
-_word128 * zdb::CVisual::VuDetailMap(_word128 *p, zdb::tag_DETAIL_PARAMS *detail)
+/* s2_proto 0x3737b0: deviating; each entry is a command with its 8 qwords behind it; *pp moves on, false when the packet is full (the command space ends at m_sprEndOfMP) */
+bool zdb::CVisual::VuDetailMap(_word128 **pp, s32 code, zdb::tag_DETAIL_PARAMS *detail)
 {
-	/* 0x30bc00: one 8-qword multipass entry per detail texture (its select block copied in)
-	   while inside the detail range and below m_sprEndOfMP. ELF quirk kept: the range test
-	   reads the same record every time. */
+	/* 0x30bc00: one entry per detail texture (its select block copied in) while inside the
+	   detail range. ELF quirk kept: the range test reads the same record every time. */
 	for (u32 i = 0; i < detail->m_tex_cnt; i++)
 	{
 		if (m_rangeSqdToCamera <= detail->m_range_sqd_to_camera)
 		{
-			if (m_sprEndOfMP < p + 8)
-				break;
+			_word128* p = *pp;
+
+			if (!(p + 9 < m_sprEndOfMP))
+				return false;
+
+			p = VuCommand(p, code, _ListIndex, 1);
 
 			tag_DETAIL_TEX* tex = &detail->m_tex[i];
 			tex->m_texture->CopyTextureSelect(p);
@@ -1729,45 +1859,67 @@ _word128 * zdb::CVisual::VuDetailMap(_word128 *p, zdb::tag_DETAIL_PARAMS *detail
 				p[1].u16[0] = tex->m_select_x;
 
 			p[7].f32[0] = tex->m_pass_x;
-			p += 8;
+			*pp = p + 8;
 		}
 	}
 
-	return p;
+	return true;
+}
+
+/* s2_proto 0x373630: new; the first projected map's pass: its texture's select, the model-to-UV matrix (6-9), the node's position in model space (10) and the colour (11) */
+bool zdb::CVisual::VuProjectedMap(_word128 **pp, s32 code)
+{
+	_word128* p = *pp;
+
+	if (!(p + 13 < m_sprEndOfMP))
+		return false;
+
+	p = VuCommand(p, code, _ListIndex, 1);
+
+	zdb::CProjectedMap* map = m_projectedMapList[0];
+	reinterpret_cast<zdb::CTexture*>(map->m_packet)->CopyTextureSelect(p); /* +0x50 is the texture (zNode's header still says its packet) */
+	m_WorldToModel.Transform(reinterpret_cast<CPnt4D*>(map->m_node->m_matrix.m_matrix[3]), reinterpret_cast<CPnt4D*>(&p[10]), 1);
+	sceVu0MulMatrix(reinterpret_cast<sceVu0FVECTOR*>(p[6].f32), map->m_worldToUV.m_matrix, m_ModelToWorld->m_matrix);
+	*reinterpret_cast<CPnt4D*>(&p[11]) = _ProjectedMapColor;
+	*pp = p + 12;
+	return true;
 }
 
 /* @socom-skeleton stub VuLightMap__Q23zdb7CVisualFP8_word128 */
 /* release 0x3229f0: deviating; with m_applyScaleColor each light map's colour is the scale colour times (r + g + b + its blue), as particles with the lens tint; CMatrix::operator() inline */
-_word128 * zdb::CVisual::VuLightMap(_word128 *p)
+/* s2_proto 0x373270: deviating; each light map is a command with its data behind it, z 1 for the first, which has the texture select; the lens tint (tint 2 for a mesh, else 0; was the scale colour); false when the packet is full */
+bool zdb::CVisual::VuLightMap(_word128 **pp, s32 code)
 {
-	/* 0x30ba40 (multipass entries, VU1 MP_LIGHT_MAP0/1): the first light map's texture select
-	 * (its qword 1 low word becomes the light map's ALPHA_1 value; SaveTextureSelect queues
-	 * the select for the object packet), 6 qwords; then per light map (the first included)
-	 * 3 qwords: its position in model space (w 1), {-, 1 / max range, max range,
-	 * 1 / delta range}, {diffuse rgb, opacity}. Stops short of m_sprEndOfMP (9 qwords for
-	 * the first, 3 for each). */
-	if (m_sprEndOfMP < p + 9)
-		return p;
+	/* 0x30ba40 (VU1 MP_LIGHT_MAP0/1): the first light map's texture select (its qword 1 low
+	 * word becomes the light map's ALPHA_1 value; SaveTextureSelect queues the select for the
+	 * packet), 6 qwords; per light map (the first included) 3 qwords: its position in model
+	 * space (w 1), {-, 1 / max range, max range, 1 / delta range}, {diffuse rgb, opacity}. */
+	if (!(*pp + 10 < m_sprEndOfMP))
+		return false;
 
-	CLightMapVector::iterator it = m_lightMapList.begin();
-	CLightMap* first = *it;
-	first->m_pTex->CopyTextureSelect(p);
-	p[1].u64[0] = first->m_blendmode.m_alphaWORD;
-	SaveTextureSelect(p, first->m_pTex, first->m_blendmode.m_alphaWORD);
-	p += 6;
+	u32 first = 1;
 
-	for (; it != m_lightMapList.end(); ++it)
+	for (CLightMapVector::iterator it = m_lightMapList.begin(); it != m_lightMapList.end(); ++it)
 	{
-		if (m_sprEndOfMP < p + 3)
-			break;
+		_word128* p = *pp;
+
+		if (!(p + 3 < m_sprEndOfMP)) /* ELF quirk: 4 are written */
+			return false;
+
+		p = VuCommand(p, code, _ListIndex, first);
 
 		CLightMap* lm = *it;
-		f32 pos[4] __attribute__((aligned(16)));
-		pos[0] = lm->m_matrix.m_matrix[3][0];
-		pos[1] = lm->m_matrix.m_matrix[3][1];
-		pos[2] = lm->m_matrix.m_matrix[3][2];
-		pos[3] = 1.0f;
-		sceVu0ApplyMatrix(p[0].f32, m_WorldToModel.m_matrix, pos);
+
+		if (first != 0)
+		{
+			lm->m_pTex->CopyTextureSelect(p);
+			p[1].u64[0] = lm->m_blendmode.m_alphaWORD;
+			SaveTextureSelect(p, lm->m_pTex, lm->m_blendmode.m_alphaWORD);
+			first = 0;
+			p += 6;
+		}
+
+		m_WorldToModel.Transform(reinterpret_cast<CPnt4D*>(lm->m_matrix.m_matrix[3]), reinterpret_cast<CPnt4D*>(&p[0]), 1);
 		p[1].f32[1] = lm->m_invMaxRange;
 		p[1].f32[2] = lm->m_maxRange;
 		p[1].f32[3] = lm->m_invDeltaRange;
@@ -1776,66 +1928,48 @@ _word128 * zdb::CVisual::VuLightMap(_word128 *p)
 		p[2].f32[2] = lm->m_diffuse.z;
 		p[2].f32[3] = lm->m_opacity;
 
-		if (m_applyScaleColor)
+		if (m_applyLensTint)
 		{
-			/* 0x322b58 (release): the scale colour of VuObjectSetup (x 1.4 for a CMesh, x 0.33,
-			   90.909 in w) times (r + g + b + its blue) becomes the rgb (vmulax / vmadday /
-			   vmaddaz / vmaddz.xyz, 0x322c34 (release)) */
-			f32 scale[3];
+			/* tint * (r + g + b) + tint * its blue (vmulax / vmadday / vmaddaz / vmaddz.xyz) */
+			const CPnt4D& tint = m_lensTint[m_vtype != 1 ? 0 : 2];
+			f32 r = p[2].f32[0];
+			f32 g = p[2].f32[1];
+			f32 b = p[2].f32[2];
+			f32 blue = tint.z;
 
-			if (m_vtype != 1)
-			{
-				scale[0] = m_scaleColor[0] * 0.330000014f;
-				scale[1] = m_scaleColor[1] * 0.330000014f;
-				scale[2] = m_scaleColor[2] * 0.330000014f;
-			}
-			else
-			{
-				scale[0] = (m_scaleColor[0] * 1.4f) * 0.330000014f;
-				scale[1] = (m_scaleColor[1] * 1.4f) * 0.330000014f;
-				scale[2] = (m_scaleColor[2] * 1.4f) * 0.330000014f;
-			}
-
-			f32 k = p[2].f32[0] + p[2].f32[1] + p[2].f32[2] + scale[2];
-			p[2].f32[0] = scale[0] * k;
-			p[2].f32[1] = scale[1] * k;
-			p[2].f32[2] = scale[2] * k;
+			p[2].f32[0] = tint.x * r + tint.x * g + tint.x * b + tint.x * blue;
+			p[2].f32[1] = tint.y * r + tint.y * g + tint.y * b + tint.y * blue;
+			p[2].f32[2] = tint.z * r + tint.z * g + tint.z * b + tint.z * blue;
 		}
 
-		p += 3;
+		*pp = p + 3;
 	}
 
-	return p;
+	return true;
 }
 
 /* @socom-skeleton stub VuShadowMap__Q23zdb7CVisualFP8_word128 */
 /* release 0x322850: deviating; compiler only; CMatrix::operator() inline for the shadow map's position (was three calls) */
-_word128 * zdb::CVisual::VuShadowMap(_word128 *p)
+/* s2_proto 0x3734b0: deviating; each shadow map is a command with its 14 qwords behind it; *pp moves on, false when the packet is full */
+bool zdb::CVisual::VuShadowMap(_word128 **pp, s32 code)
 {
-	/* 0x30b860 (multipass entries, VU1 MP_SHADOW_MAP0/1): 14 qwords per shadow map: its
-	 * texture's select block (6 qwords: a CTexture::SetupSpecialTextures block), the world-to-UV
-	 * matrix times ModelToWorld (qwords 6-9), its position (w 1) and direction in model space
-	 * (10, 11), {-, -, max range, 1 / delta range}, {diffuse rgb, opacity}. Stops short of
-	 * m_sprEndOfMP. */
+	/* 0x30b860 (VU1 MP_SHADOW_MAP0/1): 14 qwords per shadow map: its texture's select block
+	 * (6 qwords: a CTexture::SetupSpecialTextures block), the world-to-UV matrix times
+	 * ModelToWorld (qwords 6-9), its position (w 1) and direction in model space (10, 11),
+	 * {-, -, max range, 1 / delta range}, {diffuse rgb, opacity}. */
 	for (CLightMapVector::iterator it = m_shadowMapList.begin(); it != m_shadowMapList.end(); ++it)
 	{
-		if (m_sprEndOfMP < p + 14)
-			break;
+		_word128* p = *pp;
+
+		if (!(p + 15 < m_sprEndOfMP))
+			return false;
+
+		p = VuCommand(p, code, _ListIndex, 1);
 
 		CLightMap* sm = *it;
 		sm->m_pTex->CopyTextureSelect(p);
-		f32 pos[4] __attribute__((aligned(16)));
-		pos[0] = sm->m_matrix.m_matrix[3][0];
-		pos[1] = sm->m_matrix.m_matrix[3][1];
-		pos[2] = sm->m_matrix.m_matrix[3][2];
-		pos[3] = 1.0f;
-		sceVu0ApplyMatrix(p[10].f32, m_WorldToModel.m_matrix, pos);
-		f32 dir[4] __attribute__((aligned(16)));
-		dir[0] = sm->m_dir.x;
-		dir[1] = sm->m_dir.y;
-		dir[2] = sm->m_dir.z;
-		dir[3] = sm->m_dir.w;
-		sceVu0ApplyMatrix(p[11].f32, m_WorldToModel.m_matrix, dir);
+		m_WorldToModel.Transform(reinterpret_cast<CPnt4D*>(sm->m_matrix.m_matrix[3]), reinterpret_cast<CPnt4D*>(&p[10]), 1);
+		m_WorldToModel.Transform(&sm->m_dir, reinterpret_cast<CPnt4D*>(&p[11]), 1);
 		sceVu0MulMatrix(reinterpret_cast<sceVu0FVECTOR*>(p[6].f32), sm->m_worldToUV.m_matrix, m_ModelToWorld->m_matrix);
 		p[12].f32[2] = sm->m_maxRange;
 		p[12].f32[3] = sm->m_invDeltaRange;
@@ -1843,14 +1977,15 @@ _word128 * zdb::CVisual::VuShadowMap(_word128 *p)
 		p[13].f32[1] = sm->m_diffuse.y;
 		p[13].f32[2] = sm->m_diffuse.z;
 		p[13].f32[3] = sm->m_opacity;
-		p += 14;
+		*pp = p + 14;
 	}
 
-	return p;
+	return true;
 }
 
 /* @socom-skeleton stub VuExecuteState0__Q23zdb7CVisualFP8_word128P8_word128 */
-_word128 * zdb::CVisual::VuExecuteState0(_word128 *cursor, _word128 *packet)
+/* s2_proto 0x374130: deviating; no packet argument: qword 0 is the static _Packet's */
+_word128 * zdb::CVisual::VuExecuteState0(_word128 *cursor)
 {
 	/* 0x30b740: close a packet: its qword 0 becomes DMA CNT + STCYCL 1,1 + UNPACK V4-32 (FLG)
 	   of the header qwords; then VIF MSCALF 0 (VU1_STATE_0) - in the CNT data, or after the
@@ -1870,10 +2005,10 @@ _word128 * zdb::CVisual::VuExecuteState0(_word128 *cursor, _word128 *packet)
 	s32 headerQwc = (cursor - spr) - 1;
 	s32 qwc = (p - spr) - 1;
 
-	packet->u32[0] = qwc | 0x10000000;
-	packet->u32[1] = 0;
-	packet->u32[2] = 0x01000101;
-	packet->u32[3] = (headerQwc << 16) | 0x6c008000;
+	_Packet->u32[0] = qwc | 0x10000000;
+	_Packet->u32[1] = 0;
+	_Packet->u32[2] = 0x01000101;
+	_Packet->u32[3] = (headerQwc << 16) | 0x6c008000;
 
 	if (m_savedTS < _savedTS)
 	{
@@ -1890,126 +2025,128 @@ _word128 * zdb::CVisual::VuExecuteState0(_word128 *cursor, _word128 *packet)
 }
 
 /* @socom-skeleton body VuUpdate__Q23zdb7CVisualFf */
-void zdb::CVisual::VuUpdate(float opacity)
+/* s2_proto 0x3724c0: deviating; no opacity argument (VuUpdateNode); the object packet is VuObjectSetup's alone; the material's environment map and the projected maps; the subface and detail chains need no multipass; a mesh whose chain is not LOD 0's draws the instance decals */
+void zdb::CVisual::VuUpdate()
 	{
 		/* 0x30a900: draw the instance on top of m_stack_vid. Packets go through the scratchpad
-		   (CSPR) into the VIF1 MFIFO: an object packet (header + local lights, MSCALF 0), then
-		   a batch-program packet followed by the instance chain (DMA tags into the model
-		   buffer; each batch ends in MSCNT), then detail/subface chains with their programs
-		   and the decals. The render-map pass sends one packet with a shadow program. */
-		m_opacity = opacity;
+		   (CSPR) into the VIF1 MFIFO: an object packet (MSCALF 0), then a batch-program packet
+		   followed by the instance chain (DMA tags into the model buffer; each batch ends in
+		   MSCNT), then detail/subface chains with their programs and the decals. The render-map
+		   pass sends one packet with a shadow program. */
 		_savedTS = m_savedTS;
-		m_mtl_band = 0;
+		m_mtl_band = NULL;
 		m_specMapCnt = 0;
 		_DoDetail = GetChainData();
 
-		_word128* packet;
 		_word128* p;
-		tag_ObjectHeader* header;
 
 		if (m_renderMap)
 		{
-			packet = VuNewPacket();
-			header = reinterpret_cast<tag_ObjectHeader*>(packet + 1);
-			p = VuObjectSetup(packet + 3, header);
+			p = VuPacketSetup();
+			p = VuObjectSetup(p, _Header);
 
 			_word128* start = p;
-			u32 n = 0;
+			_ListIndex = 0;
 
 			if (m_vtype == 1)
 			{
 				p = VuCommand(p, VU1_CMESH, 0, 1);
 				p = VuCommand(p, VU1_BUILD_NORMALS, 0, 1);
-				n += 2;
+				_ListIndex += 2;
 			}
 			else
 			{
 				p = VuCommand(p, m_flag17 ? VU1_DECOMPRESS4 : VU1_DECOMPRESS0, 0, 1);
-				n++;
+				_ListIndex++;
 			}
 
 			if (m_flag3 && m_vtype != 1)
 			{
-				n++;
 				p = VuCommand(p, VU1_FRONT_FACE, 0, 1);
+				_ListIndex++;
 			}
 
 			p = VuCommand(p, VU1_XFORM0, 0, 1);
-			p = VuCommand(p, VU1_GATHER_FIX_KICK_SHADOW, n, 1);
-			p = VuCommand(p, VU1_SLEEP, n, 1);
-			header->m_batch_qwc = p - start;
+			p = VuCommand(p, VU1_GATHER_FIX_KICK_SHADOW, _ListIndex, 1);
+			p = VuCommand(p, VU1_SLEEP, _ListIndex, 1);
+			_Header->m_batch_qwc = p - start;
 
-			p = VuExecuteState0(p, packet);
+			p = VuExecuteState0(p);
 			VuCopyChain(p, m_dmaChain, m_dmaQwc);
 			return;
 		}
 
-		_DoMultipass = m_applyMultipass && m_apply_multipass;
-
-		if (_DoMultipass)
+		if (m_applyMultipass && m_apply_multipass)
 		{
 			m_shadowMapCnt = m_shadow_map_enable ? m_shadowMapList.size() : 0;
 			m_lightMapCnt = m_light_map_enable ? m_lightMapList.size() : 0;
 			m_specMapGlobal = false;
+
+			if (m_material_band != 0)
+			{
+				CMaterial_Object& materials = CWorld::m_world->m_Material_Object;
+				m_mtl_band = m_material_band <= materials.size() ? &materials[m_material_band - 1] : NULL;
+
+				/* ELF quirk: the type is read without a test for a number past the table */
+#ifdef SOCOM_PORT
+				if (m_mtl_band != NULL)
+#endif
+				if (m_mtl_band->m_type == 2)
+				{
+					m_specMapGlobal = true;
+					m_specMapCnt = m_specMapList.size();
+				}
+			}
+
+			m_projectedMapCnt = m_projectedMapList.size();
 		}
 		else
 		{
 			m_shadowMapCnt = 0;
 			m_lightMapCnt = 0;
+			m_specMapGlobal = false;
+			/* ELF quirk: m_projectedMapCnt keeps the last visual's count */
 		}
 
 		_TextureChange = m_lightMapCnt != 0 || m_shadowMapCnt != 0 || m_specMapCnt != 0 ||
-			m_specMapGlobal || _DoDetail;
+			m_specMapGlobal || m_projectedMapCnt != 0;
 
 		/* the object packet */
-		packet = VuNewPacket();
-		header = reinterpret_cast<tag_ObjectHeader*>(packet + 1);
-		p = VuObjectSetup(packet + 3, header);
-
-		if (m_lightingEnable && m_customGlobalLightIdx != -1)
-			m_GlobalLightScale = m_customGlobalLightIdx * 0.007874016f; /* ELF quirk: after VuObjectSetup used the old scale */
-		else
-			header->m_light_qwc = 0;
-
-		if (m_lightingEnable && m_applyLocalLights && m_local_light_cnt != 0)
-		{
-			CPnt4D* light = localLightBuf;
-
-			for (u32 i = 0; i < (u32)m_local_light_cnt; i++)
-			{
-				p[0].f32[0] = light[0].x;
-				p[0].f32[1] = light[0].y;
-				p[0].f32[2] = light[0].z;
-				p[0].f32[3] = light[0].w;
-				p[1].f32[0] = light[1].x;
-				p[1].f32[1] = light[1].y;
-				p[1].f32[2] = light[1].z;
-				p[1].f32[3] = light[1].w;
-				p += 2;
-				light += 2;
-			}
-
-			header->m_local_light_qwc = m_local_light_cnt * 2;
-		}
-
-		p = VuExecuteState0(p, packet);
+		p = VuPacketSetup();
+		p = VuExecuteState0(VuObjectSetup(p, _Header));
 		p = CSPR::Kick(p, true);
 
 		/* the base chain */
 		if (m_dmaQwc != 0)
 		{
-			packet = VuNewPacket();
-			header = reinterpret_cast<tag_ObjectHeader*>(packet + 1);
-			p = VuBatchProgram(packet + 3, header, NULL);
-			p = VuMultipass(this, p, header, NULL);
-			p = VuExecuteState0(p, packet);
+			p = VuPacketSetup();
+			p = VuBatchProgram(p, _Header, NULL);
 			p = VuCopyChain(p, m_dmaChain, m_dmaQwc);
 		}
 
-		if (_DoMultipass)
+		tag_DETAIL_PARAMS* detail = m_detail_params;
+		u32 i = 0;
+
+		if (detail != NULL && _DoDetail)
 		{
-			tag_DETAIL_PARAMS* detail = m_detail_params;
-			u32 i = 0;
+			for (; i < m_detail_cnt; i++, detail++)
+			{
+				_word128* chain = m_dmaChain + detail->m_chain_ofs;
+
+				if (m_dmaSubfaceChain != NULL && !(chain < m_dmaSubfaceChain))
+					break;
+
+				p = VuPacketSetup();
+				p = VuBatchProgram(p, _Header, detail);
+				p = VuCopyChain(p, chain, detail->m_chain_qwc);
+			}
+		}
+
+		if (m_dmaSubfaceQwc != 0)
+		{
+			p = VuPacketSetup();
+			p = VuBatchProgram(p, _Header, NULL);
+			p = VuCopyChain(p, m_dmaSubfaceChain, m_dmaSubfaceQwc);
 
 			if (detail != NULL && _DoDetail)
 			{
@@ -2017,34 +2154,18 @@ void zdb::CVisual::VuUpdate(float opacity)
 				{
 					_word128* chain = m_dmaChain + detail->m_chain_ofs;
 
-					if (m_dmaSubfaceChain != NULL && !(chain < m_dmaSubfaceChain))
-						break;
-
-					p = VuDetailPacket(this, detail, chain);
-				}
-			}
-
-			if (m_dmaSubfaceQwc != 0)
-			{
-				packet = VuNewPacket();
-				header = reinterpret_cast<tag_ObjectHeader*>(packet + 1);
-				p = VuBatchProgram(packet + 3, header, NULL);
-				p = VuMultipass(this, p, header, NULL);
-				p = VuExecuteState0(p, packet);
-				p = VuCopyChain(p, m_dmaSubfaceChain, m_dmaSubfaceQwc);
-
-				if (detail != NULL && _DoDetail)
-				{
-					for (; i < m_detail_cnt; i++, detail++)
-						p = VuDetailPacket(this, detail, m_dmaChain + detail->m_chain_ofs);
+					p = VuPacketSetup();
+					p = VuBatchProgram(p, _Header, detail);
+					p = VuCopyChain(p, chain, detail->m_chain_qwc);
 				}
 			}
 		}
 
 		/* decals: one packet with the decal program, then per decal its texture's VU select
-		   tag (when the texture changes) and the DMA REF to its own batch. A CMesh draws its
-		   m_mesh_decals instead: select qword, then the decal's chain copied in. */
-		if (m_vtype == 1)
+		   tag (when the texture changes) and the DMA REF to its own batch. A CMesh drawn with
+		   its first LOD's chain draws its m_mesh_decals instead: select qword, then the decal's
+		   chain copied in. */
+		if (m_vtype == 1 && m_buffers[m_stack_vid.back()] == static_cast<CMesh*>(this)->GetLODChain(0))
 		{
 			CMesh* mesh = static_cast<CMesh*>(this);
 
@@ -2052,10 +2173,8 @@ void zdb::CVisual::VuUpdate(float opacity)
 			{
 				_word128* last = NULL;
 
-				packet = VuNewPacket();
-				header = reinterpret_cast<tag_ObjectHeader*>(packet + 1);
-				p = VuBatchProgram_Decals(packet + 3, header);
-				p = VuExecuteState0(p, packet);
+				p = VuPacketSetup();
+				p = VuBatchProgram_Decals(p, _Header);
 
 				for (CMeshDecal* decal = mesh->m_mesh_decals; decal != NULL; decal = decal->m_next)
 				{
@@ -2072,33 +2191,32 @@ void zdb::CVisual::VuUpdate(float opacity)
 				}
 			}
 		}
-		else if (m_decals[m_stack_vid.back()] != NULL) /* 0x30b5a8: no size test (the port had one; m_decals grows with m_buffers) */
+		else if (CDecal* decal = m_decals[GetTopVid()]) /* 0x30b5a8: no size test (the port had one; m_decals grows with m_buffers) */
 		{
-			CDecal* decal = m_decals[m_stack_vid.back()];
 			u32 lastSelect = 0;
 
-			packet = VuNewPacket();
-			header = reinterpret_cast<tag_ObjectHeader*>(packet + 1);
-			p = VuBatchProgram_Decals(packet + 3, header);
-			p = VuExecuteState0(p, packet);
+			p = VuPacketSetup();
+			p = VuBatchProgram_Decals(p, _Header);
 
-			for (; decal != NULL; decal = decal->m_next)
+			for (; decal != NULL; decal = static_cast<CDecal*>(VuNextChunk(decal)))
 			{
-				u32 select = decal->m_select.u32[1]; /* the select block's address */
+				_word128* tags = VuNextQword(decal);  /* m_select, m_ref */
+				u32 select = tags[0].u32[1];          /* the select block's address */
 
-				if ((u32)(CSPR::m_sprPacketEnd - p) < 2)
+				if (VuSprQwcLeft(p) < 2)
 					p = CSPR::Kick(p, true);
 
 				if (select != lastSelect)
 				{
 					lastSelect = select;
-					p[0] = decal->m_select;
-					p[1] = decal->m_ref;
+					VuCopyQword(&p[0], &tags[0]);
+					VuCopyQword(&p[1], &tags[1]);
 					p += 2;
 				}
 				else
 				{
-					*p++ = decal->m_ref;
+					VuCopyQword(p, &tags[1]);
+					p++;
 				}
 			}
 		}
@@ -2106,7 +2224,40 @@ void zdb::CVisual::VuUpdate(float opacity)
 		CSPR::Kick(p, false);
 	}
 
+/* s2_proto 0x373010: new; the next of a chunk list (the instance decals: CDecal::m_next) */
+static void * VuNextChunk(void *chunk)
+{
+	return *static_cast<void**>(chunk);
+}
+
+/* s2_proto 0x373020: new; copies a quadword */
+static void VuCopyQword(_word128 *to, const _word128 *from)
+{
+	*to = *from;
+}
+
+/* s2_proto 0x373030: new; the quadwords left in the scratchpad packet */
+static u32 VuSprQwcLeft(_word128 *p)
+{
+	return CSPR::m_sprPacketEnd - p;
+}
+
+/* s2_proto 0x373050: new; the quadwords behind a chunk's first one */
+static _word128 * VuNextQword(void *chunk)
+{
+	return static_cast<_word128*>(chunk) + 1;
+}
+
+/* s2_proto 0x373060: new; library instance; std::vector<_word128*,std::allocator<_word128*>>::operator[] */
+
+/* s2_proto 0x373070: new; the instance on top of m_stack_vid (its library form breaks on an empty stack) */
+u32 zdb::CVisual::GetTopVid()
+{
+	return m_stack_vid.back();
+}
+
 /* @socom-skeleton body hookupVisuals__FPQ23zar4CZARPQ23zar4CKeyPQ23zdb5CNodePQ23zdb6CModelP8CVisBase */
+/* s2_proto 0x370fe0: deviating; a visual without a chain of an instance's own takes the older "N<node>_<visual>" key, one chain for all instances */
 void hookupVisuals(zar::CZAR *archive, zar::CKey *key, zdb::CNode *node, zdb::CModel *model, CVisBase *vbase)
 {
 	/* 0x30a330: give every visual of the node one chain slot (m_buffers) and decal slot per
@@ -2144,6 +2295,7 @@ void hookupVisuals(zar::CZAR *archive, zar::CKey *key, zdb::CNode *node, zdb::CM
 		{
 			zdb::CVisual* visual = node->m_visual[v];
 
+			_SharedChain = false;
 			visual->m_buffers.push_back(NULL);
 			visual->m_decals.push_back(NULL);
 
@@ -2157,6 +2309,24 @@ void hookupVisuals(zar::CZAR *archive, zar::CKey *key, zdb::CNode *node, zdb::CM
 				child->SetDynamicLight(true, false);
 			else
 				found = archive->Fetch(node_name, &node_ofs, sizeof(u32));
+
+			if (!found)
+			{
+				/* SOCOM 2: the older key: every instance uses slot 0, a slot too many goes again.
+				   ELF quirk: the instance counter itself is set to 0, so the next instance is 1 */
+				sprintf(node_name, "N%03d_%03d", node_index, v);
+				instance = 0;
+				child->m_vid = 0;
+
+				if (visual->m_buffers.size() >= 2)
+				{
+					visual->m_buffers.pop_back();
+					visual->m_decals.pop_back();
+					_SharedChain = true;
+				}
+
+				found = archive->Fetch(node_name, &node_ofs, sizeof(u32));
+			}
 
 			if (found)
 			{
@@ -2174,6 +2344,7 @@ void hookupVisuals(zar::CZAR *archive, zar::CKey *key, zdb::CNode *node, zdb::CM
 		{
 			zdb::CVisual* visual = node->m_visual[v];
 
+			_SharedChain = false;
 			visual->m_buffers.push_back(NULL);
 			visual->m_decals.push_back(NULL);
 
@@ -2230,6 +2401,7 @@ void hookupVisuals(zar::CZAR *archive, zar::CKey *key, zdb::CNode *node, zdb::CM
 }
 
 /* @socom-skeleton body hookupMesh__FPQ23zar4CZARPQ23zdb6CModel */
+/* s2_proto 0x370e90: deviating; compiler only; CMesh's later members 4 bytes further; vector::insert for push_back */
 void hookupMesh(zar::CZAR* archive, zdb::CModel* model)
 {
 	/* 0x30a1f0: a mesh model's buffer "MESH_<model>": LOD 0 = {vertex = the buffer, chain =
@@ -2267,6 +2439,7 @@ void hookupMesh(zar::CZAR* archive, zdb::CModel* model)
 
 /* @socom-skeleton body hookupVisuals__FPQ23zar4CZARPQ23zdb6CModel */
 /* release 0x321030: deviating; source unchanged; the inlined ~CVisBase's _free line tag 115 (was 116; written in ~CVisBase) */
+/* s2_proto 0x370cc0: deviating; _zfree in the inlined ~CVisBase, vis_local.h line tag 278 */
 void hookupVisuals(zar::CZAR* archive, zdb::CModel* model)
 {
 	/* 0x30a040: a mesh model goes to hookupMesh; otherwise the model's buffer (key = model
@@ -2297,6 +2470,7 @@ void hookupVisuals(zar::CZAR* archive, zdb::CModel* model)
 
 /* @socom-skeleton body ApplyDecal__Q23zdb7CVisualFUifP6CPnt3DP7CMatrixPQ23zdb10CTexHandle */
 /* release 0x320820: deviating; a new pos argument passed on to AttachDecal; a corner with decompression scale 1 is decompressed by UnpackVertex (0x235620 (release), three calls); the normals, uv, triangle normal and index are written only once the triangle is taken */
+/* s2_proto 0x371a40: deviating; an instance past the chains takes nothing; UnpackVertex is inline and the corners go through CMatrix::Transform */
 int zdb::CVisual::ApplyDecal(unsigned int vid, float opacity, CPnt3D *pos, CPnt3D *dir, CMatrix *toUV, zdb::CTexHandle *handle)
     {
 	/* 0x3096e0: every triangle of instance vid's chain that faces against dir (model
@@ -2318,7 +2492,10 @@ int zdb::CVisual::ApplyDecal(unsigned int vid, float opacity, CPnt3D *pos, CPnt3
 	u32 used = 0;
 	s32 total = 0;
 
-	if (vid >= m_buffers.size() || vid >= m_decals.size() || m_buffers[vid] == NULL) /* port: guard - the ELF reads whatever an empty vector holds */
+	if (!(vid < m_buffers.size())) /* SOCOM 2: the ELF's own test */
+		return 0;
+
+	if (vid >= m_decals.size() || m_buffers[vid] == NULL) /* port: guard - the ELF reads whatever an empty vector holds */
 		return 0;
 
 	data.Clear();
@@ -2375,15 +2552,7 @@ int zdb::CVisual::ApplyDecal(unsigned int vid, float opacity, CPnt3D *pos, CPnt3
 		CPnt3D uv[3];
 
 		for (u32 i = 0; i < 3; i++)
-		{
-			f32 x = points[i].m_pos.x;
-			f32 y = points[i].m_pos.y;
-			f32 z = points[i].m_pos.z;
-
-			uv[i].x = toUV->m_matrix[0][0] * x + toUV->m_matrix[1][0] * y + toUV->m_matrix[2][0] * z + toUV->m_matrix[3][0];
-			uv[i].y = toUV->m_matrix[0][1] * x + toUV->m_matrix[1][1] * y + toUV->m_matrix[2][1] * z + toUV->m_matrix[3][1];
-			uv[i].z = toUV->m_matrix[0][2] * x + toUV->m_matrix[1][2] * y + toUV->m_matrix[2][2] * z + toUV->m_matrix[3][2];
-		}
+			toUV->Transform(&points[i].m_pos, &uv[i], 1);
 
 		if (UVCompare(&uv[0], &uv[1], &uv[2]) && fabsf(uv[0].z) <= 5.0f && fabsf(uv[1].z) <= 5.0f && fabsf(uv[2].z) <= 5.0f)
 		{
@@ -2417,12 +2586,12 @@ int zdb::CVisual::ApplyDecal(unsigned int vid, float opacity, CPnt3D *pos, CPnt3
 
 /* @socom-skeleton stub ApplyDecalRender__Q23zdb7CVisualFP7CMatrixPQ23zdb5CNodefP6CPnt3DP6CPnt3DPQ23zdb10CTexHandleP7CMatrix */
 /* release 0x320630: deviating; a new pos argument (after opacity) passed on to ApplyDecal as it is */
-void zdb::CVisual::ApplyDecalRender(CMatrix *mtw, zdb::CNode *node, float opacity, CPnt3D *pos, CPnt3D *proj, CPnt3D *dir, zdb::CTexHandle *handle, CMatrix *worldToUV)
+/* s2_proto 0x3718e0: deviating; no projection argument (it was rotated and not used) */
+void zdb::CVisual::ApplyDecalRender(CMatrix *mtw, zdb::CNode *node, float opacity, CPnt3D *pos, CPnt3D *dir, zdb::CTexHandle *handle, CMatrix *worldToUV)
 {
 	/* 0x309500: decals on the instance of node (its m_vid; 0 without a node): dir rotated
 	   into model space by the inverse of the model-to-world matrix, and the model-to-UV
-	   matrix = worldToUV after mtw. ELF quirk: proj is rotated too and not used. The release
-	   (0x320630 (release)) passes pos (world space, not rotated) to ApplyDecal. */
+	   matrix = worldToUV after mtw. The release (0x320630 (release)) passes pos (world space, not rotated) to ApplyDecal. */
 	CMatrix toUV;
 	CMatrix inverse;
 	u32 vid = node != NULL ? node->m_vid : 0;
@@ -2442,6 +2611,7 @@ void zdb::CVisual::ApplyDecalRender(CMatrix *mtw, zdb::CNode *node, float opacit
 
 /* @socom-skeleton stub AttachDecal__Q23zdb7CVisualFUifUiPPQ23zdb10AddonPointPQ23zdb10CTexHandle */
 /* release 0x3204e0: deviating; a new pos argument passed on to CDecal::AddDecal; the instance's last decal is found before the pool is asked */
+/* s2_proto 0x371790: deviating; compiler only; the pools' addresses */
 void zdb::CVisual::AttachDecal(unsigned int vid, float opacity, CPnt3D *pos, unsigned int count, zdb::AddonPoint **points, zdb::CTexHandle *handle)
 {
 	/* 0x3093c0: a decal from the perm pool (negative opacity) or the temp pool, filled and
@@ -2475,6 +2645,7 @@ void zdb::CVisual::AttachDecal(unsigned int vid, float opacity, CPnt3D *pos, uns
 }
 
 /* @socom-skeleton stub RemoveDecal__Q23zdb7CVisualFPQ23zdb6CDecal */
+/* s2_proto 0x371730: deviating; compiler only; the order of the branches */
 void zdb::CVisual::RemoveDecal(zdb::CDecal *decal)
 {
 	/* 0x309360: unlink from its instance's list */
@@ -2497,6 +2668,7 @@ void zdb::CVisual::RemoveDecal(zdb::CDecal *decal)
 }
 
 /* @socom-skeleton stub DereferenceDecals__Q23zdb7CVisualFUi */
+/* s2_proto 0x371680: deviating; compiler only; the list head is tested once more */
 void zdb::CVisual::DereferenceDecals(unsigned int vid)
 {
 	/* 0x3092b0: every decal of the instance back to its pool (only for a visual of vtype 0
@@ -2524,31 +2696,34 @@ void zdb::CVisual::DereferenceDecals(unsigned int vid)
 }
 
 /* The lens tints of SOCOM 2 (the particle draws and CPipe::RenderWorld apply them; CZKit's lens
-   effects and the SCALE_COLOR animation command set them). Written ahead of the rest of this
-   file, which still does what the release does. The start values are the static initialiser's
+   effects and the SCALE_COLOR animation command set them). The start values are the static initialiser's
    (0x54e9e0..0x54ec20 (s2)): neutral tints and scales, nothing applied */
 #define LENS_TINT_NEUTRAL 0.330000014f /* 0x3ea8f5c3 */
 
 namespace zdb {
 /* s2_proto 0x559a10: new; the tints are applied (off again once all of them are neutral) */
 bool CVisual::m_applyLensTint;
+/* s2_proto 0x559a14: new; no writer: always off */
+bool CVisual::m_lensTintByDistance;
 /* s2_proto 0x559a18: new; the seconds left of the fade */
 f32 CVisual::m_lensTintTime;
-/* s2_proto 0x5d8760: new; the four tints in use */
+/* s2_proto 0x5d8760: new; the four tints in use; its words 0x5d8764, 0x5d8768, 0x5d876c, 0x5d8770, 0x5d8774, 0x5d8778, 0x5d877c, 0x5d8780, 0x5d8784, 0x5d8788, 0x5d878c, 0x5d8790, 0x5d8794, 0x5d8798, 0x5d879c */
 CPnt4D CVisual::m_lensTint[4] = {
 	CPnt4D(LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, 0.0f), CPnt4D(LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, 0.0f),
 	CPnt4D(LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, 0.0f), CPnt4D(LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, 0.0f),
 };
-/* s2_proto 0x5d87a0: new; what the four fade to; their rates follow at 0x5d87e0 (s2) */
+/* s2_proto 0x5d87a0: new; what the four fade to; its words 0x5d87a4, 0x5d87a8, 0x5d87ac, 0x5d87b0, 0x5d87b4, 0x5d87b8, 0x5d87bc, 0x5d87c0, 0x5d87c4, 0x5d87c8, 0x5d87cc, 0x5d87d0, 0x5d87d4, 0x5d87d8, 0x5d87dc */
 CPnt4D CVisual::m_lensTintTarget[4] = {
 	CPnt4D(LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, 0.0f), CPnt4D(LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, 0.0f),
 	CPnt4D(LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, 0.0f), CPnt4D(LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, LENS_TINT_NEUTRAL, 0.0f),
 };
+/* s2_proto 0x5d87e0: new; how fast, a second; its words 0x5d87e4, 0x5d87e8, 0x5d87ec, 0x5d87f0, 0x5d87f4, 0x5d87f8, 0x5d87fc, 0x5d8800, 0x5d8804, 0x5d8808, 0x5d880c, 0x5d8810, 0x5d8814, 0x5d8818, 0x5d881c */
 CPnt4D CVisual::m_lensTintRate[4] = {
 	CPnt4D(1.0f, 1.0f, 1.0f, 0.0f), CPnt4D(1.0f, 1.0f, 1.0f, 0.0f), CPnt4D(1.0f, 1.0f, 1.0f, 0.0f), CPnt4D(1.0f, 1.0f, 1.0f, 0.0f),
 };
-/* s2_proto 0x5d8820: new; the product of the four true-colour scales; those follow at 0x5d8830 (s2) */
+/* s2_proto 0x5d8820: new; the product of the four true-colour scales; its words 0x5d8824, 0x5d8828, 0x5d882c */
 CPnt4D CVisual::m_trueColorScale(1.0f, 1.0f, 1.0f, 0.5f);
+/* s2_proto 0x5d8830: new; those four; its words 0x5d8834, 0x5d8838, 0x5d883c, 0x5d8840, 0x5d8844, 0x5d8848, 0x5d884c, 0x5d8850, 0x5d8854, 0x5d8858, 0x5d885c, 0x5d8860, 0x5d8864, 0x5d8868, 0x5d886c */
 CPnt4D CVisual::m_trueColorScales[4] = {
 	CPnt4D(1.0f, 1.0f, 1.0f, 0.0f), CPnt4D(1.0f, 1.0f, 1.0f, 0.0f), CPnt4D(1.0f, 1.0f, 1.0f, 0.0f), CPnt4D(1.0f, 1.0f, 1.0f, 0.0f),
 };
@@ -2671,3 +2846,28 @@ void zdb::CVisual::SetLensTint(CPnt4D color, f32 time)
 	for (s32 i = 0; i < 4; i++)
 		SetLensTint(color, i, time);
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x375630: new; library instance; std::deque<unsigned_int,std::allocator<unsigned_int>>::~deque */
+/* s2_proto 0x3757d0: new; library instance; std::deque<unsigned_int,std::allocator<unsigned_int>>::init */
+/* s2_proto 0x375880: new; library instance; std::deque<unsigned_int,std::allocator<unsigned_int>>::end */
+/* s2_proto 0x3758e0: new; library instance; std::deque<unsigned_int,std::allocator<unsigned_int>>::begin */
+/* s2_proto 0x375940: new; library instance; std::deque<unsigned_int,std::allocator<unsigned_int>>::deque */
+/* s2_proto 0x3759a0: new; library instance; std::deque<unsigned_int,std::allocator<unsigned_int>>::init */
+/* s2_proto 0x375d40: new; library instance; std::deque<unsigned_int,std::allocator<unsigned_int>>::iterator::operator!= */
+/* s2_proto 0x375d60: new; library instance; std::deque<unsigned_int,std::allocator<unsigned_int>>::iterator::operator++ */
+/* s2_proto 0x375dc0: new; library instance; std::deque<unsigned_int,std::allocator<unsigned_int>>::iterator::operator* */
+/* s2_proto 0x527a48: new; the string "_L" */
+/* s2_proto 0x527a50: new; the string "deque::construction length error" */
+/* s2_proto 0x527a78: new; the string "vis_local.h" */
+/* s2_proto 0x527a88: new; the string "vis_local.h" */
+/* s2_proto 0x527cb0: deviating; the string "vis_init.cpp" */
+/* s2_proto 0x527cf0: new; the string "null_xmas.bmp" */
+/* s2_proto 0x558a5c: new; the NULL that m_buffers is filled from (CVisual's constructor) */
+/* s2_proto 0x5d85b0: new; the exit record of m_stack_vid (__register_global_object) */
+/* s2_proto: removed; (0x48cf94) that NULL, at 0x558a5c (s2) now */
+/* s2_proto: removed; (0x529e80) that exit record, at 0x5d85b0 (s2) now */
+/* s2_proto: removed; (0x470618) the string "_L", at 0x527a48 (s2) now */
+/* s2_proto: removed; (0x470658) the string "null_xmas.bmp", at 0x527cf0 (s2) now */
+/* s2_proto: removed; (0x470700) the string "Memory allocation failure" of the library's deque */
+/* s2_proto: removed; (0x470720) default_bufsize_s of the library's deque, 128 */

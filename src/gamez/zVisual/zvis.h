@@ -56,6 +56,7 @@ namespace zdb
 
 	class CCamera;
 	class CLOD_band;
+	class CMaterial_band;
 }
 
 void hookupMesh(zar::CZAR* archive, zdb::CModel* model);
@@ -65,21 +66,22 @@ CPnt3D ColConvTo3D(u32 color); /* ColConvTo3D__FUi (vis_bands.cpp): CPnt3D retur
 
 /* node_index (vis_main.cpp) and _vdataTex (zrndr_pipe.cpp) are file-local (LOCAL symbols) */
 
-/* The VU1 object header at qwords 1-2 of every CVisual::VuUpdate scratchpad packet (hdr[0]
- * and hdr[1] of VU1_STATE_0, see src/gamez/zRender/zrndr_vu1.vsm). VuUpdate clears both
- * qwords, VuObjectSetup sets m_setup, VuBatchProgram the entry count, the multipass helpers
- * add to m_multipass_qwc. Layout: the Ghidra tag_ObjectHeader (32 bytes) and these writers. */
+/* The VU1 header at qword 1 of every scratchpad packet of CVisual (hdr[0] of VU1_STATE_0, see
+ * src/gamez/zRender/zrndr_vu1.vsm). CVisual::VuPacketSetup clears it, VuNodeSetup and
+ * VuObjectSetup set the kind of the packet, the batch programs the entry count. SOCOM 2: 16
+ * bytes; the release's was 32, with the multipass entries' qwords at +8 and the local lights'
+ * at +16. */
 struct tag_ObjectHeader
 {
-	u32 m_light_qwc;        /* hdr[0].x global-light qwords at hdr[19..]; VuUpdate leaves it 0 */
-	u32 m_batch_qwc;        /* hdr[0].y command entries after the header (VuBatchProgram) */
-	u32 m_multipass_qwc;    /* hdr[0].z multipass entries */
-	u32 m_setup : 1;        /* hdr[0].w bit 0: object matrix setup (VuObjectSetup) */
+	u32 m_light_qwc;        /* hdr[0].x: global-light qwords of a node packet; VuUpdateNode leaves it 0 */
+	u32 m_local_light_qwc;  /* hdr[0].y: 2 qwords per local light, after the node's (VuUpdateNode) */
+	u32 m_batch_qwc;        /* hdr[0].z: command entries and the data behind them (VuBatchProgram) */
+	u32 m_node_packet : 1;  /* hdr[0].w bit 0: matrices, clip vectors, colours (VuNodeSetup) */
 	u32 m_gs_packet : 1;    /* bit 1: hdr[1..8] is a GS packet to XGKICK (texture headers,
 	                           GetTextureSelectBlock_ver2); name from the microcode */
-	u32 m_unused : 30;
-	u32 m_local_light_qwc;  /* hdr[1].x: 2 qwords per local light (VuUpdate) */
-	u32 m_unk14[3];         /* hdr[1].yzw: never stored by the EE */
+	u32 m_unused2 : 1;
+	u32 m_setup : 1;        /* bit 3: light scales, true-colour scale, fog (VuObjectSetup) */
+	u32 m_unused : 28;
 };
 
 /* The VU1 command codes of a VuBatchProgram entry {x code, y list index, z count}: the
@@ -105,6 +107,8 @@ enum tag_VU1_COMMAND
 	VU1_FIX_KICK2 = 44,
 	VU1_MP_DETAIL_MAP0 = 48,
 	VU1_MP_DETAIL_MAP1 = 50,
+	VU1_MP_SPEC_MAP0 = 52,    /* SOCOM 2: the material's environment map */
+	VU1_MP_SPEC_MAP1 = 54,
 	VU1_MP_LIGHT_MAP0 = 56,
 	VU1_MP_LIGHT_MAP1 = 58,
 	VU1_MP_SHADOW_MAP0 = 60,
@@ -121,12 +125,15 @@ enum tag_VU1_COMMAND
 	VU1_INIT_LIGHT2 = 88,
 	VU1_SCALE_COLOR0 = 92,
 	VU1_SCALE_COLOR1 = 94,
+	VU1_SCALE_COLOR2 = 96,
 	VU1_BASE_TEXTURE_KICK = 100,
 	VU1_BUILD_NORMALS = 102,
 	VU1_DECOMPRESS0 = 104,
 	VU1_DECOMPRESS4 = 112,
 	VU1_MULTIPASSING = 114,
-	VU1_NOT_MULTIPASSING = 116
+	VU1_NOT_MULTIPASSING = 116,
+	VU1_MP_PROJECTED_MAP0 = 118, /* SOCOM 2 */
+	VU1_MP_PROJECTED_MAP1 = 120
 };
 
 struct tag_VIS_VERTEX
@@ -184,13 +191,14 @@ namespace zdb
 		u32 m_apply_decals : 1;         /* bit 16 */
 		u32 m_flag17 : 1;               /* bit 17: vuDecompress4 instead of vuDecompress0 */
 		u32 m_flag18 : 1;               /* bit 18 */
-		u32 m_unused : 13;
+		u32 m_fog_altitude : 1;         /* SOCOM 2: bit 19: VuObjectSetup takes the camera's altitude fog; guess: the name */
+		u32 m_unused : 12;
 		/* +4 on, from the Ghidra tag_VIS_PARAMS (24 bytes: the "vparams" record that
 		 * CVisual::Read 0x30d130 fetches whole) */
 		s8 m_vtype; /* -1 CVisual, 1 CMesh, 2 CSubMesh (set by their ctors, then by vparams) */
 		u8 m_lod_band;
 		u8 m_unk06;
-		u8 m_unk07;
+		u8 m_material_band; /* SOCOM 2: used; 1-based index into CWorld::m_Material_Object, 0 without (VuUpdate, CPipe::RenderVisual); was m_unk07; guess: the name */
 		u16 m_unk08[2];
 		CPnt3D m_centroid;
 	};
@@ -247,7 +255,8 @@ namespace zdb
 
 		void Clear();
 		CVisData* NextVertex(u32 count);   /* 0x310560 returns this, NULL past the last batch */
-		CVisData* SearchVertex();          /* 0x3107b0 likewise */
+		CVisData* SearchVertex(bool by_vertex); /* 0x3107b0 likewise; SOCOM 2: by_vertex, index numbers count vertices */
+		CVisData* NextPosVertex();         /* new in SOCOM 2 (0x378290 (s2)), with SelectPosVertex */
 
 		/* new in the release: a second walk, over one matrix's batches of a CMesh chain (the
 		   mesh decal path, vis_bands.cpp); SearchBatchVertex, SearchMeshVertexInPacket and
@@ -262,7 +271,6 @@ namespace zdb
 		CVisData* SelectMeshVertex(CMesh* mesh, u32 matrix_id); /* 0x328290 (release) */
 
 		u32 m_tex_data;       /* +0: address word of the last type 3 or 5 packet */
-		u32 m_pkt_count;      /* +4 */
 		u32 m_vertex_count;   /* +8: of the current batch */
 		u32 m_tri_count;      /* +12 */
 		_word128* m_chain;    /* +16: the instance chain header (CVisual::m_buffers entry) */
@@ -274,22 +282,23 @@ namespace zdb
 		u8* m_index;          /* +40: current entry of the index list */
 		s16* m_vertex_base;   /* +44: vertex records of the batch */
 		_word128* m_pkt;      /* +48: current packet */
+		_word128* m_pkt_last; /* SOCOM 2: +0x30, the walk's last packet; it replaces the packets' count (+4), the current number (+68) and the saved one (+92): 88 bytes, was 96, the members above 4 bytes lower */
 		u32 m_unk52;          /* +52: only cleared */
 		s16* m_vertex;        /* +56: record of the current vertex */
 		u32* m_color;         /* +60: colour of the current vertex */
 		s16* m_normal;        /* +64: triangle normal cursor (the callers step it) */
-		u32 m_pkt_idx;        /* +68 */
 		u32 m_index_pos;      /* +72: index number over the whole chain */
 		u32 m_index_first;    /* +76: index number of the current batch's first index */
 		u32 m_index_end;      /* +80: index number past the current batch */
-		u32 m_matrix_id;      /* +84: Clear sets 0xffff; release: used; the mesh walk's matrix id, matched against a type 9 packet's +0x18 word (0x328104 (release)) */
+		u32 m_matrix_id;      /* +84: Clear sets 0xffff; release: used; the mesh walk's matrix id, matched against a type 9 packet's +0x18 word (0x328104 (release)), in SOCOM 2 a type 10 packet's own +8 word */
 		_word128* m_saved_pkt; /* +88: only cleared in the prototype; release: used; the packet of the batch the mesh walk stopped at (0x32814c (release)) */
-		u32 m_saved_pkt_idx;  /* +92: Clear sets 0xffff; release: used; that packet's number (0x328154 (release)) */
 		/* @socom-skeleton decl Q23zdb8CVisData */
 public:
 		CVisData * SelectVertex(zdb::CVisual *, unsigned int, unsigned int); /* 0x3109a0 returns SearchVertex's result */
 		void ReplaceTextureData(unsigned __int128 *);
-		void SetBilinear(unsigned __int128 *, unsigned int);
+		CVisData* SelectPosVertex(CVisual* visual, u32 vid, u32 index);     /* new in SOCOM 2 (0x378850 (s2)) */
+		CVisData* SelectBaseVertex(CVisual* visual, u32 vid, u32 index);    /* new in SOCOM 2 (0x3787b0 (s2)); name invented */
+		CVisData* SelectSubfaceVertex(CVisual* visual, u32 vid, u32 index); /* new in SOCOM 2 (0x378710 (s2)); name invented */
 		/* @socom-skeleton end Q23zdb8CVisData */
 	};
 
@@ -317,7 +326,8 @@ public:
 		s32 ApplyDecal(u32 vid, f32 opacity, CPnt3D* pos, CPnt3D* dir, CMatrix* toUV, CTexHandle* handle);
 		static CVisual* Create(zar::CZAR& archive);
 		static void LandmarkEnable(bool enableLandmarks);
-		static void NodeSetup(CNode* node, CNode* other, CMatrix* matrix, s32 status);
+		static void NodeSetup(CNode* atom, CNode* node, CMatrix* matrix); /* SOCOM 2: the FOV status goes to VuUpdateNode */
+		static void VuUpdateNode(CNode* node, s32 fov, f32 opacity); /* new in SOCOM 2 (0x3746a0 (s2)) */
 
 		static void Init(); /* zRndrInit 0x241850 calls it with no object */
 
@@ -332,7 +342,6 @@ public:
 
 		void SetupShaders();
 
-		CTexture* ResolveTextureName(_word128* packet, s32 offset);
 		CTexture* ResolveTextureName(_word128* packet, _word128* offset);
 		
 		u32 Release();
@@ -373,7 +382,6 @@ public:
 
 		static f32 m_opacity;
 		static f32 m_rangeSqdToCamera;
-		static f32 m_adjustBilinearRange;
 
 		/* members in ELF order (the Ghidra CVisual, 104 bytes; offsets are the Metrowerks ones -
 		   GCC puts its vptr first, the ELF has it at +32) */
@@ -396,25 +404,32 @@ public:
 		static void Flush();
 		static _word128 * GetTextureSelectBlock(unsigned int, _word128 **, _word128 *, _word128 *);
 		static _word128 * GetTextureSelectBlock_ver2(unsigned int, _word128 **, _word128 *, _word128 *);
-		zdb::CTexture * ResolveTextureName(_word128 *, unsigned int);
 		void SetBuffer(_word128 *, unsigned int, ::CVisBase *);
 		_word128 * CopyBuffer(::CVisBase **, unsigned int); /* 0x30d2b0 returns the copy's chain header (v0) */
 		_word128 * VuBatchProgram_Decals(_word128 *, tag_ObjectHeader *);
 		_word128 * VuObjectSetup(_word128 *, tag_ObjectHeader *);
 		_word128 * VuBatchProgram(_word128 *, tag_ObjectHeader *, zdb::tag_DETAIL_PARAMS *);
 		static void SaveTextureSelect(_word128 *, zdb::CTexture *, u64); /* MW unsigned long is 64-bit (sd of the alpha); u64 spells it for both compilers */
-		_word128 * VuDetailMap(_word128 *, zdb::tag_DETAIL_PARAMS *);
-		_word128 * VuLightMap(_word128 *);
-		_word128 * VuShadowMap(_word128 *);
-		_word128 * VuExecuteState0(_word128 *, _word128 *);
-		void VuUpdate(float);
-		void ApplyDecalRender(CMatrix *, zdb::CNode *, float, CPnt3D *, CPnt3D *, CPnt3D *, zdb::CTexHandle *, CMatrix *); /* release: a new pos (the first CPnt3D *) */
+		/* SOCOM 2: a map pass is a command with its data behind it: each of these writes at *pp,
+		   moves it on and is false when the packet is full (was: the data alone, the cursor returned) */
+		bool VuDetailMap(_word128 **pp, s32 code, zdb::tag_DETAIL_PARAMS *);
+		bool VuLightMap(_word128 **pp, s32 code);
+		bool VuShadowMap(_word128 **pp, s32 code);
+		static _word128 * VuExecuteState0(_word128 *); /* SOCOM 2: the packet is the static one */
+		void VuUpdate(); /* SOCOM 2: no opacity, it goes with the node */
+		/* new in SOCOM 2; the names are accepted (approved-names.tsv) */
+		_word128 * VuMapPasses(_word128 *, zdb::tag_DETAIL_PARAMS *); /* 0x3738c0 (s2) */
+		bool VuProjectedMap(_word128 **pp, s32 code);                 /* 0x373630 (s2) */
+		void VuEnvMap(_word128 *, CPnt4D *dir, CPnt3D *color, f32 opacity); /* 0x373120 (s2) */
+		static _word128 * VuPacketSetup();                            /* 0x3743d0 (s2) */
+		static _word128 * VuNodeSetup(_word128 *, CNode *);           /* 0x374410 (s2) */
+		static u32 GetTopVid();                                       /* 0x373070 (s2) */
+		void ApplyDecalRender(CMatrix *mtw, zdb::CNode *node, float opacity, CPnt3D *pos, CPnt3D *dir, zdb::CTexHandle *handle, CMatrix *worldToUV); /* release: a new pos (the first CPnt3D *) */ /* SOCOM 2: no projection */
 		void AttachDecal(unsigned int, float, CPnt3D *, unsigned int, zdb::AddonPoint **, zdb::CTexHandle *); /* release: a new pos (CPnt3D *) */
 		void RemoveDecal(zdb::CDecal *);
 		void DereferenceDecals(unsigned int);
 		static float m_AmbientLightScale;
 		static CMatrix *m_ModelToWorld;
-		static bool m_applyScaleColor;
 		static int m_customGlobalLightIdx;
 		static tag_GlobalLight m_customGlobalLight[4]; /* 512 bytes (was unsigned char[512]) */
 		static _word128 *m_dmaSubfaceChain;
@@ -425,15 +440,15 @@ public:
 		static int m_lightMapCnt;
 		static zdb::CTexHandle *m_lightMapTexture;
 		static int m_local_light_cnt;
-		static int m_mtl_band;
+		static CMaterial_band *m_mtl_band; /* SOCOM 2: the visual's material (was an int, always 0) */
 		static int m_primAlpha;
-		static float m_scaleColor[3];
 		static int m_shadowMapCnt;
+		static int m_projectedMapCnt; /* SOCOM 2: new; guess: the name */
 		static int m_specMapCnt;
 		static bool m_specMapGlobal;
 		static zdb::CLightMapVector m_specMapList;
 		static zdb::CTexHandle *m_specMapTexture;
-		static _word128 *m_sprEndOfMP;
+		static _word128 *m_sprEndOfMP; /* SOCOM 2: 57 qwords from the first command (the release: 40 from the first multipass entry) */
 		/* @socom-skeleton end Q23zdb7CVisual */
 
 		/* new in SOCOM 2 (vis_main.cpp, written with zParticle): four lens tints, each fading to
@@ -452,6 +467,7 @@ public:
 		static CPnt4D m_trueColorScale;    /* 0x5d8820 (s2): the four's product; w: what is added, 0.5 for rounding with it */
 		static CPnt4D m_trueColorScales[4]; /* 0x5d8830 (s2): written by zAnimTrueColorScaleTick (0x1e0bf0 (s2)) */
 		static bool m_applyLensTint;       /* 0x559a10 (s2) */
+		static bool m_lensTintByDistance;  /* 0x559a14 (s2): tints 2 and 3 reach full strength only near the camera (VuNodeSetup); nothing sets it */
 		static f32 m_lensTintTime;         /* 0x559a18 (s2): seconds until the targets are reached */
 	};
 
@@ -475,9 +491,11 @@ public:
 
 		void SetMeshTextureSelects(_word128* wtexture, _word128* wname);
 		void MarkRendered(); /* new in SOCOM 2 (0x376ae0 (s2)) */
+		_word128* GetLODChain(u32 lod); /* new in SOCOM 2 (0x376df0 (s2)) */
 
 		CMesh* m_clone_src;            /* +104: the mesh this one was cloned from */
 		CMeshDecal* m_mesh_decals;     /* +108: decal list (next at +4) */
+		CNode* m_node;                 /* SOCOM 2: new; +0x70 (s2): the root node of the copy (Clone); its matrix is above m_matrices */
 		u32 m_frame_rendered;          /* SOCOM 2: new; +0x74 (s2): the frame it was drawn in last (MarkRendered); guess: the name */
 		std::vector<CMeshLOD> m_lods;  /* +112 */
 		u32 m_mtx_count;               /* +124 */
@@ -494,7 +512,7 @@ public:
 		void AddLOD(zdb::CMesh *, float);
 		void SetLOD(unsigned int, float);
 		void SetLOD(unsigned int, unsigned int);
-		zdb::CMesh * Clone();
+		zdb::CMesh * Clone(zdb::CNode *node);
 		void SetMeshBuffer(_word128 *, _word128 *, _word128 *);
 		void RemoveMeshDecal(zdb::CMeshDecal *);
 		void DereferenceDecals(unsigned int);
@@ -504,8 +522,7 @@ public:
 		   name sheet -2 row 417; ApplyDecal / ApplyDecalRender by the callers' symmetry with
 		   CVisual, the sheet's rows 418 / 419 read them the other way) */
 		void AttachMeshDecal(f32 life, u32 tris, CTexHandle* handle);                    /* 0x325ea0 (release) */
-		s32 ApplyDecal(u32 matrix_id, f32 opacity, CPnt3D* proj, CPnt3D* dir, CMatrix* toUV, CTexHandle* handle); /* 0x325fb0 (release): the walk */
-		void ApplyDecalRender(CMatrix* mtw, u32 matrix_id, CPnt3D* proj, f32 opacity, CPnt3D* dir, CTexHandle* handle, CMatrix* worldToUV); /* 0x3264b0 (release): the matrices */
+		s32 ApplyDecal(CMatrix* mtw, u32 matrix_id, f32 opacity, CPnt3D* dir, CTexHandle* handle, CMatrix* worldToUV); /* 0x325fb0 (release), 0x376010 (s2) */
 	};
 
 	/* vtype 2: a part of a CMesh drawn with one of its matrices (CPipe::RenderMesh copies the
@@ -629,6 +646,7 @@ public:
 		/* @socom-skeleton decl Q23zdb10CMeshDecal */
 public:
 		static void PutTempDecal(zdb::CMeshDecal *);
+		static void PutPermDecal(zdb::CMeshDecal *); /* new in SOCOM 2 (0x37c060 (s2)) */
 		void FreeMem();
 		static CMeshDecalPool m_permPool;
 		/* @socom-skeleton end Q23zdb10CMeshDecal */
@@ -659,8 +677,9 @@ public:
 namespace zdb
 {
 	/* free functions defined in vis_main.cpp, vis_decal.cpp, vis_texfx.cpp (GLOBAL symbols) */
-	void CalcWorldToUV(CPnt3D *, CPnt3D *, CPnt3D *, zdb::CTexture *, float, CMatrix *);
-	void CalcWorldToUV(CPnt3D *, CPnt3D *, zdb::CTexture *, float, CMatrix *);
+	void CalcWorldToUV(CPnt3D *pos, CPnt3D *dir, CPnt3D *up, float width, float size, CMatrix *out); /* SOCOM 2: the texture's width (was the texture) */
+	void CalcWorldToUV(CPnt3D *pos, CPnt3D *dir, float width, float size, CMatrix *out);
+	void CalcBasisMatrix(CPnt4D *dir, CPnt4D *pos, CMatrix *out); /* new in SOCOM 2 (0x2541e0 (s2)) */
 	bool UVCompare(CPnt3D *, CPnt3D *, CPnt3D *); /* 0x3134d0 returns 0/1 */
 	void LimitUVs(short *, short *, short *);
 

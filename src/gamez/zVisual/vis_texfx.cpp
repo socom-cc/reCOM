@@ -25,7 +25,8 @@
 #include "gamez/zNode/znode.h"
 #include "gamez/zTexture/ztex.h"
 #include "zvis.h"
-#include "gamez/zVideo/zvid.h" /* zVid.frameNumber (ScrollTexture) */
+#include "gamez/zVideo/zvid.h" /* zVid.frameNumber (Tick) */
+#include <math.h> /* fabsf */
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub uvlimit__3zdb */
@@ -34,12 +35,19 @@ short uvlimit = 20480;
 }
 
 /* @socom-skeleton stub m_texfxfreepool__Q23zdb10CTextureFX */
+/* s2_proto: removed; (0x48e54c) the same pointer inside the object at 0x5d8b10 (s2) */
 namespace zdb {
+/* s2_proto 0x5d8b1c: new; the free pool, a member of the object at 0x5d8b10 (s2) */
 RTPool<CTextureFX> *CTextureFX::m_texfxfreepool;
+
+/* s2_proto 0x5d8b20: new; the ids' counter, the same object's last word */
+s32 CTextureFX::m_texfxcount;
 }
 
 /* @socom-skeleton stub m_texfxpool__Q23zdb10CTextureFX */
+/* s2_proto: removed; (0x52a328) the same list inside that object */
 namespace zdb {
+/* s2_proto 0x5d8b14: new; the running effects, the same object's first member (its nodes' end) */
 std::list<CTextureFX *> CTextureFX::m_texfxpool;
 }
 
@@ -49,33 +57,29 @@ static CVisData vdata; /* 96 bytes in the ELF (0x511c50): the vertex walker of S
 }
 
 /* @socom-skeleton stub InitScrollTexture__Q23zdb10CTextureFXFffbPQ23zdb7CVisualPQ23zdb5CNode */
-void zdb::CTextureFX::InitScrollTexture(float du, float dv, bool scroll, zdb::CVisual *visual, zdb::CNode *node)
-{
-	/* 0x3142f0: the speeds, the visual, the node's instance (0 without a node) and the type
-	 * (1 scrolling, 2 still); m_frame is left as it was */
-	m_du = du;
-	m_dv = dv;
-	m_visual = visual;
-	m_vid = node != NULL ? node->m_vid : 0;
-	m_type = scroll ? 1 : 2;
-}
+/* s2_proto: removed; CTextureFX::Add does it */
 
 /* @socom-skeleton stub Init__Q23zdb10CTextureFXFv */
-void zdb::CTextureFX::Init()
+/* s2_proto 0x37de70: deviating; the pool's size is an argument; the ids' counter starts at 0 */
+void zdb::CTextureFX::Init(u32 count)
 {
 	/* 0x3142b0 (CGame::StartEngine): a free pool of 20 effects */
-	m_texfxfreepool = new RTPool<CTextureFX>(20);
+	m_texfxfreepool = new RTPool<CTextureFX>(count);
+	m_texfxcount = 0;
 }
 
 /* @socom-skeleton stub Uninit__Q23zdb10CTextureFXFv */
+/* s2_proto 0x37dd50: deviating; the ids' counter is cleared */
 void zdb::CTextureFX::Uninit()
 {
 	/* 0x314280: the free pool and its effects deleted */
 	delete m_texfxfreepool;
 	m_texfxfreepool = NULL;
+	m_texfxcount = 0;
 }
 
 /* @socom-skeleton stub Clear__Q23zdb10CTextureFXFb */
+/* s2_proto 0x37dd90: deviating; compiler only; the lists are reached through the object's address */
 void zdb::CTextureFX::Clear(bool deletePool)
 {
 	/* 0x314170 (CMission::Close): every running effect goes back to the free pool (appended)
@@ -91,30 +95,111 @@ void zdb::CTextureFX::Clear(bool deletePool)
 }
 
 /* @socom-skeleton stub InTexfxpool__Q23zdb10CTextureFXFPQ23zdb7CVisual */
-bool zdb::CTextureFX::InTexfxpool(zdb::CVisual *visual)
+/* s2_proto 0x37d930: deviating; returns the effect, was true */
+zdb::CTextureFX * zdb::CTextureFX::InTexfxpool(zdb::CVisual *visual)
 {
 	/* 0x3140c0: whether a running effect has this visual */
 	for (std::list<CTextureFX *>::iterator it = m_texfxpool.begin(); it != m_texfxpool.end(); ++it)
 	{
 		if ((*it)->m_visual == visual)
-			return true;
+			return *it;
 	}
 
-	return false;
+	return NULL;
+}
+
+/* s2_proto 0x37db90: new; the visual's effect, or a new one from the free pool, gets these speeds; the id: a negative one is the next free one, that of an effect that was there stays */
+s32 zdb::CTextureFX::Add(f32 du, f32 dv, bool scroll, zdb::CVisual *visual, zdb::CNode *node, s32 id)
+{
+	/* CNode::ScrollTexture (0x258cc8 (s2)). Returns the effect's id. ELF quirk kept: an id is
+	   stored in 8 bits, the one returned for a new effect is not cut to them */
+	CTextureFX *fx = InTexfxpool(visual);
+
+	if (fx == NULL)
+	{
+		fx = m_texfxfreepool->GetNext(true);
+		m_texfxpool.push_back(fx);
+
+		if (id < 0)
+		{
+			m_texfxcount++;
+			id = m_texfxcount - 1;
+		}
+
+		fx->m_id = id;
+	}
+	else
+		id = fx->m_id;
+
+	if (fx != NULL)
+	{
+		fx->m_du = du;
+		fx->m_dv = dv;
+		fx->m_still = 1;
+
+		if (!(fabsf(fx->m_du) <= 1e-5f /* 0x3727c5ac */ && fabsf(fx->m_dv) <= 1e-5f))
+			fx->m_still = 0;
+
+		fx->m_u = 0.0f;
+		fx->m_v = 0.0f;
+		fx->m_visual = visual;
+		fx->m_vid = node != NULL ? node->m_vid : 0;
+		fx->m_type = scroll ? 1 : 2;
+	}
+
+	return id;
+}
+
+/* s2_proto 0x37da70: new; the speeds of every running effect with the id */
+void zdb::CTextureFX::SetScrollSpeed(s32 id, f32 du, f32 dv)
+{
+	/* zAnimScrollMotionBegin (0x1dda10 (s2)) */
+	for (std::list<CTextureFX *>::iterator it = m_texfxpool.begin(); it != m_texfxpool.end(); ++it)
+	{
+		CTextureFX *fx = *it;
+
+		if (id != (s32)fx->m_id)
+			continue;
+
+		fx->m_du = du;
+		fx->m_dv = dv;
+		fx->m_still = 1;
+
+		if (!(fabsf(fx->m_du) <= 1e-5f /* 0x3727c5ac */ && fabsf(fx->m_dv) <= 1e-5f))
+			fx->m_still = 0;
+	}
+}
+
+/* s2_proto 0x37d9b0: new; every running effect with the id moves by du, dv at once */
+void zdb::CTextureFX::AddScroll(s32 id, f32 du, f32 dv, bool base, bool subface)
+{
+	/* zAnimScrollMotionTick (0x1dd78c, 0x1dd8d4 (s2)) */
+	for (std::list<CTextureFX *>::iterator it = m_texfxpool.begin(); it != m_texfxpool.end(); ++it)
+	{
+		if (id == (s32)(*it)->m_id)
+			(*it)->ScrollTexture(du, dv, base, subface);
+	}
 }
 
 /* @socom-skeleton stub Tick__Q23zdb10CTextureFXFf */
+/* s2_proto 0x37d850: deviating; the once-a-frame test moved here from ScrollTexture; an effect at rest is passed over; the move is du * dT, dv * dT */
 void zdb::CTextureFX::Tick(float dT)
 {
 	/* 0x314010 (CNode::VisualEffectsTick): every running effect of type 1 scrolls */
 	for (std::list<CTextureFX *>::iterator it = m_texfxpool.begin(); it != m_texfxpool.end(); ++it)
 	{
-		if ((*it)->m_type == 1)
-			(*it)->ScrollTexture(dT);
+		CTextureFX *fx = *it;
+
+		if (fx->m_type != 1 || fx->m_still || (u8)zVid.frameNumber == fx->m_frame)
+			continue;
+
+		fx->m_frame = (u8)zVid.frameNumber;
+		fx->ScrollTexture(fx->m_du * dT, fx->m_dv * dT, fx->m_base, fx->m_subface);
 	}
 }
 
 /* @socom-skeleton stub LimitUVs__3zdbFPsPsPs */
+/* s2_proto 0x37d2f0: deviating; compiler only; uvlimit is read again for each store */
 void zdb::LimitUVs(short *uv0, short *uv1, short *uv2)
 {
 	/* 0x313d30: a triangle's three UVs (s16 u, v; 4096 = one texture repeat) are kept near 0:
@@ -147,46 +232,67 @@ void zdb::LimitUVs(short *uv0, short *uv1, short *uv2)
 
 /* @socom-skeleton stub ScrollTexture__Q23zdb10CTextureFXFf */
 /* release 0x32c8c0: deviating; compiler only; the two float-to-int conversions inline (cvt.w.s, was fptosi calls) */
-void zdb::CTextureFX::ScrollTexture(float dT)
+/* s2_proto 0x37d610: deviating; the move is given, not made from the speeds; a move below one UV step is kept for the next call; base / subface take a part of the chain */
+void zdb::CTextureFX::ScrollTexture(float du, float dv, bool base, bool subface)
 {
-	/* 0x313bc0: once a frame (m_frame against the frame number's low byte), every vertex of
-	 * the visual's instance chain moves by the speeds times dT (4096 a repeat, s16 UV at
-	 * record +8 / +10), and each triangle's UVs are brought back near 0 (LimitUVs) after its
-	 * third vertex. ELF quirk kept: the walk is by index entry, so a vertex shared by several
-	 * triangles moves once for each. */
-	u8 frame = (u8)zVid.frameNumber;
+	/* 0x313bc0: every vertex of the visual's instance chain moves by du, dv (4096 a repeat,
+	 * s16 UV at record +8 / +10), and each triangle's UVs are brought back near 0 (LimitUVs)
+	 * after its third vertex. ELF quirk kept: the walk is by index entry, so a vertex shared by
+	 * several triangles moves once for each. The release: once a frame, by the speeds times dT.
+	 * SOCOM 2, kept: a move that did reach the UVs drops the fraction left over; a chain that
+	 * ends within a triangle leaves m_u and m_v. */
+	s16 su = (s16)(s32)(4096.0f * (du + m_u));
+	s16 sv = (s16)(s32)(4096.0f * (dv + m_v));
 
-	if (m_frame == frame)
-		return;
+	if (su != 0 || sv != 0)
+	{
+	CVisData *data;
 
-	m_frame = frame;
-
-	s16 du = (s16)(s32)(4096.0f * (m_du * dT));
-	s16 dv = (s16)(s32)(4096.0f * (m_dv * dT));
-	CVisData *data = vdata.SelectVertex(m_visual, m_vid, 0);
+	if (subface)
+		data = vdata.SelectSubfaceVertex(m_visual, m_vid, 0);
+	else if (base)
+		data = vdata.SelectBaseVertex(m_visual, m_vid, 0);
+	else
+		data = vdata.SelectVertex(m_visual, m_vid, 0);
 
 	while (data != NULL)
 	{
 		s16 *uv0 = data->m_vertex + 4;
-		uv0[0] += du;
-		uv0[1] += dv;
+		uv0[0] += su;
+		uv0[1] += sv;
 		data = data->NextVertex(1);
 
 		if (data == NULL)
 			return;
 
 		s16 *uv1 = data->m_vertex + 4;
-		uv1[0] += du;
-		uv1[1] += dv;
+		uv1[0] += su;
+		uv1[1] += sv;
 		data = data->NextVertex(1);
 
 		if (data == NULL)
 			return;
 
 		s16 *uv2 = data->m_vertex + 4;
-		uv2[0] += du;
-		uv2[1] += dv;
+		uv2[0] += su;
+		uv2[1] += sv;
 		LimitUVs(uv0, uv1, uv2);
 		data = data->NextVertex(1);
 	}
+	}
+
+	if (du != 0.0f && su == 0)
+		m_u += du;
+	else
+		m_u = 0.0f;
+
+	if (dv != 0.0f && sv == 0)
+		m_v += dv;
+	else
+		m_v = 0.0f;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x5d8af8: new; the exit record of the running effects' list (__register_global_object) */
+/* s2_proto: removed; (0x52a318) that exit record, at 0x5d8af8 (s2) now */
+/* s2_proto: removed; (0x48e550) the empty byte that the library's list is made with */

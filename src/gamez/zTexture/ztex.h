@@ -381,30 +381,46 @@ public:
 		}
 	};
 
-	/* A texture effect (16 bytes, no DWARF; layout from InitScrollTexture 0x3142f0 and
-	 * ScrollTexture 0x313bc0, member names invented): UV speeds of one visual's instance. */
+	/* A texture effect (no DWARF; layout from InitScrollTexture 0x3142f0 and ScrollTexture
+	 * 0x313bc0, member names invented): UV speeds of one visual's instance. SOCOM 2: 28 bytes, was
+	 * 16; the running effects, the free pool and the ids' counter are one object (0x5d8b10 (s2)) that the
+	 * static functions take as their first argument. */
 	class CTextureFX
 	{
 	public:
-		static void Init();
+		/* inline in RTPool (0x37e158 (s2)) */
+		CTextureFX() : m_still(0), m_base(0), m_subface(0) {}
+
+		static void Init(u32 count); /* SOCOM 2: the count (was 20) */
 		/* @socom-skeleton decl Q23zdb10CTextureFX */
 public:
-		void InitScrollTexture(float, float, bool, zdb::CVisual *, zdb::CNode *);
 		static void Uninit();
 		static void Clear(bool);
-		static bool InTexfxpool(zdb::CVisual *); /* bool: 0x3140c0 returns 1 / 0 */
+		static CTextureFX * InTexfxpool(zdb::CVisual *); /* SOCOM 2: the effect (was bool) */
 		static void Tick(float); /* static: 0x314010 walks m_texfxpool */
-		void ScrollTexture(float);
+		void ScrollTexture(float du, float dv, bool base, bool subface);
 		static RTPool<CTextureFX> *m_texfxfreepool; /* Init 0x3142b0: new RTPool(20) */
 		static std::list<CTextureFX *> m_texfxpool;  /* the running effects (MSL list, 12 bytes) */
 		/* @socom-skeleton end Q23zdb10CTextureFX */
 
+		/* new in SOCOM 2: effects are grouped by an id */
+		static s32 Add(f32 du, f32 dv, bool scroll, CVisual* visual, CNode* node, s32 id); /* 0x37db90 (s2) */
+		static void SetScrollSpeed(s32 id, f32 du, f32 dv);                                /* 0x37da70 (s2) */
+		static void AddScroll(s32 id, f32 du, f32 dv, bool base, bool subface);            /* 0x37d9b0 (s2) */
+		static s32 m_texfxcount; /* 0x5d8b20 (s2): the next id; name invented */
+
 		f32 m_du;            /* +0x0: u per second */
 		f32 m_dv;            /* +0x4: v per second */
-		CVisual* m_visual;   /* +0x8 */
-		u16 m_vid;           /* +0xc: the node's instance (m_vid), 0 without a node */
+		f32 m_u;             /* +0x8: SOCOM 2: the part of a move too small for the UVs yet */
+		f32 m_v;             /* +0xc */
+		CVisual* m_visual;   /* +0x8; +0x10 (s2) */
+		u16 m_vid;           /* +0xc; +0x14 (s2): the node's instance (m_vid), 0 without a node */
 		u8 m_type;           /* +0xe: 1 scrolls (InitScrollTexture's flag set), 2 is kept still */
 		u8 m_frame;          /* +0xf: low byte of the frame number of the last scroll */
+		u32 m_id : 8;        /* +0x18: SOCOM 2: the group (Add) */
+		u32 m_still : 1;     /* both speeds are 0: Tick passes over it */
+		u32 m_base : 1;      /* only the packets before the subfaces; nothing sets it */
+		u32 m_subface : 1;   /* only the subface packets; nothing sets it */
 	};
 
 	/* A ripple (56 bytes, no DWARF; the fields Tick 0x231dd0 reads, names invented). Nothing

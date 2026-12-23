@@ -75,7 +75,7 @@ bool CGame::StartEngine()
 	 * after CWorld::Init (0x20e6fc, 0x20e704). */
 	zTaskScheduler.Clear();
 	zdb::CRipple::Init();
-	zdb::CTextureFX::Init();
+	zdb::CTextureFX::Init(20);
 	CValve::Init();
 	zdb::CTexture::Init();
 	C2D::Init();

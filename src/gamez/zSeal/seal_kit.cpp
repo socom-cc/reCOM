@@ -669,10 +669,6 @@ void CZKit::Init()
 		if (player)
 		{
 			zdb::CCamera *camera = zdb::CWorld::m_world->m_camera;
-			zdb::CVisual::m_applyScaleColor = false;
-			zdb::CVisual::m_scaleColor[0] = 1.0f;
-			zdb::CVisual::m_scaleColor[1] = 1.0f;
-			zdb::CVisual::m_scaleColor[2] = 1.0f;
 			zdb::CVisual::SetLensTint(CPnt4D(1.0f, 1.0f, 1.0f, 0.0f), 0.0f); /* the release: Particle's lens tint off (0x2be7bc (release)); SOCOM 2 keeps the tint in CVisual */
 			Particle::SetLensTint(false);
 			camera->m_fog_color = zdb::CVisual::m_basefog_color;
@@ -2571,10 +2567,6 @@ void CZKit::Apply_LensEffects(bool enable, CPnt3D *tint)
 	if (!enable)
 	{
 		CPnt3D white(1.0f, 1.0f, 1.0f);
-		zdb::CVisual::m_applyScaleColor = false;
-		zdb::CVisual::m_scaleColor[0] = white.x;
-		zdb::CVisual::m_scaleColor[1] = white.y;
-		zdb::CVisual::m_scaleColor[2] = white.z;
 		zdb::CVisual::SetLensTint(CPnt4D(white.x, white.y, white.z, 0.0f), 0.0f); /* the particles' tint: Particle's in the release (0x2b98ac (release)), CVisual's in SOCOM 2 */
 		Particle::SetLensTint(false);
 		camera->m_fog_color = zdb::CVisual::m_basefog_color;
@@ -2584,10 +2576,6 @@ void CZKit::Apply_LensEffects(bool enable, CPnt3D *tint)
 
 	if (tint != NULL)
 	{
-		zdb::CVisual::m_applyScaleColor = true;
-		zdb::CVisual::m_scaleColor[0] = tint->x;
-		zdb::CVisual::m_scaleColor[1] = tint->y;
-		zdb::CVisual::m_scaleColor[2] = tint->z;
 		zdb::CVisual::SetLensTint(CPnt4D(tint->x, tint->y, tint->z, 0.0f), 0.0f); /* the release: Particle's (0x2b9960 (release)) */
 		Particle::SetLensTint(true);
 

@@ -58,6 +58,69 @@
 #include "vis_local.h"
 #include "zvis.h"
 /* @socom-skeleton end include */
+#include "gamez/zNode/node_world.h" /* SOCOM 2: CWorld::GetTexHandle */
+
+/* s2_proto 0x54eda0: new; the unit's static initialiser: the four words below */
+/* s2_proto 0x5d8a70: new; a material's default m_direction; its words 0x5d8a74, 0x5d8a78, 0x5d8a7c */
+static const CPnt4D _MaterialDirection(0.0f, 1.0f, 0.0f, 0.0f);
+
+/* inline in SOCOM 2 (resize 0x37a450 (s2), insert 0x379ff0 (s2)) */
+zdb::CMaterial_band::CMaterial_band()
+{
+	m_rgb = CPnt3D::zero;
+	m_opacity = 0.0f;
+	m_intensity = 0.0f;
+	m_type = 0;
+	m_unk18 = 0;
+	m_owns_name = 0;
+	m_unused = 0; /* port: the ELF leaves the other 31 bits */
+	m_direction = _MaterialDirection;
+	m_ramp = 0.80000002f /* 0x3f4ccccd */;
+	m_inv_ramp = m_ramp != 0.0f ? 1.0f / m_ramp : 0.0f;
+	m_name = NULL;
+}
+
+/* inline in SOCOM 2 */
+zdb::CMaterial_band::CMaterial_band(const CMaterial_band &other)
+{
+	*this = other;
+}
+
+/* inline in SOCOM 2: a name of its own is freed */
+zdb::CMaterial_band::~CMaterial_band()
+{
+	if (m_owns_name)
+	{
+		if (m_name != NULL)
+			_zfree(m_name, "vis_bands.cpp", 303);
+
+		m_name = NULL;
+	}
+}
+
+/* s2_proto 0x378e70: new; a member copy; a name of the other's own is copied too */
+zdb::CMaterial_band & zdb::CMaterial_band::operator=(const CMaterial_band &other)
+{
+	/* ELF quirk kept: an owned name held before is not freed */
+	m_rgb = other.m_rgb;
+	m_opacity = other.m_opacity;
+	m_intensity = other.m_intensity;
+	m_unk18 = other.m_unk18;
+	m_owns_name = other.m_owns_name;
+	m_unused = other.m_unused;
+	m_type = other.m_type;
+	m_direction = other.m_direction;
+	m_ramp = other.m_ramp;
+	m_inv_ramp = other.m_inv_ramp;
+	m_name = NULL;
+
+	if (other.m_owns_name)
+		m_name = _zstrdup(other.m_name, "vis_bands.cpp", 293);
+	else
+		m_name = other.m_name;
+
+	return *this;
+}
 
 /* port: file-local helper, not an ELF function - the band objects' Read bodies (0x310fa0,
    0x310d50, 0x310a80) are one pattern: the key's records copied in as they are, the vector
@@ -80,6 +143,7 @@ static void ReadBands(BandObject *bands, zar::CZAR *zfile, const char *name)
 }
 
 /* @socom-skeleton stub __ct__Q23zdb11CLOD_ObjectFv */
+/* s2_proto 0x379130: deviating; compiler only; the empty vector has no allocator word */
 zdb::CLOD_Object::CLOD_Object()
 {
 	/* 0x3110b0 (the band objects' constructors are alike: an empty vector, m_bandMax 256) */
@@ -87,6 +151,7 @@ zdb::CLOD_Object::CLOD_Object()
 }
 
 /* @socom-skeleton stub __dt__Q23zdb11CLOD_ObjectFv */
+/* s2_proto 0x3790c0: deviating; compiler only; no swap with an empty vector before the storage goes */
 zdb::CLOD_Object::~CLOD_Object()
 {
 	/* 0x311040 (alike for every band object): the vector's storage freed (its own dtor) */
@@ -94,6 +159,7 @@ zdb::CLOD_Object::~CLOD_Object()
 }
 
 /* @socom-skeleton stub Read__Q23zdb11CLOD_ObjectFPQ23zdb9CSaveLoad */
+/* s2_proto 0x379020: deviating; compiler only; the key's size is 4 bytes further */
 void zdb::CLOD_Object::Read(zdb::CSaveLoad *sload)
 {
 	/* 0x310fa0 (CSaveLoad::Load): the "LOD_Object" records (32 bytes: near / far range
@@ -104,6 +170,7 @@ void zdb::CLOD_Object::Read(zdb::CSaveLoad *sload)
 }
 
 /* @socom-skeleton stub __ct__Q23zdb15CSubSurf_ObjectFv */
+/* s2_proto 0x379000: deviating; compiler only; the empty vector has no allocator word */
 zdb::CSubSurf_Object::CSubSurf_Object()
 {
 	/* 0x310f50 */
@@ -111,6 +178,7 @@ zdb::CSubSurf_Object::CSubSurf_Object()
 }
 
 /* @socom-skeleton stub __dt__Q23zdb15CSubSurf_ObjectFv */
+/* s2_proto 0x378f90: deviating; compiler only; no swap with an empty vector before the storage goes */
 zdb::CSubSurf_Object::~CSubSurf_Object()
 {
 	/* 0x310ee0 */
@@ -118,6 +186,7 @@ zdb::CSubSurf_Object::~CSubSurf_Object()
 }
 
 /* @socom-skeleton stub __ct__Q23zdb16CMaterial_ObjectFv */
+/* s2_proto 0x378e50: deviating; compiler only; the empty vector has no allocator word */
 zdb::CMaterial_Object::CMaterial_Object()
 {
 	/* 0x310e90 */
@@ -125,6 +194,7 @@ zdb::CMaterial_Object::CMaterial_Object()
 }
 
 /* @socom-skeleton stub __dt__Q23zdb16CMaterial_ObjectFv */
+/* s2_proto 0x378de0: deviating; compiler only; no swap with an empty vector before the storage goes */
 zdb::CMaterial_Object::~CMaterial_Object()
 {
 	/* 0x310e20 */
@@ -132,18 +202,61 @@ zdb::CMaterial_Object::~CMaterial_Object()
 }
 
 /* @socom-skeleton stub Read__Q23zdb16CMaterial_ObjectFPQ23zdb9CSaveLoad */
+/* s2_proto 0x378c30: deviating; a key for each record ("Material_Palette"), 60 bytes each; a record with a texture name gets the texture */
 void zdb::CMaterial_Object::Read(zdb::CSaveLoad *sload)
 {
-	/* 0x310d50 (CSaveLoad::Load): the "Material_Object" records (28 bytes: colour,
-	 * opacity, intensity, material id and a blend-mode pointer, stored as the exporter left
-	 * it). Nothing else in the ELF reads the world's material object. */
+	/* 0x310d50 (CSaveLoad::Load): the materials a visual's m_material_band (1-based) picks from.
+	 * SOCOM 1: the "Material_Object" records (28 bytes) as they are, read by nothing else.
+	 * SOCOM 2: "Material_Palette" has one key a material: "dat" the record, "tex_name" the name
+	 * of its texture. A record that has a name becomes an environment map (type 2) of that
+	 * texture, CVisual::m_specMapTexture when it is not found. */
 	if (sload == NULL)
 		return;
 
-	ReadBands(this, &sload->m_zfile, "Material_Object");
+	zar::CZAR *zfile = &sload->m_zfile;
+	zar::CKey *palette = zfile->OpenKey("Material_Palette");
+
+	if (palette == NULL)
+		return;
+
+	u32 count = palette->size();
+	resize(count);
+
+	for (u32 i = 0; i < count; i++)
+	{
+		zar::CKey *key = (*palette)[i];
+		zfile->OpenKey(key);
+
+		CMaterial_band *band = &(*this)[i];
+		zfile->Fetch("dat", band, 60);
+		zfile->Fetch("tex_name", &band->m_name);
+
+		if (band->m_owns_name)
+		{
+			char *name = band->m_name;
+
+			if (name != NULL)
+				band->m_texture = CWorld::GetTexHandle(name);
+
+			if (band->m_texture == NULL)
+				band->m_texture = CVisual::m_specMapTexture;
+
+			band->m_type = 2;
+
+			if (name != NULL)
+				_zfree(name, "vis_bands.cpp", 467);
+
+			band->m_owns_name = 0;
+		}
+
+		zfile->CloseKey(key);
+	}
+
+	zfile->CloseKey(palette);
 }
 
 /* @socom-skeleton stub __ct__Q23zdb16CPreLight_ObjectFv */
+/* s2_proto 0x378c10: deviating; compiler only; the empty vector has no allocator word */
 zdb::CPreLight_Object::CPreLight_Object()
 {
 	/* 0x310d00 */
@@ -151,6 +264,7 @@ zdb::CPreLight_Object::CPreLight_Object()
 }
 
 /* @socom-skeleton stub __dt__Q23zdb16CPreLight_ObjectFv */
+/* s2_proto 0x378ba0: deviating; compiler only; no swap with an empty vector before the storage goes */
 zdb::CPreLight_Object::~CPreLight_Object()
 {
 	/* 0x310c90 */
@@ -158,6 +272,7 @@ zdb::CPreLight_Object::~CPreLight_Object()
 }
 
 /* @socom-skeleton stub __ct__Q23zdb24CScrollingTexture_ObjectFv */
+/* s2_proto 0x378af0: deviating; compiler only; the empty vector has no allocator word */
 zdb::CScrollingTexture_Object::CScrollingTexture_Object()
 {
 	/* 0x310bb0 */
@@ -165,6 +280,7 @@ zdb::CScrollingTexture_Object::CScrollingTexture_Object()
 }
 
 /* @socom-skeleton stub __dt__Q23zdb24CScrollingTexture_ObjectFv */
+/* s2_proto 0x378a80: deviating; compiler only; no swap with an empty vector before the storage goes */
 zdb::CScrollingTexture_Object::~CScrollingTexture_Object()
 {
 	/* 0x310b40 */
@@ -172,6 +288,7 @@ zdb::CScrollingTexture_Object::~CScrollingTexture_Object()
 }
 
 /* @socom-skeleton stub Read__Q23zdb24CScrollingTexture_ObjectFPQ23zdb9CSaveLoad */
+/* s2_proto 0x3789c0: deviating; compiler only; the key's size is 4 bytes further */
 void zdb::CScrollingTexture_Object::Read(zdb::CSaveLoad *sload)
 {
 	/* 0x310a80 (CSaveLoad::Load): the "TextureScroll_Object" records (520 bytes: model
@@ -183,16 +300,16 @@ void zdb::CScrollingTexture_Object::Read(zdb::CSaveLoad *sload)
 }
 
 /* @socom-skeleton stub Clear__Q23zdb8CVisDataFv */
+/* s2_proto 0x378970: deviating; the packet numbers are gone; the packet pointers are compared with m_pkt_last */
 void zdb::CVisData::Clear()
 {
-	/* 0x310a30 (the texture word and the vertex, colour and normal cursors are left) */
+	/* 0x310a30 (the texture word and the vertex, colour and normal cursors are left, SOCOM 2: m_pkt_last
+	   too) */
 	m_mesh_vertex = NULL;
 	m_color_base = NULL;
 	m_chain = NULL;
 	m_index_pos = 0;
 	m_index = NULL;
-	m_pkt_count = 0;
-	m_pkt_idx = 0;
 	m_pkt = NULL;
 	m_index_first = 0;
 	m_index_end = 0;
@@ -203,32 +320,67 @@ void zdb::CVisData::Clear()
 	m_decompress = NULL;
 	m_matrix_id = 0xffff;
 	m_saved_pkt = NULL;
-	m_saved_pkt_idx = 0xffff;
 }
 
 /* @socom-skeleton stub SelectVertex__Q23zdb8CVisDataFPQ23zdb7CVisualUiUi */
+/* s2_proto 0x3788e0: deviating; the last packet's pointer for the count */
 zdb::CVisData * zdb::CVisData::SelectVertex(zdb::CVisual *visual, unsigned int vid, unsigned int index)
 {
 	/* 0x3109a0: start on instance vid's chain at index number index */
 	Clear();
 	m_chain = visual->m_buffers[vid];
-	m_pkt_count = m_chain->u16[0];
+	m_pkt_last = m_chain + m_chain->u16[0];
 	m_pkt = m_chain + 1;
 	m_index_pos = index;
-	m_pkt_idx = 0;
-	return SearchVertex();
+	return SearchVertex(false);
+}
+
+/* s2_proto 0x378850: new; SelectVertex for a walk over the vertex records (index numbers are vertex numbers) */
+zdb::CVisData * zdb::CVisData::SelectPosVertex(zdb::CVisual *visual, unsigned int vid, unsigned int index)
+{
+	Clear();
+	m_chain = visual->m_buffers[vid];
+	m_pkt_last = m_chain + m_chain->u16[0];
+	m_pkt = m_chain + 1;
+	m_index_pos = index;
+	return SearchVertex(true);
+}
+
+/* s2_proto 0x3787b0: new; the name is invented; SelectVertex over the chain's packets before the last header.u16[7] ones (caller CTextureFX::ScrollTexture) */
+zdb::CVisData * zdb::CVisData::SelectBaseVertex(zdb::CVisual *visual, unsigned int vid, unsigned int index)
+{
+	Clear();
+	m_chain = visual->m_buffers[vid];
+	m_pkt_last = m_chain + m_chain->u16[0] - m_chain->u16[7];
+	m_pkt = m_chain + 1;
+	m_index_pos = index;
+	return SearchVertex(false);
+}
+
+/* s2_proto 0x378710: new; the name is invented; SelectVertex over the subface packets: from packet header.u16[6] + 1 (caller CTextureFX::ScrollTexture) */
+zdb::CVisData * zdb::CVisData::SelectSubfaceVertex(zdb::CVisual *visual, unsigned int vid, unsigned int index)
+{
+	/* ELF quirk kept: the last packet is number header.u16[7] - the packets' count, not the
+	   first one's number plus the count */
+	Clear();
+	m_chain = visual->m_buffers[vid];
+	m_pkt_last = m_chain + m_chain->u16[7];
+	m_pkt = m_chain + m_chain->u16[6] + 1;
+	m_index_pos = index;
+	return SearchVertex(false);
 }
 
 /* @socom-skeleton stub SearchVertex__Q23zdb8CVisDataFv */
 /* release 0x328470: deviating; the flag byte of the index list is found by the pointer's low two bits being 3 (was every third step) */
-zdb::CVisData * zdb::CVisData::SearchVertex()
+/* s2_proto 0x378500: deviating; by_vertex: a batch counts its vertices, not three a triangle; m_pkt_last */
+zdb::CVisData * zdb::CVisData::SearchVertex(bool by_vertex)
 {
 	/* 0x3107b0: walk the packets from the current one to the vertex batch that starts at
 	   (or after) the wanted index number, noting the colour buffer (type 4) and the texture
 	   word (types 3, 5) on the way. NULL (and cleared) when the chain ends. ELF quirks kept:
 	   a batch that starts before the wanted index is skipped, so the walk into a batch
 	   below never runs; the first vertex of a batch is record 0 whatever its index entry. */
-	while (m_pkt_idx < m_pkt_count)
+	while (m_pkt <= m_pkt_last)
 	{
 		u8 type = m_pkt->u8[2];
 
@@ -247,7 +399,7 @@ zdb::CVisData * zdb::CVisData::SearchVertex()
 			m_vertex_count = m_batch_hdr[2];
 			m_tri_count = m_batch_hdr[3];
 			m_index_first = m_index_end;
-			m_index_end += m_tri_count * 3;
+			m_index_end += by_vertex ? m_vertex_count : m_tri_count * 3;
 
 			if (!(m_index_first < m_index_pos) && m_index_pos < m_index_end)
 			{
@@ -279,7 +431,6 @@ zdb::CVisData * zdb::CVisData::SearchVertex()
 			m_color = reinterpret_cast<u32*>(m_pkt->u32[1]);
 		}
 
-		m_pkt_idx++;
 		m_pkt++;
 	}
 
@@ -288,6 +439,7 @@ zdb::CVisData * zdb::CVisData::SearchVertex()
 }
 
 /* @socom-skeleton stub ReplaceTextureData__Q23zdb8CVisDataFP1 */
+/* s2_proto 0x378460: deviating; m_pkt_last */
 void zdb::CVisData::ReplaceTextureData(unsigned __int128 *qwc)
 {
 	/* 0x310700: every texture select of the selected chain (type 5 REF, or an unresolved
@@ -295,10 +447,9 @@ void zdb::CVisData::ReplaceTextureData(unsigned __int128 *qwc)
 	 * m_dmaRefVu). ELF quirks kept: a replaced type 5 keeps the new qword's byte 2 as its type
 	 * and loses one qword when a type 8 block follows */
 	const _word128* select = reinterpret_cast<const _word128*>(qwc);
-	m_pkt_idx = 0;
 	m_pkt = m_chain + 1;
 
-	for (; m_pkt_idx < m_pkt_count; m_pkt_idx++, m_pkt++)
+	for (; m_pkt <= m_pkt_last; m_pkt++)
 	{
 		u8 type = m_pkt->u8[2];
 
@@ -318,49 +469,26 @@ void zdb::CVisData::ReplaceTextureData(unsigned __int128 *qwc)
 }
 
 /* @socom-skeleton body SetBilinear__Q23zdb8CVisDataFP1Ui */
-void zdb::CVisData::SetBilinear(unsigned __int128 *qwc, unsigned int bilinear)
-	{
-		/* 0x310650: the chain's first type 8 packet: its data's second qword starts with the
-		   TEX1 value; MMAG (bit 5) and MMIN (bits 6-8) are set from the flag, through the
-		   uncached mirror (0x20000000) */
-		_word128* chain = reinterpret_cast<_word128*>(qwc);
-
-		m_pkt_count = chain->u16[0];
-		m_pkt_idx = 0;
-		m_pkt = chain + 1;
-
-		while (m_pkt_idx < m_pkt_count)
-		{
-			if (m_pkt->u8[2] == 8)
-			{
-				u8* reg = reinterpret_cast<u8*>((m_pkt->u32[1] + 16) | 0x20000000);
-
-				*reinterpret_cast<u16*>(reg) = (*reinterpret_cast<u16*>(reg) & ~0x1c0) | ((bilinear & 7) << 6);
-				*reg = (*reg & ~0x20) | ((bilinear & 1) << 5);
-				return;
-			}
-
-			m_pkt_idx++;
-			m_pkt++;
-		}
-	}
+/* s2_proto: removed; nothing called it any more */
 
 /* release 0x328290: new; SelectMeshVertex (name sheet row 208, accepted 2026-12-03, approved-names.tsv) */
+/* s2_proto 0x3783e0: deviating; the detail level's own chain (GetLODChain(0)), was the first instance's */
 zdb::CVisData * zdb::CVisData::SelectMeshVertex(zdb::CMesh *mesh, unsigned int matrix_id)
 {
 	/* the mesh counterpart of SelectVertex (caller CMesh::ApplyDecal 0x325fb0
-	   (release)): the mesh's first instance chain, the batches of matrix matrix_id */
+	   (release)): the chain of the mesh's first detail level (the release: its first instance's), the
+	   batches of matrix matrix_id */
 	Clear();
-	m_chain = mesh->m_buffers[0];
-	m_pkt_count = m_chain->u16[0];
+	m_chain = mesh->GetLODChain(0);
+	m_pkt_last = m_chain + m_chain->u16[0];
 	m_pkt = m_chain + 1;
 	m_matrix_id = matrix_id;
-	m_pkt_idx = 0;
 	return SearchMeshVertex();
 }
 
 /* @socom-skeleton body NextVertex__Q23zdb8CVisDataFUi */
 /* release 0x3281c0: deviating; the flag byte of the index list is found by the pointer's low two bits being 3 (was the index number since the batch's first, modulo 3) */
+/* s2_proto 0x378310: deviating; m_pkt_last; SearchVertex's argument is false */
 namespace zdb {
 CVisData* CVisData::NextVertex(u32 count)
 	{
@@ -371,9 +499,8 @@ CVisData* CVisData::NextVertex(u32 count)
 
 		if (!(m_index_pos < m_index_end))
 		{
-			m_pkt_idx++;
 			m_pkt++;
-			return SearchVertex();
+			return SearchVertex(false);
 		}
 
 		m_index += count;
@@ -389,47 +516,74 @@ CVisData* CVisData::NextVertex(u32 count)
 	}
 }
 
+/* s2_proto 0x378290: new; NextVertex(1) of a walk begun with SelectPosVertex: the next vertex record and colour */
+zdb::CVisData * zdb::CVisData::NextPosVertex()
+{
+	m_index_pos += 1;
+
+	if (!(m_index_pos < m_index_end))
+	{
+		m_pkt++;
+		return SearchVertex(true);
+	}
+
+	m_vertex += 8;
+	m_color += 1;
+	return this;
+}
+
 /* release 0x3280c0: new; SearchMeshVertex (name: the user's decision, name sheet -2 row 406) */
+/* s2_proto 0x378110: deviating; a type 10 packet names its own matrix (the word at +8), and a batch of mode 2 without the wanted one is taken when a later type 10 packet before the index list has it */
 zdb::CVisData * zdb::CVisData::SearchMeshVertex()
 {
-	/* the outer search of the mesh walk: a type 9 packet whose +0x18 word is m_matrix_id
-	   opens its batches; the next type 10 packet of such a run, when its mode (halfword +8,
-	   low two bits) is 2, is the batch: its counts (+10 triangles, +14 vertices), its records
-	   from +16, and the position saved for ResumeAfter; then the inner search. Clear and NULL
-	   at the end of the chain. */
-	bool found = false;
-
-	while (m_pkt_idx < m_pkt_count)
+	/* the outer search of the mesh walk: a type 10 packet whose word at +8 is m_matrix_id and
+	   whose mode (its data's halfword +8, low two bits) is 2 is the batch: its counts (+10
+	   triangles, +14 vertices), its records from +16, and the position saved for ResumeAfter;
+	   then the inner search. A batch of mode 2 of another matrix is looked past, up to its
+	   index list (type 11): when a type 10 packet on the way has the matrix, the first of
+	   them is taken; else the walk goes on after them. Clear and NULL at the end of the chain. */
+	while (m_pkt <= m_pkt_last)
 	{
-		u8 type = m_pkt->u8[2];
-
-		if (type == 10)
+		if (m_pkt->u8[2] == 10)
 		{
-			if (found)
+			bool found = m_pkt->u32[2] == m_matrix_id;
+			u8* data = reinterpret_cast<u8*>(m_pkt->u32[1]);
+
+			if ((*reinterpret_cast<u16*>(data + 8) & 3) == 2)
 			{
-				u8* data = reinterpret_cast<u8*>(m_pkt->u32[1]);
-
-				m_tri_count = *reinterpret_cast<u16*>(data + 10);
-				m_vertex_count = *reinterpret_cast<u16*>(data + 14);
-				found = false;
-
-				if ((*reinterpret_cast<u16*>(data + 8) & 3) == 2)
+				if (!found)
 				{
+					_word128* next = m_pkt + 1;
+
+					while (!found && next <= m_pkt_last)
+					{
+						if (next->u8[2] == 10)
+						{
+							if (next->u32[2] == m_matrix_id)
+								found = true;
+						}
+						else if (next->u8[2] == 11)
+							break;
+
+						next++;
+					}
+
+					if (!found)
+						m_pkt = next;
+				}
+
+				if (found)
+				{
+					m_tri_count = *reinterpret_cast<u16*>(data + 10);
+					m_vertex_count = *reinterpret_cast<u16*>(data + 14);
 					m_saved_pkt = m_pkt;
-					m_saved_pkt_idx = m_pkt_idx;
 					m_mesh_vertex = reinterpret_cast<s16*>(data + 16);
 					m_vertex_base = m_mesh_vertex;
 					return SearchMeshVertexInPacket();
 				}
 			}
 		}
-		else if (type == 9)
-		{
-			if (reinterpret_cast<u32*>(m_pkt)[6] == m_matrix_id) /* the word at +0x18 (the next tag's third) */
-				found = true;
-		}
 
-		m_pkt_idx++;
 		m_pkt++;
 	}
 
@@ -438,11 +592,12 @@ zdb::CVisData * zdb::CVisData::SearchMeshVertex()
 }
 
 /* release 0x327fc0: new; SearchMeshVertexInPacket (name sheet row 207, accepted 2026-12-03, approved-names.tsv) */
+/* s2_proto 0x378010: deviating; m_pkt_last */
 zdb::CVisData * zdb::CVisData::SearchMeshVertexInPacket()
 {
 	/* the inner search: on to the batch's index list (a type 11 packet), noting the
 	   texture word (types 3, 5) on the way; Clear and NULL at the end of the chain */
-	while (m_pkt_idx < m_pkt_count)
+	while (m_pkt <= m_pkt_last)
 	{
 		u8 type = m_pkt->u8[2];
 
@@ -469,7 +624,6 @@ zdb::CVisData * zdb::CVisData::SearchMeshVertexInPacket()
 			}
 		}
 
-		m_pkt_idx++;
 		m_pkt++;
 	}
 
@@ -478,6 +632,7 @@ zdb::CVisData * zdb::CVisData::SearchMeshVertexInPacket()
 }
 
 /* release 0x327ee0: new; NextMeshVertex (name: the user's decision, name sheet -2 row 405) */
+/* s2_proto 0x377f30: deviating; m_pkt_last */
 zdb::CVisData * zdb::CVisData::NextMeshVertex(bool *crossed)
 {
 	/* NextVertex(1) of the mesh walk: *crossed is set when the batch ends and the search
@@ -487,7 +642,6 @@ zdb::CVisData * zdb::CVisData::NextMeshVertex(bool *crossed)
 
 	if (!(m_index_pos < m_index_end))
 	{
-		m_pkt_idx++;
 		m_pkt++;
 		*crossed = true;
 		return SearchMeshVertex();
@@ -506,22 +660,23 @@ zdb::CVisData * zdb::CVisData::NextMeshVertex(bool *crossed)
 }
 
 /* release 0x327eb0: new; ResumeAfter (name: the user's decision, name sheet -2 row 404) */
+/* s2_proto 0x377f10: deviating; m_pkt_last */
 zdb::CVisData * zdb::CVisData::ResumeAfter(const zdb::CVisData &other)
 {
 	/* this walk goes on just after the batch the other one stopped at */
 	m_pkt = other.m_saved_pkt + 1;
-	m_pkt_idx = other.m_saved_pkt_idx + 1;
-	m_pkt_count = other.m_pkt_count;
+	m_pkt_last = other.m_pkt_last;
 	return this;
 }
 
 /* release 0x327df0: new; SearchBatch (name: the user's decision, name sheet -2 row 403) */
+/* s2_proto 0x377e50: deviating; the matrix id comes from the type 10 packet itself; a type 9 packet is stepped over */
 zdb::CVisData * zdb::CVisData::SearchBatch(unsigned int key)
 {
-	/* the next batch of the run: a type 9 packet sets the matrix id, a type 10 packet is
-	   searched for the vertex whose halfword +6 is key; any other packet ends the run
+	/* the next batch of the run: a type 9 packet is stepped over, a type 10 packet names the
+	   matrix (the word at +8) and is searched for the vertex whose halfword +6 is key; any other packet ends the run
 	   (NULL, not cleared) */
-	while (m_pkt_idx < m_pkt_count)
+	while (m_pkt <= m_pkt_last)
 	{
 		u8 type = m_pkt->u8[2];
 
@@ -531,6 +686,7 @@ zdb::CVisData * zdb::CVisData::SearchBatch(unsigned int key)
 
 			m_tri_count = *reinterpret_cast<u16*>(data + 10);
 			m_vertex_count = *reinterpret_cast<u16*>(data + 14);
+			m_matrix_id = m_pkt->u32[2];
 			m_mesh_vertex = reinterpret_cast<s16*>(data + 16);
 			m_vertex_base = m_mesh_vertex;
 			return SearchBatchVertex(key);
@@ -539,8 +695,6 @@ zdb::CVisData * zdb::CVisData::SearchBatch(unsigned int key)
 		if (type != 9)
 			return NULL;
 
-		m_matrix_id = reinterpret_cast<u32*>(m_pkt)[6]; /* +0x18 */
-		m_pkt_idx++;
 		m_pkt++;
 	}
 
@@ -548,12 +702,13 @@ zdb::CVisData * zdb::CVisData::SearchBatch(unsigned int key)
 }
 
 /* release 0x327d00: new; SearchBatchVertex (name sheet row 206, accepted 2026-12-03, approved-names.tsv) */
+/* s2_proto 0x377d60: deviating; m_pkt_last */
 zdb::CVisData * zdb::CVisData::SearchBatchVertex(unsigned int key)
 {
 	/* in the current type 10 batch, the vertex record whose halfword +6 is key
 	   (m_mesh_vertex, NULL when none); the walk steps past the packet and returns this.
 	   NULL when the packet is not type 10; Clear and NULL at the end of the chain */
-	while (m_pkt_idx < m_pkt_count)
+	while (m_pkt <= m_pkt_last)
 	{
 		if (m_pkt->u8[2] != 10)
 			return NULL;
@@ -565,7 +720,6 @@ zdb::CVisData * zdb::CVisData::SearchBatchVertex(unsigned int key)
 		{
 			if (reinterpret_cast<u16*>(m_mesh_vertex)[3] == key)
 			{
-				m_pkt_idx++;
 				m_pkt++;
 				return this;
 			}
@@ -574,7 +728,6 @@ zdb::CVisData * zdb::CVisData::SearchBatchVertex(unsigned int key)
 		}
 
 		m_mesh_vertex = NULL;
-		m_pkt_idx++;
 		m_pkt++;
 		return this;
 	}
@@ -583,16 +736,32 @@ zdb::CVisData * zdb::CVisData::SearchBatchVertex(unsigned int key)
 	return NULL;
 }
 
+/* s2_proto 0x558a50: new; 1 / 255 (ColConvTo3D); the name is invented */
+static const float _ColorScale = 0.00392156886f /* 0x3b808081: the ELF's folded 1.0f / 255.0f (GCC r5900 folds toward zero: 0x3b808080) */;
+
 /* @socom-skeleton stub ColConvTo3D__FUi */
+/* s2_proto 0x377c80: deviating; compiler only; the scale is a constant, no longer set once by a guarded initialiser */
 CPnt3D ColConvTo3D(unsigned int color)
 {
-	/* 0x310460 (CClutter::Render): 0x00RRGGBB as r, g, b in 0-1 (the scale 1/255 set once,
-	 * init$1286) */
+	/* 0x310460 (CClutter::Render): 0x00RRGGBB as r, g, b in 0-1 */
 	/* @socom-skeleton stub scale$1285 */
-	static float scale = 0.00392156886f /* 0x3b808081: the ELF's folded 1.0f / 255.0f (GCC r5900 folds toward zero: 0x3b808080) */;
+	/* s2_proto: removed; (0x48e53c, with its guard init$1286 0x48e540) a constant now, _ColorScale above */
 	CPnt3D out;
-	out.x = scale * (f32)((color & 0xff0000) >> 16);
-	out.y = scale * (f32)((color & 0xff00) >> 8);
-	out.z = scale * (f32)(color & 0xff);
+	out.x = _ColorScale * (f32)((color & 0xff0000) >> 16);
+	out.y = _ColorScale * (f32)((color & 0xff00) >> 8);
+	out.z = _ColorScale * (f32)(color & 0xff);
 	return out;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x527ba8: new; the string "vis_bands.cpp" */
+/* s2_proto 0x527bc0: new; the string "Material_Palette" */
+/* s2_proto 0x527bd8: new; the string "dat" */
+/* s2_proto 0x527be0: new; the string "tex_name" */
+/* s2_proto 0x527c00: new; the string "vector::insert length error\n" */
+/* s2_proto 0x527c20: new; the string "Memory allocation failure" */
+/* s2_proto 0x527c40: new; the string "Memory allocation failure" */
+/* s2_proto 0x527c60: new; the string "Memory allocation failure" */
+/* s2_proto: removed; (0x4708c0) the string "Material_Object": the key is "Material_Palette" now */
+/* s2_proto: removed; (0x4708e0) the string "vector::insert length error\n", at 0x527c00 (s2) now */
+/* s2_proto: removed; (0x470900) the string "Memory allocation failure", at 0x527c20, 0x527c40 and 0x527c60 (s2) now */

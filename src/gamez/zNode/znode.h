@@ -105,7 +105,10 @@ namespace zdb
 	{
 		CMatrix m_matrix;
 		CBBox m_bbox;
-		u32 m_type;
+		u16 m_type;
+		u16 m_render_group : 2;     /* +0x5a: SetRenderGroup, SetDescendantRenderGroup */
+		u16 m_no_landmark_mode : 1; /* CPipe::SetupAtom and RenderWorld draw a landmark with it without LandmarkEnable */
+		u16 m_unused5a : 13;
 		u32 m_active : 1;
 		u32 m_dynamic_motion : 1;
 		u32 m_dynamic_light : 1;
@@ -160,6 +163,7 @@ namespace zdb
 		/* @socom-skeleton decl Q23zdb11CNodeVector */
 public:
 		zdb::CNode * GetNode(const char *);
+		CNode* GetNode(u32 index); /* 0x257540 (s2), new in SOCOM 2 */
 		bool Exists(const zdb::CNode *);
 		/* @socom-skeleton end Q23zdb11CNodeVector */
 	};
@@ -345,6 +349,7 @@ public:
 		void SetBlendMode(const zdb::BLENDMODE &, bool, bool, bool);
 		zdb::CMesh * GetMesh();
 		zdb::CSubMesh * GetSubMesh();
+		void UpdateMeshMatrices(CMesh* mesh); /* new in SOCOM 2 (0x258ee0 (s2)) */
 		zdb::CVisual * GetFirstVisual();
 		static zdb::CNode * Delete(zdb::CNode *);
 		/* @socom-skeleton end Q23zdb5CNode */

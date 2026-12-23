@@ -295,7 +295,7 @@ zdb::CNode * zdb::CNode::_Copy(zdb::CNode *other) const
 
 			if (mesh != NULL)
 			{
-				last_mesh = mesh->Clone();
+				last_mesh = mesh->Clone(other);
 				other->AddVisual(last_mesh);
 			}
 			else if (submesh != NULL)
@@ -1446,9 +1446,9 @@ void zdb::CNode::ApplyDecal(zdb::CNode *instance, float opacity, CPnt3D *pos, CP
 		BuildMTW(mtw);
 
 		if (up != NULL)
-			CalcWorldToUV(pos, proj, up, handle->m_texture, size, &worldToUV);
+			CalcWorldToUV(pos, proj, up, handle->m_texture->m_width, size, &worldToUV);
 		else
-			CalcWorldToUV(pos, proj, handle->m_texture, size, &worldToUV);
+			CalcWorldToUV(pos, proj, handle->m_texture->m_width, size, &worldToUV);
 
 		for (CVisualVector::iterator it = m_visual.begin(); it != m_visual.end(); ++it)
 		{
@@ -1465,10 +1465,10 @@ void zdb::CNode::ApplyDecal(zdb::CNode *instance, float opacity, CPnt3D *pos, CP
 
 				CSubMesh* sub = static_cast<CSubMesh*>(visual);
 
-				sub->m_mesh->ApplyDecalRender(&mtw, sub->m_matrix_id, proj, opacity, dir, handle, &worldToUV);
+				sub->m_mesh->ApplyDecal(&mtw, sub->m_matrix_id, opacity, dir, handle, &worldToUV);
 			}
 			else
-				visual->ApplyDecalRender(&mtw, instance, opacity, pos, proj, dir, handle, &worldToUV);
+				visual->ApplyDecalRender(&mtw, instance, opacity, pos, dir, handle, &worldToUV);
 		}
 	}
 
@@ -1518,12 +1518,7 @@ void zdb::CNode::ScrollTexture(zdb::CNode *instance, float du, float dv, bool sc
 		if (visual->m_vtype == 1)
 			return;
 
-		if (CTextureFX::InTexfxpool(visual))
-			continue;
-
-		CTextureFX* fx = CTextureFX::m_texfxfreepool->GetNext(true);
-		fx->InitScrollTexture(du, dv, scroll, visual, instance);
-		CTextureFX::m_texfxpool.push_back(fx);
+		CTextureFX::Add(du, dv, scroll, visual, instance, -1);
 	}
 
 	if (m_child.size() == 0)

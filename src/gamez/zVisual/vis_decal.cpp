@@ -102,17 +102,25 @@ static DecalBuilder* decal_builder;
 /* release 0x48e548: new; CMeshDecal::AddDecal's word cursor in the decal's block; name: the user's decision, row M244 */
 static u32 decal_word;
 
+/* s2_proto 0x558a54: new; how far past the unit square a decal's triangle may lie; the name is invented */
+static f32 _UVMargin = 0.200000004f /* 0x3e4ccccd */;
+/* 0x559a98 (s2), new in SOCOM 2 without a row in the map: UVCompare's bounds, set by the unit's static initialiser (0x54edd0 (s2)); invented names */
+static f32 _UVMax = 1.0f + _UVMargin;
+/* s2_proto 0x559a9c: new; the lower one. ELF quirk kept: -1 - 0.2, a whole repeat below the square */
+static f32 _UVMin = -1.0f - _UVMargin;
+
 /* @socom-skeleton stub UVCompare__3zdbFP6CPnt3DP6CPnt3DP6CPnt3D */
+/* s2_proto 0x37ca20: deviating; -1.2 to 1.2, was the unit square */
 bool zdb::UVCompare(CPnt3D *a, CPnt3D *b, CPnt3D *c)
 {
 	/* 0x3134d0: true when the bounding box of the three points (x = u, y = v) touches the
-	   unit square (returns 0/1; was declared void) */
+	   unit square (SOCOM 2: -1.2 to 1.2) (returns 0/1; was declared void) */
 	f32 lo = a->x < b->x ? a->x : b->x;
 
 	if (!(lo < c->x))
 		lo = c->x;
 
-	if (!(lo <= 1.0f))
+	if (!(lo <= _UVMax))
 		return false;
 
 	f32 hi = a->x <= b->x ? b->x : a->x;
@@ -120,7 +128,7 @@ bool zdb::UVCompare(CPnt3D *a, CPnt3D *b, CPnt3D *c)
 	if (hi <= c->x)
 		hi = c->x;
 
-	if (hi < 0.0f)
+	if (hi < _UVMin)
 		return false;
 
 	lo = a->y < b->y ? a->y : b->y;
@@ -128,7 +136,7 @@ bool zdb::UVCompare(CPnt3D *a, CPnt3D *b, CPnt3D *c)
 	if (!(lo < c->y))
 		lo = c->y;
 
-	if (!(lo <= 1.0f))
+	if (!(lo <= _UVMax))
 		return false;
 
 	hi = a->y <= b->y ? b->y : a->y;
@@ -136,13 +144,14 @@ bool zdb::UVCompare(CPnt3D *a, CPnt3D *b, CPnt3D *c)
 	if (hi <= c->y)
 		hi = c->y;
 
-	if (hi < 0.0f)
+	if (hi < _UVMin)
 		return false;
 
 	return true;
 }
 
 /* @socom-skeleton stub Init__Q23zdb10CDecalPoolFUiUi */
+/* s2_proto 0x37c9b0: deviating; compiler only; the array object is 32 bytes (was 28) */
 void zdb::CDecalPool::Init(unsigned int base, unsigned int overflow)
 {
 	/* 0x313460: base + overflow decals made up front, with the in-use list (m_count and
@@ -153,6 +162,7 @@ void zdb::CDecalPool::Init(unsigned int base, unsigned int overflow)
 }
 
 /* @socom-skeleton stub Get__Q23zdb10CDecalPoolFb */
+/* s2_proto 0x37c930: deviating; GetNext always gets true (it reads it nowhere) */
 zdb::CDecal * zdb::CDecalPool::Get(bool recycle)
 {
 	/* 0x3133e0: the next free decal; one taken beyond m_base marks the oldest for
@@ -161,7 +171,7 @@ zdb::CDecal * zdb::CDecalPool::Get(bool recycle)
 
 	if (m_count < m_base + m_overflow)
 	{
-		decal = m_array->GetNext(recycle);
+		decal = m_array->GetNext(true);
 
 		if (decal != NULL)
 		{
@@ -176,6 +186,7 @@ zdb::CDecal * zdb::CDecalPool::Get(bool recycle)
 }
 
 /* @socom-skeleton body RecycleTick__Q23zdb10CDecalPoolFv */
+/* s2_proto 0x37c8a0: deviating; compiler only; addresses; the count is read again */
 namespace zdb {
 void CDecalPool::RecycleTick()
 	{
@@ -195,6 +206,7 @@ void CDecalPool::RecycleTick()
 }
 
 /* release 0x32bf00: new; CDecalPool::RemoveAll (name: the user's decision, name sheet -2 row 416) */
+/* s2_proto 0x37c7e0: deviating; compiler only; addresses; the count is read again */
 void zdb::CDecalPool::RemoveAll()
 {
 	/* CWorld::RemoveDecals 0x230cc0 (release), on CDecal::m_tempPool and m_permPool: first
@@ -208,6 +220,7 @@ void zdb::CDecalPool::RemoveAll()
 }
 
 /* @socom-skeleton stub PutTempDecal__Q23zdb6CDecalFPQ23zdb6CDecal */
+/* s2_proto 0x37c7a0: deviating; compiler only; addresses */
 void zdb::CDecal::PutTempDecal(zdb::CDecal *decal)
 {
 	/* 0x313320: back into the temp pool; one pending recycle fewer */
@@ -227,6 +240,7 @@ void zdb::CDecal::PutPermDecal(zdb::CDecal *decal)
 }
 
 /* release 0x32bab0: new; the group's constructor (name: the user's decision, name sheet -2 row 415) */
+/* 0x37c3d0 (s2): compiler only; the vectors are cleared in line */
 DecalBuilderGroup::DecalBuilderGroup()
 {
 	m_uv.x = CPnt3D::zero.x;
@@ -237,6 +251,7 @@ DecalBuilderGroup::DecalBuilderGroup()
 }
 
 /* release 0x32ba40: new; CreateDecalBuilder (name: the user's decision, name sheet -2 row 414) */
+/* s2_proto 0x37c360: deviating; compiler only; the vector is cleared in line */
 void zdb::CreateDecalBuilder()
 {
 	DecalBuilder* builder = new DecalBuilder;
@@ -258,12 +273,14 @@ void zdb::ResetDecalBuilder()
 }
 
 /* release 0x32b990: new; the group's destructor (name: the user's decision, name sheet -2 row 412) */
+/* 0x37c290 (s2): compiler only; the vectors' storage is freed in line */
 DecalBuilderGroup::~DecalBuilderGroup()
 {
 	m_matrix_ids.clear(); /* its size word set to 0 before the two vectors go */
 }
 
 /* release 0x32b910: new; DestroyDecalBuilder (name: the user's decision, name sheet -2 row 411) */
+/* s2_proto 0x37c200: deviating; compiler only; the vector's storage is freed in line */
 void zdb::DestroyDecalBuilder()
 {
 	decal_builder->m_group_count = 0;
@@ -273,12 +290,14 @@ void zdb::DestroyDecalBuilder()
 }
 
 /* release 0x32b8c0: new; DecalBuilderPushIndex (name: the user's decision, name sheet -2 row 410) */
+/* s2_proto 0x37c1c0: deviating; compiler only; insert for push_back */
 void zdb::DecalBuilderPushIndex(unsigned int slot)
 {
 	decal_builder->m_indices.push_back(slot);
 }
 
 /* @socom-skeleton stub Init__Q23zdb14CMeshDecalPoolFUiUi */
+/* s2_proto 0x37c150: deviating; compiler only; the array object is 32 bytes (was 28) */
 void zdb::CMeshDecalPool::Init(unsigned int base, unsigned int overflow)
 {
 	/* 0x313280 */
@@ -288,6 +307,7 @@ void zdb::CMeshDecalPool::Init(unsigned int base, unsigned int overflow)
 }
 
 /* release 0x32b7d0: new; CMeshDecalPool::Get (name: the user's decision, name sheet -2 row 409) */
+/* s2_proto 0x37c0d0: deviating; GetNext always gets true (it reads it nowhere) */
 zdb::CMeshDecal * zdb::CMeshDecalPool::Get(bool recycle)
 {
 	/* the masked bytes of CDecalPool::Get on the CMeshDecal array */
@@ -295,7 +315,7 @@ zdb::CMeshDecal * zdb::CMeshDecalPool::Get(bool recycle)
 
 	if (m_count < m_base + m_overflow)
 	{
-		decal = m_array->GetNext(recycle);
+		decal = m_array->GetNext(true);
 
 		if (decal != NULL)
 		{
@@ -311,7 +331,15 @@ zdb::CMeshDecal * zdb::CMeshDecalPool::Get(bool recycle)
 
 /* release 0x32c600: new; RTArray<zdb::CMeshDecal>::GetNext (template, rt/rtarray.h; compiler-made here for CMeshDecalPool::Get; name sheet row 209, accepted 2026-12-03, approved-names.tsv): the bytes of RTArray<zdb::CDecal>::GetNext */
 
+/* s2_proto 0x37c060: new; back into the permanent pool */
+void zdb::CMeshDecal::PutPermDecal(zdb::CMeshDecal *decal)
+{
+	m_permPool.m_count--;
+	m_permPool.m_array->PutBack(decal);
+}
+
 /* @socom-skeleton stub PutTempDecal__Q23zdb10CMeshDecalFPQ23zdb10CMeshDecal */
+/* s2_proto 0x37c090: deviating; compiler only; addresses */
 void zdb::CMeshDecal::PutTempDecal(zdb::CMeshDecal *decal)
 {
 	/* 0x313240 */
@@ -324,6 +352,7 @@ void zdb::CMeshDecal::PutTempDecal(zdb::CMeshDecal *decal)
 
 /* @socom-skeleton body RecycleTick__Q23zdb14CMeshDecalPoolFv */
 /* release 0x32b6e0: deviating; the inlined FreeMem's _free line tag 534 (was 518) */
+/* s2_proto 0x37bfa0: deviating; _zfree, line tag 541 */
 namespace zdb {
 void CMeshDecalPool::RecycleTick()
 	{
@@ -338,7 +367,7 @@ void CMeshDecalPool::RecycleTick()
 			decal->m_mesh->RemoveMeshDecal(decal);
 
 			if (decal->m_mem != NULL) /* the low 28 bits freed (dsll32 / dsrl32 0x3131ec), as FreeMem */
-				_free((void*)((u32)decal->m_mem & 0x0fffffff), "vis_decal.cpp", 534); /* was 518 */
+				_zfree((void*)((u32)decal->m_mem & 0x0fffffff), "vis_decal.cpp", 541); /* the release: _free, 534 */
 
 			decal->m_mem = NULL;
 			decal->m_chain = NULL;
@@ -350,6 +379,7 @@ void CMeshDecalPool::RecycleTick()
 
 /* @socom-skeleton stub AddDecal__Q23zdb6CDecalFfPPQ23zdb10AddonPointUiPQ23zdb10CTexHandlePQ23zdb7CVisualUi */
 /* release 0x32bb60: deviating; a new pos argument, copied to m_pos (+0x110); m_next is no longer cleared here (AttachDecal does it) */
+/* s2_proto 0x37c430: deviating; compiler only; the order of the loads and stores */
 void zdb::CDecal::AddDecal(float opacity, CPnt3D *pos, zdb::AddonPoint **points, unsigned int, zdb::CTexHandle *handle, zdb::CVisual *visual, unsigned int vid)
 {
 	/* 0x312e80: fill the decal from three points: the texture's VU select tag and a DMA REF
@@ -446,12 +476,13 @@ void zdb::CDecal::Tick(float)
 
 /* @socom-skeleton stub FreeMem__Q23zdb10CMeshDecalFv */
 /* release 0x32b690: deviating; the _free line tag 534 (was 518) */
+/* s2_proto 0x37bf50: deviating; _zfree, line tag 541 */
 void zdb::CMeshDecal::FreeMem()
 {
 	/* 0x312e20: the block freed by its address's low 28 bits (dsll32 / dsrl32 4 at 0x312e38:
 	 * an uncached alias freed as its cached address) */
 	if (m_mem != NULL)
-		_free((void*)((u32)m_mem & 0x0fffffff), "vis_decal.cpp", 534); /* was 518 */
+		_zfree((void*)((u32)m_mem & 0x0fffffff), "vis_decal.cpp", 541); /* the release: _free, 534 */
 
 	m_mem = NULL;
 	m_chain = NULL;
@@ -459,6 +490,7 @@ void zdb::CMeshDecal::FreeMem()
 }
 
 /* release 0x32b4c0: new; DecalBuilderAddGroup (name: the user's decision, name sheet -2 row 408) */
+/* s2_proto 0x37bda0: deviating; compiler only; insert for push_back; CVisData's members are 4 bytes lower */
 void zdb::DecalBuilderAddGroup(s16 *record, unsigned int matrix_id, CPnt3D *uv, u16 vertex, s16 slot, zdb::CVisData *data)
 {
 	/* a new group for a vertex of a taken triangle: its uv, number and slot, its record and
@@ -499,6 +531,7 @@ void zdb::DecalBuilderAddGroup(s16 *record, unsigned int matrix_id, CPnt3D *uv, 
 }
 
 /* release 0x32aad0: new; CMeshDecal::AddDecal (name: the user's decision, name sheet -2 row 407) */
+/* s2_proto 0x37b350: deviating; the _malloc line tag 829 */
 void zdb::CMeshDecal::AddDecal(float life, unsigned int tris, zdb::CTexHandle *handle, zdb::CMesh *mesh, std::vector<CMatrix*> *matrices)
 {
 	/* the decal's block from the builder: one VIF batch for each batch of the run that holds
@@ -553,7 +586,7 @@ void zdb::CMeshDecal::AddDecal(float life, unsigned int tris, zdb::CTexHandle *h
 	}
 
 	m_qwc = batches * 2 + 1;
-	m_mem = _malloc((qwc + m_qwc) * 16, "vis_decal.cpp", 809);
+	m_mem = _malloc((qwc + m_qwc) * 16, "vis_decal.cpp", 829); /* the release: 809 */
 	m_chain = reinterpret_cast<_word128*>(static_cast<u8*>(m_mem) + qwc * 16);
 	decal_word = 0;
 
@@ -708,3 +741,9 @@ void zdb::CMeshDecalPool::Uninit()
 	m_count = 0;
 	m_recycle = 0;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x37ce20: new; CDecal's destructor out of line, for RTArray's delete[] */
+/* s2_proto 0x37ce70: new; CDecal's constructor out of line, for RTArray's new[] */
+/* s2_proto 0x37d140: new; CMeshDecal's destructor out of line, for RTArray's delete[] */
+/* s2_proto 0x37d2d0: new; CMeshDecal's constructor out of line, for RTArray's new[] */
