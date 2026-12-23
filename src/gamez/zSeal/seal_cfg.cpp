@@ -270,9 +270,8 @@ AnimType CZSealBody::BaseAnim_0(AnimType type, SEAL_ITEM item)
 /* release 0x28a610: deviating; BodyAddAnim takes the archive index -1 (load by name); the script's ready flag is a byte at +0x4 (zAnim's CZSIScriptCommon); members at the release's offsets */
 /* s2_proto: removed; CScriptArchive::ReadMotionRdr (0x2044a0 (s2)) reads the records, with their flags by motion.rdr's own tags, AnimSet::Load (0x318140 (s2)) takes the transitions; the first body is set up as every other */
 
-/* Interim, until the last user is worked (parts 2 to 4 of zSeal, docs/apache-proto/notes/stage4-zSeal.md): SOCOM 2
- * has the anim type in the active anim and takes the record of a type from the anim set (AnimSet::PickVariant), so
- * none of these is there any more. */
+/* Interim, until the last user is worked (parts 3 and 4 of zSeal: seal.cpp, seal_env.cpp;
+ * docs/apache-proto/notes/stage4-zSeal.md): SOCOM 2 has neither of these two, both are written out there */
 
 /* port: no symbol - the loop time and the share of it that is played (CZBodyAnim::TrueLoopTime until SOCOM 2) */
 f32 CZSealBody::LoopTime(CZSIScriptCommon *anim)
@@ -280,93 +279,10 @@ f32 CZSealBody::LoopTime(CZSIScriptCommon *anim)
 	return anim->m_tf * CZBodyAnim::TrueLoopTime(anim);
 }
 
-/* port: no symbol - the record at an index of motion.rdr, NULL without one (CBody::GetAnimById's until SOCOM 2) */
-CZSIScriptCommon * CZSealBody::BodyAnim(int id)
-{
-	if (id < 0)
-		return NULL;
-
-	return (u32)id < m_body_anims.size() ? m_body_anims[id] : NULL;
-}
-
-/* port: no symbol - the type the bound anim set gives the record (CZBodyAnim::m_animType until SOCOM 2, which looks
- * the animations up by type in the shared anim table) */
-AnimType CZSealBody::TypeOfAnim(const CZSIScriptCommon *anim)
-{
-	return anim != NULL && anim->m_id < m_anim_types.size() ? m_anim_types[anim->m_id] : AnimType::animTypeUndefined;
-}
-
-/* port: no symbol - an active anim of the record, as the type the bound set gives it */
-ACTIVE_ANIM * CZSealBody::NewActiveAnim(CZSIScriptCommon *anim)
-{
-	return m_active_anim_pool.GetActiveAnim(anim, (int)TypeOfAnim(anim));
-}
-
-/* port: no symbol - the first body part with that id, NULL if none (CBody::FindBodyPart's until SOCOM 2) */
-CZBodyPart * CZSealBody::BodyPartOfId(int id)
-{
-	for (std::vector<CZBodyPart*>::iterator it = m_body_parts.begin(); it != m_body_parts.end(); ++it)
-	{
-		if (*it != NULL && (*it)->m_id == id)
-			return *it;
-	}
-
-	return NULL;
-}
-
-/* port: no symbol - the records of both archives, each kept at its index in motion.rdr */
-void CZSealBody::AddBodyAnims()
-{
-	CScriptArchive *archives[2] = { zBoneGetArchive(), zBoneGetMissionArchive() };
-
-	for (s32 n = 0; n < 2; n++)
-	{
-		s32 count = archives[n]->m_anims.size();
-
-		if (m_body_anims.size() < (u32)count)
-			m_body_anims.resize(count, NULL);
-
-		if (m_anim_types.size() < (u32)count)
-			m_anim_types.resize(count, AnimType::animTypeUndefined);
-
-		for (s32 i = 1; i < count; i++)
-		{
-			if (archives[n]->m_anims[i] != NULL)
-				m_body_anims[i] = archives[n]->m_anims[i];
-		}
-	}
-}
-
-/* port: no symbol - each record gets the type that a new anim set gives it, those of the old set lose theirs (BindAnimSet's until SOCOM 2) */
-void CZSealBody::TypeBodyAnims(AnimSet *old, AnimSet *set)
-{
-	if (old != NULL)
-	{
-		for (s16 type = 0; type < (s16)old->m_anims.size(); type++)
-		{
-			CZSIScriptCommon *anim = BodyAnim(old->AnimId((AnimType)type));
-
-			if (anim != NULL)
-				m_anim_types[anim->m_id] = AnimType::animTypeUndefined;
-		}
-	}
-
-	for (s16 type = 0; type < (s16)set->m_anims.size(); type++)
-	{
-		CZSIScriptCommon *anim = BodyAnim(set->AnimId((AnimType)type));
-
-		if (anim != NULL)
-			m_anim_types[anim->m_id] = (AnimType)type;
-	}
-}
-
 /* port: no symbol - the record of a type in the bound anim set (0x27ea80) */
 CZSIScriptCommon * CZSealBody::GetAnimByType(AnimType type)
 {
-	if (m_animset == NULL)
-		return NULL;
-
-	return BodyAnim(m_animset->AnimId(type));
+	return m_animset != NULL ? m_animset->PickVariant(type, m_anim_variant) : NULL;
 }
 
 /* @socom-skeleton stub AnimSetup__10CZSealBodyFv */
@@ -391,8 +307,6 @@ bool CZSealBody::AnimSetup(bool rebind)
 
 		for (s32 i = 0; i < count; i++)
 			BodyAddAnim(archive, i);
-
-		AddBodyAnims(); /* interim */
 	}
 
 	zBoneSetArchive(NULL);
@@ -419,7 +333,6 @@ bool CZSealBody::AnimSetup(bool rebind)
 		m_interp1 = 0.0f;
 		m_interp2 = 0.0f;
 		CSealAnim::AnimRefresh(this, active);
-		m_take_snapshot = true; /* interim, as below */
 		Snap();
 	}
 
@@ -475,7 +388,7 @@ void CZSealBody::BindAnimSet(AnimSet *set, AnimType type, int state, bool force)
 {
 	/* 0x27e7b0: no overlay, an empty stack, the set with its max motion, then a blend of that
 	 * type, posed and snapped. A carried body is first returned to base and detached (states
-	 * 10 / 9). PushBlend has a fifth argument, 0 here (zSeal part 2). */
+	 * 10 / 9). */
 	if (set == NULL || (set == m_animset && !force))
 		return;
 
@@ -507,10 +420,9 @@ void CZSealBody::BindAnimSet(AnimSet *set, AnimType type, int state, bool force)
 	ClearStack(0, true);
 	m_prev_animset = m_animset;
 	m_animset = set;
-	TypeBodyAnims(m_prev_animset, m_animset); /* interim */
 	m_anim_variant = 0;
 	SetMaxMotion();
-	PushBlend(type, state & 0xff, false);
+	PushBlend(type, state & 0xff, false, 0);
 	m_blends.Top()->SetRepresentativeWt(1.0f);
 	m_desiredState = (SEAL_STATE)(s8)state;
 	Snap();

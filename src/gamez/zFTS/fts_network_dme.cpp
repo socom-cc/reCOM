@@ -107,10 +107,11 @@ bool DMERegister()
 	NetRegisterApplicationMessage(&PacketTypeZAnim, ZAnimNetworkPacketHandler);
 
 	NetRegisterMessageStart();
-	NetMessageField(blend, blend, 1, 1);
+	NetMessageField(blend, blend, 2, 1); /* SOCOM 2: 8 bytes, the kind at +4 is new */
 	NetMessageField(blend, blend + 2, 2, 1);
-	NetMessageField(blend, blend + 4, 1, 1);
-	NetMessageField(blend, blend + 5, 1, 1);
+	NetMessageField(blend, blend + 4, 2, 1);
+	NetMessageField(blend, blend + 6, 1, 1);
+	NetMessageField(blend, blend + 7, 1, 1);
 	NetRegisterApplicationMessage(&PacketTypePushBlendAnim, PushBlendAnimPacketHandler);
 
 	/* 0x203fd0 (release): the DMENetInit packet (DMENetInitPacketHandler): the byte +2 first,

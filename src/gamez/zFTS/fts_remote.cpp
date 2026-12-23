@@ -194,12 +194,13 @@ struct DMENetInitPacket /* 7: release only (DMERegister 0x203fd0, DMENetInitPack
 	u8 arg;         /* +0x3 */
 	s8 vec[3];      /* +0x4: whole numbers, x y z */
 };
-struct PushBlendPacket /* 6 */
+struct PushBlendPacket /* 8 (SOCOM 1: 6) */
 {
-	u8 index;       /* +0x0 */
+	u16 index;      /* +0x0 */
 	s16 anim;       /* +0x2: AnimType */
-	u8 arg;         /* +0x4 */
-	u8 flag;        /* +0x5 */
+	u16 kind;       /* +0x4: CZSealBody::ReplayPushBlend's number */
+	u8 arg;         /* +0x6 */
+	u8 flag;        /* +0x7 */
 };
 struct HitPacket /* 6 */
 {
@@ -518,10 +519,11 @@ int HitPacketHandler(int, int, int, void *data)
 }
 
 /* @socom-skeleton stub NetSendPushBlend__FUiiib */
-void NetSendPushBlend(unsigned int index, int anim, int arg, bool flag)
+void NetSendPushBlend(unsigned int index, int anim, int arg, bool flag, int kind)
 {
-	/* 0x2038a0: broadcast a blend push for animations marked network_log */
-	if (theNetwork.m_bNetwork)
+	/* 0x2038a0: broadcast a blend push for animations marked network_log. SOCOM 2: not as a spectator; with the
+	 * kind of the push (0x2334b0 (s2)) */
+	if (theNetwork.m_bNetwork && !CZPersonaState::IsSpectator())
 	{
 		CAnimAuxData *aux = CAnimAuxData::Get(anim);
 
@@ -530,9 +532,10 @@ void NetSendPushBlend(unsigned int index, int anim, int arg, bool flag)
 			PushBlendPacket packet;
 			packet.index = index;
 			packet.anim = anim;
+			packet.kind = kind;
 			packet.arg = arg;
 			packet.flag = flag;
-			theNetwork.zNetSendApplicationMessage(64, theNetwork.m_GameConnectionIndex, -1, PacketTypePushBlendAnim, 6, (unsigned char *)&packet, false);
+			theNetwork.zNetSendApplicationMessage(64, theNetwork.m_GameConnectionIndex, -1, PacketTypePushBlendAnim, 8, (unsigned char *)&packet, false);
 		}
 	}
 }
@@ -541,7 +544,7 @@ void NetSendPushBlend(unsigned int index, int anim, int arg, bool flag)
 /* release 0x205eb0: deviating; source unchanged; CZNetGame's members 16 bytes further */
 int PushBlendAnimPacketHandler(int, int, int, void *data)
 {
-	/* 0x203830: push the blend on the seal while the game is in play; 6 bytes (was void) */
+	/* 0x203830: push the blend on the seal while the game is in play; 8 bytes (SOCOM 1: 6) */
 	CZNetGame *netGame = theMission.m_pNetGame;
 
 	if (netGame != NULL && netGame->m_mp_major_game_state == CZNetGame::MP_MAJOR_INPLAY)
@@ -550,10 +553,10 @@ int PushBlendAnimPacketHandler(int, int, int, void *data)
 		CZSealBody *seal = CZSealState::GetBodyFromObjectIndex(packet->index);
 
 		if (seal != NULL)
-			seal->PushBlend((AnimType)packet->anim, packet->arg, packet->flag);
+			seal->ReplayPushBlend((AnimType)packet->anim, packet->arg, packet->flag != 0, packet->kind);
 	}
 
-	return 6;
+	return 8;
 }
 
 /* release 0x205e10: new; name: the user's decision, row 315 */

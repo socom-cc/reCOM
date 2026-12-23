@@ -35,8 +35,27 @@ static unsigned char MultiplayerMsgStrings[28];
 /* @socom-skeleton stub theCharacterDynamics */
 CharacterDynamics theCharacterDynamics;
 
+/* s2_proto 0x2d8190: new; the defaults of theCharacterDynamics' throwing values, out of line (inline in the static initialiser until SOCOM 2) */
+THROW_PARAMS::THROW_PARAMS()
+{
+	m_abort_threshold = 0.150000006f /* 0x3e19999a */;
+	max_distance_stand = 600.0f;
+	max_distance_crouch = 300.0f;
+	toss_power_threshold = 0.600000024f /* 0x3f19999a */;
+	toss_aim_threshold = 0.300000012f /* 0x3e99999a */;
+}
+
+/* s2_proto 0x2d81d0: new; the defaults of its camera shake, out of line */
+CAM_WIGGLE::CAM_WIGGLE()
+{
+	amplitude = 22.0f;
+	duration = 0.600000024f /* 0x3f19999a */;
+	rate = 0.100000002f /* 0x3dcccccd */;
+}
+
 /* @socom-skeleton body Load__17CharacterDynamicsFRC8CRdrFile */
 /* release 0x296140: deviating; compiler only; sqrtf inline (sqrt.s) in the three-axis loop, other register and stack allocation */
+/* s2_proto 0x2d64f0: deviating; max_blink_rate is in degrees; of the prone pitch limits the sine is kept (was the cosine; the members keep their names), the aiming ones' still wait for part 3, see there; room for six cameras (was five) */
 void CharacterDynamics::Load(const CRdrFile &reader_ref)
 {
     _zrdr* reader = const_cast<CRdrFile *>(&reader_ref); /* port: the zrdr_find* calls take _zrdr * (Ghidra passes &param->super_zrdr) */
@@ -135,6 +154,9 @@ void CharacterDynamics::Load(const CRdrFile &reader_ref)
             m_proneZoomDeltaYaw = fval * RAD_TO_DEG;
         }
 
+        /* interim, until part 3 (seal_weapon.cpp): the ELF keeps the sines of these two (sinf, 0x2d6a50 (s2)), for the
+         * angle between the aim and the ground that its new aim function (0x3143a0 (s2)) holds against them. Our
+         * CalcAimGoal knows only the cosines: with the sines a prone seal would aim far steeper than its limits */
         m_cosProneMaxAimPitch = cosf(m_proneMaxAimPitch);
         m_cosProneMinAimPitch = cosf(m_proneMinAimPitch);
         m_cosProneMaxAimYaw = cosf(m_proneMaxAimYaw);
@@ -173,8 +195,8 @@ void CharacterDynamics::Load(const CRdrFile &reader_ref)
             m_proneMaxZoomAimYaw = fval * RAD_TO_DEG;
         }
 
-        m_cosProneMaxZoomAimPitch = cosf(m_proneMaxZoomAimPitch);
-        m_cosProneMinZoomAimPitch = cosf(m_proneMinZoomAimPitch);
+        m_cosProneMaxZoomAimPitch = sinf(m_proneMaxZoomAimPitch);
+        m_cosProneMinZoomAimPitch = sinf(m_proneMinZoomAimPitch);
         m_cosProneMaxZoomAimYaw = cosf(m_proneMaxZoomAimYaw);
 
         if (zrdr_findreal(reader, "max_look_pitch", &fval, 1))
@@ -217,7 +239,7 @@ void CharacterDynamics::Load(const CRdrFile &reader_ref)
         
         if (zrdr_findreal(reader, "max_blink_rate", &fval, 1))
         {
-            m_maxBlinkRate = fval;
+            m_maxBlinkRate = fval * RAD_TO_DEG;
         }
 
         if (zrdr_findreal(reader, "max_blink_angle", &fval, 1))
@@ -316,7 +338,7 @@ void CharacterDynamics::Load(const CRdrFile &reader_ref)
             m_zoomRate = fval;
         }
 
-        m_cam_params.reserve(5);
+        m_cam_params.reserve(6);
         
         CCameraParams back;
         CCameraParams side;
@@ -504,3 +526,9 @@ void CharacterDynamics::Load(const CRdrFile &reader_ref)
         m_minJumpHeight = fval * zdb::CWorld::m_scale;
     }
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x2d8160: new; library instance; std::vector<CharacterDynamics::CCameraParams>: reserve, a jump to it */
+/* s2_proto 0x521620: new; "Memory allocation failure", of the vector's insert and reserve (0x46adb0 in the release) */
+/* s2_proto 0x5596c4: new; CSealCtrl::m_bobbing1stperson_amplitude's second value (crawling), defined in seal_control.cpp */
+/* s2_proto: removed; strings of SOCOM 1's release: 0x46ad90 "vector::insert length error\n", 0x46adb0 "Memory allocation failure" (above) */

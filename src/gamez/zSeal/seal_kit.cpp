@@ -1951,10 +1951,7 @@ void CZKit::Recoil(CZFTSWeapon *weapon)
 	else if (max < m_retsize)
 		m_retsize = max;
 
-	m_body->m_recoilParam += 1.0f;
-
-	if (m_body->m_recoilParam > 1.0f)
-		m_body->m_recoilParam = 1.0f;
+	m_body->AddRecoil(weapon->GetRecoilPct());
 }
 
 /* @socom-skeleton stub Reload__5CZKitFv */

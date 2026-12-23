@@ -390,7 +390,7 @@ extern f32 throttleFudge;
 void SealInitCharacterDynamics();
 void ParentPistolToRHandCallback(void *, void *); /* seal_env.cpp 0x2987b0 */
 void ParentPistolToRThighAsGearCallback(void *, void *); /* seal_env.cpp 0x2986e0 */
-void NetSendPushBlend(unsigned int, int, int, bool); /* fts_remote.cpp 0x2038a0 */
+void NetSendPushBlend(unsigned int, int, int, bool, int); /* fts_remote.cpp 0x2038a0; SOCOM 2: the last one is ReplayPushBlend's number */
 void SendHitMessage(int, int, int, float, float, bool, unsigned char); /* fts_remote.cpp 0x203af0 */
 void SendVoteMessage(int, int, bool); /* fts_remote.cpp 0x202660 (the orders menu's votes) */
 /* fts_remote.cpp, the network pickups (the first int is the item count) */
@@ -1268,7 +1268,7 @@ public:
 	u32 m_restrainable : 1;
 	u32 m_restrained : 1; /* +0x1059 (s2) */
 	u32 m_order_flag : 1;
-	u32 m_limp : 1;
+	u32 m_limp : 1; /* SOCOM 2: whether the last PushBlend pushed (0x2c5860 (s2)); the name is SOCOM 1's */
 	u32 m_isinsmoke : 1;
 	u32 m_isingas : 1;
 	u32 m_respawning : 1;
@@ -1306,8 +1306,7 @@ public:
 	u32 m_remote_died : 1; /* bit 5, new: TickRemoteState sets it, PreTick reads it. guess: the name */
 	u32 m_snake_jump : 1; /* bit 6, new: Jump sets it, UpdateAiMapLoc hands it to CAiPath::AddSnakePoint (flag 8), PreTick clears it. guess: the name */
 	u32 m_unused_bits : 1;
-	u16 m_on_ladder : 1; /* +0x105e (s2): new: a ladder is held (StartLadderClimb sets it, ReleaseLadder clears it); SOCOM 1 had the id 65535 for none. guess: the name */
-	u16 m_ladder_id : 15; /* the ladder's index; name: the user's decision, row M191 (16 bits in the release) */
+	u16 m_ladder_id; /* +0x105e (s2): the index of the ladder held, 65535 for none, as in the release: every reader and writer takes the whole halfword (StartLadderClimb 0x2eaa70, ReleaseLadder 0x2d8290, IsOnLadder 0x2d8200). name: the user's decision, row M191 */
 
 	CQuat m_fwdlook; /* +0x1060 (s2): release: +0xf60 -> +0xf90 */
 	f32 m_zoomval; /* +0x1070 (s2) */
@@ -1324,7 +1323,7 @@ public:
 	CCrouchedRun m_crouch; /* +0x1290 (s2) */
 
 	/* the throw FlingBodyDelayed leaves for the next FlingBody (0x2bb6d0 (s2)), which carries it out
-	 * and clears it. Our FlingBody is SOCOM 1's still and does not read it. guess: the names */
+	 * and clears it. guess: the names */
 	CPnt3D m_fling_from; /* +0x12a4 (s2): new */
 	f32 m_fling_damage; /* +0x12b0 (s2): new; 0: no throw waits */
 	f32 m_fling_radius; /* +0x12b4 (s2): new */
@@ -1369,9 +1368,7 @@ public:
 	 * rewrite (docs/apache-proto/notes/stage4-zSeal.md) */
 	u8 m_death_ticks; /* parts 3 (PreTick, the ctor) and 4 (WeaponHitAnim) */
 	CZBodyPart* m_grenade; /* parts 2, 3, 5 */
-	bool m_take_snapshot;
-	std::vector<CZSIScriptCommon*> m_body_anims; /* the archives' records, by their index in motion.rdr */
-	std::vector<AnimType> m_anim_types; /* the type the bound anim set gives each of them */
+	bool m_take_snapshot; /* parts 3 and 4 set it still; nothing reads it */
 	bool m_new_stats; /* zFTS (fts_net_seal.cpp) */
 	u32 m_full_update_time; /* zFTS (fts_net_seal.cpp) */
 	f32 m_movespeedmod; /* parts 3, 4, 9, as the next three: SOCOM 2's damage does not slow the seal or widen the reticule */
@@ -1429,7 +1426,7 @@ public:
 	CZBodyAnimBlend * AlignToStabBuddy(CZSealBody *); /* 0x27a890 (release); row 138 */
 	void FinishWeaponChange(); /* 0x27b620 (release); row 139 */
 	bool CanProneAimNow(); /* 0x284800 (release); row 140 */
-	CZBodyAnimBlend * CheckRestoreAnimSet(float, float, float); /* 0x285760 (release); row 141 (returns the top blend) */
+	CZBodyAnimBlend * RestoreAnimSetOnThrottle(float, float, float); /* 0x285760 (release); row 141 (returns the top blend) */
 	void RestoreAnimSet(); /* 0x285890 (release); row 142 */
 	bool IsLanding() const; /* 0x2872c0 (release); row 143 */
 	bool IsJumping() const; /* 0x287350 (release); row 144 */
@@ -1492,7 +1489,9 @@ public:
 	void BodySetState(int);
 	CZBodyAnimBlend * ClearStack(unsigned int, bool); /* returns the last top blend in both executables (0x27d1c0 / 0x288960 (release): v0 kept; was void); SealAnim's default case uses it in the release */
 	CZBodyAnimBlend * PopBlend();
-	CZBodyAnimBlend * PushBlend(AnimType, int, bool);
+	/* SOCOM 2: the last argument: not 0 when the caller tells the network itself (SendPushBlend). The 0 is written out at every
+	 * call there; the default here only spares the functions of parts 3 to 9 that are SOCOM 1's still */
+	CZBodyAnimBlend * PushBlend(AnimType, int, bool, int kind = 0);
 	bool IsCurrentBlend(AnimType) const; /* 0x2b4ea0 (s2), seal_anim.cpp; inline in the release */
 	bool CanTurn(); /* 0x27bfd0: 0/1 */
 	bool CanInterrupt(); /* 0x27be40: 0/1 */
@@ -1503,30 +1502,29 @@ public:
 	void SetMovingPistolReload(ACTIVE_ANIM *);
 	void SetMovingChangeToRifle(ACTIVE_ANIM *);
 	void SetMovingChangeToPistol(ACTIVE_ANIM *);
-	CZBodyAnimBlend * SealAnim(bool, float, float, float);
+	CZBodyAnimBlend * SealAnim(bool); /* SOCOM 2: the throttles are the body's own, also below */
 	bool IsStopped(float, float, float); /* 0x27b300: the InState* callers test v0 */
 	bool SmoothXZThrottles(float &, float &); /* 0x27b130: 1 when limited */
-	CZBodyAnimBlend * InStateStand(float, float, float);
-	CZBodyAnimBlend * StandStill(float, float, float);
-	CZBodyAnimBlend * StandTurning(float, float, float);
+	CZBodyAnimBlend * InStateStand();
+	CZBodyAnimBlend * StandStill(float, float);
+	CZBodyAnimBlend * StandTurning(float);
 	void UpdateQuadrant(float &, float &, bool);
 	bool CanCrouch(); /* 0x27a1b0: CrouchToPickupBuddy tests v0 */
-	CZBodyAnimBlend * InStateCrouch(float, float, float);
-	CZBodyAnimBlend * InStateProne(float, float, float);
-	CZBodyAnimBlend * InStateHang(float, float, float);
-	CZBodyAnimBlend * InStateClimbLadder(float, float, float);
-	CZBodyAnimBlend * InStateCarrying(float, float, float);
-	CZBodyAnimBlend * InStateCarried(float, float, float);
-	CZBodyAnimBlend * TurnControl(float, float);
+	CZBodyAnimBlend * InStateCrouch();
+	CZBodyAnimBlend * InStateProne();
+	CZBodyAnimBlend * InStateHang();
+	CZBodyAnimBlend * InStateClimbLadder();
+	CZBodyAnimBlend * InStateCarrying();
+	CZBodyAnimBlend * InStateCarried();
+	CZBodyAnimBlend * TurnControl(float);
 	CZBodyAnimBlend * ProneControl(float, float, float);
-	CZBodyAnimBlend * InAirControl(float, float, float);
 	CZBodyAnimBlend * MoveControl(float, float);
-	CZBodyAnimBlend * CrouchMoveControl(float, float, float);
+	CZBodyAnimBlend * CrouchMoveControl(float, float);
 	bool CheckAnim(); /* 0x277300: 0/1 */
 	bool StanceChanged(); /* 0x2772d0 returns the flag (PoseBitmap::Tick tests v0) */
 	void SetStance(SEAL_STATE); /* port: void (0x276960 returns 0/1, unused) */
 	void Stand(int);
-	CZBodyAnimBlend * Stand_0(int, int);
+	CZBodyAnimBlend * Stand_0(int, int, float);
 	CZBodyAnimBlend * Crouch();
 	CZBodyAnimBlend * Crouch_0(int, float);
 	CZBodyAnimBlend * Prone();
@@ -1535,22 +1533,22 @@ public:
 	CZBodyAnimBlend * Hang_0(int, int);
 	CZBodyAnimBlend * BlendedClimb(float);
 	CZBodyAnimBlend * Climb(float);
-	void ClimbOver(float);
+	CZBodyAnimBlend * ClimbOver(float);
 	bool PostFall(); /* 0x275170: 0 for a fall, 1 otherwise */
 	bool BeginThrowItem(float, float &); /* 0x2750d0: HandleFireWeapon tests v0 */
 	bool GetThrowAnim(float, AnimType &, float &, float &, CPnt3D &); /* 0x274ae0 returns 0/1 (BeginThrowItem tests v0) */
 	void GetPutativeFirePointW(bool, bool, CPnt3D &);
-	CZBodyAnimBlend * ClimbLadder();
-	CZBodyAnimBlend * ClimbLadderDown();
+	bool ClimbLadder(); /* SOCOM 2: whether it may; PushLadderUpAnim */
+	bool ClimbLadderDown(); /* SOCOM 2: whether it may; PushLadderDownAnim */
 	CZBodyAnimBlend * SlideLadderDown();
 	bool DoWallStop(); /* 0x2743f0: 0/1 */
 	void DropBody();
-	CZBodyAnimBlend * FlingBody(const CPnt3D *, float, float);
+	CZBodyAnimBlend * FlingBody(); /* SOCOM 2: what FlingBodyDelayed left */
 	void FlingBodyDelayed(const CPnt3D *, float, float); /* 0x2bbc30 (s2) */
 	CZBodyAnimBlend * Jump();
 	CZBodyAnimBlend * RaiseBinoculars();
 	CZBodyAnimBlend * LowerBinoculars();
-	void AbortPeek();
+	CZBodyAnimBlend * AbortPeek();
 	SEAL_STATE PeekBaseState();
 	SEAL_STATE BaseState();
 	CZBodyAnimBlend * ClearToBase(bool); /* 0x273490 returns the top blend */
@@ -1567,7 +1565,7 @@ public:
 	void DetachBody();
 	CZBodyAnimBlend * StabBuddy(CZSealBody *);
 	CZBodyAnimBlend * RestrainBuddy(CZSealBody *);
-	void Action(AnimType, bool, int, int, int);
+	bool Action(AnimType, int, CZBodyPart *, int); /* SOCOM 2: the action node's and the result parent's part numbers around the part itself */
 	CAiDecay * Adrenaline();
 	bool FindValidReticleGotoLoc(int *); /* 0x26e700: v0 = 1 */
 	CharacterDynamics * GetDynamics();
@@ -1577,12 +1575,6 @@ public:
 	AnimType BaseAnim_0(AnimType, SEAL_ITEM);
 	/* port: no symbols - interim, for parts 2 to 4 (seal_cfg.cpp) */
 	static f32 LoopTime(CZSIScriptCommon *);
-	CZSIScriptCommon * BodyAnim(int);
-	AnimType TypeOfAnim(const CZSIScriptCommon *);
-	ACTIVE_ANIM * NewActiveAnim(CZSIScriptCommon *);
-	CZBodyPart * BodyPartOfId(int);
-	void AddBodyAnims();
-	void TypeBodyAnims(AnimSet *, AnimSet *);
 	CZSIScriptCommon * GetAnimByType(AnimType);
 
 	bool AnimSetup(bool rebind); /* SOCOM 2: always true, which the ctor (0x297e9c (s2)) does not test; it passes false */
@@ -1610,7 +1602,8 @@ public:
 	void RemoteRespawn(bool);
 	zdb::IntersectStruct * SealGetIntersect(const CPnt3D *, const CPnt3D *);
 	zdb::IntersectStruct * SealProcessAltitude(zdb::DiIntersect *, const CPnt3D *, float);
-	float GetTerrainMotionFactor();
+	float GetTerrainMotionFactor(); /* SOCOM 1's; interim, for seal_ai.cpp (part 7) */
+	float GetTerrainMotionFactor(float, float, float &, float &); /* 0x2c0150 (s2): the strafe and the forward throttle, their shares */
 	void HandleWater(zdb::IntersectStruct *, const CMaterialEx *, const CPnt3D *, bool); /* release: a fourth argument (t0), whether the body was in water before the query (0x2b14e4 (release)) */
 	void HandleSmokeAndGas(zdb::IntersectStruct *, const CMaterialEx *, const CPnt3D *);
 	zdb::IntersectStruct * SealGetAltitude(CPnt3D *, float);
@@ -1806,8 +1799,12 @@ public:
 	CZBodyAnimBlend *PushLadderDownAnim(); /* 0x2bc510 */
 	CZBodyAnimBlend *PushLadderUpAnim(); /* 0x2bc700 */
 	bool LandWithDamage(float); /* 0x2bd1a0 */
-	CZBodyAnimBlend *PushPostFallAnim(bool, int); /* 0x2bd3f0: 1: not sent to the others; the state */
-	CZBodyAnimBlend *KnockDown(bool, int); /* 0x2bd5e0: as PushPostFallAnim */
+	CZBodyAnimBlend *PushPostFallAnim(bool, int); /* 0x2bd3f0: on the back; the state, for a remote body */
+	CZBodyAnimBlend *KnockDown(bool, int); /* 0x2bd5e0: backward; as PushPostFallAnim */
+	CZBodyAnimBlend *PushJumpAnim(); /* port: no symbols, these four: inline there (seal_body.cpp) */
+	CZBodyAnimBlend *PushJumpLaunchAnim();
+	void PushLadderSlideAnim();
+	CZBodyAnimBlend *PushProneFling(int);
 	bool CanDiveToProne(); /* 0x2c18b0 */
 	CZBodyAnimBlend *AlignToTurret(); /* 0x2c2a60 */
 	bool IsCowering(); /* 0x2c4be0 */
@@ -1820,7 +1817,7 @@ public:
 	bool CheckQueuedAltitude(const CPnt3D *); /* 0x2d5880 (owner seal_anim.cpp) */
 	bool ApplyVerticalAnim(CPnt3D *); /* 0x2d62f0 */
 	bool PlantSatchel(); /* 0x2da530; guess: the return type (a pickup or 0) */
-	AnimType RandomDeathAnim(u8, u8); /* 0x2db260: the damage location, the direction */
+	AnimType RandomDeathAnim(u8, u8); /* 0x2db260: the damage location, the stance */
 	void HandleSmokeDamage(); /* 0x2db470 */
 	void HandleGasDamage(); /* 0x2db4c0 */
 	CZBodyAnimBlend *PushHitAnim(AnimType); /* 0x2dc6d0 */

@@ -36,74 +36,87 @@ static unsigned char MultiplayerMsgStrings[28];
 u32 bodyPartMax = 32;
 
 /* @socom-skeleton stub __ct__9CSealAnimFv */
+/* s2_proto 0x2b3270: deviating; a static function in the ELF, which also makes the object and stores it in CZSealBody::m_sealanim; the depth and the body are its own; one block of 8 * bodyPartMax poses, cleared, a frame's poses bodyPartMax further on each */
 CSealAnim::CSealAnim()
 {
 	/* 0x26e5e0: an empty stack; every frame weightless, without an anim, every part id -1 */
-	m_stack = new SEALANIM_STACK;
-	m_stack->m_parts = (SEALANIM_PART *)_malloc(8 * bodyPartMax * sizeof(SEALANIM_PART), "seal_anim.cpp", 56);
 	m_depth = 0;
+	m_body = NULL;
+	SEALANIM_STACK *stack = new SEALANIM_STACK;
 
-	for (s32 i = 0; i < 8; i++)
+	if (stack != NULL)
 	{
-		m_stack->m_frames[i].m_wt = 0.0f;
-		m_stack->m_frames[i].m_parts = &m_stack->m_parts[i * bodyPartMax];
-		m_stack->m_frames[i].m_anim = NULL;
+		u32 parts = bodyPartMax;
+		stack->m_parts = (SEALANIM_PART *)_malloc(8 * parts * sizeof(SEALANIM_PART), "seal_anim.cpp", 94);
+		memset(stack->m_parts, 0, 8 * parts * sizeof(SEALANIM_PART));
+		memset(stack->m_frames, 0, sizeof(stack->m_frames));
 
-		for (s32 j = 0; j < 32; j++)
-			m_stack->m_frames[i].m_parts[j].m_id = -1;
+		for (s32 i = 0; i < 8; i++)
+			stack->m_frames[i].m_parts = stack->m_parts + i * parts;
 	}
+
+	m_stack = stack;
+	SEALANIM_PART *pose = m_stack->m_parts;
+
+	for (u32 i = 0; i < 8 * bodyPartMax; i++, pose++)
+		pose->m_id = -1;
+
+	CZSealBody::m_sealanim = this;
 }
 
 /* @socom-skeleton stub __dt__9CSealAnimFv */
+/* s2_proto 0x2b31f0: deviating; a static function in the ELF, which works on CZSealBody::m_sealanim (nothing without one), deletes the object and clears the pointer; the block of poses goes, the stack itself is left behind */
 CSealAnim::~CSealAnim()
 {
-	/* 0x26e580 */
-	_free(m_stack->m_parts, "seal_anim.cpp", 86);
-	delete m_stack;
+	/* 0x26e580: SOCOM 1 deleted the stack too. ELF quirk (s2): its 100 bytes are cleared, not given back */
+	m_depth = 0;
+	m_body = NULL;
+
+	if (m_stack != NULL)
+	{
+		if (m_stack->m_parts != NULL)
+			_zfree(m_stack->m_parts, "seal_anim.cpp", 107);
+
+		m_stack->m_parts = NULL;
+		memset(m_stack->m_frames, 0, sizeof(m_stack->m_frames));
+	}
+
+	m_stack = NULL;
+	CZSealBody::m_sealanim = NULL;
 }
 
 /* @socom-skeleton stub Animate__10CZSealBodyFv */
 /* release 0x2794a0: deviating; source unchanged; IsCurrentBlend inline (removed as a function); the flag word at +0xf87 */
+/* s2_proto 0x2b4f00: deviating; IsChangingWeapons asked once (was the three swap anims and the overlay's type); a captive of the "Restrained" anim set down, with blend flag 0x4 or cowering has GuardRestrainedArms laid over; m_take_snapshot no longer cleared */
 void CZSealBody::Animate()
 {
 	/* 0x26e300: the pose: every anim of the top blend and its overlays is pushed on the pose
 	 * stack (each overlay laid over its anim), the anims blended, the blend overlay laid over
 	 * when it runs, and the result popped into the body parts (AnimPop, inline in the ELF).
-	 * The weapon part setup is skipped during a rifle/pistol swap. */
+	 * The weapon part setup is skipped during a weapon change. */
 	if (!m_animate_me)
 		return;
 
 	CZBodyAnimBlend *top = m_blends.Top();
-	m_take_snapshot = false;
 	s32 count = 0;
-	bool swapping = false;
 	m_sealanim->m_depth = 0;
-
-	if (IsCurrentBlend(AnimType::animTypeRifle2Pistol) || IsCurrentBlend(AnimType::animTypeCrouchRifle2Pistol)
-		|| IsCurrentBlend(AnimType::animTypeProneRifle2Pistol))
-	{
-		swapping = true;
-	}
-
-	ACTIVE_ANIM *overlay = m_overlay.m_anim;
-
-	if (overlay != NULL && overlay->m_anim != NULL && (s16)overlay->m_animType == AnimTypes::MovingRifle2Pistol)
-		swapping = true;
+	m_sealanim->m_body = this;
+	bool changing = IsChangingWeapons();
 
 	for (ACTIVE_ANIM *active = top->m_anims.Begin(); active != NULL; active = top->m_anims.Next())
 	{
-		if (!swapping)
+		if (!changing)
 			ConfigureWeaponAnim(active->m_anim);
 
-		m_sealanim->AnimPush(this, active);
+		m_sealanim->AnimPush(active->m_anim, active->m_script_wt, active->m_wt, active->m_a);
 		count++;
 
 		for (ACTIVE_ANIM *o = active->m_overlay; o != NULL; o = o->m_overlay)
 		{
-			if (!swapping)
+			if (!changing)
 				ConfigureWeaponAnim(o->m_anim);
 
-			m_sealanim->AnimPush(this, o);
+			m_sealanim->AnimPush(o->m_anim, o->m_script_wt, o->m_wt, o->m_a);
 			m_sealanim->AnimOverlay(o->m_wt);
 		}
 	}
@@ -112,21 +125,78 @@ void CZSealBody::Animate()
 
 	if (m_overlay.m_anim != NULL && m_overlay.m_state != 0)
 	{
-		m_sealanim->AnimPush(this, m_overlay.m_anim);
+		ACTIVE_ANIM *overlay = m_overlay.m_anim;
+		m_sealanim->AnimPush(overlay->m_anim, overlay->m_script_wt, overlay->m_wt, overlay->m_a);
 		m_sealanim->AnimOverlay(1.0f);
 	}
 
-	m_sealanim->AnimPop(this);
+	if (m_animset == AnimSet::m_restrained
+		&& (top->m_state == 8 || (top->m_flags & 0x4) != 0 || IsCowering()))
+	{
+		/* the arms stay tied, whatever the captive lies or cowers in */
+		CZSIScriptCommon *arms = m_animset->PickVariant((AnimType)AnimTypes::GuardRestrainedArms);
+
+		if (arms != NULL)
+		{
+			m_sealanim->AnimPush(arms, 0.0f, 1.0f, 0);
+			m_sealanim->AnimOverlay(1.0f);
+		}
+	}
+
+	m_sealanim->AnimPop();
 }
 
 /* s2_proto 0x2b4e60: new; the pose of one anim alone goes into the body's parts */
 void CSealAnim::AnimRefresh(CZSealBody *body, ACTIVE_ANIM *active)
 {
 	/* a static function: of the one CSealAnim */
-	CSealAnim *stack = CZSealBody::m_sealanim;
-	stack->m_depth = 0;
-	stack->AnimPush(body, active);
-	stack->AnimPop(body);
+	CZSealBody::m_sealanim->m_depth = 0;
+	CZSealBody::m_sealanim->m_body = body;
+	CZSealBody::m_sealanim->AnimPush(active->m_anim, active->m_script_wt, active->m_wt, active->m_a);
+	CZSealBody::m_sealanim->AnimPop();
+}
+
+/* s2_proto 0x2b4c10: new; what the record turns each of its parts between two frames is taken from the part, half of it, at the weight */
+void CZSealBody::ApplyAnimRotDelta(float wt, CZSIScriptCommon *common, int from, int to)
+{
+	/* the turn from the one frame's rotation to the other's is applied to the forward vector; the axis across the two,
+	 * as long as the sine of the angle between them, goes through Exp at half the weight. Tick_0 turns a prone seal's
+	 * head so (HeadLooksProne). ELF quirk: a part is not NULL-tested */
+#ifdef SOCOM_PORT
+	/* port: nor is the record; the anim sets of SOCOM 1's data have no HeadLooksProne */
+	if (common == NULL)
+		return;
+#endif
+	CZSIObject *object = common->m_pObjects;
+
+	for (s32 i = 0; i < common->m_nObjects; i++, object++)
+	{
+		if (object->m_body_part_id >= bodyPartMax)
+			continue;
+
+		CZBodyPart *part = m_body_parts[object->m_body_part_id];
+		CQuat a, b, turn;
+		object->GetRot(from, &a);
+		object->GetRot(to, &b);
+		a.vec.x = -a.vec.x;
+		a.vec.y = -a.vec.y;
+		a.vec.z = -a.vec.z;
+		a.Mul(&b, &turn);
+
+		CPnt3D forward = CPnt3D::unit_nz;
+		CPnt3D turned;
+		turn.Apply(&forward, &turned, 1);
+		CPnt3D axis;
+		axis.x = forward.y * turned.z - forward.z * turned.y;
+		axis.y = forward.z * turned.x - forward.x * turned.z;
+		axis.z = forward.x * turned.y - forward.y * turned.x;
+		axis.Scale(0.5f * wt, &axis);
+		turn.Exp(&axis);
+
+		CQuat rot;
+		part->m_rot.Mul(&turn, &rot);
+		part->m_rot = rot;
+	}
 }
 
 /* s2_proto 0x2b4ea0: new; the current blend's type is that one or the set's base type for it (inline in the release, the base type only) */
@@ -136,60 +206,68 @@ bool CZSealBody::IsCurrentBlend(AnimType type) const
 }
 
 /* @socom-skeleton stub AnimPush__9CSealAnimFP10CZSealBodyP11ACTIVE_ANIM */
-int CSealAnim::AnimPush(CZSealBody *body, ACTIVE_ANIM *active)
+/* s2_proto 0x2b4850: deviating; given the record, the script weight, the weight and the key frame (was the body and the active anim), the body is the one in m_body; all bodyPartMax parts; hips, biceps and shoulder weights NULL-tested; the parts from the record's m_aux_slot on take the script's position (was from 25 on) */
+int CSealAnim::AnimPush(CZSIScriptCommon *common, float t, float wt, s16 a)
 {
 	/* 0x26deb0: a new frame holds the anim's pose at the active anim's key pair: per body part
-	 * with a node and a script object, the script position (the node's own position for parts
-	 * 0-24 except the hips, root, biceps and shoulder weights) and the script rotation, raw
+	 * with a node and a script object, the script position (the node's own position for the body's
+	 * parts except the hips, root, biceps and shoulder weights) and the script rotation, raw
 	 * (interpolated) when the entity interpolates animations, else the nearer key. Returns the
 	 * new depth. ELF quirks: no depth check; the script's object list is indexed by part id
-	 * without a bound (port: the index is checked against its size). */
-	CZSIScriptCommon *common = active->m_anim;
-	f32 t = active->m_script_wt;
-	s32 a = active->m_a;
-	s32 b = active->m_a + 1;
-	m_body = body;
+	 * without a bound (it has bodyPartMax places). */
+	s32 b = a + 1;
 	SEALANIM_FRAME *frame = &m_stack->m_frames[m_depth];
 	frame->m_anim = common;
-	frame->m_wt = active->m_wt;
+	frame->m_wt = wt;
 
-	for (s32 i = 0; i < 32; i++)
+	for (u32 i = 0; i < bodyPartMax; i++)
+	{
 		frame->m_parts[i].m_id = -1;
-
-	for (s32 i = 0; i < 25; i++)
 		frame->m_parts[i].m_keep = 1;
+	}
 
-	frame->m_parts[body->m_hips->m_id].m_keep = 0;
-	frame->m_parts[body->m_root->m_id].m_keep = 0;
-	frame->m_parts[body->m_lbicep->m_id].m_keep = 0;
-	frame->m_parts[body->m_rbicep->m_id].m_keep = 0;
-	frame->m_parts[body->m_lshoulder_wgt->m_id].m_keep = 0;
-	frame->m_parts[body->m_rshoulder_wgt->m_id].m_keep = 0;
+	frame->m_parts[m_body->m_root->m_id].m_keep = 0;
 
-	for (s32 i = 25; i < 32; i++)
+	if (m_body->m_hips != NULL)
+		frame->m_parts[m_body->m_hips->m_id].m_keep = 0;
+
+	if (m_body->m_lbicep != NULL)
+		frame->m_parts[m_body->m_lbicep->m_id].m_keep = 0;
+
+	if (m_body->m_rbicep != NULL)
+		frame->m_parts[m_body->m_rbicep->m_id].m_keep = 0;
+
+	if (m_body->m_lshoulder_wgt != NULL)
+		frame->m_parts[m_body->m_lshoulder_wgt->m_id].m_keep = 0;
+
+	if (m_body->m_rshoulder_wgt != NULL)
+		frame->m_parts[m_body->m_rshoulder_wgt->m_id].m_keep = 0;
+
+	for (u32 i = common->m_aux_slot; i < bodyPartMax; i++)
 		frame->m_parts[i].m_keep = 0;
 
-	bool raw = body->m_interpolate_animations;
+	bool raw = m_body->m_interpolate_animations != 0;
 
-	for (s32 i = 0; i < 32; i++)
+	for (u32 i = 0; i < bodyPartMax; i++)
 	{
-		CZBodyPart *part = body->m_body_parts[i];
-		CZSIObject *object = (u32)i < common->m_objects_for_body.size() ? common->m_objects_for_body[i] : NULL;
+		CZBodyPart *part = m_body->m_body_parts[i];
 
-		if (part == NULL || part->m_node == NULL || object == NULL)
+		if (part == NULL || part->m_node == NULL)
+			continue;
+
+		CZSIObject *object = common->m_objects_for_body[i];
+
+		if (object == NULL)
 			continue;
 
 		SEALANIM_PART *pose = &frame->m_parts[i];
-		CPnt3D pos = CPnt3D::zero;
 
-		if (part == body->m_hips || pose->m_keep == 0)
+		if (pose->m_keep == 0)
 		{
-			if (body->m_interpolate_animations)
-				object->GetPosRaw(a, b, t, &pos);
+			if (raw)
+				object->GetPosRaw(a, b, t, &pose->m_pos);
 			else
-				object->GetPosFast(a, b, t, &pos);
-
-			pose->m_pos = pos;
+				object->GetPosFast(a, b, t, &pose->m_pos);
 		}
 		else
 		{
@@ -211,19 +289,20 @@ int CSealAnim::AnimPush(CZSealBody *body, ACTIVE_ANIM *active)
 }
 
 /* @socom-skeleton stub AnimPop__9CSealAnimFP5CBody */
-int CSealAnim::AnimPop(CBody *body)
+/* s2_proto 0x2b4780: deviating; for the body in m_body (was an argument); all bodyPartMax poses */
+int CSealAnim::AnimPop()
 {
 	/* 0x26ddc0: the top frame's poses go to the body parts by id; returns the new depth */
 	SEALANIM_FRAME *frame = &m_stack->m_frames[m_depth - 1];
 
-	for (s32 i = 0; i < 32; i++)
+	for (u32 i = 0; i < bodyPartMax; i++)
 	{
 		SEALANIM_PART *pose = &frame->m_parts[i];
 
 		if (pose->m_id < 0)
 			continue;
 
-		CZBodyPart *part = body->m_body_parts[pose->m_id];
+		CZBodyPart *part = m_body->m_body_parts[pose->m_id];
 
 		if (part == NULL)
 			continue;
@@ -237,6 +316,7 @@ int CSealAnim::AnimPop(CBody *body)
 }
 
 /* @socom-skeleton stub AnimBlend__9CSealAnimFi */
+/* s2_proto 0x2b4090: deviating; the weighted sum of the positions runs in the lowest frame itself, its own scaled first and each further frame's added (ScaleAdd), only for the parts that the lowest frame poses (was for each frame's own); bodyPartMax parts */
 int CSealAnim::AnimBlend(int count)
 {
 	/* 0x26d6d0: the top `count` frames merge into the lowest of them: the positions of the
@@ -252,29 +332,29 @@ int CSealAnim::AnimBlend(int count)
 	s32 base = m_depth - count;
 	SEALANIM_FRAME *lowest = &m_stack->m_frames[base];
 
-	for (s32 j = 0; j < 32; j++)
+	f32 wt = lowest->m_wt;
+
+	for (u32 j = 0; j < bodyPartMax; j++)
 	{
 		SEALANIM_PART *out = &lowest->m_parts[j];
 
-		if (out->m_keep != 0)
-			continue;
+		if (out->m_keep == 0 && out->m_id >= 0)
+			out->m_pos.Scale(wt, &out->m_pos);
+	}
 
-		CPnt3D sum = CPnt3D::zero;
+	for (s32 f = base + 1; f < m_depth; f++)
+	{
+		SEALANIM_FRAME *frame = &m_stack->m_frames[f];
+		wt = frame->m_wt;
 
-		for (s32 f = m_depth - count; f < m_depth; f++)
+		for (u32 j = 0; j < bodyPartMax; j++)
 		{
-			SEALANIM_PART *part = &m_stack->m_frames[f].m_parts[j];
+			SEALANIM_PART *out = &lowest->m_parts[j];
 
-			if (part->m_id != -1)
-			{
-				out->m_id = part->m_id;
-				CPnt3D scaled;
-				part->m_pos.Scale(m_stack->m_frames[f].m_wt, &scaled);
-				sum.Add(&scaled, &sum);
-			}
+			/* ELF quirk: a part that this frame has no pose for adds what the frame held before */
+			if (out->m_keep == 0 && out->m_id >= 0)
+				out->m_pos.ScaleAdd(&frame->m_parts[j].m_pos, wt, &out->m_pos);
 		}
-
-		out->m_pos = sum;
 	}
 
 	s32 dropped[10];
@@ -325,7 +405,7 @@ int CSealAnim::AnimBlend(int count)
 
 	if (survivor != base)
 	{
-		for (s32 j = 0; j < 32; j++)
+		for (u32 j = 0; j < bodyPartMax; j++)
 			m_stack->m_frames[base].m_parts[j].m_rot = m_stack->m_frames[survivor].m_parts[j].m_rot;
 	}
 
@@ -334,7 +414,8 @@ int CSealAnim::AnimBlend(int count)
 }
 
 /* @socom-skeleton stub CombineRotations__9CSealAnimFii */
-void CSealAnim::CombineRotations(int a, int b)
+/* s2_proto 0x2b3ec0: deviating; b's share is held in 0 .. 1; bodyPartMax parts; returns a */
+int CSealAnim::CombineRotations(int a, int b)
 {
 	/* 0x26d550: frame a's part rotations slerp toward frame b's by b's share of the two
 	 * weights (b's above 0.999, a's own below 0.001); a's weight becomes the sum. ELF quirk
@@ -344,7 +425,13 @@ void CSealAnim::CombineRotations(int a, int b)
 	f32 sum = fa->m_wt + fb->m_wt;
 	f32 w = fb->m_wt / sum;
 
-	for (s32 j = 0; j < 32; j++)
+	if (w < 0.0f)
+		w = 0.0f;
+
+	if (!(w <= 1.0f))
+		w = 1.0f;
+
+	for (u32 j = 0; j < bodyPartMax; j++)
 	{
 		SEALANIM_PART *pa = &fa->m_parts[j];
 		SEALANIM_PART *pb = &fb->m_parts[j];
@@ -363,27 +450,23 @@ void CSealAnim::CombineRotations(int a, int b)
 	}
 
 	fa->m_wt = sum;
+	return a;
 }
 
 /* @socom-skeleton stub AnimOverlay__9CSealAnimFf */
+/* s2_proto 0x2b3c40: deviating; the weight is used as it is (a negative one was the top frame's own, and a share of 1 was worked out); a position is mixed where either frame has the script's (was: the lower one), by sceVu0InterVectorXYZ, with the rotations' limits; bodyPartMax parts */
 int CSealAnim::AnimOverlay(float wt)
 {
-	/* 0x26d250: the top frame overlays the one below at wt (a negative wt takes the top
-	 * frame's own weight): every part the top frame poses gets its id; keep-0 positions
-	 * blend linearly, rotations slerp (snap above 0.999, nothing below 0.001). Returns the
-	 * new depth. ELF quirk kept: the "below has no pose" branches test the id just stored,
-	 * so they never run. */
+	/* 0x26d250: the top frame overlays the one below at wt: every part the top frame poses gets
+	 * its id; positions blend linearly unless both frames keep the node's, rotations slerp (snap above 0.999, nothing below
+	 * 0.001). Returns the new depth. ELF quirk kept: the "below has no pose" branch of the
+	 * rotations tests the id just stored, so it never runs. */
 	SEALANIM_FRAME *top = &m_stack->m_frames[m_depth - 1];
 	SEALANIM_FRAME *below = &m_stack->m_frames[m_depth - 2];
 	s32 newdepth = m_depth - 1;
-
-	if (wt < 0.0f)
-		wt = top->m_wt;
-
 	f32 rest = 1.0f - wt;
-	f32 f = wt / (rest + wt);
 
-	for (s32 j = 0; j < 32; j++)
+	for (u32 j = 0; j < bodyPartMax; j++)
 	{
 		SEALANIM_PART *tp = &top->m_parts[j];
 		SEALANIM_PART *bp = &below->m_parts[j];
@@ -393,29 +476,25 @@ int CSealAnim::AnimOverlay(float wt)
 
 		bp->m_id = tp->m_id;
 
-		if (bp->m_id == -1)
+		if (bp->m_keep != 0 && tp->m_keep != 0)
+			continue;
+
+		if (!(wt < 0.999000013f /* 0x3f7fbe77 */))
 		{
 			bp->m_pos = tp->m_pos;
 		}
-		else if (bp->m_keep == 0)
+		else if (!(wt <= 0.00100000005f /* 0x3a83126f */))
 		{
-			if (rest == 0.0f)
-			{
-				bp->m_pos = tp->m_pos;
-			}
-			else if (wt != 0.0f)
-			{
-				CPnt3D a, b;
-				bp->m_pos.Scale(rest, &a);
-				tp->m_pos.Scale(wt, &b);
-				a.Add(&b, &bp->m_pos);
-			}
+			/* ELF: sceVu0InterVectorXYZ (0x190458 (s2)), the word behind the position kept around the call; written
+			 * per component here, 1 - rest as it works it out */
+			f32 share = 1.0f - rest;
+			bp->m_pos.x = bp->m_pos.x * rest + tp->m_pos.x * share;
+			bp->m_pos.y = bp->m_pos.y * rest + tp->m_pos.y * share;
+			bp->m_pos.z = bp->m_pos.z * rest + tp->m_pos.z * share;
 		}
 	}
 
-	f32 clamped = f <= 1.0f ? f : 1.0f;
-
-	for (s32 j = 0; j < 32; j++)
+	for (u32 j = 0; j < bodyPartMax; j++)
 	{
 		SEALANIM_PART *tp = &top->m_parts[j];
 		SEALANIM_PART *bp = &below->m_parts[j];
@@ -423,16 +502,10 @@ int CSealAnim::AnimOverlay(float wt)
 		if (tp->m_id < 0)
 			continue;
 
-		if (bp->m_id == -1 || !(f < 0.999000013f /* 0x3f7fbe77 */))
-		{
+		if (bp->m_id == -1 || !(wt < 0.999000013f /* 0x3f7fbe77 */))
 			bp->m_rot = tp->m_rot;
-		}
-		else if (f > 0.00100000005f /* 0x3a83126f */)
-		{
-			CQuat q;
-			bp->m_rot.Slerp(&tp->m_rot, clamped, &q);
-			bp->m_rot = q;
-		}
+		else if (!(wt <= 0.00100000005f /* 0x3a83126f */))
+			bp->m_rot.Slerp(&tp->m_rot, wt, &bp->m_rot);
 	}
 
 	m_depth = newdepth;
@@ -440,6 +513,7 @@ int CSealAnim::AnimOverlay(float wt)
 }
 
 /* release 0x2780f0: new; name: the user's decision, row 134 */
+/* s2_proto 0x2b38f0: deviating; the parts blend again through CBody::SetPartFlag, which passes over a part that is not there */
 void CZSealBody::SmoothBlendWeights()
 {
 	/* the blend easing the prototype's Post did, out on its own and with a second weight
@@ -513,103 +587,95 @@ void CZSealBody::SmoothBlendWeights()
 
 	if (done)
 	{
-		m_root->m_blendme = 1;
-		m_rifle->m_blendme = 1;
-		m_pistol->m_blendme = 1;
-		m_weapon->m_blendme = 1;
-		m_rthigh->m_blendme = 1;
-		m_lthigh->m_blendme = 1;
-		m_rcalf->m_blendme = 1;
-		m_lcalf->m_blendme = 1;
-		m_rfoot->m_blendme = 1;
-		m_lfoot->m_blendme = 1;
+		SetPartFlag(true, m_root);
+		SetPartFlag(true, m_rifle);
+		SetPartFlag(true, m_pistol);
+		SetPartFlag(true, m_weapon);
+		SetPartFlag(true, m_rthigh);
+		SetPartFlag(true, m_lthigh);
+		SetPartFlag(true, m_rcalf);
+		SetPartFlag(true, m_lcalf);
+		SetPartFlag(true, m_rfoot);
+		SetPartFlag(true, m_lfoot);
 	}
 }
 
 /* release 0x277ec0: new; name: the user's decision (sheet 2 row 366) */
+/* s2_proto 0x2b3790: deviating; the rifle, the pistol and the weapon part always (were the four with the grenade, those in their places); BlendPose passes over a part that is not there */
 void CZSealBody::BlendPartPoses()
 {
 	/* each listed part's pose blends toward its saved one by m_pose_blend_wt (CBody::BlendPose) */
-	CZBodyPart *parts[17] = { m_root, m_aimnodes, m_lhand, m_rhand, m_hips, m_head, m_neck, m_spinehi, m_spinelo,
-		m_rbicep, m_rforearm, m_lbicep, m_lforearm, m_lscap, m_rscap, m_lshoulder_wgt, m_rshoulder_wgt };
+	CZBodyPart *parts[20] = { m_root, m_aimnodes, m_lhand, m_rhand, m_hips, m_head, m_neck, m_spinehi, m_spinelo,
+		m_rbicep, m_rforearm, m_lbicep, m_lforearm, m_lscap, m_rscap, m_lshoulder_wgt, m_rshoulder_wgt,
+		m_rifle, m_pistol, m_weapon };
 
-	for (int i = 0; i < 17; i++)
+	for (int i = 0; i < 20; i++)
 		BlendPose(parts[i], m_pose_blend_wt);
-
-	CZBodyPart *weapons[4] = { m_weapon, m_rifle, m_pistol, m_grenade };
-
-	for (int i = 0; i < 4; i++)
-	{
-		if (m_body_parts[weapons[i]->m_id] != NULL)
-			BlendPose(weapons[i], m_pose_blend_wt);
-	}
 }
 
 /* release 0x277ce0: new; name: the user's decision, row 133 */
+/* s2_proto 0x2b3680: deviating; the rifle, the pistol and the weapon part always (were the four with the grenade, those in their places); SavePose passes over a part that is not there */
 void CZSealBody::SavePartPoses()
 {
 	/* each listed part's pose is saved (CBody::SavePose) for BlendPartPoses */
-	CZBodyPart *parts[17] = { m_root, m_aimnodes, m_lhand, m_rhand, m_hips, m_head, m_neck, m_spinehi, m_spinelo,
-		m_rbicep, m_rforearm, m_lbicep, m_lforearm, m_lscap, m_rscap, m_lshoulder_wgt, m_rshoulder_wgt };
+	CZBodyPart *parts[20] = { m_root, m_aimnodes, m_lhand, m_rhand, m_hips, m_head, m_neck, m_spinehi, m_spinelo,
+		m_rbicep, m_rforearm, m_lbicep, m_lforearm, m_lscap, m_rscap, m_lshoulder_wgt, m_rshoulder_wgt,
+		m_rifle, m_pistol, m_weapon };
 
-	for (int i = 0; i < 17; i++)
+	for (int i = 0; i < 20; i++)
 		SavePose(parts[i]);
-
-	CZBodyPart *weapons[4] = { m_weapon, m_rifle, m_pistol, m_grenade };
-
-	for (int i = 0; i < 4; i++)
-	{
-		if (m_body_parts[weapons[i]->m_id] != NULL)
-			SavePose(weapons[i]);
-	}
 }
 
 /* @socom-skeleton stub ConfigureWeaponAnim__10CZSealBodyFP10CZBodyAnim */
 /* release 0x2779d0: deviating; source unchanged; m_item at +0xe88 (was +0xe58) */
+/* s2_proto 0x2b34a0: deviating; the places by their fixed numbers (were the two parts' own ids), written with CBody::SetPart */
 void CZSealBody::ConfigureWeaponAnim(CZSIScriptCommon *anim)
 {
 	/* 0x26cf40: the held weapon (rifle or pistol) is animated either by its own part (the
 	 * anim has a script object for it: the weapon part slot is cleared) or through the
 	 * generic weapon part (the anim animates that one: the weapon's part slot holds the
-	 * weapon instead) */
+	 * weapon instead). The ELF has the two weapons' code twice */
 	std::vector<CZSIObject *> &objects = anim->m_objects_for_body;
+	int id;
 	CZBodyPart *held;
 
 	if (m_item == SEAL_ITEM::itemRifle)
-		held = m_rifle;
-	else if (m_item == SEAL_ITEM::itemPistol)
-		held = m_pistol;
-	else
-		return;
-
-	s16 hid = held->m_id;
-	s16 wid = m_weapon->m_id;
-
-	if ((u32)hid < objects.size() && objects[hid] != NULL)
 	{
-		if ((u32)hid < m_body_parts.size())
-			m_body_parts[hid] = held;
-
-		if ((u32)wid < m_body_parts.size())
-			m_body_parts[wid] = NULL;
-
+		id = bodyIdRifle;
+		held = m_rifle;
+	}
+	else if (m_item == SEAL_ITEM::itemPistol)
+	{
+		id = bodyIdPistol;
+		held = m_pistol;
+	}
+	else
+	{
 		return;
 	}
 
-	if ((u32)wid < objects.size() && objects[wid] != NULL)
+	if (id >= 0 && (u32)id < objects.size() && objects[id] != NULL)
 	{
-		if ((u32)hid < m_body_parts.size())
-			m_body_parts[hid] = NULL;
-
-		if ((u32)wid < m_body_parts.size())
-			m_body_parts[wid] = held;
+		SetPart(id, held);
+		SetPart(bodyIdWeapon, NULL);
+	}
+	else if (bodyIdWeapon >= 0 && (u32)bodyIdWeapon < objects.size() && objects[bodyIdWeapon] != NULL)
+	{
+		SetPart(id, NULL);
+		SetPart(bodyIdWeapon, held);
 	}
 }
 
 /* @socom-skeleton stub SetVertical__10CZSealBodyFv */
 /* release 0x277610: deviating; source unchanged; IsCurrentBlend inline (removed as a function), GetPosW reads CEntity's cached m_posW (zEntity); members at the release's offsets */
+/* s2_proto 0x2d5a50: deviating; a pending skeleton fix is the same; the root's height counts on the first frame only for an anim that has flag 0x20 and is not ClimbOffLadder; the root is only lowered to 11.487 while the anim's motion counts. Two of its steps wait for part 4, see below */
 float CZSealBody::SetVertical()
 {
+	/* interim, until part 4 (seal_env.cpp) is SOCOM 2's: the ELF first returns the altitude while m_in_fall_anim is set and
+	 * for DiveToProne, whose altitude its MoveVertical (0x2d5ec0 (s2)) and ApplyVerticalAnim (0x2d62f0 (s2)) work out, and
+	 * asks for an altitude check (m_altitude_queued = 1) for DiveToProne in the fall anim and, without vertical motion, for
+	 * a seal that is not airborne. Our MoveVertical is still the release's, so that the ladder slide's descent and the
+	 * altitude of a fall stay here, and nothing would clear the two flags */
 	/* 0x26cb90: the next height. Without vertical anim motion: the altitude (a pending
 	 * skeleton fix lifts the root so the skeleton stays at its world height, at least the
 	 * altitude). With it (climbs, ladders, falls): the anim's root motion (a ladder slide
@@ -662,36 +728,63 @@ float CZSealBody::SetVertical()
 
 	CZBodyPart *root = GetRootPart();
 	f32 y;
+	/* the anim moves the body itself: forwards, or off a ladder. Inline twice in the ELF (and in part 4's
+	 * ApplyVerticalAnim) */
+	bool moves = (UseVelY() && (m_blends.Top()->m_flags & 0x20) == 0) || IsCurrentBlend(AnimType::animTypeClimbOffLadder);
 
-	if (m_used_vel_y)
+	if (m_used_vel_y || moves)
 		y = dy + GetPosW()->y;
-	else if (!IsCurrentBlend(AnimType::animTypeClimbOffLadder) || (m_blends.Top()->m_flags & 0x20) == 0)
-		y = (root->m_pos.y + (dy + GetPosW()->y)) - 11.487f; /* 0x26cd18: root y + (dy + pos y) */
 	else
-		y = dy + GetPosW()->y;
+		y = (root->m_pos.y + (dy + GetPosW()->y)) - 11.487f; /* 0x26cd18: root y + (dy + pos y) */
 
 	if (IsCurrentBlend((AnimType)AnimTypes::FallForward01) || IsCurrentBlend((AnimType)AnimTypes::FallBackward01))
 		m_alt = (y + 11.487f) - root->m_pos.y;
 
-	root->m_pos.y = 11.487f; /* 0x4137cac0 */
+	if (!moves || !(root->m_pos.y <= 11.487f))
+		root->m_pos.y = 11.487f; /* 0x4137cac0 */
+
 	m_used_vel_y = 1;
 	return y;
 }
 
+/* s2_proto 0x2d5880: new; before the answer of a queued altitude check is taken: a seal that far above it is airborne, and the anim of a fall or a jump ends once the seal is down at it */
+bool CZSealBody::CheckQueuedAltitude(const CPnt3D *ground)
+{
+	/* returns whether the seal is airborne. Its caller is part 4's ProcessQueuedAltitude (0x2e96f0 (s2)) */
+	f32 touch = theCharacterDynamics.m_groundTouchDistance;
+
+	if (IsCurrentBlend((AnimType)AnimTypes::DiveToProne) && !(m_alt < ground->y + touch))
+	{
+		m_airborne = 1;
+		m_altitude_queued = 0;
+		m_in_fall_anim = 1;
+		m_may_fall = 0;
+	}
+
+	if (!m_airborne && !(m_alt < ground->y + touch))
+	{
+		m_airborne = 1;
+		m_altitude_queued = 0;
+	}
+
+	if (m_in_fall_anim && !m_may_fall && m_alt <= ground->y && m_jumpTimer <= 0.0f)
+	{
+		m_alt = ground->y;
+		m_in_fall_anim = 0;
+		m_may_fall = 1;
+		m_altitude_queued = 1;
+	}
+
+	return m_airborne;
+}
+
 /* @socom-skeleton stub GetRootPos__10CZSealBodyFfR6CPnt3D */
 /* release 0x277570: deviating; source unchanged; the script's frame count is a byte at +0x5 (zAnim's CZSIScriptCommon); cvt.w.s inline for fptosi (compiler) */
-void CZSealBody::GetRootPos(float t, CPnt3D &pos)
-{
-	/* 0x26cae0: the top blend's representative anim's base part position at time t */
-	CZSIScriptCommon *anim = m_blends.Top()->Representative()->m_anim;
-	f32 f = t * (f32)anim->m_nFrames;
-	f32 key = floorf(f);
-	s32 a = (s32)key;
-	anim->m_root_object->GetPosRaw(a, a + 1, f - key, &pos);
-}
+/* s2_proto: removed; nothing asks for the root's place in the current anim any more */
 
 /* @socom-skeleton stub Post__10CZSealBodyFv */
 /* release 0x277480: deviating; the blend easing moved to SmoothBlendWeights (0x2780f0 (release)); Post only snaps and places the part nodes */
+/* s2_proto 0x2b33a0: deviating; m_take_snapshot no longer set */
 void CZSealBody::Post()
 {
 	/* 0x26c930: after the pose: while a blend transition runs (m_interp1 of m_interp2 left)
@@ -699,8 +792,6 @@ void CZSealBody::Post()
 	 * at 0 the root and weapon parts blend again); without one the pose is snapshot. Then
 	 * every posed part's node takes its position and rotation. */
 	/* the release eases the blends in SmoothBlendWeights (0x2780f0 (release), Tick calls it) */
-	m_take_snapshot = true;
-
 	if (m_interp1 <= 0.0f)
 		Snap();
 
@@ -715,3 +806,20 @@ void CZSealBody::Post()
 		part->m_node->SetRotation(part->m_rot);
 	}
 }
+
+/* port: no symbol - interim, until part 4 (seal_env.cpp, whose MoveHoming still asks): SOCOM 2 has no GetRootPos */
+void CZSealBody::GetRootPos(float t, CPnt3D &pos)
+{
+	/* 0x26cae0: the top blend's representative anim's base part position at time t */
+	CZSIScriptCommon *anim = m_blends.Top()->Representative()->m_anim;
+	f32 f = t * (f32)anim->m_nFrames;
+	f32 key = floorf(f);
+	s32 a = (s32)key;
+	anim->m_root_object->GetPosRaw(a, a + 1, f - key, &pos);
+}
+
+/* The rest of this unit in SOCOM 2: literals */
+/* s2_proto 0x51f628: new; "seal_anim.cpp", the file name in the constructor of CSealAnim (0x469910 in the release) */
+/* s2_proto 0x51f638: new; the same string, in its destructor */
+/* s2_proto 0x5be460: new; the record that ends this unit's string table at the program's end (__sinit_seal_anim.cpp) */
+/* s2_proto: removed; 0x469910 the file name (above) and 0x520040 that record in SOCOM 1's release */

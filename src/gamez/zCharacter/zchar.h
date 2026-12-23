@@ -128,6 +128,7 @@ namespace zdb
 
 struct CAM_WIGGLE
 {
+	CAM_WIGGLE(); /* 0x2d81d0 (s2), seal_dyn.cpp; inline in __sinit_seal_dyn.cpp until SOCOM 2 */
 	f32 amplitude;
 	f32 duration;
 	f32 rate;
@@ -135,13 +136,13 @@ struct CAM_WIGGLE
 
 struct THROW_PARAMS
 {
-	/* defaults: theCharacterDynamics' inlined ctor in __sinit_seal_dyn.cpp (0x46ce3c..0x46ce68);
-	 * m8's dynamics.rdr has no THROW_PARAMS, so these are the values the game throws with */
-	f32 m_abort_threshold = 0.150000006f; /* 0x3e19999a */
-	f32 max_distance_stand = 600.0f;
-	f32 max_distance_crouch = 300.0f;
-	f32 toss_power_threshold = 0.600000024f; /* 0x3f19999a */
-	f32 toss_aim_threshold = 0.300000012f; /* 0x3e99999a */
+	/* the defaults: m8's dynamics.rdr has no THROW_PARAMS, so these are the values the game throws with */
+	THROW_PARAMS(); /* 0x2d8190 (s2), seal_dyn.cpp; inline in __sinit_seal_dyn.cpp until SOCOM 2 (0x46ce3c..0x46ce68) */
+	f32 m_abort_threshold;
+	f32 max_distance_stand;
+	f32 max_distance_crouch;
+	f32 toss_power_threshold;
+	f32 toss_aim_threshold;
 };
 
 /* SOCOM 2: three blocks of six values, each head, right arm, left arm, body, right leg, left leg: the health, the armor
@@ -399,7 +400,8 @@ public:
 	f32 m_accelZMax = 5.0f;
 	/* the thirteen defaults below: the words of the static initialiser of seal_dyn.cpp, the same in both
 	 * executables (release 0x4840b0, prototype 0x46ca00); each member's word read from the initialiser's store
-	 * at its offset (+0x54 .. +0x84; second agent k52) */
+	 * at its offset (+0x54 .. +0x84; second agent k52). SOCOM 2's (0x54ce90 (s2)) has the same
+	 * thirteen, and the values of the members behind them are its words. guess: SOCOM 1's were the same */
 	f32 m_initAimPitch = -0.159994334f /* 0xbe23d58e */;
 	f32 m_maxAimPitch = 1.48352981f /* 0x3fbde44e, 85 degrees */;
 	f32 m_minAimPitch = -1.48352981f /* 0xbfbde44e */;
@@ -413,9 +415,9 @@ public:
 	f32 m_maxLookYaw = 1.55334306f /* 0x3fc6d3f2, 89 degrees */;
 	f32 m_maxEyelookPitch = 0.13962634f /* 0x3e0efa35, 8 degrees */;
 	f32 m_minEyelookPitch = -0.244346102f /* 0xbe7a35dd, -14 degrees (the literal rounded up: the port compiler truncates) */;
-	f32 m_maxEyelookYaw;
-	f32 m_maxBlinkRate;
-	f32 m_maxBlinkAngle;
+	f32 m_maxEyelookYaw = 0.296705962f /* 0x3e97e9d8 */;
+	f32 m_maxBlinkRate = 5.23598767f /* 0x40a78d36 */;
+	f32 m_maxBlinkAngle = -0.593411924f /* 0xbf17e9d8 */;
 	f32 m_cosMaxAimPitch;
 	f32 m_cosMinAimPitch;
 	f32 m_cosMaxAimYaw;
@@ -428,56 +430,56 @@ public:
 	f32 m_cosMaxEyelookPitch;
 	f32 m_cosMinEyelookPitch;
 	f32 m_cosMaxEyelookYaw;
-	f32 m_maxZoomAimPitch;
-	f32 m_minZoomAimPitch;
-	f32 m_maxZoomAimYaw;
-	f32 m_proneMaxZoomAimPitch;
-	f32 m_proneMinZoomAimPitch;
-	f32 m_proneMaxZoomAimYaw;
+	f32 m_maxZoomAimPitch = 1.48352981f /* 0x3fbde44e */;
+	f32 m_minZoomAimPitch = -1.48352981f /* 0xbfbde44e */;
+	f32 m_maxZoomAimYaw = 1.48352981f /* 0x3fbde44e */;
+	f32 m_proneMaxZoomAimPitch = 0.349065841f /* 0x3eb2b8c2 */;
+	f32 m_proneMinZoomAimPitch = -0.349065841f /* 0xbeb2b8c2 */;
+	f32 m_proneMaxZoomAimYaw = 0.785398187f /* 0x3f490fdb */;
 	f32 m_cosMaxZoomAimPitch;
 	f32 m_cosMinZoomAimPitch;
 	f32 m_cosMaxZoomAimYaw;
 	f32 m_cosProneMaxZoomAimPitch;
 	f32 m_cosProneMinZoomAimPitch;
 	f32 m_cosProneMaxZoomAimYaw;
-	f32 m_pitchRate;
-	f32 m_turnThrottleA;
-	f32 m_turnThrottleB;
-	f32 m_pitchThrottleA;
-	f32 m_pitchThrottleB;
-	f32 m_minWaterFactor;
-	f32 m_waterFactorSlope;
-	f32 m_fbStiffness;
-	f32 m_lrStiffness;
-	f32 m_throtExp;
+	f32 m_pitchRate = 0.600000024f /* 0x3f19999a */;
+	f32 m_turnThrottleA = 0.75f /* 0x3f400000 */;
+	f32 m_turnThrottleB = 0.25f /* 0x3e800000 */;
+	f32 m_pitchThrottleA = 0.75f /* 0x3f400000 */;
+	f32 m_pitchThrottleB = 0.25f /* 0x3e800000 */;
+	f32 m_minWaterFactor = 0.600000024f /* 0x3f19999a */;
+	f32 m_waterFactorSlope = 0.0659999998f /* 0x3d872b02 */;
+	f32 m_fbStiffness = 0.899999978f /* 0x3f666666 */;
+	f32 m_lrStiffness = 0.899999978f /* 0x3f666666 */;
+	f32 m_throtExp = 1.0f /* 0x3f800000 */;
 	f32 m_throtScale;
-	f32 m_cameraRoll;
-	f32 m_zoomFactor;
-	f32 m_zoomRate;
-	f32 m_cameraSideHeight;
-	f32 m_cameraSideDist;
-	f32 m_cameraSidePitch;
-	f32 m_cameraFrontHeight;
-	f32 m_cameraFrontDist;
-	f32 m_cameraFrontPitch;
-	f32 m_cameraBackHeight;
-	f32 m_cameraBackDist;
-	f32 m_cameraBackPitch;
-	f32 m_cameraDownHeight;
-	f32 m_cameraDownDist;
-	f32 m_cameraDownPitch;
-	f32 m_cameraTetherStiffness;
-	f32 m_cameraLookDwell;
-	f32 m_cameraNetPosSmooth;
-	f32 m_cameraReleaseRad;
-	f32 m_cameraPeekDecayRate;
-	f32 m_running_reload_speed;
-	f32 m_running_chgweapon_speed;
-	f32 m_lowHeight;
-	f32 m_medHeight;
-	f32 m_highHeight;
-	f32 m_minStandHeight;
-	f32 m_minJumpHeight;
+	f32 m_cameraRoll = 9.99999975e-05f /* 0x38d1b717 */;
+	f32 m_zoomFactor = 5500.0f /* 0x45abe000 */;
+	f32 m_zoomRate = 14000.0f /* 0x465ac000 */;
+	f32 m_cameraSideHeight = -3.0f /* 0xc0400000 */;
+	f32 m_cameraSideDist = 10.0f /* 0x41200000 */;
+	f32 m_cameraSidePitch = 0.0f /* 0x00000000 */;
+	f32 m_cameraFrontHeight = -4.0f /* 0xc0800000 */;
+	f32 m_cameraFrontDist = 0.0f /* 0x00000000 */;
+	f32 m_cameraFrontPitch = 0.0f /* 0x00000000 */;
+	f32 m_cameraBackHeight = -0.25f /* 0xbe800000 */;
+	f32 m_cameraBackDist = -5.0f /* 0xc0a00000 */;
+	f32 m_cameraBackPitch = -0.100000002f /* 0xbdcccccd */;
+	f32 m_cameraDownHeight = -10.0f /* 0xc1200000 */;
+	f32 m_cameraDownDist = 10.0f /* 0x41200000 */;
+	f32 m_cameraDownPitch = 0.5f /* 0x3f000000 */;
+	f32 m_cameraTetherStiffness = 0.400000006f /* 0x3ecccccd */;
+	f32 m_cameraLookDwell = 1.0f /* 0x3f800000 */;
+	f32 m_cameraNetPosSmooth = 0.800000012f /* 0x3f4ccccd */;
+	f32 m_cameraReleaseRad = 1.10000003f /* 0x3f8ccccd */;
+	f32 m_cameraPeekDecayRate = 6.0f /* 0x40c00000 */;
+	f32 m_running_reload_speed = 20.0f /* 0x41a00000 */;
+	f32 m_running_chgweapon_speed = 20.0f /* 0x41a00000 */;
+	f32 m_lowHeight = 13.0f /* 0x41500000 */;
+	f32 m_medHeight = 21.5f /* 0x41ac0000 */;
+	f32 m_highHeight = 26.5f /* 0x41d40000 */;
+	f32 m_minStandHeight = 10.0f /* 0x41200000 */;
+	f32 m_minJumpHeight = 20.0f /* 0x41a00000 */;
 	CAM_WIGGLE m_cam_wiggle;
 	THROW_PARAMS m_throw_params;
 	bool m_loaded = false;
@@ -486,5 +488,7 @@ public:
 public:
 	void Load(const CRdrFile &);
 	/* @socom-skeleton end 17CharacterDynamics */
+
+	CharacterDynamics() { m_cam_params.reserve(5); } /* inline in the static initialiser of seal_dyn.cpp (0x54ce90 (s2)) */
 };
 #endif

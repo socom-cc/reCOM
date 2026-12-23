@@ -6,7 +6,7 @@ Addresses are SOCOM 2's unless tagged.
 | Part | Files | State |
 | --- | --- | --- |
 | 1 | `zseal.h` (layouts, declarations, numbers); `seal_cfg`, `seal_create`, `seal_ctrl`, `seal_command`, `seal_ik`, `seal_ex`, `seal_handsig`, `seal_squirm`, `seal_aiparams` | written 2026-12-23 |
-| 2 | `seal_body`, `seal_anim`, `seal_dyn` | SOCOM 1's |
+| 2 | `seal_body`, `seal_anim`, `seal_dyn` | written 2026-12-23 |
 | 3 | `seal`, `seal_weapon` | SOCOM 1's |
 | 4 | `seal_env` | SOCOM 1's |
 | 5 | `seal_kit` | SOCOM 1's |
@@ -38,19 +38,11 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 - Stats (who a kill counts for): himself `DeductKill` (+0x14, -2), one of his team `Kill` (+0x16, -2), an enemy `ScoreKill` (+2); the victim's flag 0x20000 is for
   `ScoreDeath`; `UpdateMvpScore` +5, the second +1, planting and defusing +2.
 
-**Part 2** (`seal_body`, `seal_anim`, `seal_dyn`)
-- The interim helpers `ItemAnim`, `ActiveType`, `GpRecord` (`seal_body.cpp`) and `GetAnimByType`, `TypeOfAnim`, `BodyAnim`, `NewActiveAnim`, `AddBodyAnims`,
-  `TypeBodyAnims`, `BodyPartOfId`, `LoopTime`, `m_body_anims`, `m_anim_types`, `m_take_snapshot` (`seal_cfg.cpp`, `zseal.h`). In the target a type's record comes from
-  `m_animset->PickVariant(type, m_anim_variant)`. `ReadMotionRdr` still calls `AddBlendable`, which repeats what `Load` did.
-- `PushBlend` (0x2c5860): a fifth argument; it and `Jump` (0x2bb150) store no playback rate. `AnimPush` has a new signature, `AnimPop` no argument.
-- `AnimSet::GetName` (0x2b5a70) and the vector's wrappers (0x2b59f0 to 0x2b5ab0).
-- The tick calls `Propagate(m_dT, false)` first, which uses up the step that flag 0x8 skips: compare the order. `m_lateral`, `m_blend_overlay` and `m_use_vel_y` are written into
-  the shared records and stay for the session. Drop the copy per body, the loop time and both factors in `GetVelocity` (zSoftImage).
-- `CSealAnim`'s constructor (0x2b3270) and destructor make, store and free the object themselves; ours is made by `StartEngine`.
-- `FlingBody` (0x2bb6d0) carries out and clears the throw that `FlingBodyDelayed` keeps (`m_fling_from`, `m_fling_damage`, `m_fling_radius`). `SetRecoil` (0x2b862c) on a turret.
+**Part 2** (`seal_body`, `seal_anim`, `seal_dyn`): done but for these points, which wait for others (more under "Part 2", "Interim").
 - `RestrainBuddy` uses `PushHostageState(3, 0)`: only TOGETHER with the state masks (part 8): with our mask of state 23 a FOLLOW cannot be pushed over the hostage state, and he never follows
-  again. Then `PopToAiState(STATE_RESTRAINED)` in `OnCommand`'s HOLDPOS (`seal_command.cpp`, interim) goes too. `HandleRemotePlaceExplosive` (0x2f49dc, 0x2f4e8c): see part 5.
-- `MixAnims` gives an active anim no type at the ends of the range (the target's). Who reads `m_animType` must bear -1.
+  again. Then `PopToAiState(STATE_RESTRAINED)` in `OnCommand`'s HOLDPOS (`seal_command.cpp`, interim) goes too, and the question before it is `CanRestrain(3)` (0x298ce0).
+- `ReadMotionRdr` (zAnim) still calls `AddBlendable`, which repeats what `Load` did.
+- `m_lateral`, `m_blend_overlay` and `m_use_vel_y` are written into the shared records and stay for the session, as in the target.
 
 **Part 3** (`seal`, `seal_weapon`)
 - `PreTick`: the fade that `SetFade` asks for (0x295880 to 0x295990). Until then a player who comes back in a network game stays invisible (`ReCreate` starts him at 0).
@@ -58,6 +50,9 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 - `~CZSealBody` (0x296aa0): leaves the turret, `ResetGear`, removes the hostile anchor, deletes the parts of all five `m_weapons`; ours gives rifle, pistol and grenade back to the body, and a
   launcher's part would not be covered. It also sets every part to NULL whose id is `bodyPartMax` or more, -1 included, which is never freed then.
 - `IncrZoomState` over the new state 2. `BodyWepPart` is interim, `m_weapons` has the parts. `m_grenade`, `m_death_ticks`. `CreepTick`'s second argument.
+- From part 2: `UpdateStance` (0x296570) calls `DiveToProne` (0x2bb4d0) when `CanDiveToProne` (0x2c18b0) says so; `Tick` (0x294a30) calls `LandWithDamage` (0x2bd1a0); `CollideSeals` (0x2925e0) and
+  `CollidePlayers` (0x2934b0) call `ReverseClimbOffLadder` (0x2bc430). `DismountTurret` (0x28b6a0) is not written: four places of `seal_body.cpp` name it. `GetAnimByType` (1695), `LoopTime` (1706, 2546), `m_take_snapshot` are SOCOM 1's helpers and go with their callers
+  in `seal.cpp`, `CanProneAim` with `seal_weapon.cpp`. The prone limits of the aim pitch are kept as cosines until 0x2d6a50 reads sines (`seal_dyn.cpp`, comment).
 - `PrePostTick` (0x28ef00, 7404 bytes); the task `CollideAll` (0x2924d0) at 4.65; `ResolveCollision`, which reads `m_can_be_pushed`.
 - `SetDescendantRenderGroup` in 0x2832d0. The voice library in 0x28cfb0.
 
@@ -65,11 +60,18 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 - `SealProcessAltitude` (0x2ee820) sets `m_projectedmap`; `HandleSliding` and it read `m_slidetype`.
 - `UpdateAiMapLoc`: `AddSnakePoint` with flags 8 while bit 6 of the body's byte +0x105d is set, also on the same cell (0x2f05d4); its messages (0x2f0788 to 0x2f089c);
   the boundary warning compares with the old `m_mapLoc` (0x2f0738 to 0x2f0750), ours with the old `m_mapLocValid`.
+- From part 2: the fall. `m_in_fall_anim` and `m_may_fall` are set by the anims, but only `PostCheckDIDown`, the altitude queue and `CheckQueuedAltitude` (0x2d5880, written) clear them. Until then `SetVertical` does not
+  give the altitude back for a fall anim, nor ask for a check (`m_altitude_queued`); `CheckAnim` does not ask whether a fall anim runs; `PopBlend` settles the body as SOCOM 1 did; the ladder slide sets `m_airborne`.
+  All of these say `interim`. `CheckQueuedAltitude`'s caller is `ProcessQueuedAltitude` (0x2e96f0); `PostCheckDIDown` (0x2e8ea0) calls `StartFall`, `PushJumpFallAnim` and `LandWithDamage`.
+- `ApplyVerticalAnim` (0x2d62f0) and `StartLadderClimb` (0x2eaa70) are not written; the second calls `PushLadderUpAnim` and `PushLadderDownAnim`, ours are called where SOCOM 1 climbed. `GetRootPos`, `GetAnimByType`, `LoopTime`,
+  `m_take_snapshot` go with their callers in `seal_env.cpp`. `PushDeathAnim` (0x2dc770) is only reached by the network yet; `UpdateHealth` still drops everything at once.
 - `HandleStunDamage` (0x2df740) takes an `EQUIP_ITEM`. The three `Read...Anim` functions of `AnimSet` (0x2de200, 0x2de360, 0x2de4c0) are declared in `zanim.h`.
 
 **Part 5** (`seal_kit`)
 - `Fire`; the walk over the mine list; `HandleRemotePlaceExplosive`: item 158 is placed and joins the list (0x2f4e8c), `SetHoldDetonation` for a proximity distance
   above 0 (0x2f49dc). Then `SealItemOf` goes; `GetSealItem` (0x2f0f70) is written.
+- From part 2: `SetCurItemState` still raises and lowers the binoculars by anims (`RaiseBinoculars`, `LowerBinoculars`, gone in SOCOM 2); `PostChangeWeapon`'s second argument; `AddRecoil` (0x2ba510) gets the weapon's recoil
+  from 0x2fa820, ours at the three places where SOCOM 1 set `m_recoilParam`.
 - Item numbers: `DETONATOR` 193, `DOUBLE_AMMO_LOAD` 194, the pistols 14 to 16; `KNIFE`, `RESTRAINTS`, `FLASHLIGHT`; plain numbers in `seal_kit.cpp`.
 - `PickupAmmo` (0x2f3ff8) also acknowledges own entries that were taken; `CanPickupNetItem` (0x2d9548) calls `CleanupAmmoPickup` once more; `CreateNetAmmoPickup` (0x2d97c0) keeps the
   drop animation in the box; `PlantSatchel` (0x2da530) makes a pickup of type 9 with both character flags; `HandlePickupAck` (0x2d8b10) calls `Dump`.
@@ -86,6 +88,7 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 - `CTComm::Tick`: the messages. `CTComm::Parse` knows SOCOM 2's names of orders only: a text script with an old one (CMD_AWARE, CMD_GOTONODE) gives order 0, silently.
 
 **Part 7** (`seal_ai`)
+- From part 2: `GetTerrainMotionFactor()` without arguments is SOCOM 1's and has one caller left, `seal_ai.cpp` (2333).
 - `SetStanceDelayed(-1.0)` draws 0.25 + 0.95 x a random share; ours 0.15 + 0.6. `PlayAiSound(sound, chance, flag)` (slot +0x24) answers bool, takes a chance and the
   radius of `GetEventRadius`; the orders call it with (-1, 1.0) there, ours keeps SOCOM 1's two arguments.
 - `CSealCtrlAi`'s constructor (0x2b1210): the values it sets itself (`SetViewRange` 1000 and the rest). Ours keeps `m_reaction.m_none` = 1 after `SEAL_AI_PARAMS` has cleared it; the target leaves 0.
@@ -113,6 +116,8 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 - The mode 8 (`AIM_UNKNOWN`) of an empty stack; `AIL_GROUP`, `AIL_VEHICLE`, `CAiSUseVehicle`.
 
 **Part 9** (`seal_unit`, `seal_control`, `seal_sensors`, `ai_target`)
+- From part 2: `FindValidReticleGotoLoc` is gone in the target; `seal_unit.cpp` (2086) and the orders menu (`orders.cpp`) still call it. `OnActionButton` (0x2ce500) starts the victory dance (`PushVictoryDance` 0x2bac80);
+  `CSealCtrl::PreTick` (0x2d01d0) is the second caller of `CanDiveToProne`.
 - `CSealUnit::IssueCommand` (0x31e080) and `AllowCommand` with an `FT_TARGET`. Then `OrderTarget`, `SealAllows`, `OrderSeal`, `IsMoveOrder` (`seal_unit.cpp`) go, and with them the
   interim orders `CMD_BREACHBANGCLEAR` to `CMD_MP_SOP7`. `OrderSeal` is used by zFTS too.
 - `CreateSinglePlayerUnits` (0x321290) also makes unit 18, the escortees with team bit 0x40000; ours does not, and `OnCommand`'s HOLDPOS calls `GetUnitByTeam(18)->SealJoinUnit` for such a one.
@@ -128,6 +133,7 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 **Others, because of part 1**
 - zFTS: `CNodeAction::Open` (0x22d510) reads the action's teams and once-only bit (`m_team_mask`, `m_once` keep the constructor's values until then). `AiOrdersPacketHandler` (0x2332b0) takes a target
   byte. `CZNetGame::m_allow_respawn`: 0x2201f0 sets it by the major state; until then it is false, so nobody comes back by the button. The spectator (`IsSpectator`).
+- zFTS, from part 2: the message of a pushed anim is SOCOM 2's (8 bytes; 0x2305f0, 0x2334b0, 0x233440), written and read together; its marks, and `DMENetInitPacketHandler`, which SOCOM 2 does not have, are zFTS's.
 - Apps/FTS: `orders.cpp` takes SOCOM 1's names of orders by `orders_command_id`.
 - zNetwork: `m_new_stats`, `m_full_update_time` (`fts_net_seal.cpp`).
 
@@ -242,3 +248,105 @@ lacks; `emu/` the tests (`b.sh` builds our side, `h.py` both sides and the stand
 
 - Not run in PCSX2.
 - `LASETARGET` still asks for item 11 in `AllowCommand`, as the target does; what item 11 is in SOCOM 2 was not looked up.
+
+# Part 2: the body's animations (`seal_body`, `seal_anim`, `seal_dyn`)
+
+Second agent (part 2): pending.
+
+Map rows of the three files: 120 deviating functions, 44 new, 4 exact, 9 removed, and their data. Every deviating and new authored function was read in the instructions of `s2_proto.elf`. Ghidra read-only.
+
+## What SOCOM 2 changed
+
+**Throttles.** The states (`InStateStand`, `...Crouch`, `...Prone`, `CheckAnim`, `SealAnim`) read the body's own three throttles, no arguments. Slope and water scale the throttles themselves (`ScaleThrottlesBySlope` 0x2ee1b0), not the
+speed; `GetTerrainMotionFactor` (0x2c0150) is only the length of the two and how they share. A sudden stop from a fast walk is taken at once and blended over 0.2 s; an AI's throttles are not smoothed at all.
+
+**Pushing.** `CanPushBlend` (0x2c6560) is one question for all: nothing goes over a dying blend, a fall and its landing while stunned, or a slide. `PushBlend` tells by `m_limp` whether it pushed. Its fourth argument keeps
+the network out of it: a jump, dive, ladder, fall, landing, dance, hit or death tells the others itself with one of 19 numbers (`SendPushBlend` 0x2c57d0), and `ReplayPushBlend` (0x2c4e40) does the same step there.
+A remote body lands, falls and jumps only when it is sent.
+
+**Falls.** A fall is an anim that holds its last frame until the ground ends it (`StartFall` 0x2baec0, `PushPostFallAnim` 0x2bd3f0). `KnockDown` (0x2bd5e0) fells a body; whatever it carries, holds, climbs or mans is let go. `FlingBody`
+takes the throw that `FlingBodyDelayed` (0x2bbc30) kept. `LandWithDamage` (0x2bd1a0) is the damage of a landing. `DiveToProne` (0x2bb4d0) is new, and the prone cover from a blast.
+
+**Weapons.** The launcher has an anim set, five swaps and two overlays of its own (8 and 10, played backwards); it only crouches. The record comes from the anim set in the body's variant (`PickVariant`), and the top blend draws anew when it is uncovered.
+`Recoil` runs down by itself; the kick is added by `AddRecoil` (0x2ba510), and on a turret it goes to the turret. `AlignToTurret` (0x2c2a60) holds a mounted seal at the barrel.
+
+**The pose stack.** `CSealAnim` holds the depth and the body itself. `AnimBlend` adds the positions up in the lowest frame, only for the parts that this one poses. `AnimOverlay` takes the weight as it is.
+
+**Others.** The binoculars are a zoom, not anims. `ClimbLadder`, `ClimbLadderDown`, `SlideLadderDown` were cut into a question and a step. A captive set down holds its arms by the overlay GuardRestrainedArms.
+`theCharacterDynamics`: `max_blink_rate` in degrees, the sines of the prone pitch limits (with zoom; those without stay cosines until part 3, comment), room for six cameras (five are read), the defaults of its two inner records in functions of their own.
+
+## Corrected in part 1
+
+- `m_ladder_id` (+0x105e) is one halfword, 65535 for none, as in SOCOM 1's release. Part 1 had cut it into a bit `m_on_ladder` and 15 bits. All readers and writers take the halfword (0x2985f0, 0x2bc5e4, 0x2bc7d4, 0x2d8218, 0x2d829c, 0x2dc798, 0x2dce30, 0x2ea2b8,
+  0x2ea3e8, 0x2eaabc, 0x2eb320, 0x2ecaec), and the message of the climb carries it. The four uses in `seal.cpp` and `seal_env.cpp` are SOCOM 1's again.
+
+## Which data it can load
+
+The anims are SOCOM 2's: the types are asked for by name, and SOCOM 1's archives do not load in this tree anyway (`stage4-zAnim.md`). A type that the data does not have has no record; `PushBlend` then leaves the top as it is and says so in `m_limp`.
+With SOCOM 1's weapon records (no "RecoilPct") the body is not kicked. With an anim whose drop value is 1.0 or more, as SOCOM 1's have, `PushDeathAnim` drops nothing.
+
+## Interim
+
+Every place says `interim` and names the part that ends it; the lists above have them by part.
+- `RestrainBuddy`: the push of STATE_RESTRAINED, the question `CanPushAiState(STATE_RESTRAINED)` for `CanRestrain(3)`, and `DropAllItems` (in the target only one who has surrendered gets here).
+- The fall in `SetVertical`, `CheckAnim`, `PopBlend` and the ladder slide; the turret (`DismountTurret`, four places); `ApplyVerticalAnim`; the ladder's kinds 5 and 6 of `ReplayPushBlend` without `StartLadderClimb`.
+- Kept for callers of other parts: `GetAnimByType`, `LoopTime`, `m_take_snapshot`, `GetRootPos`, `GetTerrainMotionFactor()`, `FindValidReticleGotoLoc`, `RaiseBinoculars`, `LowerBinoculars`, `DMENetInit`. The other helpers that part 1 named are gone.
+
+## Guesses
+
+- `bodyPartMax`; the names of the members and statics marked `guess` in the three files; `DropAllItemsCallback` (0x2dc910); the names of the bits that part 1 guessed stay.
+- `PushLadderSlideAnim` is a helper for code that the target has inline twice.
+- That SOCOM 1's defaults of the throwing values are SOCOM 2's (`zchar.h`).
+
+## Quirks of the target kept in the source
+
+- `AnimBlend` scans every frame from 0, not from the merged range. A blend stack that is empty is not tested in most places.
+- `~CSealAnim` clears the 100 bytes of the stack's head but does not give them back.
+- The messages of the kinds carry the type of a hang (0x22), which stands for nothing; the ladder's carry the ladder's number as the state, of which one byte arrives.
+- `CrouchToPickupBuddy` writes the callback into `Crouch`'s answer without a test.
+- `Tick` works out the throttles of the frame before the step that flag 0x8 skips.
+
+Where the port differs: `RandomDeathAnim` tests the fallback lists for an entry; `HeadLooksProne` and `RestrainBuddy` guard the pointers that are commented there.
+
+## Touched outside part 2
+
+- `seal_env.cpp` (part 4), new and marked, because the body needs them: 0x2ee1b0, 0x2c0150, 0x2e16f0, 0x2e1900, 0x2e1790, 0x2e1630, 0x2db260, 0x2dc6d0, 0x2dc770, 0x2dc910, 0x2ec5f0. `seal.cpp` (3): `IsInLadderAnim` 0x292bf0. `seal_control.cpp` (9): `IsActionButtonDown` 0x2d0160.
+- Without a mark: `ImpactFront` asks before it climbs; `HandleLanding` cuts to the base blend before it pushes the landing (`PushBlend` no longer does); the blast calls `FlingBodyDelayed` and `FlingBody`; `PickupItem`'s arguments of `Action`; `Tick` (3): `SealAnim`'s one argument, the
+  cut before the ladder's exit; `OnActionButton` asks `CanSlideLadderDown`; `seal_kit.cpp`: `AddRecoil` for `m_recoilParam`; `seal_cfg.cpp`: the helpers gone, `BindAnimSet`'s pushes.
+- `zGame/game_engine.cpp`: `CSealAnim` makes and clears its pointer itself. `zAnim/zanim.h`, `zBody/zbody.h` (friends), `zCharacter/zchar.h` (the two records' constructors).
+- `zFTS/fts_remote.cpp`, `fts_network_dme.cpp`: the message of a pushed anim, 8 bytes, sender and receiver together; a spectator sends none. Both sides must be of this build.
+
+## Checks
+
+- `srcmarks.py --lane apache-proto --check gamez/zSeal`, with a row put in for the run: of the three files' rows only `GetRootPos`, `FindValidReticleGotoLoc`, `LowerBinoculars`, `RaiseBinoculars` and `DMENetInit`, removed but still used
+  (interim, above). `srcmarks.py --all`, both lanes: exit 0. `literals.py`: 1097, 0 off. `strcmp.py` on the three files: no string of another text. `audit docblocks`, `audit source-trace`, `guard provider`, `audit docs --strict`: ok.
+- Every unit of `src/` compiles: 272, no failure. No function that one of them calls is without a body in `src/` or `port/compat/`, and none has two.
+- `laychk.py`: 760 members, 21 distances to explain: part 1's 20 and `m_fwdlook` after `m_ladder_id`, which the port's compiler aligns.
+- The 40 test hooks, with and without the trace: only `spawn/hook_spawn.cpp` does not compile, as before. Seventeen of them wrap `GetTerrainMotionFactor()`: they still link, but the player's movement does not ask it any more, so they do
+  not steer him. For the coordinator.
+- An emulated R5900 (untracked), the target's instructions against our compiled source; the whole body, its partner, blends, anims, parts, controllers, arguments, calls and answer compared as raw words.
+  - Single calls, 157 functions of the map, two kinds of random scene (values at random; values that lead into the branches). After the last edit 80 seeds of each kind, before it 120 and 160: no difference but those below. Floats within
+    5e-6 pass; most such differences are 1.2e-07, `ApplyAnimRotDelta`'s grow with the weight of the blend and go over the 5e-6 in a few seeds (2 of 80, up to 6e-06; 1.3e-05 at a weight of 100, 1.2e-07 at weights up to 1).
+  - Sequences of up to 25 calls on one pair of bodies, with the code of `seal_body`, `seal_anim`, `seal_dyn`, `body.cpp` and `zanim_sequence.cpp` real on both sides (real pools and lists), the state compared after every step. After the last edit
+    250 of each kind, 7665 steps: 48 of the 500 differ, all by lines marked interim. Proof: a copy of `seal_body.cpp` without two of them (`PopBlend`'s settling after a fall, `m_airborne` in the ladder slide), same seeds, 8041 steps:
+    1 differs, `SetVertical` in a dive, the third. 3 more, not in the 48, the test ended at `SetVertical`'s altitude and counted apart. 319 of the 500 end early because both sides stop at a bad address that the random state holds.
+  - `theCharacterDynamics.Load`: 60 random files, 100 questions each: the same questions in the same order, the same values and five cameras, but for the two prone limits that stay cosines (interim). The script's readers are stand-ins.
+  - The differences that stay: `SetVertical`'s altitude in a dive, a fall and a ladder slide; `PopBlend` after a fall (the altitude, the skeleton's height, the ladder let go); `m_airborne` after the ladder slide; `m_altitude_queued`; `Jump`'s stand-in tests for
+    `CanDoAction(11)` (all interim); the constructor and destructor of `CSealAnim`, static in the target, compared by hand; `RandomDeathAnim`'s guard.
+  - Not compared, no counterpart: the instances of `vector` and of its iterators, `AnimSet::GetName`, the two static initialisers.
+  - Faults of ours that the tests found, corrected: `CheckAnim` held the landing of a dead remote body, not of a living one (0x2bf7d0); `CrouchToPickupBuddy` did not know the type itself, only the set's base type; `ResetGear` left the action's parent link;
+    `Stand_0` from prone; `m_desiredState` in `PushPostFallAnim`; `CanDiveToProne`'s velocity; `AnimOverlay`'s question about the position; five float literals below their word; the ladder's number (above).
+  - Controls: 143 functions, 18343 instructions, altered one at a time with the seeds that reach them. 536 were noticed by nothing, 557 only by an exception. Not noticed, and why: the low bits of constants, less than the tolerance; the limit of 12 pops,
+    which no stack reaches; -1 against -2 where only the sign is asked; the clearing of lists that are written before they are read (`AnimBlend`); `or` with a bit of 0, moves of a value the register holds; stores that repeat; addresses of zero vectors beside zeros;
+    arguments that the stand-ins do not compare; tests of `m_control` for NULL, which no scene has; restores of saved registers.
+  - Never reached in any single call or sequence: 334 of the 18343 instructions, so only read. Many are the ends of `ClearStack` after 12 pops, which is inline in most functions. Else: quadrants outside 0 to 3 (`UpdateQuadrant`), the clamps of `acosf`
+    and an exact axis (`AlignToTurret`), the victim's half of `CanDoVictoryDance`, `CBody::PushBlend` answering NULL (0x2c6190), part of the crouched step turn (0x2c21a0), a pickup's end with the other one still in his (0x2bf950), `AnimOverlay` at 0x2b3dc8.
+- Stand-ins on both sides, so not tested: the script's readers (`CZSIObject::GetPos`, `GetRot`, `GetVelRaw`, `Fast`), node virtuals, the controllers, `CanPushAiState`, `PushAiState`, `AnimSet::PickVariant`, `PickRandomAnimId`, `BaseAnim`, `AnimId`,
+  `CZBodyAnim::TrueLoopTime`, `GetMaxVelocity`, `NetSendPushBlend`, `HeadLook` and the blink's helpers, `HomingStep`, `Slide`, the allocators, the C library's mathematics. Not compared: `RestrainBuddy`'s interim push and `DropAllItems`, the arguments of
+  `PitchAnim`, `DismountTurret`, `ApplyVerticalAnim`, `SetCaptor`. `m_in_fall_anim` was cleared before `CheckAnim`, `SetVertical` and every step.
+- Only read, not run: `FindValidReticleGotoLoc`, the vector code of `seal_dyn` beyond what `Load` calls, the forced edits in other files but those named above, the message of a pushed anim in zFTS.
+
+## Open points
+
+- Not run in PCSX2.
+- `m_in_fall_anim` is written but not obeyed until part 4 has `MoveVertical` (0x2d5ec0) and `PostCheckDIDown`; the places are marked.

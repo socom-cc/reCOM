@@ -9,9 +9,13 @@
 #include "gamez/zNode/znode.h"
 
 class CZBodyPart;
+class CZSealBody;
 class CBlendOverlay;
 void ParentPistolToRHandCallback(void *, void *);
 void ParentPistolToRThighAsGearCallback(void *, void *);
+void ParentRifleToRHand(CZSealBody *);
+void ParentPistolToRHand(CZSealBody *);
+void ParentRifleToSpineLoAsGearCallback(void *, void *);
 class CZBodyAnim;
 class CAppCamera; /* GetFirstPersonCamPos (friend) */
 class CSealCtrl; /* OKToPeek (friend) */
@@ -81,6 +85,9 @@ class CBody
 	friend class BitmapReticule; /* port: UpdateAccuracy 0x3ce4e0 reads the seal's m_state (no miss X in state 9) */
 	friend void ParentPistolToRHandCallback(void *, void *); /* port: seal_env.cpp 0x2987b0 sets the pistol's body part */
 	friend void ParentPistolToRThighAsGearCallback(void *, void *); /* port: seal_env.cpp 0x2986e0 */
+	friend void ParentRifleToRHand(CZSealBody *); /* port: seal_env.cpp 0x2e16f0 (s2) */
+	friend void ParentPistolToRHand(CZSealBody *); /* port: seal_env.cpp 0x2e1900 (s2) */
+	friend void ParentRifleToSpineLoAsGearCallback(void *, void *); /* port: seal_env.cpp 0x2e1630 (s2) */
 public:
 	/* port: provisional non-const FindPart removed; the ELF one is FindPart(const char *) const */
 	CZBodyPart* NewBodyPart(zdb::CNode* node, CZBodyPart* part); /* port: returns CZBodyPart* (Ghidra 0x1e34b0, skeleton stub) */
@@ -179,6 +186,9 @@ class CZBodyPart
 	friend class CZBodyAnimBlend; /* port: CallbackTick 0x1e08d0 reads the root part's node */
 	friend void ParentPistolToRHandCallback(void *, void *); /* port: seal_env.cpp 0x2987b0 moves the pistol part */
 	friend void ParentPistolToRThighAsGearCallback(void *, void *); /* port: seal_env.cpp 0x2986e0 */
+	friend void ParentRifleToRHand(CZSealBody *); /* port: seal_env.cpp 0x2e16f0 (s2) */
+	friend void ParentPistolToRHand(CZSealBody *); /* port: seal_env.cpp 0x2e1900 (s2) */
+	friend void ParentRifleToSpineLoAsGearCallback(void *, void *); /* port: seal_env.cpp 0x2e1630 (s2) */
 public:
 	/* SOCOM 2: both only inlined, around Clear (NewBodyPart, AttachAuxPart; CBody::Destroy) */
 	CZBodyPart(zdb::CNode* node)

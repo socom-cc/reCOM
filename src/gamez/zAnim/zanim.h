@@ -2028,11 +2028,11 @@ public:
 	SEALANIM_STACK* m_stack;     /* +0x8 (s2) (name: the user's decision, row M58) */
 	/* @socom-skeleton decl 9CSealAnim */
 public:
-	int AnimPush(CZSealBody *, ACTIVE_ANIM *); /* int: 0x26deb0 returns the new depth */
+	int AnimPush(CZSIScriptCommon *, float, float, s16); /* int: 0x26deb0 returns the new depth; SOCOM 2: the script weight and the weight (was the body and the active anim) */
 	static void AnimRefresh(CZSealBody *, ACTIVE_ANIM *); /* 0x2b4e60 (s2) */
-	int AnimPop(CBody *); /* int: 0x26ddc0 returns the new depth */
+	int AnimPop(); /* int: 0x26ddc0 returns the new depth; SOCOM 2: for m_body */
 	int AnimBlend(int); /* 0x26d6d0 returns the new depth */
-	void CombineRotations(int, int);
+	int CombineRotations(int, int); /* int: 0x2b3ec0 (s2) returns the first; AnimBlend does not use it */
 	int AnimOverlay(float); /* 0x26d250 returns the new depth */
 	/* @socom-skeleton end 9CSealAnim */
 };

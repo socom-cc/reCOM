@@ -91,7 +91,7 @@ bool CGame::StartEngine()
 	CInput::CreatePad(0);
 	zMath_Init();
 	thePipe.Init();
-	CZSealBody::m_sealanim = new CSealAnim(); /* SOCOM 2: one call: 0x2b3270 (s2) makes the object and stores it (zSeal's part) */
+	new CSealAnim(); /* SOCOM 2: one call: 0x2b3270 (s2) makes the object and stores it in CZSealBody::m_sealanim */
 	CGameStateChangeCmd::CreatePool(0x10);
 	/* SOCOM 2 ends with ai::ReservePathPlanner() (0x1b3b10 (s2)): room for 1024 nodes and 24576 places in the A* planner's
 	 * two static vectors. zAI's planner still has vectors of its own in each planner and reserves them there */
@@ -115,8 +115,7 @@ void CGame::StopEngine()
 	thePipe.Uninit();
 	ZAnim.Close();
 	AnimSet::CloseAll();
-	delete CZSealBody::m_sealanim; /* SOCOM 2: one call, 0x2b31f0 (s2) */
-	CZSealBody::m_sealanim = NULL;
+	delete CZSealBody::m_sealanim; /* SOCOM 2: one call, 0x2b31f0 (s2), which clears the pointer too */
 	CValve::Uninit();
 	CSnd::Uninit();
 	Headset::ftsDeleteHeadset();

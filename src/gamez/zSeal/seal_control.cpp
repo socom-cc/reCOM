@@ -2000,6 +2000,13 @@ void CSealCtrl::SampleActionAvailable()
 		seal->ActionAvailableMask(16, true);
 }
 
+/* s2_proto 0x2d0160: new; the pad's action button was pressed in this frame */
+bool CSealCtrl::IsActionButtonDown()
+{
+	CPad *pad = m_padid == 0 ? CInput::m_pads[0] : NULL;
+	return pad != NULL && CCtrlrConfigs::GetButtonState(PadBtnFunc::Action, *pad) == KEY_FALLING;
+}
+
 /* @socom-skeleton stub OnActionButton__9CSealCtrlFv */
 /* release 0x28fbc0: deviating; the reticle action gets CanUseAction's flag and its anim is kept in the body; the corpse pickup through ExecuteAction_PickupBuddy */
 void CSealCtrl::OnActionButton()
@@ -2149,7 +2156,8 @@ void CSealCtrl::OnActionButton()
 	}
 	else if (selected & 0x10000)
 	{
-		seal->SlideLadderDown();
+		if (seal->CanSlideLadderDown())
+			seal->SlideLadderDown();
 	}
 
 	if (!(selected & 0x4))

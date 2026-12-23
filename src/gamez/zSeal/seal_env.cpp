@@ -860,6 +860,99 @@ zdb::IntersectStruct * CZSealBody::SealProcessAltitude(zdb::DiIntersect *di, con
 	return best;
 }
 
+/* s2_proto 0x2ee1b0: new; the throttles on the ground, scaled by the slope along the direction each goes (its square; uphill of the world's up 1) and by the depth of the water */
+void CZSealBody::ScaleThrottlesBySlope(float *x, float *z)
+{
+	if (m_airborne)
+		return;
+
+	f32 water = 1.0f;
+
+	if (!(m_waterdepth <= 0.0f))
+	{
+		water -= m_waterdepth * theCharacterDynamics.m_waterFactorSlope;
+
+		if (water < theCharacterDynamics.m_minWaterFactor)
+			water = theCharacterDynamics.m_minWaterFactor;
+	}
+
+	if (water < 0.0f || !(water <= 1.0f))
+		water = 1.0f;
+
+	/* the share left for the direction that the throttle goes in */
+	auto slope = [this](const CPnt3D &dir)
+	{
+		CPnt3D w;
+		m_node->m_matrix.Rotate(&dir, &w, 1);
+		f32 d = m_last_altitude.m_norm.x * w.x + m_last_altitude.m_norm.y * w.y + m_last_altitude.m_norm.z * w.z;
+		f32 f = 1.0f;
+
+		if (d <= -1.0f)
+			f = 0.0f;
+		else if (d < 0.0f)
+			f = sqrtf(1.0f - d * d);
+
+		f = f * f;
+		return !(f <= 1.0f) ? 1.0f : f;
+	};
+
+	if (!_close_enough<float>(*x, 0.0f, stoppedV))
+	{
+		CPnt3D side = CPnt3D::unit_x;
+
+		if (*x < 0.0f)
+			side = CPnt3D(-side.x, -side.y, -side.z);
+
+		*x *= slope(side);
+	}
+
+	if (!_close_enough<float>(*z, 0.0f, stoppedV))
+		*z *= slope(!(*z <= 0.0f) ? CPnt3D::unit_nz : CPnt3D::unit_z);
+
+	*x *= water;
+	*z *= water;
+}
+
+/* s2_proto 0x2c0150: deviating; no slope and no water any more (ScaleThrottlesBySlope): the length of the two throttles, at most 1, and how much of them is the first (the angle as a share of a quarter turn) and the second; velocityFactor by the two shares */
+float CZSealBody::GetTerrainMotionFactor(float x, float z, float &share, float &rest)
+{
+	if (fabsf(z) <= stoppedV)
+		z = 0.0f;
+
+	f32 length = sqrtf(z * z + x * x);
+	share = 0.0f;
+
+	if (!(length <= 0.0f))
+		share = fabsf(x) / length;
+
+	if (!(share < 1.0f))
+	{
+		share = 1.0f;
+	}
+	else if (share <= 0.0f)
+	{
+		share = 0.0f;
+	}
+	else
+	{
+		share = 0.636619747f /* 0x3f22f983 */ * asinf(share);
+
+		if (!(share <= 1.0f))
+			share = 1.0f;
+		else if (share < 0.0f)
+			share = 0.0f;
+	}
+
+	rest = 1.0f - share;
+
+	if (!(length <= 1.0f))
+		length = 1.0f;
+
+	velocityFactor = sqrtf(share * share + rest * rest);
+	velocityFactor = 1.0f / velocityFactor;
+	return length;
+}
+
 /* @socom-skeleton stub GetTerrainMotionFactor__10CZSealBodyFv */
 /* release 0x2b1120: deviating; the slope applies only for a dot product up to 1; sqrt.s inline */
 float CZSealBody::GetTerrainMotionFactor()
@@ -1437,7 +1530,7 @@ bool CZSealBody::CanTraverse(CDIType type)
 	case 2:
 	{
 		/* 0x2af9a0 .. 0x2afa98 (release) */
-		if (m_on_ladder)
+		if ((f32)m_ladder_id != 65535.0f)
 			return false;
 
 		CLadderData *ladder = theMission.m_ladders->GetLadderByNode(hit->m_node, true);
@@ -1820,17 +1913,24 @@ float CZSealBody::ImpactFront(zdb::IntersectStruct *hit, CPnt3D *pos)
 				return -99.0f;
 
 			at.y = bottom.y;
-			ClimbLadderDown();
+
+			if (!ClimbLadderDown())
+				return -99.0f;
+
+			PushLadderDownAnim();
 			down = true;
 		}
 		else
 		{
-			ClimbLadder();
+			if (!ClimbLadder())
+				return -99.0f;
+
+			PushLadderUpAnim();
 		}
 
 		/* the release: a seal holding no ladder takes this one, found by its node: one more
 		 * user, its index kept in m_ladder_id (0x2ae68c .. 0x2ae700 (release)) */
-		if (!m_on_ladder)
+		if ((f32)m_ladder_id == 65535.0f)
 		{
 			CLadderData *ladder = theMission.m_ladders->GetLadderByNode(hit->m_node, true);
 
@@ -1838,7 +1938,6 @@ float CZSealBody::ImpactFront(zdb::IntersectStruct *hit, CPnt3D *pos)
 			{
 				ladder->m_users++;
 				m_ladder_id = (u16)ladder->m_index;
-				m_on_ladder = 1;
 			}
 		}
 
@@ -2675,6 +2774,7 @@ void CZSealBody::HandleLanding(float impact)
 	{
 		bool snapshot = m_take_snapshot;
 		m_take_snapshot = true;
+		ClearToBase(false);
 		PushBlend(land, state, false);
 		m_take_snapshot = snapshot;
 	}
@@ -3553,7 +3653,8 @@ void CZSealBody::HandleDamageExplosive(CZProjectile *projectile, CZBodyPart *, D
 			radius = ammo->GetExplosionRadius();
 		}
 
-		FlingBody(&projectile->m_framestartpos, blast, radius);
+		FlingBodyDelayed(&projectile->m_framestartpos, blast, radius);
+		FlingBody();
 	}
 	/* the release dropped the network test of a harmless blast (not the player's shot) */
 
@@ -4946,6 +5047,60 @@ bool CZSealBody::IsClimbing()
 	return IsCurrentBlend(AnimType::animTypeClimbCrate) || IsCurrentBlend((AnimType)AnimTypes::ClimbMedium)
 		|| IsCurrentBlend(AnimType::animTypeStand2Hang) || IsCurrentBlend((AnimType)AnimTypes::ClimbOver)
 		|| IsCurrentBlend((AnimType)AnimTypes::StepUp) || IsCurrentBlend(AnimType::animTypeStand2Ladder);
+}
+
+/* s2_proto 0x2e16f0: new; the rifle into the right hand at once */
+void ParentRifleToRHand(CZSealBody *body)
+{
+	CZBodyPart *rifle = body->m_rifle;
+
+	if (rifle->m_node == NULL)
+		return;
+
+	rifle->m_parent->m_node->DeleteChild(rifle->m_node);
+	rifle->m_parent = body->m_rhand;
+	rifle->m_parent->m_node->AddChild(rifle->m_node);
+	body->SetPart(bodyIdRifle, rifle);
+	rifle->m_blendme = 0;
+}
+
+/* s2_proto 0x2e1900: new; the pistol into the right hand at once */
+void ParentPistolToRHand(CZSealBody *body)
+{
+	CZBodyPart *pistol = body->m_pistol;
+
+	if (pistol->m_node == NULL)
+		return;
+
+	pistol->m_parent->m_node->DeleteChild(pistol->m_node);
+	pistol->m_parent = body->m_rhand;
+	pistol->m_parent->m_node->AddChild(pistol->m_node);
+	body->SetPart(bodyIdPistol, pistol);
+	pistol->m_blendme = 0;
+}
+
+/* s2_proto 0x2e1790: new; the callback of an anim that draws the rifle */
+void ParentRifleToRHandCallback(void *seal, void *)
+{
+	ParentRifleToRHand(static_cast<CZSealBody *>(seal));
+}
+
+/* s2_proto 0x2e1630: new; the callback of an anim that puts the rifle away: onto the lower spine, as gear */
+void ParentRifleToSpineLoAsGearCallback(void *seal, void *)
+{
+	CZSealBody *body = static_cast<CZSealBody *>(seal);
+	CZBodyPart *rifle = body->m_rifle;
+
+	if (rifle->m_node != NULL)
+	{
+		rifle->m_parent->m_node->DeleteChild(rifle->m_node);
+		rifle->m_parent = body->m_spinelo;
+		rifle->m_parent->m_node->AddChild(rifle->m_node);
+		body->SetPart(bodyIdRifle, NULL);
+		rifle->m_blendme = 0;
+	}
+
+	body->SetPartAsGear(body->m_weapons[(int)SEAL_ITEM::itemRifle].m_part, body->m_weapons[(int)SEAL_ITEM::itemRifle].m_gear);
 }
 
 /* @socom-skeleton stub ParentPistolToRHandCallback__FPvPv */
@@ -8039,6 +8194,92 @@ void CZSealBody::SetArmor(DAMAGE_LOCATION location, float armor)
 		m_armor[(u8)location] = armor;
 }
 
+/* s2_proto 0x2db260: new; a death anim of the place hit and the stance (0 to 2): from the teammates' table for one of the player's side, but never for the player himself; without one the body's (place 3) of the stance, then the standing body's */
+AnimType CZSealBody::RandomDeathAnim(u8 location, u8 stance)
+{
+	AnimType anim = AnimType::animTypeUndefined;
+	/* port: the ELF reads entry 0 of the fallback lists unchecked */
+	auto first = [](std::vector<AnimType> &v) { return v.empty() ? AnimType::animTypeUndefined : v[0]; };
+	bool player = m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsPlayer();
+
+	if (!player && (ftsGetPlayer()->m_team & m_team) != 0)
+	{
+		std::vector<AnimType> &list = AnimSet::teammatedeathanim[location][stance];
+		s32 count = (s32)list.size();
+
+		if (count > 0)
+		{
+			anim = list[count == 1 ? 0 : rand() % count];
+
+			if (anim == AnimType::animTypeUndefined)
+				anim = first(AnimSet::teammatedeathanim[3][stance]);
+
+			if (anim == AnimType::animTypeUndefined)
+				anim = first(AnimSet::teammatedeathanim[3][0]);
+		}
+	}
+	else
+	{
+		std::vector<AnimType> &list = AnimSet::deathanim[location][stance];
+		s32 count = (s32)list.size();
+
+		if (count > 0)
+		{
+			anim = list[count == 1 ? 0 : rand() % count];
+
+			if (anim == AnimType::animTypeUndefined)
+				anim = first(AnimSet::deathanim[3][stance]);
+		}
+	}
+
+	if (anim == AnimType::animTypeUndefined)
+		anim = first(AnimSet::deathanim[3][0]);
+
+	return anim;
+}
+
+/* s2_proto 0x2dc910: new; PushDeathAnim's callback. guess: the name */
+static void DropAllItemsCallback(void *seal, void *)
+{
+	static_cast<CZSealBody *>(seal)->DropAllItems();
+}
+
+/* s2_proto 0x2dc6d0: new; a hit anim over the base blend, in the body's state; the others are told */
+CZBodyAnimBlend * CZSealBody::PushHitAnim(AnimType type)
+{
+	ClearToBase(false);
+	CZBodyAnimBlend *blend = PushBlend(type, m_state, false, 0xd);
+	blend->m_flags = SetFlag(blend->m_flags, 0x4, false);
+	blend->m_flags = SetFlag(blend->m_flags, 0x4, true);
+	blend->m_flags = SetFlag(blend->m_flags, 0x2, true);
+	SendPushBlend(15, type);
+	return blend;
+}
+
+/* s2_proto 0x2dc770: new; a death anim: everything held, a ladder and a climb asked for are let go; the items fall where the anim's DropWeapon says; the others are told */
+CZBodyAnimBlend * CZSealBody::PushDeathAnim(AnimType type)
+{
+	ResetGear();
+	AbortWeaponChange();
+	ReleaseLadder();
+	m_climb_request.m_state = 0;
+	m_climb_request.m_kind = 0;
+	m_am_stunned = 0;
+	ClearToBase(false);
+	CZBodyAnimBlend *blend = PushBlend(type, 8, false, 0xd);
+	f32 drop = blend->Representative()->m_anim->m_drop_val;
+
+	if (drop < 1.0f)
+	{
+		blend->m_callback.m_func = (void (*)())DropAllItemsCallback;
+		blend->m_callback.m_tfrac = drop;
+		blend->m_callback.m_userdata = NULL;
+	}
+
+	SendPushBlend(14, type);
+	return blend;
+}
+
 /* @socom-skeleton stub FindRandomDeathAnim__10CZSealBodyF15DAMAGE_LOCATIONPb */
 /* release 0x29a940: deviating; no m_desiredState store; an undefined pick falls back to the body (location 3) list of the stance and then the standing body list; IsCurrentBlend inline, BodySetState virtual */
 AnimType CZSealBody::FindRandomDeathAnim(DAMAGE_LOCATION location, bool *mirror)
@@ -8515,7 +8756,7 @@ void CZSealBody::PickupItem(CPickup *pickup)
 
 	AnimType swap = (AnimType)AnimTypes::SwapRifle; /* release: the static (was FindAnimType("Swap rifle")) */
 	u32 id = dropped->GetId();
-	Action(swap, true, id * 2, m_rhand->m_id, -1);
+	Action(swap, id * 2, m_rhand, -1);
 	mount->AddChild(node);
 
 	if (type == SEAL_ITEM::itemRifle)
@@ -9171,19 +9412,48 @@ bool CZSealBody::IsReadyToFire()
 	return m_state != 6;
 }
 
+/* s2_proto 0x2ec5f0: new; the wall in front is forgotten: at once, or when the body is more than 24 away from it, or, at a ladder, when that is low and its foot well above the body */
+void CZSealBody::ClearStaleWallHit(bool now)
+{
+	if (m_fwdhit.m_node == NULL || now)
+	{
+		m_fwdhit.m_node = NULL;
+		return;
+	}
+
+	CPnt3D delta;
+	GetPosW()->Sub(&m_fwdhit.m_pos, &delta);
+	delta.y = 0.0f;
+	bool away = !(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z <= 576.0f);
+
+	if (!away && m_fwdhit.m_poly->m_appflags == 2)
+	{
+		CPnt3D top, bottom;
+
+		if (!m_fwdhit.GetIntersectedEdgePoints(&top, &bottom))
+			return;
+
+		if (top.y - bottom.y <= 15.0f && !(bottom.y <= 10.0f + m_posW.y))
+			away = true;
+	}
+
+	if (away)
+		m_fwdhit.m_node = NULL;
+}
+
 /* release 0x297d50: new; name: the user's decision (sheet 1 row 226); written ahead by zSeal part A (the destructor, OnDeath and PreTick call it); seal_env.cpp's (see IsReadyToFire) */
 void CZSealBody::ReleaseLadder()
 {
 	/* with a ladder held (m_ladder_id not 65535) the ladder's user count drops by one and the
 	 * seal holds none */
-	if (m_on_ladder)
+	if ((f32)m_ladder_id != 65535.0f)
 	{
 		CLadderData *ladder = theMission.m_ladders->GetLadderByIndex(m_ladder_id);
 
 		if (ladder != NULL)
 			ladder->m_users--;
 
-		m_on_ladder = 0;
+		m_ladder_id = (u16)65535.0f;
 	}
 }
 
@@ -9195,7 +9465,7 @@ bool CZSealBody::IsOnLadder(CLadderData *ladder)
 	if (ladder == NULL)
 		return false;
 
-	if (!m_on_ladder)
+	if ((f32)m_ladder_id == 65535.0f)
 		return false;
 
 	return theMission.m_ladders->GetLadderByIndex(m_ladder_id) == ladder;

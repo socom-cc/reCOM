@@ -948,8 +948,7 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	/* the release gives the seal a projectile DI of 64 intersections (0x25ec8c (release));
 	 * the prototype deleted any one here */
 	m_projectiledi = new zdb::DiIntersect(64);
-	m_on_ladder = 0; /* none (0x25ecb4 (release)) */
-	m_ladder_id = 0;
+	m_ladder_id = 0xffff; /* none (0x25ecb4 (release)) */
 }
 
 /* @socom-skeleton body OnMissionStart__10CZSealBodyFv */
@@ -1610,6 +1609,7 @@ void CZSealBody::Tick(float dT)
 		if ((s16)top->m_animType != (s16)AnimType::animTypeClimbOffLadder && !PostCheckDILadder(pre_thr_fb, pre_thr_strafe, pre_thr_lr))
 		{
 			PopBlend();
+			ClearStack(1, true);
 			PushBlend(AnimType::animTypeClimbOffLadder, 0, false);
 			m_alt = m_node->m_matrix.m_matrix[3][1];
 		}
@@ -1675,7 +1675,7 @@ void CZSealBody::Tick(float dT)
 				}
 
 				top->m_ctrl = 0;
-				top = SealAnim(go, pre_thr_fb, pre_thr_strafe, pre_thr_lr);
+				top = SealAnim(go);
 
 				if (moved)
 				{
@@ -1692,7 +1692,7 @@ void CZSealBody::Tick(float dT)
 					if (moving != -1)
 					{
 						ClearBlendOverlay();
-						ACTIVE_ANIM *active = NewActiveAnim(GetAnimByType((AnimType)moving));
+						ACTIVE_ANIM *active = m_active_anim_pool.GetActiveAnim(GetAnimByType((AnimType)moving), moving);
 
 						if (prev == AnimTypes::RifleReload || prev == AnimTypes::RifleCrouchReload)
 							SetMovingRifleReload(active);
@@ -1724,7 +1724,7 @@ void CZSealBody::Tick(float dT)
 			pre_thr_lr = 0.0f;
 		}
 
-		top = SealAnim(false, pre_thr_fb, pre_thr_strafe, pre_thr_lr);
+		top = SealAnim(false);
 	}
 
 	if (m_state == 8)
@@ -1739,7 +1739,7 @@ void CZSealBody::Tick(float dT)
 	if (BlendOverlayPreTick(from, to))
 	{
 		m_blends.Top();
-		SealAnim(false, pre_thr_fb, pre_thr_strafe, pre_thr_lr);
+		SealAnim(false);
 	}
 
 	if (m_state == 4)
@@ -3562,6 +3562,15 @@ void CZSealBody::NormalizeToTerrain()
 		tilt.Align(CPnt3D::unit_y, target);
 		GetRootPart()->m_node->SetRotation(tilt); /* the release sets the root part's node (0x2547fc (release)); CQuat::Pow wrote the part's m_rot */
 	}
+}
+
+/* s2_proto 0x292bf0: new; on a ladder; with top also when only the top blend is, with exit in its exit too, with slide in a slide */
+bool CZSealBody::IsInLadderAnim(bool top, bool exit, bool slide)
+{
+	CZBodyAnimBlend *blend = m_blends.Top();
+	return m_state == 5 || (top && blend != NULL && blend->m_state == 5) || (exit && IsCurrentBlend(AnimType::animTypeClimbOffLadder))
+		|| (slide && (IsCurrentBlend((AnimType)AnimTypes::LadderSlide) || IsCurrentBlend((AnimType)AnimTypes::LadderSlideLand)
+			|| IsCurrentBlend((AnimType)AnimTypes::Ladder2Slide)));
 }
 
 /* release 0x2544c0: new; name: the user's decision, row 83 */
