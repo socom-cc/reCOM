@@ -9324,14 +9324,14 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x42fa00	72	deviating	0x342280	56	UnInit__13CZOnlineLobbyFv	authored	-	src/gamez/zNetwork/zNetMedius.cpp	0.625	0.875	0.875	+16	settled	moved	-
 0x42fa50	556	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
 0x42fc80	300	deviating	0x342500	1172	ReleaseUIResources__13CZOnlineLobbyFv	authored	-	src/gamez/zNetwork/zNetMedius.cpp	0.082	0.098	0.337	-872	settled	moved	-
-0x42fdb0	124	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x42fe30	124	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x42feb0	124	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x42ff30	124	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x42ffb0	124	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x430030	124	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-settled	gamez/zNetwork
-0x4300b0	56	deviating	0x33c7d0	60	zNetClose__9CZNetworkFv	authored	-	src/gamez/zNetwork/zNetMedius.cpp	0.690	0.897	0.897	-4	settled	moved,owner-settled	-
-0x4300f0	52	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-settled	gamez/zNetwork
+0x42fdb0	124	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x42fe30	124	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x42feb0	124	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x42ff30	124	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x42ffb0	124	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x430030	124	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
+0x4300b0	56	deviating	0x342e00	8	Close__13CZOnlineLobbyFv	authored	-	src/gamez/zNetwork/zNetMedius.cpp	0.000	0.000	0.125	+48	settled	moved	-
+0x4300f0	52	new	-	-	-	-	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	owner-guess	gamez/zNetwork
 0x430130	468	deviating	0x342e10	424	Tick__13CZOnlineLobbyFv	authored	-	src/gamez/zNetwork/zNetMedius.cpp	0.646	0.780	0.825	+44	settled	moved	-
 0x430310	1016	deviating	0x342fc0	1676	Open__13CZOnlineLobbyFv	authored	-	src/gamez/zNetwork/zNetMedius.cpp	0.131	0.163	0.270	-660	settled	moved	-
 0x430710	16	deviating	0x344150	88	cbConnect__Fi	authored	-	src/gamez/zNetwork/zNetMedius.cpp	0.154	0.154	0.231	-72	settled	moved	-
@@ -9611,7 +9611,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x443920	160	deviating	0x33ff80	152	Censor__13CZOnlineLobbyFPCcPFPCcPv_vPv	authored	-	src/gamez/zLobby/lobby_chat.cpp	0.897	0.949	0.949	+8	call	moved,owner-settled	-
 0x4439c0	52	exact	0x340020	52	cbCensor__FiiiP24MediusTextFilterResponse	authored	-	src/gamez/zLobby/lobby_chat.cpp	1.000	1.000	1.000	+0	exact	moved,owner-settled	-
 0x443a00	964	deviating	0x3441f0	708	cbChatMessage__FiiiP20MediusChatFwdMessage	authored	-	src/gamez/zLobby/lobby_chat.cpp	0.177	0.144	0.498	+256	settled	moved,owner-settled	-
-0x443dd0	96	deviating	0x3459e0	104	cbFilterClanMessage__FPCcPv	authored	-	src/gamez/zLobby/lobby_chat.cpp	0.640	0.760	0.840	-8	settled	moved,owner-settled	-
+0x443dd0	96	new	-	-	-	-	-	src/gamez/zLobby/lobby_chat.cpp	-	-	-	-	settled	owner-settled	gamez/zNetwork
 0x443e30	312	new	-	-	-	-	-	src/gamez/zLobby/lobby_chat.cpp	-	-	-	-	settled	owner-settled	gamez/zNetwork
 0x443f70	168	new	-	-	-	-	-	src/gamez/zLobby/lobby_chat.cpp	-	-	-	-	settled	owner-settled	gamez/zNetwork
 0x444020	1056	new	-	-	-	-	-	src/gamez/zLobby/lobby_chat.cpp	-	-	-	-	settled	owner-settled	gamez/zNetwork
@@ -13676,6 +13676,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x33c1b0	8	NumPrimaryRoundsFired__10CSealStatsCFv	authored	-	src/Apps/FTS/state/st_exit.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x33c1c0	8	GetKills__10CSealStatsCFv	authored	-	src/Apps/FTS/state/st_exit.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x33c660	56	zNetGetClient__9CZNetworkFii	authored	-	src/gamez/zNetwork/zNetDme.cpp	-	-	-	-	settled	-	-
+-	-	removed	0x33c7d0	60	zNetClose__9CZNetworkFv	authored	-	src/gamez/zNetwork/zNetDme.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x33d270	8	CZOnlineLobby::GetMediusWorldID	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x33d2d0	40	GetDMEJoinedCount__13CZOnlineLobbyFv	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x33db90	116	__dt__14ClanMemberItemFv	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-
@@ -13708,7 +13709,6 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x342c30	8	begin__Q23std62__vector_imp<P10LadderItem,Q23std24allocator<P10LadderItem>,1>Fv	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x342dd0	20	end__Q23std66__vector_imp<P12BriefingRoom,Q23std26allocator<P12BriefingRoom>,1>Fv	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x342df0	8	begin__Q23std66__vector_imp<P12BriefingRoom,Q23std26allocator<P12BriefingRoom>,1>Fv	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-
--	-	removed	0x342e00	8	Close__13CZOnlineLobbyFv	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x343650	756	Parse__14BriefingRoomDBFPc	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x343950	460	Parse__14PersistentGameFP5_zrdrPCc	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x343b20	240	PersistentGame::PersistentGame	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-
@@ -13716,6 +13716,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x343e60	748	AuxInitNetwork__Fv	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x344680	356	UpdateLadderRating__13CZOnlineLobbyFi	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x3451d0	260	cbGetLadderTop10Descriptions__FiiiP24MediusPlayerInfoResponse	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-
+-	-	removed	0x3459e0	104	cbFilterClanMessage__FPCcPv	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x3488e0	8	cbChatToggle__FiiiP24MediusChatToggleResponse	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x349af0	8	BaseSrc__12BriefingRoomFv	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x349b00	676	__ct__17BriefingRoomCloneFP12BriefingRoomi	authored	-	src/gamez/zNetwork/zNetMedius.cpp	-	-	-	-	settled	-	-

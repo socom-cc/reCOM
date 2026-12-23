@@ -2114,7 +2114,7 @@ unsigned char UIUnInitNetwork(C2DAnimCmdHdr *, float *)
 	/* 0x1d54e0: the lobby loses its event handler and closes, the network and the voice shut down.
 	 * Written, untested (online only) */
 	theLobby.m_event_handler = NULL;
-	theNetwork.zNetClose();
+	theLobby.Close();
 	theNetwork.zNetShutdown();
 	theNetwork.zNetEnableVoice(false);
 	return true;
@@ -5292,7 +5292,7 @@ unsigned char UILobbyDisconnect(C2DAnimCmdHdr *, float *)
 	if (ComeFromLan())
 		LanCloseGameList();
 	else
-		theNetwork.zNetClose();
+		theLobby.Close();
 
 	return true;
 }

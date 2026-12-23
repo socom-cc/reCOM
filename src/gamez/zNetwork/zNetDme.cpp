@@ -498,18 +498,7 @@ void CZNetwork::zNetShutdown()
 
 /* @socom-skeleton stub zNetClose__9CZNetworkFv */
 /* release 0x33c7d0: deviating; then CNetCnf::CloseInterface() (0x404010 (release)) takes the interface down */
-/* s2_proto 0x4300b0: deviating; closes the lobby's connection and its variables (it stands among the lobby's functions and works on theLobby); what it did is zNetShutdown's now */
-void CZNetwork::zNetClose()
-{
-	/* 0x321900 closed DME; 0x4300b0 (s2): the lobby, once. guess: that the two are one function; the
-	 * target's object is theLobby at all four callers, so it may be CZOnlineLobby::Close */
-	if (theLobby.m_isopen)
-	{
-		theLobby.m_isopen = false;
-		LobbyDisconnect();
-		theLobby.ReleaseUIResources();
-	}
-}
+/* s2_proto: removed; its callers close the lobby (CZOnlineLobby::Close, 0x4300b0); what it did is zNetShutdown's now */
 
 /* @socom-skeleton stub zNetCreateObject__9CZNetworkFPi18NetOwnershipStatus17NetObjectLifespanUiiUiiPvPci */
 /* s2_proto 0x392350: deviating; without a place in the game (client 256) nothing is made and the answer is 8; an index of 256 and more is no error any more */

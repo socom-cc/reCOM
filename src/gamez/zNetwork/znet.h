@@ -228,7 +228,6 @@ public:
 	int zNetInitialize(); /* 0x321ca0: NetInitialize's error code (0 = DME up) */
 	int zNetTick(); /* 0x3219e0: tail call of NetTick (NetTickThreadEntry reads v0) */
 	void AddToFixList(CZNetwork::TypeRTimeFixStruct *);
-	void zNetClose();
 	int zNetCreateObject(int *, NetOwnershipStatus, NetObjectLifespan, unsigned int, int, unsigned int, int, void *, char *, int); /* 0x321860: NetCreateObject's result, 0 = made */
 	NetObjectRec * zNetGetObject(int); /* 0x321820: NULL on error */
 	NetClientRec * zNetGetGameClient(int); /* 0x3217d0: NULL on error */
@@ -692,6 +691,7 @@ public:
 	unsigned char * GetKeyPair(); /* 0x328b50: the 128-byte RSA key pair (zNetInitialize) */
 	bool Open(const char *, int); /* 0x430310 (s2): the server's name and its port */
 	void Tick();
+	void Close(); /* 0x4300b0 (s2) */
 	void ReleaseUIResources();
 	void RegisterUIVariables();  /* 0x42fa50 (s2) */
 	void RegisterStateHandlers(); /* 0x43cfa0 (s2) */

@@ -1,5 +1,5 @@
 /* SOCOM 2's lobby_chat.cpp (the file's name: the user's decision): the lobby's chat. What SOCOM 1 had of it
- * (SendChat, cbFilterChat, Censor, cbCensor, cbChatMessage, LobbyToggleChatFilter) stands in
+ * (SendChat, cbFilterChat, Censor, cbCensor, cbChatMessage) stands in
  * gamez/zNetwork/zNetMedius.cpp; here is what is new */
 #include <stdio.h>
 #include <string.h>
@@ -25,6 +25,17 @@ LobbyChatQueue::LobbyChatQueue()
 
 	while (!empty())
 		pop();
+}
+
+/* s2_proto 0x443dd0: new; the lobby's chat filter request, made and not sent (name: the user's decision) */
+void LobbyToggleChatFilter(int off)
+{
+	/* what SOCOM 1's LobbyReadyToConnectStateHandler did in place (MediusChatToggleFilter). The library's call is gone,
+	 * so nothing reads the request. Its two callers are in that handler (0x43ed60 with 0, 0x43f110 with 1) */
+	MediusChatToggleRequest request;
+	LobbyRequest(request);
+	request.ChatToggle = off == 0;
+	CheckMediusRequestResult(0);
 }
 
 /* s2_proto 0x443460: new; the player a line is for was found, or not: the line goes on to the text filter */

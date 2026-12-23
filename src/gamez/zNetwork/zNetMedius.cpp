@@ -1038,7 +1038,6 @@ void UpdateInvitations();
 void cbCheckMyClanInvitations(MediusErrorCode, MediusErrorCode, MediusErrorCode, MediusCheckMyClanInvitationsResponse *response);
 void cbGetMyClanMessages(MediusErrorCode, MediusErrorCode, MediusErrorCode, MediusGetMyClanMessagesResponse *response);
 void cbSendClanMessage(MediusErrorCode, MediusErrorCode, MediusErrorCode, MediusSendClanMessageResponse *response);
-void LobbyToggleChatFilter(int off);
 void cbTransferClanLeadership(MediusErrorCode, MediusErrorCode, MediusErrorCode, MediusTransferClanLeadershipResponse *response);
 void UpdateLadderRanking();
 void UpdateLadderTop10();
@@ -2239,7 +2238,7 @@ void EndSessionStateHandler(CZOnlineLobby::LOBBY_STATE_FLAG flag)
 		MediusCloseBare();
 		theNetwork.zNetShutdown();
 		theNetwork.zNetEnableVoice(false);
-		theNetwork.zNetClose();
+		theLobby.Close();
 	}
 }
 
@@ -2783,18 +2782,7 @@ void cbSendClanMessage(MediusErrorCode, MediusErrorCode, MediusErrorCode, Medius
 
 /* @socom-skeleton stub cbFilterClanMessage__FPCcPv */
 /* release 0x3459e0: deviating; no message id (MediusCreateMessageID no longer called) */
-/* s2_proto 0x443dd0: deviating; lobby_chat.cpp; the map pairs the two, but they are not the same function: this one makes the lobby's chat filter request and
- * does not send it; SOCOM 1's is gone (a clan message is sent as it is) */
-void LobbyToggleChatFilter(int off)
-{
-	/* 0x443dd0 (s2): what SOCOM 1's LobbyReadyToConnectStateHandler did in place (MediusChatToggleFilter): a request of
-	 * 44 bytes, the word at +0x28 1 for 0, 0 otherwise. The library's call is gone, so nothing reads it. Its two
-	 * callers are in that handler (0x43ed60 with 0, 0x43f110 with 1). guess: the name */
-	MediusChatToggleRequest request;
-	LobbyPrepareRequest(request, 0);
-	request.ChatToggle = off == 0;
-	CheckMediusRequestResult(0);
-}
+/* s2_proto: removed; a clan message is sent as it is (SendClanMessage, 0x438330) */
 
 /* @socom-skeleton stub SendClanMessage__13CZOnlineLobbyFPCc */
 /* release 0x345910: deviating; no message id (MediusCreateMessageID no longer called) */
@@ -3329,7 +3317,17 @@ void CZOnlineLobby::Tick()
 }
 
 /* @socom-skeleton stub Close__13CZOnlineLobbyFv */
-/* s2_proto: removed; the menus and the lobby call CZNetwork::zNetClose (0x4300b0), which closes an open lobby */
+/* s2_proto 0x4300b0: deviating; an open lobby only: its connection and its variables */
+void CZOnlineLobby::Close()
+{
+	/* 0x4300b0 (s2): once. The release called zNetClose, which closed DME */
+	if (m_isopen)
+	{
+		m_isopen = false;
+		LobbyDisconnect();
+		ReleaseUIResources();
+	}
+}
 
 /* @socom-skeleton stub ReleaseUIResources__13CZOnlineLobbyFv */
 /* s2_proto 0x42fc80: deviating; also the clans' ladder and the three new variables; the lists by LobbyFreeList */
@@ -3458,7 +3456,7 @@ void CZOnlineLobby::Bailout()
 		theNetwork.zNetShutdown();
 		theNetwork.zNetEnableVoice(false);
 	}
-	theNetwork.zNetClose();
+	theLobby.Close();
 }
 
 /* @socom-skeleton stub Register__13CZOnlineLobbyFPCcPCc */
@@ -4681,7 +4679,7 @@ void CZOnlineLobby::RecoverFromNetError(int error)
 		theNetwork.zNetShutdown();
 		theNetwork.zNetEnableVoice(false);
 	}
-	theNetwork.zNetClose();
+	theLobby.Close();
 }
 
 /* @socom-skeleton stub SyncGameClock__13CZOnlineLobbyFi */

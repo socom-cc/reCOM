@@ -40,9 +40,8 @@ Names: `g_pNetHeap`, `g_pNetThreadStack`, `g_NetThreadId`, `m_password_flags`, `
 `JoinedGamePlayerCount`, `ClanLadderVec`, `ClanLadderLeadersVec`, `LobbyConnectionType`, `LobbyConnectCallback`, `g_bForceSpectator`, and the voice's statics
 (`g_iFramesCoded`, `g_iRecordFill`, `g_iPlayFill`, `g_iNoHeadsetTicks`, `g_HeadsetDevice`, `g_RecordBuffer`, `g_PlayBuffer`, `g_RadioBeep`).
 
-- `zNetClose` is 0x4300b0, as the map pairs them (settled 2026-12-14 by two of three callers). The object is `theLobby` (0x5e8c40) at all four callers (0x1f0c3c, 0x1f9534,
-  0x442c34, 0x442d00), and the function tests the lobby's +0x7d and calls two of the lobby's functions on it: it is rather `CZOnlineLobby::Close`, and `zNetClose` is
-  gone. The map and the Ghidra name are unchanged; the behaviour is the same either way.
+- 0x4300b0 is `CZOnlineLobby::Close` (until 2026-12-23 the map paired it with `zNetClose`, which is gone): all four callers hand it `theLobby`, and it works on the lobby only. Corrected
+  in the map, in Ghidra and here with the user's agreement.
 - `g_PlayBuffer` has 0x500 bytes; one frame of 0x140 is used.
 
 ## Quirks of the target kept in the source
@@ -61,7 +60,7 @@ Names: `g_pNetHeap`, `g_pNetThreadStack`, `g_NetThreadId`, `m_password_flags`, `
   `srcmarks.py` accepts that since 2026-12-23 because one of the two marks names the other function's address (listed as notes).
 - Functions with zLobby's owner stand at the end of `zNetMedius.cpp` for now (`LobbyConnect`, `LobbyUpdate`, `LobbyDisconnect`, `LobbyInitialize`, `RegisterStateHandlers`, `PushState`,
   `IsJoiningAsSpectator`, `IsClanGame`, `ResetTeamGame`, `GetAccountName`, `LanSetGameValves`), with the statics they need.
-- The menus open the lobby with the chosen server's host and port (`UILobbyConnect` 0x1f2360) and close it with `zNetClose`, as SOCOM 2's do.
+- The menus open the lobby with the chosen server's host and port (`UILobbyConnect` 0x1f2360) and close it with `CZOnlineLobby::Close`, as SOCOM 2's do.
 
 ## Touched outside the module
 

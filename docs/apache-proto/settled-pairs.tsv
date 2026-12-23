@@ -7407,7 +7407,7 @@ release	prototype	basis	checker	date	owner	flags
 0x42ff30	new	frees a vector's storage by swapping it with an empty one (SOCOM 1 did this inline in ReleaseUIResources); caller ReleaseUIResources 0x42fc80, after the clear of the received clan invitations	apache-proto-check-g10	2026-12-14		
 0x42ffb0	new	frees a vector's storage by swapping it with an empty one (SOCOM 1 did this inline in ReleaseUIResources); caller ReleaseUIResources 0x42fc80, after the clear of the two clan ladder lists	apache-proto-check-g10	2026-12-14		
 0x430030	new	frees a vector's storage by swapping it with an empty one (SOCOM 1 did this inline in ReleaseUIResources); caller ReleaseUIResources 0x42fc80, after the clear of the two ladder lists	apache-proto-check-g10	2026-12-14		
-0x4300b0	0x33c7d0	CZNetwork::zNetClose: 2 of 3 SOCOM 1 callers agree; 0 of 2 paired calls common	apache-proto-check-g10	2026-12-14		
+0x4300b0	0x342e00	CZOnlineLobby::Close: all four callers (0x1f0c3c, 0x1f9534, 0x442c34, 0x442d00) hand it theLobby 0x5e8c40, it tests the lobby's m_isopen (+0x7d) and calls LobbyDisconnect and ReleaseUIResources on it; confirmed by the user	user, in conversation	2026-12-23		
 0x4300f0	new	calls entry a1 of the LOBBY_STATE handler table with a2 (null-checked); called 32 times by 0x43cfa0	apache-proto-check-g10	2026-12-14		
 0x430130	0x342e10	CZOnlineLobby::Tick: 2 of 2 SOCOM 1 callers agree; 4 of 5 paired calls common	apache-proto-check-g10	2026-12-14		
 0x430310	0x342fc0	CZOnlineLobby::Open: missed pair; strings "Description Not Set", "zname_a", "zpass_a", pop_front, the handler table (0x43cfa0) and UI variables (0x42fa50); also runs AuxInitNetwork's steps (no init thread); caller 0x1f2360	apache-proto-check-g10	2026-12-14		
@@ -7674,7 +7674,7 @@ release	prototype	basis	checker	date	owner	flags
 0x4435e0	0x33fb80	cbFilterChat: missed pair; the text-filter callback of SendChat; MediusSendChatMessage, FindRoom, chat vector insert 0x444440, chat line 0x443e30	apache-proto-check-g10	2026-12-14		
 0x443890	new	sends a chat message (MediusSendChatMessage); caller cbInvitePlayerToClanGetID	apache-proto-check-g10	2026-12-14		
 0x443a00	0x3441f0	cbChatMessage: missed pair; the chat callback MediusInitializeBare gets (0x44fe70; SOCOM 1 AuxInitNetwork); FindRoom, chat vector insert, chat line	apache-proto-check-g10	2026-12-14		
-0x443dd0	0x3459e0	cbFilterClanMessage: 0 of 2 SOCOM 1 callers agree; 2 of 4 paired calls common	apache-proto-check-g10	2026-12-14		
+0x443dd0	new	the lobby's chat filter switch: takes a flag, makes a 44-byte request (MediusChatToggleRequest) with it at +0x28; its two callers are in LobbyReadyToConnectStateHandler (0x43ed60, 0x43f110), where SOCOM 1 does it in place; confirmed by the user	user, in conversation	2026-12-23		
 0x443e30	new	adds a chat line "%s: %s" to the room's chat UI variable (FindRoom, CRdrEditor); callers cbLobbyServerConnect, cbFilterChat, cbChatMessage, 0x4b8940 (SOCOM 1 did this inline); the tool's pair with cbGetAnnouncements is wrong (that is 0x446750)	apache-proto-check-g10	2026-12-14		
 0x443f70	new	pops the front entry of the chat deque (0x444db0, delete, cdeque::pop_front); callers cbFilterChat, 0x443460, 0x445250	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_chat.cpp	
 0x444020	new	push_back of the chat deque ("deque::push_back length error"; cdeque reserve, push_back, swap; 0x444cc0, 0x444a80); gp word 0x559d64; callers SendChat, 0x443460, 0x445260	apache-proto-check-g36	2026-12-17	src/gamez/zLobby/lobby_chat.cpp	
@@ -11413,7 +11413,8 @@ removed	0x342c10	vector<LadderItem*>::end: vector begin()/end() helper, inlined 
 removed	0x342c30	vector<LadderItem*>::begin: vector begin()/end() helper, inlined in SOCOM 2	apache-proto-check-g10	2026-12-14		
 removed	0x342dd0	vector<BriefingRoom*>::end: vector begin()/end() helper, inlined in SOCOM 2	apache-proto-check-g10	2026-12-14		
 removed	0x342df0	vector<BriefingRoom*>::begin: vector begin()/end() helper, inlined in SOCOM 2	apache-proto-check-g10	2026-12-14		
-removed	0x342e00	CZOnlineLobby::Close: UIUnInitNetwork calls zNetClose, 0x392450 and 0x393170 at its place	apache-proto-check-g10	2026-12-14		
+removed	0x33c7d0	CZNetwork::zNetClose: SOCOM 2's callers call CZOnlineLobby::Close (0x4300b0) in its place; what it did is in zNetShutdown 0x392450; confirmed by the user	user, in conversation	2026-12-23		
+removed	0x3459e0	cbFilterClanMessage: SendClanMessage 0x438330 sends the text as it is, nothing hands a clan message to the text filter; confirmed by the user	user, in conversation	2026-12-23		
 removed	0x343650	BriefingRoomDB::Parse: mp_rooms.rdr and the persistent games are gone; rooms come from the server	apache-proto-check-g10	2026-12-14		
 removed	0x343950	PersistentGame::Parse: persistent games are gone	apache-proto-check-g10	2026-12-14		
 removed	0x343b20	PersistentGame::PersistentGame: persistent games are gone	apache-proto-check-g10	2026-12-14		

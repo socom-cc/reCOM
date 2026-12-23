@@ -18,6 +18,7 @@
 /* ---- lobby_status.cpp */
 bool CheckMediusCallbackStatus(const char* name, int status);
 bool CheckMediusRequestResult(int result);
+void LobbyToggleChatFilter(int off); /* 0x443dd0 (s2), lobby_chat.cpp */
 void LogMediusResponse(const void* response, int type);
 void LogGameStats(const char* stats);
 void LogPlayerStats(const PlayerStats* stats);

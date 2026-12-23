@@ -68,20 +68,20 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 2221 | 6268 | 0 | 4189 | 1371 | 233992 | 2517288 | 0 | 906292 | 315672 |
-| authored (by prototype classification) | 806 | 4760 | 0 | 0 | 1219 | 23316 | 1968024 | 0 | 0 | 289132 |
-| authored, with new functions placed in authored modules | 806 | 4760 | 0 | 3064 | 1219 | 23316 | 1968024 | 0 | 683824 | 289132 |
+| all functions | 2221 | 6267 | 0 | 4190 | 1372 | 233992 | 2517192 | 0 | 906388 | 315828 |
+| authored (by prototype classification) | 806 | 4759 | 0 | 0 | 1220 | 23316 | 1967928 | 0 | 0 | 289288 |
+| authored, with new functions placed in authored modules | 806 | 4759 | 0 | 3065 | 1220 | 23316 | 1967928 | 0 | 683920 | 289288 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
-1582 pairs are out of order relative to the order anchors (`moved`).
+1581 pairs are out of order relative to the order anchors (`moved`).
 
 ## By prototype classification
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| authored | 806 | 4760 | 0 | 0 | 1219 | 23316 | 1968024 | 0 | 0 | 289132 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 4189 | 0 | 0 | 0 | 0 | 906292 | 0 |
+| authored | 806 | 4759 | 0 | 0 | 1220 | 23316 | 1967928 | 0 | 0 | 289288 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 4190 | 0 | 0 | 0 | 0 | 906388 | 0 |
 | provider: Medius | 246 | 446 | 0 | 0 | 35 | 15120 | 114064 | 0 | 0 | 4628 |
 | provider: SCE | 604 | 73 | 0 | 0 | 44 | 88376 | 17476 | 0 | 0 | 5792 |
 | provider: speech middleware | 124 | 569 | 0 | 0 | 7 | 3032 | 293180 | 0 | 0 | 964 |
@@ -122,7 +122,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | gamez/zUI | 74 | 376 | 0 | 318 | 104 | 1148 | 145052 | 0 | 67544 | 20892 |
 | gamez/zAI | 30 | 302 | 0 | 124 | 129 | 1580 | 139148 | 0 | 15780 | 22040 |
 | gamez/zFTS | 44 | 293 | 0 | 156 | 57 | 1164 | 110096 | 0 | 25960 | 3952 |
-| gamez/zLobby | 17 | 160 | 0 | 265 | 0 | 412 | 54508 | 0 | 77128 | 0 |
+| gamez/zLobby | 17 | 159 | 0 | 266 | 0 | 412 | 54412 | 0 | 77224 | 0 |
 | gamez/zVisual | 18 | 149 | 0 | 73 | 29 | 740 | 50700 | 0 | 19372 | 3140 |
 | gamez/zNode | 35 | 187 | 0 | 76 | 8 | 1160 | 58592 | 0 | 9848 | 580 |
 | gamez/zWeapon | 70 | 225 | 0 | 99 | 24 | 1172 | 47160 | 0 | 13320 | 3056 |
@@ -132,7 +132,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 | Apps/FTS/state | 17 | 67 | 0 | 41 | 24 | 188 | 31176 | 0 | 16044 | 5992 |
 | gamez/zReader | 2 | 67 | 0 | 106 | 34 | 68 | 16388 | 0 | 23000 | 5856 |
 | gamez/zCamera | 12 | 64 | 0 | 18 | 5 | 596 | 33792 | 0 | 10392 | 400 |
-| gamez/zNetwork | 6 | 44 | 0 | 101 | 81 | 256 | 10388 | 0 | 17688 | 15112 |
+| gamez/zNetwork | 6 | 44 | 0 | 101 | 82 | 256 | 10388 | 0 | 17688 | 15268 |
 | gamez/zSound | 18 | 104 | 0 | 70 | 24 | 604 | 27588 | 0 | 11988 | 3048 |
 | gamez/zVehicle | 2 | 43 | 0 | 67 | 14 | 28 | 19372 | 0 | 21240 | 1576 |
 | (provider: MSL) | 37 | 127 | 0 | 7 | 12 | 752 | 36220 | 0 | 1940 | 3676 |
@@ -414,7 +414,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 11757 rows.
+deviating). 11758 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -7826,7 +7826,7 @@ deviating). 11757 rows.
 | 0x42ff30 | new | frees a vector's storage by swapping it with an empty one (SOCOM 1 did this inline in ReleaseUIResources); caller ReleaseUIResources 0x42fc80, after the clear of the received clan invitations | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x42ffb0 | new | frees a vector's storage by swapping it with an empty one (SOCOM 1 did this inline in ReleaseUIResources); caller ReleaseUIResources 0x42fc80, after the clear of the two clan ladder lists | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x430030 | new | frees a vector's storage by swapping it with an empty one (SOCOM 1 did this inline in ReleaseUIResources); caller ReleaseUIResources 0x42fc80, after the clear of the two ladder lists | apache-proto-check-g10 | 2026-12-14 | - |
-| 0x4300b0 | 0x33c7d0 | CZNetwork::zNetClose: 2 of 3 SOCOM 1 callers agree; 0 of 2 paired calls common | apache-proto-check-g10 | 2026-12-14 | - |
+| 0x4300b0 | 0x342e00 | CZOnlineLobby::Close: all four callers (0x1f0c3c, 0x1f9534, 0x442c34, 0x442d00) hand it theLobby 0x5e8c40, it tests the lobby's m_isopen (+0x7d) and calls LobbyDisconnect and ReleaseUIResources on it; confirmed by the user | user, in conversation | 2026-12-23 | - |
 | 0x4300f0 | new | calls entry a1 of the LOBBY_STATE handler table with a2 (null-checked); called 32 times by 0x43cfa0 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x430130 | 0x342e10 | CZOnlineLobby::Tick: 2 of 2 SOCOM 1 callers agree; 4 of 5 paired calls common | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x430310 | 0x342fc0 | CZOnlineLobby::Open: missed pair; strings "Description Not Set", "zname_a", "zpass_a", pop_front, the handler table (0x43cfa0) and UI variables (0x42fa50); also runs AuxInitNetwork's steps (no init thread); caller 0x1f2360 | apache-proto-check-g10 | 2026-12-14 | - |
@@ -8093,7 +8093,7 @@ deviating). 11757 rows.
 | 0x4435e0 | 0x33fb80 | cbFilterChat: missed pair; the text-filter callback of SendChat; MediusSendChatMessage, FindRoom, chat vector insert 0x444440, chat line 0x443e30 | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x443890 | new | sends a chat message (MediusSendChatMessage); caller cbInvitePlayerToClanGetID | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x443a00 | 0x3441f0 | cbChatMessage: missed pair; the chat callback MediusInitializeBare gets (0x44fe70; SOCOM 1 AuxInitNetwork); FindRoom, chat vector insert, chat line | apache-proto-check-g10 | 2026-12-14 | - |
-| 0x443dd0 | 0x3459e0 | cbFilterClanMessage: 0 of 2 SOCOM 1 callers agree; 2 of 4 paired calls common | apache-proto-check-g10 | 2026-12-14 | - |
+| 0x443dd0 | new | the lobby's chat filter switch: takes a flag, makes a 44-byte request (MediusChatToggleRequest) with it at +0x28; its two callers are in LobbyReadyToConnectStateHandler (0x43ed60, 0x43f110), where SOCOM 1 does it in place; confirmed by the user | user, in conversation | 2026-12-23 | - |
 | 0x443e30 | new | adds a chat line "%s: %s" to the room's chat UI variable (FindRoom, CRdrEditor); callers cbLobbyServerConnect, cbFilterChat, cbChatMessage, 0x4b8940 (SOCOM 1 did this inline); the tool's pair with cbGetAnnouncements is wrong (that is 0x446750) | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x443f70 | new | pops the front entry of the chat deque (0x444db0, delete, cdeque::pop_front); callers cbFilterChat, 0x443460, 0x445250 | apache-proto-check-g36 | 2026-12-17 | src/gamez/zLobby/lobby_chat.cpp |
 | 0x444020 | new | push_back of the chat deque ("deque::push_back length error"; cdeque reserve, push_back, swap; 0x444cc0, 0x444a80); gp word 0x559d64; callers SendChat, 0x443460, 0x445260 | apache-proto-check-g36 | 2026-12-17 | src/gamez/zLobby/lobby_chat.cpp |
@@ -11832,7 +11832,8 @@ deviating). 11757 rows.
 | removed | 0x342c30 | vector<LadderItem*>::begin: vector begin()/end() helper, inlined in SOCOM 2 | apache-proto-check-g10 | 2026-12-14 | - |
 | removed | 0x342dd0 | vector<BriefingRoom*>::end: vector begin()/end() helper, inlined in SOCOM 2 | apache-proto-check-g10 | 2026-12-14 | - |
 | removed | 0x342df0 | vector<BriefingRoom*>::begin: vector begin()/end() helper, inlined in SOCOM 2 | apache-proto-check-g10 | 2026-12-14 | - |
-| removed | 0x342e00 | CZOnlineLobby::Close: UIUnInitNetwork calls zNetClose, 0x392450 and 0x393170 at its place | apache-proto-check-g10 | 2026-12-14 | - |
+| removed | 0x33c7d0 | CZNetwork::zNetClose: SOCOM 2's callers call CZOnlineLobby::Close (0x4300b0) in its place; what it did is in zNetShutdown 0x392450; confirmed by the user | user, in conversation | 2026-12-23 | - |
+| removed | 0x3459e0 | cbFilterClanMessage: SendClanMessage 0x438330 sends the text as it is, nothing hands a clan message to the text filter; confirmed by the user | user, in conversation | 2026-12-23 | - |
 | removed | 0x343650 | BriefingRoomDB::Parse: mp_rooms.rdr and the persistent games are gone; rooms come from the server | apache-proto-check-g10 | 2026-12-14 | - |
 | removed | 0x343950 | PersistentGame::Parse: persistent games are gone | apache-proto-check-g10 | 2026-12-14 | - |
 | removed | 0x343b20 | PersistentGame::PersistentGame: persistent games are gone | apache-proto-check-g10 | 2026-12-14 | - |

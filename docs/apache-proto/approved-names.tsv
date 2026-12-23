@@ -3041,3 +3041,4 @@ row	release	class	name	decision	date	note
 85008	0x3768b0	zdb::CMesh	Read	user, in conversation	2026-12-22	chat; the pair's SOCOM 1 counterpart shows its mangled name in SCUS_971.34
 85009	0x3ee430	CRenderableString	Tick	user, in conversation	2026-12-22	chat; the pair's SOCOM 1 counterpart shows its mangled name in SCUS_971.34
 85010	0x3fec20	CPlainBmp	Draw	user, in conversation	2026-12-22	chat; the pair's SOCOM 1 counterpart shows its mangled name in SCUS_971.34
+85011	0x443dd0	-	LobbyToggleChatFilter	user, in conversation	2026-12-23	chat

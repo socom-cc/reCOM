@@ -9,9 +9,9 @@ Addresses are SOCOM 2's unless tagged.
 
 # Part 1: the servers' list, accounts, friends, chat and clans
 
-Second agent (part 1, 2026-12-23): no fault. Fresh seeds, 15626 and 15968 steps, 0 differ. One pair of the map is wrong: 0x443dd0 is not `cbFilterClanMessage` but the lobby's chat filter
+Second agent (part 1, 2026-12-23): no fault. Fresh seeds, 15626 and 15968 steps, 0 differ. One pair of the map was wrong: 0x443dd0 is not `cbFilterClanMessage` but the lobby's chat filter
 switch (it takes a flag, makes a 44-byte request with it at +0x28 and is called twice by `LobbyReadyToConnectStateHandler`); SOCOM 1's `cbFilterClanMessage` is gone. Corrected in the
-source, where it is `LobbyToggleChatFilter`; the map and the Ghidra name are unchanged. The tests do not see `UpdateDependents`; `LobbyChangeIntVar` was compared by reading.
+source, the map and Ghidra: it is `LobbyToggleChatFilter`, a new function (the user's decision). The tests do not see `UpdateDependents`; `LobbyChangeIntVar` was compared by reading.
 
 ## What SOCOM 2 changed
 
