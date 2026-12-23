@@ -179,6 +179,7 @@ void zUISchedulerClear()
 
 /* @socom-skeleton stub Add2dNode__FP3C2DPQ23zdb16CTextureRelocMgrPQ23zdb5CNode */
 /* release 0x3a10a0: deviating; the object gets its node (C2D::SetNode, the new virtual +0x20) right after the node is made */
+/* s2_proto 0x3edfa0: deviating; compiler only; C2D's and the node's slots */
 zdb::CNode * Add2dNode(C2D *object, zdb::CTextureRelocMgr *reloc, zdb::CNode *parent)
 {
 	/* 0x384e00: a node named "Add2dNode" carrying a C2DVisual of the object, under parent */
@@ -194,6 +195,7 @@ unsigned char UiGetDirStickMoved(); /* below (0x384380) */
 
 /* @socom-skeleton stub DidStickMoveNext__Fv */
 /* release 0x3a0ee0: deviating; only direction 4 (down) counts (0x3a1094 (release)), no longer 2 */
+/* s2_proto 0x3ede00: deviating; compiler only; the order of the compares */
 bool DidStickMoveNext()
 {
 	/* 0x384c20: UiGetDirStickMoved inline; 2 or 4 (GetStickDir's right / down). port: bool (the
@@ -204,6 +206,7 @@ bool DidStickMoveNext()
 
 /* @socom-skeleton stub DidStickMovePrev__Fv */
 /* release 0x3a0d20: deviating; only direction 3 (up) counts (0x3a0ed4 (release)), no longer 1 */
+/* s2_proto 0x3edc60: deviating; compiler only; the order of the compares */
 bool DidStickMovePrev()
 {
 	/* 0x384a40: UiGetDirStickMoved inline; 1 or 3 (GetStickDir's left / up). port: bool (the
@@ -213,6 +216,7 @@ bool DidStickMovePrev()
 }
 
 /* @socom-skeleton stub GetButton__FPCc */
+/* s2_proto 0x3eda70: deviating; compiler only; the order of the string compares */
 PAD_BUTTON GetButton(const char *name)
 {
 	/* 0x384880: a design BUTTON name -> pad button (unknown names: START) */
@@ -247,6 +251,7 @@ PAD_BUTTON GetButton(const char *name)
 }
 
 /* @socom-skeleton stub GetStickDir__Fv */
+/* s2_proto 0x3eda20: deviating; compiler only; the order of the compares */
 unsigned char GetStickDir() /* port: returns the direction (0x384820 returns 1..4 in v0) */
 {
 	/* 0x384820: the left stick's octant pair: 1 left, 2 right, 3 up, 4 down (the pad's
@@ -258,6 +263,7 @@ unsigned char GetStickDir() /* port: returns the direction (0x384820 returns 1..
 }
 
 /* @socom-skeleton body HookupLib__FPQ23zdb9CAssetLib */
+/* s2_proto 0x3ed8e0: deviating; compiler only; the library's list walked in place; the node's layout */
 void HookupLib(zdb::CAssetLib *lib)
 {
 	zdb::CGSTexBuffer texbuf;
@@ -279,6 +285,7 @@ void HookupLib(zdb::CAssetLib *lib)
 
 /* @socom-skeleton stub InitButton__FP9C2DButtonPQ23zdb10CTexHandlePQ23zdb10CTexHandlePQ23zdb10CTexHandlePQ23zdb10CTexHandlePCc */
 /* release 0x3a09d0: deviating; source unchanged; C2DButton's state images and caption 4 bytes further (C2DString is 140 bytes, zTwoD) */
+/* s2_proto 0x3ed880: deviating; SetString with its second argument set: the caption is localized */
 void InitButton(C2DButton *button, zdb::CTexHandle *normal, zdb::CTexHandle *active, zdb::CTexHandle *pressed, zdb::CTexHandle *disabled, const char *caption)
 {
 	/* 0x3846f0: the four state images and the caption */
@@ -290,12 +297,13 @@ void InitButton(C2DButton *button, zdb::CTexHandle *normal, zdb::CTexHandle *act
 
 	if (caption != NULL)
 	{
-		button->_strCaption.SetString(caption);
+		button->_strCaption.SetString(caption, true); /* SOCOM 2: 0x3ed8b4 (s2): a message id ("_...") shows its message */
 		button->_strCaption.UpdatePos();
 	}
 }
 
 /* @socom-skeleton stub IsStickNearCenter__Ff */
+/* s2_proto 0x3ed810: deviating; compiler only; the order of the compares */
 bool IsStickNearCenter(float radius) /* port: bool (inlined as a 0/1 test in HandlePad 0x382f00) */
 {
 	/* 0x384670: both axes of the last stick reading within radius */
@@ -305,6 +313,7 @@ bool IsStickNearCenter(float radius) /* port: bool (inlined as a 0/1 test in Han
 }
 
 /* @socom-skeleton stub PlayCountSound__Fv */
+/* s2_proto 0x3ed7d0: deviating; compiler only; one register move */
 void PlayCountSound()
 {
 	/* 0x384630: the teletype sound (a counter's new number) */
@@ -351,6 +360,7 @@ CGameMenu * UiGetCurMenu()
 }
 
 /* @socom-skeleton stub UiGetDirStickMoved__Fv */
+/* s2_proto 0x3ed540: deviating; compiler only; the order of the compares */
 unsigned char UiGetDirStickMoved() /* port: returns the direction (0x384380 returns it in v0) */
 {
 	/* 0x384380: 5 when the stick has just come back to the centre, the direction
@@ -366,22 +376,23 @@ unsigned char UiGetDirStickMoved() /* port: returns the direction (0x384380 retu
 
 /* @socom-skeleton stub __as__10ActionItemFRC10ActionItem */
 /* release 0x3a0590: deviating; the allocation line tags 411 .. 414 (were 404 .. 407) */
+/* s2_proto 0x3ed470: deviating; the lines 416 to 419 of _zfree and _zstrdup */
 void ActionItem::operator=(const ActionItem &other)
 {
 	/* 0x3842b0 (inlined in LoadFromDesign 0x382408): copies, duplicating the strings */
 	Type = other.Type;
 
 	if (Animation != NULL)
-		_free(Animation, "zui.cpp", 411); /* prototype 404 */
+		_zfree(Animation, "zui.cpp", 416); /* release 411 */
 
 	Animation = NULL; /* 0x3842e8: cleared before other's is read (a self-assignment copies NULL) */
-	Animation = other.Animation ? _strdup(other.Animation, "zui.cpp", 412) : NULL; /* prototype 405 */
+	Animation = other.Animation ? _zstrdup(other.Animation, "zui.cpp", 417) : NULL; /* release 412 */
 
 	if (Argument != NULL)
-		_free(Argument, "zui.cpp", 413); /* prototype 406 */
+		_zfree(Argument, "zui.cpp", 418); /* release 413 */
 
 	Argument = NULL; /* 0x384328 */
-	Argument = other.Argument ? _strdup(other.Argument, "zui.cpp", 414) : NULL; /* prototype 407 */
+	Argument = other.Argument ? _zstrdup(other.Argument, "zui.cpp", 419) : NULL; /* release 414 */
 	PadButton = other.PadButton;
 	State = other.State;
 }
@@ -401,6 +412,7 @@ void Reboot(); /* Apps/FTS main.cpp (0x1416d0 (release)): SwitchMenu's REBOOT */
 
 /* @socom-skeleton stub __ct__9CGameMenuFv */
 /* release 0x3a00c0: deviating; the new m_memCardInit cleared and m_switchDelay -1; C2D-family members' tables and offsets (the vtable pointer +0x88c) */
+/* s2_proto 0x3ecfc0: deviating; the foreplane one unit before maxZ; the later members further */
 CGameMenu::CGameMenu()
 {
 	/* 0x383df0. The members' own constructors run first. */
@@ -411,7 +423,7 @@ CGameMenu::CGameMenu()
 	m_loopMovie = false; /* port: the release's ctor leaves +0x246 unset (LoadFromDesign writes it before TickMPEG reads it) */
 	m_memCardInit = false; /* 0x3a03ec (release) */
 	m_switchDelay = -1;    /* 0x3a03f4 (release) */
-	m_input_suspend_time = 0.0f; /* SOCOM 2: see zgame.h */
+	m_input_suspend_time = 0.0f; /* SOCOM 2: 0x3ed1c0 (s2) */
 	g_pCurMenu = this;
 	m_MPEGName.reserve(0x40);
 	m_ReaderName.reserve(0x40);
@@ -421,7 +433,7 @@ CGameMenu::CGameMenu()
 	m_pForeplaneNode = zdb::CNode::Create("CGameMenu foreplane");
 	m_nodeTop.AddChild(m_pBackplaneNode);
 	m_nodeTop.AddChild(m_pForeplaneNode);
-	m_pForeplaneNode->SetPosition(0.0f, 0.0f, 16777210.0f); /* 0x4b7ffffa */
+	m_pForeplaneNode->SetPosition(0.0f, 0.0f, zVid.maxZ - 1.0f); /* 0x3ed224 (s2); 16777210 in SOCOM 1 */
 	RegisterMenuNode(&m_nodeTop);
 
 	/* 0x3841ac: the fader is an untextured black full-screen bitmap, opaque */
@@ -438,6 +450,7 @@ CGameMenu::CGameMenu()
 
 /* @socom-skeleton stub __dt__9CGameMenuFv */
 /* release 0x39fec0: deviating; source unchanged; the vtable pointer at +0x88c (was +0x884) */
+/* s2_proto 0x3ecd40: deviating; compiler only; the string class, the vectors' destructors as calls */
 CGameMenu::~CGameMenu()
 {
 	/* 0x383bf0: tear the menu down, forget the menu root node and the current menu, let
@@ -453,6 +466,7 @@ CGameMenu::~CGameMenu()
 /* release: removed; its only caller CLoadMenu::PrepControls is gone (CLoadMenu is a bare CGameMenu, Apps/FTS/state); 0x39fe90 (release) at its place is the new LoadTtySound */
 
 /* release 0x39fe90: new; LoadTtySound (name: the user's decision, name sheet 2 row 398): the menu's typewriter sound looked up again from theGame.m_menuState.TtySoundString into g_pTtySound; callers CMenuState::Init and its IOP reboot handler (Apps/FTS/state) */
+/* s2_proto 0x3ecd00: deviating; compiler only; the string's text in place */
 void LoadTtySound()
 {
 	g_pTtySound = CSnd::GetSoundByName(theGame.m_menuState.TtySoundString.c_str());
@@ -460,10 +474,13 @@ void LoadTtySound()
 
 /* @socom-skeleton body Clear__9CGameMenuFv */
 /* release 0x39f8f0: deviating; the allocation line tags 705 / 706 (were 692 / 693) */
+/* s2_proto 0x3ec720: deviating; m_input_suspend_time cleared; the keyboards only with AllowSkbInput; the foreplane one unit before maxZ; the buffer emptied through its functions, its storage kept */
 void CGameMenu::Clear()
 {
 	/* 0x3835a0: tear the current menu down - planes, pop-up, the UI texture buffer's
 	 * lists, font, libraries, the menu's anim set, controls and objects, commands */
+	m_input_suspend_time = 0.0f; /* SOCOM 2: 0x3ec728 (s2) */
+
 	if (m_popupnode != NULL)
 	{
 		m_popupnode->SetActive(false);
@@ -480,7 +497,9 @@ void CGameMenu::Clear()
 	m_pBackplaneNode = NULL;
 	m_nodeTop.DeleteChild(m_pForeplaneNode);
 	g_pFaderNode = NULL;
-	InvalidateSkbsDisplay(); /* 0x383700: the keyboards forget the foreplane's nodes, delete their key buttons */
+
+	if (AllowSkbInput()) /* SOCOM 2: 0x3ec7bc (s2) */
+		InvalidateSkbsDisplay(); /* 0x383700: the keyboards forget the foreplane's nodes, delete their key buttons */
 
 	if (m_pForeplaneNode != NULL)
 		delete m_pForeplaneNode;
@@ -490,20 +509,13 @@ void CGameMenu::Clear()
 	m_pForeplaneNode = zdb::CNode::Create("CGameMenu foreplane");
 	m_nodeTop.AddChild(m_pBackplaneNode);
 	m_nodeTop.AddChild(m_pForeplaneNode);
-	m_pForeplaneNode->SetPosition(0.0f, 0.0f, 16777210.0f);
+	m_pForeplaneNode->SetPosition(0.0f, 0.0f, zVid.maxZ - 1.0f); /* 0x3ec84c (s2) */
 
 	/* texture buffer 0 forgets its textures and chain */
 	zdb::CGSTexBuffer* buffer = reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[0]); /* port: see doAddBuffer */
-	buffer->m_dyntex_list.m_tex_list.clear();
-	buffer->m_dyntex_list.m_pal_list.clear();
-	buffer->m_chainp = NULL;
-	/* 0x3836f0..0x383768: the two lists, then the packet buffer (+0x1c), are emptied and their
-	 * storage freed (clear, then a swap with an empty vector) */
-	std::vector<zdb::CTexHandle*>().swap(buffer->m_dyntex_list.m_tex_list);
-	std::vector<zdb::CTexPalette*>().swap(buffer->m_dyntex_list.m_pal_list);
-	buffer->m_pktbuf.clear();
-	std::vector<_word128>().swap(buffer->m_pktbuf);
-	buffer->m_chainp = NULL;
+	buffer->Clear();
+	buffer->m_dyntex_list.Clear();
+	buffer->ClearChain();
 
 	/* 0x383778..0x3837a0: the font's characters too */
 	_font.Unload();
@@ -548,12 +560,12 @@ void CGameMenu::Clear()
 	for (u32 i = 0; i < 10; i++)
 	{
 		if (m_commands[i].Animation != NULL)
-			_free(m_commands[i].Animation, "zui.cpp", 705); /* prototype 692 */
+			_zfree(m_commands[i].Animation, "zui.cpp", 718); /* release 705 */
 
 		m_commands[i].Animation = NULL;
 
 		if (m_commands[i].Argument != NULL)
-			_free(m_commands[i].Argument, "zui.cpp", 706); /* prototype 693 */
+			_zfree(m_commands[i].Argument, "zui.cpp", 719); /* release 706 */
 
 		m_commands[i].Argument = NULL;
 	}
@@ -578,16 +590,11 @@ void CGameMenu::Clear()
 
 /* @socom-skeleton stub Draw2dOnly__9CGameMenuFv */
 /* release 0x39f870: deviating; while a menu switch is delayed (m_switchDelay >= 0) the fader node's opacity 0.99 and the fade bitmap opaque (128) first */
+/* s2_proto 0x3ec6d0: deviating; the fader is not set full here any more (Tick fades it) */
 void CGameMenu::Draw2dOnly()
 {
 	/* 0x383550: the whole menu tree (m_nodeTop, at the menu's start) as UI, with the
 	 * backplane as the pipe's node */
-	if (m_switchDelay >= 0) /* 0x39f87c (release) */
-	{
-		g_pFaderNode->m_Opacity = 0.99000001f; /* 0x3f7d70a4 */
-		_bmpFade.SetTrans(128.0f);
-	}
-
 	thePipe.m_node = m_pBackplaneNode;
 	thePipe.m_simpletrans = true;
 	thePipe.RenderUiNode(&m_nodeTop);
@@ -596,14 +603,9 @@ void CGameMenu::Draw2dOnly()
 
 /* @socom-skeleton body DrawForeplane__9CGameMenuFv */
 /* release 0x39f7f0: deviating; while a menu switch is delayed (m_switchDelay >= 0) the fader node's opacity 0.99 and the fade bitmap opaque (128) first */
+/* s2_proto 0x3ec680: deviating; the fader is not set full here any more (Tick fades it) */
 void CGameMenu::DrawForeplane()
 {
-	if (m_switchDelay >= 0) /* 0x39f7fc (release) */
-	{
-		g_pFaderNode->m_Opacity = 0.99000001f; /* 0x3f7d70a4 */
-		_bmpFade.SetTrans(128.0f);
-	}
-
 	thePipe.m_node = m_pForeplaneNode;
 	// Enable orthographic view for UI layer
 	thePipe.m_simpletrans = true;
@@ -614,6 +616,7 @@ void CGameMenu::DrawForeplane()
 
 /* @socom-skeleton stub HandlePad__9CGameMenuFPC4CPad */
 /* release 0x39f1f0: deviating; only DOWN / the stick down (4) move to the next control and UP / the stick up (3) to the previous one (RIGHT, LEFT, 2 and 1 no longer), with the selection sound; then a USB keyboard Enter (40 or keypad 88) runs the USBKBD_ENTER (42) anims */
+/* s2_proto 0x3ec0c0: deviating; the keyboards get the pad only with AllowSkbInput */
 void CGameMenu::HandlePad(const CPad *pad)
 {
 	/* 0x382f00: track the left stick (centred with hysteresis), then the first taker of
@@ -630,7 +633,7 @@ void CGameMenu::HandlePad(const CPad *pad)
 		return;
 	}
 
-	if (SkbHandleInput(*pad, this))
+	if (AllowSkbInput() && SkbHandleInput(*pad, this))
 		return;
 
 	if (m_ScreenControls.HandlePad(pad, m_activeButton))
@@ -672,9 +675,10 @@ void CGameMenu::HandlePad(const CPad *pad)
 
 /* @socom-skeleton body Init__9CGameMenuFPQ23zdb16CTextureRelocMgrP9CZAnimZAR */
 /* release 0x39f070: deviating; source unchanged; GetReaderFileName through the vtable pointer at +0x88c (was +0x884) */
+/* s2_proto 0x3ebff0: deviating; the dialog through LoadDialog, also without an archive */
 bool CGameMenu::Init(zdb::CTextureRelocMgr* manager, CZAnimZAR* archive)
 {
-	/* 0x382d80: read this menu's design (GetReaderFileName in data/common/dialog) and
+	/* 0x382d80: read this menu's design (GetReaderFileName in data/common/zrdr/dialog) and
 	 * build it, inside one relocation batch. */
 	Clear();
 	animfile = archive;
@@ -682,39 +686,14 @@ bool CGameMenu::Init(zdb::CTextureRelocMgr* manager, CZAnimZAR* archive)
 	m_Reloc = manager ? manager : &g_relocBatch;
 	m_Reloc->StartBatchReloc();
 
-	if (animfile != NULL)
-	{
-		char* name = GetReaderFileName();
-		CGameDlgDesign design;
-		bool loaded = false;
-
-		if (CRdrFile* rdr = zrdr_read(name, "data/common/dialog", LoadDialogsFromReader))
-		{
-			design.LoadFromRdr(rdr);
-			zrdr_free(rdr);
-			loaded = true;
-		}
-
-#ifdef SOCOM_PORT
-		SOCOM_PORT_TRACE("UI: design %s %s: %u libs (%s), font '%s', background '%s' (%s), %u controls, %u objects, %u animations, script '%s'",
-			name, loaded ? "read" : "missing", (u32)design.m_libs.size(), design.m_libs.size() ? design.m_libs[0].c_str() : "",
-			design.m_font.c_str(), design.m_background.c_str(), design.m_useMpeg ? "mpeg" : "image",
-			(u32)design.m_controls.size(), (u32)design.m_objects.size(), (u32)design.m_animations.size(), design.m_script.c_str());
-#endif
-
-		if (loaded)
-		{
-			m_ReaderName = name;
-			LoadFromDesign(design, animfile);
-		}
-	}
-
+	LoadDialog(GetReaderFileName(), animfile); /* SOCOM 2: also without an archive (0x3ec05c (s2)) */
 	m_Reloc->EndBatchReloc();
 	return true;
 }
 
 /* @socom-skeleton body LoadFromDesign__9CGameMenuFRC14CGameDlgDesignP9CZAnimZAR */
 /* release 0x39e380: deviating; USES_MEMCARD: CMemCard::Init for a design with it, Uninit for the next one without; every display object, the background and the fader get their node (C2D::SetNode); the first control's search without the sound; a looping movie for MPEG_LOOPING (m_loopMovie); ActionItem= line tags 411 .. 414 inline */
+/* s2_proto 0x3eb490: deviating; all libraries at once (LoadDesignLibs); a missing font texture is reported; the objects through AddNamed2dNode; the keyboards only with AllowSkbInput; the script from the archive or from its file, no longer from both */
 void CGameMenu::LoadFromDesign(const CGameDlgDesign &design, CZAnimZAR *animfile)
 {
 	/* 0x382180 */
@@ -738,18 +717,31 @@ void CGameMenu::LoadFromDesign(const CGameDlgDesign &design, CZAnimZAR *animfile
 	UiSetCounterSpeedFactor(1.0f);
 	UiSetTtySpeedFactor(1.0f);
 
-	for (u32 i = 0; i < design.m_libs.size(); i++)
-	{
-		const char* name = design.m_libs[i].c_str();
+	/* SOCOM 2 (0x3eb540 (s2)): all libraries at once, so that a library the last design had too is not
+	 * read again. quirk: the target's array has room for 12 names (13 at most, by its stack frame) and
+	 * is not checked */
+	const char* names[12];
+	u32 count = design.m_libs.size();
+#ifdef SOCOM_PORT
+	if (count > 12)
+		count = 12;
+#endif
 
-		if (*name != '\0')
-		{
-			zdb::CAssetLib* lib = zdb::CAssetMgr::GetLoadedLibRef(name);
-			lib->m_autoload = false;
-			HookupLib(lib);
-			_vecLibs.push_back(lib);
-		}
+	for (u32 i = 0; i < count; i++)
+		names[i] = design.m_libs[i].c_str();
+
+	zdb::CAssetList libs;
+	LoadDesignLibs(names, count, libs);
+
+	for (auto it = libs.begin(); it != libs.end(); ++it)
+	{
+		zdb::CAssetLib* lib = *it;
+		lib->m_autoload = false;
+		HookupLib(lib);
+		_vecLibs.push_back(lib);
 	}
+
+	libs.erase(libs.begin(), libs.end()); /* the libraries stay: ~CAssetList deletes what is in the list */
 
 	const char* fontname = design.m_font.c_str();
 
@@ -765,8 +757,19 @@ void CGameMenu::LoadFromDesign(const CGameDlgDesign &design, CZAnimZAR *animfile
 
 	_font.Load(FetchMissionFontsRdr(), fontname);
 
-	for (u32 i = 0; i < _font.m_textures.size(); i++)
-		m_Reloc->AddToBatch(_font.m_textures[i]);
+	for (s32 i = 0; i < (s32)_font.m_textures.size(); i++)
+	{
+		/* SOCOM 2: 0x3eb6b8 (s2) */
+		if (_font.m_textures[i] == NULL)
+		{
+			printf("*** ERROR *** Cannot find texture for font - %s\n", fontname);
+			printf("*** ERROR *** Recovering - for now\n");
+		}
+		else
+		{
+			m_Reloc->AddToBatch(_font.m_textures[i]);
+		}
+	}
 
 	const char* background = design.m_background.c_str();
 
@@ -815,15 +818,7 @@ void CGameMenu::LoadFromDesign(const CGameDlgDesign &design, CZAnimZAR *animfile
 	for (u32 i = 0; i < design.m_controls.size(); i++)
 	{
 		const CDesignDlgObj& obj = design.m_controls[i];
-		C2D* item = obj.m_spec->CreateDisplayObj(&_font, m_Reloc);
-		zdb::CNode* parent = *obj.m_parent.c_str() ? m_nodeTop.FindChild(obj.m_parent.c_str(), true) : NULL;
-
-		if (parent == NULL)
-			parent = m_pBackplaneNode;
-
-		zdb::CNode* node = Add2dNode(item, m_Reloc, parent);
-		node->SetPosition((f32)obj.m_x, (f32)obj.m_y, 0.0f);
-		node->SetName(obj.m_name.c_str());
+		C2D* item = AddNamed2dNode(obj);
 		m_ScreenControls.push_back(item);
 
 		/* 0x3826e8: a spec with children (a radio strip's SUBORDINATES) adds each child's
@@ -835,33 +830,14 @@ void CGameMenu::LoadFromDesign(const CGameDlgDesign &design, CZAnimZAR *animfile
 
 		for (s32 c = 0; c < spec->NumChildren(); c++)
 		{
-			CDesignDlgObj* child = spec->GetChild(c);
-			C2D* childItem = child->m_spec->CreateDisplayObj(&_font, m_Reloc);
-			zdb::CNode* childParent = *child->m_parent.c_str() ? m_nodeTop.FindChild(child->m_parent.c_str(), true) : NULL;
-
-			if (childParent == NULL)
-				childParent = m_pBackplaneNode;
-
-			zdb::CNode* childNode = Add2dNode(childItem, m_Reloc, childParent);
-			childNode->SetPosition((f32)child->m_x, (f32)child->m_y, 0.0f);
-			childNode->SetName(child->m_name.c_str());
+			C2D* childItem = AddNamed2dNode(*spec->GetChild(c));
 			item->push_back(childItem);
 		}
 	}
 
 	for (u32 i = 0; i < design.m_objects.size(); i++)
 	{
-		const CDesignDlgObj& obj = design.m_objects[i];
-		C2D* item = obj.m_spec->CreateDisplayObj(&_font, m_Reloc);
-		zdb::CNode* parent = *obj.m_parent.c_str() ? m_nodeTop.FindChild(obj.m_parent.c_str(), true) : NULL;
-
-		if (parent == NULL)
-			parent = m_pBackplaneNode;
-
-		zdb::CNode* node = Add2dNode(item, m_Reloc, parent);
-		node->SetPosition((f32)obj.m_x, (f32)obj.m_y, 0.0f);
-		node->SetName(obj.m_name.c_str());
-		m_ScreenElements.push_back(item);
+		m_ScreenElements.push_back(AddNamed2dNode(design.m_objects[i]));
 	}
 
 	PrepControls(m_Reloc);
@@ -870,7 +846,9 @@ void CGameMenu::LoadFromDesign(const CGameDlgDesign &design, CZAnimZAR *animfile
 	/* the fader moves to the end of the foreplane, in front of everything */
 	m_pForeplaneNode->DeleteChild(g_pFaderNode);
 	m_pForeplaneNode->AddChild(g_pFaderNode);
-	PrepSkbsForDisplay(m_pForeplaneNode, m_Reloc, &_font);
+
+	if (AllowSkbInput()) /* SOCOM 2: 0x3ebbe8 (s2) */
+		PrepSkbsForDisplay(m_pForeplaneNode, m_Reloc, &_font);
 
 	/* 0x382a00: the pop-up dialog takes the menu's font and relocator and hangs, hidden, on a
 	 * "POPUP" node in the foreplane (Add2dNode inline) */
@@ -890,13 +868,15 @@ void CGameMenu::LoadFromDesign(const CGameDlgDesign &design, CZAnimZAR *animfile
 		/* the dialog's ZAnim script: its anim set from the UI ZAR, started on the menu's
 		 * scheduler, then the ONSTART anims */
 		const char* script = design.m_script.c_str();
-		char path[520];
+		char path[512];
+		sprintf(path, "data/common/zrdr/dialog/%s", script);
 
-		if (animfile != NULL)
+		/* SOCOM 2 (0x3ebd14 (s2)): from the archive or from the file, no longer both */
+		if (animfile != NULL && ZAnim.m_LoadFromZAR)
 			ZAnim.LoadZAR(animfile, script);
+		else
+			ZAnim.Load(path, script);
 
-		sprintf(path, "data/common/dialog/%s", script);
-		ZAnim.Load(path, script);
 		glocal_anims = ZAnim.GetAnimSet(script);
 
 		if (glocal_anims != NULL)
@@ -934,7 +914,7 @@ void CGameMenu::LoadFromDesign(const CGameDlgDesign &design, CZAnimZAR *animfile
 		m_has_mpeg_background = true;
 		zSysFifoEnd();
 		zSysFifoDisable();
-		m_movieRunning = CMPEG::Run(background, true, false);
+		m_movieRunning = CMPEG::Run(background, true, false, 0);
 		zSysFifoEnable(1);
 #ifdef SOCOM_PORT
 		SOCOM_PORT_TRACE("UI: background movie '%s' %s", background, m_movieRunning ? "running" : "not running");
@@ -947,7 +927,66 @@ void CGameMenu::LoadFromDesign(const CGameDlgDesign &design, CZAnimZAR *animfile
 	g_pTtySound = CSnd::GetSoundByName(theGame.m_menuState.TtySoundString.c_str());
 }
 
+/* s2_proto 0x3ecb50: new; one CONTROLS, SUBORDINATE(S) or OBJECTS entry: its display object, on a node of its name under the named parent (else the backplane) at its place; the node's opacity is the entry's. In place three times in SOCOM 1 (LoadFromDesign) */
+C2D * CGameMenu::AddNamed2dNode(const CDesignDlgObj &obj)
+{
+	C2D* object = obj.m_spec->CreateDisplayObj(&_font, m_Reloc);
+	zdb::CNode* parent = *obj.m_parent.c_str() ? m_nodeTop.FindChild(obj.m_parent.c_str(), true) : NULL;
+
+	if (parent == NULL)
+		parent = m_pBackplaneNode;
+
+	zdb::CNode* node = Add2dNode(object, m_Reloc, parent);
+	node->SetPosition((f32)obj.m_x, (f32)obj.m_y, 0.0f);
+	node->m_Opacity = obj.m_opacity;
+	node->SetName(obj.m_name.c_str());
+	return object;
+}
+
+/* s2_proto 0x3eaf60: new; reads the named dialog and builds the menu from it; in SOCOM 1 this stood in Init and in SwitchMenu, each only with an anim archive. The path was data/common/dialog */
+void CGameMenu::LoadDialog(const char *name, CZAnimZAR *archive)
+{
+	CGameDlgDesign design;
+	static char s_szMessage[256]; /* 0x5df9f0 (s2): nothing found reads it. guess: the name and the size */
+#ifdef SOCOM_PORT
+	snprintf(s_szMessage, sizeof(s_szMessage), "(%.2f)CGameDlgDesign::LoadFromRdr(): %s\n", zVid.runTime, name ? name : "(null)");
+#else
+	sprintf(s_szMessage, "(%.2f)CGameDlgDesign::LoadFromRdr(): %s\n", zVid.runTime, name);
+#endif
+	CRdrFile* rdr = zrdr_read(name, "data/common/zrdr/dialog", LoadDialogsFromReader);
+
+	if (rdr != NULL)
+	{
+		design.LoadFromRdr(rdr);
+		zrdr_free(rdr);
+	}
+
+#ifdef SOCOM_PORT
+	SOCOM_PORT_TRACE("UI: design %s %s: %u libs (%s), font '%s', background '%s' (%s), %u controls, %u objects, %u animations, script '%s'",
+		name ? name : "(null)", rdr ? "read" : "missing", (u32)design.m_libs.size(), design.m_libs.size() ? design.m_libs[0].c_str() : "",
+		design.m_font.c_str(), design.m_background.c_str(), design.m_useMpeg ? "mpeg" : "image",
+		(u32)design.m_controls.size(), (u32)design.m_objects.size(), (u32)design.m_animations.size(), design.m_script.c_str());
+#endif
+
+	if (rdr == NULL)
+		return;
+
+	if (name != NULL)
+		m_ReaderName = name;
+	else
+		m_ReaderName = "";
+
+	LoadFromDesign(design, archive);
+}
+
+/* s2_proto 0x3ebfa0: new; whether the menu takes the on-screen keyboards' input: always, for a plain menu */
+bool CGameMenu::AllowSkbInput()
+{
+	return true;
+}
+
 /* @socom-skeleton stub RunEventAnim__9CGameMenuFQ210ActionItem5EVENTPCc */
+/* s2_proto 0x3eb340: deviating; compiler only; the members' offsets; the string's text in place */
 bool CGameMenu::RunEventAnim(ActionItem::EVENT event, const char *argument)
 {
 	/* 0x382030: activate the design's anims for that event, from the menu's own set
@@ -985,9 +1024,11 @@ bool CGameMenu::RunEventAnim(ActionItem::EVENT event, const char *argument)
 }
 
 /* release 0x39e210: new; __vector_deleter (name: the user's decision, row 183; the template argument unknown), an out-of-line MSL vector base default constructor (three words zeroed), whose only caller is 0x421620 (release) (Apps/FTS/hud, hud_scorepopup.cpp); compiler-made, no source */
+/* SOCOM 2: removed; a vector is constructed in place */
 
 /* @socom-skeleton stub MakeNextButtonActive__9CGameMenuFv */
 /* release 0x39de90: deviating; a new argument: the selection sound only when it is set (the recursion passes false and plays it itself), and only when the active index changed; landing on the same control leaves it NORMAL */
+/* s2_proto 0x3eac00: deviating; compiler only; C2D's slots and the members' offsets */
 void CGameMenu::MakeNextButtonActive(bool sound)
 {
 	/* 0x381d20: the active control goes NORMAL and the next one (wrapping) ACTIVE with
@@ -1035,6 +1076,7 @@ void CGameMenu::MakeNextButtonActive(bool sound)
 
 /* @socom-skeleton stub MakePrevButtonActive__9CGameMenuFv */
 /* release 0x39db10: deviating; as MakeNextButtonActive: the sound argument, the sound only on a changed index, the same control left NORMAL */
+/* s2_proto 0x3ea8a0: deviating; compiler only; C2D's slots and the members' offsets */
 void CGameMenu::MakePrevButtonActive(bool sound)
 {
 	/* 0x381a10: as MakeNextButtonActive, backwards */
@@ -1083,6 +1125,7 @@ void CGameMenu::MakePrevButtonActive(bool sound)
 
 /* @socom-skeleton stub MakeButtonActive__9CGameMenuFPCc */
 /* release 0x39d8e0: deviating; source unchanged; the virtual slots one further (C2D's SetNode), Get2DVisual one earlier (zVisual) */
+/* s2_proto 0x3ea690: deviating; compiler only; C2D's slots and the members' offsets; the comparison of the name in place */
 void CGameMenu::MakeButtonActive(const char *name)
 {
 	/* 0x3817e0: the active control goes NORMAL; the named node's control goes ACTIVE (with
@@ -1096,7 +1139,9 @@ void CGameMenu::MakeButtonActive(const char *name)
 
 	/* port: when the found node has no 2D visual the ELF calls SetActive and plays the sound
 	 * through a register left from its caller (0x381938) and matches the list against it; the
-	 * port has no such value, so it skips both and leaves the index (kept deviation) */
+	 * port has no such value, so it skips both and leaves the index (kept deviation). A name that
+	 * is not found is matched against that register too (0x3ea850 (s2)): after a command 7 or 8 of
+	 * the same Tick the target makes that command's control the active one */
 	C2D* control = NULL;
 	zdb::CNode* node = m_nodeTop.FindChild(name, true);
 
@@ -1128,6 +1173,7 @@ void CGameMenu::MakeButtonActive(const char *name)
 }
 
 /* @socom-skeleton stub HaltBackgroundMPEG__9CGameMenuFv */
+/* s2_proto 0x3ea640: deviating; compiler only; the members' offsets */
 bool CGameMenu::HaltBackgroundMPEG()
 {
 	/* 0x381790: a running background movie ends; the answer is whether one did (the
@@ -1145,6 +1191,7 @@ bool CGameMenu::HaltBackgroundMPEG()
 
 /* @socom-skeleton stub RestartBackgroundMPEG__9CGameMenuFv */
 /* release 0x39d7a0: deviating; a new argument, the movie to run (NULL: the same one); a running movie is ended first (HaltBackgroundMPEG inline), so the movie always starts again */
+/* s2_proto 0x3ea530: deviating; compiler only; the members' offsets; CSaferStr's text through the string class */
 void CGameMenu::RestartBackgroundMPEG(const char *name)
 {
 	/* 0x381710 (CMenuState::OnPop): a background movie that is not running starts again,
@@ -1165,12 +1212,13 @@ void CGameMenu::RestartBackgroundMPEG(const char *name)
 	if (name != NULL) /* 0x39d80c (release) */
 		m_MPEGName = name;
 
-	m_movieRunning = CMPEG::Run(m_MPEGName.c_str(), true, false);
+	m_movieRunning = CMPEG::Run(m_MPEGName.c_str(), true, false, 0);
 	zSysFifoEnable(1);
 }
 
 /* @socom-skeleton stub TickMPEG__9CGameMenuFv */
 /* release 0x39d6f0: deviating; at the movie's end the ONMPEGEND anims, then CMPEG::Loop only for MPEG_LOOPING (m_loopMovie), and no tick that frame; each tick waits for the GS path (sceGsSyncPath) */
+/* s2_proto 0x3ea480: deviating; compiler only; the members' offsets */
 void CGameMenu::TickMPEG()
 {
 	/* 0x381680: a running background movie: at its end the ONMPEGEND anims run and it loops
@@ -1198,6 +1246,7 @@ void CGameMenu::TickMPEG()
 }
 
 /* @socom-skeleton stub PrepModels__9CGameMenuFRC14CGameDlgDesign */
+/* s2_proto 0x3ea280: deviating; compiler only; the asset library's and the node's layout, their slots */
 void CGameMenu::PrepModels(const CGameDlgDesign &design)
 {
 	/* 0x3814d0: with a world loaded (the menu's "ui" world), each MODELS entry is
@@ -1251,6 +1300,7 @@ void CGameMenu::PrepModels(const CGameDlgDesign &design)
 
 /* @socom-skeleton stub ParseButtonAnim__FP5_zrdrP10ActionItem */
 /* release 0x39ce70: deviating; twelve more event names (33 .. 44, in the release's compare order); the strdup line tags 1668 / 1670 and 1680 / 1682 (were 1581 / 1583 and 1593 / 1595) */
+/* s2_proto 0x3e9a00: deviating; the seven new events (ON_SKB_APPLY2 and 46 .. 51), all later numbers one higher */
 void ParseButtonAnim(_zrdr *reader, ActionItem *item)
 {
 	/* 0x380f50: an ANIMATIONS entry: BUTTON <pad button> [STATE UP|FALLING|DOWN|RISING]
@@ -1264,6 +1314,7 @@ void ParseButtonAnim(_zrdr *reader, ActionItem *item)
 		{ "ONMPEGEND", ActionItem::ONMPEGEND },
 		{ "MP_JOIN_ROOM", ActionItem::MP_JOIN_ROOM },
 		{ "ON_SKB_APPLY", ActionItem::ON_SKB_APPLY },
+		{ "ON_SKB_APPLY2", ActionItem::ON_SKB_APPLY2 }, /* SOCOM 2 */
 		{ "ON_STATE_POP", ActionItem::ON_STATE_POP },
 		{ "ON_SKB_CLOSE", ActionItem::ON_SKB_CLOSE },
 		{ "MP_PLAYER_NOT_FOUND", ActionItem::MP_PLAYER_NOT_FOUND },
@@ -1315,16 +1366,23 @@ void ParseButtonAnim(_zrdr *reader, ActionItem *item)
 		{ "MP_BANNED_FROM_GAME", ActionItem::MP_BANNED_FROM_GAME },
 		/* release 0x477c00: new; the event name (0x39d4c8 (release)) */
 		{ "ON_UPDATE_UIVAR", ActionItem::ON_UPDATE_UIVAR },
+		/* SOCOM 2 (0x3ea134 .. 0x3ea210 (s2)) */
+		{ "CLAN_MESSAGE_ID_ERR", ActionItem::CLAN_MESSAGE_ID_ERR },
+		{ "CLAN_MESSAGE_EMPTY", ActionItem::CLAN_MESSAGE_EMPTY },
+		{ "MP_PLAYER_IS_FRIEND", ActionItem::MP_PLAYER_IS_FRIEND },
+		{ "MP_FRIEND_CONFIRMATION_REQUESTED", ActionItem::MP_FRIEND_CONFIRMATION_REQUESTED },
+		{ "MP_EJECT_SPECTATOR", ActionItem::MP_EJECT_SPECTATOR },
+		{ "MP_EIGHTY_READY", ActionItem::MP_EIGHTY_READY },
 	};
 
 	char* animation = zrdr_findstring(reader, "ANIMATION");
 	char* argument = zrdr_findstring(reader, "ARGUMENT");
 	char* state = zrdr_findstring(reader, "STATE");
-	int line; /* the two strdups' allocator lines: 1668 / 1670 in the BUTTON part, 1680 / 1682 in the EVENT part (prototype 1581 / 1583, 1593 / 1595) */
+	int line; /* the two strdups' allocator lines: 1722 / 1724 in the BUTTON part, 1734 / 1736 in the EVENT part (release 1668 / 1670, 1680 / 1682) */
 
 	if (zrdr_findtag(reader, "BUTTON") != NULL)
 	{
-		line = 1668; /* prototype 1581 */
+		line = 1722; /* release 1668 */
 		item->Type = ActionItem::ACTION_TYPE_BUTTON;
 		item->PadButton = (u8)GetButton(zrdr_findstring(reader, "BUTTON"));
 
@@ -1344,7 +1402,7 @@ void ParseButtonAnim(_zrdr *reader, ActionItem *item)
 	else if (zrdr_findtag(reader, "EVENT") != NULL)
 	{
 		char* name = zrdr_findstring(reader, "EVENT");
-		line = 1680; /* prototype 1593 */
+		line = 1734; /* release 1680 */
 		item->Type = ActionItem::ACTION_TYPE_EVENT;
 		item->Event = ActionItem::ONSTART;
 
@@ -1363,22 +1421,21 @@ void ParseButtonAnim(_zrdr *reader, ActionItem *item)
 	}
 
 	if (animation != NULL)
-		item->Animation = _strdup(animation, "zui.cpp", line);
+		item->Animation = _zstrdup(animation, "zui.cpp", line);
 
 	if (argument != NULL)
-		item->Argument = _strdup(argument, "zui.cpp", line + 2);
+		item->Argument = _zstrdup(argument, "zui.cpp", line + 2);
 }
 
 /* @socom-skeleton stub SwitchMenu__9CGameMenuFPc */
 /* release 0x39c8a0: deviating; delayed by three frames: the first call keeps the name, hides the backplane and sets m_switchDelay 3 (Tick calls again each frame, counting down); at 0 the backplane shows again and LOAD_SCREEN / MENU_SCREEN switch to the load / menu state, SHUTDOWN to the new shutdown state, REBOOT reboots; else the prototype's switch */
+/* s2_proto 0x3e96f0: deviating; the delay counts only when the fader is full; the name POP_TO_MENU_STATE; the dialog through LoadDialog */
 void CGameMenu::SwitchMenu(char *name)
 {
-	/* 0x380af0: tear down and build the named dialog, in one relocation batch (the ELF
-	 * also printf()s for dlgHype and dlgNetLogin) */
+	/* 0x380af0: tear down and build the named dialog, in one relocation batch */
 	if (m_switchDelay < 0) /* 0x39c8bc (release): the first call */
 	{
-		m_switchDelay = 3;
-		m_pBackplaneNode->SetActive(false);
+		m_switchDelay = 3; /* SOCOM 2: the backplane stays: the menu fades out first (Tick) */
 
 		if (name != NULL)
 			m_ReaderName = name;
@@ -1390,7 +1447,12 @@ void CGameMenu::SwitchMenu(char *name)
 
 	if (m_switchDelay > 0) /* 0x39c92c (release) */
 	{
-		m_switchDelay--;
+		if (_bmpFade.GetTrans() == 128.0f) /* SOCOM 2: 0x3e9758 (s2) */
+		{
+			m_pBackplaneNode->SetActive(false);
+			m_switchDelay--;
+		}
+
 		return;
 	}
 
@@ -1409,6 +1471,14 @@ void CGameMenu::SwitchMenu(char *name)
 	if (strcmp(name, "LOAD_SCREEN") == 0)
 	{
 		theGame.Switch(&theGame.m_loadState, 0);
+		return;
+	}
+
+	/* SOCOM 2: 0x3e97f8 (s2) */
+	if (strcmp(name, "POP_TO_MENU_STATE") == 0)
+	{
+		theGame.Pop(0);
+		theGame.Switch(&theGame.m_menuState, 0);
 		return;
 	}
 
@@ -1434,59 +1504,57 @@ void CGameMenu::SwitchMenu(char *name)
 	zdb::CTexManager::WipePktBuf();
 	Unload_MissionReader();
 
+	/* the target prints an empty string for two dialogs, as SOCOM 1 */
+	if (name != NULL && strstr(name, "dlgHype") != NULL)
+		printf("");
+
+	if (name != NULL && strstr(name, "dlgNetLogin") != NULL)
+		printf("");
+
 	_bmpFade.SetHasTexture(false);
 	_bmpFade.C2DBitmap::Load(0.0f, 0.0f, 640.0f, 448.0f, NULL);
 	_bmpFade.SetColor(0.0f, 0.0f, 0.0f);
 	_bmpFade.SetTrans(128.0f);
 	m_Reloc->StartBatchReloc();
 
-	if (animfile != NULL)
-	{
-		CGameDlgDesign design;
-		CRdrFile* rdr = zrdr_read(name, "data/common/dialog", LoadDialogsFromReader);
-
-#ifdef SOCOM_PORT
-		SOCOM_PORT_TRACE("UI: SwitchMenu %s (%s)", name ? name : "(null)", rdr ? "read" : "missing");
-#endif
-		if (rdr == NULL)
-		{
-			m_Reloc->EndBatchReloc();
-			return;
-		}
-
-		design.LoadFromRdr(rdr);
-		zrdr_free(rdr);
-#ifdef SOCOM_PORT
-		SOCOM_PORT_TRACE("UI: design %s: %u libs (%s), font '%s', background '%s' (%s), %u controls, %u objects, %u animations, script '%s'",
-			name, (u32)design.m_libs.size(), design.m_libs.size() ? design.m_libs[0].c_str() : "",
-			design.m_font.c_str(), design.m_background.c_str(), design.m_useMpeg ? "mpeg" : "image",
-			(u32)design.m_controls.size(), (u32)design.m_objects.size(), (u32)design.m_animations.size(), design.m_script.c_str());
-#endif
-
-		if (name == NULL)
-			m_ReaderName = "";
-		else
-			m_ReaderName = name;
-
-		LoadFromDesign(design, animfile);
-	}
-
+	LoadDialog(name, animfile);
 	m_Reloc->EndBatchReloc();
 }
 
 /* @socom-skeleton body Tick__9CGameMenuFf */
 /* release 0x39c470: deviating; while a menu switch is delayed (m_switchDelay >= 0) only SwitchMenu again, with the kept name; a command 2 (history and switch) ends the frame after its HandleCommand (no pop-up, object, control or keyboard tick, no MyTick); CMenuStack's offsets +2080 / +2084 */
+/* s2_proto 0x3e9210: deviating; the menu fades out for half a second before it switches; no pad then, nor while m_input_suspend_time runs down */
 void CGameMenu::Tick(float dT)
 {
 	/* 0x380700: pad, the menu anims (at most 1/20 s a frame), the queued menu-stack
 	 * commands, then the pop-up, objects and controls, the soft keyboards, MyTick */
 	if (m_switchDelay >= 0) /* 0x39c48c (release) */
 	{
-		SwitchMenu(const_cast<char*>(m_ReaderName.c_str()));
-		return;
+		/* SOCOM 2 (0x3e9244 (s2)): the menu fades out first and goes on meanwhile: the fader is full in
+		 * half a second; then the frames of the delay count */
+		if (_bmpFade.GetTrans() == 128.0f)
+		{
+			SwitchMenu(const_cast<char*>(m_ReaderName.c_str()));
+			return;
+		}
+
+		f32 opacity = g_pFaderNode->m_Opacity + 2.0f * dT;
+
+		if (opacity >= 0.99000001f /* 0x3f7d70a4 */)
+		{
+			_bmpFade.SetTrans(128.0f);
+			opacity = 0.99000001f;
+		}
+
+		g_pFaderNode->m_Opacity = opacity;
 	}
 
-	HandlePad(CInput::m_pads[0]);
+	/* SOCOM 2 (0x3e92d8 (s2)): the "SuspendMenuInput" command keeps the pad away for a time (dT as it
+	 * comes), and so does a menu that fades out */
+	if (m_input_suspend_time > 0.0f)
+		m_input_suspend_time -= dT;
+	else if (m_switchDelay < 0)
+		HandlePad(CInput::m_pads[0]);
 
 	if (dT > 0.0500000008f /* 0x3d4ccccd */)
 		dT = 0.0500000008f /* 0x3d4ccccd */;
@@ -1553,39 +1621,87 @@ void CGameMenu::Tick(float dT)
 
 /* @socom-skeleton stub PreGetSprPacket__23CDblBufTextureRelocatorFPQ23zdb10CTexHandle */
 /* release 0x39c350: deviating; the texture uploaded last is kept (_pLastTexHandle, +0x1c): the same one again is not uploaded, only waited for (sceDmaSync) */
+/* s2_proto 0x3e8f60: deviating; three buffers with the last texture of each instead of two: a texture that is still in one of them is not sent again; the third takes the textures, the first two in turn the big ones */
 void CDblBufTextureRelocator::PreGetSprPacket(zdb::CTexHandle *handle)
 {
 	/* 0x380600: upload the texture (and its palette) into the half of the UI texture area
 	 * being filled - a GIF DMA chain sent and waited on - then switch halves, so the
 	 * previous draw's texture stays in GS memory while its packet drains. */
+	/* SOCOM 2: three buffers, and the last texture of each: one that is still in any of them is not
+	 * uploaded again. The textures go to the third buffer (the last fifth of the area); a big one goes to
+	 * the first two in turn. */
 	bool sync = false;
+	bool loaded = false;
 	_pSavedPalette = NULL;
 
-	if (handle != NULL && handle != _pLastTexHandle) /* 0x39c37c (release) */
+	for (int i = 0; i < 3; i++)
 	{
-		zdb::CGSTexBuffer* buffer = _arrGsBufs[_iGsBufToFill];
+		if (handle == _arrLastTexHandles[i])
+		{
+			loaded = true;
+			break;
+		}
+	}
+
+	bool upload = handle != NULL && !loaded;
+
+	if (upload)
+	{
+		int index = 2;
+		zdb::CTexture* texture = handle->m_texture;
+		s32 size = texture->m_texelBitSize * (texture->m_height * texture->m_width) / 8; /* bytes */
+
+		/* big: larger than the texture area less one megabyte (in bytes; compared unsigned, 0x3e9028 (s2)) */
+		if ((u32)((zdb::CTexture::m_endAddress - zdb::CTexture::m_baseAddress) * 0x100 - 0x100000) < (u32)size)
+		{
+			index = _iGsBufToFill;
+			_iGsBufToFill = _iGsBufToFill == 0;
+		}
+
+		zdb::CGSTexBuffer* buffer = _arrGsBufs[index];
 		buffer->m_dyntex_list.Add(handle, true);
 		buffer->m_chainp = NULL;
 
 		zdb::CTexPalette* palette = handle->m_texture->m_palette;
 
 		if (palette != NULL && palette == _pSavedPalette)
-			sync = true;
+			sync = true; /* never: _pSavedPalette is NULL here, as in SOCOM 1 */
 
 		_pSavedPalette = palette;
-		_arrGsBufs[_iGsBufToFill]->Load(true);
+		_arrGsBufs[index]->Load(true);
+		_arrLastTexHandles[index] = handle;
 
-		buffer = _arrGsBufs[_iGsBufToFill];
+		buffer = _arrGsBufs[index];
 		buffer->m_dyntex_list.m_tex_list.clear();
 		buffer->m_dyntex_list.m_pal_list.clear();
 		buffer->m_chainp = NULL;
-		_iGsBufToFill = _iGsBufToFill == 0;
 	}
 
-	if (handle == NULL || sync || handle == _pLastTexHandle) /* 0x39c41c (release) */
+	if (!upload || sync)
 		sceDmaSync(zSys.DmaToGif, 0, 0);
+}
 
-	_pLastTexHandle = handle; /* 0x39c44c (release) */
+/* s2_proto 0x3e9110: new; the relocator's three buffers in the texture manager: two of 40 percent and one of 20 percent of the area (CMenuState::Init 0x4b8608 (s2) made two halves itself in SOCOM 1) */
+void CDblBufTextureRelocator::AddBuffers()
+{
+	/* port: the casts: see doAddBuffer */
+	u32 index = zdb::CTexManager::m_texmanager.doAddBuffer("Reloc0", 0.0f, 0.400000006f);
+	_arrGsBufs[0] = reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[index]);
+	index = zdb::CTexManager::m_texmanager.doAddBuffer("Reloc1", 0.400000006f, 0.800000012f);
+	_arrGsBufs[1] = reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[index]);
+	index = zdb::CTexManager::m_texmanager.doAddBuffer("Reloc2", 0.800000012f, 1.0f);
+	_arrGsBufs[2] = reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[index]);
+}
+
+/* s2_proto 0x3e91f0: new; forgets the buffers and their textures, when the texture manager has dropped them (CMenuState::UnInit) */
+void CDblBufTextureRelocator::ResetBuffers()
+{
+	_arrGsBufs[0] = NULL;
+	_arrLastTexHandles[0] = NULL;
+	_arrGsBufs[1] = NULL;
+	_arrLastTexHandles[1] = NULL;
+	_arrGsBufs[2] = NULL;
+	_arrLastTexHandles[2] = NULL;
 }
 
 /* @socom-skeleton stub TakeDrawPacket__23CDblBufTextureRelocatorFP1Ui */
@@ -1594,3 +1710,36 @@ void CDblBufTextureRelocator::TakeDrawPacket(unsigned __int128 *packet, unsigned
 	/* 0x3805f0 */
 	zSysFifoKick(packet, qwc);
 }
+
+/* The rows of this unit without a text here. By compiler only: CGameMenu::GetReaderFileName (0x3ec0a0,
+ * zgame.h: the string's text in place), the vectors' destructors and clear of CSaferStr (0x35d300, 0x35fb90),
+ * ActionItem (0x3ee0a0, 0x3ee1f0), CDesignDlgObj (0x3ee110, 0x3ee260: 40-byte elements) and CDlgDesignModel
+ * (0x3ee180, 0x3ee2e0: 52 bytes), the static initialiser (0x54f3d0). Gone: ~CGameDlgDesign (0x39cc00 (release),
+ * in place in LoadDialog), the parts of SOCOM 1's vectors and string (0x39ce30, 0x39ce40, 0x39ce50, 0x39ce60,
+ * 0x39f030, 0x39f060, 0x39fe10, 0x39fe70 (release)) */
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x3eb1a0: new; library instance; std::vector<ActionItem>::~vector */
+/* s2_proto 0x3eb200: new; library instance; std::vector<CDesignDlgObj>::~vector */
+/* s2_proto 0x3eb260: new; library instance; std::vector<CDlgDesignModel>::~vector */
+/* s2_proto 0x3eb2c0: new; library instance; std::vector<CDlgDesignModel>::vector */
+/* s2_proto 0x3eb2e0: new; library instance; std::vector<CDesignDlgObj>::vector */
+/* s2_proto 0x3eb300: new; library instance; std::vector<ActionItem>::vector */
+/* s2_proto 0x3eb320: new; library instance; std::vector<CSaferStr>::vector */
+/* s2_proto 0x3ed300: new; C2DFont::~C2DFont (ztwod.h), out of line */
+/* s2_proto 0x3ed3f0: new; C2DFont::InitDefaults (ztwod.h): the font's values of the constructor, in place in SOCOM 1 */
+/* s2_proto 0x52d3b8: new; the string "Reloc1" */
+/* s2_proto 0x52d3c0: new; the string "Reloc2" */
+/* s2_proto 0x52d3c8: new; the string "LOAD_SCREEN" */
+/* s2_proto 0x52d3e0: new; the string "POP_TO_MENU_STATE" */
+/* s2_proto 0x52d3f8: new; the string "MENU_SCREEN" */
+/* s2_proto 0x52d408: new; the string "SHUTDOWN" */
+/* s2_proto 0x52d418: new; the string "REBOOT" */
+/* s2_proto 0x52d4b0: new; the string "(%.2f)CGameDlgDesign::LoadFromRdr(): %s\n" */
+/* s2_proto 0x52d4e0: new; the string "data/common/zrdr/dialog" */
+/* s2_proto 0x52d500: new; the string "common/assetlib/font" */
+/* s2_proto 0x52d520: new; the string "*** ERROR *** Cannot find texture for font - %s\n" */
+/* s2_proto 0x52d560: new; the string "*** ERROR *** Recovering - for now\n" */
+/* s2_proto 0x555720: deviating; __vt__9CGameMenu: AllowSkbInput is new, at +0x14 (s2) */
+/* s2_proto 0x55a5d8: new; theGame.m_shutdownState (guess: the member): read by SwitchMenu */
+/* s2_proto: removed; strings of SOCOM 1's release that are at another address now or gone: 0x477708 "MENU_SCREEN", 0x477718 "SHUTDOWN", 0x477728 "REBOOT", 0x477750 "data/common/dialog", 0x4777c8 "ONSTART", 0x4777d8 "ONACTIVATE", 0x4777e8 "ONMPEGEND", 0x4777f8 "MP_JOIN_ROOM", 0x477808 "ON_SKB_APPLY", 0x477818 "ON_STATE_POP", 0x477828 "ON_SKB_CLOSE", 0x477840 "MP_PLAYER_NOT_FOUND", 0x477858 "MP_SUCCESS", 0x477870 "MP_CREATE_CLAN_SUCCESS", 0x477890 "MP_CREATE_CLAN_FAILURE", 0x4778b0 "MP_DISBAND_CLAN_SUCCESS", 0x4778d0 "MP_DISBAND_CLAN_FAILURE", 0x4778f0 "MP_MEDIUS_ERROR", 0x477900 "MP_MEDIUS_HAS_INVITES", 0x477920 "ON_LOAD_COMPLETE", 0x477940 "ON_CLIENT_CONNECT", 0x477960 "ON_FORCE_NEW_DB", 0x477970 "ON_LADDER_REFRESH", 0x477988 "ON_TTY_DONE", 0x4779a0 "MP_MEDIUS_JOIN_GAME_FAILURE", 0x4779c0 "MP_MEDIUS_READY_TO_CONNECT", 0x4779e0 "MP_PLAYER_ALREADY_MEMBER", 0x477a00 "MP_VERSION_NUMBER_ERROR", 0x477a20 "MP_LEADERSHIP_TRANSFER_SUCCESS", 0x477a40 "MEMCARD_ERROR", 0x477a50 "MP_MEDIUS_BECAME_LEADER", 0x477a68 "ON_SKB_CANCEL", 0x477a78 "NETCNF_ERROR", 0x477a90 "MP_MEDIUS_JOIN_ROOM_FAILURE", 0x477ab0 "MP_PLAYER_IS_LEADER", 0x477ad0 "MP_CLAN_DISBANDED", 0x477af0 "MP_INVALID_PASSWORD", 0x477b10 "MP_PLAYER_ALREADY_INVITED", 0x477b30 "MP_PLAYER_LOGGED_IN", 0x477b50 "MP_FILTER_FAILURE", 0x477b68 "ONFOCUS", 0x477b70 "MP_GAME_NAME_EXISTS", 0x477b90 "LOADED_FROM_MEMCARD", 0x477ba8 "SLIDER_MOVED", 0x477bb8 "ONSCROLL", 0x477bc8 "USBKBD_ENTER", 0x477be0 "MP_BANNED_FROM_GAME", 0x477c00 "ON_UPDATE_UIVAR", 0x477c20 "common/assetlib/font"; 0x48f0d4 theGame's shutdown state (now 0x55a5d8 (s2)) */

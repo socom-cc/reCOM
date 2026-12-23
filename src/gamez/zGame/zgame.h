@@ -181,7 +181,6 @@ public:
 	bool m_has_mpeg_background;
 	bool m_loopMovie; /* release: new member; +0x246 (MW; padding in the prototype), the design's BACKGROUND TYPE MPEG_LOOPING: set by LoadFromDesign 0x39ef84 (release); TickMPEG 0x39d76c (release) loops the movie at its end only when set; name: the user's decision, row M121 */
 
-	CSaferStr m_ReaderName;
 	CSaferStr m_MPEGName;
 	C2DButton m_ScreenControls;
 	s32 m_activeButton;                      /* DWARF +0x660 */
@@ -191,23 +190,27 @@ public:
 	s32 m_numCommands;                       /* DWARF +0x86c */
 
 	zdb::CTextureRelocMgr* m_Reloc;
+	CSaferStr m_ReaderName; /* SOCOM 2: here, +0x8d0 (s2) (stood before m_MPEGName) */
 	std::vector<zdb::CNode*> _vecModelInstances; /* DWARF +0x878: the design's MODELS, instanced in the world (PrepModels) */
 	/* In the release: 2192 bytes (was 2184; CLoadState::Init's new 0x39b7ac (release)), the vtable
 	   pointer at +0x88c (was +0x884); the two members below are new, and +0x246 above */
 	bool m_memCardInit; /* release: new member; +0x884, whether LoadFromDesign called CMemCard::Init for a design with USES_MEMCARD (0x39e3bc .. 0x39e40c (release): the next design without it calls Uninit); the ctor clears it (0x3a03ec (release)); name: the user's decision, row M122 */
-	s32 m_switchDelay;  /* release: new member; +0x888, -1 (the ctor, 0x3a03f4 (release)) or the frames left before a SwitchMenu goes through (3 .. 0): meanwhile Tick only calls SwitchMenu again, the backplane is hidden and the fader opaque (SwitchMenu 0x39c8bc, Tick 0x39c48c, DrawForeplane 0x39f7fc (release)); name: the user's decision, row M123 */
-	f32 m_input_suspend_time; /* SOCOM 2, +0x8f0 (s2): UISuspendMenuInput sets it; the menu that waits for it is not written yet (zUI). name: guess */
+	s32 m_switchDelay;  /* release: new member; +0x888, -1 (the ctor, 0x3a03f4 (release)) or the frames left before a SwitchMenu goes through (3 .. 0): meanwhile Tick only calls SwitchMenu again, the backplane is hidden and the fader opaque (SwitchMenu 0x39c8bc, Tick 0x39c48c, DrawForeplane 0x39f7fc (release)); name: the user's decision, row M123. SOCOM 2: the menu first fades out (half a second), and only then the frames count */
+	f32 m_input_suspend_time; /* SOCOM 2, +0x8f0 (s2): UISuspendMenuInput sets it; Tick leaves the pad alone for so many seconds. name: guess */
 	/* @socom-skeleton decl 9CGameMenu */
 public:
 	virtual ~CGameMenu();
 	virtual void MyTick(float) {} /* ELF 0x321320: empty (emitted from zui.h) */
 	virtual char * GetReaderFileName() { return const_cast<char*>(m_ReaderName.c_str()); } /* 0x382ef0: m_ReaderName's characters (+12 in the MSL string rep) */
+	virtual bool AllowSkbInput(); /* 0x3ebfa0 (s2), new in SOCOM 2: whether the menu uses the on-screen keyboards */
 	virtual void PrepControls(zdb::CTextureRelocMgr *) {} /* ELF 0x321330: empty (emitted from zui.h) */
 	CGameMenu();
 	/* In the release AddNode__9CGameMenuFP3C2DPQ23zdb16CTextureRelocMgr is removed (zUI) */
 	void Draw2dOnly();
 	void HandlePad(const CPad *);
 	void LoadFromDesign(const CGameDlgDesign &, CZAnimZAR *);
+	void LoadDialog(const char *name, CZAnimZAR *archive); /* 0x3eaf60 (s2), new in SOCOM 2 */
+	C2D * AddNamed2dNode(const CDesignDlgObj &); /* 0x3ecb50 (s2), new in SOCOM 2 */
 	static void LoadDesignLibs(const char* const* names, int count, zdb::CAssetList& libs); /* 0x265d70 (s2), new in SOCOM 2 (node_assetlib.cpp) */
 	bool RunEventAnim(ActionItem::EVENT, const char *); /* port: bool - 0x382030 returns whether an anim ran (the skeleton had void) */
 	void MakeNextButtonActive(bool sound); /* release: the new argument says whether the selection sound plays (0x39de90 (release)) */

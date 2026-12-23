@@ -1,4 +1,6 @@
-# Stage 4: gamez/zUI, part 1: the display objects, the UI variables, the tuners (SOCOM 2 prototype)
+# Stage 4: gamez/zUI (SOCOM 2 prototype)
+
+Part 1: the display objects, the UI variables, the tuners. Part 2 (below): the menus and the specs of the dialogs.
 
 Files of this part: `src/gamez/zUI/zui_2d.cpp`, `zui_var.cpp`, `zui_tuner.cpp`, and what belongs to them in `zui.h`. Map rows of the three
 files: 208 deviating, 59 new, 19 removed, 39 exact. Written 2026-12-23.
@@ -9,8 +11,7 @@ the target reads a byte its constructor leaves unset (+0xc4), and the test's `~C
 specs too (0x404bb8). `Set` with an empty list on an empty list still updates the dependents (`zrdr_equals` 0x27a080 calls no two empty arrays equal), in both. A quirk kept: the pop-up cuts its
 text into lines before it takes the command's `COLOR`, so they have the previous one (0x3f18d0, 0x3f1900).
 
-Still SOCOM 1's: part 2 (`zui.cpp`, `zui_spec.cpp`, `zui_cleanup.cpp`: the menus and the readers of the dialogs' specs) and part 3 (the soft
-keyboard, `zui_skb*.cpp`). The module has no row in `stage4-modules.tsv` until they are done.
+Still SOCOM 1's: part 3 (the soft keyboard, `zui_skb*.cpp`). The module has no row in `stage4-modules.tsv` until it is done.
 
 Method: every deviating and new authored function read in the instructions of `s2_proto.elf`, then nearly all of them run against our
 compiled source (see Checks). Ghidra read-only. Addresses here are SOCOM 2's unless tagged.
@@ -64,9 +65,7 @@ applies to group 14 too.
 
 The commands in the archives are finished records. Those of SOCOM 2's prototype have the sizes above (see Checks); SOCOM 1's do not, and
 the port's zAnim takes none of SOCOM 1's archives (`stage4-zAnim.md`). So the objects take SOCOM 2's commands only.
-The dialogs (`.rdr`) are read by part 2, still as SOCOM 1 does. What both games have loads from either game's file. What is new
-in SOCOM 2 (`SECURETEXT`, the columns' `TEXTURES`, `WRAPPED_TEXT`, `WIDTH`) the objects can show, but the spec readers do not ask for it yet.
-Only `AUTOSCROLL` and `HIGHLIGHT_OFFSET` are read already. With SOCOM 1's data a dialog with a ticker tape or a cycle button would lose it.
+The dialogs (`.rdr`) are part 2's (below).
 
 ## Guesses
 
@@ -123,7 +122,7 @@ Same behaviour, no marks.
 - Compile sweep, no failure: `gamez/zUI` 7 units, `gamez/zTwoD` 9, `gamez/zAnim` 9, `Apps/FTS` 39 and every other directory with units under
   `src/gamez`. The program was not linked or started.
 - `srcmarks.py --all`: exit 0, with and without `--lane apache-proto`. zUI with a row for it in memory only: the three files have no finding but
-  the one named above (`~ListItem`) and the uses of `_zrdr::GetInt`, a row of part 2.
+  the one named above (`~ListItem`) and the uses of `_zrdr::GetInt`, a row of part 3.
 - `literals.py`: 1020 literals, 0 off. `audit docblocks`, `audit source-trace`, `audit docs --strict`, `guard provider`: ok.
 - `diff4.py` was read for every "compiler only" mark; the strings differ only where the code does.
 - Record sizes: every UI command in the prototype's six `*ZANIM*.ZAR`: the objects' records have 16 bytes, the list
@@ -152,14 +151,141 @@ Same behaviour, no marks.
 
 ## Open points
 
-- Part 2:
-  - `InitButton` (0x3ed880) localizes the caption (`SetString(caption, 1)`); ours does not. So a button's `CAPTION "_..."` shows the id.
-  - The events of `ActionItem`: `ON_SKB_APPLY2` is 15 and all later ones are one higher (`SLIDER_MOVED` 40, `ONSCROLL` 41, `ONFOCUS` 42,
-    `ON_UPDATE_UIVAR` 45); 46 .. 51 are new, from `CLAN_MESSAGE_ID_ERR` to `MP_EIGHTY_READY`. Our enumeration has SOCOM 1's numbers.
-  - `CUIListBoxSpec`'s constructor (0x401580): an image column's `SIZE` goes to the column's length and width, `TEXTURES`, `WRAPPED_TEXT` (kind 3),
-    `MAXWIDTH` (1000 without it). `CSecureTextSpec` (0x40af50, 0x40afe0, 0x40c060, 0x40c180) and the type `SECURETEXT` in `GetObjectSpec`.
-  - The marks of the functions that went with the cycle button and the ticker tape.
+- Part 2's points are done (below).
 - hud: the two positions of `stage4-zTwoD.md` (`WordIntersectionTest`, `CZLineMap::TickWayPoints`) are untouched, and nothing here moves them.
 - Setting an integer variable: the target leaves a variable alone that is an INTEGER with that value already. Still without the test here: `st_exit.cpp` and `st_mpexit.cpp` (`setInt`;
   0x4b6460, 0x4b66f0, 0x4b6d20, 0x4b7160, 0x4b747c, 0x4e47d4), and zLobby (0x43ade8, 0x43b0a8, 0x44917c, 0x436e90, 0x43ab48, 0x43af58). Only superfluous updates.
 - Sound group 14 goes to SOCOM 1's sound module as it is (`port/compat/snd989.c`); whether that module knows it is not known.
+
+# Part 2: the menus and the specs of the dialogs
+
+Files of this part: `src/gamez/zUI/zui.cpp`, `zui_spec.cpp`, `zui_cleanup.cpp`, and what belongs to them in `zui.h` and to `CGameMenu` in
+`zgame.h`. Map rows of the three files: 134 deviating, 42 new, 38 removed, 26 exact. Written 2026-12-23.
+
+Second agent: pending.
+
+## What SOCOM 2 changed
+
+**Dialogs.**
+- `CGameMenu::LoadDialog` (0x3eaf60, new) reads a dialog and builds the menu. `Init` and `SwitchMenu` call it, also without an archive of anims.
+  A dialog that is in no archive is read from `data/common/zrdr/dialog` (was `data/common/dialog`).
+- All libraries of a dialog are loaded with one call (`LoadDesignLibs`), so one that the last dialog had too stays loaded. A library's name can come
+  from a UI variable (`UIVAR` and the variable's name in `LIBRARIES`).
+- A control or object has an `OPACITY`, which its node gets (`CGameMenu::AddNamed2dNode`, 0x3ecb50, new; in place three times before).
+- The anim script is loaded from the archive or from its file, no longer from both.
+- A font texture that is missing is reported and left out.
+
+**Changing the menu.** The menu fades out for half a second first; only when the fader is full do the three frames of the delay count.
+Meanwhile the pad does nothing. The name `POP_TO_MENU_STATE` leaves the running state for the menus.
+
+**Input.** While `m_input_suspend_time` (the command `SuspendMenuInput`) runs down, `Tick` keeps the pad away. The on-screen keyboards are used only
+in a menu whose `AllowSkbInput` (0x3ebfa0, new, virtual) says so.
+
+**Textures** (`CDblBufTextureRelocator`). Three buffers of 40, 40 and 20 percent of the texture area (were two halves), each with the texture it holds. A
+texture that is still in any of them is not sent again. A texture larger than the area less one megabyte goes to the first two in turn, all others to the
+third. `AddBuffers` and `ResetBuffers` are new.
+
+**Events.** `ON_SKB_APPLY2` is 15 and every later event is one higher; 46 to 51 are new, from `CLAN_MESSAGE_ID_ERR` to `MP_EIGHTY_READY`.
+
+**Specs.**
+- `SECURETEXT` (`CSecureTextSpec`, new).
+- A list box's column: an image has `SIZE` and `TEXTURES` (`LENGTH` and `WIDTH` are gone) and nothing else; a text can be `WRAPPED_TEXT` and has
+  `MAXWIDTH`, 1000 without it. A `POSITION` that is missing is 0 now.
+- A button's caption that is a message id ("_...") shows the message.
+- `CYCLEBUTTON` and `TICKERTAPETEXT` are gone.
+
+**Not in it any more:** the fader is not set full when a menu is drawn. `Clear` empties the texture buffer and keeps its storage.
+
+## Which data the finished code can load
+
+Every dialog of SOCOM 2's prototype that lies in its archives: 105 `dlg*.rdr` (`UI/READERC.ZAR`, `UI/READERX.ZAR`, `READERC.ZAR`, `SP/M51/READERM.ZAR`;
+`UI/READERM.ZAR` is an empty file). Each went through the target's instructions and through our source: read, built, used, torn down, nothing different.
+They hold 3 `SECURETEXT`, 1099 `OPACITY`, 32 image columns, 48 timed columns, 1 wrapped one, 18 `HIGHLIGHT_OFFSET`, 6 `AUTOSCROLL`; two take a library's
+name from a UI variable. No object type of theirs is unknown to us.
+
+SOCOM 1's dialogs still load, with these losses: ticker tapes and cycle buttons are left out (a trace line says so); the image columns of a list have no
+textures, for they name none, and have no size. The commands in SOCOM 1's anim archives do not fit (part 1).
+
+## Guesses
+
+Names made up here: `CDesignDlgObj::m_opacity`, `CDblBufTextureRelocator::_arrLastTexHandles`, `s_szMessage` in `LoadDialog` (0x5df9f0; nothing
+found reads it) and its size, 256. The names of the new functions are the approved ones.
+
+The map calls 0x400cd0 `ActionItem::ActionItem`. It copies a string at +0x10 between floats and colours: it is the copy constructor of
+`CButtonSpec`'s button state.
+
+## Quirks of the target kept in the source
+
+- `LoadFromDesign` has room for 12 library names and does not check it. The port stops at 12.
+- `UIVAR` in `LIBRARIES` whose variable holds no text asks for a library called `UIVAR`.
+- An image column without `SIZE` has the size of the image column before it (the first one: an unset local; 0 here).
+- `SPEED` without a value leaves the list's speed unset.
+- `CRadioStrip` takes every option for a `CCheckBox`; with another type it would read behind the object.
+- The limit for a big texture is compared without sign: with an area of less than one megabyte no texture is big.
+- `Tick` fades with `g_pFaderNode` without a test: with a switch pending after `Clear` it has none.
+- `SwitchMenu` prints an empty text for `dlgHype` and `dlgNetLogin`.
+
+Where the port differs: `MakeButtonActive` and the commands 7 and 8 do nothing for a node without a 2D object (the target calls through a leftover
+register). `MakeButtonActive` with a name that is not found changes nothing; the target looks that register up in the list, so right after a command
+7 or 8 the control of that command becomes the active one. Members the target's constructors leave unset are cleared, and `snprintf` fills `s_szMessage`.
+
+## Where the source stands apart from the map
+
+- `CUIVariableSpec`'s copy constructor (removed: inlined) stands in `zui.h`; its fence is in `zui_cleanup.cpp`.
+- The specs' destructors and constructors that the target has out of line stand in `zui.h`, as before; the constructors' marks are at the end of the
+  three files, as those of `C2DFont`'s destructor and `InitDefaults` (`ztwod.h`).
+- `CSecureTextSpec` has its functions in `zui_cleanup.cpp`, where the target has them.
+
+## Touched outside this part
+
+No marks.
+- `zui.h`, part 1's `ColumnData`: it has the destructor that `~CUIListBox` holds in place (0x3f8a0c): the names of a column's textures were
+  never freed.
+- `gamez/zGame/zgame.h`: `CGameMenu`'s new functions; `m_ReaderName` stands where the target has it.
+- `gamez/zNode/node_assetlib.cpp`: a comment (`LoadDesignLibs` has its caller now).
+- `Apps/FTS/state/st_menu.cpp`: forced by the relocator. `Init` calls `AddBuffers`, `UnInit` `ResetBuffers`, `Tick` forgets all three textures. Checked against
+  0x4b8608, 0x4b83a4 and 0x4b843c. The rest of the file is still SOCOM 1's.
+
+## Checks
+
+- Compile sweep: every directory with units under `src/`, 253 units, no failure. Not linked, not started. The test hooks compile with and without the
+  trace, but for `spawn/hook_spawn.cpp` (part 1's checks say why).
+- `srcmarks.py --lane apache-proto --check gamez/zUI`, with a row in memory only: nothing is left of these three files' rows. Left are `~ListItem` (part 1)
+  and the use of `_zrdr::GetInt` in `zui_spec.cpp`, a row of `zui_skb.cpp`. `--all`: exit 0, with and without the lane.
+- `literals.py`: 0 off. `audit docblocks`, `audit source-trace`, `audit docs --strict`, `guard provider`: ok.
+- `diff4.py` was read for every "compiler only" mark, `strcmp.py` for the strings.
+- Emulator, the target's instructions against our compiled source; answers, members, records, UI variables and the log of calls compared as whole words:
+  - whole menus from random dialogs (read, built, then 8 to 18 steps of pad, commands, switches, movies, drawing, destroyed): about 300. One differs: the name
+    that is not found (above);
+  - all 105 dialogs of the prototype in the same way, twice, the second time with half of the controls disabled: 0 differ;
+  - specs from random data, 15 types: read, copied, deleted, object made, used: 10 to 50 runs for each type, some with extreme numbers (the biggest and
+    smallest 32-bit ones among them): 0 differ. `CCounterSpec` ran in the menus;
+  - what stays allocated after a spec and its copy (120 runs) and after a menu (12 runs): the same on both sides;
+  - the relocator: 150 runs, the stick's functions: 150 sequences, `ParseButtonAnim` and `GetButton`: 356 cases: 0 differ.
+- Changed instructions in the target as a control: 200, and each that nothing noticed was looked at. Found that way: the test did not compare a list's
+  columns, the UI variables a spec names and the control inside a handler button; it does now. The others cannot be noticed: a pointer tested against NULL
+  twice, a base class's table that is overwritten, a jump to the next instruction, a value written twice, sizes given to `new`, a member that nobody sets,
+  signed against unsigned at a small count, a table that always compares "ONACTIVATE", and in `DidStickMoveNext` and `DidStickMovePrev` the part that answers 5.
+- Left out of the comparison: `m_width` of a column when the list has no `SPACING` (the target's is an unset local's).
+- Stand-ins on both sides, so not tested: those of part 1 but for this part's own functions, which ran here; `CNode`'s functions,
+  `CAssetMgr::GetLoadedLibRef` and `ReleaseLibRef`, `CGameMenu::LoadDesignLibs` (its libraries are logged), `CAssetList::Clear`, `CDynTexList::Add` and
+  `Clear`, `CGSTexBuffer`'s functions (but the relocator's own test counts them), `CTexManager::doAddBuffer` and `WipePktBuf`; `CMPEG`'s functions; `CSched_Manager`'s;
+  `CGame::Pop` and `Switch`; `CMenuStack`'s functions, `GetMenuStack`; `CZAnimMain::LoadZAR`, `Load`, `GetAnimSet`, `CZAnimSet::Start`, `Stop`, `Unload`; `CMemCard::Init` and
+  `Uninit`; `CSnd::GetSoundByName`; `RegisterMenuNode`, `UnRegisterMenuNode`, `CPipe::RenderUiNode`; `zrdr_read` and `zrdr_free` (the dialog's data is handed in);
+  `Reboot`, `Unload_MissionReader`, `zSysFifoEnable`, `zSysFifoDisable`, `zSysFifoEnd`, `GetKeyReadThisFrame`; and the keyboards' `SkbHandleInput`, `TickSkb`, `PrepSkbsForDisplay`,
+  `InvalidateSkbsDisplay`.
+- Not run, only read: `HandlePad` with a pop-up open, `RestartBackgroundMPEG` when the movie does not start, a
+  font texture that is missing (0x3eb6f8), `TakeDrawPacket`, `Add2dNode`, `~C2DFont`, the default `GetChild`, `__sinit_zui.cpp` and what is left of
+  the library's vector and string functions.
+
+## Open points
+
+- Part 3 (`zui_skb*.cpp`): `zAnimLoadUIGetTextInput` (0x417890), `UiSetSkbPurpose` without a caller, `_zrdr::GetInt`'s row, and who raises `ON_SKB_APPLY2`.
+- Apps/FTS:
+  - `CExitMenu` (0x4b79a0), `CLoadMenu` (0x4b9e20) and `CMPExitMenu` (0x4e5f20) have an `AllowSkbInput` of their own that answers no. Ours use
+    `CGameMenu`'s, which answers yes, as SOCOM 1 behaved.
+  - `st_menu.cpp`'s table of event names (for the command that raises an event) lacks the seven new ones. It uses the names, so the new numbers fit.
+  - The target's `CMenuState::Tick` does not call `PreGetSprPacket(NULL)` before it loads the buffers; ours still does.
+- zMPEG / Apps/FTS: `st_core.cpp` still calls `CMPEG::Run` with three arguments.
+- zAnim's list (`stage4-zAnim.md`, "Owed by other modules") is settled for the pop-up's record and `CRenderableString::TickZAnimCmd` (part 1) and the reader of
+  `m_input_suspend_time` (here).

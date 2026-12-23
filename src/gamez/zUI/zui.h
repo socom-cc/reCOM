@@ -48,6 +48,7 @@
 #ifndef ZUI_H
 #define ZUI_H
 #include <list>
+#include "gamez/zSystem/zsys.h" /* _zstrdup (CUIVariableSpec) */
 
 #include "gamez/zTwoD/ztwod.h"
 #include "gamez/zWeapon/zweapon.h"
@@ -166,6 +167,18 @@ public:
 	/* @socom-skeleton end 15CUIVariableSpec */
 };
 
+/* SOCOM 2: inlined in the copy constructors of the specs; its fence stands in zui_cleanup.cpp */
+inline CUIVariableSpec::CUIVariableSpec(CUIVariableSpec *other) : m_name(NULL), m_array(NULL), m_stable(0, 1024)
+{
+	/* 0x39ee90 */
+	m_name = _zstrdup(other->m_name, "zui_cleanup.cpp", 286); /* release 285 */
+
+	if (other->m_array != NULL)
+		m_array = new _zrdr(other->m_array, &m_stable);
+
+	m_type = other->m_type;
+}
+
 /* no out-of-line symbol; the ctor and dtor are emitted in fts_mission.cpp (0x1fbe80, 0x1fbe20):
  * a string table of 0xffff bytes for 1024 strings */
 class CUIVarSTable : public CSTable
@@ -224,19 +237,20 @@ public:
 
 class CDlgObjSpec;
 
-/* One OBJECTS / CONTROLS entry of a dialog design (20 bytes; LoadDlgObjects 0x39a9f0). */
+/* One OBJECTS / CONTROLS entry of a dialog design (20 bytes; LoadDlgObjects 0x39a9f0). SOCOM 2: 40 bytes, with the opacity. */
 class CDesignDlgObj
 {
 public:
-	CDesignDlgObj() : m_spec(NULL), m_x(0), m_y(0) {} /* port: no out-of-line ctor in the ELF */
+	CDesignDlgObj() : m_spec(NULL), m_x(0), m_y(0), m_opacity(1.0f) {} /* port: no out-of-line ctor in the ELF */
 	/* port: no out-of-line copy ctor; MSL's vector<CDesignDlgObj> (insert 0x39c3b0, resize
 	 * 0x39b180) builds each copy inline as this default ctor plus the operator= body (the
 	 * spec's Copy, vtable +0xc). Without it libstdc++'s implicit copy would share m_spec and
 	 * the dtor would free it twice. */
-	CDesignDlgObj(const CDesignDlgObj& other) : m_spec(NULL), m_x(0), m_y(0) { *this = other; }
+	CDesignDlgObj(const CDesignDlgObj& other) : m_spec(NULL), m_x(0), m_y(0), m_opacity(1.0f) { *this = other; }
 	CDlgObjSpec* m_spec; /* +0x0 SPEC */
 	s32 m_x;             /* +0x4 XPOS */
 	s32 m_y;             /* +0x8 YPOS */
+	f32 m_opacity;       /* SOCOM 2: new; +0xc OPACITY (1 without it): the node's (CGameMenu::AddNamed2dNode 0x3ecb50 (s2)). guess: the name */
 	CSaferStr m_name;    /* +0xc NAME ("unnamed") */
 	CSaferStr m_parent;  /* +0x10 CHILDOF */
 	/* @socom-skeleton decl 13CDesignDlgObj */
@@ -289,11 +303,23 @@ public:
 	PNT3D m_color;
 	/* @socom-skeleton decl 9CTextSpec */
 public:
+	/* s2_proto 0x3ffdc0: deviating; compiler only; the string class */
 	virtual ~CTextSpec() {}
 	virtual CDlgObjSpec * Copy();
 	virtual C2D * CreateDisplayObj(C2DFont *, zdb::CTextureRelocMgr *) const;
 	virtual const char * GetType() { return "TEXT"; } /* 0x3a1be0 (zui_cleanup.cpp) */
 	/* @socom-skeleton end 9CTextSpec */
+};
+
+/* new in SOCOM 2: "SECURETEXT", a text shown as stars (CSecureText); nothing of its own, 52 bytes (s2) */
+class CSecureTextSpec : public CTextSpec
+{
+public:
+	CSecureTextSpec(_zrdr* reader) : CTextSpec(reader) {}
+	virtual ~CSecureTextSpec();
+	virtual CDlgObjSpec * Copy();
+	virtual C2D * CreateDisplayObj(C2DFont *, zdb::CTextureRelocMgr *) const;
+	virtual const char * GetType();
 };
 
 class CImageSpec: public CDlgObjSpec
@@ -307,6 +333,7 @@ public:
 	f32 m_period;         /* +0x18 PULSE */
 	/* @socom-skeleton decl 10CImageSpec */
 public:
+	/* s2_proto 0x401170: deviating; compiler only; the string class */
 	virtual ~CImageSpec() {}
 	virtual CDlgObjSpec * Copy();
 	virtual C2D * CreateDisplayObj(C2DFont *, zdb::CTextureRelocMgr *) const;
@@ -336,6 +363,7 @@ public:
 	CSaferStr m_font;                      /* +0xe4 FONT */
 	/* @socom-skeleton decl 11CButtonSpec */
 public:
+	/* s2_proto 0x4007e0: deviating; compiler only; the string class */
 	virtual ~CButtonSpec() {}
 	virtual CDlgObjSpec * Copy();
 	virtual C2D * CreateDisplayObj(C2DFont *, zdb::CTextureRelocMgr *) const;
@@ -375,6 +403,7 @@ public:
 	bool m_fadeCursor; /* SOCOM 2: new; +0x49, FADECURSOR. guess: the name */
 	/* @socom-skeleton decl 8CTtySpec */
 public:
+	/* s2_proto 0x40c190: deviating; compiler only; ~CTextSpec in place */
 	virtual ~CTtySpec() {}
 	virtual CDlgObjSpec * Copy();
 	virtual C2D * CreateDisplayObj(C2DFont *, zdb::CTextureRelocMgr *) const;
@@ -404,6 +433,7 @@ public:
 	/* @socom-skeleton decl 9CWrapSpec */
 public:
 	/* release 0x3b8b30: deviating; source unchanged; the two new arrow names destroyed (152 -> 192 bytes; the port's implicit member destructors) */
+	/* s2_proto 0x4053d0: deviating; compiler only; the string class */
 	virtual ~CWrapSpec() {}
 	virtual CDlgObjSpec * Copy();
 	virtual C2D * CreateDisplayObj(C2DFont *, zdb::CTextureRelocMgr *) const;
@@ -429,6 +459,7 @@ public:
 	std::string m_leadingEdgeNode;  /* +0x20 LEADING_EDGE_NODE: a menu node kept at the fill's end */
 	/* @socom-skeleton decl 17CHProgressBarSpec */
 public:
+	/* s2_proto 0x40bb00: deviating; compiler only; ~CImageSpec in place */
 	virtual ~CHProgressBarSpec() {}
 	virtual CDlgObjSpec * Copy();
 	virtual C2D * CreateDisplayObj(C2DFont *, zdb::CTextureRelocMgr *) const;
@@ -461,6 +492,7 @@ public:
 
 	/* @socom-skeleton decl 12CCounterSpec */
 public:
+	/* s2_proto 0x405e20: deviating; compiler only; ~CTextSpec in place */
 	virtual ~CCounterSpec() {}
 	virtual CDlgObjSpec * Copy();
 	virtual C2D * CreateDisplayObj(C2DFont *, zdb::CTextureRelocMgr *) const;
@@ -476,6 +508,7 @@ public:
 
 	/* @socom-skeleton decl 10CClockSpec */
 public:
+	/* s2_proto 0x3ffbd0: deviating; compiler only; ~CTextSpec in place */
 	virtual ~CClockSpec() {}
 	virtual CDlgObjSpec * Copy();
 	virtual C2D * CreateDisplayObj(C2DFont *, zdb::CTextureRelocMgr *) const;
@@ -528,38 +561,46 @@ public:
 		MP_MEDIUS_HAS_INVITES = 12,
 		ON_STATE_POP = 13,
 		ON_SKB_APPLY = 14,
-		ON_SKB_CLOSE = 15,
-		ON_LOAD_COMPLETE = 16,
-		ON_CLIENT_CONNECT = 17,
-		ON_FORCE_NEW_DB = 18,
-		ON_LADDER_REFRESH = 19,
-		ON_TTY_DONE = 20,
-		MP_MEDIUS_JOIN_GAME_FAILURE = 21,
-		MP_MEDIUS_READY_TO_CONNECT = 22,
-		MP_PLAYER_ALREADY_MEMBER = 23,
-		MP_VERSION_NUMBER_ERROR = 24,
-		MP_LEADERSHIP_TRANSFER_SUCCESS = 25,
-		MEMCARD_ERROR = 26,
-		MP_MEDIUS_BECAME_LEADER = 27,
-		ON_SKB_CANCEL = 28,
-		NETCNF_ERROR = 29,
-		MP_MEDIUS_JOIN_ROOM_FAILURE = 30,
-		MP_PLAYER_IS_LEADER = 31,
-		MP_CLAN_DISBANDED = 32,
+		ON_SKB_APPLY2 = 15, /* SOCOM 2: new; every later event is one higher than in SOCOM 1 (ParseButtonAnim 0x3e9a00 (s2)) */
+		ON_SKB_CLOSE = 16,
+		ON_LOAD_COMPLETE = 17,
+		ON_CLIENT_CONNECT = 18,
+		ON_FORCE_NEW_DB = 19,
+		ON_LADDER_REFRESH = 20,
+		ON_TTY_DONE = 21,
+		MP_MEDIUS_JOIN_GAME_FAILURE = 22,
+		MP_MEDIUS_READY_TO_CONNECT = 23,
+		MP_PLAYER_ALREADY_MEMBER = 24,
+		MP_VERSION_NUMBER_ERROR = 25,
+		MP_LEADERSHIP_TRANSFER_SUCCESS = 26,
+		MEMCARD_ERROR = 27,
+		MP_MEDIUS_BECAME_LEADER = 28,
+		ON_SKB_CANCEL = 29,
+		NETCNF_ERROR = 30,
+		MP_MEDIUS_JOIN_ROOM_FAILURE = 31,
+		MP_PLAYER_IS_LEADER = 32,
+		MP_CLAN_DISBANDED = 33,
 		/* In the release: twelve new events, by their names in ParseButtonAnim 0x39d394 .. 0x39d4d4
-		   (release) (the numbers are the release's; ONFOCUS is 41) */
-		MP_INVALID_PASSWORD = 33,
-		MP_PLAYER_ALREADY_INVITED = 34,
-		MP_PLAYER_LOGGED_IN = 35,
-		MP_FILTER_FAILURE = 36,
-		MP_GAME_NAME_EXISTS = 37,
-		LOADED_FROM_MEMCARD = 38,
-		SLIDER_MOVED = 39,
-		ONSCROLL = 40,
-		ONFOCUS = 41,
-		USBKBD_ENTER = 42,
-		MP_BANNED_FROM_GAME = 43,
-		ON_UPDATE_UIVAR = 44
+		   (release) (the numbers were 33 .. 44; SOCOM 2: one higher) */
+		MP_INVALID_PASSWORD = 34,
+		MP_PLAYER_ALREADY_INVITED = 35,
+		MP_PLAYER_LOGGED_IN = 36,
+		MP_FILTER_FAILURE = 37,
+		MP_GAME_NAME_EXISTS = 38,
+		LOADED_FROM_MEMCARD = 39,
+		SLIDER_MOVED = 40,
+		ONSCROLL = 41,
+		ONFOCUS = 42,
+		USBKBD_ENTER = 43,
+		MP_BANNED_FROM_GAME = 44,
+		ON_UPDATE_UIVAR = 45,
+		/* SOCOM 2: six new events */
+		CLAN_MESSAGE_ID_ERR = 46,
+		CLAN_MESSAGE_EMPTY = 47,
+		MP_PLAYER_IS_FRIEND = 48,
+		MP_FRIEND_CONFIRMATION_REQUESTED = 49,
+		MP_EJECT_SPECTATOR = 50,
+		MP_EIGHTY_READY = 51
 	};
 	enum ACTION_TYPE { ACTION_TYPE_BUTTON = 0, ACTION_TYPE_EVENT = 1 }; /* DWARF: 1-byte enum */
 	/* DWARF ActionItem (16 bytes) */
@@ -746,12 +787,13 @@ public:
 class CDblBufTextureRelocator : public zdb::CTextureRelocMgr
 {
 public:
-	int _iGsBufToFill;
-	zdb::CGSTexBuffer *_arrGsBufs[2];
-	unsigned __int128 *_pSavedPacket;
-	unsigned int _uSavedQwc;
+	/* SOCOM 2: 36 bytes: a third buffer, the last texture of each; _pSavedPacket and _uSavedQwc are gone */
+	int _iGsBufToFill; /* the one of the first two whose turn it is */
+	zdb::CGSTexBuffer *_arrGsBufs[3];
+	zdb::CTexHandle *_arrLastTexHandles[3]; /* the texture each buffer holds: it is not uploaded again (one, _pLastTexHandle, in the release). guess: the name */
 	zdb::CTexPalette *_pSavedPalette;
-	zdb::CTexHandle *_pLastTexHandle; /* release: new member; +0x1c (32 bytes, was 28: g_relocDblBuf 0x572960 (release)), the texture PreGetSprPacket uploaded last: the same one again is not uploaded again (0x39c37c (release)); CMenuState::Tick clears it after each buffer Load (0x395d20 / 0x395dbc (release)); name: the user's decision, row M225 */
+	void AddBuffers();   /* 0x3e9110 (s2), new */
+	void ResetBuffers(); /* 0x3e91f0 (s2), new */
 	virtual void PreGetSprPacket(zdb::CTexHandle *);
 	virtual void TakeDrawPacket(unsigned __int128 *, unsigned int);
 };
@@ -1113,6 +1155,11 @@ public:
 	/* In the release: 28 bytes (new 0x3b4f94 (release)); both new members cleared inline */
 	/* SOCOM 2: 80 bytes (0x401b54 (s2)): the four last members are new; guess: their names */
 	ColumnData() : m_type(1), m_position(0), m_length(0), m_width(0), m_topOffset(0), m_rightJustified(false), m_scale(0.0f), m_strings(0, 1024) {} /* inline (0x396eec) */
+	~ColumnData() /* SOCOM 2: inline in ~CUIListBox (0x3f8a0c (s2)) */
+	{
+		if (!m_textureNames.packed)
+			m_textureNames.DeleteChildren();
+	}
 	u8 m_type;        /* +0x0 1 text (default), 0 IMAGE, 2 TIMED_TEXT; SOCOM 2: 3 WRAPPED_TEXT */
 	s32 m_position;   /* +0x4 POSITION: x in the row */
 	s32 m_length;     /* +0x8 IMAGE LENGTH */
@@ -1370,6 +1417,7 @@ public:
 };
 /* @socom-skeleton end 8ListItem */
 /* @socom-skeleton body __ct__14CGameDlgDesignFv */
+/* s2_proto: removed; inlined in CGameMenu::LoadDialog (0x3eaf60 (s2)) */
 /* held from src/gamez/zUI/zui_spec.cpp:6 */
 inline CGameDlgDesign::CGameDlgDesign()
 {

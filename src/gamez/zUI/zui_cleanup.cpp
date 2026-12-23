@@ -75,7 +75,7 @@
 #include "gamez/zTwoD/ztwod.h"
 #include "zui.h"
 /* @socom-skeleton end include */
-#include "gamez/zSystem/zsys.h" /* _strdup, _free (CUIVariableSpec) */
+#include "gamez/zSystem/zsys.h" /* _zstrdup, _zfree (CUIVariableSpec) */
 #include "posix/strcasecmp.h"
 /* @socom-skeleton decl forward */
 namespace zdb {
@@ -92,12 +92,14 @@ const char * CScrollSpec::GetType()
 
 /* @socom-skeleton stub __dt__11CScrollSpecFv */
 /* release 0x3c0570: deviating; source unchanged; the CWrapSpec part's two new arrow names destroyed (the port's member destructors) */
+/* s2_proto 0x40bfb0: deviating; compiler only; ~CTextSpec by a call */
 CScrollSpec::~CScrollSpec()
 {
 	/* 0x3a1a40: nothing of its own (the text spec part) */
 }
 
 /* @socom-skeleton stub GetChild__18CHandlerButtonSpecCFi */
+/* s2_proto 0x40bfa0: deviating; compiler only; the member lies further */
 CDesignDlgObj * CHandlerButtonSpec::GetChild(int) const
 {
 	/* 0x3a1a30: the subordinate, whatever the index */
@@ -105,6 +107,7 @@ CDesignDlgObj * CHandlerButtonSpec::GetChild(int) const
 }
 
 /* @socom-skeleton stub NumChildren__18CHandlerButtonSpecCFv */
+/* s2_proto 0x40bf70: deviating; compiler only; the slot of HasChildren */
 int CHandlerButtonSpec::NumChildren() const
 {
 	/* 0x3a1a00 */
@@ -126,6 +129,7 @@ const char * CUIListBoxSpec::GetType()
 }
 
 /* @socom-skeleton stub __dt__14CUIListBoxSpecFv */
+/* s2_proto 0x40bd20: deviating; compiler only; the destructors of the base and the vectors in place */
 CUIListBoxSpec::~CUIListBoxSpec()
 {
 	/* 0x3a1860: nothing of its own - the animations, the two pointer vectors (not their
@@ -141,6 +145,7 @@ const char * CSliderBarSpec::GetType()
 }
 
 /* @socom-skeleton stub __dt__14CSliderBarSpecFv */
+/* s2_proto 0x40bc30: deviating; compiler only; the string class is 12 bytes, the members lie further; the button part in place */
 CSliderBarSpec::~CSliderBarSpec()
 {
 	/* 0x3a1700: nothing of its own - the knob texture name and the button spec part are the
@@ -155,6 +160,7 @@ const char * CCheckBoxSpec::GetType()
 }
 
 /* @socom-skeleton stub __dt__13CCheckBoxSpecFv */
+/* s2_proto 0x40b940: deviating; compiler only; the string class is 12 bytes, the members lie further; the button part in place */
 CCheckBoxSpec::~CCheckBoxSpec()
 {
 	/* 0x3a1420: both items deleted (~ActionItem inline: their strings); the texture name
@@ -167,7 +173,9 @@ CCheckBoxSpec::~CCheckBoxSpec()
 }
 
 /* @socom-skeleton stub GetType__16CCycleButtonSpecFv */
+/* s2_proto: removed; CCycleButton and its spec are gone */
 /* @socom-skeleton stub __dt__16CCycleButtonSpecFv */
+/* s2_proto: removed; CCycleButton and its spec are gone */
 /* @socom-skeleton stub GetType__15CRadioStripSpecFv */
 const char * CRadioStripSpec::GetType()
 {
@@ -176,6 +184,7 @@ const char * CRadioStripSpec::GetType()
 }
 
 /* @socom-skeleton stub GetChild__15CRadioStripSpecCFi */
+/* s2_proto 0x40b910: deviating; compiler only; the member lies further */
 CDesignDlgObj * CRadioStripSpec::GetChild(int i) const
 {
 	/* 0x3a11b0: the i-th SUBORDINATES design object (not range-checked) */
@@ -183,6 +192,7 @@ CDesignDlgObj * CRadioStripSpec::GetChild(int i) const
 }
 
 /* @socom-skeleton stub NumChildren__15CRadioStripSpecCFv */
+/* s2_proto 0x40b900: deviating; compiler only; the member lies further */
 int CRadioStripSpec::NumChildren() const
 {
 	/* 0x3a11a0 */
@@ -190,6 +200,7 @@ int CRadioStripSpec::NumChildren() const
 }
 
 /* @socom-skeleton stub HasChildren__15CRadioStripSpecCFv */
+/* s2_proto 0x40b8f0: deviating; compiler only; the member lies further */
 bool CRadioStripSpec::HasChildren() const
 {
 	/* 0x3a1190 */
@@ -197,21 +208,23 @@ bool CRadioStripSpec::HasChildren() const
 }
 
 /* @socom-skeleton stub __dt__10ActionItemFv */
+/* s2_proto 0x40b860: deviating; the lines of _zfree */
 ActionItem::~ActionItem()
 {
 	/* 0x3a1100 */
 	if (Animation != NULL)
-		_free(Animation, "zui_cleanup.cpp", 0x17);
+		_zfree(Animation, "zui_cleanup.cpp", 0x17);
 
 	Animation = NULL;
 
 	if (Argument != NULL)
-		_free(Argument, "zui_cleanup.cpp", 0x18);
+		_zfree(Argument, "zui_cleanup.cpp", 0x18);
 
 	Argument = NULL;
 }
 
 /* @socom-skeleton stub __ct__11CDlgObjSpecFR11CDlgObjSpec */
+/* s2_proto 0x40b6c0: deviating; compiler only; the UI variable's copy in place, with the readers' node layout */
 CDlgObjSpec::CDlgObjSpec(CDlgObjSpec &other) : m_uivar(NULL)
 {
 	/* 0x3a1010: a copy of the UI variable spec (CUIVariableSpec(CUIVariableSpec *) inline) */
@@ -220,6 +233,7 @@ CDlgObjSpec::CDlgObjSpec(CDlgObjSpec &other) : m_uivar(NULL)
 }
 
 /* @socom-skeleton stub __dt__11CDlgObjSpecFv */
+/* s2_proto 0x40b5f0: deviating; the _zfree line of ~CUIVariableSpec, in place here */
 CDlgObjSpec::~CDlgObjSpec()
 {
 	/* 0x3a0f40: deletes the UI variable spec (~CUIVariableSpec inline) */
@@ -228,6 +242,7 @@ CDlgObjSpec::~CDlgObjSpec()
 }
 
 /* @socom-skeleton stub Copy__11CButtonSpecFv */
+/* s2_proto 0x40b510: deviating; compiler only; 280 bytes; the states' copies by calls (0x400cd0 (s2)) */
 CDlgObjSpec * CButtonSpec::Copy()
 {
 	/* 0x3a0c50: new (232 bytes) + the memberwise copy (CButtonSpec(CButtonSpec &) inline) */
@@ -235,6 +250,7 @@ CDlgObjSpec * CButtonSpec::Copy()
 }
 
 /* @socom-skeleton stub Copy__10CImageSpecFv */
+/* s2_proto 0x40b320: deviating; compiler only; the base with its UI variable in place */
 CDlgObjSpec * CImageSpec::Copy()
 {
 	/* 0x3a0b80: new (28 bytes) + the memberwise copy */
@@ -243,6 +259,7 @@ CDlgObjSpec * CImageSpec::Copy()
 
 /* @socom-skeleton stub Copy__9CTextSpecFv */
 /* release 0x3bf5b0: deviating; source unchanged; the inline copy takes the new RIGHT_JUSTIFIED byte too */
+/* s2_proto 0x40b280: deviating; compiler only; 52 bytes; the strings' copies by calls */
 CDlgObjSpec * CTextSpec::Copy()
 {
 	/* 0x3a0a90: new (36 bytes) + the memberwise copy */
@@ -251,6 +268,7 @@ CDlgObjSpec * CTextSpec::Copy()
 
 /* @socom-skeleton stub CreateDisplayObj__9CTextSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr */
 /* release 0x3bf540: deviating; source unchanged; a CRenderableString is 180 bytes (was 172, zui.h) */
+/* s2_proto 0x40b200: deviating; compiler only; a CRenderableString is 188 bytes */
 C2D * CTextSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *) const
 {
 	/* 0x3a0a20: a CRenderableString in the menu's font, then the spec */
@@ -260,8 +278,35 @@ C2D * CTextSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *) const
 	return text;
 }
 
+/* s2_proto 0x40af50: new; "SECURETEXT": a CSecureText in the menu's font, loaded from this spec */
+C2D * CSecureTextSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *) const
+{
+	CSecureText* text = new CSecureText();
+	text->SetFont(font);
+	text->LoadSpec(*this);
+	return text;
+}
+
+/* s2_proto 0x40afe0: new; as CTextSpec's */
+CDlgObjSpec * CSecureTextSpec::Copy()
+{
+	return new CSecureTextSpec(*this);
+}
+
+/* s2_proto 0x40c060: new; nothing of its own (the text spec part) */
+CSecureTextSpec::~CSecureTextSpec()
+{
+}
+
+/* s2_proto 0x40c180: new */
+const char * CSecureTextSpec::GetType()
+{
+	return "SECURETEXT";
+}
+
 /* @socom-skeleton stub Copy__8CTtySpecFv */
 /* release 0x3bf400: deviating; source unchanged; the inline CTextSpec copy takes the new RIGHT_JUSTIFIED byte too */
+/* s2_proto 0x40b170: deviating; compiler only; 76 bytes; the text part by a call (0x40ad50 (s2)) */
 CDlgObjSpec * CTtySpec::Copy()
 {
 	/* 0x3a08f0: new (60 bytes) + the memberwise copy */
@@ -270,6 +315,7 @@ CDlgObjSpec * CTtySpec::Copy()
 
 /* @socom-skeleton stub CreateDisplayObj__8CTtySpecCFP7C2DFontPQ23zdb16CTextureRelocMgr */
 /* release 0x3bf350: deviating; source unchanged; the inline CTeleType constructor's tables (the mixin's +0x80) and no longer clears m_pause (+0x480 (release); port: still 0, zui.h) */
+/* s2_proto 0x40b040: deviating; compiler only; a CTeleType is 416 bytes; its constructor in place */
 C2D * CTtySpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *) const
 {
 	/* 0x3a0840: a CTeleType (1168 bytes, constructed inline) in the dialog font */
@@ -281,6 +327,7 @@ C2D * CTtySpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *) const
 
 /* @socom-skeleton stub Copy__9CWrapSpecFv */
 /* release 0x3bf1b0: deviating; source unchanged; 88 bytes (was 48): the copy takes the RIGHT_JUSTIFIED byte and the arrows' names, places and sizes too */
+/* s2_proto 0x40ac80: deviating; compiler only; 124 bytes; the text part by a call (0x40ad50 (s2)) */
 CDlgObjSpec * CWrapSpec::Copy()
 {
 	/* 0x3a0720: new (48 bytes) + the memberwise copy (a CTextSpec part in the ELF) */
@@ -289,6 +336,7 @@ CDlgObjSpec * CWrapSpec::Copy()
 
 /* @socom-skeleton stub CreateDisplayObj__9CWrapSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr */
 /* release 0x3bf0c0: deviating; a CWrappedText is 560 bytes (was 184; its inline constructor clears the new words and builds the two arrow bitmaps, zui.h); LoadSpec takes the relocator for the arrows' textures */
+/* s2_proto 0x40abc0: deviating; compiler only; a CWrappedText is 576 bytes; its constructor by a call */
 C2D * CWrapSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *reloc) const
 {
 	/* 0x3a0690: a CWrappedText (height -1) in the menu font, loaded from this spec */
@@ -305,6 +353,7 @@ C2D * CWrapSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *reloc) c
 
 /* @socom-skeleton stub Copy__11CScrollSpecFv */
 /* release 0x3beed0: deviating; source unchanged; 92 bytes (was 52): the CWrapSpec part through its out-of-line copy constructor (0x3bef30 (release), with the arrows), DISPLAYABLELINES at +0x58 */
+/* s2_proto 0x40aa50: deviating; compiler only; 128 bytes */
 CDlgObjSpec * CScrollSpec::Copy()
 {
 	/* 0x3a04a0: new (52 bytes) + the memberwise copy */
@@ -313,6 +362,7 @@ CDlgObjSpec * CScrollSpec::Copy()
 
 /* @socom-skeleton stub CreateDisplayObj__11CScrollSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr */
 /* release 0x3bee40: deviating; source unchanged; a CScrollText is 592 bytes (was 204): its CWrappedText part through CWrappedText's out-of-line constructor (0x1d69c0 (release), zAnim's row), its own members 376 bytes further (zui.h); LoadSpec is empty in the release (zui_2d.cpp) */
+/* s2_proto 0x40a9b0: deviating; compiler only; a CScrollText is 608 bytes */
 C2D * CScrollSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *) const
 {
 	/* 0x3a03f0: a CScrollText in the menu font, loaded from this spec */
@@ -323,6 +373,7 @@ C2D * CScrollSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *) cons
 }
 
 /* @socom-skeleton stub HasChildren__18CHandlerButtonSpecCFv */
+/* s2_proto 0x40a9a0: deviating; compiler only; the member lies further */
 bool CHandlerButtonSpec::HasChildren() const
 {
 	/* 0x3a03e0 */
@@ -330,6 +381,7 @@ bool CHandlerButtonSpec::HasChildren() const
 }
 
 /* @socom-skeleton stub __dt__18CHandlerButtonSpecFv */
+/* s2_proto 0x40a8b0: deviating; compiler only; the string class is 12 bytes, the members lie further; the button part in place */
 CHandlerButtonSpec::~CHandlerButtonSpec()
 {
 	/* 0x3a0270: the subordinate design object (its spec with it); the button spec part
@@ -339,6 +391,7 @@ CHandlerButtonSpec::~CHandlerButtonSpec()
 }
 
 /* @socom-skeleton stub Copy__18CHandlerButtonSpecFv */
+/* s2_proto 0x40a840: deviating; compiler only; 284 bytes */
 CDlgObjSpec * CHandlerButtonSpec::Copy()
 {
 	/* 0x3a0210: new (236 bytes) + CButtonSpec(CButtonSpec &) + the own members */
@@ -346,6 +399,7 @@ CDlgObjSpec * CHandlerButtonSpec::Copy()
 }
 
 /* @socom-skeleton stub CreateDisplayObj__18CHandlerButtonSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr */
+/* s2_proto 0x40a7b0: deviating; compiler only; a CHandlerButton is 1072 bytes */
 C2D * CHandlerButtonSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *reloc) const
 {
 	/* 0x3a0180: a CHandlerButton in the menu font, loaded from this spec, its state images
@@ -360,6 +414,7 @@ C2D * CHandlerButtonSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr 
 
 /* @socom-skeleton stub Copy__14CUIListBoxSpecFv */
 /* release 0x3be7f0: deviating; source unchanged; 220 bytes (was 216): the copy takes the new SPEED (+0xd8) too */
+/* s2_proto 0x40a4c0: deviating; compiler only; 288 bytes; the strings' and vectors' copies by calls */
 CDlgObjSpec * CUIListBoxSpec::Copy()
 {
 	/* 0x39fdb0: new (216 bytes) + the memberwise copy: the column and row pointers are shared
@@ -369,6 +424,7 @@ CDlgObjSpec * CUIListBoxSpec::Copy()
 
 /* @socom-skeleton stub Copy__14CSliderBarSpecFv */
 /* release 0x3be750: deviating; source unchanged; 252 bytes (was 248): the copy takes the new CENTER_VALUE (+0xf4) too, NUM_INTERVALS at +0xf8 */
+/* s2_proto 0x40a440: deviating; compiler only; 308 bytes; the string's copy by a call */
 CDlgObjSpec * CSliderBarSpec::Copy()
 {
 	/* 0x39fd20: new (248 bytes) + CButtonSpec(CButtonSpec &) + the own members */
@@ -376,6 +432,7 @@ CDlgObjSpec * CSliderBarSpec::Copy()
 }
 
 /* @socom-skeleton stub Copy__17CHProgressBarSpecFv */
+/* s2_proto 0x40a1f0: deviating; compiler only; 52 bytes; the CImageSpec part by a call (0x40a260 (s2)) */
 CDlgObjSpec * CHProgressBarSpec::Copy()
 {
 	/* 0x39fc20: new (36 bytes) + the memberwise copy */
@@ -383,6 +440,7 @@ CDlgObjSpec * CHProgressBarSpec::Copy()
 }
 
 /* @socom-skeleton stub Copy__13CCheckBoxSpecFv */
+/* s2_proto 0x40a1b0: deviating; compiler only; 316 bytes */
 CDlgObjSpec * CCheckBoxSpec::Copy()
 {
 	/* 0x39fbe0: new (260 bytes) + CCheckBoxSpec(CCheckBoxSpec &) 0x395ba0 */
@@ -391,11 +449,16 @@ CDlgObjSpec * CCheckBoxSpec::Copy()
 
 /* @socom-skeleton stub Copy__11CTickerSpecFv */
 /* release 0x3be4e0: deviating; source unchanged; the inline CTextSpec copy takes the new RIGHT_JUSTIFIED byte too */
+/* s2_proto: removed; the ticker tape and its spec are gone */
 /* @socom-skeleton stub CreateDisplayObj__11CTickerSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr */
 /* release 0x3be450: deviating; source unchanged; a CTickerTapeText is 196 bytes (was 188), its members 8 further (zui.h) */
+/* s2_proto: removed; the ticker tape and its spec are gone */
 /* @socom-skeleton stub Copy__16CCycleButtonSpecFv */
+/* s2_proto: removed; CCycleButton and its spec are gone */
 /* @socom-skeleton stub CreateDisplayObj__16CCycleButtonSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr */
+/* s2_proto: removed; CCycleButton and its spec are gone */
 /* @socom-skeleton stub Copy__15CRadioStripSpecFv */
+/* s2_proto 0x409d60: deviating; compiler only; 292 bytes; the vector's copy by a call (0x409dd0 (s2)) */
 CDlgObjSpec * CRadioStripSpec::Copy()
 {
 	/* 0x39f500: new (244 bytes) + CButtonSpec(CButtonSpec &) + the own members */
@@ -403,6 +466,7 @@ CDlgObjSpec * CRadioStripSpec::Copy()
 }
 
 /* @socom-skeleton stub CreateDisplayObj__15CRadioStripSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr */
+/* s2_proto 0x409cc0: deviating; compiler only; a CRadioStrip is 1088 bytes */
 C2D * CRadioStripSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *reloc) const
 {
 	/* 0x39f460: a CRadioStrip in the menu font, loaded from this spec (no texture), its
@@ -415,6 +479,7 @@ C2D * CRadioStripSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *re
 }
 
 /* @socom-skeleton stub __dt__15CRadioStripSpecFv */
+/* s2_proto 0x409b20: deviating; compiler only; the string class is 12 bytes, the members lie further; the button part in place */
 CRadioStripSpec::~CRadioStripSpec()
 {
 	/* 0x39f2b0: each child design object leaves the vector and is deleted (its spec with
@@ -428,6 +493,7 @@ CRadioStripSpec::~CRadioStripSpec()
 }
 
 /* @socom-skeleton stub Copy__14CUIMapCtrlSpecFv */
+/* s2_proto 0x409a30: deviating; compiler only; the base by a call; the vectors' copies by calls (0x400c50, 0x409ac0 (s2)) */
 CDlgObjSpec * CUIMapCtrlSpec::Copy()
 {
 	/* 0x39f100: new (48 bytes) + the memberwise copy */
@@ -435,11 +501,12 @@ CDlgObjSpec * CUIMapCtrlSpec::Copy()
 }
 
 /* @socom-skeleton body __ct__15CUIVariableSpecFP5_zrdr */
+/* s2_proto 0x4097d0: deviating; the lines of _zstrdup; the readers' node layout */
 CUIVariableSpec::CUIVariableSpec(_zrdr* reader) : m_array(NULL), m_stable(0, 1024)
 {
 	/* 0x39ef40: { NAME VALUE LONGEVITY }. A one-element VALUE array stands for its element;
 	 * the value is cloned with its strings in the spec's own table. */
-	m_name = _strdup(zrdr_findstring(reader, "NAME"), "zui_cleanup.cpp", 254);
+	m_name = _zstrdup(zrdr_findstring(reader, "NAME"), "zui_cleanup.cpp", 255); /* release 254 */
 	_zrdr* value = zrdr_findtag(reader, "VALUE");
 
 	if (value != NULL && value->IsArray() && value->GetArraySize() == 1)
@@ -462,23 +529,15 @@ CUIVariableSpec::CUIVariableSpec(_zrdr* reader) : m_array(NULL), m_stable(0, 102
 }
 
 /* @socom-skeleton stub __ct__15CUIVariableSpecFP15CUIVariableSpec */
-CUIVariableSpec::CUIVariableSpec(CUIVariableSpec *other) : m_name(NULL), m_array(NULL), m_stable(0, 1024)
-{
-	/* 0x39ee90 */
-	m_name = _strdup(other->m_name, "zui_cleanup.cpp", 285);
-
-	if (other->m_array != NULL)
-		m_array = new _zrdr(other->m_array, &m_stable);
-
-	m_type = other->m_type;
-}
+/* s2_proto: removed; inlined in the copy constructors of CDlgObjSpec (0x40b6c0 (s2)) and its heirs; the definition is in zui.h */
 
 /* @socom-skeleton stub __dt__15CUIVariableSpecFv */
+/* s2_proto 0x409730: deviating; the lines of _zfree */
 CUIVariableSpec::~CUIVariableSpec()
 {
 	/* 0x39edf0 */
 	if (m_name != NULL)
-		_free(m_name, "zui_cleanup.cpp", 302);
+		_zfree(m_name, "zui_cleanup.cpp", 303); /* release 302 */
 
 	m_name = NULL;
 
@@ -497,8 +556,28 @@ const char * CUIMapCtrlSpec::GetType()
 }
 
 /* @socom-skeleton stub __dt__14CUIMapCtrlSpecFv */
+/* s2_proto 0x409600: deviating; compiler only; the destructor of the base in place */
 CUIMapCtrlSpec::~CUIMapCtrlSpec()
 {
 	/* 0x39ed20: nothing of its own - the animations, the elements (their specs deleted by
 	 * ~CDesignDlgObj) and the CDlgObjSpec part are the member / base destructors */
 }
+
+/* The rows of this unit without a text here. By compiler only: the copy constructors of CButtonSpec
+ * (0x409e00) and CWrapSpec (0x40aab0: the base and the strings by calls), the copy of a range of CDesignDlgObj
+ * (0x40c2f0). Gone: ~CTickerSpec and its GetType (0x3bfe80, 0x3bff40 (release)), the parts of SOCOM 1's vectors
+ * (0x3bdc90, 0x3bdca0, 0x3bdcc0, 0x3be2f0 (release)) */
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x409ac0: new; library instance; std::vector<CDesignDlgObj>::vector */
+/* s2_proto 0x409dd0: new; library instance; std::vector<CDesignDlgObj*>::vector */
+/* s2_proto 0x40a260: new; CImageSpec's copy constructor, made by the compiler; in place in SOCOM 1 */
+/* s2_proto 0x40a730: new; library instance; std::vector<ColumnData*>::vector */
+/* s2_proto 0x40a780: new; library instance; std::vector<ListItem*>::vector */
+/* s2_proto 0x40ad50: new; CTextSpec's copy constructor, made by the compiler; in place in SOCOM 1 */
+/* s2_proto 0x52ef00: new; the string "Memory allocation failure" */
+/* s2_proto 0x52f530: new; the string "SECURETEXT" */
+/* s2_proto 0x556150: deviating; __vt__12CWrappedText: C2D's and the string's new slots, the later ones further */
+/* s2_proto 0x556660: new; __vt__15CSecureTextSpec */
+/* s2_proto: removed; strings of SOCOM 1's release that are at another address now or gone: 0x479a60 "CYCLEBUTTON", 0x479ad0 "TICKERTAPETEXT", 0x479d50 "vector length error\n", 0x479d70 "Memory allocation failure" */
+/* s2_proto: removed; the tables of CCycleButtonSpec (0x48b8a0) and CTickerSpec (0x48b8d0) */

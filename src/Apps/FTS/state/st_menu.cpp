@@ -289,11 +289,8 @@ bool CMenuState::Init()
 
 	m_menu = new CMenuStateMenu();
 
-	/* Two halves of the texture area for the double-buffered UI relocator. */
-	u32 buf0 = zdb::CTexManager::m_texmanager.doAddBuffer("CDblBufTextureRelocator 0", 0.0f, 0.5f);
-	g_relocDblBuf._arrGsBufs[0] = reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[buf0]); /* port: see doAddBuffer */
-	u32 buf1 = zdb::CTexManager::m_texmanager.doAddBuffer("CDblBufTextureRelocator 1", 0.5f, 1.0f);
-	g_relocDblBuf._arrGsBufs[1] = reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[buf1]);
+	/* the UI relocator's three buffers (SOCOM 2; two halves of the texture area in SOCOM 1) */
+	g_relocDblBuf.AddBuffers();
 
 	if (CRdrFile* uisounds = zrdr_read("uisounds.rdr", "data/common/dialog", 0))
 	{
@@ -387,7 +384,8 @@ bool CMenuState::Tick(f32 dT)
 	 * decision, row 173).
 	 * After each of the two texture-buffer loads the release clears a new word of
 	 * g_relocDblBuf (+0x1c, 0x395d20 / 0x395dbc (release); CDblBufTextureRelocator is zUI's:
-	 * _pLastTexHandle, the texture PreGetSprPacket uploaded last). */
+	 * _pLastTexHandle, the texture PreGetSprPacket uploaded last). SOCOM 2 has one for each of
+	 * its three buffers (0x4b83a4, 0x4b843c (s2)). */
 	m_menu->TickMPEG();
 	CInput::Tick(dT);
 	CSndInstance::PostTick(dT, NULL);
@@ -402,7 +400,9 @@ bool CMenuState::Tick(f32 dT)
 
 	g_relocDblBuf.PreGetSprPacket(NULL);
 	reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[0])->Load(true); /* port: see doAddBuffer */
-	g_relocDblBuf._pLastTexHandle = NULL; /* 0x395d20 (release) */
+	g_relocDblBuf._arrLastTexHandles[0] = NULL; /* 0x395d20 (release) */
+	g_relocDblBuf._arrLastTexHandles[1] = NULL;
+	g_relocDblBuf._arrLastTexHandles[2] = NULL;
 
 	if (zdb::CWorld::m_world)
 	{
@@ -431,7 +431,9 @@ bool CMenuState::Tick(f32 dT)
 
 	g_relocDblBuf.PreGetSprPacket(NULL);
 	reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[0])->Load(true);
-	g_relocDblBuf._pLastTexHandle = NULL; /* 0x395dbc (release) */
+	g_relocDblBuf._arrLastTexHandles[0] = NULL; /* 0x395dbc (release) */
+	g_relocDblBuf._arrLastTexHandles[1] = NULL;
+	g_relocDblBuf._arrLastTexHandles[2] = NULL;
 
 	zSysFifoEnd();
 #ifdef SOCOM_PORT
@@ -567,7 +569,7 @@ void CMenuState::OnPop(int)
 void CMenuState::UnInit()
 {
 	/* 0x378cd0: end the frame and wait for the GS, drop every texture buffer but the UI's
-	   (the relocator's halves go with them), delete the menu, release the soft-keyboard
+	   (the relocator's go with them), delete the menu, release the soft-keyboard
 	   library, unload the "ui" world (and with it every asset library), flush the menu
 	   history (pop-up too) and the menu anim tasks, leave the IOP reboot list, stop the
 	   pipe's UI mode and close run/uizanim.zar */
@@ -578,8 +580,7 @@ void CMenuState::UnInit()
 	zVid.pcrtcDo = true;
 	sceGsSyncPath(0, 0);
 	zdb::CTexManager::DestroyBuffers(zdb::CTexManager::m_texmanager, false);
-	g_relocDblBuf._arrGsBufs[0] = NULL;
-	g_relocDblBuf._arrGsBufs[1] = NULL;
+	g_relocDblBuf.ResetBuffers();
 
 	if (m_menu != NULL)
 		delete m_menu;

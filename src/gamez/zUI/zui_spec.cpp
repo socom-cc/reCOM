@@ -98,10 +98,11 @@ const char * CCounterSpec::GetType()
 }
 
 /* @socom-skeleton stub LoadDlgObjects__22@unnamed@zui_spec_cpp@FPQ23std58vector<13CDesignDlgObj,Q23std26allocator<13CDesignDlgObj>>P5_zrdrPCcPFP5_zrdrPCc_P11CDlgObjSpec */
+/* s2_proto 0x405b60: deviating; OPACITY read */
 namespace {
 void LoadDlgObjects(std::vector<CDesignDlgObj, std::allocator<CDesignDlgObj> > *objects, _zrdr *reader, const char *group, CDlgObjSpec *(*getSpec)(_zrdr *, const char *))
 {
-	/* 0x39a9f0: each entry of the group array is { NAME TYPE XPOS YPOS SPEC CHILDOF };
+	/* 0x39a9f0: each entry of the group array is { NAME TYPE XPOS YPOS SPEC CHILDOF }, in SOCOM 2 OPACITY too;
 	 * the getter builds the spec for TYPE from the SPEC tag. */
 	_zrdr* list = zrdr_findtag(reader, group);
 	u32 count = (list != NULL && list->IsArray()) ? list->GetArraySize() : 0;
@@ -116,6 +117,8 @@ void LoadDlgObjects(std::vector<CDesignDlgObj, std::allocator<CDesignDlgObj> > *
 
 		zrdr_findint(entry, "XPOS", &x, 1);
 		zrdr_findint(entry, "YPOS", &y, 1);
+		f32 opacity = 1.0f;
+		zrdr_findreal(entry, "OPACITY", &opacity, 1); /* SOCOM 2: 0x405c5c (s2) */
 
 		_zrdr* spectag = zrdr_findtag(entry, "SPEC");
 		CDlgObjSpec* spec = spectag ? getSpec(spectag, type) : NULL;
@@ -132,6 +135,7 @@ void LoadDlgObjects(std::vector<CDesignDlgObj, std::allocator<CDesignDlgObj> > *
 		obj.m_spec = spec;
 		obj.m_x = x;
 		obj.m_y = y;
+		obj.m_opacity = opacity;
 		obj.m_name = (name != NULL && *name != '\0') ? name : "unnamed";
 		obj.m_parent = zrdr_findstring(entry, "CHILDOF");
 	}
@@ -139,6 +143,7 @@ void LoadDlgObjects(std::vector<CDesignDlgObj, std::allocator<CDesignDlgObj> > *
 }
 
 /* @socom-skeleton stub __ct__10CImageSpecFP5_zrdr */
+/* s2_proto 0x405960: deviating; compiler only; the string class is 12 bytes, the members lie further */
 CImageSpec::CImageSpec(_zrdr *reader) : CDlgObjSpec(reader)
 {
 	/* 0x39a840 */
@@ -159,6 +164,7 @@ CImageSpec::CImageSpec(_zrdr *reader) : CDlgObjSpec(reader)
 
 /* @socom-skeleton stub CreateDisplayObj__10CImageSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr */
 /* release 0x3b9050: deviating; source unchanged; the inline CPlainBmp constructor's tables (the mixin's +0x60) and LoadSpec one slot further (C2D's SetNode) */
+/* s2_proto 0x4057f0: deviating; compiler only; CPlainBmp's constructor in place; the visual's flag through its slot */
 C2D * CImageSpec::CreateDisplayObj(C2DFont *, zdb::CTextureRelocMgr *reloc) const
 {
 	/* 0x39a6b0: a CPlainBmp of the named texture (a string UI variable names it when set) */
@@ -181,6 +187,7 @@ C2D * CImageSpec::CreateDisplayObj(C2DFont *, zdb::CTextureRelocMgr *reloc) cons
 }
 
 /* release 0x3b8bf0: new; CWrapSpec's reader constructor out of line (the user's decision, name sheet 2 row 399; the prototype inlined it in GetObjectSpec and GetControlSpec, the release still inlines it in GetObjectSpec): the CTextSpec part (inline), WIDTH, SPACING (10), HEIGHT (-1), then the new scroll arrows DOWN_ARROW and UP_ARROW, each with TEXTURE, SIZE and OFFSET; CScrollSpec's reader (GetControlSpec) calls it */
+/* s2_proto 0x4054a0: deviating; AUTOSCROLL is new; the string class */
 CWrapSpec::CWrapSpec(_zrdr* reader) : CTextSpec(reader), m_width(0.0f), m_spacing(10), m_height(-1.0f)
 {
 	/* port: the arrows' places and sizes zeroed (the release leaves them as new left them
@@ -212,6 +219,7 @@ CWrapSpec::CWrapSpec(_zrdr* reader) : CTextSpec(reader), m_width(0.0f), m_spacin
 
 /* @socom-skeleton stub GetControlSpec__FP5_zrdrPCc */
 /* release 0x3b8790: deviating; SCROLLINGTEXT's CWrapSpec part through the new out-of-line reader constructor (0x3b8bf0 (release); 92 bytes, was 52); the inline CSliderBarSpec reads the new CENTER_VALUE (0.5 first; 252 bytes, was 248); CUIListBoxSpec 220 bytes (was 216) */
+/* s2_proto 0x4050c0: deviating; CYCLEBUTTON is gone */
 CDlgObjSpec * GetControlSpec(_zrdr *reader, const char *type)
 {
 	/* 0x39a210: the control types (the SCROLLINGTEXT, SLIDERBAR specs inline), else an
@@ -248,6 +256,7 @@ CDlgObjSpec * GetControlSpec(_zrdr *reader, const char *type)
 }
 /* @socom-skeleton stub __ct__9CTextSpecFP5_zrdr */
 /* release 0x3b8520: deviating; the new RIGHT_JUSTIFIED (m_rightJustified, cleared with m_hCentered first): HCENTERED clears it, RIGHT_JUSTIFIED clears HCENTERED */
+/* s2_proto 0x404ea0: deviating; compiler only; the string class is 12 bytes, the members lie further */
 CTextSpec::CTextSpec(_zrdr* reader) : CDlgObjSpec(reader)
 {
 	/* 0x399fe0: CAPTION, SCALE (1), HCENTERED, COLOR (128 grey) and an optional FONT */
@@ -296,6 +305,7 @@ CTextSpec::CTextSpec(_zrdr* reader) : CDlgObjSpec(reader)
 
 /* @socom-skeleton body GetObjectSpec__FP5_zrdrPCc */
 /* release 0x3b7a10: deviating; source unchanged; the inlined CTextSpec reader constructor reads RIGHT_JUSTIFIED and the inlined CWrapSpec one the arrows (88 bytes, was 48; both written in their constructors) */
+/* s2_proto 0x4048d0: deviating; SECURETEXT is new; the ticker tape is gone; CClockSpec, CHProgressBarSpec and CCounterSpec have constructors of their own */
 CDlgObjSpec * GetObjectSpec(_zrdr *reader, const char *type)
 {
 	/* 0x399670: TEXT, IMAGE, TELETYPE, WRAPPEDTEXT, TICKERTAPETEXT, PROGRESSBAR, COUNTER,
@@ -324,6 +334,9 @@ CDlgObjSpec * GetObjectSpec(_zrdr *reader, const char *type)
 	if (strcmp("CLOCK", type) == 0)
 		return new CClockSpec(reader);
 
+	if (strcmp("SECURETEXT", type) == 0) /* SOCOM 2: 0x404e38 (s2) */
+		return new CSecureTextSpec(reader);
+
 #ifdef SOCOM_PORT
 	static int traced = 0;
 	if (traced++ < 24)
@@ -334,6 +347,7 @@ CDlgObjSpec * GetObjectSpec(_zrdr *reader, const char *type)
 
 /* @socom-skeleton stub Copy__12CCounterSpecFv */
 /* release 0x3b7900: deviating; source unchanged; the inline CTextSpec copy takes the new RIGHT_JUSTIFIED byte too */
+/* s2_proto 0x404590: deviating; compiler only; the CTextSpec part by a call (0x40ad50 (s2)), 76 bytes */
 CDlgObjSpec * CCounterSpec::Copy()
 {
 	/* 0x399570: new (52 bytes) + the memberwise copy */
@@ -342,6 +356,7 @@ CDlgObjSpec * CCounterSpec::Copy()
 
 /* @socom-skeleton stub CreateDisplayObj__12CCounterSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr */
 /* release 0x3b77f0: deviating; source unchanged; a C2DCounter is 204 bytes (was 196), its members 8 further (zui.h); the float's conversion inline (cvt.w.s for fptosi, the compiler) */
+/* s2_proto 0x404440: deviating; compiler only; a C2DCounter is 212 bytes; its constructor in place */
 C2D * CCounterSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *) const
 {
 	/* 0x399450: a C2DCounter counting up to the ValVar's value (an int variable, or a real
@@ -363,6 +378,7 @@ C2D * CCounterSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *) con
 
 /* @socom-skeleton body LoadFromRdr__14CGameDlgDesignFP5_zrdr */
 /* release 0x3b72b0: deviating; the new USES_MEMCARD tag (m_usesMemcard) after the libraries; BACKGROUND TYPE MPEG_LOOPING gives 2 */
+/* s2_proto 0x403e70: deviating; a library's name may stand in a UI variable (UIVAR); an entry without a text is left out */
 void CGameDlgDesign::LoadFromRdr(_zrdr* reader)
 {
 	/* 0x398f50 */
@@ -388,9 +404,28 @@ void CGameDlgDesign::LoadFromRdr(_zrdr* reader)
 	for (u32 i = 0; i < count; i++)
 	{
 		_zrdr* item = libs->Get(i);
-		char* name = item->type == ZRDR_STRING ? item->string : NULL;
-		m_libs.resize(m_libs.size() + 1);
-		m_libs.back() = name;
+		const char* name = item->type == ZRDR_STRING ? item->string : NULL;
+
+		/* SOCOM 2 (0x404000 (s2)): UIVAR and the name of a UI variable, which holds the library's name.
+		 * Without a string in it the library is called "UIVAR" */
+		if (name != NULL && strcasecmp(name, "UIVAR") == 0 && i < count - 1) /* port: the NULL test */
+		{
+			item = libs->Get(++i);
+
+			if (item->type == ZRDR_STRING)
+			{
+				CUIVariable* var = theUIVarManager.Add(item->string, NULL, UIVL_TEMPORARY);
+
+				if (var != NULL && var->type == ZRDR_STRING)
+					name = var->string;
+			}
+		}
+
+		if (name != NULL) /* SOCOM 2 */
+		{
+			m_libs.resize(m_libs.size() + 1);
+			m_libs.back() = name;
+		}
 	}
 
 	/* release 0x4793f8: new; "USES_MEMCARD" (0x3b74f0 (release)) */
@@ -430,6 +465,7 @@ void CGameDlgDesign::LoadFromRdr(_zrdr* reader)
 }
 
 /* @socom-skeleton stub LoadModels__14CGameDlgDesignFP5_zrdr */
+/* s2_proto 0x403bd0: deviating; compiler only; the string class is 12 bytes, the members lie further */
 void CGameDlgDesign::LoadModels(_zrdr *reader)
 {
 	/* 0x398c90: one CDlgDesignModel per MODELS entry: NAME, MODEL, AZIMUTH, ELEV,
@@ -551,6 +587,7 @@ void LoadButtonState(_zrdr* reader, const char* name, const char* glowName, cons
 }
 
 /* @socom-skeleton stub __ct__11CButtonSpecFP5_zrdr */
+/* s2_proto 0x402f40: deviating; compiler only; the string class is 12 bytes, the members lie further; the four states' strings by calls */
 CButtonSpec::CButtonSpec(_zrdr *reader) : CDlgObjSpec(reader) /* port: base constructor needed to compile */
 {
 	/* 0x397d90: size, caption offset and scale, CAPTION, the NORMAL, ACTIVE, PRESSED and
@@ -604,6 +641,7 @@ CButtonSpec::CButtonSpec(_zrdr *reader) : CDlgObjSpec(reader) /* port: base cons
 
 /* @socom-skeleton stub InitializeButton__11CButtonSpecCFP9C2DButtonPQ23zdb16CTextureRelocMgr */
 /* release 0x3b6010: deviating; source unchanged; SetNormal one slot further (C2D's SetNode) */
+/* s2_proto 0x402e20: deviating; compiler only; the string class is 12 bytes, the members lie further; the booleans tested as such */
 void CButtonSpec::InitializeButton(C2DButton *button, zdb::CTextureRelocMgr *reloc) const
 {
 	/* 0x397cb0: the four state images, loaded into the relocator's batch, and the caption */
@@ -618,6 +656,7 @@ void CButtonSpec::InitializeButton(C2DButton *button, zdb::CTextureRelocMgr *rel
 
 /* @socom-skeleton stub CreateDisplayObj__11CButtonSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr */
 /* release 0x3b5ee0: deviating; source unchanged; SetNormal one slot further (C2D's SetNode) */
+/* s2_proto 0x402d90: deviating; the four textures and InitButton are a call of InitializeButton (0x402e20 (s2)) */
 C2D * CButtonSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *reloc) const
 {
 	/* 0x397b80: a C2DButton in the menu font, loaded from this spec, its state images
@@ -625,18 +664,12 @@ C2D * CButtonSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *reloc)
 	C2DButton* button = new C2DButton();
 	button->_strCaption.SetFont(font);
 	button->LoadSpec(*this);
-
-	zdb::CTexHandle* normal = PrepTexture(m_normal._TexName.c_str(), reloc);
-	zdb::CTexHandle* active = PrepTexture(m_active._TexName.c_str(), reloc);
-	zdb::CTexHandle* pressed = PrepTexture(m_pressed._TexName.c_str(), reloc);
-	zdb::CTexHandle* disabled = PrepTexture(m_disabled._TexName.c_str(), reloc);
-
-	InitButton(button, normal, active, pressed, disabled, m_caption.c_str());
-	button->SetNormal();
+	InitializeButton(button, reloc);
 	return button;
 }
 
 /* @socom-skeleton stub __ct__18CHandlerButtonSpecFP5_zrdr */
+/* s2_proto 0x402ba0: deviating; compiler only; the string class is 12 bytes, the members lie further */
 CHandlerButtonSpec::CHandlerButtonSpec(_zrdr *reader) : CButtonSpec(reader), m_child(NULL)
 {
 	/* 0x397970: a button spec plus its SUBORDINATE: a control spec (GetControlSpec of its
@@ -676,6 +709,7 @@ CHandlerButtonSpec::CHandlerButtonSpec(_zrdr *reader) : CButtonSpec(reader), m_c
 
 /* @socom-skeleton stub __ct__14CUIListBoxSpecFP5_zrdr */
 /* release 0x3b4750: deviating; each column's new RIGHT_JUSTIFIED and SCALE (28-byte ColumnData); the new SPEED (60 without it); the FOCUS item's event lookup knows the twelve new names (still ONACTIVATE, the quirk below); the strdup line tags 760 / 762 / 764 (were 747 / 749 / 751) */
+/* s2_proto 0x401580: deviating; COLUMNS: an image has SIZE and TEXTURES and nothing else, a text WRAPPED_TEXT and MAXWIDTH; the _zstrdup lines; a SPEED without a value stays unset */
 CUIListBoxSpec::CUIListBoxSpec(_zrdr *reader) : CImageSpec(reader)
 {
 	/* 0x3966b0: an image spec (the window's background) plus the rows' layout, the highlight
@@ -787,45 +821,62 @@ CUIListBoxSpec::CUIListBoxSpec(_zrdr *reader) : CImageSpec(reader)
 
 	if (columns != NULL)
 	{
-		/* ELF quirk kept: one local takes LENGTH then WIDTH (an absent WIDTH is the LENGTH),
-		 * and another POSITION then TOP_OFFSET (zeroed first; an absent POSITION is the
-		 * previous column's TOP_OFFSET) */
-		s32 size = 0;
-		s32 offset = 0;
+		/* SOCOM 2 (0x401b08 (s2)). quirk kept: an image without SIZE has the one of the image column before
+		 * it (port: 0 for the first; an unset local in the target) */
+		IPNT2D size;
+		size.x = size.y = 0;
+
+		if (columns->IsArray())
+			m_columns.reserve(columns->GetArraySize());
 
 		for (u32 i = 0; columns->IsArray() && i < columns->GetArraySize(); i++)
 		{
 			_zrdr* entry = columns->Get(i);
 			ColumnData* column = new ColumnData();
+			s32 position = 0;
+			zrdr_findint(entry, "POSITION", &position, 1);
+			column->m_position = position;
+			s32 topOffset = 0;
+			zrdr_findint(entry, "TOP_OFFSET", &topOffset, 1);
+			column->m_topOffset = topOffset;
 
 			if (_zrdr* image = zrdr_findtag(entry, "IMAGE"))
 			{
+				/* an image column takes nothing else (SOCOM 1: LENGTH and WIDTH, and the text keys too) */
 				column->m_type = 0;
-				zrdr_findint(image, "LENGTH", &size, 1);
-				column->m_length = size;
-				zrdr_findint(image, "WIDTH", &size, 1);
-				column->m_width = size;
+				zrdr_findIPNT2D(image, "SIZE", &size);
+				column->m_length = size.x;
+				column->m_width = size.y;
+
+				if (_zrdr* textures = zrdr_findtag(image, "TEXTURES"))
+					column->m_textureNames.Clone(textures, &column->m_strings);
+			}
+			else
+			{
+				if (zrdr_findtag(entry, "TIMED_TEXT") != NULL)
+					column->m_type = 2;
+
+				if (zrdr_findtag(entry, "WRAPPED_TEXT") != NULL)
+					column->m_type = 3;
+
+				if (zrdr_findtag(entry, "MAXWIDTH") != NULL)
+					zrdr_findint(entry, "MAXWIDTH", &column->m_length, 1);
+				else
+					column->m_length = 1000;
+
+				/* 0x3b50d4 .. 0x3b514c (release): the new column keys */
+				/* release 0x478b00: new; "RIGHT_JUSTIFIED" (also the text specs', 0x3b8698 (release)) */
+				column->m_rightJustified = zrdr_findtag(entry, "RIGHT_JUSTIFIED") != NULL;
+
+				if (zrdr_findtag(entry, "SCALE") != NULL)
+					zrdr_findreal(entry, "SCALE", &column->m_scale, 1);
+				else
+					column->m_scale = 0.0f;
+
+				column->m_width = m_spacing;
 			}
 
-			if (zrdr_findtag(entry, "TIMED_TEXT") != NULL)
-				column->m_type = 2;
-
-			zrdr_findint(entry, "POSITION", &offset, 1);
-			column->m_position = offset;
-			offset = 0;
-			zrdr_findint(entry, "TOP_OFFSET", &offset, 1);
-			column->m_topOffset = offset;
 			m_columns.push_back(column);
-
-			/* 0x3b50d4 .. 0x3b514c (release): the new column keys, read after the column is
-			   stored */
-			/* release 0x478b00: new; "RIGHT_JUSTIFIED" (also the text specs', 0x3b8698 (release)) */
-			column->m_rightJustified = zrdr_findtag(entry, "RIGHT_JUSTIFIED") != NULL;
-
-			if (zrdr_findtag(entry, "SCALE") != NULL)
-				zrdr_findreal(entry, "SCALE", &column->m_scale, 1);
-			else
-				column->m_scale = 0.0f;
 		}
 	}
 	else
@@ -857,13 +908,13 @@ CUIListBoxSpec::CUIListBoxSpec(_zrdr *reader) : CImageSpec(reader)
 		char* userData = zrdr_findstring(entry, "USERDATA");
 
 		if (focusAnim != NULL)
-			item->m_focus.Animation = _strdup(focusAnim, "zui_spec.cpp", 760); /* prototype 747 */
+			item->m_focus.Animation = _zstrdup(focusAnim, "zui_spec.cpp", 820); /* release 760 */
 
 		if (focusArg != NULL)
-			item->m_focus.Argument = _strdup(focusArg, "zui_spec.cpp", 762); /* prototype 749 */
+			item->m_focus.Argument = _zstrdup(focusArg, "zui_spec.cpp", 822); /* release 762 */
 
 		if (userData != NULL)
-			item->m_userData = _strdup(userData, "zui_spec.cpp", 764); /* prototype 751 */
+			item->m_userData = _zstrdup(userData, "zui_spec.cpp", 824); /* release 764 */
 
 		/* ELF quirk kept: the event is looked up by comparing the constant "ONACTIVATE" with
 		 * each event name, so it is always ONACTIVATE. In the release the inline name table has
@@ -884,10 +935,10 @@ CUIListBoxSpec::CUIListBoxSpec(_zrdr *reader) : CImageSpec(reader)
 
 	/* the release's new SPEED (60 without it, 0x3b5c0c (release)) */
 	/* release 0x4792c0: new; "SPEED" */
-	m_speed = 60.0f;
-
 	if (zrdr_findtag(reader, "SPEED") != NULL)
-		zrdr_findreal(reader, "SPEED", &m_speed, 1);
+		zrdr_findreal(reader, "SPEED", &m_speed, 1); /* a SPEED without a value leaves it unset, as the target */
+	else
+		m_speed = 60.0f;
 
 	zrdr_findreal(reader, "SEQUENCE_DELAY", &m_seqDelay, 1);
 	zrdr_findreal(reader, "SEQUENCE_INTERVAL", &m_seqInterval, 1);
@@ -895,6 +946,7 @@ CUIListBoxSpec::CUIListBoxSpec(_zrdr *reader) : CImageSpec(reader)
 
 /* @socom-skeleton stub CreateDisplayObj__14CUIListBoxSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr */
 /* release 0x3b4530: deviating; source unchanged; the inline CUIListBox constructor: 1552 bytes (was 1536), the highlight's alpha 80 (was 50, 0x3b45dc (release)), the new m_speed 60 (0x3b466c (release)) (zui.h) */
+/* s2_proto 0x401380: deviating; compiler only; CUIListBox's constructor by a call */
 C2D * CUIListBoxSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *reloc) const
 {
 	/* 0x3964a0: a CUIListBox (constructed inline: zeroed, the highlight's alpha 50, input on)
@@ -909,6 +961,7 @@ C2D * CUIListBoxSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *rel
 
 /* @socom-skeleton stub CreateDisplayObj__14CSliderBarSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr */
 /* release 0x3b4370: deviating; source unchanged; the inline CSliderBar constructor also sets the new m_centerValue 0.5 (0x3b440c (release); zui.h); its tables and SetNormal one slot further */
+/* s2_proto 0x4011f0: deviating; the button's part is a call of InitializeButton (0x402e20 (s2)) */
 C2D * CSliderBarSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *reloc) const
 {
 	/* 0x3962f0: a CSliderBar in the menu font with its knob, loaded from this spec, the
@@ -917,19 +970,13 @@ C2D * CSliderBarSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *rel
 	zdb::CTexHandle* knob = PrepTexture(m_knobTexture.c_str(), reloc);
 	bar->_strCaption.SetFont(font);
 	bar->LoadSpec(*this, knob);
-
-	zdb::CTexHandle* normal = PrepTexture(m_normal._TexName.c_str(), reloc);
-	zdb::CTexHandle* active = PrepTexture(m_active._TexName.c_str(), reloc);
-	zdb::CTexHandle* pressed = PrepTexture(m_pressed._TexName.c_str(), reloc);
-	zdb::CTexHandle* disabled = PrepTexture(m_disabled._TexName.c_str(), reloc);
-
-	InitButton(bar, normal, active, pressed, disabled, m_caption.c_str());
-	bar->SetNormal();
+	InitializeButton(bar, reloc);
 	return bar;
 }
 
 /* @socom-skeleton stub CreateDisplayObj__17CHProgressBarSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr */
 /* release 0x3b41e0: deviating; source unchanged; the inline CHProgressBar constructor's tables (the mixin's +0x60) and LoadSpec one slot further (C2D's SetNode) */
+/* s2_proto 0x400f30: deviating; compiler only; CHProgressBar's constructor in place, 192 bytes */
 C2D * CHProgressBarSpec::CreateDisplayObj(C2DFont *, zdb::CTextureRelocMgr *reloc) const
 {
 	/* 0x396160: a CHProgressBar of the FILENAME texture; with FILENAME_IS_UIVAR the
@@ -948,6 +995,7 @@ C2D * CHProgressBarSpec::CreateDisplayObj(C2DFont *, zdb::CTextureRelocMgr *relo
 }
 
 /* @socom-skeleton stub __ct__13CCheckBoxSpecFP5_zrdr */
+/* s2_proto 0x400d60: deviating; compiler only; the string class is 12 bytes, the members lie further */
 CCheckBoxSpec::CCheckBoxSpec(_zrdr *reader) : CButtonSpec(reader)
 {
 	/* 0x395f50: a button spec plus the check image's offset, size and texture and the
@@ -978,6 +1026,7 @@ CCheckBoxSpec::CCheckBoxSpec(_zrdr *reader) : CButtonSpec(reader)
 }
 
 /* @socom-skeleton stub __ct__13CCheckBoxSpecFR13CCheckBoxSpec */
+/* s2_proto 0x400ac0: deviating; compiler only; the string class is 12 bytes, the members lie further; the button part's vectors and strings by calls */
 CCheckBoxSpec::CCheckBoxSpec(CCheckBoxSpec &other) : CButtonSpec(other)
 {
 	/* 0x395ba0: the button part, offset, size and texture copied, and copies of both items */
@@ -992,6 +1041,7 @@ CCheckBoxSpec::CCheckBoxSpec(CCheckBoxSpec &other) : CButtonSpec(other)
 
 /* @socom-skeleton stub CreateDisplayObj__13CCheckBoxSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr */
 /* release 0x3b3a30: deviating; source unchanged; the inline CCheckBox constructor's tables (the mixin's +0x6c) and SetNormal one slot further (C2D's SetNode) */
+/* s2_proto 0x400910: deviating; the button's part is a call of InitializeButton (0x402e20 (s2)) */
 C2D * CCheckBoxSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *reloc) const
 {
 	/* 0x3959b0: a CCheckBox in the menu font with its check image, loaded from this spec,
@@ -1000,18 +1050,12 @@ C2D * CCheckBoxSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *relo
 	zdb::CTexHandle* check = PrepTexture(m_checkTexture.c_str(), reloc);
 	box->_strCaption.SetFont(font);
 	box->LoadSpec(*this, check);
-
-	zdb::CTexHandle* normal = PrepTexture(m_normal._TexName.c_str(), reloc);
-	zdb::CTexHandle* active = PrepTexture(m_active._TexName.c_str(), reloc);
-	zdb::CTexHandle* pressed = PrepTexture(m_pressed._TexName.c_str(), reloc);
-	zdb::CTexHandle* disabled = PrepTexture(m_disabled._TexName.c_str(), reloc);
-
-	InitButton(box, normal, active, pressed, disabled, m_caption.c_str());
-	box->SetNormal();
+	InitializeButton(box, reloc);
 	return box;
 }
 
 /* @socom-skeleton stub __ct__15CRadioStripSpecFP5_zrdr */
+/* s2_proto 0x400500: deviating; compiler only; the string class is 12 bytes, the members lie further; the subordinates through GetControlSpec as before */
 CRadioStripSpec::CRadioStripSpec(_zrdr *reader) : CButtonSpec(reader)
 {
 	/* 0x395680: a button spec, then each SUBORDINATES entry { NAME TYPE XPOS YPOS SPEC }
@@ -1058,7 +1102,9 @@ CRadioStripSpec::CRadioStripSpec(_zrdr *reader) : CButtonSpec(reader)
 }
 
 /* @socom-skeleton stub __ct__16CCycleButtonSpecFP5_zrdr */
+/* s2_proto: removed; CCycleButton and its spec are gone */
 /* @socom-skeleton stub __dt__13CDesignDlgObjFv */
+/* s2_proto 0x400460: deviating; compiler only; the strings' destructors */
 CDesignDlgObj::~CDesignDlgObj()
 {
 	/* 0x395250: deletes the spec (virtual dtor), then the two strings */
@@ -1067,6 +1113,7 @@ CDesignDlgObj::~CDesignDlgObj()
 }
 
 /* @socom-skeleton stub __as__13CDesignDlgObjFRC13CDesignDlgObj */
+/* s2_proto 0x4003c0: deviating; m_opacity copied */
 void CDesignDlgObj::operator=(const CDesignDlgObj &other)
 {
 	/* 0x3951b0: deletes the own spec and takes a copy of the other's (Copy, vtable +0xc).
@@ -1078,11 +1125,13 @@ void CDesignDlgObj::operator=(const CDesignDlgObj &other)
 	m_spec = other.m_spec != NULL ? other.m_spec->Copy() : NULL;
 	m_x = other.m_x;
 	m_y = other.m_y;
+	m_opacity = other.m_opacity; /* SOCOM 2 */
 	m_name.assign(other.m_name, 0, std::string::npos);
 	m_parent.assign(other.m_parent, 0, std::string::npos);
 }
 
 /* @socom-skeleton stub __ct__14CUIMapCtrlSpecFP5_zrdr */
+/* s2_proto 0x4000b0: deviating; compiler only; the string class is 12 bytes, the members lie further; the animations' vector in place */
 CUIMapCtrlSpec::CUIMapCtrlSpec(_zrdr *reader) : CDlgObjSpec(reader)
 {
 	/* 0x394e50: the window corners, the ELEMENTS (object specs, GetObjectSpec, at XOFFSET /
@@ -1134,6 +1183,7 @@ CUIMapCtrlSpec::CUIMapCtrlSpec(_zrdr *reader) : CDlgObjSpec(reader)
 
 /* @socom-skeleton stub CreateDisplayObj__14CUIMapCtrlSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr */
 /* release 0x3b2e50: deviating; source unchanged; a CUIMapCtrl is 532 bytes (was 528: its new m_node, zui.h) */
+/* s2_proto 0x400030: deviating; compiler only; a CUIMapCtrl is 528 bytes */
 C2D * CUIMapCtrlSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *reloc) const
 {
 	/* 0x394dd0: a CUIMapCtrl loaded from this spec (no asset library) */
@@ -1144,6 +1194,7 @@ C2D * CUIMapCtrlSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *rel
 
 /* @socom-skeleton stub Copy__10CClockSpecFv */
 /* release 0x3b2ce0: deviating; source unchanged; the inline CTextSpec copy takes the new RIGHT_JUSTIFIED byte too */
+/* s2_proto 0x3ffd10: deviating; compiler only; the CTextSpec part by a call (0x40ad50 (s2)), 52 bytes */
 CDlgObjSpec * CClockSpec::Copy()
 {
 	/* 0x394c70: new (36 bytes) + the memberwise copy */
@@ -1152,6 +1203,7 @@ CDlgObjSpec * CClockSpec::Copy()
 
 /* @socom-skeleton stub CreateDisplayObj__10CClockSpecCFP7C2DFontPQ23zdb16CTextureRelocMgr */
 /* release 0x3b2c60: deviating; source unchanged; a C2DClock is 180 bytes (was 172) and its tables one slot further (CRenderableString, zui.h) */
+/* s2_proto 0x3ffc80: deviating; compiler only; a C2DClock is 188 bytes */
 C2D * CClockSpec::CreateDisplayObj(C2DFont *font, zdb::CTextureRelocMgr *) const
 {
 	/* 0x394bf0: a C2DClock (a CRenderableString) in the menu font, loaded from this text
@@ -1168,3 +1220,90 @@ const char * CClockSpec::GetType()
 	/* 0x394be0 */
 	return "CLOCK";
 }
+
+/* The rows of this unit without a text here. By compiler only, for the 12-byte string and the longer
+ * elements: the vectors of CSaferStr (insert 0x35ccd0, resize 0x406000, erase 0x4063c0), ActionItem (a range's
+ * copy 0x405ee0, resize 0x4060b0, erase 0x406600, insert 0x406720), CDesignDlgObj (resize 0x406160, erase
+ * 0x406c10, insert 0x406e20) and CDlgDesignModel (resize 0x4062a0, erase 0x4073d0, insert 0x4076d0), the
+ * string's operator= (0x407600), CDlgDesignModel::operator= (0x407b70). Gone: ~CycleItem (0x3b9640 (release),
+ * with the cycle button), the parts of SOCOM 1's vectors and string (0x3b3fa0, 0x3b3fc0, 0x3b77e0, 0x3b9cf0,
+ * 0x3b9d70, 0x3b9dc0, 0x3ba540, 0x3bab30, 0x3bab40, 0x3bb6b0, 0x3bb6c0, 0x3bc0a0 (release)) */
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x3ffe50: new; CClockSpec::CClockSpec(_zrdr*) (zui.h), out of line: CTextSpec's constructor in place */
+/* s2_proto 0x3fffe0: new; library instance; std::basic_string<char>::assign(const char*) */
+/* s2_proto 0x400c50: new; library instance; std::vector<ActionItem>::vector */
+/* s2_proto 0x400ca0: new; library instance; std::basic_string<char>::basic_string */
+/* s2_proto 0x400cd0: new; CButtonSpec::ButtonState's copy constructor, made by the compiler (the map's name ActionItem::ActionItem is wrong: a string at +0x10 between two floats and the colour) */
+/* s2_proto 0x4010c0: new; CHProgressBarSpec::CHProgressBarSpec(_zrdr*) (zui.h), out of line */
+/* s2_proto 0x401530: new; library instance; std::vector<unsigned>::vector */
+/* s2_proto 0x401550: new; library instance; std::list<void_const*>::list */
+/* s2_proto 0x404670: new; CCounterSpec::CCounterSpec(_zrdr*) (zui.h), out of line */
+/* s2_proto 0x405ae0: new; CDlgObjSpec::CDlgObjSpec(_zrdr*) (zui.h), out of line */
+/* s2_proto 0x406500: new; library instance; std::copy<CSaferStr*,CSaferStr*> */
+/* s2_proto 0x406db0: new; library instance; std::copy<CDesignDlgObj*,CDesignDlgObj*> */
+/* s2_proto 0x4072a0: new; library instance; std::fill_n<CDesignDlgObj*,unsigned_int,CDesignDlgObj> */
+/* s2_proto 0x407300: new; library instance; std::copy_backward<CDesignDlgObj*,CDesignDlgObj*> */
+/* s2_proto 0x407370: new; CDesignDlgObj::CDesignDlgObj (zui.h), out of line */
+/* s2_proto 0x407550: new; library instance; std::copy<CDlgDesignModel*,CDlgDesignModel*> */
+/* s2_proto 0x407c10: new; library instance; std::copy_backward<CDlgDesignModel*,CDlgDesignModel*> */
+/* s2_proto 0x407cc0: new; CDlgDesignModel's copy constructor, made by the compiler */
+/* s2_proto 0x527380: new; the string "Memory allocation failure" */
+/* s2_proto 0x52e998: new; the string "CENTER_VALUE" */
+/* s2_proto 0x52e9a8: new; the string "SPACING" */
+/* s2_proto 0x52ea00: new; the string "NORMAL" */
+/* s2_proto 0x52ea08: new; the string "PRESSED" */
+/* s2_proto 0x52ea10: new; the string "ACTIVE" */
+/* s2_proto 0x52ea20: new; the string "HIGHLIGHT_OFFSET" */
+/* s2_proto 0x52ea38: new; the string "DOWN_ARROW" */
+/* s2_proto 0x52ea48: new; the string "TEXTURE" */
+/* s2_proto 0x52ea50: new; the string "SIZE" */
+/* s2_proto 0x52ea58: new; the string "OFFSET" */
+/* s2_proto 0x52ea60: new; the string "UP_ARROW" */
+/* s2_proto 0x52eb18: new; the string "WRAPPED_TEXT" */
+/* s2_proto 0x52eb28: new; the string "MAXWIDTH" */
+/* s2_proto 0x52eb40: new; the string "RIGHT_JUSTIFIED" */
+/* s2_proto 0x52eb50: new; the string "FONT" */
+/* s2_proto 0x52ebb8: new; the string "SPEED" */
+/* s2_proto 0x52ec68: new; the string "HCENTERED" */
+/* s2_proto 0x52ed20: new; the string "MPEG_LOOPING" */
+/* s2_proto 0x52ed30: new; the string "FILENAME" */
+/* s2_proto 0x52ed98: new; the string "TEXT" */
+/* s2_proto 0x52eda0: new; the string "TELETYPE" */
+/* s2_proto 0x52edb0: new; the string "WRAPPEDTEXT" */
+/* s2_proto 0x52edc0: new; the string "PROGRESSBAR" */
+/* s2_proto 0x52edd0: new; the string "COUNTER" */
+/* s2_proto 0x52edd8: new; the string "CLOCK" */
+/* s2_proto 0x52ede0: new; the string "SECURETEXT" */
+/* s2_proto 0x52edf8: new; the string "SCROLLINGTEXT" */
+/* s2_proto 0x52ee08: new; the string "HANDLERBUTTON" */
+/* s2_proto 0x52ee18: new; the string "LISTBOX" */
+/* s2_proto 0x52ee20: new; the string "SLIDERBAR" */
+/* s2_proto 0x52ee30: new; the string "CHECKBOX" */
+/* s2_proto 0x52ee40: new; the string "RADIOSTRIP" */
+/* s2_proto 0x52ee50: new; the string "MAPCONTROL" */
+/* s2_proto 0x52ee60: new; the string "PULSE" */
+/* s2_proto 0x52ee68: new; the string "OPACITY" */
+/* s2_proto 0x52eec0: new; the string "vector::insert length error\n" */
+/* s2_proto 0x52eee0: new; the string "Memory allocation failure" */
+/* s2_proto 0x52ef20: new; the string "Memory allocation failure" */
+/* s2_proto 0x52ef58: new; the string "AUTOSCROLL" */
+/* s2_proto 0x52ef68: new; the string "OFFSET" */
+/* s2_proto 0x52ef70: new; the string "SIZE" */
+/* s2_proto 0x52ef78: new; the string "TEXTURE" */
+/* s2_proto 0x52ef80: new; the string "UP_ARROW" */
+/* s2_proto 0x52ef90: new; the string "OFFSET" */
+/* s2_proto 0x52ef98: new; the string "SIZE" */
+/* s2_proto 0x52efa0: new; the string "TEXTURE" */
+/* s2_proto 0x52efa8: new; the string "DOWN_ARROW" */
+/* s2_proto 0x52efb8: new; the string "HEIGHT" */
+/* s2_proto 0x52efc0: new; the string "SPACING" */
+/* s2_proto 0x52efc8: new; the string "WIDTH" */
+/* s2_proto 0x52efd0: new; the string "FADECURSOR" */
+/* s2_proto 0x52f010: new; the string "SPACING" */
+/* s2_proto 0x52f050: new; the string "COLOR" */
+/* s2_proto 0x52f060: new; the string "RIGHT_JUSTIFIED" */
+/* s2_proto 0x52f088: new; the string "SCALE" */
+/* s2_proto 0x52f090: new; the string "CAPTION" */
+/* s2_proto: removed; strings of SOCOM 1's release that are at another address now or gone: 0x478ac8 "UIVAR", 0x478b00 "RIGHT_JUSTIFIED", 0x478b80 "XMARGIN", 0x478b88 "YMARGIN", 0x478b90 "MARGIN", 0x478b98 "PICTURE", 0x478c50 "FILENAME", 0x478c60 "SIZE", 0x478c78 "PULSE", 0x478ce8 "CENTER_VALUE", 0x478cf8 "SPACING", 0x478d48 "NORMAL", 0x478d50 "PRESSED", 0x478d58 "ACTIVE", 0x478d60 "DOWN_ARROW", 0x478d70 "TEXTURE", 0x478d78 "OFFSET", 0x478d80 "UP_ARROW", 0x478df8 "LENGTH", 0x478e00 "WIDTH", 0x478e18 "POSITION", 0x478e90 "ONEXIT", 0x478e98 "ONMPEGEND", 0x478ea8 "MP_JOIN_ROOM", 0x478eb8 "ON_SKB_APPLY", 0x478ec8 "ON_STATE_POP", 0x478ed8 "ON_SKB_CLOSE", 0x478ef0 "MP_PLAYER_NOT_FOUND", 0x478f08 "MP_SUCCESS", 0x478f20 "MP_CREATE_CLAN_SUCCESS", 0x478f40 "MP_CREATE_CLAN_FAILURE", 0x478f60 "MP_DISBAND_CLAN_SUCCESS", 0x478f80 "MP_DISBAND_CLAN_FAILURE", 0x478fa0 "MP_MEDIUS_ERROR", 0x478fb0 "MP_MEDIUS_HAS_INVITES", 0x478fd0 "ON_LOAD_COMPLETE", 0x478ff0 "ON_CLIENT_CONNECT", 0x479010 "ON_FORCE_NEW_DB", 0x479020 "ON_LADDER_REFRESH", 0x479038 "ON_TTY_DONE", 0x479050 "MP_MEDIUS_JOIN_GAME_FAILURE", 0x479070 "MP_MEDIUS_READY_TO_CONNECT", 0x479090 "MP_PLAYER_ALREADY_MEMBER", 0x4790b0 "MP_VERSION_NUMBER_ERROR", 0x4790d0 "MP_LEADERSHIP_TRANSFER_SUCCESS", 0x4790f0 "MEMCARD_ERROR", 0x479100 "MP_MEDIUS_BECAME_LEADER", 0x479118 "ON_SKB_CANCEL", 0x479128 "NETCNF_ERROR", 0x479140 "MP_MEDIUS_JOIN_ROOM_FAILURE", 0x479160 "MP_PLAYER_IS_LEADER", 0x479180 "MP_CLAN_DISBANDED", 0x4791a0 "MP_INVALID_PASSWORD", 0x4791c0 "MP_PLAYER_ALREADY_INVITED", 0x4791e0 "MP_PLAYER_LOGGED_IN", 0x479200 "MP_FILTER_FAILURE", 0x479218 "ONFOCUS", 0x479220 "MP_GAME_NAME_EXISTS", 0x479240 "LOADED_FROM_MEMCARD", 0x479258 "SLIDER_MOVED", 0x479268 "ONSCROLL", 0x479278 "USBKBD_ENTER", 0x479290 "MP_BANNED_FROM_GAME", 0x4792b0 "ON_UPDATE_UIVAR", 0x4792c0 "SPEED", 0x479308 "TEXT_COLOR", 0x479318 "TEXT_GLOW", 0x479430 "MPEG_LOOPING", 0x479488 "Duration", 0x479498 "TEXT", 0x4794a0 "TELETYPE", 0x479500 "WRAPPEDTEXT", 0x479510 "HEIGHT", 0x479518 "TICKERTAPETEXT", 0x479528 "SCROLLSPEED", 0x479538 "BUFFER", 0x479540 "PROGRESSBAR", 0x479560 "SCROLLINGTEXT", 0x479588 "HANDLERBUTTON", 0x479598 "LISTBOX", 0x4795a0 "SLIDERBAR", 0x4795b0 "CHECKBOX", 0x4795c0 "CYCLEBUTTON", 0x4795d0 "RADIOSTRIP", 0x4795e0 "MAPCONTROL", 0x479800 "vector::insert length error\n" */
+/* s2_proto: removed; objects of SOCOM 1's release: 0x48b760 the table of CycleItem; 0x48d02c a constant of the vectors' resize (the 4-byte string); 0x48e820 the zero template of a local of CUIListBoxSpec's constructor */

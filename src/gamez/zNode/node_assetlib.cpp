@@ -525,8 +525,8 @@ CAssetLib* CAssetMgr::GetLoadedLibRef(const char* name)
 /* s2_proto 0x265d70: new; gets the libraries a menu design names and appends them to `libs`: those loaded gain a reference, those in the recycle bin come back, then the bin is emptied and the rest is loaded */
 void CGameMenu::LoadDesignLibs(const char* const* names, int count, zdb::CAssetList& libs)
 {
-	/* static by guess (it reads no member; caller CGameMenu::LoadFromDesign 0x3eb490 (s2), zUI's,
-	   which still calls GetLoadedLibRef for each). Emptying the bin only once is what it is for: a design
+	/* static by guess (it reads no member; caller CGameMenu::LoadFromDesign 0x3eb490 (s2), zUI's).
+	   Emptying the bin only once is what it is for: a design
 	   can take back several libraries of the one before. guess: the arguments' names. */
 	for (int i = 0; i < count; i++)
 	{
