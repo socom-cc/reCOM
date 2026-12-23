@@ -571,6 +571,9 @@ def check_uses(tree: Tree, row, live_names, module_scope, findings, notes):
     if name is None:
         notes.append(f"{symbol}: an operator or a name the tool cannot read; its uses are not checked")
         return
+    if READABLE_MEMBER.fullmatch(symbol) and any(s == symbol for s, _ in live_names.get(live_name(symbol)[0], [])):
+        notes.append(f"{symbol}: another function of this readable name is live; its uses are not checked")
+        return
     others = [s for s, n_c in live_names.get(name, []) if s != symbol]
     same = [s for s, n_c in live_names.get(name, []) if s != symbol and n_c == cls]
     if same:

@@ -711,6 +711,19 @@ def test_a_removed_constructor_the_source_never_wrote_may_be_asked_of_the_compil
         assert code == 1 and any(f.startswith("__ct__4CTagFv: removed, but") for f in result["findings"])
 
 
+def test_a_removed_overload_with_the_readable_name_of_a_live_row(tmp_path, capsys, monkeypatch):
+    gone = ("-", "removed", "0x2f71a0", "CQueue::Add")
+    path, use = "src/gamez/zValve/queue.cpp", "void CQueue::Add(int n)\n{\n\tm_n = n;\n}\n"
+    monkeypatch.setattr(sys.modules[__name__], "EXTRA_ROWS", [*EXTRA_ROWS, gone, ("0x3370f0", "exact", "0x2f71c0", "CQueue::Add")])
+    code, result = fenceless_check(tmp_path / "a", capsys, files={path: use})
+    assert not [f for f in result["findings"] if f.startswith("CQueue::Add: removed")]
+    assert any(n.startswith("CQueue::Add: another function of this readable name is live") for n in result["notes"])
+    # without the live row the name still in the source is a finding
+    monkeypatch.setattr(sys.modules[__name__], "EXTRA_ROWS", [*EXTRA_ROWS[:-2], gone])
+    code, result = fenceless_check(tmp_path / "b", capsys, files={path: use})
+    assert code == 1 and any(f.startswith("CQueue::Add: removed, but") for f in result["findings"])
+
+
 def test_a_template_member_in_readable_spelling():
     assert srcmarks.split_symbol("RTArray<zdb::CMeshDecal>::GetNext") == ("GetNext", "RTArray")
     assert srcmarks.split_symbol("zdb::RTArray<int>::~RTArray") == ("~RTArray", "zdb::RTArray")
