@@ -3,7 +3,11 @@
 Files of this part: `src/gamez/zUI/zui_2d.cpp`, `zui_var.cpp`, `zui_tuner.cpp`, and what belongs to them in `zui.h`. Map rows of the three
 files: 208 deviating, 59 new, 19 removed, 39 exact. Written 2026-12-23.
 
-Second agent: pending.
+Second agent (part 1, 2026-12-23): no fault. Fresh seeds of all the tests here but the specs of LISTBOX and four more types, and a new one of the list box (`AddItem` with an index, `RemoveItem` of the
+first, last and selected row): the differences are those named under "Checks", and two more that are explained: a row by itself (`ListItem(const char*)`, 0x3ef330) takes the list's colour where
+the target reads a byte its constructor leaves unset (+0xc4), and the test's `~CPopUpDialog` is a stand-in that does not free `m_child` (the source does, as 0x1f7b10). `FADECURSOR` is read by the
+specs too (0x404bb8). `Set` with an empty list on an empty list still updates the dependents (`zrdr_equals` 0x27a080 calls no two empty arrays equal), in both. A quirk kept: the pop-up cuts its
+text into lines before it takes the command's `COLOR`, so they have the previous one (0x3f18d0, 0x3f1900).
 
 Still SOCOM 1's: part 2 (`zui.cpp`, `zui_spec.cpp`, `zui_cleanup.cpp`: the menus and the readers of the dialogs' specs) and part 3 (the soft
 keyboard, `zui_skb*.cpp`). The module has no row in `stage4-modules.tsv` until they are done.
@@ -156,3 +160,6 @@ Same behaviour, no marks.
     `MAXWIDTH` (1000 without it). `CSecureTextSpec` (0x40af50, 0x40afe0, 0x40c060, 0x40c180) and the type `SECURETEXT` in `GetObjectSpec`.
   - The marks of the functions that went with the cycle button and the ticker tape.
 - hud: the two positions of `stage4-zTwoD.md` (`WordIntersectionTest`, `CZLineMap::TickWayPoints`) are untouched, and nothing here moves them.
+- Setting an integer variable: the target leaves a variable alone that is an INTEGER with that value already. Still without the test here: `st_exit.cpp` and `st_mpexit.cpp` (`setInt`;
+  0x4b6460, 0x4b66f0, 0x4b6d20, 0x4b7160, 0x4b747c, 0x4e47d4), and zLobby (0x43ade8, 0x43b0a8, 0x44917c, 0x436e90, 0x43ab48, 0x43af58). Only superfluous updates.
+- Sound group 14 goes to SOCOM 1's sound module as it is (`port/compat/snd989.c`); whether that module knows it is not known.
