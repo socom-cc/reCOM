@@ -3688,11 +3688,12 @@ bool zAnimWaitTick(_zanim_cmd_hdr* header, f32* dT)
 /* s2_proto: removed; the scripts come compiled, no text is read */
 
 /* port: what the ELF's result register holds when ProcExpr starts. The ELF never sets its result
- * (s3, 0x1b9230 / 0x1ba140 (release)) before the first operand, so an operator in front of the first
- * operand joins it with what the caller left in s3: from zAnimIfTick / zAnimWhileTick that is
- * CZAnimMain::CmdTick's dT pointer (0x1c5888 (release); never NULL, so true), in a "(" the outer
- * expression's result so far. The release's menus count on it: "IF && IsMemCardFormatted" guards
- * ListSavedGames (the save slots' rows). */
+ * (s1, 0x1db310 (s2)) before the first operand, so an operator in front of the first operand joins it
+ * with what the caller left in s1: from zAnimWhileTick that is its dT pointer (0x1dade0 (s2); never NULL,
+ * so true), from zAnimIfTick its own flag, still 0 at every call (0x1db0c0 (s2)), so "IF && x" is always
+ * false; in a "(" the outer expression's result so far. In SOCOM 1 both gave true (s3, CZAnimMain::CmdTick's
+ * dT pointer), and the release's menus count on it: "IF && IsMemCardFormatted" guards ListSavedGames.
+ * SOCOM 2's prototype archives have no such expression. */
 static bool expr_entry_result = true;
 
 /* @socom-skeleton body ProcExpr__16CZAnimExpressionFPf */
@@ -3837,7 +3838,7 @@ static inline void set_if_nest_level(int level)
 }
 
 /* @socom-skeleton body zAnimIfTick__FP14_zanim_cmd_hdrPf */
-/* s2_proto 0x1db030: deviating; an IF level outside 0..255 marks the anim as faulty (m_start_invalid) and is not stored */
+/* s2_proto 0x1db030: deviating; an IF level outside 0..255 marks the anim as faulty (m_start_invalid) and is not stored; an expression that begins with an operator starts from false (was true) */
 bool zAnimIfTick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x1b8f20: test the condition after the IF (then ELSEIF) record; on false skip to
@@ -3847,6 +3848,7 @@ bool zAnimIfTick(_zanim_cmd_hdr* header, f32* dT)
 	while (true)
 	{
 		ZAnim.CmdNext(8);
+		expr_entry_result = false; /* port: 0x1db0c0 (s2), see expr_entry_result */
 
 		if (CZAnimExpression::ProcExpr(dT))
 			return true;

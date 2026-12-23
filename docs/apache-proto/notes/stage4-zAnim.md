@@ -6,7 +6,9 @@ Files: `src/gamez/zAnim/` without `zanim_menu.cpp`: `anim.cpp`, `anim_main.cpp`,
 
 **zanim_menu.cpp: not done** (134 deviating, 76 new, 41 removed, 45 exact). The module has no row in `stage4-modules.tsv` until then.
 
-Second agent: pending.
+Second agent (without the menus): 2026-12-23. One fault, corrected: an IF whose expression begins with an operator starts from false in the target
+(0x1db0c0), ours started from true as SOCOM 1 does; no archive of the prototype has one (24 expressions run again after
+the correction: equal). What it found missing below: the command numbers.
 
 Method: as for zSystem (`stage4-zSystem.md`): every function read in the instructions, then the parts named under Checks
 compared by an emulated R5900. Addresses here are SOCOM 2's unless tagged.
@@ -16,6 +18,8 @@ compared by an emulated R5900. Addresses here are SOCOM 2's unless tagged.
 `LoadZAR` (0x1e49d0) asks the archive for the zAnim version 67; SOCOM 1's have 33, and their command numbers and records are others. So
 the code loads only SOCOM 2's `*anim.zar` files. For one of SOCOM 1's it returns true and loads nothing: no script runs there.
 SOCOM 1's `animset.rdr` can still be read.
+The scripts of SOCOM 2's files do not run rightly yet: they name a command by its place in the order of registration, and the commands that zSeal,
+zFTS and others register are not SOCOM 2's (see "Owed by other modules").
 
 ## What SOCOM 2 changed
 
@@ -96,6 +100,12 @@ Behaviour kept, no marks but the one named.
 
 - **zAnim's menus:** `zanim_menu.cpp` and its three parsers `zAnimLoadUIMenu`, `zAnimUIAppMenu`, `zAnimLoadUIAppMenu`;
   `__ct__3C2DFv` (0x365210); what `stage4-zSave.md` and `stage4-zVideo.md` ask of zAnim is all in that file.
+- **zSeal, zFTS, zValve, zCamera (the command numbers):** the registrations must stand in the target's order before SOCOM 2's scripts can run.
+  The general set: `RESET_BODY_PARTS` (0x2d57d0) takes 0x3b, just before VALVE, so everything from there on is one too low in ours (its VALVE
+  records run our VBIT); `NVG_NOISE` (0x52) and `EXECUTE_ACTION` (0x55, 0x22c950) are missing; `REMOVE_DECALS` is 0x56, ours 0x51.
+  The set `ai::` (0x313570): CREATE 0x202, DRAIN 0x204, GROUP 0x209 and TURRET 0x220 are new; ACTION, DOOR and SPECIAL are gone; only DEBUG,
+  EVENT, FIREMODE, FIREWEAPON, GOTO and TEAM have the right number; `ai::LOOKAT` has an End (`CTLookAt::End`). M51's own archive has 188 VALVE
+  records and 936 of 1305 `ai::` records with such a number, uizanim 4383 VALVE records. Files: `seal_tasks.cpp`, `fts_mission.cpp`.
 - **zSeal:** its own use of the table's modes; `ReadMotionRdr` still calls `AddBlendable`, which only repeats what `Load` did.
 
 ## Checks
@@ -128,6 +138,7 @@ Behaviour kept, no marks but the one named.
 ## Open points
 
 - Not run in PCSX2, and not possible before the build loads SOCOM 2's data.
+- MESSAGE and FIRE_WEAPON as merged with zTwoD and zWeapon were read by two readers, not run.
 - By reading only, no run reached them: `CreateInstanceNode` past its first tests (with the character flags), `FindClones`, `MakeClones`
   past its first tests, `LoadNodeNames`, `GetNodeSearchScope`, `GetRootNode`, the wildcards' `Apply` and `AddWildcardName`,
   `GetCmd` / `GetValve` / `GetCharP` of the argument list, `ActivateEx` (`ActivateExV` was run), `CZAnimMain::Close`,

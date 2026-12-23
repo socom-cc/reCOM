@@ -79,7 +79,7 @@ nothing used them. That `WriteValves` is a static member (it gets no `this`).
 - Compiled scripts also name a command by its place in the order of registration (`anim_main.cpp`). `VBIT` and
   `VWATCH` move every command registered after `VALVE` (camera, player, wind, HUD, image recorder) two places up,
   as in SOCOM 2, so SOCOM 1's scripts of those commands no longer fit. SOCOM 2's do not fit yet either: its
-  `InitCommands` (0x1d8300) registers 60 commands and ours 50, and 0x2d57d0 registers `RESET_BODY_PARTS` just
-  before `VALVE`. That comes with zAnim and zFTS.
+  0x2d57d0 registers `RESET_BODY_PARTS` just before `VALVE`, which ours lacks; the whole list stands in
+  `stage4-zAnim.md`. That comes with zSeal and zFTS (zAnim's own 60 commands are done).
 - `CValve::RegisterCommands` is called by `HUDRegisterCommands` (0x224a60) in SOCOM 2; in ours still by
   `CMission::Init`. It comes with `zFTS`.

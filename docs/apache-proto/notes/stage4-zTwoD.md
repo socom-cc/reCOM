@@ -105,7 +105,7 @@ Same behaviour, no marks; owed to the modules' own work.
   `m_hasTexture` and `m_isTrans` became calls; `Update()` dropped. In `CHUD::Tick` the queue's `SetColor` is gone, as in 0x4bb3e0.
 - `gamez/zUI` (`zui.cpp`, `zui.h`, `zui_2d.cpp`, `zui_skb.cpp`): `C2DFont::Unload`, all of a font's textures in the batch, the overrides of
   `SetString` with the new argument, `m_string` for `GetString()`.
-- `gamez/zAnim/zanim_cmd_tick.cpp`: `zAnimMessageTick` has one call of `Add_Message`, as 0x1e4000. The target also takes a message number.
+- `gamez/zAnim/zanim_cmd_tick.cpp`: `zAnimMessageTick` has one call of `Add_Message`, as 0x1e4000. The target also takes a message number (done with zAnim).
 - `gamez/zFTS` (`fts_mission.cpp`, `fts_remote.cpp`), `gamez/zSeal` (`seal.cpp`, `seal_kit.cpp`, `seal_unit.cpp`),
   `gamez/zSound/zsnd_csnd.cpp`: the queue's new arguments, colour and time as the target passes them.
 

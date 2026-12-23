@@ -1229,7 +1229,10 @@ void CZAnim::MakeClones()
 
 	zdb::CNodeVector& children = zdb::CWorld::m_world->m_child;
 
-	for (std::vector<zdb::CNode*>::iterator it = children.begin(); it != children.end(); ++it)
+	/* the end is taken once, as in the ELF: a node that starting a clone adds is not visited */
+	std::vector<zdb::CNode*>::iterator end = children.end();
+
+	for (std::vector<zdb::CNode*>::iterator it = children.begin(); it != end; ++it)
 		last = FindClones(root, *it, last);
 }
 
@@ -1266,7 +1269,9 @@ CZAnim * CZAnim::FindClones(zdb::CNode *root, zdb::CNode *node, CZAnim *last)
 		}
 	}
 
-	for (std::vector<zdb::CNode*>::iterator it = node->m_child.begin(); it != node->m_child.end(); ++it)
+	std::vector<zdb::CNode*>::iterator end = node->m_child.end(); /* taken once, as in MakeClones */
+
+	for (std::vector<zdb::CNode*>::iterator it = node->m_child.begin(); it != end; ++it)
 		last = FindClones(root, *it, last);
 
 	return last;
