@@ -545,6 +545,11 @@ void snd_SetMasterVolume(int group, int volume)
 {
     int data[2];
 
+#ifndef SOCOM_PORT_SND989_SOCOM2
+    /* the group of all sounds: SOCOM 2's game says 16 (0x3467a0 (s2)) where SOCOM 1's said 8 */
+    if (group == 16)
+        group = 8;
+#endif
     data[0] = group;
     data[1] = volume;
     snd_SendIOPCommandNoWait(9, 8, (char *)data, NULL, 0);

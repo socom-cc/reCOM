@@ -4,7 +4,8 @@ Files: `src/gamez/zSound/` (`zsnd_ambient.cpp`, `zsnd_dbg.cpp`, `zsnd_queue.cpp`
 `zsnd_csndinstance.cpp`, `zsnd_csndsequence.cpp`, `zsnd_jukebox.cpp`, `zsnd.h`) and 989snd's client `port/compat/snd989.c`.
 Map rows: 104 deviating, 70 new, 24 removed, 18 exact. Written 2026-12-23.
 
-Second agent: pending.
+Second agent: 2026-12-23. No fault in the module. Corrected in the port's 989snd client: with SOCOM 1's sound module the master volume goes to
+its group 8 again (SOCOM 2's game says 16). Three things it found missing are in "Open points" (the menu's tick, the headset's rate, `ActExecCueScaryMusic`).
 
 Method: every deviating and new authored function read in the instructions of `s2_proto.elf`, then nearly all of them run against our
 compiled source (see Checks). Ghidra read-only. Addresses here are SOCOM 2's unless tagged.
@@ -143,6 +144,12 @@ No marks; the rest of each function is owed to the module's own work.
 
 - Apps/FTS, `st_menu.cpp`: the target loads the set UIVOICE too, twice, and its reboot handler sends option 100, the voice range of group 1 and the
   reverb type of the second core. Ours still sets the type of both cores.
+- Apps/FTS, `st_menu.cpp`, `CMenuState::Tick`: the target calls `CSnd::PostTick` (0x4b82d4) and then `TickGroupVolTemp` (0x4b82dc); ours still calls
+  `CSndInstance::PostTick`. So in the menu the jukebox, the waiting streams, the ambient sounds, the voice queue, the headset and the reverb are not
+  ticked, and the fade of the groups only once instead of twice.
+- Apps/FTS, `headset.cpp`: the headset's stream runs at 22050 Hz (0x34c61c, 0x34bc4c; `FindDevice` 0x34c650 asks for it too), ours at 11025: SOCOM 2's
+  lines would play at half speed (not to be heard today, the port's headset is a stub). Our emulator test wrote the target's rate into both logs.
+- Apps/FTS/hud: `ActExecCueScaryMusic` (0x4ed770) plays a piece through the jukebox; our source lacks it.
 - Apps/FTS, `headset.cpp`: the target remembers the playing sound and entity (+0x38, +0x3c), has another state 4, and opens its stream only after
   a network test. `Headset::GetLastSound` (0x34b3f0), 0x34c360, 0x34c880 and 0x34c890 are not written.
 - zCharacter `PlayAt` (0x281f48, 0x281fb0) calls `QueueVocal`, and zSeal `OnDeath` (0x28cff8) `RemoveVocal`. Ours do not yet, so the voice queue is empty
