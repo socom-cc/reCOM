@@ -567,7 +567,7 @@ bool CSealCtrlAi::HandleEvent(const CAiEvent *ev)
 		break;
 
 	case CAiEvent::AIE_DOOR:
-	case CAiEvent::AIE_LIGHTSOFF:
+	case CAiEvent::AIE_LIGHTS:
 		/* the release: DOOR joins LIGHTSOFF (0x2f1ec4 (release)): an enemy AI without a fresh
 		 * target (3 s) is startled and goes to the spot (options 8 and 2, looks of
 		 * 0.25-1 s), aware 1 (was 2, and always) */
@@ -770,7 +770,7 @@ bool CSealCtrlAi::HandleEvent(const CAiEvent *ev)
 
 		break;
 
-	case CAiEvent::AIE_HELPATTACK:
+	case CAiEvent::AIE_HELPME:
 		/* a team mate asks for help with its target (the event's userdata, an entity id):
 		 * without a valve block and a fresh target of its own the AI takes that target when
 		 * it is within 300 and pursues it (10 s; the release 15 s) */

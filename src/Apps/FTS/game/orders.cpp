@@ -2155,10 +2155,10 @@ void OrdersMenu::HandleRecoCmd(int, int subject, int verb, int object, char *tex
 	s32 eventType = 0;
 
 	if (col == 0 && recoSurrenderSubjectNum == tuple->snum)
-		eventType = 10;
+		eventType = CAiEvent::AIE_SURRENDER;
 
 	if (col == 0 && recoGetDownSubjectNum == tuple->snum)
-		eventType = 11;
+		eventType = CAiEvent::AIE_GETDOWN;
 
 	if (eventType != 0)
 	{

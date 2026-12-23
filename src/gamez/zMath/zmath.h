@@ -101,6 +101,7 @@ T& _decay(T& value, const T& goal, float rate, float dT)
 
 /* _close_enough<f> 0x19d950, _close_enough<i> 0x26c8d0: |value - target| <= eps (was a
  * provisional close_enough with the wrong test and no callers) */
+/* s2_proto 0x1cd010: deviating; compiler only; the float instance; the compares merged */
 template<typename T>
 bool _close_enough(const T& value, const T& target, const T& eps)
 {
@@ -129,7 +130,7 @@ bool saturate(T& value, T min, T max)
 struct Rfloat
 {
 	Rfloat() { }
-	Rfloat(float min, float max); /* 0x17d9a0 (release), new; emitted in zAI's ai_main.cpp */
+	Rfloat(float min, float max); /* 0x17d9a0 (release), new; in line in SOCOM 2, in zai.h */
 	f32 m_min;
 	f32 m_range;
 };

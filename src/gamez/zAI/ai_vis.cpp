@@ -23,6 +23,7 @@ static const visrange vis_ranges[6][4] =
 };
 
 /* s2_proto 0x509710: new; by range class: the weights of the six factors, then one for the sum. The first six are divided by their sum at the first use */
+/* s2_proto 0x509728: new; in that table: the first weight for the sum */
 static f32 vis_weights[4][7] =
 {
 	{ 1.0f, 1.0f, 1.0f, 0.100000002f /* 0x3dcccccd */, 0.0f, 0.5f, 1.0f },
@@ -33,7 +34,9 @@ static f32 vis_weights[4][7] =
 
 /* s2_proto 0x509780: new; where the range classes end: a distance, then two values of the distance factor (300 and 700) */
 static const f32 vis_near = 100.0f;
+/* s2_proto 0x509784: new; the second */
 static const f32 vis_middle = 0.700000003f /* 0x3f333333 */;
+/* s2_proto 0x509788: new; the third */
 static const f32 vis_far = 0.30000002f /* 0x3e99999a */;
 
 /* s2_proto 0x1d8250: new; it runs for every new CAiVisibility; from the second time on the sums are 1 already */
@@ -62,7 +65,8 @@ CAiVisibility::CAiVisibility(u32 viewer, u32 target)
 /* s2_proto 0x1d8150: new; 1 at the viewer down to 0 at 1000 (0x557cf8, 0x557cfc (s2)), but up to 100 the factor is distance / 100 */
 void CAiVisibility::SetDistance(float distance)
 {
-	static f32 factor; /* 0x5590c0 (s2), new: kept for nobody */
+	/* s2_proto 0x5590c0: new; kept for nobody */
+	static f32 factor;
 	factor = 0.00100000005f /* 0x3a83126f */ * (1000.0f - distance);
 
 	if (distance <= vis_near)
@@ -84,7 +88,7 @@ void CAiVisibility::SetDistance(float distance)
 /* s2_proto 0x1d7f10: new; the weighted sum of the factors that are set. Two special cases: who hardly moves, does not stand, is well covered and was not seen yet counts a quarter; close by without any cover, he is seen at once */
 float CAiVisibility::Compute() const
 {
-	/* 0x509790 (s2), new: the seven ones these start from */
+	/* s2_proto 0x509790: new; the seven ones these start from */
 	f32 weight[6] = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
 	f32 scale = 1.0f;
 

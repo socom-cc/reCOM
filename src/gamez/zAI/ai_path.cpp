@@ -60,6 +60,7 @@
 #include "gamez/zSeal/zseal.h" /* ai::AbortPathPlan (Clear) */
 #include <math.h> /* sqrtf, acosf */
 #include <algorithm> /* remove_if */
+#include <stdio.h> /* sprintf (PrintPath) */
 #include <string.h> /* memcpy */
 #include "gamez/zGraph/graph_graph.h" /* plan_addleg's route between regions */
 #include "gamez/zGraph/graph_route.h"
@@ -67,18 +68,14 @@
 class MAP_LINEWALK_STRUCT;
 /* @socom-skeleton end forward */
 
-/* inline in the ELF (PostProcess 0x195210, SmoothPath 0x195130: find, remove_copy, erase): the
- * points SmoothPathLeg set to CAiMapLoc::invalid (x and y 0) are dropped */
-static void remove_invalid(CAiPath::points &points)
-{
-	points.erase(std::remove_if(points.begin(), points.end(), [](const CAiPath::point &p) { return p.m_loc.x == 0 && p.m_loc.y == 0; }), points.end());
-}
-
 /* @socom-skeleton stub invalid__9CAiMapLoc */
-const unsigned char CAiMapLoc::invalid[4] = {0};
+/* s2_proto 0x516a40: deviating; the map id is 63 as well (0 in the release): __sinit_ai_path.cpp fills all 32 bits. Our source had 0 in all
+ * of it until now, which is a cell of map 0 */
+const unsigned char CAiMapLoc::invalid[4] = {0xff, 0xff, 0xff, 0xff};
 
 /* @socom-skeleton stub max_value__9CAiMapLoc */
-const int CAiMapLoc::max_value = 8191;
+/* s2_proto: removed; (0x460d28) nothing reads it; the 8191 is in line */
+/* the value stands in zai.h */
 
 /* @socom-skeleton stub reset__12CAiPathStatsFv */
 void CAiPathStats::reset()
@@ -97,6 +94,7 @@ void CAiPathStats::reset()
 }
 
 /* @socom-skeleton stub __ct__7CAiPathFv */
+/* s2_proto 0x1c66f0: deviating; compiler only; the stats' fields and the visited locations' clear in another order */
 CAiPath::CAiPath()
 {
 	/* 0x1967d0: an empty default path, flags 3 */
@@ -120,6 +118,7 @@ CAiPath::CAiPath()
 }
 
 /* @socom-skeleton stub __dt__7CAiPathFv */
+/* s2_proto 0x1c6560: deviating; compiler only; DeletePlanner in line, the vectors' destructors are called */
 CAiPath::~CAiPath()
 {
 	/* 0x196650: the planner is deleted, then Clear's body runs inline (a queued or running plan
@@ -131,6 +130,7 @@ CAiPath::~CAiPath()
 
 /* @socom-skeleton stub GetLength__7CAiPathFb */
 /* release 0x195ea0: deviating; compiler only; sqrtf inline as sqrt.s */
+/* s2_proto 0x1c6250: deviating; compiler only; a point is 8 bytes */
 float CAiPath::GetLength(bool force)
 {
 	/* 0x196510: the path's length in cells, the straight steps between consecutive points on
@@ -165,6 +165,7 @@ float CAiPath::GetLength(bool force)
 }
 
 /* @socom-skeleton stub GetLegPoints__7CAiPathCFR9CAiMapLocR9CAiMapLoci */
+/* s2_proto 0x1c6060: deviating; compiler only; the locations are copied whole */
 bool CAiPath::GetLegPoints(CAiMapLoc &start, CAiMapLoc &goal, int leg) const
 {
 	/* 0x1964b0: a leg's start and goal (-1: the leg being planned) */
@@ -179,6 +180,7 @@ bool CAiPath::GetLegPoints(CAiMapLoc &start, CAiMapLoc &goal, int leg) const
 }
 
 /* @socom-skeleton stub GetLegMap__7CAiPathFi */
+/* s2_proto 0x1c6020: deviating; compiler only; the vector in line */
 CAiMap * CAiPath::GetLegMap(int leg)
 {
 	/* 0x196470: a leg's map (-1: the leg being planned), NULL past the last */
@@ -187,6 +189,7 @@ CAiMap * CAiPath::GetLegMap(int leg)
 }
 
 /* @socom-skeleton stub GetLegBoundary__7CAiPathCFRiRii */
+/* s2_proto 0x1c5dc0: deviating; compiler only; a point is 8 bytes */
 bool CAiPath::GetLegBoundary(int &first, int &last, int leg) const
 {
 	/* 0x196210: the point indices of a leg's start and goal (-1: the leg being planned); the
@@ -269,6 +272,7 @@ void CAiPath::plan_setup()
 }
 
 /* @socom-skeleton stub plan_addleg__7CAiPathFP6CAiMapRC9CAiMapLocRC9CAiMapLoc */
+/* s2_proto 0x1c5940: deviating; compiler only; GetCell and IsWalkable are called */
 bool CAiPath::plan_addleg(CAiMap *map, const CAiMapLoc &start, const CAiMapLoc &goal)
 {
 	/* 0x195b90: a leg on one map, between two cells someone can walk on */
@@ -388,42 +392,49 @@ bool CAiPath::plan_addleg(CAiMap *map, const CAiMapLoc &start, const CAiMapLoc &
 	return true;
 }
 
+/* s2_proto 0x1c5030: new; what a planned path still needs: smoothing (flag 1), the points' flags, their widths (flag 4) */
+void CAiPath::plan_finish()
+{
+	SmoothPath(false);
+	UpdatePointFlags();
+
+#ifdef SOCOM_PORT
+	if (m_flags & 2)
+		PortTurnAngles(); /* see there */
+#endif
+
+	if (m_flags & 4)
+		UpdatePathWidth(5);
+
+	if (m_flags & 0x40)
+		PrintPath("dbg_path");
+}
+
 /* @socom-skeleton stub plan_complete__7CAiPathFQ27CAiPath10PATH_STATE */
+/* s2_proto 0x1c5900: deviating; the rest is plan_finish's; the turn angles are gone */
 void CAiPath::plan_complete(CAiPath::PATH_STATE state)
 {
 	/* 0x195af0 */
 	m_state = (::PATH_STATE)state;
 	m_planleg = 0;
 	m_curleg = 0;
-
-	if (m_flags & 1)
-		SmoothPath();
-
-	UpdatePointFlags();
-
-	if (m_flags & 2)
-		UpdateTurnAngles();
-
-	if (m_flags & 4)
-		UpdatePathWidth(5);
-
-	if (m_flags & 0x40)
-		PrintPath();
-
+	plan_finish();
 	m_pathId++;
 }
 
 /* @socom-skeleton stub IncrementPathId__7CAiPathFv */
+/* s2_proto 0x1c58c0: deviating; PrintPath is told a channel; without its trace the same */
 void CAiPath::IncrementPathId()
 {
 	/* 0x195ab0 */
 	m_pathId++;
 
 	if (m_flags & 0x40)
-		PrintPath();
+		PrintPath("dbg_path");
 }
 
 /* @socom-skeleton stub plan_legcomplete__7CAiPathFQ27CAiPath10PATH_STATE */
+/* s2_proto 0x1c5810: deviating; the last leg goes through plan_complete (was PostProcess, the same) */
 bool CAiPath::plan_legcomplete(CAiPath::PATH_STATE state)
 {
 	/* 0x1959c0: the legs are planned from the last back to the first (the points are kept goal
@@ -442,15 +453,12 @@ bool CAiPath::plan_legcomplete(CAiPath::PATH_STATE state)
 		return true;
 	}
 
-	m_state = (::PATH_STATE)state;
-	m_planleg = 0;
-	m_curleg = 0;
-	PostProcess();
-	m_pathId++;
+	plan_complete(state);
 	return false;
 }
 
 /* @socom-skeleton stub Clear__7CAiPathFv */
+/* s2_proto 0x1c5760: deviating; compiler only; the vectors' clear are called */
 bool CAiPath::Clear()
 {
 	/* 0x1958e0: a queued or running plan is aborted first; the state is left as it is */
@@ -486,6 +494,7 @@ void CAiPath::SetTemplatePath(CAiPath *path)
 }
 
 /* @socom-skeleton stub AppendPathLoc__7CAiPathFRC9CAiMapLocP6CAiMap */
+/* s2_proto 0x1c53b0: deviating; the points have no angle; otherwise the same */
 bool CAiPath::AppendPathLoc(const CAiMapLoc &loc, CAiMap *map)
 {
 	/* 0x195590: a point added at the far end (the front: the points are kept goal first); on
@@ -497,25 +506,13 @@ bool CAiPath::AppendPathLoc(const CAiMapLoc &loc, CAiMap *map)
 
 	if (m_points.size() == 0)
 	{
-		point p;
-		p.m_loc = loc;
-		p.m_width = 0;
-		p.m_flags = 0;
-		p.m_unused = 0;
-		p.m_angle = 0.0f;
-		m_points.push_back(p);
+		m_points.push_back(point(loc));
 		m_state = ::PATH_STATE::COMPLETE;
 		ok = true;
 	}
 	else if (m_state == ::PATH_STATE::COMPLETE && m_points[0].m_loc.m_mapid == loc.m_mapid)
 	{
-		point p;
-		p.m_loc = loc;
-		p.m_width = 0;
-		p.m_flags = 0;
-		p.m_unused = 0;
-		p.m_angle = 0.0f;
-		m_points.insert(m_points.begin(), p);
+		m_points.insert(m_points.begin(), point(loc));
 
 		if (m_waypts.size() == 0 || m_waypts.back().m_mapid != loc.m_mapid)
 		{
@@ -535,37 +532,31 @@ bool CAiPath::AppendPathLoc(const CAiMapLoc &loc, CAiMap *map)
 		m_pathId++;
 
 		if (m_flags & 0x40)
-			PrintPath();
+			PrintPath("dbg_path");
 	}
 
 	return ok;
 }
 
 /* @socom-skeleton stub InsertPathLoc__7CAiPathFRC9CAiMapLocP6CAiMap */
+/* s2_proto 0x1c50a0: deviating; on a path with points nothing is added, and false, when the last one lies on the same cell already */
 bool CAiPath::InsertPathLoc(const CAiMapLoc &loc, CAiMap *)
 {
-	/* 0x195380: a point added as the next one to walk to (the back) */
+	/* 0x195380: a point added as the next one to walk to (the back), unless that one lies on the cell already (SOCOM 2) */
 	bool ok = false;
 
 	if (m_state == ::PATH_STATE::PLANNING || m_state == ::PATH_STATE::INQUEUE || m_state == ::PATH_STATE::ABORT)
 		return false;
 
-	point p;
-	p.m_loc = loc;
-	p.m_width = 0;
-	p.m_flags = 0;
-	p.m_unused = 0;
-	p.m_angle = 0.0f;
-
 	if (m_points.size() == 0)
 	{
-		m_points.push_back(p);
+		m_points.push_back(point(loc));
 		m_state = ::PATH_STATE::COMPLETE;
 		ok = true;
 	}
-	else if (m_state == ::PATH_STATE::COMPLETE)
+	else if (m_state == ::PATH_STATE::COMPLETE && !(m_points.back().m_loc.x == loc.x && m_points.back().m_loc.y == loc.y))
 	{
-		m_points.push_back(p);
+		m_points.push_back(point(loc));
 		ok = true;
 	}
 
@@ -574,91 +565,182 @@ bool CAiPath::InsertPathLoc(const CAiMapLoc &loc, CAiMap *)
 		m_pathId++;
 
 		if (m_flags & 0x40)
-			PrintPath();
+			PrintPath("dbg_path");
 	}
 
 	return ok;
 }
 
 /* @socom-skeleton stub PostProcess__7CAiPathFv */
-void CAiPath::PostProcess()
+/* s2_proto: removed; plan_finish does it */
+
+/* s2_proto 0x1c60c0: new; the points on CAiMapLoc::invalid's cell (SmoothPathLeg sets them) are taken out; how many there were
+ * (find, remove_copy and erase in the ELF; in line in PostProcess and SmoothPath in the release) */
+int CAiPath::CompactPoints()
 {
-	/* 0x195210: a completed path is smoothed leg by leg (the points SmoothPathLeg drops are
-	 * set invalid and removed here), then its flags, turn angles and widths are set */
-	if ((m_flags & 1) && m_points.size() != 0 && m_state == ::PATH_STATE::COMPLETE)
-	{
-		for (u32 i = 0; i < m_legcount; i++)
-			SmoothPathLeg(i);
-
-		remove_invalid(m_points);
-	}
-
-	UpdatePointFlags();
-
-	if (m_flags & 2)
-		UpdateTurnAngles();
-
-	if (m_flags & 4)
-		UpdatePathWidth(5);
-
-	if (m_flags & 0x40)
-		PrintPath();
+	const CAiMapLoc &invalid = reinterpret_cast<const CAiMapLoc &>(CAiMapLoc::invalid);
+	u32 count = m_points.size();
+	m_points.erase(std::remove_if(m_points.begin(), m_points.end(), [&invalid](const point &p) { return p.m_loc.x == invalid.x && p.m_loc.y == invalid.y; }), m_points.end());
+	return count - m_points.size();
 }
 
 /* @socom-skeleton stub SmoothPath__7CAiPathFv */
-bool CAiPath::SmoothPath()
+/* s2_proto 0x1c4e70: deviating; only with flag 1 or when forced; the points' vector is shrunk to its size */
+bool CAiPath::SmoothPath(bool force)
 {
-	/* 0x195130: as PostProcess's smoothing */
+	/* 0x195130 */
 	if (m_points.size() == 0 || m_state != ::PATH_STATE::COMPLETE)
+		return false;
+
+	if (!force && !(m_flags & 1))
 		return false;
 
 	for (u32 i = 0; i < m_legcount; i++)
 		SmoothPathLeg(i);
 
-	remove_invalid(m_points);
+	CompactPoints();
+	points(m_points).swap(m_points);
 	return true;
 }
 
+/* s2_proto 0x1c38c0: new; the next point to walk to is taken off; false when there is none */
+bool CAiPath::PopPoint(CAiMapLoc *loc)
+{
+	if (m_points.size() == 0)
+		return false;
+
+	if (loc != NULL)
+		*loc = m_points.back().m_loc;
+
+	m_points.pop_back();
+	return true;
+}
+
+/* s2_proto 0x1c63a0: new; the second argument is dropped (its one caller, PathPlanAbort, hands -1; a status then. guess) */
+void CAiPath::SetState(CAiPath::PATH_STATE state, int)
+{
+	m_state = (::PATH_STATE)state;
+}
+
+/* s2_proto 0x1c63b0: new; another path's flags, legs, stats and points, not its planner, type or template; false while a plan of the other one
+ * runs. ELF quirk kept: this path's own plan is not looked at. Caller CSealCtrlAi::SetRoute (0x2a2970 (s2)) */
+bool CAiPath::CopyFrom(const CAiPath &other)
+{
+	if (other.m_state == ::PATH_STATE::PLANNING || other.m_state == ::PATH_STATE::INQUEUE || other.m_state == ::PATH_STATE::ABORT)
+		return false;
+
+	m_flags = other.m_flags;
+	m_app_flags = other.m_app_flags;
+	m_legcount = other.m_legcount;
+	m_planleg = other.m_planleg;
+	m_curleg = other.m_curleg;
+	m_waypts = other.m_waypts;
+	m_maps = other.m_maps;
+	m_stats = other.m_stats;
+	m_state = other.m_state;
+	m_status = other.m_status;
+	m_length = other.m_length;
+	m_tolerance = other.m_tolerance;
+	m_search_limit = other.m_search_limit;
+	m_snake_len = other.m_snake_len;
+	m_points = other.m_points;
+	m_pathId++;
+
+	if (m_flags & 0x40)
+		PrintPath("dbg_path");
+
+	return true;
+}
+
+/* s2_proto 0x1c4e00: new; the ground this kind of path wants, which a smoothed line should not leave: cover (soil 2, 4, 5 or 12)
+ * for a stealth path, road (3) for a basic one, any for the others */
+bool CAiPath::IsSmoothableCell(const CAiCell *cell) const
+{
+	if (m_type == ::PATH_TYPE::PATH_STEALTH)
+		return cell->m_soil == 2 || cell->m_soil == 4 || cell->m_soil == 5 || cell->m_soil == 12;
+
+	if (m_type == ::PATH_TYPE::PATH_BASIC)
+		return cell->m_soil == 3;
+
+	return true;
+}
+
+/* what SmoothPathLeg hands its line walks: the path, and which of the line's two ends lie on ground the path wants
+ * (IsSmoothableCell; set at the first cell). guess: the names */
+struct SMOOTH_LINE
+{
+	CAiPath *m_path;
+	u32 m_ends; /* 1 the start, 2 the end */
+};
+
 /* @socom-skeleton stub _SmoothLineCallback__FRC19MAP_LINEWALK_STRUCTPv */
 /* release 0x194920: deviating; the altitude step read from m_alt_quant (+0xb4) */
+/* s2_proto 0x1c4790: deviating; the line keeps to the ground the path wants where both its ends lie on it, and off it otherwise; soil 13 stops it */
 bool _SmoothLineCallback(const MAP_LINEWALK_STRUCT &walk, void *data)
 {
 	/* 0x194f80: as _TravelLineCallback (walkable; on soil 11 not climbing), and - for a path
 	 * with flag 8 and a template - only through the template's cells. 0x194920 (release):
-	 * the map's m_alt_quant for the step the prototype computed from the bounding box */
-	CAiPath *path = (CAiPath *)data;
+	 * the map's m_alt_quant for the step the prototype computed from the bounding box.
+	 * SOCOM 2: then the cell's ground (IsSmoothableCell): with both ends of the line on the wanted ground every cell
+	 * must be; with none or only the start on it, none may be; with only the end on it, none but the end's cell */
+	SMOOTH_LINE *line = (SMOOTH_LINE *)data;
+	CAiPath *path = line->m_path;
 	CAiCell *cell = walk.m_cell;
 
 	if (cell == NULL)
 		return false;
 
-	bool ok = CAiMap::IsWalkable(cell);
+	bool ok = CAiMap::IsWalkable(cell) && cell->m_soil != 13;
 
 	if (ok && cell->m_soil == 11 && walk.m_prev != cell && walk.m_prev != NULL)
 	{
-		const CAiMap *map = walk.m_map;
-		f32 prev = map->m_bbox.m_min.y + map->m_alt_quant * (f32)walk.m_prev->m_altitude;
-		f32 here = map->m_bbox.m_min.y + map->m_alt_quant * (f32)cell->m_altitude;
-
-		if (!(here <= prev))
+		if (walk.m_map->GetCellAltitude(walk.m_prev) < walk.m_map->GetCellAltitude(cell))
 			ok = false;
 	}
 
 	if (ok && (path->m_flags & 8) && path->m_template != NULL)
 		ok = path->m_template->PointInPath(walk.m_loc, NULL);
 
-	return ok;
+	if (!ok)
+		return false;
+
+	if (walk.m_t == 0.0f)
+	{
+		CAiCell *end = walk.m_map->GetCell(walk.m_start, 0);
+
+		if (end != NULL && path->IsSmoothableCell(end))
+			line->m_ends |= 1;
+
+		end = walk.m_map->GetCell(walk.m_end, 0);
+
+		if (end != NULL && path->IsSmoothableCell(end))
+			line->m_ends |= 2;
+
+		return true;
+	}
+
+	switch (line->m_ends)
+	{
+	case 0:
+	case 1:
+		return !path->IsSmoothableCell(cell);
+	case 2:
+		return (walk.m_loc.x == walk.m_end.x && walk.m_loc.y == walk.m_end.y) || !path->IsSmoothableCell(cell);
+	case 3:
+		return path->IsSmoothableCell(cell);
+	}
+
+	return true;
 }
 
 /* port: inline in SmoothPathLeg (three times): whether a point may be smoothed away - not a
- * cell with an action of type 1 or (0x1944ec (release)) 4, and on a stealth path not soil 2,
- * 4, 5 or 12. The prototype also kept a shadowed walkable cell on a stealth path; the
- * release does not test the shadow */
-static bool smooth_point_ok(const CAiPath *path, CAiMap *map, const CAiMapLoc &loc)
+ * cell with an action of type 1 or (0x1944ec (release)) 4. SOCOM 1 also kept the cover of a stealth path here; the line walk
+ * looks after that in SOCOM 2 */
+static bool smooth_point_ok(CAiMap *map, const CAiMapLoc &loc)
 {
-	CAiCell *cell = ((u32)(u16)loc.y < map->m_ny && loc.x < map->m_nx) ? map->GetCell(loc) : NULL;
+	CAiCell *cell = map->GetCell(loc, 0);
 
-	if (cell != NULL && cell->m_action)
+	if (cell != NULL && cell->HasAction())
 	{
 		u32 type = map->GetCellAction(loc)->m_type;
 
@@ -666,15 +748,12 @@ static bool smooth_point_ok(const CAiPath *path, CAiMap *map, const CAiMapLoc &l
 			return false;
 	}
 
-	if ((u8)path->m_type != 2)
-		return true;
-
-	u32 soil = cell->m_soil; /* ELF: cell not NULL-tested here */
-	return !(soil == 2 || soil == 4 || soil == 12 || soil == 5);
+	return true;
 }
 
 /* @socom-skeleton stub SmoothPathLeg__7CAiPathFi */
 /* release 0x194220: deviating; an action of type 4 is kept like a door (type 1); a stealth path no longer keeps shadowed cells */
+/* s2_proto 0x1c43c0: deviating; a point of a stealth path in cover may go too: the line walk judges the ground, with a record of its own */
 bool CAiPath::SmoothPathLeg(int leg)
 {
 	/* 0x194700: along a leg (-1: the leg being planned), from its start, each point whose
@@ -705,8 +784,9 @@ bool CAiPath::SmoothPathLeg(int leg)
 		point &a = m_points[anchor];
 		point &m = m_points[mid];
 		point &n = m_points[mid - 1];
-		bool ok = smooth_point_ok(this, map, a.m_loc) && smooth_point_ok(this, map, m.m_loc) && smooth_point_ok(this, map, n.m_loc)
-			&& map->WalkLine(a.m_loc, n.m_loc, _SmoothLineCallback, this, 0.200000003f /* 0x3e4ccccd */);
+		SMOOTH_LINE line = { this, 0 };
+		bool ok = smooth_point_ok(map, a.m_loc) && smooth_point_ok(map, m.m_loc) && smooth_point_ok(map, n.m_loc)
+			&& map->WalkLine(a.m_loc, n.m_loc, _SmoothLineCallback, &line, 0.200000003f /* 0x3e4ccccd */);
 
 		if (ok)
 		{
@@ -725,7 +805,10 @@ bool CAiPath::SmoothPathLeg(int leg)
 }
 
 /* @socom-skeleton stub UpdateTurnAngles__7CAiPathFv */
-void CAiPath::UpdateTurnAngles()
+/* s2_proto: removed; a point has no angle any more */
+#ifdef SOCOM_PORT
+/* SOCOM 1's UpdateTurnAngles, kept until zSeal is SOCOM 2's: CSealCtrlAi::PathFollowTick slows down by the angle; the target's (0x2a7100 (s2)) does not */
+void CAiPath::PortTurnAngles()
 {
 	/* 0x194470: each inner point's turn: the angle between the steps into and out of it (in
 	 * walking order); pi/2 where the maps change, 0 at a repeated point. The next point (the
@@ -757,12 +840,15 @@ void CAiPath::UpdateTurnAngles()
 		}
 	}
 }
+#endif
 
 /* @socom-skeleton stub UpdatePointFlags__7CAiPathFv */
 /* release 0x193c40: deviating; flag 4 by soil (2, 4, 5, 12) only, no longer for a shaded walkable cell */
+/* s2_proto 0x1c40d0: deviating; flag 2 only where the point's map is not the one of the leg's goal; a leg without a map is passed over */
 void CAiPath::UpdatePointFlags()
 {
-	/* 0x1940a0: in walking order, the points at a leg's goal (and the one after) get flag 2;
+	/* 0x1940a0: in walking order, the points at a leg's goal (and the one after) get flag 2 (SOCOM 2: only when the point
+	 * lies on another map than that goal: the way through a map's regions has its legs on one map);
 	 * a point gets 1 when the cell of the point after it is an action cell, and 4 when that
 	 * cell is of soil 2, 4, 5 or 12 (ELF: the flags go on the point before the cell's). The
 	 * prototype also gave 4 for a shaded walkable cell; 0x193c40 (release) does not */
@@ -787,8 +873,12 @@ void CAiPath::UpdatePointFlags()
 
 		if (prev.m_loc.x == boundary.x && prev.m_loc.y == boundary.y)
 		{
-			prev.m_flags |= 2;
-			cur.m_flags |= 2;
+			if (prev.m_loc.m_mapid != boundary.m_mapid)
+			{
+				prev.m_flags |= 2;
+				cur.m_flags |= 2;
+			}
+
 			leg++;
 			map = leg < m_legcount ? m_maps[leg] : NULL;
 
@@ -798,7 +888,10 @@ void CAiPath::UpdatePointFlags()
 			continue;
 		}
 
-		CAiCell *cell = map->GetCell(cur.m_loc); /* the map is not NULL-tested, as the ELF (0x194268) */
+		if (map == NULL)
+			continue;
+
+		CAiCell *cell = map->GetCell(cur.m_loc, 0);
 
 		if (cell == NULL)
 			continue;
@@ -814,6 +907,7 @@ void CAiPath::UpdatePointFlags()
 }
 
 /* @socom-skeleton stub UpdatePathWidth__7CAiPathFUi */
+/* s2_proto 0x1c3ef0: deviating; compiler only; a point is 8 bytes */
 void CAiPath::UpdatePathWidth(unsigned int max)
 {
 	/* 0x193e80 (PostProcess, plan_complete with flag 4): every point, walked from the next one
@@ -850,6 +944,7 @@ void CAiPath::UpdatePathWidth(unsigned int max)
 }
 
 /* @socom-skeleton stub SetSnakeLength__7CAiPathFUi */
+/* s2_proto 0x1c3dc0: deviating; compiler only; the vectors' clear are called */
 void CAiPath::SetSnakeLength(unsigned int len)
 {
 	/* 0x193d40 (CZSealBody::SetSnakePathUpdate): a snake path keeps the last `len` cells its
@@ -877,7 +972,8 @@ void CAiPath::SetSnakeLength(unsigned int len)
 
 /* @socom-skeleton stub AddSnakePoint__7CAiPathFRC9CAiMapLoc */
 /* release 0x193400: deviating; a second argument: a cell met again among the first ones of the trail cuts the newer points off */
-void CAiPath::AddSnakePoint(const CAiMapLoc &loc, int lookback)
+/* s2_proto 0x1c3910: deviating; the new front point gets flags (a third argument); flag 8 leaves it without a width; the front cell met again is not added a second time */
+void CAiPath::AddSnakePoint(const CAiMapLoc &loc, int lookback, u8 flags)
 {
 	/* 0x193930 (CZSealBody::UpdateAiMapLoc): a new cell at the front of the trail (the
 	 * oldest drops off past m_snake_len); m_length keeps the largest city-block distance
@@ -885,18 +981,12 @@ void CAiPath::AddSnakePoint(const CAiMapLoc &loc, int lookback)
 	 * there (5 at most); the path id changes. 0x193400 (release): a new second argument
 	 * (guess: its name; UpdateAiMapLoc passes a static 3): when the cell is at index 1 ..
 	 * lookback of the trail (x and y), the points before it are dropped and it stays at the
-	 * front (width and path id as above, m_length untouched) */
+	 * front (width and path id as above, m_length untouched). SOCOM 2: the front point takes `flags`, whichever way
+	 * it came; UpdateAiMapLoc hands 8 while bit 6 of the seal's byte 0x105d (s2) is set (0x2f05b8 (s2)): no width then */
 	if (m_snake_len == 0)
 		return;
 
 	u32 n = m_points.size();
-	point p;
-	p.m_loc = loc;
-	p.m_width = 0;
-	p.m_flags = 0;
-	p.m_unused = 0;
-	p.m_angle = 0.0f;
-
 	int found = -1;
 
 	if (n != 0 && lookback != 0)
@@ -916,7 +1006,11 @@ void CAiPath::AddSnakePoint(const CAiMapLoc &loc, int lookback)
 	if (n == 0)
 	{
 		m_points.reserve(m_snake_len);
-		m_points.push_back(p);
+		m_points.push_back(point(loc));
+	}
+	else if (found == 0)
+	{
+		/* only the flags and the width below */
 	}
 	else if (found > 0)
 	{
@@ -943,18 +1037,26 @@ void CAiPath::AddSnakePoint(const CAiMapLoc &loc, int lookback)
 
 		u32 count = n < m_snake_len - 1 ? n : m_snake_len - 1;
 		memmove(&m_points[1], &m_points[0], count * sizeof(point));
-		m_points[0] = p;
+		m_points[0] = point(loc);
 	}
 
-	CAiMap* map = AiMaps.GetMapByIndex(loc.m_mapid);
+	m_points[0].m_flags = flags;
 
-	if (map != NULL)
-		m_points[0].m_width = map->GetLocationWidth(loc, 5);
+	if (flags & 8)
+		m_points[0].m_width = 0;
+	else
+	{
+		CAiMap* map = AiMaps.GetMapByIndex(loc.m_mapid);
+
+		if (map != NULL)
+			m_points[0].m_width = map->GetLocationWidth(loc, 5);
+	}
 
 	m_pathId++;
 }
 
 /* @socom-skeleton stub SetPathType__7CAiPathFQ27CAiPath9PATH_TYPE */
+/* s2_proto 0x1c3890: deviating; compiler only; one branch less */
 bool CAiPath::SetPathType(CAiPath::PATH_TYPE type)
 {
 	/* 0x1938f0: not while a plan runs */
@@ -967,11 +1069,71 @@ bool CAiPath::SetPathType(CAiPath::PATH_TYPE type)
 /* @socom-skeleton stub PassesThrough__7CAiPathFRC9CAiMapLocQ26CAiMap3DIRi */
 /* release: removed; its only caller CSealCtrlAi::LadderClimbTick was rewritten and no longer asks the path (zSeal) */
 
+/* s2_proto 0x55a2e8: new; PrintPath's text of a location, a static of a function that is in line there. guess: the name */
+static char loc_text[64];
+
 /* @socom-skeleton stub PrintPath__7CAiPathCFv */
-void CAiPath::PrintPath() const
+/* s2_proto 0x1c3510: deviating; a channel to print to, which goes unused: it builds a line for every point in walking order and drops it */
+void CAiPath::PrintPath(const char *) const
 {
-	/* 0x193630: the ELF's output is compiled out (it walks the points and their cell names
-	 * and prints nothing). port: a trace line instead. */
+	/* 0x193630: the ELF's output is compiled out (SOCOM 1 walked the points and their cell names) */
+	int first, last;
+
+	for (u32 i = 0; i < m_legcount; i++)
+		GetLegBoundary(first, last, i);
+
+	u32 leg = 0;
+	CAiMapLoc start, goal;
+
+	if (m_legcount != 0)
+	{
+		start = m_waypts[0];
+		goal = m_waypts[1];
+	}
+	else
+		start.x = start.y = start.m_mapid = goal.x = goal.y = goal.m_mapid = 0; /* port: the ELF leaves them unset */
+
+	int k = 0;
+
+	for (points::const_iterator p = m_points.end(); p != m_points.begin(); k++)
+	{
+		--p;
+		char line[128];
+		sprintf(loc_text, "%2d:%4d,%4d", (int)p->m_loc.m_mapid, (int)p->m_loc.x, (int)p->m_loc.y);
+		sprintf(line, "  pt %2d:  %s width=%d", (int)(m_points.size() - 1) - k, loc_text, (int)p->m_width);
+
+		if (p->m_flags & 2)
+			strcat(line, " LINK");
+
+		if (p->m_flags & 1)
+			strcat(line, " ACTION");
+
+		if (start.x == p->m_loc.x && start.y == p->m_loc.y)
+			strcat(line, " LEG_START");
+
+		if (goal.x == p->m_loc.x && goal.y == p->m_loc.y)
+		{
+			strcat(line, " LEG_END");
+			leg++;
+			u32 next = leg == (u32)-1 ? m_planleg : leg;
+
+			if (next < m_legcount)
+			{
+				start = m_waypts[next * 2];
+				goal = m_waypts[next * 2 + 1];
+			}
+		}
+
+		CAiMap::name *name = AiMaps.GetCellName(p->m_loc);
+
+		if (name != NULL)
+		{
+			strcat(line, " (");
+			strcat(line, name->m_name);
+			strcat(line, ")");
+		}
+	}
+
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("AIPATH: path %p state %d status %d legs %u points %u", this, (int)m_state, (int)m_status, m_legcount, (u32)m_points.size());
 #endif
@@ -980,6 +1142,7 @@ void CAiPath::PrintPath() const
 /* release 0x193150: new; CAiPath::FindPoint (name: the user's decision, name sheet row 24): whether a point lies on
  * the location's cell (x and y; the map id is not compared) and, when asked, its index from the
  * front; caller CAiSBreach::Tick (zSeal) */
+/* s2_proto 0x1c3440: deviating; compiler only; a point is 8 bytes */
 bool CAiPath::FindPoint(const CAiMapLoc &loc, unsigned int *index) const
 {
 	if (m_points.size() == 0)
@@ -1002,6 +1165,7 @@ bool CAiPath::FindPoint(const CAiMapLoc &loc, unsigned int *index) const
 }
 
 /* @socom-skeleton stub PointInPath__7CAiPathCFRC9CAiMapLocPUi */
+/* s2_proto 0x1c3330: deviating; compiler only; a point is 8 bytes */
 bool CAiPath::PointInPath(const CAiMapLoc &loc, unsigned int *left) const
 {
 	/* 0x193540: on a path with widths (flag 4), a point within its width (city-block
@@ -1044,6 +1208,7 @@ struct AVOID_WALK
  * of AddAvoidPoints: the walk's own start cell goes on; a cell both lines can be travelled to
  * (from the start) and from (to the path's end) is kept as found and stops the walk; any other
  * goes on while the distance walked is within the limit */
+/* s2_proto 0x1c3230: deviating; compiler only; the registers */
 static bool _avoid_walk_cb(const MAP_LINEWALK_STRUCT &walk, void *data)
 {
 	AVOID_WALK *avoid = static_cast<AVOID_WALK *>(data);
@@ -1062,16 +1227,7 @@ static bool _avoid_walk_cb(const MAP_LINEWALK_STRUCT &walk, void *data)
 
 /* release 0x192e80: new; CAiPath::point::point(const CAiMapLoc &) (name: the user's decision, name sheet 2 row 263):
  * the location's map id, x and y; width, flags and the unused bits 0, the angle 0 */
-CAiPath::point::point(const CAiMapLoc &loc)
-{
-	m_loc.m_mapid = loc.m_mapid;
-	m_loc.x = loc.x;
-	m_loc.y = loc.y;
-	m_width = 0;
-	m_flags = 0;
-	m_unused = 0;
-	m_angle = 0.0f;
-}
+/* SOCOM 2 has it in line wherever a point is made: it is in zai.h */
 
 /* release 0x192870: new; CAiPath::AddAvoidPoints (name: the user's decision, name sheet row 23; its arguments are
  * guesses too): on a complete path (state 4), whose last point is dropped first when it is the
@@ -1081,6 +1237,7 @@ CAiPath::point::point(const CAiMapLoc &loc)
  * at the path's end, unless a plan runs (state 1, 2 or 3). The path id changes and the path is
  * printed (flag 0x40) when a point was added; the result. Caller CAiSAvoid::SetAvoidGoal
  * 0x2f9cb0 (release) (zSeal) */
+/* s2_proto 0x1c2d40: deviating; the cell found is added with InsertPathLoc, so not when the path's end lies on it already */
 bool CAiPath::AddAvoidPoints(const CAiMapLoc &from, const CPnt3D *pos, const CAiMapLoc &avoid, int width)
 {
 	if (m_points.size() == 0 || m_state != ::PATH_STATE::COMPLETE)
@@ -1137,31 +1294,31 @@ bool CAiPath::AddAvoidPoints(const CAiMapLoc &from, const CPnt3D *pos, const CAi
 	found.m_mapid = map->m_mapid;
 	found.x = walk.m_found.x;
 	found.y = walk.m_found.y;
-	bool added = false;
-	u8 state = (u8)m_state;
-
-	if (!(state == 2 || state == 1 || state == 3))
-	{
-		if (m_points.size() == 0)
-		{
-			m_points.push_back(point(found));
-			m_state = ::PATH_STATE::COMPLETE;
-			added = true;
-		}
-		else if (m_state == ::PATH_STATE::COMPLETE)
-		{
-			m_points.push_back(point(found));
-			added = true;
-		}
-	}
-
-	if (added)
-	{
-		m_pathId++;
-
-		if (m_flags & 0x40)
-			PrintPath();
-	}
-
-	return added;
+	return InsertPathLoc(found, map);
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* 0x1c67f0 (s2), changed: compiler only; library instance; the vector of CAiPath::point: resize */
+/* 0x1c68f0 (s2), changed: compiler only; library instance; the range of CAiPath::point: remove_copy */
+/* 0x1c7040 (s2), changed: compiler only; library instance; the vector of CAiPath::point: erase */
+/* 0x1c71a0 (s2), changed: compiler only; library instance; the vector of CAiPath::point: reserve */
+/* 0x54a210 (s2), changed: the static initialisers of this file */
+/* 0x192e50, 0x192e60, 0x192f60, 0x193380, 0x193390, 0x1933b0, 0x1933f0, 0x193890, 0x193c30 (release), gone in SOCOM 2: library instances: the parts of the older library's */
+/* 0x195b20, 0x196230 (release), gone in SOCOM 2: library instances: the parts of the older library's */
+/* s2_proto 0x1c4f40: new; library instance; std::vector<CAiPath::point,std::allocator<CAiPath::point>>::~vector */
+/* s2_proto 0x1c4fa0: new; library instance; std::vector<CAiPath::point,std::allocator<CAiPath::point>>::swap */
+/* s2_proto 0x1c4fe0: new; library instance; std::vector<CAiPath::point,std::allocator<CAiPath::point>>::vector */
+/* s2_proto 0x1c69b0: new; library instance; std::__vector_imp<CAiPath::point,std::allocator<CAiPath::point>,0>::__init<CAiPath::point_const*> */
+/* s2_proto 0x1c6b90: new; library instance; std::__vector_imp<CAiPath::point,std::allocator<CAiPath::point>,0>::do_assign */
+/* s2_proto 0x516a50: new; the string "  pt%2d:  %s width=%d" */
+/* s2_proto 0x516a68: new; the string " LINK" */
+/* s2_proto 0x516a70: new; the string " ACTION" */
+/* s2_proto 0x516a78: new; the string " LEG START" */
+/* s2_proto 0x516a88: new; the string " LEG_END" */
+/* s2_proto 0x516a98: new; the string " (" */
+/* s2_proto 0x516aa0: new; the string ")", the end of PrintPath's list */
+/* s2_proto 0x516aa8: new; the string "dbg_path" */
+/* s2_proto 0x516ae0: new; the string "vector length error\n" */
+/* s2_proto 0x516b00: new; the string "vector::reserve length error\n" */
+/* s2_proto 0x516b20: new; the string "%2d:%4d,%4d" */
+/* s2_proto: removed; 0x460d30, 0x460d50: the strings "Memory allocation failure" and "vector::reserve length error" are at 0x516ae0 and 0x516b00 (s2) */

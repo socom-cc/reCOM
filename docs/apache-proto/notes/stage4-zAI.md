@@ -150,3 +150,157 @@ In modules not worked yet; the behaviour is kept unless said:
   SOCOM 1's older format, on which the target's reader crashes (`_resolveB`, 0x271a58), and so does ours. That comes with zReader's new format (`stage4-zReader.md`), not with this
   part: the older map code read them with the same function. By reading, a boot with SOCOM 1's data stops there; none was made.
 - What the bytes +0x14 of a layer and +8 of a row mean: nothing reads them.
+
+# Part 2: the map set, the planner, paths and events
+
+Files: `ai_maps.cpp`, `ai_astar.cpp`, `ai_path.cpp`, `ai_events.cpp`, `ai_main.cpp`, `ai_search.cpp`, and their declarations in `zai.h`. Map rows: 153
+deviating, 63 new, 52 removed functions. Written 2026-12-23.
+
+Second agent: pending.
+
+## What SOCOM 2 changed (part 2)
+
+**The search.** The planners are called `CStealthPlanner`, `CBasicPlanner` and `CRestrainedPlanner`, and have one more virtual function, `is_goal`, which
+the search asks (0x1b31c0). The two lists of a search belong to the file (0x561d90 the open nodes, 0x561db0 the closed ones) and are made once, by
+`ai::ReservePathPlanner` (0x1b3b10): 1024 and 24576 entries. They never grow; a search that fills one fails with status 6. A closed node is
+only its location. A step into water costs a `CBasicPlanner` 5 more, one off the road 1.5 times the path's bias (was 0.8). A cell with an action of type 6 is left
+along the action's own direction only. `CAiPath::SetPlanner` gives a path a planner of the caller's.
+
+**Paths.** A point is 8 bytes; its turn angle and `UpdateTurnAngles` are gone. Flag 2 of a point stands only where the map changes. Smoothing (`SmoothPath`,
+`SmoothPathLeg`) looks at the ground: where both ends of a line lie on the ground the path's kind wants, the line has to keep to it, else it has to
+keep off it; soil 13 stops it. The points it drops are first set to `CAiMapLoc::invalid` and taken out by `CompactPoints`. What a finished plan needs is
+`plan_finish` (0x1c5030). New: `PopPoint`, `SetState`, `CopyFrom`. `InsertPathLoc` adds nothing on the cell the path ends on. A trail's point (`AddSnakePoint`) has
+flags, and none is added twice.
+
+**`CAiMapLoc::invalid` is all ones** (0x516a40): map 63 too. The release's has map 0. Our source had 0 in all of it, a cell of map 0: a fault since SOCOM 1's release,
+corrected here with the places that relied on it (see "Touched outside the files of part 2").
+
+**The map set.** `ReadMapSet` closes the open set first and keeps the set's path (+0xdd). `GetLocation`'s two tolerances are file-level variables.
+`ComputeLineVisibility` goes from a height over a cell to a point. `RegisterPathPlan` begins its walk along the route at the second node. `ExtendPath` is told where the
+walker stands. `GetBoundary` gives the bits of the location's own map, where the release looked at map 0's cell. New: `DeleteMaps`, `GetMapByLoc`, `GetSporeCount`,
+`FindTraversableNeighbor`, `Dist`, `DistSq`, `AbortPathPlan`. Everywhere a location outside its row has no cell.
+
+**Events.** The types have new numbers:
+
+| type | SOCOM 1 | SOCOM 2 | | type | SOCOM 1 | SOCOM 2 |
+|---|---|---|---|---|---|---|
+| UNKNOWN to VOICE | 0 to 4 | the same | | HELPATTACK, now HELPME | 12 | 9 |
+| CORPSE | 6 | 5 | | ALARM | 13 | 10 |
+| WEPHIT | 5 | 6 | | LIGHTSOFF, now LIGHTS | 14 | 11 |
+| WEPFIRE | 8 | 7 | | DOOR | 7 | 12 |
+| EXPLOSION | 9 | 8 | | SURRENDER, GETDOWN | 10, 11 | gone |
+
+The end ("any type") is 13. `GetEventRadius` (0x1b0810) tells how far a type is heard: 40, 100 or 200. `GetNextEvent` hands on how far away the event lies.
+A seal's handle of an event is the id alone.
+
+**Noise.** `ai::AddNoise` has four forms: two add noise in all three directions (0x1af360, 0x1af350), two only level (0x1af2f0, 0x1af300, through `GetRandomNoise`
+0x1af3b0). The one `ComputeThrowFireParams` calls is level now: its throws miss sideways, no longer upwards.
+
+## Guesses (part 2)
+
+- Names: `water`, `non_path` for the static, `most_open`, `most_closed`, `open_list`, `closed_list`, `find_open`, `plan_finish`, `CompactPoints`, `IsSmoothableCell`,
+  `SMOOTH_LINE` and its members, `loc_text`, `min_duration`, `default_radius`, `generic_radius`, `entity_radius`, `height_tolerance` at file level, `m_mapset`, `m_distSq`,
+  `ASTAR_FAILURE_LISTFULL`, `AIE_HELPME`, `AIE_LIGHTS` (their texts are the target's).
+- That the two new forms of `AddNoise` and `GetRandomNoise` take their range by pointer. The machine code is the same for a reference; in C++ the forms must differ in something.
+- The second argument of `CAiPath::SetState`: dropped by the target; a status.
+
+## Quirks of the target kept in the source (part 2)
+
+- `PathPlanImmediate` while the queue's front path is in the middle of its search mixes the nodes of both: they share the lists.
+- `find_path`: after a failure one more node is taken off the heap; "no open nodes" overwrites a failure found with the last node.
+- `ResetPathPlan` goes back to leg 0, not to the leg that was running. A path in the state ABORT at the front of the queue holds it for the whole tick.
+- `GetSporeLocation` takes the remainder signed. `FindTraversableNeighbor` counts each neighbour twice and asks the global set.
+- `ReadMapSet` leaves a path of 512 or more characters without an end. A map that fails to read is dropped but not deleted.
+- `Close` leaves the persistent events where they are.
+- `PrintPath` builds a line of text for every point and drops it.
+- `GetSporeLocation` writes the directions out with 0.707, `GetDirVec` has 0.5 * sqrt(2). The release did so too; ours called `GetDirVec` and is corrected.
+
+## Where the source stands apart from the target
+
+Port only, under `SOCOM_PORT`:
+
+- The first search reserves the two lists when nobody has (`CGame::StartEngine` does not yet).
+- `find_path` looks at eight directions only: for an action of type 6 with direction 8 the target reads past its table of neighbours.
+- `CAiPath::PortTurnAngles` (SOCOM 1's `UpdateTurnAngles`) and the point's angle: our `PathFollowTick` slows down by them.
+- `AIE_SURRENDER` and `AIE_GETDOWN` have the numbers 14 and 15, past the end.
+- `CAiMaps::ComputeLineVisibility` between two cells, with SOCOM 1's densities, for zSeal and the turret.
+
+Not port only:
+
+- Three classes of guard are in every build: a NULL own cell counts as shade 0 (`GetInterpolatedShadow`; the target reads address 2 or 3), a point past the last leg is passed over
+  (`UpdatePathWidth`; the target calls through NULL), and places where the target reads an unset local get a value.
+- The port's library takes nodes of equal cost off a heap in another order than Metrowerks', so the port may take the other of two paths of one cost.
+- `CAiEventHandle` keeps the state and the data zSeal's `HandleEvent` wants. `CAiMaps` keeps its shape with the port's lists.
+- `Rfloat`'s and `CAiPath::point`'s constructors and `CAiEvent`'s destructor are in `zai.h`: the target has them in line everywhere.
+- One template with several rows (`ReadCellTable`, `_saturate`) has one mark that names all instances. The release marks 0x182660 and 0x182090 stood above functions
+  whose classes have SOCOM 2's names now (`CBasicPlanner`, `CStealthPlanner`); they are plain comments with the same text, like 0x19e1f0 in part 1.
+
+## Touched outside the files of part 2
+
+Behaviour kept unless said. The numbers of the events were written out in `seal_ai.cpp` (three masks) and `seal_control.cpp` (a 12); they are names now. Raw 0, 1 and 2
+kept their meaning. No table is indexed by the type but `m_event_time` (15 entries, `zseal.h`; types up to 12 reach it). `port/` has no event numbers.
+
+- `zseal.h`: the declarations in `ai`.
+- `seal_ai.cpp`: the masks; HELPME; `type == ENTITY || WEPHIT`; CORPSE twice; `OnWeaponHit` calls the pointer form of `AddNoise` (as 0x2afdf4);
+  `PathFollowTick` presets the altitude of a climb and asks `GetAltitude(loc, &altitude)` (as 0x2a74a0); `m_close_door` starts as `invalid`, `SetRoute` compares x and y with it;
+  `PrintPath`'s channel. Behaviour changed: `ComputeThrowFireParams` gets level noise, as the target's (0x29f0fc).
+- `seal_aievent.cpp`: the new names. The later of two events wins by the greater number: that order is the new one, with SURRENDER and GETDOWN above all.
+- `orders.cpp`: SURRENDER, GETDOWN. `seal_control.cpp`: HELPME. `seal_tasks.cpp`: a goal starts as `invalid`.
+- `seal_env.cpp`: `AddSnakePoint`'s flags are 0; a call of `GetAltitude` without a use is gone. `seal_aifollow.cpp`: `ExtendPath` gets the body's place. `seal_aistate.cpp`: no
+  `FindCoverLoc` without a map.
+- `ai_vis.cpp`: five marks. `ai_mapwalk.cpp`: a comment. `zmath.h`: the mark of `_close_enough` (0x1cd010) and a comment.
+- `ai_maps.cpp`, `GetClosestRegion`: a region holds a location only on its own map (0x1c8570). The release did not ask; neither pass had seen it before the emulator did. The two
+  tests on missing centres are the coordinator's.
+- Script names "LIGHTSOFF", "HELPATTACK", "SURRENDER" and "GETDOWN" now give the caller's fallback, as in the target.
+
+## Owed by others (part 2)
+
+- **zGame:** `CGame::StartEngine` calls `ai::ReservePathPlanner` last (0x243ae4).
+- **zSeal:**
+  - `HandleEvent` (0x32d430) calls `ComputeLineVisibility(here, &event->m_pos, 15.0f, false)`; `CSealCtrl::ComputeVisibility` between two cells is gone. Ours use the old form.
+  - `PathFollowTick` (0x2a7100) does not slow down at turns. `UpdateAiMapLoc` calls `AddSnakePoint` with flags 8 while bit 6 of the seal's byte 0x105d is set, also on the same
+    cell then (0x2f05d4), and has warning messages (0x2f0788 to 0x2f089c).
+  - The free `FindTraversableNeighbor` (0x1c7b90) goes through `CAiMaps::FindTraversableNeighbor`, `SetAction` too (0x324b24); `CAiSPlan`: `Dist` (0x325e04), `AbortPathPlan`
+    (0x3261ec), `SetPlanner` (0x325f00); `SetRoute`: `CopyFrom` (0x2a2970).
+  - `PostSoundEvent`, `PlayAiSound`, `CAiSBreach::Tick` and `ActTestIntimidate` (0x4ee540) take their radius from `GetEventRadius`. The orders to surrender and to get down
+    without their events. The event handle of 4 bytes.
+- **zFTS:** `findAlign` asks `GetSporeCount` (0x2302bc).
+- **zVehicle:** the turret's line between two points (0x1d6690, there since part 1).
+
+## Data (part 2)
+
+`ReadMapSet` loads what part 1's section Data says: SOCOM 2's prototype set whole, and the release's sets once they are written as version 22 (as they are, version 23, they are
+refused). SOCOM 1's own set (the demo's m8, version 19) was not run here; the packed readers in it are known to crash both readers.
+
+## Checks (part 2)
+
+- Emulator (the target's instructions against this source built by the port's compiler): 30 runs, 39686 calls, 0 differences at the end. All values are compared as raw 32-bit words, no
+  tolerance. Map sets: SOCOM 2's prototype set M51 and the release's MP2, MP6, M52, M53, M61, M71, M83, read as version 22.
+  - Whole path searches (`PathPlanImmediate`): 540, short, long and impossible ones, with all four kinds of planner and with limits. The same path, cost, node counts and status, up to 17614
+    nodes and 302 points. After each, a random run of the other path functions on the path found.
+  - `RegisterPathPlan` across maps with the queue ticked in time slices: 108 plans; aborts, resets and flushes between. The planner's clock is a counter on both sides.
+  - `ReRoute` (part 1's, never run before): 261 calls, on routes made up between real regions or cells; no set tried has routes. The same.
+  - Legs through a map's own routes (flag 0x20) on made-up regions and routes: 498. `ExtendPath`, with and without a template path: 2163. Trails (`AddSnakePoint`): 3167.
+  - `ReadMapSet` and all tables, the functions of the map set, `FindCoverLoc`, `FindLookLoc`; events, noise and the helpers of `ai_main.cpp`. `CAiMaps::CreateGraph` on three sets
+    cut to two links a map.
+- The tests found two faults, both corrected: the directions of `GetSporeLocation`, and the map id `GetClosestRegion` asks for. `GetClosestRegion` ran with the coordinator's
+  two tests put into a copy, not as it stands in this commit.
+- Reached: 15778 of 17753 (88%) instructions of the six files. Not reached: the constructor of `CAiEvent`, `Initalize`, `Open` over a pool that is not empty, `SetPlanner`,
+  `PathPlanExecute` without legs while the path is being planned, `~CAiMaps`, the exact `elevate` and `Extrapolate`, two accessors, and the growing and
+  the destructors of library containers. The authored ones among them were compared by reading.
+- Stand-ins on both sides, so not compared: the file's `Open`, `fread`, `fseek` and `Close`, `rand` (one generator), memory allocation, `new` and `delete`, the string functions, `memcpy`,
+  `__cxa_atexit`, the hooks of the port library's lists. Only in the target: `region::GetCenter` gives the region's map id, which the target leaves unset. Only in ours: the
+  heap functions of the search are Metrowerks', because the port's library breaks ties in another order.
+- Left out, as the target crashes there or reads what is not set: `UpdatePathWidth` with a point past the last leg, `GetFirstEvent` with a class that does not exist, `GetNextEvent` without
+  a position (ours crashes too).
+- Not run by the emulator: the edits outside zAI, compared by reading.
+- `sweep.sh`, fail 0: zAI 15, zSeal 28, zFTS 15, Apps/FTS 39, zAnim 9, zCamera 4, zCharacter 1, zEntity 5, zGame 3, zInput 4, zSound 8, zVehicle 3, zWeapon 9, zMath 5 units: every
+  directory that includes a changed header. No whole-tree build.
+- Test hooks, with and without the trace: 40 compile; `spawn/hook_spawn.cpp` fails for an older reason.
+- Literals: 1028 with their word, 0 off. `audit docblocks`, `audit source-trace`, `guard provider`, `audit docs --strict`: ok.
+- `srcmarks.py --all`: 0 findings in both lanes (after the merge, with the tool's rules for templates and overloads).
+
+## Open points (part 2)
+
+- Nothing was booted: neither the port nor the target ran a mission with this code.
+- Whether a type 6 action with direction 8 occurs outside the sets tested.

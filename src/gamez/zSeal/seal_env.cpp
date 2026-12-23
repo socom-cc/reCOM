@@ -545,7 +545,7 @@ void CZSealBody::UpdateAiMapLoc()
 				{
 					/* release 0x48de34: new; AddSnakePoint's second argument, a guarded static 3 (guard 0x48de38 (release)). guess: the name */
 					static s32 snake_point_arg = 3;
-					m_snakePath.AddSnakePoint(loc, snake_point_arg);
+					m_snakePath.AddSnakePoint(loc, snake_point_arg, 0);
 				}
 
 				if (changed)
@@ -3476,8 +3476,6 @@ int CZSealBody::HandleFallingDamage(float impact)
 		}
 		else
 		{
-			CAiMapLoc loc = m_mapLocValid;
-			AiMaps.GetAltitude(loc);
 			GetPosW();
 			damage = 3;
 		}

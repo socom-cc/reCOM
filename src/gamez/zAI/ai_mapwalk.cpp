@@ -450,7 +450,7 @@ bool CAiMap::WalkLine(const CAiMapLoc &from, const CAiMapLoc &to, bool (*callbac
 {
 	/* 0x1a7570: the line between the two cells' positions (GetCellPos: an action cell's
 	 * moved by offset_length); false when either is off the map. The walk record starts at
-	 * CAiMapLoc::invalid (all 0), so the start cell is offered first. */
+	 * CAiMapLoc::invalid (no cell), so the start cell is offered first. */
 	MAP_LINEWALK_STRUCT walk;
 	walk.m_map = this;
 	walk.m_start = from;

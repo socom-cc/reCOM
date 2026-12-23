@@ -2940,6 +2940,7 @@ public:
 	static bool do_aimap_collide; /* do_aimap_collide__2ai 0x475d50 (1 byte): the player also uses the AI map's cell repel (PostComputeNextPosition 0x24fc10); port: defined in seal_ai.cpp */
 	enum LINE_TYPE { }; /* port: unproven: passed by value per the mangled name; kind and enumerators not in DWARF */
 	static void FlushPlannerQueue();
+	static void ReservePathPlanner(); /* 0x1b3b10 (s2), new */
 	static bool PathPlanBegin(CAiPath *); /* 0x1810d0 returns 1 */
 	static unsigned char PathPlanAddLeg(CAiMap *, const CAiMapLoc &, const CAiMapLoc &);
 	static void PathPlanAbort();
@@ -2955,6 +2956,9 @@ public:
 	template <class T> static T & _interp(const T &, const T &, float, T &); /* the CPnt3D instance 0x1a9a80 (release), new (zAI's ai_mapwalk.cpp); the float one 0x26c870 is removed */
 	static CPnt3D * AddNoise(const CPnt3D *, CPnt3D *, const PNT2D &);
 	static CPnt3D * AddNoise(CPnt3D *, const PNT2D &);
+	static CPnt3D * GetRandomNoise(CPnt3D *, const PNT2D *);            /* 0x1af3b0 (s2), new: no height */
+	static CPnt3D * AddNoise(const CPnt3D *, CPnt3D *, const PNT2D *); /* 0x1af300 (s2), new: with GetRandomNoise */
+	static CPnt3D * AddNoise(CPnt3D *, const PNT2D *);                  /* 0x1af350 (s2), new: with MakeNoise */
 	static void elevate(CPnt3D &, float, float);
 	static bool quadratic(float, float, float, float &, float &); /* 0x17e070 returns 0/1 (real roots); static: no this */
 	static int get_clock_direction(const CPnt3D *); /* 0x17de90: the clock hour 1..12; static: no this */

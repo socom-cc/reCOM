@@ -73,12 +73,27 @@
 #include <strings.h> /* strcasecmp */
 
 /* @socom-skeleton stub NoExpire__8CAiEvent */
+/* s2_proto 0x516380: deviating; compiler only; the same float */
 const float CAiEvent::NoExpire = -99.0f;
 
 /* @socom-skeleton stub bit_count__8CAiEvent */
+/* s2_proto: removed; (0x48c7ac) not paired in the data map, but the same object: 0x557c44 (s2) */
+/* s2_proto 0x557c44: new; the same object, 32 */
 int CAiEvent::bit_count = 32;
 
+/* s2_proto 0x557c48: new; the shortest an expiring event lasts (in line in the release). guess: the name */
+static float min_duration = 0.100000002f /* 0x3dcccccd */;
+
+/* how far the types of event are heard (GetEventRadius). guess: the names */
+/* s2_proto 0x557c4c: new */
+static float default_radius = 100.0f;
+/* s2_proto 0x557c50: new; GENERIC */
+static float generic_radius = 200.0f;
+/* s2_proto 0x557c54: new; ENTITY */
+static float entity_radius = 40.0f;
+
 /* @socom-skeleton stub nextId__8CAiEvent */
+/* s2_proto 0x559068: deviating; compiler only; the same counter; the next word, 0x55906c (s2), is Tick's sum */
 u32 CAiEvent::nextId;
 
 /* @socom-skeleton stub m_pool__8CAiEvent */
@@ -91,9 +106,11 @@ std::list<CAiEvent *> CAiEvent::m_inuse; /* the live events that expire */
 std::list<CAiEvent *> CAiEvent::m_persist; /* the live events without expiry (NoExpire) */
 
 /* @socom-skeleton stub m_callbacks__8CAiEvent */
+/* s2_proto 0x561d70: deviating; compiler only; the same list */
 std::list<CAiEventCallback> CAiEvent::m_callbacks;
 
 /* @socom-skeleton stub GetEventString__8CAiEventFQ28CAiEvent5EVENT */
+/* s2_proto 0x1b08a0: deviating; the types' new numbers; HELPME and LIGHTS for HELPATTACK and LIGHTSOFF, no SURRENDER and GETDOWN */
 const char * CAiEvent::GetEventString(CAiEvent::EVENT event)
 {
 	/* 0x180000 */
@@ -104,25 +121,28 @@ const char * CAiEvent::GetEventString(CAiEvent::EVENT event)
 	case AIE_POINT: return "POINT";
 	case AIE_ENTITY: return "ENTITY";
 	case AIE_VOICE: return "VOICE";
-	case AIE_WEPHIT: return "WEPHIT";
 	case AIE_CORPSE: return "CORPSE";
-	case AIE_DOOR: return "DOOR";
+	case AIE_WEPHIT: return "WEPHIT";
 	case AIE_WEPFIRE: return "WEPFIRE";
 	case AIE_EXPLOSION: return "EXPLOSION";
-	case AIE_SURRENDER: return "SURRENDER";
-	case AIE_GETDOWN: return "GETDOWN";
-	case AIE_HELPATTACK: return "HELPATTACK";
+	case AIE_HELPME: return "HELPME";
 	case AIE_ALARM: return "ALARM";
-	case AIE_LIGHTSOFF: return "LIGHTSOFF";
+	case AIE_LIGHTS: return "LIGHTS";
+	case AIE_DOOR: return "DOOR";
+#ifdef SOCOM_PORT
+	case AIE_SURRENDER: return "SURRENDER"; /* for zSeal's traces */
+	case AIE_GETDOWN: return "GETDOWN";
+#endif
 	default: return "UNKNOWN";
 	}
 }
 
 /* @socom-skeleton body GetEventRate__8CAiEventFQ28CAiEvent5EVENT */
+/* s2_proto 0x1b0850: deviating; the types' new numbers */
 f32 CAiEvent::GetEventRate(EVENT event)
 {
 	/* 0x17ffb0: the least time between two events of a type from one seal
-	 * (CSealCtrl::CreateAiEvent); only HELPATTACK (12) is limited */
+	 * (CSealCtrl::CreateAiEvent); only HELPME (9) is limited */
 	f32 rate = 0.0f;
 
 	switch (event)
@@ -132,17 +152,15 @@ f32 CAiEvent::GetEventRate(EVENT event)
 	case AIE_POINT:
 	case AIE_ENTITY:
 	case AIE_VOICE:
-	case AIE_WEPHIT:
 	case AIE_CORPSE:
-	case AIE_DOOR:
+	case AIE_WEPHIT:
 	case AIE_WEPFIRE:
 	case AIE_EXPLOSION:
-	case AIE_SURRENDER:
-	case AIE_GETDOWN:
 	case AIE_ALARM:
-	case AIE_LIGHTSOFF:
+	case AIE_LIGHTS:
+	case AIE_DOOR:
 		break;
-	case AIE_HELPATTACK:
+	case AIE_HELPME:
 		rate = 5.0f;
 	default:
 		break;
@@ -151,7 +169,19 @@ f32 CAiEvent::GetEventRate(EVENT event)
 	return rate;
 }
 
+/* s2_proto 0x1b0810: new; how far an event of a type is heard: 40 for ENTITY, 200 for GENERIC, 100 for the others */
+f32 CAiEvent::GetEventRadius(EVENT event)
+{
+	switch ((s8)event)
+	{
+	case AIE_ENTITY: return entity_radius;
+	case AIE_GENERIC: return generic_radius;
+	default: return default_radius;
+	}
+}
+
 /* @socom-skeleton stub GetEventFromString__8CAiEventFPCcQ28CAiEvent5EVENT */
+/* s2_proto 0x1b0690: deviating; the types' new numbers, 13 of them */
 CAiEvent::EVENT CAiEvent::GetEventFromString(const char *name, CAiEvent::EVENT fallback)
 {
 	/* 0x17ff30: the type of that name (any case), else the fallback */
@@ -168,6 +198,7 @@ CAiEvent::EVENT CAiEvent::GetEventFromString(const char *name, CAiEvent::EVENT f
 }
 
 /* @socom-skeleton stub Open__8CAiEventFUi */
+/* s2_proto 0x1b04b0: deviating; compiler only; the list's erase is called */
 void CAiEvent::Open(unsigned int bits)
 {
 	/* 0x17fe70: the seal count new events get bits for; the in-use list is emptied.
@@ -180,6 +211,7 @@ void CAiEvent::Open(unsigned int bits)
 }
 
 /* @socom-skeleton stub Close__8CAiEventFv */
+/* s2_proto 0x1b04a0: deviating; compiler only; the lists are emptied by FreeEventList */
 void CAiEvent::Close()
 {
 	/* 0x17fca0 (CMission::Close, ReOpen_Unload2): the bit counter back to 32, every in-use
@@ -187,7 +219,13 @@ void CAiEvent::Close()
 	 * SOCOM 1's vis maps, gone in SOCOM 2). ELF quirk kept: the persistent list is left as it
 	 * is */
 	bit_count = 32;
+	FreeEventList();
+}
 
+/* s2_proto 0x1b0510: new; every in-use event is moved to the pool, then every pooled one deleted; both lists are emptied (in line in Close in
+ * the release) */
+void CAiEvent::FreeEventList()
+{
 	for (std::list<CAiEvent *>::iterator i = m_inuse.begin(); i != m_inuse.end(); ++i)
 		m_pool.push_back(*i);
 
@@ -203,6 +241,7 @@ void CAiEvent::Close()
 }
 
 /* @socom-skeleton stub Acquire__8CAiEventFv */
+/* s2_proto 0x1b02c0: deviating; compiler only; the constructor and Initalize in line */
 CAiEvent * CAiEvent::Acquire()
 {
 	/* 0x17f9f0: a cleared event - the pool's first, or a new one - with the next id */
@@ -226,6 +265,7 @@ CAiEvent * CAiEvent::Acquire()
 
 /* @socom-skeleton stub Create__8CAiEventFP8CAiEvent */
 /* release 0x17ea90: deviating; an expiring event's duration is raised to at least 0.1 (the literal 0x48c7b0 (release), in bit_count's row) */
+/* s2_proto 0x1b01d0: deviating; compiler only; the 0.1 is 0x557c48 (s2) */
 CAiEvent * CAiEvent::Create(CAiEvent *event)
 {
 	/* 0x17f8f0: the filled-in event goes live (persistent without expiry, else in-use), then
@@ -237,8 +277,8 @@ CAiEvent * CAiEvent::Create(CAiEvent *event)
 	}
 	else
 	{
-		if (event->m_duration < 0.100000002f /* 0x3dcccccd */)
-			event->m_duration = 0.100000002f; /* 0x3dcccccd */
+		if (event->m_duration < min_duration)
+			event->m_duration = min_duration;
 
 		m_inuse.push_back(event);
 	}
@@ -250,6 +290,7 @@ CAiEvent * CAiEvent::Create(CAiEvent *event)
 }
 
 /* @socom-skeleton stub Release__8CAiEventFP8CAiEvent */
+/* s2_proto 0x1b0120: deviating; compiler only; the lists' remove and insert are called */
 void CAiEvent::Release(CAiEvent *event)
 {
 	/* 0x17f840: off its live list and into the pool */
@@ -263,6 +304,7 @@ void CAiEvent::Release(CAiEvent *event)
 
 /* @socom-skeleton stub Tick__8CAiEventFfPv */
 /* release 0x17e900: deviating; the time is summed in a new static (0x48d304 (release), in nextId's row) and spent at once: the vis maps and events tick with the sum */
+/* s2_proto 0x1b0080: deviating; compiler only; the sum at 0x55906c (s2); its compare with itself is gone */
 bool CAiEvent::Tick(float dT, void *)
 {
 	/* 0x17f780 (task CAiEventTick 4.5; SOCOM 1 ticked its vis maps first): every in-use event counts down;
@@ -303,6 +345,7 @@ bool CAiEvent::Tick(float dT, void *)
 }
 
 /* @socom-skeleton stub GetFirstEvent__8CAiEventFQ28CAiEvent11EVENT_CLASS */
+/* s2_proto 0x1affb0: deviating; "any type" is 13 now; the cursor's new last member is left unset */
 CAiEvent::iterator CAiEvent::GetFirstEvent(CAiEvent::EVENT_CLASS which)
 {
 	/* 0x17f660: a cursor at the start of the in-use (0) or persistent (1) list (no list
@@ -321,6 +364,7 @@ CAiEvent::iterator CAiEvent::GetFirstEvent(CAiEvent::EVENT_CLASS which)
 }
 
 /* @socom-skeleton stub GetNextEvent__8CAiEventFPC6CPnt3DRQ28CAiEvent8iteratorf */
+/* s2_proto 0x1afe00: deviating; the squared distance of the event found is handed on in the cursor, for one without a range too */
 CAiEvent * CAiEvent::GetNextEvent(const CPnt3D *pos, CAiEvent::iterator &it, float scale)
 {
 	/* 0x17f4a0: the next event in the cursor's list whose type is in its mask (and is its
@@ -355,23 +399,22 @@ CAiEvent * CAiEvent::GetNextEvent(const CPnt3D *pos, CAiEvent::iterator &it, flo
 				continue;
 		}
 
-		if (event->m_rangeSq == 0.0f)
-		{
-			found = event;
-			continue;
-		}
-
 		CPnt3D d;
 		event->m_pos.Sub(pos, &d);
+		f32 distSq = d.x * d.x + d.y * d.y + d.z * d.z;
 
-		if (d.x * d.x + d.y * d.y + d.z * d.z < event->m_rangeSq * scale)
+		if (event->m_rangeSq == 0.0f || distSq < event->m_rangeSq * scale)
+		{
+			it.m_distSq = distSq;
 			found = event;
+		}
 	}
 
 	return found;
 }
 
 /* @socom-skeleton stub __ct__8CAiEventFv */
+/* s2_proto 0x1afd20: deviating; compiler only; Initalize in line */
 CAiEvent::CAiEvent()
 {
 	/* 0x17f330: bits for bit_count seals, then cleared (Initalize) */
@@ -381,15 +424,10 @@ CAiEvent::CAiEvent()
 	Initalize();
 }
 
-/* port: the destructor 0x17fc20 (this file's artifact; no skeleton fence was generated): the
- * bit words are freed */
-CAiEvent::~CAiEvent()
-{
-	zfree(m_bits.m_vec);
-	m_bits.m_vec = NULL;
-}
+/* the destructor 0x17fc20 (this file's artifact; no skeleton fence was generated) is in zai.h: SOCOM 2 has it in line */
 
 /* @socom-skeleton stub Initalize__8CAiEventFv */
+/* s2_proto 0x1afc60: deviating; compiler only; the registers and their order */
 void CAiEvent::Initalize()
 {
 	/* 0x17f270: no duration, at the origin, no type/owner/id/userdata, not visible, no seal
@@ -409,6 +447,7 @@ void CAiEvent::Initalize()
 }
 
 /* @socom-skeleton stub Tick__8CAiEventFf */
+/* s2_proto 0x1afc10: deviating; compiler only; the registers and their order */
 bool CAiEvent::Tick(float dT)
 {
 	/* 0x17f210: an event without expiry never ends; else true once its time has run out */
@@ -420,6 +459,7 @@ bool CAiEvent::Tick(float dT)
 }
 
 /* @socom-skeleton stub MakeMaskEx__8CAiEventFQ28CAiEvent5EVENTe */
+/* s2_proto 0x1afb80: deviating; compiler only; the registers and their order */
 u32 CAiEvent::MakeMaskEx(CAiEvent::EVENT first, ...)
 {
 	/* 0x17f180: 1 << each type of the list up to a -1 */
@@ -439,6 +479,7 @@ u32 CAiEvent::MakeMaskEx(CAiEvent::EVENT first, ...)
 }
 
 /* @socom-skeleton stub Create__9CAiEventQFUi */
+/* s2_proto 0x1afaf0: deviating; a handle is the event's id alone (4 bytes); ours keeps the state and data zSeal's HandleEvent still wants */
 CAiEventHandle * CAiEventQ::Create(unsigned int id)
 {
 	/* 0x17f080: the seal's handle of the event with that id, a new one (state 0, no data)
@@ -456,3 +497,37 @@ CAiEventHandle * CAiEventQ::Create(unsigned int id)
 	push_back(handle);
 	return &back();
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* 0x1b09b0 (s2), changed: compiler only; library instance; the list of CAiEvent *: remove_if */
+/* 0x1b0ac0 (s2), changed: compiler only; library instance; the list of const void *: push_back */
+/* 0x1b0bd0 (s2), changed: compiler only; library instance; the list of const void *: remove_if */
+/* 0x1b0f10 (s2), changed: compiler only; library instance; the list of CAiEventHandle: erase */
+/* 0x1b0fd0 (s2), changed: compiler only; library instance; the list of CAiEventHandle: insert */
+/* 0x1b10d0 (s2), changed: compiler only; library instance; the list of CAiEvent *: remove_copy_if */
+/* 0x1b1220 (s2), changed: compiler only; library instance; the list of CAiEventCallback: erase */
+/* 0x1b1500 (s2), changed: compiler only; library instance; CAiEvent::m_callbacks' destructor */
+/* 0x1b1560 (s2), changed: compiler only; library instance; the event lists' destructor */
+/* 0x17e5c0, 0x17eda0 (release), gone in SOCOM 2: CBits' destructor and GetWordCount, in line; 0x17edb0 PNT3D's assignment, in line */
+/* 0x17e1f0, 0x17e8e0, 0x17e8f0, 0x17eb90, 0x17ee40, 0x17f520, 0x17f530, 0x17f540, 0x17f560 (release), gone in SOCOM 2: library instances: the parts of the older library's */
+/* 0x17f8d0, 0x17f8e0, 0x17fbc0, 0x17fbd0, 0x17fbe0 (release), gone in SOCOM 2: library instances: the parts of the older library's */
+/* s2_proto 0x1b0b50: new; library instance; std::__list_deleter<void_const*,std::allocator<void_const*>>::push_back */
+/* s2_proto 0x1b0b90: new; library instance; std::list<CAiEvent*,std::allocator<CAiEvent*>>::generic_iterator<0>::operator!= */
+/* s2_proto 0x1b0bb0: new; library instance; std::list<CAiEvent*,std::allocator<CAiEvent*>>::generic_iterator<0>::operator++ */
+/* s2_proto 0x1b11c0: new; library instance; std::back_insert_iterator<std::list<CAiEvent*,std::allocator<CAiEvent*>>>::operator= */
+/* s2_proto 0x1b1210: new; library instance; std::__list_deleter<void_const*,std::allocator<void_const*>>::end */
+/* s2_proto 0x1b1320: new; library instance; std::__list_deleter<CAiEventCallback,std::allocator<CAiEventCallback>>::~__list_deleter */
+/* s2_proto 0x1b13a0: new; library instance; std::__list_deleter<CAiEventCallback,std::allocator<CAiEventCallback>>::end */
+/* s2_proto 0x1b13b0: new; library instance; std::__list_deleter<CAiEventCallback,std::allocator<CAiEventCallback>>::begin */
+/* s2_proto 0x1b13c0: new; library instance; std::list<void_const*,std::allocator<void_const*>>::~list */
+/* s2_proto 0x1b1440: new; library instance; std::__list_deleter<void_const*,std::allocator<void_const*>>::begin */
+/* s2_proto 0x1b1450: new; library instance; std::__list_deleter<void_const*,std::allocator<void_const*>>::~__list_deleter */
+/* s2_proto 0x5163e8: new; the string "HELPME" */
+/* s2_proto 0x5163f0: new; the string "LIGHTS" */
+/* s2_proto 0x516400: new; the jump table of GetEventFromString */
+/* s2_proto 0x516440: deviating; compiler only; the jump table of GetEventRate */
+/* s2_proto 0x516480: deviating; compiler only; the jump table of GetEventString */
+/* s2_proto 0x516500: new; the string "zmath_bits.h" */
+/* s2_proto: removed; 0x4607d0: the string "zmath_bits.h" is at 0x516500 (s2) */
+/* s2_proto: removed; 0x460880, 0x460890, 0x460898, 0x4608a8: the strings "SURRENDER", "GETDOWN", "HELPATTACK" and "LIGHTSOFF", with those types or their names */
+/* s2_proto: removed; 0x48d308, 0x48d30c: the empty objects of the _tick calls are on the stack */

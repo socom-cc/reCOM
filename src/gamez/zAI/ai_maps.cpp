@@ -90,6 +90,7 @@ class CAiMaps;
 /* @socom-skeleton end forward */
 
 /* @socom-skeleton stub default_mapset__7CAiMaps */
+/* s2_proto 0x557c88: deviating; compiler only; the same string "aimaps.mps" (0x516b30 (s2)) */
 const char *CAiMaps::default_mapset = "aimaps.mps";
 
 template <class V, class T> bool ReadCellTable(CFileIO &io, V &table); /* ai_mapio.cpp */
@@ -106,9 +107,11 @@ s32 CAiMap::scanline::GetCell(unsigned int x) const
 }
 
 /* @socom-skeleton stub AiMaps */
+/* s2_proto 0x561e00: deviating; the path of the set (+0xdd) is new, 736 bytes */
 CAiMaps AiMaps;
 
 /* @socom-skeleton stub __dt__7CAiMapsFv */
+/* s2_proto 0x1ccec0: deviating; compiler only; the lists' and vectors' destructors, the order of the member reads */
 CAiMaps::~CAiMaps()
 {
 	/* 0x19d790 (static destructor): the set's graph is destroyed; the region (7), name (6)
@@ -119,6 +122,7 @@ CAiMaps::~CAiMaps()
 }
 
 /* @socom-skeleton stub FreeTables__7CAiMapsFv */
+/* s2_proto 0x1ccc70: deviating; compiler only; each table is emptied before it is swapped with an empty one, all of them library code */
 void CAiMaps::FreeTables()
 {
 	/* 0x19d570: the spore, name (6) and region (7) tables are released and the map set's
@@ -135,13 +139,10 @@ void CAiMaps::FreeTables()
 	m_graph = NULL;
 }
 
-/* @socom-skeleton stub Close__7CAiMapsFv */
-void CAiMaps::Close()
+/* s2_proto 0x1cce40: new; Close's loop and FreeTables */
+void CAiMaps::DeleteMaps()
 {
-	/* 0x19d4e0 (CMission::Close): the planner queue flushed, every map taken from the front
-	 * and deleted, the tables freed; the cookie counts the map sets */
-	ai::FlushPlannerQueue();
-
+	/* every map is taken from the front and deleted, then the tables are freed */
 	while (size() != 0)
 	{
 		CAiMap* map = (CAiMap*)front();
@@ -150,10 +151,21 @@ void CAiMaps::Close()
 	}
 
 	FreeTables();
+}
+
+/* @socom-skeleton stub Close__7CAiMapsFv */
+/* s2_proto 0x1ccc30: deviating; the loop and FreeTables are DeleteMaps */
+void CAiMaps::Close()
+{
+	/* 0x19d4e0 (CMission::Close): the planner queue flushed, every map taken from the front
+	 * and deleted, the tables freed; the cookie counts the map sets */
+	ai::FlushPlannerQueue();
+	DeleteMaps();
 	m_cookie++;
 }
 
 /* @socom-skeleton stub Reset__7CAiMapsFv */
+/* s2_proto 0x1ccbd0: deviating; compiler only; the list's iterators in line */
 void CAiMaps::Reset()
 {
 	/* 0x19d460 (CMission::ReOpen_Load: a mission replay): every map's cells reset (action
@@ -163,6 +175,7 @@ void CAiMaps::Reset()
 }
 
 /* @socom-skeleton stub GetMapByIndex__7CAiMapsCFUi */
+/* s2_proto 0x1ccb60: deviating; compiler only; the list's iterators in line */
 CAiMap * CAiMaps::GetMapByIndex(unsigned int index) const
 {
 	/* 0x19d3c0 (inlined by the map-id lookups below): NULL past the end */
@@ -209,15 +222,26 @@ static f32 cell_altitude(const CAiMap *map, const CAiCell *cell)
 	return map->m_bbox.m_min.y + map->m_alt_quant * (f32)cell->m_altitude;
 }
 
+/* what GetLocation(pos) allows; SOCOM 1 had them as statics in it, set at the first call. Its three zeros (0x48c7dc, 0x48c7e0,
+ * 0x48c7e4 (release)) follow at 0x557c94 to 0x557c9c (s2) */
+/* 0x557c8c (s2), new: was a static of GetLocation (0x48d370 (release)) */
+static float floorTolerance = -10.0f;
+/* s2_proto 0x557c90: new; was a static of GetLocation (0x48d378 (release)) */
+static float height_tolerance = 0.5f;
+/* s2_proto 0x557c94: new; a zero of _close_enough, as the next two */
+/* s2_proto 0x557c98: new; the second */
+/* s2_proto 0x557c9c: new; the third */
+
 /* @socom-skeleton stub GetLocation__7CAiMapsFPC6CPnt3DR9CAiMapLoc */
 /* release 0x19c9b0: deviating; soil 10 is skipped only under the first map's m_mes bit; a match within 0.5 must be walkable; a walkable cell on a later floor wins with 0.5 more; m_alt_quant */
+/* s2_proto 0x1cc130: deviating; the tolerances are file level constants; what it finds is the same */
 bool CAiMaps::GetLocation(const CPnt3D *pos, CAiMapLoc &out)
 {
 	/* @socom-skeleton stub floorTolerance$1168 */
-	static float floorTolerance = -10.0f;
+	/* s2_proto: removed; 0x48d370, its guard 0x48d374, 0x48d378, its guard 0x48d37c, the zeros 0x48c7e0 and 0x48c7e4: they are above, 0x557c8c to 0x557c9c (s2) */
+	/* both statics stood here */
 	/* release 0x48d378: new; name: the user's decision, row M35; the height tolerance 0.5 of a match, its guard 0x48d37c; the zero literals 0x48c7e0, 0x48c7e4 (new) and the prototype's zero 0x474d4c (@1198, removed) of the tests
 	 * (the prototype compared with the literal 0.5 inline) */
-	static float height_tolerance = 0.5f;
 
 	/* 0x19c9b0: the cell under a position: the first map (in set order) whose bounds hold it
 	 * in x/z with a cell there that is not soil 10. A height within half a unit of that cell's
@@ -305,6 +329,7 @@ bool CAiMaps::GetLocation(const CPnt3D *pos, CAiMapLoc &out)
 }
 
 /* @socom-skeleton stub GetLocation__7CAiMapsFPCcR9CAiMapLoc */
+/* s2_proto 0x1cc030: deviating; compiler only; the list's iterators in line, a stack copy of the location */
 bool CAiMaps::GetLocation(const char *name, CAiMapLoc &loc)
 {
 	/* 0x19c8e0: the first map that knows the location name; loc's map id is that map's
@@ -324,6 +349,7 @@ bool CAiMaps::GetLocation(const char *name, CAiMapLoc &loc)
 }
 
 /* @socom-skeleton stub GetActionById__7CAiMapsFUiR9CAiMapLocPPQ26CAiMap6action */
+/* s2_proto 0x1cbf60: deviating; compiler only; the list's iterators in line */
 bool CAiMaps::GetActionById(unsigned int id, CAiMapLoc &loc, CAiMap::action **out)
 {
 	/* 0x19c800: the first map holding the action; its location (with the map's index as the
@@ -343,6 +369,7 @@ bool CAiMaps::GetActionById(unsigned int id, CAiMapLoc &loc, CAiMap::action **ou
 }
 
 /* @socom-skeleton stub GetRegion__7CAiMapsFPCcR9CAiMapLoc */
+/* s2_proto 0x1cbeb0: deviating; compiler only; the list's iterators in line */
 CAiMap::region * CAiMaps::GetRegion(const char *name, CAiMapLoc &loc)
 {
 	/* 0x19c720 (the task Parse functions): the first map with a region of that name; loc takes
@@ -368,6 +395,7 @@ CAiMap::region * CAiMaps::GetRegion(const char *name, CAiMapLoc &loc)
 }
 
 /* @socom-skeleton stub GetRegion__7CAiMapsFRC9CAiMapLoc */
+/* s2_proto 0x1cbe10: deviating; compiler only; the list's first node in line */
 CAiMap::region * CAiMaps::GetRegion(const CAiMapLoc &loc)
 {
 	/* 0x19c660 (CTRegion::Tick, CTGoto): on the location's map (NULL off the set), the region
@@ -377,6 +405,7 @@ CAiMap::region * CAiMaps::GetRegion(const CAiMapLoc &loc)
 }
 
 /* @socom-skeleton stub GetCellAction__7CAiMapsFRC9CAiMapLoc */
+/* s2_proto 0x1cbd70: deviating; compiler only; the list's first node in line */
 CAiMap::action * CAiMaps::GetCellAction(const CAiMapLoc &loc)
 {
 	/* 0x19c5a0: the action of the location's cell on its map (NULL off the set) */
@@ -385,48 +414,18 @@ CAiMap::action * CAiMaps::GetCellAction(const CAiMapLoc &loc)
 }
 
 /* @socom-skeleton stub GetBoundary__7CAiMapsFRC9CAiMapLoc */
+/* s2_proto 0x1cbd30: deviating; every map has its own boundary bits; the location is no longer moved onto map 0 */
 unsigned int CAiMaps::GetBoundary(const CAiMapLoc &loc)
 {
 	/* 0x19c120 (CZSealBody::UpdateAiMapLoc: the player's mission boundary warnings): the cell's
-	 * boundary bits (0 none); boundaries live on map 0, so a location on another map is moved
-	 * onto the set's first map (TransformTo, again when that does not land on map 0). 0 off the
-	 * set or the map */
-	if (loc.m_mapid == 0)
-	{
-		CAiMap *map = GetMapByIndex(0);
-		CAiCell *cell = map != NULL ? map->GetCell(loc) : NULL;
-		return cell != NULL ? cell->m_boundary : 0;
-	}
-
-	CAiMap *first = size() != 0 ? (CAiMap *)front() : NULL;
-	CAiMap *map = GetMapByIndex(loc.m_mapid);
-
-	if (map == NULL || first == NULL)
-		return 0;
-
-	CAiMapLoc moved;
-
-	if (!map->TransformTo(loc, first, moved))
-		return 0;
-
-	if (moved.m_mapid == 0)
-	{
-		CAiMap *map0 = GetMapByIndex(0);
-		CAiCell *cell = map0 != NULL ? map0->GetCell(moved) : NULL;
-		return cell != NULL ? cell->m_boundary : 0;
-	}
-
-	first = size() != 0 ? (CAiMap *)front() : NULL;
-	CAiMap *other = GetMapByIndex(moved.m_mapid);
-	CAiMapLoc again;
-
-	if (other != NULL && first != NULL && other->TransformTo(moved, first, again))
-		return GetBoundary(again);
-
-	return 0;
+	 * boundary bits (0 none, or off the set). SOCOM 1 kept the boundaries on map 0 and moved a
+	 * location on another map there (TransformTo) */
+	CAiCell *cell = GetCell(loc);
+	return cell != NULL ? cell->m_boundary : 0;
 }
 
 /* @socom-skeleton stub GetCell__7CAiMapsFRC9CAiMapLoc */
+/* s2_proto 0x1cbc00: deviating; the cell through CAiMap::GetCell: NULL outside the row's span (was the dummy cell) */
 CAiCell * CAiMaps::GetCell(const CAiMapLoc &loc)
 {
 	/* 0x19bfc0 */
@@ -436,28 +435,27 @@ CAiCell * CAiMaps::GetCell(const CAiMapLoc &loc)
 
 /* @socom-skeleton stub GetCellCenter__7CAiMapsFRC9CAiMapLocP6CPnt3D */
 /* release 0x19bc70: deviating; the altitude step read from m_alt_quant (+0xb4) */
+/* s2_proto 0x1cb9e0: deviating; NULL outside the row's span, where SOCOM 1 took the dummy cell */
 CPnt3D * CAiMaps::GetCellCenter(const CAiMapLoc &loc, CPnt3D *out)
 {
 	/* 0x19bc60: the cell's centre in x/z, its quantized altitude in y (the map's y range over
 	 * 1024 steps), moved offset_length along an action's offset direction (offset 8 = none).
-	 * NULL for an unknown map or a location off it */
+	 * NULL for an unknown map or a location without a cell */
 	CAiMap* map = GetMapByIndex(loc.m_mapid);
 
 	if (map == NULL)
 		return NULL;
 
-	if (!((u32)(u16)loc.y < map->m_ny && loc.x < map->m_nx))
-		return NULL;
-
 	CAiCell* cell = map->GetCell(loc);
 
-	if (cell == NULL) /* SOCOM 2's GetCell has no dummy cell */
+	if (cell == NULL)
 		return NULL;
 
 	out->x = map->m_bbox.m_min.x + ((f32)loc.x * map->m_dx + 0.5f * map->m_dx);
 	out->z = map->m_bbox.m_min.z + ((f32)loc.y * map->m_dy + 0.5f * map->m_dy);
 
-	out->y = cell_altitude(map, cell);
+	if (!map->GetCellAltitude(cell, &out->y))
+		out->y = 0.0f;
 
 	if (cell->m_action)
 	{
@@ -476,6 +474,7 @@ CPnt3D * CAiMaps::GetCellCenter(const CAiMapLoc &loc, CPnt3D *out)
 }
 
 /* @socom-skeleton stub GetInterpolatedShadow__7CAiMapsFRC9CAiMapLocPC6CPnt3Db */
+/* s2_proto 0x1cb370: deviating; the cells through CAiMap::GetCell and CAiMap::IsValid; without its own cell the location has no dummy cell to read */
 float CAiMaps::GetInterpolatedShadow(const CAiMapLoc &loc, const CPnt3D *pos, bool inside)
 {
 	/* 0x19b290 (CZSealBody::PostCheckDIDown: the node light): the shadow (0..3) at a point,
@@ -495,6 +494,7 @@ float CAiMaps::GetInterpolatedShadow(const CAiMapLoc &loc, const CPnt3D *pos, bo
 	if (!map->GetInterpolationCells(loc, pos, &step, &w))
 		return 0.0f;
 
+	/* the own cell counts without a test; ELF: for no cell it reads the bytes at 2 and 3 (port: no shadow) */
 	f32 total = 0.0f;
 	f32 sum = 0.0f;
 	CAiMapLoc at;
@@ -508,24 +508,18 @@ float CAiMaps::GetInterpolatedShadow(const CAiMapLoc &loc, const CPnt3D *pos, bo
 		f32 wx = (i & 1) ? 1.0f - w.x : w.x;
 		f32 wy = (i & 2) ? 1.0f - w.y : w.y;
 
-		if (i != 0)
-		{
-			s32 y = (u16)at.y;
-
-			if (!(y >= 0 && (u32)y < map->m_ny))
-				continue;
-
-			const CAiMap::scanline &row = map->m_scanlines[y];
-
-			if (!(at.x >= row.m_start && at.x < row.m_end))
-				continue;
-		}
+		if (i != 0 && !map->IsValid(at))
+			continue;
 
 		CAiCell *cell = map->GetCell(at);
-		u32 shade = cell == NULL ? 0 : inside && cell->m_inside ? 3 : cell->m_shadow; /* no cell: as the dummy cell of SOCOM 1 */
+		int shade = 0;
+
+		if (cell != NULL)
+			shade = inside && cell->IsInside() ? 3 : cell->GetShadow();
+
 		f32 weight = wx * wy;
 		total += weight;
-		sum += (f32)(s32)shade * weight;
+		sum += (f32)shade * weight;
 	}
 
 	if (total < 0.98000002f /* 0x3f7ae148 */)
@@ -538,6 +532,7 @@ float CAiMaps::GetInterpolatedShadow(const CAiMapLoc &loc, const CPnt3D *pos, bo
  * artifact; no skeleton fence was generated): the point's place in the location's cell (0..1
  * from its corner, x and z): towards the nearer neighbour on each axis (-1 at or below half,
  * else +1) and the own cell's weight (0.5 + f, or 1.5 - f). False off the map */
+/* s2_proto 0x1cb7f0: deviating; compiler only; the registers and the order of the stores */
 bool CAiMap::GetInterpolationCells(const CAiMapLoc &loc, const CPnt3D *pos, IPNT2D *step, PNT2D *w) const
 {
 	if (!((u32)(u16)loc.y < m_ny && loc.x < m_nx))
@@ -574,6 +569,7 @@ bool CAiMap::GetInterpolationCells(const CAiMapLoc &loc, const CPnt3D *pos, IPNT
 /* release 0x19b0c0: new; CAiMaps::GetAltitude(const CAiMapLoc &, float *) (name: the user's decision, name sheet 2
  * row 262): the cell's quantized altitude through out, true; false for an unknown map or no
  * cell (out untouched); caller CAiSPathRecover::Tick (zSeal) */
+/* s2_proto 0x1ca900: deviating; through CAiMap::GetCellAltitude: no cell outside the row's span */
 bool CAiMaps::GetAltitude(const CAiMapLoc &loc, float *out)
 {
 	CAiMap *map = GetMapByIndex(loc.m_mapid);
@@ -586,13 +582,13 @@ bool CAiMaps::GetAltitude(const CAiMapLoc &loc, float *out)
 	if (cell == NULL)
 		return false;
 
-	*out = cell_altitude(map, cell);
-	return true;
+	return map->GetCellAltitude(cell, out);
 }
 
 /* port: no skeleton fence for GetBilinearAltitude__6CAiMapCFRC9CAiMapLocPC6CPnt3DPf (annotated
  * as defined in this unit) */
 /* release 0x19a6a0: deviating; the altitude step read from m_alt_quant (+0xb4) */
+/* s2_proto 0x1ca9e0: deviating; the cells through CAiMap::GetCell: none outside a row's span, where SOCOM 1 took the dummy cell (which has no altitude either) */
 bool CAiMap::GetBilinearAltitude(const CAiMapLoc &loc, const CPnt3D *pos, float *out) const
 {
 	/* 0x19a820 (ftsGetAltitudeApprox, on a bilinear cell): the altitude under pos blended from
@@ -636,24 +632,10 @@ bool CAiMap::GetBilinearAltitude(const CAiMapLoc &loc, const CPnt3D *pos, float 
 
 /* @socom-skeleton stub GetAltitude__7CAiMapsFRC9CAiMapLoc */
 /* release 0x19a500: deviating; the altitude step read from m_alt_quant (+0xb4) */
-float CAiMaps::GetAltitude(const CAiMapLoc &loc)
-{
-	/* 0x19a660: the cell's quantized altitude (the map's y range over 1024 steps); 0 for an
-	 * unknown map, a location off it or no cell */
-	CAiMap* map = GetMapByIndex(loc.m_mapid);
-
-	if (map == NULL)
-		return 0.0f;
-
-	CAiCell* cell = map->GetCell(loc);
-
-	if (cell == NULL)
-		return 0.0f;
-
-	return cell_altitude(map, cell);
-}
+/* s2_proto: removed; its callers use the form with the output (0x1ca900 (s2)) */
 
 /* @socom-skeleton stub CanTravelLine__7CAiMapsFRC9CAiMapLocRC9CAiMapLocP9CAiMapLoc */
+/* s2_proto 0x1ca850: deviating; compiler only; the list's first node in line */
 unsigned char CAiMaps::CanTravelLine(const CAiMapLoc &from, const CAiMapLoc &to, CAiMapLoc *blocked)
 {
 	/* 0x19a570: only on one map */
@@ -665,6 +647,7 @@ unsigned char CAiMaps::CanTravelLine(const CAiMapLoc &from, const CAiMapLoc &to,
 }
 
 /* @socom-skeleton stub CanSeeLine__7CAiMapsFRC9CAiMapLocRC9CAiMapLocP9CAiMapLoc */
+/* s2_proto 0x1ca7a0: deviating; compiler only; the list's first node in line */
 unsigned char CAiMaps::CanSeeLine(const CAiMapLoc &from, const CAiMapLoc &to, CAiMapLoc *blocked)
 {
 	/* 0x19a480: only on one map */
@@ -675,9 +658,9 @@ unsigned char CAiMaps::CanSeeLine(const CAiMapLoc &from, const CAiMapLoc &to, CA
 	return map != NULL ? map->CanSeeLine(from, to, blocked) : false;
 }
 
-/* port: the release's visibility walk (0x1a8f20, 0x1a8fe0 (release)), which CAiMap has no more, for this function's callers
- * until they are SOCOM 2's: the cover, and whether a blocking cell was met. Not SOCOM 2's: there the seals look along a
- * line between two points, and HandleEvent's form of this function (0x1d6590 (s2)) takes a height */
+/* port: the release's visibility walk (0x1a8f20, 0x1a8fe0 (release)) and the form of ComputeLineVisibility between two cells
+ * on it, for HandleEvent and CSealCtrl::ComputeVisibility until they are SOCOM 2's. In SOCOM 2 HandleEvent takes the form
+ * with a height below, and ComputeVisibility is gone */
 struct OldVisLineRecord
 {
 	f32 m_cover;
@@ -705,55 +688,58 @@ static bool old_vis_line_callback(const MAP_LINEWALK_STRUCT &walk, void *data)
 	return vis->m_cover < 1.0f;
 }
 
-/* @socom-skeleton stub ComputeLineVisibility__7CAiMapsFRC9CAiMapLocRC9CAiMapLoc */
-/* release 0x199c00: deviating; a third argument passed on; across maps both ends' lines are walked to the other end's position (new 0x1a8e90 (release)) and 1 returned */
+/* port: see OldVisLineRecord. 1 off the map set and across maps, as in the release */
 float CAiMaps::ComputeLineVisibility(const CAiMapLoc &from, const CAiMapLoc &to, bool ignore_blocked)
 {
-	/* 0x19a120 (CSealCtrl::ComputeVisibility): on one map, that map's line visibility (1
-	 * without the map); between map 0 and another the other end was moved onto map 0
-	 * (TransformTo) and measured there. 0x199c00 (release): the new third argument goes to
-	 * CAiMap::ComputeLineVisibility; across maps each end's map walks the line from that end
-	 * to the other end's cell position (GetCellPos inline, the new CPnt3D overload 0x1a8e90
-	 * (release)), and both results are dropped: the answer is 1 (port: those two walks are left out) */
-	if (from.m_mapid == to.m_mapid)
-	{
-		CAiMap *map = GetMapByIndex(from.m_mapid);
+	CAiMap *map = from.m_mapid == to.m_mapid ? GetMapByIndex(from.m_mapid) : NULL;
 
-		if (map == NULL)
-			return 1.0f;
+	if (map == NULL)
+		return 1.0f;
 
-		OldVisLineRecord vis = { 0.0f, 0 };
-		map->WalkLine(from, to, old_vis_line_callback, &vis, 0.200000003f /* 0x3e4ccccd */);
+	OldVisLineRecord vis = { 0.0f, 0 };
+	map->WalkLine(from, to, old_vis_line_callback, &vis, 0.200000003f /* 0x3e4ccccd */);
 
-		if (!ignore_blocked && vis.m_blocked)
-			return 0.0f;
+	if (!ignore_blocked && vis.m_blocked)
+		return 0.0f;
 
-		f32 v = vis.m_cover;
-		saturate<f32>(v, 0.0f, 1.0f);
-		return 1.0f - v;
-	}
+	f32 v = vis.m_cover;
+	saturate<f32>(v, 0.0f, 1.0f);
+	return 1.0f - v;
+}
 
-	return 1.0f;
+/* @socom-skeleton stub ComputeLineVisibility__7CAiMapsFRC9CAiMapLocRC9CAiMapLoc */
+/* release 0x199c00: deviating; a third argument passed on; across maps both ends' lines are walked to the other end's position (new 0x1a8e90 (release)) and 1 returned */
+/* s2_proto 0x1d6590: deviating; from a height over a cell to a point, across the maps, through the walk between points; 1 without the cell */
+float CAiMaps::ComputeLineVisibility(const CAiMapLoc &from, const CPnt3D *to, float height, bool ignore_blocked)
+{
+	/* 0x19a120. SOCOM 2's one caller is HandleEvent (15 over the cell). The rest is the form between two points
+	 * (0x1d6690 (s2)), which the ELF has written out here too */
+	CPnt3D point;
+
+	if (GetCellCenter(from, &point) == NULL)
+		return 1.0f;
+
+	point.y += height;
+	return ComputeLineVisibility(&point, to, ignore_blocked);
 }
 
 /* @socom-skeleton stub RegisterPathPlan__7CAiMapsFRC9CAiMapLocPC9CAiMapLociP7CAiPath */
+/* s2_proto 0x1ca1d0: deviating; the walk along a route across maps begins at the second node, so a leg runs from the start to the first link */
 bool CAiMaps::RegisterPathPlan(const CAiMapLoc &start, const CAiMapLoc *goals, int count, CAiPath *path)
 {
 	/* 0x199870: a path from start through the goals is queued for the planner, one leg per
 	 * goal on the same map; a goal on another map is reached along the map set's graph (its
 	 * nodes are the maps' links, a node's data their CAiMapLoc). Every cell must be walkable. */
-	CAiMap *map = GetMapByIndex(start.m_mapid);
-	CAiCell *cell = map != NULL ? map->GetCell(start) : NULL;
+	CAiMap *map = GetMapByLoc(start);
 
-	if (cell == NULL || !CAiMap::IsWalkable(cell))
+	if (map == NULL || !map->IsWalkable(start))
 		return false;
 
 	for (int i = 0; i < count; i++)
 	{
-		map = GetMapByIndex(goals[i].m_mapid);
-		cell = map != NULL ? map->GetCell(goals[i]) : NULL;
+		map = GetMapByLoc(goals[i]);
 
-		if (cell == NULL || !CAiMap::IsWalkable(cell))
+		if (map == NULL || !map->IsWalkable(goals[i]))
 			return false;
 	}
 
@@ -816,12 +802,12 @@ bool CAiMaps::RegisterPathPlan(const CAiMapLoc &start, const CAiMapLoc *goals, i
 
 				if (graph->BuildRoute(startNode, endNode, &route) && !route.m_nodes.empty())
 				{
-					/* ELF quirk kept: the start node has no location either, so it stands for
-					 * the goal too; the first point off the start's map then begins the chain
-					 * and no leg runs from the start to the first link */
+					/* from the second node on: the first is the start's own, which has no location.
+					 * SOCOM 1 took it for the goal, so no leg ran from the start to the first link */
 					CAiMapLoc prev = from;
+					std::list<CGNode *>::iterator n = route.m_nodes.begin();
 
-					for (std::list<CGNode *>::iterator n = route.m_nodes.begin(); n != route.m_nodes.end(); ++n)
+					for (++n; n != route.m_nodes.end(); ++n)
 					{
 						const CAiMapLoc *loc = static_cast<const CAiMapLoc *>((*n)->m_nodeEx);
 						CAiMapLoc cur = loc != NULL ? *loc : goal;
@@ -867,6 +853,7 @@ bool CAiMaps::RegisterPathPlan(const CAiMapLoc &start, const CAiMapLoc &goal, CA
 
 /* @socom-skeleton stub GetLocationDelta__7CAiMapsFRC9CAiMapLocRC9CAiMapLoc */
 /* release 0x199040: deviating; across maps both ends are moved onto map 0 and measured there; 10000 when a map is missing */
+/* s2_proto 0x1c9f30: deviating; compiler only; the list's first node in line */
 unsigned int CAiMaps::GetLocationDelta(const CAiMapLoc &a, const CAiMapLoc &b)
 {
 	/* 0x199610: the cells between two locations (|dx| + |dy|); across maps a was moved onto
@@ -903,40 +890,53 @@ unsigned int CAiMaps::GetLocationDelta(const CAiMapLoc &a, const CAiMapLoc &b)
 }
 
 /* @socom-skeleton stub SmoothPath__7CAiMapsFR7CAiPath */
+/* s2_proto 0x1c9f10: deviating; not forced */
 void CAiMaps::SmoothPath(CAiPath &path)
 {
 	/* 0x199600: a tail call of CAiPath::SmoothPath */
-	path.SmoothPath();
+	path.SmoothPath(false);
+}
+
+/* s2_proto 0x1c9f20: new; a tail call of ai::AbortPathPlan; caller CAiSPlan::OnSignal */
+bool CAiMaps::AbortPathPlan(CAiPath *path)
+{
+	return ai::AbortPathPlan(path);
 }
 
 /* @socom-skeleton stub ExtendPath__7CAiMapsFR7CAiPathRC9CAiMapLoc */
-bool CAiMaps::ExtendPath(CAiPath &path, const CAiMapLoc &goal)
+/* s2_proto 0x1c9a40: deviating; takes where the walker stands: an empty path and a path of one point are extended from there; no new path id for a goal in sight, and only a path that grew is smoothed */
+bool CAiMaps::ExtendPath(CAiPath &path, const CAiMapLoc &start, const CAiMapLoc &goal)
 {
-	/* 0x199220 (FollowTick): move a path's goal end on to a new goal on the same map: a
-	 * straight walkable line from the old goal appends the new one; else a path following a
-	 * template (flag 8: the master's snake trail) takes the template's points between the
-	 * two, then the goal (both smoothed, turn angles updated). True when extended. */
+	/* 0x199220 (FollowTick): move a path's goal end on to a new goal. A goal in sight of the walker
+	 * begins an empty path, or replaces the one point of a path that has no more (false then, though
+	 * the path did change: the ELF's); a goal in sight of the old one is appended; else a path
+	 * following a template (flag 8: the master's snake trail) takes the template's points between the
+	 * two, then the goal. True when extended, or when the goal is where the path ends. */
 	if (path.m_points.size() == 0)
-		return false;
+	{
+		if (!CanTravelLine(start, goal, NULL))
+			return false;
+
+		path.AppendPathLoc(goal, NULL);
+		return true;
+	}
 
 	CAiMapLoc end = path.m_points[0].m_loc; /* the goal end (points are stored goal first) */
 
-	if (end.m_mapid != goal.m_mapid)
-		return false;
-
-	if (end.x == goal.x && end.y == goal.y)
+	if (end.x == goal.x && end.y == goal.y) /* ELF: the map ids are not compared */
 		return true;
 
-	CAiMap* map = GetMapByIndex(end.m_mapid);
+	if (path.m_points.size() == 1 && CanTravelLine(start, goal, NULL))
+	{
+		path.m_points.back().m_loc = goal;
+		path.IncrementPathId();
+		return false;
+	}
 
-	if (map != NULL && map->CanTravelLine(end, goal, NULL))
+	if (CanTravelLine(end, goal, NULL))
 	{
 		path.AppendPathLoc(goal, NULL);
-
-		if (path.m_flags & 1)
-			path.SmoothPath();
-
-		path.IncrementPathId();
+		path.SmoothPath(false);
 		return true;
 	}
 
@@ -945,37 +945,31 @@ bool CAiMaps::ExtendPath(CAiPath &path, const CAiMapLoc &goal)
 	if (!(path.m_flags & 8) || tmpl == NULL)
 		return false;
 
-	bool extended = false;
 	unsigned int from, to;
 
-	if (tmpl->PointInPath(end, &from))
+	if (!tmpl->PointInPath(end, &from) || !tmpl->PointInPath(goal, &to))
+		return false;
+
+	int step = to < from ? -1 : 1;
+
+	for (unsigned int i = from; i != to; i += step)
 	{
-		if (tmpl->PointInPath(goal, &to))
-		{
-			int step = to < from ? -1 : 1;
-
-			for (unsigned int i = from; i != to; i += step)
-			{
-				CAiPath::point &p = tmpl->m_points[tmpl->m_points.size() - i - 1];
-				path.AppendPathLoc(p.m_loc, GetMapByIndex(p.m_loc.m_mapid));
-			}
-
-			path.AppendPathLoc(goal, GetMapByIndex(goal.m_mapid));
-			extended = true;
-		}
+		CAiPath::point &p = tmpl->m_points[tmpl->m_points.size() - i - 1];
+		path.AppendPathLoc(p.m_loc, GetMapByIndex(p.m_loc.m_mapid));
 	}
 
-	path.SmoothPath();
-	path.UpdateTurnAngles();
-	return extended;
+	path.AppendPathLoc(goal, GetMapByIndex(goal.m_mapid));
+	path.SmoothPath(false);
+	return true;
 }
 
 /* @socom-skeleton stub UpdateActionTables__7CAiMapsFv */
 /* release 0x198990: deviating; the seven region lists reserve the set's region count first; every action's own location takes the map id */
+/* s2_proto 0x1c97c0: deviating; the ex locations of an action no longer take the map id */
 void CAiMaps::UpdateActionTables()
 {
-	/* 0x199010: per map (index = map id): every action's id is reset to invalid and its ex
-	 * locations take the map id; every region takes the map id and, for types 0-6, is listed
+	/* 0x199010: per map (index = map id): every action's id is reset to invalid (SOCOM 1 gave its ex
+	 * locations the map id here); every region takes the map id and, for types 0-6, is listed
 	 * in m_regions[type]. 0x198990 (release): each of the seven lists first reserves room for
 	 * all the set's regions, and the action's own location takes the map id too */
 	u32 regions = 0;
@@ -996,12 +990,6 @@ void CAiMaps::UpdateActionTables()
 		{
 			a->m_actionId = CAiMap::action::invalid[0];
 			a->m_loc.m_mapid = index;
-
-			if (a->m_locExValid)
-			{
-				for (int i = 0; i < 6; i++)
-					a->m_locEx[i].m_mapid = index;
-			}
 		}
 
 		for (CAiMap::regions::iterator r = map->m_regionTable.begin(); r != map->m_regionTable.end(); ++r)
@@ -1016,6 +1004,7 @@ void CAiMaps::UpdateActionTables()
 }
 
 /* @socom-skeleton stub UpdateNameTables__7CAiMapsFv */
+/* s2_proto 0x1c9470: deviating; compiler only; the list's iterators and the name's copy in line */
 void CAiMaps::UpdateNameTables()
 {
 	/* 0x198d10: m_names[type] (types 1-5; 0 is unused) collects every map's names of that
@@ -1062,55 +1051,54 @@ void CAiMaps::UpdateNameTables()
 	}
 }
 
+/* s2_proto 0x1c9430: new; how many spores have the id; caller findAlign */
+int CAiMaps::GetSporeCount(unsigned int id) const
+{
+	CAiMap::spore_range range = { 0, 0, 0, 0 };
+	m_spores.GetSporeRange(id, &range);
+	return range.m_count;
+}
+
 /* @socom-skeleton stub GetSporeLocation__7CAiMapsFUiUiP6CPnt3DP6CPnt3D */
+/* s2_proto 0x1c9210: deviating; the run of the id is CAiMap::spores::GetSporeRange */
 bool CAiMaps::GetSporeLocation(unsigned int id, unsigned int n, CPnt3D *pos, CPnt3D *dir)
 {
 	/* 0x198a00 (ftsNetworkPlayerInit, findAlign: spawn spots): the spores of that id are a run
 	 * of the table (sorted by id); the n-th of them (n wraps by the run's length) gives the
 	 * cell centre and the reverse of its direction. 0 for no spore of the id or a spore off
 	 * the set */
-	s32 count = (s32)m_spores.size();
-	s32 first = -1;
-	s32 last = -1;
+	CAiMap::spore_range range = { 0, 0, 0, 0 };
+	m_spores.GetSporeRange(id, &range);
 
-	for (s32 i = 0; i < count; i++)
+	if (range.m_count <= 0)
+		return false;
+
+	if (!(n < (u32)range.m_count))
+		n = (s32)n % range.m_count; /* ELF quirk kept: signed */
+
+	const CAiMap::spore &spore = m_spores[n + range.m_first];
+
+	if (GetCellCenter(spore.m_loc, pos) == NULL)
+		return false;
+
+	/* the directions are written out here, the diagonals with the rounded 0.707, not GetDirVec's 0.5 * sqrt(2); the release
+	 * did so too */
+	const f32 diagonal = 0.707000018f /* 0x3f34fdf4 */;
+
+	switch (spore.m_dir)
 	{
-		u32 sid = m_spores[i].m_id;
-
-		if (sid < id)
-			continue;
-
-		if (first == -1)
-			first = i;
-
-		if (id < sid)
-		{
-			last = i - 1;
-			break;
-		}
+	case CAiMap::N: dir->x = 0.0f; dir->z = -1.0f; break;
+	case CAiMap::NE: dir->x = diagonal; dir->z = -diagonal; break;
+	case CAiMap::E: dir->x = 1.0f; dir->z = 0.0f; break;
+	case CAiMap::SE: dir->x = diagonal; dir->z = diagonal; break;
+	case CAiMap::S: dir->x = 0.0f; dir->z = 1.0f; break;
+	case CAiMap::SW: dir->x = -diagonal; dir->z = diagonal; break;
+	case CAiMap::W: dir->x = -1.0f; dir->z = 0.0f; break;
+	case CAiMap::NW: dir->x = -diagonal; dir->z = -diagonal; break;
+	default: dir->x = 0.0f; dir->z = -1.0f; break;
 	}
 
-	if (last == -1)
-		last = count - 1;
-
-	if (first == -1)
-		return false;
-
-	s32 run = last - first + 1;
-
-	if (run <= 0)
-		return false;
-
-	if (!(n < (u32)run))
-		n %= (u32)run;
-
-	const CAiMap::spore &spore = m_spores[n + first];
-	CAiMap *map = GetMapByIndex(spore.m_loc.m_mapid);
-
-	if (map == NULL || map->GetCellCenter(spore.m_loc, pos) == NULL)
-		return false;
-
-	CAiMap::GetDirVec((CAiMap::DIR)spore.m_dir, *dir); /* inline in the ELF */
+	dir->y = 0.0f;
 	dir->x = -dir->x;
 	dir->y = -dir->y;
 	dir->z = -dir->z;
@@ -1118,6 +1106,7 @@ bool CAiMaps::GetSporeLocation(unsigned int id, unsigned int n, CPnt3D *pos, CPn
 }
 
 /* @socom-skeleton stub _fixupNode__FP6CGraphP6CGNodebRUiPv */
+/* s2_proto 0x1c90b0: deviating; compiler only; the list's iterators in line; a node's record is at +8 of the 16 byte node (zGraph) */
 void _fixupNode(CGraph *, CGNode *node, bool reading, unsigned int &data, void *user)
 {
 	/* 0x198870: a map-set graph node is a cell link, stored packed (map id << 26 | x << 13 | y) */
@@ -1140,6 +1129,7 @@ void _fixupNode(CGraph *, CGNode *node, bool reading, unsigned int &data, void *
 }
 
 /* @socom-skeleton stub _fixupEdge__FP6CGraphP6CGEdgebRUiPv */
+/* s2_proto 0x1c9090: deviating; compiler only; the order of two instructions */
 void _fixupEdge(CGraph *, CGEdge *edge, bool reading, unsigned int &data, void *)
 {
 	/* 0x198850: no edge data */
@@ -1150,10 +1140,12 @@ void _fixupEdge(CGraph *, CGEdge *edge, bool reading, unsigned int &data, void *
 }
 
 /* @socom-skeleton stub ReadMapSet__7CAiMapsFPCcPCc */
+/* s2_proto 0x1c8e80: deviating; the open set is closed first, the path is kept, a flag marks the reading */
 bool CAiMaps::ReadMapSet(const char *name, const char *dir)
 {
 	/* 0x198680: <dir><name>: a 4-byte header (unused), the AIMAPS_PARAMS, the maps (each a new
-	 * CAiMap; one that fails to read is dropped, ELF quirk kept: not deleted), the set's graph
+	 * CAiMap; one that fails to read is dropped, ELF quirk kept: not deleted; the params' first
+	 * reserved word has bit 2 set from the first map read to the end), the set's graph
 	 * (links between maps), the spore table; then the name/action tables, link check and
 	 * graph. False when the file does not open */
 	CFileIO io;
@@ -1172,9 +1164,11 @@ bool CAiMaps::ReadMapSet(const char *name, const char *dir)
 
 	if (io.Open(path, 1))
 	{
+		opened = true;
+		strncpy(m_mapset, path, sizeof(m_mapset)); /* ELF quirk kept: no end for a path of 512 or more */
+		Close();
 		u32 header = 0;
 		io.fread(&header, 4);
-		opened = true;
 		io.fread(static_cast<AIMAPS_PARAMS*>(this), sizeof(AIMAPS_PARAMS));
 
 		for (u32 i = 0; i < m_map_count; i++)
@@ -1183,8 +1177,9 @@ bool CAiMaps::ReadMapSet(const char *name, const char *dir)
 
 			if (map->Read(io))
 			{
+				map->m_mapid = size();
 				push_back(map);
-				map->m_mapid = size() - 1;
+				m_reserved[0] |= 2;
 			}
 		}
 
@@ -1194,6 +1189,7 @@ bool CAiMaps::ReadMapSet(const char *name, const char *dir)
 		UpdateNameTables();
 		ValidateLinks();
 		CreateGraph(false);
+		m_reserved[0] &= ~2u;
 	}
 
 #ifdef SOCOM_PORT
@@ -1204,6 +1200,7 @@ bool CAiMaps::ReadMapSet(const char *name, const char *dir)
 }
 
 /* @socom-skeleton stub ValidateLinks__7CAiMapsFv */
+/* s2_proto 0x1c8be0: deviating; compiler only; the list's iterators in line */
 void CAiMaps::ValidateLinks()
 {
 	/* 0x198420: per map, a link is kept only when its target map has a link back to it
@@ -1237,6 +1234,7 @@ void CAiMaps::ValidateLinks()
 }
 
 /* @socom-skeleton stub CreateGraph__7CAiMapsFb */
+/* s2_proto 0x1c8940: deviating; compiler only; the list's iterators in line, a node's record at +8 (zGraph) */
 void CAiMaps::CreateGraph(bool rebuild)
 {
 	/* 0x1981a0: keeps the graph read with the set unless asked to rebuild (ReadMapSet passes
@@ -1245,7 +1243,7 @@ void CAiMaps::CreateGraph(bool rebuild)
 	 * one with a node for the link's other end (GetCellLink on the map the link points to) and a
 	 * zero-length edge to it; then, per map, an edge between every two of its links that
 	 * PathPlanImmediate connects, its length the path's. ELF quirk kept: a link to a map past
-	 * the set's end asks a NULL map for its cell link. port: written, untested */
+	 * the set's end asks a NULL map for its cell link. port: compared with the target on three sets */
 	if (!rebuild && m_graph != NULL)
 		return;
 
@@ -1292,6 +1290,7 @@ void CAiMaps::CreateGraph(bool rebuild)
 }
 
 /* @socom-skeleton stub GetCellName__7CAiMapsCFRC9CAiMapLoc */
+/* s2_proto 0x1c88a0: deviating; compiler only; the list's first node in line */
 CAiMap::name * CAiMaps::GetCellName(const CAiMapLoc &loc) const
 {
 	/* 0x1980c0 (CAiPath::PrintPath): the name record of the location's cell; NULL off the set */
@@ -1300,6 +1299,7 @@ CAiMap::name * CAiMaps::GetCellName(const CAiMapLoc &loc) const
 }
 
 /* @socom-skeleton stub GetCellNameString__7CAiMapsCFRC9CAiMapLoc */
+/* s2_proto 0x1c87f0: deviating; compiler only; GetMapByIndex in line; the empty string is 0x516b40 (s2) */
 char * CAiMaps::GetCellNameString(const CAiMapLoc &loc) const
 {
 	/* 0x198060 (SetRoute, CAiSBreach::Tick): the cell's name, "" (0x4494b0) for none */
@@ -1309,6 +1309,7 @@ char * CAiMaps::GetCellNameString(const CAiMapLoc &loc) const
 }
 
 /* @socom-skeleton stub Tile__7CAiMapsFPCQ26CAiMap6regionUiUi */
+/* s2_proto 0x1c8730: deviating; compiler only; the list's first node in line */
 unsigned char CAiMaps::Tile(const CAiMap::region *region, unsigned int value, unsigned int flags)
 {
 	/* 0x197f70 (CTPaint::Tick): the region's map tiles it (CAiMap::Tile); the planner's paths
@@ -1327,6 +1328,7 @@ unsigned char CAiMaps::Tile(const CAiMap::region *region, unsigned int value, un
 }
 
 /* @socom-skeleton stub GetClosestRegion__7CAiMapsFRC9CAiMapLocQ36CAiMap6region4TYPEb */
+/* s2_proto 0x1c8440: deviating; the two centres are CAiMaps::GetCellCenter; a region holds the location only on its own map */
 CAiMap::region * CAiMaps::GetClosestRegion(const CAiMapLoc &loc, CAiMap::region::TYPE type, bool inside)
 {
 	/* 0x1978a0 (CAiSFlee: the safehouse, type 2): of the regions of that type (m_regions[type]:
@@ -1351,7 +1353,7 @@ CAiMap::region * CAiMaps::GetClosestRegion(const CAiMapLoc &loc, CAiMap::region:
 		CAiMap *rmap = GetMapByIndex(it->m_mapid);
 		CAiMap::region *r = rmap != NULL ? rmap->GetRegion(*it) : NULL;
 
-		if (!inside)
+		if (!inside && loc.m_mapid == r->m_loc.m_mapid) /* 0x1c8570 (s2): on the region's map; the release did not ask */
 		{
 			s32 dx = (s32)loc.x - (s32)r->m_loc.x;
 			s32 dy = (s32)(u16)loc.y - (s32)(u16)r->m_loc.y;
@@ -1384,6 +1386,7 @@ CAiMap::region * CAiMaps::GetClosestRegion(const CAiMapLoc &loc, CAiMap::region:
 
 /* @socom-skeleton stub GetRegionTypeContainer__7CAiMapsFQ36CAiMap6region4TYPERC9CAiMapLoc */
 /* release 0x197040: deviating; a region on another map than the location's is passed over */
+/* s2_proto 0x1c8280: deviating; compiler only; the list's and the vector's iterators in line */
 CAiMap::region * CAiMaps::GetRegionTypeContainer(CAiMap::region::TYPE type, const CAiMapLoc &loc)
 {
 	/* 0x1976d0: the first region of that type (m_regions[type]: their corner locations) whose
@@ -1412,6 +1415,7 @@ CAiMap::region * CAiMaps::GetRegionTypeContainer(CAiMap::region::TYPE type, cons
 }
 
 /* @socom-skeleton stub GetRandomLoc__7CAiMapsFPCQ26CAiMap6regionR9CAiMapLoc */
+/* s2_proto 0x1c7f60: deviating; compiler only; the map and the walkable test as calls (0x1c8200, 0x1c8110 (s2)) */
 bool CAiMaps::GetRandomLoc(const CAiMap::region *region, CAiMapLoc &loc)
 {
 	/* 0x197340 (CAiSFlee): up to 8 random cells of the region (rand() % width / height from
@@ -1425,10 +1429,9 @@ bool CAiMaps::GetRandomLoc(const CAiMap::region *region, CAiMapLoc &loc)
 		loc.x = region->m_loc.x + x;
 		loc.y = (u16)region->m_loc.y + y;
 		loc.m_mapid = region->m_loc.m_mapid;
-		CAiMap *map = GetMapByIndex(loc.m_mapid);
-		CAiCell *cell = map != NULL ? map->GetCell(loc) : NULL;
+		CAiMap *map = GetMapByLoc(loc);
 
-		if (cell != NULL && CAiMap::IsWalkable(cell))
+		if (map != NULL && map->IsWalkable(loc))
 			return true;
 	}
 
@@ -1436,6 +1439,7 @@ bool CAiMaps::GetRandomLoc(const CAiMap::region *region, CAiMapLoc &loc)
 }
 
 /* @socom-skeleton stub SetRegionType__7CAiMapsFPCQ26CAiMap6regionQ36CAiMap6region4TYPE */
+/* s2_proto 0x1c7c80: deviating; compiler only; std::remove and vector::erase as calls (0x1c7df0, 0x1c7db0 (s2)) */
 bool CAiMaps::SetRegionType(const CAiMap::region *region, CAiMap::region::TYPE type)
 {
 	/* 0x1971c0 (CTPaint::Tick, CTMap::Tick): the region takes the type and its corner moves
@@ -1466,6 +1470,7 @@ bool CAiMaps::SetRegionType(const CAiMap::region *region, CAiMap::region::TYPE t
 }
 
 /* @socom-skeleton stub SetOccupied__7CAiMapsFRC9CAiMapLocRC9CAiMapLocUi */
+/* s2_proto 0x1c7bf0: deviating; the cells through CAiMaps::GetCell: nothing outside a row's span, where SOCOM 1 marked the dummy cell */
 void CAiMaps::SetOccupied(const CAiMapLoc &from, const CAiMapLoc &to, unsigned int)
 {
 	/* 0x196e60 (UpdateAiMapLoc, CZSealBody::OnDeath): the occupied mark moves from one cell to
@@ -1482,3 +1487,119 @@ void CAiMaps::SetOccupied(const CAiMapLoc &from, const CAiMapLoc &to, unsigned i
 	if (cell != NULL)
 		cell->m_occupied = 1;
 }
+
+/* s2_proto 0x1c76c0: new; a cell to stand on: the location itself, else the middle of the walkable cells round it */
+bool CAiMaps::FindTraversableNeighbor(const CAiMapLoc &loc, CAiMapLoc &out)
+{
+	/* each walkable neighbour counts itself and the walkable ones beside it in the ring; the first with the most is
+	 * taken, and the search ends at one with both. Callers FindTraversableNeighbor(const CPnt3D *, CAiMapLoc &)
+	 * 0x1c7b90 (s2) and CAiSAction::SetAction (zSeal). ELF: the map set is the global's, not this one's, and the map is
+	 * not NULL-tested (port: no neighbour) */
+	CAiMap *map = AiMaps.GetMapByIndex(loc.m_mapid);
+
+#ifdef SOCOM_PORT
+	if (map == NULL)
+		return false;
+#endif
+
+	CAiCell *cell = map->GetCell(loc);
+
+	if (cell != NULL && cell->IsWalkable())
+	{
+		out = loc;
+		return true;
+	}
+
+	int counts[8] = { 0 };
+	int found = 0;
+	CAiMapLoc next;
+
+	for (int i = 0; i < 8; i++)
+	{
+		if (!map->GetNeighbor(loc, (CAiMap::DIR)i, next, cell, true))
+			continue;
+
+		if (found++ == 0)
+			out = next;
+
+		counts[i] = 1;
+		found++; /* ELF quirk kept: counted twice, so that a single one is not returned at once below */
+	}
+
+	if (found == 1)
+		return true;
+
+	if (found < 2)
+		return false;
+
+	int best = -1;
+	int dir = -1;
+
+	for (int i = 0; best < 3 && i < 8; i++)
+	{
+		if (counts[i] <= 0)
+			continue;
+
+		if (counts[(i + 7) & 7] > 0)
+			counts[i]++;
+
+		if (counts[(i + 1) & 7] > 0)
+			counts[i]++;
+
+		if (best < counts[i])
+		{
+			best = counts[i];
+			dir = i;
+		}
+	}
+
+	return map->GetNeighbor(loc, (CAiMap::DIR)dir, out, cell, true);
+}
+
+/* s2_proto 0x1c7690: new; the distance between two cells; caller CAiSPlan::Tick */
+float CAiMaps::Dist(const CAiMapLoc &a, const CAiMapLoc &b)
+{
+	return sqrtf(DistSq(a, b));
+}
+
+/* s2_proto 0x1c75b0: new; the squared distance between two cells' centres, their heights too; 1e12 without one of them */
+float CAiMaps::DistSq(const CAiMapLoc &a, const CAiMapLoc &b)
+{
+	if (a.x == b.x && a.y == b.y) /* ELF: the map ids are not compared */
+		return 0.0f;
+
+	CPnt3D pa, pb;
+
+	if (GetCellCenter(a, &pa) == NULL || GetCellCenter(b, &pb) == NULL)
+		return 1.0e12f /* 0x5368d4a5 */;
+
+	CPnt3D delta;
+	pa.Sub(&pb, &delta);
+	return delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+}
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* 0x1b3aa0 (s2), changed: compiler only; library instance; the vector of CAiMapLoc: swap */
+/* 0x1b4e10 (s2), changed: compiler only; library instance; the vector of CAiMapLoc: reserve */
+/* 0x1ccd60 (s2), changed: compiler only; library instance; the vector of CAiMap::name: swap */
+/* 0x1ccdd0 (s2), changed: compiler only; library instance; the vector of CAiMap::spore: swap */
+/* 0x1ccfb0 (s2), changed: compiler only; library instance; CAiMapLocVec's constructor */
+/* 0x1ccfd0 (s2), changed: compiler only; library instance; CAiMap::names' constructor */
+/* 0x1cd050 (s2), changed: compiler only; library instance; the range of CAiMapLoc: remove_copy */
+/* 0x1cd110 (s2), changed: compiler only; library instance; the vector of CAiMap::name: reserve */
+/* 0x54a2a0 (s2), changed: the static initialisers of this file */
+/* 0x196af0, 0x196b00, 0x196b20, 0x196c40, 0x19da00, 0x19da50, 0x19dd70 (release), gone in SOCOM 2: library instances: the parts of the older library's */
+/* s2_proto 0x1c7db0: new; library instance; std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>::erase */
+/* s2_proto 0x1c7df0: new; library instance; std::remove<CAiMapLoc*,CAiMapLoc> */
+/* s2_proto 0x1c7f10: new; library instance; std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>::begin */
+/* s2_proto 0x1c7f20: new; library instance; std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>::iterator::iterator */
+/* s2_proto 0x1c7f30: new; library instance; std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>::end */
+/* s2_proto 0x1c7f50: new; library instance; std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>::iterator::iterator */
+/* s2_proto 0x1cb360: new; CAiMapLoc's empty constructor, called by __construct_array */
+/* s2_proto 0x1ccda0: new; library instance; the vector of CAiMap::name: clear */
+/* s2_proto 0x1cce10: new; library instance; the vector of CAiMap::spore: clear */
+/* s2_proto 0x516b60: new; the jump table of GetSporeLocation */
+/* s2_proto 0x557ce8: new; 0.0, the lower limit of ComputeLineVisibility's result */
+/* s2_proto: removed; 0x460da0: the jump table of GetSporeLocation is at 0x516b60 (s2) */
+/* s2_proto: removed; 0x460dc0, 0x460dc8: the strings "start" and "end"; the two nodes of RegisterPathPlan have no names any more */
+/* s2_proto: removed; 0x460dd0: the string "Memory allocation failure"; the units share one */

@@ -1067,9 +1067,8 @@ void CTGoto::Begin(_zanim_cmd_hdr* header)
 	if (!task->m_waypoints || count == 1)
 	{
 		CAiMapLoc goal;
-		goal.m_mapid = 0;
-		goal.x = 0;
-		goal.y = 0; /* CAiMapLoc::invalid */
+		memcpy(&goal, CAiMapLoc::invalid, 4);
+		CAiMapLoc none = goal;
 		int i = 0;
 
 		if (count >= 2)
@@ -1087,7 +1086,7 @@ void CTGoto::Begin(_zanim_cmd_hdr* header)
 		else
 			goal = loc;
 
-		if (goal.x != 0 || goal.y != 0)
+		if (goal.x != none.x || goal.y != none.y)
 			ok = ai->SetRoute(goal);
 	}
 	else if (count >= 2)

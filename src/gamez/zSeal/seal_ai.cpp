@@ -1684,18 +1684,17 @@ bool CSealCtrl::CreateAiEvent(CAiEvent::EVENT event, float duration, float radiu
 void CSealCtrlAi::UpdateEventMask()
 {
 	/* 0x26a5b0 (InitAiBrain, SetSleeping, ai::TEAM): which event types the AI hears. A
-	 * sleeping or snoozing AI (or team bit 0x4000000) ignores types 0-4, 6, 7 and 10-14
-	 * (it hears only WEPHIT, WEPFIRE and EXPLOSION); hostages (team 0x10000000 or 0x20000)
-	 * ignore 0-4, 6 and 12-14; SEALs (team 2) ignore UNKNOWN and GENERIC; nothing is heard
+	 * sleeping or snoozing AI (or team bit 0x4000000) hears only WEPHIT, WEPFIRE
+	 * and EXPLOSION; hostages (team 0x10000000 or 0x20000) those, DOOR, SURRENDER and GETDOWN; SEALs (team 2) ignore UNKNOWN and GENERIC; nothing is heard
 	 * in a network game */
 	/* @socom-skeleton stub sleeper_ignore$2774 */
-	static u32 sleeper_ignore = CAiEvent::MakeMaskEx(CAiEvent::AIE_UNKNOWN, 1, 2, 3, 4, 6, 7, 10, 11, 12, 13, 14, -1);
+	static u32 sleeper_ignore = CAiEvent::MakeMaskEx(CAiEvent::AIE_UNKNOWN, CAiEvent::AIE_GENERIC, CAiEvent::AIE_POINT, CAiEvent::AIE_ENTITY, CAiEvent::AIE_VOICE, CAiEvent::AIE_CORPSE, CAiEvent::AIE_DOOR, CAiEvent::AIE_SURRENDER, CAiEvent::AIE_GETDOWN, CAiEvent::AIE_HELPME, CAiEvent::AIE_ALARM, CAiEvent::AIE_LIGHTS, -1);
 	/* @socom-skeleton stub hostage_ignore$2777 */
-	static u32 hostage_ignore = CAiEvent::MakeMaskEx(CAiEvent::AIE_UNKNOWN, 1, 2, 3, 4, 6, 12, 13, 14, -1);
+	static u32 hostage_ignore = CAiEvent::MakeMaskEx(CAiEvent::AIE_UNKNOWN, CAiEvent::AIE_GENERIC, CAiEvent::AIE_POINT, CAiEvent::AIE_ENTITY, CAiEvent::AIE_VOICE, CAiEvent::AIE_CORPSE, CAiEvent::AIE_HELPME, CAiEvent::AIE_ALARM, CAiEvent::AIE_LIGHTS, -1);
 	/* @socom-skeleton stub navyseal_ignore$2780 */
 	/* the release: SEALs also ignore POINT, CORPSE, DOOR, SURRENDER, GETDOWN, ALARM and
 	 * LIGHTSOFF (0x2746ec .. 0x27471c (release); was UNKNOWN and GENERIC only) */
-	static u32 navyseal_ignore = CAiEvent::MakeMaskEx(CAiEvent::AIE_UNKNOWN, 1, 13, 14, 6, 2, 7, 10, 11, -1);
+	static u32 navyseal_ignore = CAiEvent::MakeMaskEx(CAiEvent::AIE_UNKNOWN, CAiEvent::AIE_GENERIC, CAiEvent::AIE_ALARM, CAiEvent::AIE_LIGHTS, CAiEvent::AIE_CORPSE, CAiEvent::AIE_POINT, CAiEvent::AIE_DOOR, CAiEvent::AIE_SURRENDER, CAiEvent::AIE_GETDOWN, -1);
 	/* the release's starting mask, every type but UNKNOWN (new 0x48da0c, guard 0x48da10
 	 * (release); was all bits). guess: the name */
 	static u32 allEvents = (u32)-2;
@@ -1756,7 +1755,7 @@ void CSealCtrlAi::OnWeaponEvent(CZProjectile *projectile, unsigned int, void *)
 		return;
 
 	if (dist < player_threshold && shooter_id == player->m_id)
-		static_cast<CSealCtrl *>(player->m_control)->CreateAiEvent(CAiEvent::AIE_HELPATTACK, 0.5f, 1500.0f, false, player->GetPosW(), body->m_id);
+		static_cast<CSealCtrl *>(player->m_control)->CreateAiEvent(CAiEvent::AIE_HELPME, 0.5f, 1500.0f, false, player->GetPosW(), body->m_id);
 
 	if (!(dist < m_aiParams.thip_range))
 		return;
@@ -1812,7 +1811,7 @@ void CSealCtrlAi::OnWeaponHit(zdb::IntersectStruct *, CZProjectile *projectile)
 	{
 		PNT2D noise;
 		memcpy(&noise, ai::eventNoise, sizeof(noise));
-		ai::AddNoise(&pos, noise);
+		ai::AddNoise(&pos, &noise);
 	}
 
 	m_dicipline.m_value *= hit_discipline_factor; /* 0x274274 (release): new */
@@ -3755,7 +3754,9 @@ void CSealCtrlAi::PathFollowTick(float dT)
 				break;
 
 			u32 flags = AILF_WAIT;
-			flags |= AiMaps.GetAltitude(next->m_loc) <= pos->y ? AILF_CLIMBDN : AILF_CLIMBUP;
+			f32 altitude = pos->y;
+			AiMaps.GetAltitude(next->m_loc, &altitude);
+			flags |= altitude <= pos->y ? AILF_CLIMBDN : AILF_CLIMBUP;
 
 			if (m_do_aimap_collide)
 				flags |= AILF_SAVED_COLLIDE;
@@ -3829,9 +3830,7 @@ void CSealCtrlAi::PathFollowTick(float dT)
 	{
 		/* the cell past a door it opened: an unaware enemy shuts it (STATE_ACTION) */
 		CAiMap::action *action = AiMaps.GetCellAction(m_last_action);
-		m_close_door.m_mapid = 0;
-		m_close_door.x = 0;
-		m_close_door.y = 0; /* CAiMapLoc::invalid */
+		memcpy(&m_close_door, CAiMapLoc::invalid, 4);
 
 		if (action != NULL && action->m_type != 4)
 		{
@@ -5478,7 +5477,9 @@ bool CSealCtrlAi::SetRoute(const CAiMapLoc &goal)
 	 * is complete at once). An unwalkable goal: 0. */
 	bool ok = false;
 
-	if (goal.x == 0 && goal.y == 0)
+	const CAiMapLoc &none = reinterpret_cast<const CAiMapLoc &>(CAiMapLoc::invalid);
+
+	if (goal.x == none.x && goal.y == none.y)
 	{
 		ai::AbortPathPlan(&m_path);
 
@@ -6184,7 +6185,7 @@ bool CAiSAction::CanAccept(CSealCtrlAi *controller, const CAiEvent *event, CEnti
 		return false;
 
 	s8 type = (s8)event->m_type;
-	return type == 3 || type == 5;
+	return type == CAiEvent::AIE_ENTITY || type == CAiEvent::AIE_WEPHIT;
 }
 
 /* release 0x2675c0: new; name: the user's decision, row 102; a notice about the running anim: kind 6 sets option bits 31 and 2 (stop it on signal 2), kind 1 forgets it; then the controller's stack changed (m_stateFlags bit 0) */
@@ -6379,7 +6380,7 @@ bool CAiSAction::Tick(float dT, CSealCtrlAi *ctrl)
 		{
 			/* the release: no SmoothPath; the path is printed (0x266f90 (release)) */
 			ctrl->SetAiMode(AIM_PATH);
-			ctrl->m_path.PrintPath();
+			ctrl->m_path.PrintPath("dbg_path");
 			next = 4;
 		}
 		else
@@ -8835,7 +8836,7 @@ bool CSealCtrlAi::OnSeeCorpse(CEntity *entity)
 
 	if (dead < 5.0f && killer != NULL && killer->m_isAlive)
 	{
-		ev->m_type = 6;
+		ev->m_type = CAiEvent::AIE_CORPSE;
 		ev->m_pos = entity->m_posW;
 		ev->m_vec = killer->m_posW;
 		ev->m_wait = 1.0f + 2.0f * (dead / 5.0f); /* +0x4c (release, 0x260c84): CAiSEvent::m_wait (zSeal part G) */
@@ -8845,7 +8846,7 @@ bool CSealCtrlAi::OnSeeCorpse(CEntity *entity)
 	else
 	{
 		const CPnt3D *src = killer != NULL ? &killer->m_posW : &entity->m_posW;
-		ev->m_type = 6;
+		ev->m_type = CAiEvent::AIE_CORPSE;
 		ev->m_pos = entity->m_posW;
 		ev->m_vec = *src;
 		ev->m_option_flags |= 0x80000000u;

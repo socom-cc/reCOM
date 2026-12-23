@@ -299,7 +299,7 @@ void CSealCtrl::OnWeaponEvent(CZProjectile *proj, unsigned int, void *)
 	bool along = pos->DistToVector(&proj->m_framestartpos, &proj->m_frameendpos, &closest, &dist);
 
 	if (along && dist < 70.0f)
-		CreateAiEvent((CAiEvent::EVENT)12, 0.5f, 1500.0f, false, pos, proj->m_shooterID);
+		CreateAiEvent(CAiEvent::AIE_HELPME, 0.5f, 1500.0f, false, pos, proj->m_shooterID);
 
 	if (along && dist < 20.0f)
 	{

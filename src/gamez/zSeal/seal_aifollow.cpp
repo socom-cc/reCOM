@@ -1084,7 +1084,7 @@ void CSealCtrlAi::FollowTick(float dT)
 
 		if (m_path.m_points.size() == 0 || m_path.m_state != ::PATH_STATE::COMPLETE)
 		{
-			m_path.PrintPath();
+			m_path.PrintPath("dbg_path");
 			mode = 8;
 			m_followTimer = 2.5f;
 			break;
@@ -1124,7 +1124,7 @@ void CSealCtrlAi::FollowTick(float dT)
 
 			if (!arrived && !keep)
 			{
-				if (!AiMaps.ExtendPath(m_path, goalLoc) && !(acceptableMinPathLocs < toEnd))
+				if (!AiMaps.ExtendPath(m_path, myLoc, goalLoc) && !(acceptableMinPathLocs < toEnd))
 					mode = 0;
 			}
 

@@ -76,10 +76,19 @@ class CAiStar;
 /* @socom-skeleton end forward */
 
 /* @socom-skeleton stub bias__10CAiPlanner */
+/* s2_proto: removed; (0x48c7b4) not paired in the data map, but the same object: 0x557c5c (s2) */
+/* s2_proto 0x557c5c: new; the same float, 1.0 */
 float CAiPlanner::bias = 1.0f;
 
 /* @socom-skeleton stub timerlimit */
+/* s2_proto 0x557c60: deviating; compiler only; the same 33; the data map takes the next words for its own */
 static int timerlimit = 33;
+
+/* 0x557c64 (s2), new: CBasicPlanner: what a step into water (soil 2) costs on top (in tenths later). guess: the name */
+static float water = 5.0f /* 0x40a00000 */;
+
+/* s2_proto 0x557c68: new; was the function's own static 0.8 (0x48d318 (release)) */
+static float non_path = 1.5f /* 0x3fc00000 */;
 
 /* @socom-skeleton stub timeroffset */
 static int timeroffset;
@@ -87,7 +96,22 @@ static int timeroffset;
 /* @socom-skeleton stub comp */
 signed char comp;
 
+/* the most nodes a search had in the two lists at its end (~CAiStar); read by nothing. guess: the names */
+/* 0x559078 (s2), new: the most open nodes; the release had non_path here (0x48d318) */
+static u32 most_open;
+/* 0x55907c (s2), new: the most closed ones; the release had non_path's guard here (0x48d31c) */
+static u32 most_closed;
+
+/* SOCOM 2: the two lists of a search; they belong to the file now, so every search shares them, and they never grow past
+ * what ai::ReservePathPlanner took. ELF quirk kept: a search with PathPlanImmediate while the queue's front path is in the
+ * middle of its own mixes the nodes of both. guess: the names */
+/* s2_proto 0x561d90: new; the open nodes, a heap (its size at 0x561d94, its data at 0x561d98) */
+static std::vector<CAiStar::node> open_list;
+/* s2_proto 0x561db0: new; where the closed nodes lie (its size at 0x561db4, its data at 0x561db8) */
+static std::vector<CAiMapLoc> closed_list;
+
 /* @socom-skeleton stub path_queue__2ai */
+/* s2_proto 0x561dd0: deviating; compiler only; the same list and three counters */
 ai::path_queue_t ai::path_queue;
 
 /* neighbor__6CAiMap 0x4390b0 (port: no owner annotation found; placed with its user
@@ -95,18 +119,36 @@ ai::path_queue_t ai::path_queue;
 const int CAiMap::neighbor[8][2] = {{0, -1}, {1, -1}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}};
 
 /* std::greater<CAiStar::node> (inline in the MSL heap functions 0x183960 / 0x183af0 /
- * 0x184fe0): the open list is a min-heap on f = g + h */
+ * 0x184fe0): the open list is a min-heap on f = g + h.
+ * port: nodes of the same f leave GCC's heap in another order than Metrowerks', so of two paths of one cost the port may
+ * take the other */
 static bool node_greater(const CAiStar::node &a, const CAiStar::node &b)
 {
 	return a.m_g + a.m_h > b.m_g + b.m_h;
 }
 
+/* s2_proto 0x1b3b10: new; room for the lists of the planner's searches, 1024 open and 24576 closed nodes; CGame::StartEngine
+ * calls it */
+void ai::ReservePathPlanner()
+{
+	open_list.reserve(0x400);
+	closed_list.reserve(0x6000);
+}
+
 /* 0x182ec0 */
-void CAiPlanner::reset()
+/* 0x1b3390 (s2), changed: the map, the start and the goal of the search are handed in; still empty */
+void CAiPlanner::reset(CAiMap &, const CAiMapLoc &, const CAiMapLoc &)
 {
 }
 
+/* s2_proto 0x1b31c0: new; whether a search is at its goal: the same cell (x and y; the map id is not compared) */
+bool CAiPlanner::is_goal(CAiMap &, const CAiMapLoc &loc, const CAiMapLoc &goal)
+{
+	return loc.x == goal.x && loc.y == goal.y;
+}
+
 /* 0x182a90: the estimate to the goal, ten per cell of Manhattan distance */
+/* s2_proto 0x1b3320: deviating; compiler only; the registers */
 int CAiPlanner::dist(CAiMap &, const CAiMapLoc &a, const CAiMapLoc &b)
 {
 	int dx = (int)b.x - (int)a.x;
@@ -122,6 +164,7 @@ int CAiPlanner::dist(CAiMap &, const CAiMapLoc &a, const CAiMapLoc &b)
 }
 
 /* 0x1827e0: the cell can be walked on */
+/* s2_proto 0x1b3580: deviating; compiler only; IsWalkable is called */
 bool CAiPlanner::is_traversable(CAiMap *, CAiPath *, const CAiMapLoc &, CAiMap::DIR, CAiMapLoc &, CAiCell *&cell)
 {
 	return CAiMap::IsWalkable(cell);
@@ -132,49 +175,50 @@ bool CAiPlanner::is_traversable(CAiMap *, CAiPath *, const CAiMapLoc &, CAiMap::
  * 13 (collision, the new GetSoilName's table) costs 25; the altitudes use the map's
  * m_alt_quant (+0xb4) where the prototype computed the step from the bounding box */
 /* release 0x1816d0: deviating; a step onto soil 13 costs 25; the altitude step read from m_alt_quant */
+/* s2_proto 0x1b2f60: deviating; compiler only; the altitudes in line as GetCellAltitude */
 float CAiPlanner::fcost(CAiMap &map, const CAiMapLoc &from, CAiMap::DIR dir, const CAiMapLoc &to)
 {
-	CAiCell *a = map.GetCell(from);
-	CAiCell *b = map.GetCell(to);
+	CAiCell *a = map.GetCell(from, 0);
+	CAiCell *b = map.GetCell(to, 0);
 
-	if (a->m_soil == 11 || b->m_soil == 11)
+#ifdef SOCOM_PORT
+	if (a == NULL || b == NULL) /* the ELF reads address 0 */
+		return (dir & 1) ? 1.3f /* 0x3fa66666 */ : 1.0f;
+#endif
+
+	if (a->IsSoil(11) || b->IsSoil(11))
 	{
-		f32 altA = 0.0f; /* port: the ELF leaves these unset when a cell is missing */
-		f32 altB = 0.0f;
-
-		if (a != NULL)
-			altA = map.m_bbox.m_min.y + map.m_alt_quant * (f32)a->m_altitude;
-
-		if (b != NULL)
-			altB = map.m_bbox.m_min.y + map.m_alt_quant * (f32)b->m_altitude;
-
-		if (!(altB <= altA))
+		if (map.GetCellAltitude(a) < map.GetCellAltitude(b))
 			return 10.0f;
 	}
-	else if (b->m_soil == 13)
+	else if (b->IsSoil(13))
 	{
 		return 25.0f;
 	}
 
-	return (dir & 1) ? 1.3f : 1.0f;
+	return (dir & 1) ? 1.3f /* 0x3fa66666 */ : 1.0f;
 }
 
-/* 0x183450: the base step cost (inline, as CAiPlanner::fcost), plus 0.8 for a step onto any
- * soil but road (3), doubled when it leaves a road. ELF: the cells' soils are read without a
- * NULL test (port: off-map cells count as not road) */
-/* release 0x182660: deviating; source unchanged; the inlined base cost as CAiPlanner::fcost 0x1816d0 (release) (soil 13, m_alt_quant) */
-float CBasicTravel::fcost(CAiMap &map, const CAiMapLoc &from, CAiMap::DIR dir, const CAiMapLoc &to)
+/* 0x183450: the base step cost (inline, as CAiPlanner::fcost), plus a step onto any soil but road (3), doubled when it
+ * leaves a road: `water` for soil 2 (SOCOM 2), else non_path times the path's bias (SOCOM 2: the bias; SOCOM 1: 0.8, water
+ * as any other). ELF: the cells' soils are read without a NULL test (port: off-map cells count as not road) */
+/* 0x182660 (release), deviating; source unchanged; the inlined base cost as CAiPlanner::fcost 0x1816d0 (release) (soil 13, m_alt_quant) */
+/* 0x1b4060 (s2), changed: a step into water costs 5 more; one off the road 1.5 times the path's bias (was 0.8) */
+float CBasicPlanner::fcost(CAiMap &map, const CAiMapLoc &from, CAiMap::DIR dir, const CAiMapLoc &to)
 {
-	/* non_path$localstatic3 (0x475700) */
-	static float non_path = 0.800000012f; /* 0x3f4ccccd */
-	CAiCell *a = map.GetCell(from);
-	CAiCell *b = map.GetCell(to);
+	CAiCell *a = map.GetCell(from, 0);
+	CAiCell *b = map.GetCell(to, 0);
 	u32 sa = a != NULL ? a->m_soil : 0;
 	u32 sb = b != NULL ? b->m_soil : 0;
 	f32 cost = CAiPlanner::fcost(map, from, dir, to);
 
 	if (sb != 3)
-		cost += non_path * (f32)(sa == 3 ? 2 : 1);
+	{
+		if (sb == 2)
+			cost += water * (sa == 3 ? 2.0f : 1.0f);
+		else
+			cost += bias * non_path * (sa == 3 ? 2.0f : 1.0f);
+	}
 
 	return cost;
 }
@@ -193,11 +237,13 @@ static bool stealth_cover(const CAiCell *cell)
  * below 0; a step from the open into cover the base cost. 0x182090 (release): cover is soil
  * 2, 4, 5 or 12 without an action or link bit; the prototype took any shadow or soil 2, 4, 5
  * as cover and lowered a cover step by (bias + shadow_bias[the cell's shadow]) */
-/* release 0x182090: deviating; cover by soil (2, 4, 5, 12) and no action or link bit, a cover step lowered by half the bias; shadow_bias 0x4390a0 gone */
-float CStealthTravel::fcost(CAiMap &map, const CAiMapLoc &from, CAiMap::DIR dir, const CAiMapLoc &to)
+/* release: removed; (0x4390a0) shadow_bias, the static table of the stealth planner's fcost */
+/* 0x182090 (release), deviating; cover by soil (2, 4, 5, 12) and no action or link bit, a cover step lowered by half the bias; shadow_bias 0x4390a0 gone */
+/* 0x1b3c60 (s2), changed: compiler only; the base cost in line as CAiPlanner::fcost, the cover test in order */
+float CStealthPlanner::fcost(CAiMap &map, const CAiMapLoc &from, CAiMap::DIR dir, const CAiMapLoc &to)
 {
-	CAiCell *a = map.GetCell(from);
-	CAiCell *b = map.GetCell(to);
+	CAiCell *a = map.GetCell(from, 0);
+	CAiCell *b = map.GetCell(to, 0);
 	f32 cost = CAiPlanner::fcost(map, from, dir, to);
 
 	if (a == NULL || b == NULL) /* port: the ELF reads them unchecked */
@@ -219,7 +265,8 @@ float CStealthTravel::fcost(CAiMap &map, const CAiMapLoc &from, CAiMap::DIR dir,
 
 /* 0x182db0: the search limit is held to 5000 cells; a cell is passable when walkable, not
  * climb soil (6), and not a shut door (an action cell of valid type 1 in state 0) */
-bool CRestrainedTravel::is_traversable(CAiMap *map, CAiPath *path, const CAiMapLoc &, CAiMap::DIR, CAiMapLoc &to, CAiCell *&cell)
+/* 0x1b3b50 (s2), changed: compiler only; IsWalkable is called */
+bool CRestrainedPlanner::is_traversable(CAiMap *map, CAiPath *path, const CAiMapLoc &, CAiMap::DIR, CAiMapLoc &to, CAiCell *&cell)
 {
 	if (path->m_search_limit > 5000)
 		path->m_search_limit = 5000;
@@ -241,32 +288,103 @@ bool CRestrainedTravel::is_traversable(CAiMap *map, CAiPath *path, const CAiMapL
 	return true;
 }
 
+/* 0x1b33a0 (s2), changed: it is the search's own now (CAiMap's in the release, which other files still call in ours):
+ * the neighbour of a cell in a direction, when it lies in the map, has a cell, the planner lets it pass and - for a path
+ * that avoids others (flag 0x10) - nobody stands on it. ELF: out is written for a neighbour in the map even when the
+ * answer is false. guess: the arguments' order is the target's */
+bool CAiStar::GetNeighbor(CAiPath *path, const CAiMapLoc &from, CAiMap::DIR dir, CAiMapLoc &out, CAiCell *&cell)
+{
+	u32 x = from.x + CAiMap::neighbor[dir][0];
+	u32 y = from.y + CAiMap::neighbor[dir][1];
+
+	if (!((s32)x >= 0 && x < m_map->m_nx && (s32)y >= 0 && y < m_map->m_ny))
+		return false;
+
+	out.x = x;
+	out.y = y;
+	out.m_mapid = m_map->GetMapId();
+	cell = m_map->GetCell(out, 0);
+
+	if (cell == NULL)
+		return false;
+
+	if (!m_planner->is_traversable(m_map, path, from, dir, out, cell))
+		return false;
+
+	return !(cell->m_occupied && (path->m_flags & 0x10));
+}
+
+/* s2_proto 0x1b35c0: new; the open node of a location (x and y), the list's end when its cell is not open (f -1) or none
+ * has it; every node looked at counts as searched */
+std::vector<CAiStar::node>::iterator CAiStar::find_open(const CAiMapLoc &loc)
+{
+	CAiCell *cell = m_map->GetCell(loc, 0);
+
+	if (cell != NULL && cell->m_astar_f != -1)
+	{
+		for (std::vector<node>::iterator n = open_list.begin(); n != open_list.end(); ++n)
+		{
+			m_stats->nodes_searched++;
+
+			if (n->m_loc.x == loc.x && n->m_loc.y == loc.y)
+				return n;
+		}
+	}
+
+	return open_list.end();
+}
+
 /* @socom-skeleton stub __dt__7CAiStarFv */
+/* s2_proto 0x1b3780: deviating; the lists are the file's: their greatest sizes are kept and they are emptied */
 CAiStar::~CAiStar()
 {
 	/* 0x182b00: the cells of every open node get their search fields back (no direction,
 	 * f and g -1), the closed nodes' cells their direction and g (f is -1 already) */
-	for (std::vector<node>::iterator i = m_open.begin(); i != m_open.end(); ++i)
+	for (std::vector<node>::iterator i = open_list.begin(); i != open_list.end(); ++i)
 	{
-		CAiCell *cell = m_map->GetCell(i->m_loc);
+		CAiCell *cell = m_map->GetCell(i->m_loc, 0);
+
+#ifdef SOCOM_PORT
+		if (cell == NULL) /* a node of another search, on another map: the ELF writes to address 3 to 7 */
+			continue;
+#endif
+
 		cell->m_astar_dir = 8;
 		cell->m_astar_f = -1;
 		cell->m_astar_g = -1;
 	}
 
-	for (std::vector<node>::iterator i = m_closed.begin(); i != m_closed.end(); ++i)
+	for (std::vector<CAiMapLoc>::iterator i = closed_list.begin(); i != closed_list.end(); ++i)
 	{
-		CAiCell *cell = m_map->GetCell(i->m_loc);
+		CAiCell *cell = m_map->GetCell(*i, 0);
+
+#ifdef SOCOM_PORT
+		if (cell == NULL)
+			continue;
+#endif
+
 		cell->m_astar_dir = 8;
 		cell->m_astar_g = -1;
 	}
+
+	if (most_open < open_list.size())
+		most_open = open_list.size();
+
+	if (most_closed < closed_list.size())
+		most_closed = closed_list.size();
+
+	open_list.clear();
+	closed_list.clear();
 }
 
 /* @socom-skeleton stub find_path__7CAiStarFP7CAiPath */
 /* release 0x180670: deviating; an action of type 4 is kept to its direction like a door (type 1), in both tests; fptosi inline as cvt.w.s (compiler) */
+/* s2_proto 0x1b1f70: deviating; the lists never grow: a full one fails the path with status 6; the planner says when the goal is reached; a cell with an action of type 6 is left along its own direction only; the closed list keeps locations */
 void CAiStar::find_path(CAiPath *path)
 {
 	/* @socom-skeleton stub defaultDirections$1063 */
+	/* s2_proto: removed; (0x48c7c0) not paired in the data map, but the same object: 0x557c70 (s2) */
+	/* s2_proto 0x557c70: new; the same eight bytes */
 	static unsigned char defaultDirections[8] = {0, 1, 2, 3, 4, 5, 6, 7};
 	/* @socom-skeleton stub customDirections$1064 */
 	static unsigned char customDirections[8] = {0, 1, 2, 3, 4, 5, 6, 7};
@@ -276,17 +394,21 @@ void CAiStar::find_path(CAiPath *path)
 	 * the planner's time slice lasts (RCNT0 against timerlimit); a slice that runs out leaves
 	 * the path PLANNING for the next tick. Found: the points are pushed from the goal back to
 	 * the start (the points are kept goal first), the path COMPLETE with status 0. Failed:
-	 * FAILED with 2 (200 slices), 3 (search limit) or 4 (no open nodes). */
+	 * FAILED with 2 (200 slices), 3 (search limit), 4 (no open nodes) or 6 (SOCOM 2: a list is full). */
 	m_stats->m_ticks++;
 
 	if (path->m_state == ::PATH_STATE::INQUEUE)
 	{
+		m_planner->reset(*m_map, m_start, m_goal);
 		node n;
 		n.m_loc = m_start;
 		n.m_g = 0;
 		n.m_h = (s16)m_planner->dist(*m_map, m_start, m_goal);
-		m_open.push_back(n);
-		CAiCell *cell = m_map->GetCell(m_start);
+
+		if (open_list.size() < open_list.capacity())
+			open_list.push_back(n);
+
+		CAiCell *cell = m_map->GetCell(m_start, 0);
 		cell->m_astar_f = n.m_g + n.m_h;
 		cell->m_astar_g = n.m_g;
 		m_stats->nodes_added++;
@@ -294,46 +416,47 @@ void CAiStar::find_path(CAiPath *path)
 	}
 
 	CAiPlanner::bias = path->m_type_bias;
+	ASTAR_STATUS status = ASTAR_STATUS::ASTAR_SUCCESS;
 	bool intime = true;
 	bool found = false;
-	u8 status = 0;
 	node cur;
 	cur.m_loc = m_start;
 
-	while (m_open.size() != 0)
+	while (open_list.size() != 0)
 	{
 		intime = (u32)(*T0_COUNT - timeroffset) < (u32)timerlimit;
 
 		if (!intime)
 			break;
 
-		cur = m_open.front();
-		std::pop_heap(m_open.begin(), m_open.end(), node_greater);
-		m_open.pop_back();
-		m_map->GetCell(cur.m_loc)->m_astar_f = -1;
-		m_closed.push_back(cur);
+		cur = open_list.front();
+		std::pop_heap(open_list.begin(), open_list.end(), node_greater);
+		open_list.pop_back();
+		CAiCell *curCell = m_map->GetCell(cur.m_loc, 0);
+		curCell->m_astar_f = -1;
+
+		if (closed_list.size() >= closed_list.capacity())
+		{
+			status = ASTAR_STATUS::ASTAR_FAILURE_LISTFULL;
+			break;
+		}
+
+		closed_list.push_back(cur.m_loc);
 		m_stats->nodes_removed++;
 		m_stats->m_current = cur.m_loc;
+		found = m_planner->is_goal(*m_map, cur.m_loc, m_goal);
 
-		if (cur.m_loc.x == m_goal.x && cur.m_loc.y == m_goal.y)
-		{
-			found = true;
+		if (found)
 			break;
-		}
 
 		if (m_stats->m_ticks >= 200)
-		{
-			status = 2;
-			break;
-		}
+			status = ASTAR_STATUS::ASTAR_FAILURE_MANYTICKS;
+		else if (path->m_search_limit != 0 && path->m_search_limit < (u32)m_stats->nodes_searched)
+			status = ASTAR_STATUS::ASTAR_FAILURE_TOOLONG;
 
-		if (path->m_search_limit != 0 && path->m_search_limit < (u32)m_stats->nodes_searched)
-		{
-			status = 3;
+		if (status != ASTAR_STATUS::ASTAR_SUCCESS) /* a full open list of the round before too */
 			break;
-		}
 
-		CAiCell *curCell = m_map->GetCell(cur.m_loc);
 		unsigned char *dirs = defaultDirections;
 		int count = 8;
 
@@ -341,17 +464,25 @@ void CAiStar::find_path(CAiPath *path)
 		{
 			/* an action cell (a door, a ladder ...) is left only along its direction, and a
 			 * door's not even diagonally. 0x180a60 (release): type 4 as a door too (the
-			 * prototype: type 1 only) */
+			 * prototype: type 1 only). SOCOM 2: type 6 not even back (ELF: also with no direction, 8, which
+			 * reads past the neighbour table) */
 			CAiMap::action *action = m_map->GetCellAction(cur.m_loc);
-			u32 d = action->m_direction;
+			bool door = action->m_type == 1 || action->m_type == 4;
+			u32 type = action->m_type_invalid ? 0 : action->m_type;
 
-			if (d != 8)
+			if (type == 6)
 			{
-				customDirections[0] = d;
-				customDirections[1] = (d + 4) & 7;
+				customDirections[0] = action->m_direction;
+				count = 1;
+				dirs = customDirections;
+			}
+			else if (action->m_direction != 8)
+			{
+				customDirections[0] = action->m_direction;
+				customDirections[1] = (customDirections[0] + 4) & 7;
 				count = 2;
 
-				if (action->m_type != 1 && action->m_type != 4)
+				if (!door)
 				{
 					customDirections[2] = (customDirections[0] + 9) & 7;
 					customDirections[3] = (customDirections[0] + 7) & 7;
@@ -371,15 +502,13 @@ void CAiStar::find_path(CAiPath *path)
 			CAiMap::DIR dir = (CAiMap::DIR)(s8)dirs[i];
 			CAiMapLoc next;
 			CAiCell *cell = NULL;
-			bool ok = m_map->GetNeighbor(cur.m_loc, dir, next, cell, false);
 
-			if (ok)
-				ok = m_planner->is_traversable(m_map, path, cur.m_loc, dir, next, cell);
+#ifdef SOCOM_PORT
+			if ((u32)dir > 7)
+				continue;
+#endif
 
-			if (ok && cell->m_occupied && (path->m_flags & 0x10))
-				ok = false;
-
-			if (!ok)
+			if (!GetNeighbor(path, cur.m_loc, dir, next, cell))
 				continue;
 
 			if (cell->m_action)
@@ -393,76 +522,74 @@ void CAiStar::find_path(CAiPath *path)
 					continue;
 			}
 
-			s16 g = cur.m_g + (s16)(int)(10.0f * m_planner->fcost(*m_map, cur.m_loc, dir, next)); /* compiler: cvt.w.s inline in the release (the prototype: fptosi) */
-			s16 h = (s16)m_planner->dist(*m_map, next, m_goal);
+			node n;
+			n.m_loc = next;
+			n.m_g = cur.m_g + (s16)(int)(10.0f * m_planner->fcost(*m_map, cur.m_loc, dir, next)); /* compiler: cvt.w.s inline in the release (the prototype: fptosi) */
+			n.m_h = (s16)m_planner->dist(*m_map, next, m_goal);
 
 			if (cell->m_astar_dir == 8)
 			{
 				/* a new cell */
 				cell->m_astar_dir = ((u32)dir + 4) & 7;
-				cell->m_astar_f = g + h;
-				cell->m_astar_g = g;
-				node n;
-				n.m_loc = next;
-				n.m_g = g;
-				n.m_h = h;
-				m_open.push_back(n);
-				std::push_heap(m_open.begin(), m_open.end(), node_greater);
-				m_stats->nodes_added++;
-			}
-			else if (cell->m_astar_f != -1 && g < cell->m_astar_g)
-			{
-				/* an open cell reached cheaper: its node is found and moved up the heap */
-				std::vector<node>::iterator n = m_open.begin();
+				cell->m_astar_f = n.m_g + n.m_h;
+				cell->m_astar_g = n.m_g;
 
-				for (; n != m_open.end(); ++n)
+				if (open_list.size() >= open_list.capacity())
 				{
-					m_stats->nodes_searched++;
-
-					if (n->m_loc.x == next.x && n->m_loc.y == next.y)
-						break;
+					/* ELF quirk kept: the next round takes one more node off the heap before it ends; the cell keeps
+					 * its direction, for it is in neither list */
+					status = ASTAR_STATUS::ASTAR_FAILURE_LISTFULL;
+					break;
 				}
 
+				open_list.push_back(n);
+				std::push_heap(open_list.begin(), open_list.end(), node_greater);
+				m_stats->nodes_added++;
+			}
+			else if (cell->m_astar_f != -1 && n.m_g < cell->m_astar_g)
+			{
+				/* an open cell reached cheaper: its node is found and moved up the heap */
+				std::vector<node>::iterator open = find_open(next);
 				cell->m_astar_dir = ((u32)dir + 4) & 7;
-				cell->m_astar_g = g;
-				cell->m_astar_f = g + h;
+				cell->m_astar_g = n.m_g;
+				cell->m_astar_f = n.m_g + n.m_h;
 
-				if (n == m_open.end())
+				if (open == open_list.end())
 					continue; /* port: the ELF writes the node past the end */
 
-				n->m_g = g;
-				std::push_heap(m_open.begin(), n + 1, node_greater);
+				open->m_g = n.m_g;
+				std::push_heap(open_list.begin(), open + 1, node_greater);
 			}
 		}
 	}
 
 	if (!found)
 	{
-		if (m_open.size() == 0)
-			status = 4; /* ELF quirk kept: also over a 2 or 3 found with the last node */
+		if (open_list.size() == 0)
+			status = ASTAR_STATUS::ASTAR_FAILURE_NONEOPEN; /* ELF quirk kept: also over a 2, 3 or 6 found with the last node */
 		else if (!intime)
-			status = 5;
+			status = ASTAR_STATUS::ASTAR_FAILURE_OUTOFTIME;
 	}
 
-	if (status != 0)
+	if (status != ASTAR_STATUS::ASTAR_SUCCESS)
 	{
-		if (status != 5)
+		if (status != ASTAR_STATUS::ASTAR_FAILURE_OUTOFTIME)
 		{
 			path->m_state = ::PATH_STATE::FAILED;
-			path->m_status = (ASTAR_STATUS)status;
+			path->m_status = status;
 		}
 
 		return;
 	}
 
 	path->m_state = ::PATH_STATE::COMPLETE;
-	path->m_status = (ASTAR_STATUS)status;
+	path->m_status = status;
 	m_stats->path_cost = cur.m_g;
 
 	/* the parents are followed from the goal back to the start (a direction that would go
 	 * straight back ends the walk) */
 	CAiMapLoc loc = cur.m_loc;
-	CAiCell *cell = m_map->GetCell(loc);
+	CAiCell *cell = m_map->GetCell(loc, 0);
 	u32 prev = 8;
 	/* 0x182200: the next location is built only for a neighbour on the map; off the map
 	 * the walk goes on from the one built before (ELF; the parents never point off it) */
@@ -476,13 +603,8 @@ void CAiStar::find_path(CAiPath *path)
 			break;
 
 		prev = dir;
-		CAiPath::point p;
-		p.m_loc = loc;
+		CAiPath::point p(loc);
 		p.m_loc.m_mapid = m_map->m_mapid; /* 0x182060: the point takes the map's id */
-		p.m_width = 0;
-		p.m_flags = 0;
-		p.m_unused = 0;
-		p.m_angle = 0.0f;
 		path->m_points.push_back(p);
 
 		int x = (int)loc.x + CAiMap::neighbor[dir][0];
@@ -491,39 +613,40 @@ void CAiStar::find_path(CAiPath *path)
 		{
 			next.x = x;
 			next.y = y;
-			next.m_mapid = m_map->m_mapid;
-			cell = m_map->GetCell(next);
+			next.m_mapid = m_map->GetMapId();
+			cell = m_map->GetCell(next, 0);
 		}
 
 		loc = next;
 		m_stats->path_length++;
 	}
 
-	CAiPath::point p;
-	p.m_loc = m_start;
-	p.m_width = 0;
-	p.m_flags = 0;
-	p.m_unused = 0;
-	p.m_angle = 0.0f;
-	path->m_points.push_back(p);
-	m_stats->nodes_left = m_open.size();
-	m_stats->nodes_visited = m_closed.size();
+	path->m_points.push_back(CAiPath::point(m_start));
+	m_stats->nodes_left = open_list.size();
+	m_stats->nodes_visited = closed_list.size();
 }
 
 /* @socom-skeleton stub CreatePlanner__7CAiPathFv */
+/* s2_proto 0x1b1df0: deviating; a search is 20 bytes and brings no lists (they were reserved here) */
 CAiStar * CAiPath::CreatePlanner()
 {
 	/* @socom-skeleton stub defaultPlanner$1125 */
+	/* s2_proto 0x559084: deviating; compiler only; a vtable pointer alone (4 bytes); its guard 0x559080 (s2) */
 	static CAiPlanner defaultPlanner;
+	static CBasicPlanner basicPlanner;
 	/* @socom-skeleton stub basicPlanner$1128 */
-	static CBasicTravel basicPlanner;
+	/* s2_proto: removed; (0x48d338, its guard 0x48d330) not paired in the data map, but the same object: 0x55908c, guard 0x559088 (s2) */
 	/* @socom-skeleton stub stealthPlanner$1131 */
-	static CStealthTravel stealthPlanner;
+	/* s2_proto: removed; (0x48d348, its guard 0x48d340) not paired in the data map, but the same object: 0x559094 (s2) */
+	/* s2_proto 0x559094: new; the same object; its guard 0x559090 (s2) */
+	static CStealthPlanner stealthPlanner;
 	/* @socom-skeleton stub restrainedPlanner$1134 */
-	static CRestrainedTravel restrainedPlanner;
+	/* s2_proto: removed; (0x48d358, its guard 0x48d350) not paired in the data map, but the same object: 0x55909c (s2) */
+	/* s2_proto 0x55909c: new; the same object; its guard 0x559098 (s2) */
+	static CRestrainedPlanner restrainedPlanner;
 
 	/* 0x1812d0: the path type's shared planner (unless the path brings its own) and a search
-	 * of the leg being planned, its node lists reserved for 8192 nodes each */
+	 * of the leg being planned */
 	if (!m_custom)
 	{
 		switch (m_type)
@@ -535,6 +658,12 @@ CAiStar * CAiPath::CreatePlanner()
 		}
 	}
 
+#ifdef SOCOM_PORT
+	/* CGame::StartEngine calls it in SOCOM 2 (0x243ae4 (s2)); until ours does, the first search takes the room */
+	if (open_list.capacity() == 0)
+		ai::ReservePathPlanner();
+#endif
+
 	CAiStar *star = new CAiStar;
 
 	if (star != NULL)
@@ -543,18 +672,25 @@ CAiStar * CAiPath::CreatePlanner()
 		star->m_map = GetLegMap(-1);
 		star->m_stats = &m_stats;
 		GetLegPoints(star->m_start, star->m_goal, -1);
-		star->m_open.reserve(8192);
-		star->m_closed.reserve(8192);
 	}
 
 	m_astar = star;
 	return m_astar;
 }
 
+/* s2_proto 0x1b1f60: new; the path's next plan is made with this planner, which DeletePlanner frees; caller CAiSPlan::PlanPath
+ * (0x325f00 (s2)) */
+void CAiPath::SetPlanner(CAiPlanner *planner)
+{
+	m_planner = planner;
+	m_custom = true;
+}
+
 /* @socom-skeleton stub _plan_path__2ai */
 CAiPath *ai::_plan_path;
 
 /* @socom-skeleton stub DeletePlanner__7CAiPathFv */
+/* s2_proto 0x1b1da0: deviating; compiler only; ~CAiStar is called */
 void CAiPath::DeletePlanner()
 {
 	/* 0x181280 */
@@ -569,6 +705,7 @@ void CAiPath::DeletePlanner()
 }
 
 /* @socom-skeleton stub FlushPlannerQueue__2aiFv */
+/* s2_proto 0x1b1cf0: deviating; compiler only; the list's erase is called */
 void ai::FlushPlannerQueue()
 {
 	/* 0x1811c0 (CAiMaps::Close, ReOpen_Unload1): the queued path plans are dropped, then
@@ -580,6 +717,7 @@ void ai::FlushPlannerQueue()
 }
 
 /* @socom-skeleton stub PathPlanBegin__2aiFP7CAiPath */
+/* s2_proto 0x1b1c00: deviating; compiler only; AbortPathPlan's body, the queue's remove is called */
 bool ai::PathPlanBegin(CAiPath *path)
 {
 	/* 0x1810d0: a plan of the path is opened (a queued or running one is dropped first) */
@@ -608,16 +746,18 @@ unsigned char ai::PathPlanAddLeg(CAiMap *map, const CAiMapLoc &start, const CAiM
 }
 
 /* @socom-skeleton stub PathPlanAbort__2aiFv */
+/* s2_proto 0x1b1b90: deviating; the state is set with SetState, whose status is dropped: the same */
 void ai::PathPlanAbort()
 {
 	/* 0x181070 */
 	CAiPath *path = _plan_path;
 	path->Clear();
-	path->m_state = ::PATH_STATE::UNKNOWN;
+	path->SetState(CAiPath::UNKNOWN, -1);
 	_plan_path = NULL;
 }
 
 /* @socom-skeleton stub PathPlanExecute__2aiFv */
+/* s2_proto 0x1b1a20: deviating; compiler only; the list's insert and remove are called */
 void ai::PathPlanExecute()
 {
 	/* 0x180f00: the opened plan is queued for the planner, its last leg first (no legs: it is
@@ -656,6 +796,7 @@ void ai::PathPlanExecute()
 }
 
 /* @socom-skeleton stub AbortPathPlan__2aiFP7CAiPath */
+/* s2_proto 0x1b1930: deviating; compiler only; the queue's remove is called */
 bool ai::AbortPathPlan(CAiPath *path)
 {
 	/* 0x180e30: a running plan ends UNKNOWN, a queued one FAILED; either leaves the queue */
@@ -675,6 +816,7 @@ bool ai::AbortPathPlan(CAiPath *path)
 }
 
 /* @socom-skeleton stub ResetPathPlan__2aiFv */
+/* s2_proto 0x1b18a0: deviating; compiler only; the clear of the points and of the visited locations are called */
 void ai::ResetPathPlan()
 {
 	/* 0x180da0: the plan at the front of the queue starts its leg again */
@@ -694,6 +836,7 @@ void ai::ResetPathPlan()
 }
 
 /* @socom-skeleton stub TickPathPlanner__2aiFfPv */
+/* s2_proto 0x1b16f0: deviating; PrintPath is told the channel "dbg_path"; without its trace the same */
 bool ai::TickPathPlanner(float, void *)
 {
 	/* 0x180c00 (task "ai_route_planner" 10.5): the queued plans are worked from the front for
@@ -709,7 +852,7 @@ bool ai::TickPathPlanner(float, void *)
 
 		if (state == ::PATH_STATE::FAILED || state == ::PATH_STATE::COMPLETE || state == ::PATH_STATE::UNKNOWN)
 		{
-			path->PrintPath();
+			path->PrintPath("dbg_path");
 			path_queue.pop_front();
 			continue;
 		}
@@ -748,6 +891,7 @@ bool ai::TickPathPlanner(float, void *)
 }
 
 /* @socom-skeleton stub PathPlanImmediate__2aiFP6CAiMapRC9CAiMapLocRC9CAiMapLocP7CAiPath */
+/* s2_proto 0x1b15c0: deviating; compiler only; the queue's remove is called */
 bool ai::PathPlanImmediate(CAiMap *map, const CAiMapLoc &start, const CAiMapLoc &goal, CAiPath *path)
 {
 	/* 0x180ae0: a one-leg path planned at once, without a time limit (0 while the path is
@@ -773,3 +917,33 @@ bool ai::PathPlanImmediate(CAiMap *map, const CAiMapLoc &start, const CAiMapLoc 
 	timerlimit = limit;
 	return true;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* 0x1b4320 (s2), changed: compiler only; library instance; the heap of CAiStar::node: push_heap */
+/* 0x1b44d0 (s2), changed: compiler only; library instance; the heap of CAiStar::node: pop_heap */
+/* 0x1b5000 (s2), changed: compiler only; library instance; the vector of CAiPath::point: insert */
+/* 0x1b5900 (s2), changed: compiler only; library instance; the vector of CAiStar::node: insert */
+/* 0x1b6060 (s2), changed: compiler only; library instance; the vector of CAiStar::node: reserve */
+/* 0x1b62e0 (s2), changed: compiler only; library instance; the vector of CAiPath::point: clear */
+/* 0x1b62f0 (s2), changed: compiler only; library instance; the heap of CAiStar::node: __insert_heap_down */
+/* 0x1b63c0 (s2), changed: compiler only; library instance; the vector of CAiPath::point: destructor */
+/* 0x1b6430 (s2), changed: compiler only; library instance; ai::path_queue's destructor */
+/* 0x1b6510 (s2), changed: compiler only; library instance; the vector of CAiStar::node: destructor */
+/* 0x54a110 (s2), changed: the static initialisers of this file */
+/* 0x180200, 0x180360, 0x180650, 0x181630, 0x181c30, 0x181c40, 0x1837b0, 0x183f10, 0x184190 (release), gone in SOCOM 2: library instances: the parts of the older library's */
+/* s2_proto 0x1b3210: new; library instance; std::vector<CAiMap*,std::allocator<CAiMap*>>::operator[] */
+/* s2_proto 0x1b3a40: new; library instance; std::__vector_deleter<CAiMapLoc,std::allocator<CAiMapLoc>>::~__vector_deleter */
+/* s2_proto 0x1b3ae0: new; library instance; the vector of CAiMapLoc: clear */
+/* s2_proto 0x1b4310: new; library instance; std::vector<node,std::allocator<node>>::clear */
+/* s2_proto 0x1b6490: new; library instance; std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>::~vector */
+/* s2_proto 0x516510: new; the string "dbg_path" */
+/* s2_proto 0x5165c0: new; the string "vector::insert length error\n" */
+/* s2_proto 0x5165e0: new; the string "vector::reserve length error\n" */
+/* s2_proto 0x516600: new; the string "Memory allocation failure" */
+/* s2_proto 0x553860: new; the vtable of CStealthPlanner */
+/* s2_proto 0x553880: new; the vtable of CBasicPlanner */
+/* s2_proto 0x5538a0: deviating; the string "HeQ" */
+/* s2_proto 0x561d80: new; what __register_global_object links open_list's destructor with */
+/* s2_proto 0x561da0: new; the same of closed_list */
+/* s2_proto: removed; 0x4609c0: the string "vector::insert length error" is at 0x5165c0 (s2) */
+/* s2_proto: removed; 0x489200, 0x489220, 0x489240: the vtables of CRestrainedTravel, CStealthTravel and CBasicTravel; the planners have other names now, theirs are at 0x553840, 0x553860 and 0x553880 (s2) */

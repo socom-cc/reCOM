@@ -25,6 +25,7 @@ struct FIND_DATA
 };
 
 /* @socom-skeleton stub _find_cover__FR20MAP_FLOODFILL_STRUCTPv */
+/* s2_proto 0x1d7aa0: deviating; compiler only; the walkable test is one mask over the soils */
 bool _find_cover(MAP_FLOODFILL_STRUCT &fill, void *data)
 {
 	/* 0x1a9e40: walkable neighbours are searched on; a blocking neighbour (soil 0, 8 or 10)
@@ -56,6 +57,7 @@ bool _find_cover(MAP_FLOODFILL_STRUCT &fill, void *data)
 }
 
 /* @socom-skeleton stub _find_look__FR20MAP_FLOODFILL_STRUCTPv */
+/* s2_proto 0x1d79c0: deviating; compiler only; the walkable test is one mask over the soils */
 bool _find_look(MAP_FLOODFILL_STRUCT &fill, void *data)
 {
 	/* 0x1a9d50: walkable neighbours are searched on; the first cell taken with a clear map
@@ -118,6 +120,7 @@ static bool find_spot(CAiMap *map, const CAiMapLoc &loc, const CPnt3D *target, C
 
 /* @socom-skeleton stub FindCoverLoc__6CAiMapFRC9CAiMapLocPC6CPnt3DR9CAiMapLocRQ26CAiMap3DIRi */
 /* release 0x1aa2d0: deviating; source unchanged; the inlined GetCellPos reads m_alt_quant (+0xb4); sqrtf inline as sqrt.s (compiler) */
+/* s2_proto 0x1d7710: deviating; the start's centre through CAiMap::GetCell: false outside the row's span, where SOCOM 1 took the dummy cell */
 bool CAiMap::FindCoverLoc(const CAiMapLoc &loc, const CPnt3D *target, CAiMapLoc &out, CAiMap::DIR &dir, int depth)
 {
 	/* 0x1a9970: a cell near loc (flood fill, depth) beside a wall in the target's direction;
@@ -127,6 +130,7 @@ bool CAiMap::FindCoverLoc(const CAiMapLoc &loc, const CPnt3D *target, CAiMapLoc 
 
 /* @socom-skeleton stub FindLookLoc__6CAiMapFRC9CAiMapLocPC6CPnt3DR9CAiMapLocRQ26CAiMap3DIRi */
 /* release 0x1a9f10: deviating; source unchanged; the inlined GetCellPos reads m_alt_quant (+0xb4); sqrtf inline as sqrt.s (compiler) */
+/* s2_proto 0x1d7460: deviating; the start's centre through CAiMap::GetCell: false outside the row's span, where SOCOM 1 took the dummy cell */
 bool CAiMap::FindLookLoc(const CAiMapLoc &loc, const CPnt3D *target, CAiMapLoc &out, CAiMap::DIR &dir, int depth)
 {
 	/* 0x1a9590: the nearest cell (flood fill, depth) with a clear map line to the target;

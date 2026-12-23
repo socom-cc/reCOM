@@ -152,17 +152,17 @@ class CVehicleRdrEntry;
 
 /* DWARF byte_size 1 (CAiPath::m_status +0x79). The ELF stores the planner's own codes:
  * 0 found, 2 too many ticks (200 find_path calls), 3 over the search limit, 4 no open nodes,
- * 5 out of time this tick (CAiStar::find_path 0x1814c0); the enumerator names are unproven */
+ * 5 out of time this tick (CAiStar::find_path 0x1814c0), 6 one of the search's lists is full (SOCOM 2); the enumerator
+ * names are unproven (ours had one more in front until now, which made each one too high) */
 enum class ASTAR_STATUS : u8
 {
-	ASTAR_STATUS_UNKNOWN,
 	ASTAR_SUCCESS,
-	ASTAR_FAILURE_NOPATH,
+	ASTAR_FAILURE_NOPATH, /* 1: never stored */
 	ASTAR_FAILURE_MANYTICKS,
 	ASTAR_FAILURE_TOOLONG,
 	ASTAR_FAILURE_NONEOPEN,
 	ASTAR_FAILURE_OUTOFTIME,
-	ASTAR_FAILURE_UNKNOWN
+	ASTAR_FAILURE_LISTFULL
 };
 
 enum class TYPE
@@ -428,8 +428,9 @@ public:
 class CAiEvent
 {
 public:
-	/* values from GetEventString's jump table 0x449010 (0 'UNKNOWN' .. 14 'LIGHTSOFF'); AIE_MAX
-	 * (15) is the iterator's "any type". The port enum had a leading AIE_NONE, one off. */
+	/* values from GetEventString's jump table 0x516480 (s2) (0 'UNKNOWN' .. 12 'DOOR'); AIE_MAX (13) is the iterator's
+	 * "any type". SOCOM 2 renumbered them (SOCOM 1: 5 WEPHIT, 6 CORPSE, 7 DOOR, 8 WEPFIRE, 9 EXPLOSION, 10 SURRENDER,
+	 * 11 GETDOWN, 12 HELPATTACK, 13 ALARM, 14 LIGHTSOFF, 15 the end) */
 	enum EVENT
 	{
 		AIE_UNKNOWN,
@@ -437,23 +438,29 @@ public:
 		AIE_POINT,
 		AIE_ENTITY,
 		AIE_VOICE,
-		AIE_WEPHIT,
 		AIE_CORPSE,
-		AIE_DOOR,
+		AIE_WEPHIT,
 		AIE_WEPFIRE,
 		AIE_EXPLOSION,
-		AIE_SURRENDER,
-		AIE_GETDOWN,
-		AIE_HELPATTACK,
+		AIE_HELPME, /* was HELPATTACK */
 		AIE_ALARM,
-		AIE_LIGHTSOFF,
-		AIE_MAX
+		AIE_LIGHTS, /* was LIGHTSOFF */
+		AIE_DOOR,
+		AIE_MAX,
+#ifdef SOCOM_PORT
+		/* gone in SOCOM 2; past the end until the callers in zSeal and orders.cpp are worked (the spoken orders to
+		 * surrender and to get down) */
+		AIE_SURRENDER,
+		AIE_GETDOWN
+#endif
 	};
 
 	static CAiEvent* Create(CAiEvent* other);
 	static CAiEvent* Acquire();
 
 	static f32 GetEventRate(EVENT event);
+	static f32 GetEventRadius(EVENT event);
+	static void FreeEventList();
 
 	/* DWARF: CAiEvent, byte_size 40 (was six guessed members) */
 	CPnt3D m_pos;
@@ -470,7 +477,7 @@ public:
 	/* GetFirstEvent 0x17f660: 0 the in-use (expiring) list, 1 the persistent one, else none.
 	 * port: enumerator names invented (not in DWARF) */
 	enum EVENT_CLASS { EVENT_EXPIRING = 0, EVENT_PERSISTENT = 1 };
-	/* GetFirstEvent / GetNextEvent's 24-byte cursor (no DWARF record; names invented): the
+	/* GetFirstEvent / GetNextEvent's 24-byte cursor (28 in SOCOM 2; no DWARF record; names invented): the
 	 * list, the next node, the bit of the asking seal (-1 none: already-seen events are
 	 * skipped), an owner to skip, a type (AIE_MAX any) and a mask of 1 << type */
 	class iterator
@@ -482,6 +489,7 @@ public:
 		s32 m_owner; /* +0x0c */
 		s8 m_type; /* +0x10 */
 		u32 m_mask; /* +0x14 */
+		f32 m_distSq; /* +0x18: SOCOM 2: how far away the event last given lies, squared (GetNextEvent; GetFirstEvent leaves it) */
 	};
 	static const char * GetEventString(CAiEvent::EVENT);
 	static CAiEvent::EVENT GetEventFromString(const char *, CAiEvent::EVENT);
@@ -492,7 +500,13 @@ public:
 	static CAiEvent::iterator GetFirstEvent(CAiEvent::EVENT_CLASS); /* 0x17f660: no `this` */
 	static CAiEvent * GetNextEvent(const CPnt3D *, CAiEvent::iterator &, float); /* 0x17f4a0 */
 	CAiEvent();
-	~CAiEvent(); /* 0x17fc20: frees the bit words */
+	/* 0x17fc20: frees the bit words (CBits' destructor in the ELF: its file and line) */
+	/* s2_proto: removed; (0x17edd0 (release)) inlined in FreeEventList */
+	~CAiEvent()
+	{
+		_zfree(m_bits.m_vec, "zmath_bits.h", 38);
+		m_bits.m_vec = NULL;
+	}
 	void Initalize();
 	bool Tick(float); /* 0x17f210: true when the event has expired */
 	static u32 MakeMaskEx(CAiEvent::EVENT, ...); /* 0x17f180: types up to a -1, as 1 << type */
@@ -519,7 +533,7 @@ public: /* port: public - CAiMaps (0x19c8e0) sets m_mapid */
 	/* @socom-skeleton decl 9CAiMapLoc */
 public:
 	static const unsigned char invalid[4];
-	static const int max_value;
+	static const int max_value = 8191; /* a literal in SOCOM 2 */
 	/* @socom-skeleton end 9CAiMapLoc */
 };
 
@@ -580,6 +594,14 @@ public:
 	bool IsWalkable() const { return !(m_soil == 0 || m_soil == 10 || m_soil == 8 || m_soil == 9); }
 	/* s2_proto 0x1b6d00: new; an accessor */
 	bool HasAction() const { return m_action != 0; }
+	/* s2_proto 0x1b4040: new; an accessor */
+	bool IsSoil(u32 soil) const { return m_soil == soil; }
+	/* s2_proto 0x1cb1a0: new; an accessor */
+	bool IsBilinear() const { return m_bilinear != 0; }
+	/* s2_proto 0x1cb7d0: new; an accessor */
+	u32 GetShadow() const { return m_shadow; }
+	/* s2_proto 0x1cb7e0: new; an accessor */
+	bool IsInside() const { return m_inside != 0; }
 };
 /* @socom-skeleton end 7CAiCell */
 
@@ -763,6 +785,8 @@ public:
 	static CAiCell *AllocCellArray(u32 count);
 	CAiCell *GetLayerCells(int layer) const;
 	bool GetCellAltitude(const CAiCell *, float *) const;
+	/* s2_proto 0x1b3fe0: new; a cell's quantized altitude; ELF: whatever f0 held for no cell */
+	float GetCellAltitude(const CAiCell *cell) const { return cell != NULL ? m_bbox.m_min.y + m_alt_quant * (f32)cell->m_altitude : 0.0f; }
 	bool ForEach(const CAiMap::region *, int layer, bool (*)(const MAP_FOREACH_STRUCT &, void *), void *);
 	bool SetModified(bool);
 	void FreeLayers();
@@ -904,6 +928,7 @@ public:
 	 * as GetCellPos computes it, out, or NULL off the map */
 	/* 0x197640 (release) (deviating, no fence: the out-of-line copy of this inline): the altitude
 	 * reads m_alt_quant (+0xb4) through GetCellPos; the source needs no change */
+	/* 0x1d4510 (s2), changed: NULL outside the row's span, where SOCOM 1 took the dummy cell */
 	CPnt3D * GetCellCenter(const CAiMapLoc &loc, CPnt3D *out) const
 	{
 		return const_cast<CAiMap *>(this)->GetCellPos(loc, *out) ? out : NULL;
@@ -911,6 +936,13 @@ public:
 
 	/* port: inline in the ELF everywhere (soil 0 none, 8, 9, 10 blocked) */
 	static bool IsWalkable(const CAiCell *cell) { return cell->IsWalkable(); }
+
+	/* s2_proto 0x1c8110: new; the location has a cell and it is walkable */
+	bool IsWalkable(const CAiMapLoc &loc) const
+	{
+		const CAiCell *cell = GetCell(loc);
+		return cell != NULL && cell->IsWalkable();
+	}
 
 	/* AIMAP_PARAMS::m_flags. guess: the names */
 	enum
@@ -1085,18 +1117,33 @@ public:
 class CAiPath
 {
 public:
-	/* DWARF: CAiPath::point, byte_size 12. m_flags (UpdatePointFlags 0x1940a0): 1 an action
-	 * cell, 2 a leg boundary (waypoint), 4 a cell to slow down in (shadow or special soil) */
+	/* DWARF: CAiPath::point, byte_size 12; 8 in SOCOM 2. m_flags (UpdatePointFlags 0x1940a0): 1 an action
+	 * cell, 2 a leg boundary (waypoint; SOCOM 2: between two maps), 4 a cell to slow down in (special soil), 8 a trail's point
+	 * without a width (AddSnakePoint, SOCOM 2) */
 	class point
 	{
 	public:
 		point() { }
-		point(const CAiMapLoc &); /* 0x192e80 (release), new */
+		/* 0x192e80 (release); SOCOM 2 has it in line wherever a point is made */
+		point(const CAiMapLoc &loc)
+		{
+			m_loc.m_mapid = loc.m_mapid;
+			m_loc.x = loc.x;
+			m_loc.y = loc.y;
+			m_width = 0;
+			m_flags = 0;
+			m_unused = 0;
+#ifdef SOCOM_PORT
+			m_angle = 0.0f;
+#endif
+		}
 		CAiMapLoc m_loc;
 		u32 m_width : 8;
 		u32 m_flags : 8;
 		u32 m_unused : 16;
-		f32 m_angle; /* UpdateTurnAngles 0x194470: the turn at this point (pi/2 across maps) */
+#ifdef SOCOM_PORT
+		f32 m_angle; /* SOCOM 1's UpdateTurnAngles 0x194470: the turn at this point (pi/2 across maps). SOCOM 2: gone; kept until zSeal's PathFollowTick is worked */
+#endif
 	};
 	/* DWARF: points (byte_size 12, a vector of CAiPath::point); port: nested here because its
 	 * element is CAiPath's nested class. The points are stored goal first: back() is the next
@@ -1115,7 +1162,7 @@ public:
 	CAiPath* m_template;
 	void* m_overlay;
 
-	u32 m_flags; /* 1 smooth, 2 turn angles, 4 widths, 0x10 avoid occupied cells, 0x20 route
+	u32 m_flags; /* 1 smooth, 2 turn angles (SOCOM 2: nothing), 4 widths, 0x10 avoid occupied cells, 0x20 route
 	              * legs through the map's region graph, 0x40 print */
 	u32 m_app_flags;
 	u32 m_legcount;
@@ -1171,16 +1218,24 @@ public:
 	void SetTemplatePath(CAiPath *);
 	bool AppendPathLoc(const CAiMapLoc &, CAiMap *);
 	bool InsertPathLoc(const CAiMapLoc &, CAiMap *);
-	void PostProcess();
-	bool SmoothPath();
+	void plan_finish();
+	bool SmoothPath(bool force);
+	int CompactPoints();
+	bool IsSmoothableCell(const CAiCell *) const;
+	bool PopPoint(CAiMapLoc *);
+	void SetState(CAiPath::PATH_STATE, int);
+	bool CopyFrom(const CAiPath &);
+	void SetPlanner(CAiPlanner *); /* ai_astar.cpp */
 	bool SmoothPathLeg(int); /* 0x194700: whether points were dropped */
-	void UpdateTurnAngles();
+#ifdef SOCOM_PORT
+	void PortTurnAngles(); /* SOCOM 1's UpdateTurnAngles */
+#endif
 	void UpdatePointFlags();
 	void UpdatePathWidth(unsigned int);
 	void SetSnakeLength(unsigned int);
-	void AddSnakePoint(const CAiMapLoc &, int); /* the int new in the release (0x193400 (release)) */
+	void AddSnakePoint(const CAiMapLoc &, int, u8 flags); /* SOCOM 2: the flags; the int new in the release (0x193400 (release)) */
 	bool SetPathType(CAiPath::PATH_TYPE); /* 0x1938f0: whether the path has that type now */
-	void PrintPath() const;
+	void PrintPath(const char *channel) const;
 	bool PointInPath(const CAiMapLoc &, unsigned int *) const; /* 0x193540 */
 	bool FindPoint(const CAiMapLoc &, unsigned int *) const; /* 0x193150 (release), new */
 	bool AddAvoidPoints(const CAiMapLoc &, const CPnt3D *, const CAiMapLoc &, int); /* 0x192870 (release), new */
@@ -1938,30 +1993,31 @@ class CAiPlanner
 
 	/* @socom-skeleton decl 10CAiPlanner */
 public:
-	virtual void reset();
+	virtual void reset(CAiMap &, const CAiMapLoc &, const CAiMapLoc &);
+	virtual bool is_goal(CAiMap &, const CAiMapLoc &, const CAiMapLoc &); /* SOCOM 2 */
 	virtual int dist(CAiMap &, const CAiMapLoc &, const CAiMapLoc &); /* 0x182a90: the A* estimate */
 	virtual bool is_traversable(CAiMap *, CAiPath *, const CAiMapLoc &, CAiMap::DIR, CAiMapLoc &, CAiCell *&);
 	virtual float fcost(CAiMap &, const CAiMapLoc &, CAiMap::DIR, const CAiMapLoc &);
 	static float bias;
 	/* @socom-skeleton end 10CAiPlanner */
-	u8 m_unused; /* +0x4: the planners are 8 bytes (CreatePlanner 0x1812d0 clears this byte) */
+	/* SOCOM 2: a planner is its vtable pointer alone (a cleared byte stood at +0x4) */
 };
 
-/* the path types' planners (vtables 0x471900 / 0x4718e0 / 0x4718c0; RTTI names CBasicTravel,
- * CStealthTravel, CRestrainedTravel) */
-class CBasicTravel : public CAiPlanner
+/* the path types' planners (vtables 0x553880, 0x553860, 0x553840 (s2); RTTI names CBasicPlanner, CStealthPlanner,
+ * CRestrainedPlanner; SOCOM 1's were CBasicTravel, CStealthTravel, CRestrainedTravel) */
+class CBasicPlanner : public CAiPlanner
 {
 public:
 	virtual float fcost(CAiMap &, const CAiMapLoc &, CAiMap::DIR, const CAiMapLoc &); /* 0x183450 */
 };
 
-class CStealthTravel : public CAiPlanner
+class CStealthPlanner : public CAiPlanner
 {
 public:
 	virtual float fcost(CAiMap &, const CAiMapLoc &, CAiMap::DIR, const CAiMapLoc &); /* 0x182ed0 */
 };
 
-class CRestrainedTravel : public CAiPlanner
+class CRestrainedPlanner : public CAiPlanner
 {
 public:
 	virtual bool is_traversable(CAiMap *, CAiPath *, const CAiMapLoc &, CAiMap::DIR, CAiMapLoc &, CAiCell *&); /* 0x182db0 */
@@ -2098,12 +2154,16 @@ public:
 	CAiMapLocVec m_regions[7];
 	CGraph *m_graph;
 	unsigned char m_cookie;
+	char m_mapset[512]; /* +0xdd (s2), new: the path of the set (ReadMapSet writes it, nothing reads it). guess: the name */
 	unsigned char GetCellRepelParams(const CAiMapLoc &, const CPnt3D *, float, CPnt3D &, float &, CAiMapLoc &); /* 0x185ab0 */
 	~CAiMaps();
 	void FreeTables();
+	void DeleteMaps();
 	void Close();
 	void Reset();
 	CAiMap * GetMapByIndex(unsigned int) const;
+	/* s2_proto 0x1c8200: new; the map a location is on */
+	CAiMap * GetMapByLoc(const CAiMapLoc &loc) const { return GetMapByIndex(loc.m_mapid); }
 	bool GetLocation(const CPnt3D *, CAiMapLoc &); /* 0x19c9b0: 0 off every map */
 	bool GetLocation(const char *, CAiMapLoc &); /* bool: 0x19c8e0 returns 0/1 */
 	bool GetActionById(unsigned int, CAiMapLoc &, CAiMap::action **); /* 0x19c800: v0 = found */
@@ -2114,21 +2174,26 @@ public:
 	CAiCell * GetCell(const CAiMapLoc &);
 	CPnt3D * GetCellCenter(const CAiMapLoc &, CPnt3D *);
 	float GetInterpolatedShadow(const CAiMapLoc &, const CPnt3D *, bool);
-	float GetAltitude(const CAiMapLoc &);
 	bool GetAltitude(const CAiMapLoc &, float *); /* 0x19b0c0 (release), new */
 	unsigned char CanTravelLine(const CAiMapLoc &, const CAiMapLoc &, CAiMapLoc *);
 	unsigned char CanSeeLine(const CAiMapLoc &, const CAiMapLoc &, CAiMapLoc *);
-	float ComputeLineVisibility(const CAiMapLoc &, const CAiMapLoc &, bool); /* the bool new in the release (0x199c00 (release)) */
+	float ComputeLineVisibility(const CAiMapLoc &, const CAiMapLoc &, bool); /* port: SOCOM 1's, for zSeal (ai_maps.cpp) */
+	float ComputeLineVisibility(const CAiMapLoc &, const CPnt3D *, float height, bool);
 	float ComputeLineVisibility(const CPnt3D *, const CPnt3D *, bool); /* SOCOM 2, new (ai_mapwalk.cpp) */
 	bool WalkLine(const CPnt3D *, const CPnt3D *, bool (*)(const MAP_LINEWALK_STRUCT &, void *), void *, float step); /* 0x1a53f0 (release), new; name: the user's decision (sheet row 219) */
 	bool RegisterPathPlan(const CAiMapLoc &, const CAiMapLoc *, int, CAiPath *); /* 0x199870: 0 when a cell is unwalkable or a leg cannot be routed */
 	bool RegisterPathPlan(const CAiMapLoc &, const CAiMapLoc &, CAiPath *);
 	unsigned int GetLocationDelta(const CAiMapLoc &, const CAiMapLoc &);
 	void SmoothPath(CAiPath &);
-	bool ExtendPath(CAiPath &, const CAiMapLoc &); /* 0x199220: true when extended */
+	bool AbortPathPlan(CAiPath *);
+	bool ExtendPath(CAiPath &, const CAiMapLoc &start, const CAiMapLoc &goal); /* 0x199220: true when extended */
+	float DistSq(const CAiMapLoc &, const CAiMapLoc &);
+	float Dist(const CAiMapLoc &, const CAiMapLoc &);
+	bool FindTraversableNeighbor(const CAiMapLoc &, CAiMapLoc &);
 	void UpdateActionTables();
 	void UpdateNameTables();
 	bool GetSporeLocation(unsigned int, unsigned int, CPnt3D *, CPnt3D *); /* 0x198a00: 0 for no spore of the id */
+	int GetSporeCount(unsigned int) const;
 	bool ReadMapSet(const char *, const char *); /* 0x198680: true when the file opened */
 	void ValidateLinks();
 	void CreateGraph(bool);
@@ -2147,22 +2212,23 @@ public:
 class CAiStar
 {
 public:
-	/* no DWARF record: 44 bytes (CreatePlanner 0x1812d0, find_path 0x1814c0); names invented */
+	/* no DWARF record: 44 bytes (CreatePlanner 0x1812d0, find_path 0x1814c0); names invented. SOCOM 2: 20 bytes, the two
+	 * node lists are ai_astar.cpp's and shared */
 	struct node /* MSL heap element (push_heap<node*, greater<node>>: ordered by m_g + m_h) */
 	{
 		CAiMapLoc m_loc;
 		s16 m_g; /* the cost so far, in tenths of a cell */
 		s16 m_h; /* the estimate to the goal (CAiPlanner::dist) */
 	};
-	CAiPlanner *m_planner;     /* +0x00 the path type's planner */
-	std::vector<node> m_open;   /* +0x04 the open list, a heap */
-	std::vector<node> m_closed; /* +0x10 */
-	CAiMap *m_map;             /* +0x1c the leg's map */
-	CAiMapLoc m_start;         /* +0x20 */
-	CAiMapLoc m_goal;          /* +0x24 */
-	CAiPathStats *m_stats;     /* +0x28 the path's stats */
+	CAiPlanner *m_planner; /* +0x00 the path's planner */
+	CAiMap *m_map;         /* +0x04 the leg's map */
+	CAiMapLoc m_start;     /* +0x08 */
+	CAiMapLoc m_goal;      /* +0x0c */
+	CAiPathStats *m_stats; /* +0x10 the path's stats */
 	~CAiStar();
 	void find_path(CAiPath *);
+	bool GetNeighbor(CAiPath *, const CAiMapLoc &, CAiMap::DIR, CAiMapLoc &, CAiCell *&);
+	std::vector<node>::iterator find_open(const CAiMapLoc &);
 };
 /* @socom-skeleton end 7CAiStar */
 /* @socom-skeleton decl 9CAiVisMap */
@@ -2170,6 +2236,15 @@ public:
 /* @socom-skeleton end 9CAiVisMap */
 
 extern CAiMaps AiMaps; /* ai_maps.cpp (0x49b190) */
+
+/* zmath.h declares it; the release has it in ai_main.cpp */
+/* s2_proto: removed; (0x17d9a0 (release)) inlined everywhere */
+inline Rfloat::Rfloat(float min, float max)
+{
+	m_min = min;
+	m_range = max - min;
+}
+
 /* @socom-skeleton body Reset__8CAiStateF8AI_STATE */
 /* release 0x2e43f0: deviating; source unchanged; CAiState's release layout (the zAI worker's), the same members cleared */
 /* held from src/gamez/zAI/ai_main.cpp:129 */

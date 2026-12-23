@@ -21,6 +21,7 @@
 
 /* @socom-skeleton stub LeadTargetG__3CAiFPC6CPnt3DPC6CPnt3DfPC6CPnt3DPC6CPnt3DP6CPnt3D */
 /* release 0x17e050: deviating; the lead point is no longer raised by 49 t^2 for the drop; sqrt.s inline (compiler) */
+/* s2_proto 0x1af950: deviating; compiler only; the registers and their order */
 bool CAi::LeadTargetG(const CPnt3D *pos, const CPnt3D *vel, float speed, const CPnt3D *targetPos, const CPnt3D *targetVel, CPnt3D *out)
 {
 	/* 0x17eeb0: where to aim a projectile of that speed, fired from a moving shooter, to
@@ -62,6 +63,7 @@ void CAi::Extrapolate(const CPnt3D *pos, const CPnt3D *vel, float time, CPnt3D *
 }
 
 /* @socom-skeleton stub AlignToPoint__3CAiFPC7CMatrixPC6CPnt3DP7CMatrixf */
+/* s2_proto 0x1af7d0: deviating; compiler only; the zeros of dir are stored one by one, SOCOM 1 copied them from the stack */
 void CAi::AlignToPoint(const CMatrix *mat, const CPnt3D *point, CMatrix *out, float dist)
 {
 	/* 0x17ed10 (CZSealBody::PickupObject): a frame facing the point in x/z (row 2), `dist`
@@ -87,6 +89,7 @@ void CAi::AlignToPoint(const CMatrix *mat, const CPnt3D *point, CMatrix *out, fl
 /* release: removed; its only caller CAiSAvoid::Tick was rewritten without it (zSeal) */
 
 /* @socom-skeleton stub is_moving__2aiFPC6CPnt3Df */
+/* s2_proto 0x1af790: deviating; compiler only; the order of two instructions */
 bool ai::is_moving(const CPnt3D *vel, float thresholdSq)
 {
 	/* 0x17ec00: the squared speed exceeds the threshold */
@@ -105,6 +108,7 @@ static f32 ai_rfloat_draw(const Rfloat &r)
 
 /* @socom-skeleton stub MakeNoise__2aiFP6CPnt3DRC5PNT2D */
 /* release 0x17dc20: deviating; the sign and magnitude are Rfloat draws, multiplied in single precision (the prototype: double) */
+/* s2_proto 0x1af550: deviating; compiler only; the product of a sign's draw with its range, 1, once less */
 CPnt3D * ai::MakeNoise(CPnt3D *out, const PNT2D &range)
 {
 	/* 0x17e8a0: a random vector: each component a magnitude drawn from [range.x, range.y]
@@ -124,12 +128,41 @@ CPnt3D * ai::MakeNoise(CPnt3D *out, const PNT2D &range)
 
 /* @socom-skeleton stub AddNoise__2aiFPC6CPnt3DP6CPnt3DRC5PNT2D */
 /* release 0x17d9b0: deviating; the inlined MakeNoise as 0x17dc20 (release) (Rfloat draws, a single-precision product) */
+/* s2_proto 0x1af360: deviating; the noise in a point of its own, so that pnt may be out */
 CPnt3D * ai::AddNoise(const CPnt3D *pnt, CPnt3D *out, const PNT2D &range)
 {
 	/* 0x17e520 (CSealCtrlAi::Tick's STATE_SHOTAT set-up): out = pnt + a MakeNoise vector
 	 * (inlined in the ELF: per component a random sign, then a magnitude in the range) */
-	MakeNoise(out, range);
-	out->Add(pnt, out);
+	CPnt3D noise;
+	MakeNoise(&noise, range);
+	pnt->Add(&noise, out);
+	return out;
+}
+
+/* s2_proto 0x1af3b0: new; MakeNoise without a height. guess: the range's type, as in the two functions below */
+CPnt3D * ai::GetRandomNoise(CPnt3D *out, const PNT2D *range)
+{
+	f32 sign = ai_rfloat_draw(Rfloat(0.0f, 1.0f)) <= 0.5f ? 1.0f : -1.0f;
+	out->x = ai_rfloat_draw(Rfloat(range->x, range->y)) * sign;
+	out->y = 0.0f;
+	sign = ai_rfloat_draw(Rfloat(0.0f, 1.0f)) <= 0.5f ? 1.0f : -1.0f;
+	out->z = ai_rfloat_draw(Rfloat(range->x, range->y)) * sign;
+	return out;
+}
+
+/* s2_proto 0x1af350: new; pnt moved by a MakeNoise vector: SOCOM 1's AddNoise of two arguments; caller OnWeaponHit. guess:
+ * the pointer, which tells it from the other one */
+CPnt3D * ai::AddNoise(CPnt3D *pnt, const PNT2D *range)
+{
+	return AddNoise(pnt, pnt, *range);
+}
+
+/* s2_proto 0x1af300: new; out = pnt + a GetRandomNoise vector. guess: the pointer */
+CPnt3D * ai::AddNoise(const CPnt3D *pnt, CPnt3D *out, const PNT2D *range)
+{
+	CPnt3D noise;
+	GetRandomNoise(&noise, range);
+	pnt->Add(&noise, out);
 	return out;
 }
 
@@ -137,21 +170,15 @@ CPnt3D * ai::AddNoise(const CPnt3D *pnt, CPnt3D *out, const PNT2D &range)
  * m_min = min, m_range = max - min; declared in zmath.h, emitted in this unit; callers
  * AddNoise 0x17d6f0 (release) (three times), CAiSPursue::Tick, CTurret::AcquireTarget and
  * CTurret::Tick */
-Rfloat::Rfloat(float min, float max)
-{
-	m_min = min;
-	m_range = max - min;
-}
+/* SOCOM 2 has it in line everywhere: it is in zai.h */
 
 /* @socom-skeleton stub AddNoise__2aiFP6CPnt3DRC5PNT2D */
 /* release 0x17d6f0: deviating; the inlined MakeNoise's sign is an out-of-line Rfloat(0, 1) (new 0x17d9a0 (release)) and operator float, the product single precision */
+/* s2_proto 0x1af2f0: deviating; the noise has no height (GetRandomNoise); caller ComputeThrowFireParams */
 CPnt3D * ai::AddNoise(CPnt3D *pnt, const PNT2D &range)
 {
-	/* 0x17e1b0 (OnWeaponHit): pnt moved by a MakeNoise vector (inlined) */
-	CPnt3D noise;
-	MakeNoise(&noise, range);
-	pnt->Add(&noise, pnt);
-	return pnt;
+	/* 0x17e1b0: pnt moved by a random vector */
+	return AddNoise(pnt, pnt, &range);
 }
 
 /* @socom-skeleton stub elevate__2aiFR6CPnt3Dff */
@@ -166,6 +193,7 @@ void ai::elevate(CPnt3D &dir, float s, float c)
 
 /* @socom-skeleton stub quadratic__2aiFfffRfRf */
 /* release 0x17d5e0: deviating; compiler only; sqrtf inline as sqrt.s (a leaf without a frame) */
+/* s2_proto 0x1af1e0: deviating; compiler only; the order of two instructions */
 bool ai::quadratic(float a, float b, float c, float &r1, float &r2)
 {
 	/* 0x17e070: the real roots of a x^2 + b x + c (r1 with +sqrt, r2 with -sqrt; a double
@@ -202,6 +230,7 @@ bool ai::quadratic(float a, float b, float c, float &r1, float &r2)
 }
 
 /* @socom-skeleton stub get_clock_direction__2aiFPC6CPnt3D */
+/* s2_proto 0x1af010: deviating; compiler only; how the three limits are loaded */
 int ai::get_clock_direction(const CPnt3D *dir)
 {
 	/* 0x17de90 (EnemyCallout): the clock hour (1..12) of a unit direction in the seal's

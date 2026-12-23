@@ -1416,7 +1416,9 @@ bool CAiSGoto::Tick(float, CSealCtrlAi *ai)
 			CAiMapLoc from = seal->m_mapLocValid;
 			CAiMap::DIR dir;
 
-			if (!AiMaps.GetMapByIndex(from.m_mapid)->FindCoverLoc(from, &m_coverDir, m_dest, dir, 5))
+			CAiMap *map = AiMaps.GetMapByIndex(from.m_mapid);
+
+			if (map == NULL || !map->FindCoverLoc(from, &m_coverDir, m_dest, dir, 5)) /* port: the seal may stand on no map */
 				memcpy(&m_dest, CAiMapLoc::invalid, 4);
 		}
 
