@@ -61,9 +61,8 @@ zoom's y holds the picture's aspect. `CAMERA_PARAMS` has a track `FOG_COLOR`. Ne
 
 ## Where the source stands apart from the map
 
-- `CMatrix::Transform(CPnt3D *, int)` (0x255100) is owned by `camera.cpp` in the map. It is inline in `zmath_matrix.h`; compared with
-  the release's 0x1ecbf0, only the order of loads and nops and two stack slots differ. It has no mark: `srcmarks.py` matches by
-  name, takes zMath's `CPnt4D` overload (0x255040, `zmath_matrix.cpp`) for it and reports it. This is the module's one finding.
+- `CMatrix::Transform(CPnt3D *, int)` (0x255100) is owned by `camera.cpp` in the map. It is inline in `zmath_matrix.h` and has
+  its mark there; compared with the release's 0x1ecbf0, only the order of loads and nops and two stack slots differ.
 - The data map pairs `dilr0` to `dilr3` one place off. They are at 0x563510, 0x563570, 0x5635d0 and 0x563630.
 - Three members of `theMission` (0x584698, 0x5846a4, 0x5846b0) are in the map of this module; they are in `zfts.h`.
 - The parts of static vectors, the guards that are gone and the compiler's tables are named in the mark of what they belong to, or at
@@ -95,7 +94,7 @@ None of this has a mark. Behaviour stays as it was, except where noted.
 
 ## Checks
 
-- `python tools/release/srcmarks.py --lane apache-proto --check gamez/zCamera`: 1 finding, `Transform` above. The other listed modules:
+- `python tools/release/srcmarks.py --lane apache-proto --check gamez/zCamera` and the other listed modules:
   ok. `--all`: exit 0. `literals.py`: 0 off.
 - An emulated R5900 (untracked), the target's instructions against our compiled source, on random states; the result, the calls to
   other modules with their arguments and all of `CAppCamera`, `CCamera` and the unit's statics were compared.

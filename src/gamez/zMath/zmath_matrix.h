@@ -47,6 +47,7 @@ inline CMatrix::operator const CMatrix::rows_t&() const
 /* Transform__7CMatrixCFP6CPnt3Di (0x1eb350): p = row0*x + row1*y + row2*z + row3 (VU0
  * vmula/vmadd, w taken as 1), in place. ELF quirk kept: the count is tested after the first
  * point (count 0 runs on) */
+/* s2_proto 0x255100: deviating; compiler only; the order of the loads and two stack slots (camera.cpp's copy) */
 inline void CMatrix::Transform(CPnt3D* points, s32 count) const
 {
 	do

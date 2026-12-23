@@ -635,7 +635,10 @@ def annotation_of(tree: Tree, address: str) -> tuple[str, str] | None:
 
 
 def defined_now(tree: Tree, row, own_files: list[str]) -> str | None:
-    """Where src/ defines the row's function (file:line), or None (also when the name is unreadable)."""
+    """Where src/ defines the row's function (file:line), or None (also when the name is unreadable).
+
+    A member of the name that surely takes other parameters is an overload, not the function.
+    """
     name, cls = split_symbol(row["prototype_symbol"])
     if not name:
         return None
@@ -655,9 +658,10 @@ def defined_now(tree: Tree, row, own_files: list[str]) -> str | None:
     for pattern, files in patterns:
         # the module's own files first: a definition there is the one a mark may stand above
         for rel in sorted(files, key=lambda f: f not in own_files):
-            found = pattern.search(tree.stripped(rel))
-            if found:
-                return f"{rel}:{line_of(tree.stripped(rel), found.start())}"
+            for found in pattern.finditer(tree.stripped(rel)):
+                line = line_of(tree.stripped(rel), found.start())
+                if not cls or not other_parameters(row["prototype_symbol"], tree.stripped(rel), line, bare_name):
+                    return f"{rel}:{line}"
     return None
 
 
@@ -998,6 +1002,18 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
 
     marks_above: dict[tuple[str, int], dict[str, str]] = {}
 
+    def lent(row, rel: str, number: int) -> bool:
+        """Whether the mark on this line stands above the definition of another module's fenceless function."""
+        symbol = row["prototype_symbol"]
+        if row in mine or address_free(row) or tree.fences.get(symbol) or not not_at_base(symbol):
+            return False
+        file, _, line = (defined_now(tree, row, own_files) or "").rpartition(":")
+        above = mark_above(tree, file, int(line)) if file == rel else None
+        return bool(above and above[0] == number)
+
+    def address_free(row) -> bool:
+        return norm(row["release_address"]) not in by_release
+
     for row in mine:
         cls, symbol, release = row["class"], row["prototype_symbol"], row["release_address"]
         if cls == "new":
@@ -1013,7 +1029,14 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
                 check_uses(tree, row, live_names, module_scope, findings, notes)
             if where:
                 rel, _, line = where.rpartition(":")
-                above = mark_above(tree, rel, int(line)) if rel in own_files else None
+                above = mark_above(tree, rel, int(line))
+                if rel not in own_files:
+                    # inline in another module's file: its mark stands there, and that module's check accepts it
+                    if above and above[1] == "deviating" and above[2] == norm(release):
+                        notes.append(f"{label}: defined and marked in another module's file, {where}")
+                        counts["deviating"] += 1
+                        continue
+                    above = None
                 if not above or above[2] != norm(release):
                     # another class of the same last name (A::List and B::List): the definition that has the mark
                     name, scope = split_symbol(symbol)
@@ -1139,6 +1162,8 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
                         notes.append(f"{data_label(row)}: data without a fence: marked at {where}")
                         if clauses[0] in DETAILS:
                             counts[clauses[0]] += 1
+                    elif lent(row, rel, number):
+                        notes.append(f"{row['prototype_symbol']}: owned by {row['owner_file']}, defined and marked at {where}")
                     else:
                         findings.append(f"{where}: the mark for {address} is not under the fence of {row['prototype_symbol']}")
                 elif clauses[0] in DETAILS:

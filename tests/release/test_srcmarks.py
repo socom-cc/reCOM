@@ -662,6 +662,35 @@ def test_the_definition_with_the_mark_is_chosen_among_two_of_one_name(tmp_path, 
     assert (code, result["findings"]) == (0, []) and result["marked"]["deviating"] == 3
 
 
+def test_a_fenceless_function_defined_and_marked_in_another_modules_file(tmp_path, capsys):
+    marked = "/* release 0x30e100: deviating; the ring */\ninline CKeyRing::~CKeyRing()\n{\n}\n"
+    files = {"src/gamez/zOther/ring.h": marked}
+    code, result = fenceless_check(tmp_path, capsys, files=files)
+    assert (code, result["findings"]) == (0, []) and result["marked"]["deviating"] == 3
+    # the other module's own check takes that mark, but no mark of the same address elsewhere
+    def other(tmp):
+        root, base = tmp / "root", tmp / "base"
+        with (root / srcmarks.MODULES).open("a", encoding="utf-8") as handle:
+            handle.write("gamez/zOther\tpilot\tnote.md\t2026-11-28\n")
+        srcmarks.main(["--check", "gamez/zOther", "--json", "--root", str(root), "--base-dir", str(base)])
+        return [f for f in json.loads(capsys.readouterr().out)["modules"]["gamez/zOther"]["findings"] if "0x30e100" in f]
+    assert other(tmp_path) == []
+    files["src/gamez/zOther/ring.h"] = marked.replace("*/\n", "*/\nint g_iStray;\n")
+    code, result = fenceless_check(tmp_path / "b", capsys, files=files)
+    assert code == 1 and any("without a mark" in f for f in result["findings"])
+    assert len(other(tmp_path / "b")) == 1
+
+
+def test_an_overload_with_other_parameters_is_not_the_function(tmp_path):
+    path = tmp_path / "src/gamez/zMath/m.cpp"
+    path.parent.mkdir(parents=True)
+    path.write_text("void CMatrix::Transform(const CPnt4D* in, CPnt4D* out, s32 count) const\n{\n}\n", encoding="utf-8")
+    row = {"prototype_symbol": "Transform__7CMatrixCFP6CPnt3Di"}
+    assert srcmarks.defined_now(srcmarks.Tree(tmp_path), row, []) is None
+    path.with_suffix(".h").write_text("inline void CMatrix::Transform(CPnt3D* points, s32 count) const\n{\n}\n", encoding="utf-8")
+    assert srcmarks.defined_now(srcmarks.Tree(tmp_path), row, []) == "src/gamez/zMath/m.h:1"
+
+
 def test_a_mark_above_a_fenceless_definition_with_the_wrong_address(tmp_path, capsys):
     source = CLEAN + "/* release 0x30e104: deviating; the ring */\nCKeyRing::~CKeyRing()\n{\n}\n"
     code, result = fenceless_check(tmp_path, capsys, source=source)
