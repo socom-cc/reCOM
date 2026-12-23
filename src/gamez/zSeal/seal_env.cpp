@@ -511,8 +511,9 @@ u32 ftmask_create(_zrdr *reader)
 
 /* @socom-skeleton stub UpdateAiMapLoc__10CZSealBodyFRb */
 /* release 0x2b31f0: deviating; the controller's m_no_aimap_collide kept (clear on a walkable cell, set off the map or on an unwalkable cell more than one cell from the last valid one); AddSnakePoint's argument a guarded static 3; GetPosW inline */
-void CZSealBody::UpdateAiMapLoc(bool &changed)
+void CZSealBody::UpdateAiMapLoc()
 {
+	bool changed = false; /* SOCOM 2: no longer an argument; every caller passed false */
 	/* 0x2a4700: the seal's AI map location from its position (CAiMaps::GetLocation); a
 	 * walkable new cell also becomes the valid location: a snake path gets the point, the
 	 * AI's vis map is updated (when asked: changed), a live seal moves its occupied mark, and
@@ -8272,23 +8273,8 @@ void CZSealBody::DropAmmo(int index)
 	node->m_character = 1;
 	node->m_is_character = 1;
 	zdb::CWorld::m_world->AddTextureAssetCharacter((zdb::_RenderPhase)2, node);
-	CPickup *pickup = NULL;
-
-	if (theNetwork.m_bNetwork)
-	{
-		/* 0x28e9c0: a pickup with this seal's net id, its entries broadcast. ELF: the pickup is
-		 * not NULL-tested for its net id */
-		pickup = CPickup::NetworkCreate((u8)m_id, CPickup::PU_AMMO, node, box);
-		int count = 0;
-		u16 items[8];
-		u16 rounds[8];
-		FillNetworkAmmoPickupValues(box, &count, items, rounds);
-		SendAmmoPUMessage(count, items, rounds, pickup->m_netid, &pos);
-	}
-	else
-	{
-		pickup = CPickup::Create(CPickup::PU_AMMO, node, box);
-	}
+	/* SOCOM 2: Create tells the other machines or starts the time (CPickup::SendPickupMessage) */
+	CPickup *pickup = CPickup::Create(m_id, CPickup::PU_AMMO, node, box);
 
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("PICKUP: %s drops ammo box %d (%d entries) at %.1f %.1f %.1f", m_node != NULL ? m_node->m_name : "-",
@@ -8297,9 +8283,6 @@ void CZSealBody::DropAmmo(int index)
 
 	if (m_dropanim != NULL && pickup != NULL)
 		box->SetDropAnim(m_dropanim->ActivateArg(1, 3, pickup->m_node, 0)); /* release: the instance kept (0x29a488 (release)) */
-
-	if (pickup != NULL && !theNetwork.m_bNetwork) /* release: new (0x29a490 (release)): offline a dropped box lasts 60 */
-		pickup->m_timer = 60.0f;
 }
 
 /* @socom-skeleton stub DropItem__10CZSealBodyFib */
@@ -8370,23 +8353,8 @@ CPickup * CZSealBody::DropItem(int index, bool noanim)
 	zdb::CWorld::m_world->AddTextureAssetCharacter((zdb::_RenderPhase)2, model);
 	model->SetDescendantDI(true);
 	model->SetDescendantVisuals(true);
-	CPickup *pickup = NULL;
-
-	if (theNetwork.m_bNetwork)
-	{
-		/* 0x28e6c8: a pickup with this seal's net id, broadcast with the gun, place and rotation
-		 * (ELF: the gun's name is fetched and dropped; the pickup is not NULL-tested) */
-		pickup = CPickup::NetworkCreate((u8)m_id, CPickup::PU_WEAPON, model, weapon);
-		weapon->GetName();
-		SendWeaponPUMessage((u8)weapon->m_ID, pickup->m_netid, &pos, &rot);
-	}
-	else
-	{
-		pickup = CPickup::Create(CPickup::PU_WEAPON, model, weapon);
-	}
-
-	if (pickup != NULL && !theNetwork.m_bNetwork) /* release: new (0x299fe8 (release)): offline a dropped gun lasts 60 */
-		pickup->m_timer = 60.0f;
+	/* SOCOM 2: Create tells the other machines or starts the time (CPickup::SendPickupMessage) */
+	CPickup *pickup = CPickup::Create(m_id, CPickup::PU_WEAPON, model, weapon);
 
 	if (pickup != NULL && weapon != NULL)
 		pickup->m_secondary = weapon->m_type == SEAL_ITEM::itemPistol;
@@ -8432,7 +8400,7 @@ void CZSealBody::HandlePickupEquip(CPickup *pickup)
 		return;
 	}
 
-	u8 owner = (u8)pickup->GetPickupNetEntityID();
+	s32 owner = pickup->m_owner;
 	CZFTSWeapon *weapon = static_cast<CZFTSWeapon *>(pickup->m_data);
 
 	if (weapon == NULL)
@@ -8441,10 +8409,10 @@ void CZSealBody::HandlePickupEquip(CPickup *pickup)
 	u16 items[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
 	items[0] = (u8)weapon->m_ID;
 
-	if (owner == m_id)
-		CanPickupNetItem(1, pickup->m_netid, items, (u8)m_id);
+	if (owner == (s32)m_id)
+		CanPickupNetItem(1, pickup->GetId(), items, (u8)m_id);
 	else
-		SendMayIPickupMessage(1, pickup->m_netid, items, (u8)m_id, owner);
+		SendMayIPickupMessage(1, pickup->GetId(), items, (u8)m_id, (u8)owner);
 }
 
 /* @socom-skeleton stub PickupItem__10CZSealBodyFP7CPickup */
@@ -8520,7 +8488,7 @@ void CZSealBody::PickupItem(CPickup *pickup)
 		return;
 
 	AnimType swap = (AnimType)AnimTypes::SwapRifle; /* release: the static (was FindAnimType("Swap rifle")) */
-	u32 id = theNetwork.m_bNetwork ? dropped->m_netid : dropped->m_id;
+	u32 id = dropped->GetId();
 	Action(swap, true, id * 2, m_rhand->m_id, -1);
 	mount->AddChild(node);
 
@@ -8747,7 +8715,7 @@ void CZSealBody::FillNetworkAmmoPickupValues(CZAmmoPickupInstance *box, int *cou
 
 /* @socom-skeleton stub CreateNetWeaponPickup__10CZSealBodyFUsUsP6CPnt3DP5CQuat */
 /* release 0x2990c0: deviating; rewritten: nothing while the pickups are closed; the seal's kit is left alone: a new instance of the weapon list's model for the item at the sent point and rotation becomes the pickup of the list's weapon; without a pickup the model is deleted */
-void CZSealBody::CreateNetWeaponPickup(unsigned short item, unsigned short netid, CPnt3D *pos, CQuat *rot)
+void CZSealBody::CreateNetWeaponPickup(unsigned short item, unsigned int netid, CPnt3D *pos, CQuat *rot)
 {
 	/* 0x28d590 (WeaponPUPacketHandler: another machine's seal dropped a gun): not for the local
 	 * player. The release no longer takes the gun out of this seal's kit and part: the weapon
@@ -8775,7 +8743,7 @@ void CZSealBody::CreateNetWeaponPickup(unsigned short item, unsigned short netid
 	model->m_is_character = 1;
 	zdb::CWorld::m_world->AddTextureAssetCharacter((zdb::_RenderPhase)2, model);
 	model->SetDescendantDI(true);
-	CPickup *pickup = CPickup::Create(CPickup::PU_WEAPON, model, weapon);
+	CPickup *pickup = CPickup::CreateNetPickup(netid, CPickup::PU_WEAPON, model, weapon);
 
 	if (pickup == NULL)
 	{
@@ -8787,15 +8755,13 @@ void CZSealBody::CreateNetWeaponPickup(unsigned short item, unsigned short netid
 	if (weapon != NULL)
 		pickup->m_secondary = weapon->m_type == SEAL_ITEM::itemPistol;
 
-	pickup->m_netid = netid;
-
 	if (m_dropanim != NULL)
 		m_dropanim->ActivateArg(1, 3, pickup->m_node, 0);
 }
 
 /* @socom-skeleton stub CreateNetAmmoPickup__10CZSealBodyFUsPUsPUsUsP6CPnt3D */
 /* release 0x298d40: deviating; nothing while the pickups are closed; the record through the new CZAmmoPickupInstance (40 bytes, its ctor and AddEntry); without a model the record is deleted; without a pickup the model is deleted too */
-void CZSealBody::CreateNetAmmoPickup(unsigned short count, unsigned short *items, unsigned short *rounds, unsigned short netid, CPnt3D *pos)
+void CZSealBody::CreateNetAmmoPickup(unsigned short count, unsigned short *items, unsigned short *rounds, unsigned int netid, CPnt3D *pos)
 {
 	/* 0x28d230 (AmmoPUPacketHandler: another machine's seal dropped an ammo box): each sent entry
 	 * leaves this seal's kit (an item with its ammo, else the ammo with that round count) and
@@ -8848,7 +8814,7 @@ void CZSealBody::CreateNetAmmoPickup(unsigned short count, unsigned short *items
 	node->m_character = 1;
 	node->m_is_character = 1;
 	zdb::CWorld::m_world->AddTextureAssetCharacter((zdb::_RenderPhase)2, node);
-	CPickup *pickup = CPickup::Create(CPickup::PU_AMMO, node, box);
+	CPickup *pickup = CPickup::CreateNetPickup(netid, CPickup::PU_AMMO, node, box);
 
 	if (pickup == NULL)
 	{
@@ -8858,15 +8824,13 @@ void CZSealBody::CreateNetAmmoPickup(unsigned short count, unsigned short *items
 		return;
 	}
 
-	pickup->m_netid = netid;
-
 	if (m_dropanim != NULL)
 		m_dropanim->ActivateArg(1, 3, pickup->m_node, 0);
 }
 
 /* @socom-skeleton stub CanPickupNetItem__10CZSealBodyFUsUsPUsUc */
 /* release 0x298bb0: deviating; source unchanged; CPickup's members at the release's offsets (m_data +0x8, the type bits +0xc; zEntity) */
-void CZSealBody::CanPickupNetItem(unsigned short count, unsigned short netid, unsigned short *items, unsigned char asker)
+void CZSealBody::CanPickupNetItem(unsigned short count, unsigned int netid, unsigned short *items, unsigned char asker)
 {
 	/* 0x28d0a0 (PickupMayIPacketHandler, on the dropping seal's machine): the answer to a seal
 	 * (asker: its entity id) that wants a pickup with the given items: for an ammo box the
@@ -8936,7 +8900,7 @@ void CZSealBody::CheckForAmmoPickups(int count, CZAmmoPickupInstance *box, unsig
 
 /* @socom-skeleton stub HandlePickupAck__10CZSealBodyFiUsP8AckUnion */
 /* release 0x298470: deviating; the box's entries through CZAmmoPickupInstance::GetEntry / ClearEntry (0x337060, 0x336f40 (release)) */
-void CZSealBody::HandlePickupAck(int count, unsigned short netid, AckUnion *ack)
+void CZSealBody::HandlePickupAck(int count, unsigned int netid, AckUnion *ack)
 {
 	/* 0x28c5c0 (the answer to this seal's pickup request): a granted weapon (bit 0) is taken
 	 * (PickupItem); each granted ammo box entry (bit i, i < count) goes into the kit
@@ -9095,8 +9059,8 @@ bool CZSealBody::CreateMPBombPickup(const CPnt3D *pos, bool nopickup)
 
 	if (!nopickup)
 	{
-		pickup = CPickup::Create(CPickup::PU_MPBOMB, node, NULL);
 		CZSealBody *player = ftsGetPlayer();
+		pickup = CPickup::Create(player->m_id, CPickup::PU_MPBOMB, node, NULL); /* SOCOM 2: the owner */
 
 		if (player->m_mpbomb_anchor == NULL)
 		{
@@ -9137,7 +9101,7 @@ zdb::CNode * CZSealBody::GetAnimationNode(unsigned int id)
 	if ((id & 1) == 1)
 		return NULL;
 
-	CPickup *pickup = theNetwork.m_bNetwork ? CPickup::FindNetPickup(id >> 1) : CPickup::FindPickup(id >> 1);
+	CPickup *pickup = CPickup::FindNetPickup(id >> 1);
 	return pickup != NULL ? pickup->m_node : NULL;
 }
 

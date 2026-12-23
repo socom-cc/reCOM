@@ -1007,7 +1007,7 @@ void CZSealBody::OnMissionEnd()
 	/* 0x257740: a seal with an id drops its network pickups; then its controller's
 	 * OnMissionEnd (vtable +0x60) */
 	if (m_id != CEntity::invalidId)
-		CPickup::DestroyNetPickups((u8)m_id);
+		CPickup::DestroyNetPickups(m_id);
 
 	static_cast<CSealCtrl *>(m_control)->OnMissionEnd();
 }
@@ -1438,6 +1438,8 @@ void CZSealBody::UpdateLODFlags()
 	m_animate_footsteps = 1;
 }
 
+namespace { extern int curChord; } /* below */
+
 /* @socom-skeleton stub PreTick__10CZSealBodyFf */
 /* release 0x25bcd0: deviating; m_am_stunned no longer cleared; the ticks a body is dead without a dead state or blend counted (m_death_ticks); the carry break resets a homing blend or detaches by the root part; a homing carry stops turn and strafe (was the crouched-carry test); off a ladder / climb-off / turn-round the ladder is released; m_wephit NULL-tested */
 void CZSealBody::PreTick(float dT)
@@ -1447,6 +1449,7 @@ void CZSealBody::PreTick(float dT)
 	 * stance, peek and weapons, and the throttles taken from the controller (zero while
 	 * dying, stunned, in the air or picking up a buddy; carrying limits them; a ladder stops
 	 * turn and strafe; carried / carrying stop strafing; no turn when the anims cannot turn). */
+	curChord = 0; /* the frame's seal chords start over (was: PostPreTick, 0x250f30, once per frame) */
 	m_dT = dT;
 	m_fix_skel_y = 0;
 	m_animate_me = 1;
@@ -3113,11 +3116,7 @@ bool CZSealBody::IsStanceBlocked()
 }
 
 /* @socom-skeleton stub PostPreTick__10CZSealBodyFf */
-void CZSealBody::PostPreTick(float)
-{
-	/* 0x250f30 (once per frame, CEntity::TickAll): the seal chords start over */
-	curChord = 0;
-}
+/* SOCOM 2: gone with CEntity's slot (zEntity); PreTick starts the seal chords over, before the first Tick of the frame */
 
 /* @socom-skeleton stub PrePostTick__10CZSealBodyFf */
 void CZSealBody::PrePostTick(float)
@@ -4017,9 +4016,7 @@ void CZSealBody::TeleportTo(const CPnt3D *pos, const CQuat *rot)
 		ResetLastAltitude(&m_last_altitude, *pos);
 	}
 
-	CEntity::TeleportTo(pos, rot);
-	bool changed = false;
-	UpdateAiMapLoc(changed);
+	CEntity::TeleportTo(pos, rot); /* SOCOM 2: refreshes the AI map location itself */
 }
 
 /* @socom-skeleton stub TeleportTo__10CZSealBodyFPC7CMatrix */
@@ -4032,9 +4029,7 @@ void CZSealBody::TeleportTo(const CMatrix *mtx)
 	m_get_new_altitude = true;
 	CPnt3D pos(mtx->m_matrix[3][0], mtx->m_matrix[3][1], mtx->m_matrix[3][2]);
 	ResetLastAltitude(&m_last_altitude, pos);
-	CEntity::TeleportTo(mtx);
-	bool changed = false;
-	UpdateAiMapLoc(changed);
+	CEntity::TeleportTo(mtx); /* SOCOM 2: refreshes the AI map location itself */
 }
 
 /* @socom-skeleton stub ResetAltitude__10CZSealBodyFf */
@@ -4587,7 +4582,7 @@ CPickup * CZSealBody::CurrentPickup()
 	if (m_control == NULL)
 		return NULL;
 
-	return CPickup::FindPickup(static_cast<CSealCtrl *>(m_control)->m_curpickup_ID);
+	return CPickup::FindNetPickup(static_cast<CSealCtrl *>(m_control)->m_curpickup_ID);
 }
 
 /* @socom-skeleton stub CurrentPickupSecondary__10CZSealBodyFv */
@@ -4598,7 +4593,7 @@ CPickup * CZSealBody::CurrentPickupSecondary()
 	if (m_control == NULL)
 		return NULL;
 
-	return CPickup::FindPickup(static_cast<CSealCtrl *>(m_control)->m_curpickup_secondary_ID);
+	return CPickup::FindNetPickup(static_cast<CSealCtrl *>(m_control)->m_curpickup_secondary_ID);
 }
 
 /* port: three blocks SetCurZoomState repeats inline in the release (0x2522a0 (release)) */

@@ -1301,13 +1301,13 @@ CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, con
 	{
 		time = theNetwork.m_bNetwork ? 3.0f : 5.0f;
 		removal = theNetwork.m_bNetwork ? 3.09999991f /* 0x40466666 */ : 5.09999991f /* 0x40a33333 */;
-		pickup = CPickup::Create(CPickup::PU_GRENADE, projectile->GetInstance(), projectile);
+		pickup = CPickup::Create(m_body->m_id, CPickup::PU_GRENADE, projectile->GetInstance(), projectile);
 	}
 	else if (v == 0x7a || v == 0xad || v == 0xb2 || v == 0x7d)
 	{
 		time = 3.0f;
 		removal = 40.0f;
-		pickup = CPickup::Create((CPickup::PU_TYPE)2, projectile->GetInstance(), projectile);
+		pickup = CPickup::Create(m_body->m_id, (CPickup::PU_TYPE)2, projectile->GetInstance(), projectile);
 	}
 	else if (v == 0xac || v == 0xb1)
 	{
@@ -1323,13 +1323,13 @@ CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, con
 	{
 		time = 1.5f;
 		removal = 1.60000003f; /* 0x3fcccccd */
-		pickup = CPickup::Create((CPickup::PU_TYPE)3, projectile->GetInstance(), projectile);
+		pickup = CPickup::Create(m_body->m_id, (CPickup::PU_TYPE)3, projectile->GetInstance(), projectile);
 	}
 	else if (v == 0x7c)
 	{
 		time = 3.0f;
 		removal = 3.09999991f; /* 0x40466666 */
-		pickup = CPickup::Create((CPickup::PU_TYPE)2, projectile->GetInstance(), projectile);
+		pickup = CPickup::Create(m_body->m_id, (CPickup::PU_TYPE)2, projectile->GetInstance(), projectile);
 	}
 
 	CZAnim *fire = NULL;
@@ -4187,16 +4187,16 @@ PlacedExplosive * CZKit::HandleRemotePlaceExplosive(const CPnt3D *pos, const CQu
 		switch (m_item[m_selected_item]->m_ID)
 		{
 		case EQUIP_ITEM::C4:
-			pickup = CPickup::Create((CPickup::PU_TYPE)4, node, explosive);
+			pickup = CPickup::Create(m_body->m_id, (CPickup::PU_TYPE)4, node, explosive);
 			break;
 		case EQUIP_ITEM::SATCHEL_CHARGE:
-			pickup = CPickup::Create((CPickup::PU_TYPE)5, node, explosive);
+			pickup = CPickup::Create(m_body->m_id, (CPickup::PU_TYPE)5, node, explosive);
 			break;
 		case EQUIP_ITEM::CLAYMORE:
-			pickup = CPickup::Create((CPickup::PU_TYPE)6, node, explosive);
+			pickup = CPickup::Create(m_body->m_id, (CPickup::PU_TYPE)6, node, explosive);
 			break;
 		default: /* the MP bomb */
-			pickup = CPickup::Create((CPickup::PU_TYPE)7, node, explosive);
+			pickup = CPickup::Create(m_body->m_id, (CPickup::PU_TYPE)7, node, explosive);
 			break;
 		}
 
@@ -4465,7 +4465,7 @@ void CZKit::PickupAmmo(CPickup *pickup)
 			return;
 	}
 
-	u8 owner = (u8)pickup->GetPickupNetEntityID();
+	u32 owner = pickup->m_owner;
 
 	for (s32 i = 0; i < count; i++)
 	{
@@ -4515,7 +4515,7 @@ void CZKit::PickupAmmo(CPickup *pickup)
 		CPickup::Destroy(pickup);
 
 	if (theNetwork.m_bNetwork && num_asked > 0)
-		SendMayIPickupMessage(num_asked, pickup->m_netid, asked, (u8)m_body->m_id, owner);
+		SendMayIPickupMessage(num_asked, pickup->GetId(), asked, (u8)m_body->m_id, (u8)owner);
 }
 
 /* @socom-skeleton stub PickupAmmo__5CZKitFP11CZFTSWeaponP6CZAmmoPi */

@@ -34,6 +34,9 @@ class CCharacterType;
 class CTarget;
 class CharacterDynamics;
 class CZSealBody;
+class CTurret; /* zVehicle (CEntity::IsUsable) */
+class PlacedExplosive; /* zWeapon (CPickup::AsPlacedExplosive) */
+class CZAmmoPickupInstance; /* zSeal (CPickup::AsAmmoPickup) */
 class CRemoteCtrl; /* zInput (CEntityCtrl::GetRemoteControl) */
 class CZBodyPart;
 class CModel;
@@ -45,6 +48,8 @@ class CTargetList : public std::vector<CTarget> { /* DWARF: vector<CTarget> (40-
 	/* @socom-skeleton decl 11CTargetList */
 public:
 	CTarget * FindTarget(CEntity *);
+	void AddTarget(CEntity *owner, CEntity *ent); /* 0x21ad50 (s2), new */
+	void RemoveTarget(CEntity *ent); /* 0x21ae60 (s2), new */
 	/* @socom-skeleton end 11CTargetList */
 };
 
@@ -88,10 +93,11 @@ struct startvec
 	start m_start[4];
 };
 
-/* Layout (offsets of both executables; 272 bytes in both, DWARF in the prototype): the port's
+/* Layout (offsets of both executables; 272 bytes in both, DWARF in the prototype; SOCOM 2: 352, the ten CSaferStr are 12 bytes each): the port's
  * compiler lays it out larger (libstdc++'s std::string is 24 bytes, MSL's 4, which makes
  * m_SOPList 240 bytes, not 40; GCC aligns CQuat and CMatrix to 4, Metrowerks to 16), see
  * docs/release/notes/stage4-zEntity.md. No code may depend on an absolute offset. */
+/* s2_proto 0x553aa0: deviating; 25 slots, was 21: GetMatrix (+0xc) before UpdatePosW, PostPreTick gone, then IsUsable, GetFirePos, GetFirepointNode and GetAimDir (+0x5c .. +0x68) at the end; the virtual declarations below stand in this order. 352 bytes, was 272: a CSaferStr is 12 bytes, was 4 */
 /* release 0x489450: deviating; __vt__7CEntity (0x471b30): 21 slots, was 18: PostPostTick (+0x24), GetHeadPosW (+0x34) and GetNeckPosW (+0x38) inserted (0x1f38f0, 0x1efcf0, 0x1efcd0 (release)); slot 1 (+0xc) is now UpdatePosW (0x1effc0 (release)), was GetPosW (0x177290); the virtual declarations below give the release's slots in its order */
 class CEntity
 {
@@ -151,7 +157,7 @@ public:
 	CPnt3D m_velW; // World-relative velocity /* release: moved from +0x2c to +0x38 (UpdateNextPosition 0x1f3790 (release)) */
 	CPnt3D m_velR; // Angular-relative velocity? /* release: moved from +0x38 to +0x44 (the prototype's padding before the 16-aligned m_quat; ComputeNextPosition 0x1f383c (release)) */
 	CQuat m_quat; // Rotation /* +0x50 in both, and every later member unchanged */
-	CPnt3D m_next_velw; // Model-relative wish velocity
+	CPnt3D m_next_velw; // Model-relative wish velocity /* SOCOM 2: moved from +0x60 to +0x64; what the four bytes at +0x60 are is open (the constructor leaves them, no reader found) */
 	CQuat m_next_quat; // Next wish rotation
 	CMatrix m_next_matrix; // Next wish transformation
 	
@@ -184,16 +190,15 @@ public:
 	CSaferStr m_SOPList[10]; /* DWARF +0xe8 (the ctor constructs 10 CSaferStr, 0x1ee870) */
 	/* @socom-skeleton decl 7CEntity */
 public:
-	/* the release's slots (__vt__7CEntity 0x489450 (release)), in order */
+	/* SOCOM 2's slots (__vt__7CEntity 0x553aa0 (s2)), in order; a comment below that counts a slot counts the release's */
 	virtual ~CEntity();
-	/* SOCOM 2's new slot 1 (+0xc): the entity's matrix in the world, the node's (0x212530 (s2)); CTurret gives its
-	 * own m_mtw (0x23e6d0 (s2)). guess: the name */
+	/* SOCOM 2's new slot 1 (+0xc): the entity's matrix in the world, the node's (0x212530 (s2)), for the seal and the
+	 * vehicle too; CTurret gives its own m_mtw (0x23e6d0 (s2)). guess: the name */
 	virtual CMatrix * GetMatrix() { return &m_node->m_matrix; }
 	virtual void UpdatePosW(); /* slot 1 (+0xc): GetPosW's slot; caches the node's translation in m_posW, returns nothing (0x1effc0 (release)). guess: the name */
 	virtual void PreTick(float);
 	virtual void Tick(float);
-	virtual void PostPreTick(float);
-	virtual void PrePostTick(float);
+	virtual void PrePostTick(float); /* SOCOM 2: of every entity (PrePostTickAll), was of the first one; PostPreTick, the slot before it in the release, is gone */
 	virtual void PostTick(float);
 	virtual void PostPostTick(float); /* slot 7 (+0x24), new in the release (0x1f38f0 (release)) */
 	virtual void ComputeNextPosition(float);
@@ -204,25 +209,30 @@ public:
 	virtual void TeleportTo(const CPnt3D *, const CQuat *);
 	virtual void TeleportTo(const CMatrix *);
 	virtual void ResetToInitialState();
-	virtual void UpdateAiMapLoc(bool &);
+	virtual void UpdateAiMapLoc(); /* SOCOM 2: no argument and no answer (was: bool &changed) */
 	virtual void OnMissionStart();
 	virtual void OnMissionEnd();
 	virtual void OnRecycleEntity(CEntity *);
 	virtual void OnDeath();
-	/* SOCOM 2's slots +0x60 and +0x68 (+0x5c IsUsable and +0x64 GetFirepointNode are owed to zEntity) */
+	/* SOCOM 2's four new slots, +0x5c .. +0x68. IsUsable: may this seal use the entity (CZSealBody::CanUseTurret, 0x2e2944
+	 * (s2)); the second argument is the entity itself if it is a turret, else NULL. CTurret answers for itself (0x3e3180 (s2)):
+	 * nobody on it, the user within reach and facing it */
+	virtual bool IsUsable(CZSealBody *user, CTurret *turret);
 	virtual bool GetFirePos(CPnt3D *);
+	virtual zdb::CNode * GetFirepointNode(const char *name); /* the seal's was not virtual; the turret returns its own and does not read the name */
 	virtual bool GetAimDir(CPnt3D *);
 	CPnt3D * GetPosW() const; /* not virtual in the release: defined below */
 	static void ClearInvalid(); /* 0x1f1100 (release), new */
 	static bool DeleteInvalid(CEntity *); /* 0x1f1210 (release), new: ClearInvalid's predicate */
 	static void CloseRecycler();
 	static void CreateEntity(CEntity *, bool);
-	static void RecycleEntity(CEntity *);
-	static void RecycleEntity(unsigned int, CEntity *, bool);
+	static bool RecycleEntity(CEntity *);
+	static bool RecycleEntity(unsigned int, CEntity *, bool);
 	static void DoRecycleEntity(CEntity *);
 	static void RemoveAll();
 	static bool PreTickAll(float, void *);
 	static bool TickAll(float, void *);
+	static bool PrePostTickAll(float, void *); /* 0x219ec0 (s2), new: a scheduler task */
 	static bool PostTickAll(float, void *);
 	static int GetEntityIndex(const CEntity *);
 	zdb::CNode * GetNode();
@@ -296,16 +306,20 @@ public:
 	f32 m_distSq;
 	f32 m_dist;
 	f32 m_visibility;
-	f32 m_aware;
+	f32 m_aware; /* SOCOM 2: how fast m_visibility changes, per second (SensorPreTick 0x3015a0, 0x302600 (s2)); neither the constructor nor a new entity sets it */
+	f32 m_last_seen; /* SOCOM 2: new, +0x20; the mission clock when a targeted target was last seen (CSealCtrlAi::OnSetTargetVisible 0x301438, 0x30151c (s2)); m_aware held it in the release. guess: the name */
+	f32 m_unk_24; /* SOCOM 2: new, +0x24; zeroed and copied with the rest, no reader found */
 	s32 m_diHandle;
 
+	/* SOCOM 2: m_dirty_di is bit 1 (was 5), the four of the perception state are bits 8 to 11 (were 1 to 4) */
 	u32 m_d_computed : 1;
+	u32 m_dirty_di : 1;
+	u32 m_unused1 : 6;
 	u32 m_known : 1;
 	u32 m_visible : 1;
 	u32 m_hostile : 1;
 	u32 m_targeted : 1;
-	u32 m_dirty_di : 1;
-	u32 m_unused : 26;
+	u32 m_unused : 20;
 	/* @socom-skeleton decl 7CTarget */
 public:
 	CTarget();
@@ -323,7 +337,8 @@ public:
 		if (m_ent != ent)
 		{
 			m_ent = ent;
-			m_aware = 0.0f;
+			m_last_seen = 0.0f;
+			m_unk_24 = 0.0f;
 			m_diHandle = 0;
 			m_known = 0;
 			m_visible = 0;
@@ -344,14 +359,15 @@ public:
 	 * the members directly. The offsets are the prototype's; the release's CPickup is 32 bytes
 	 * (Create's new, 0x251238 (release)): every member is 4 further on */
 	f32 m_timer; /* release: new member at +0x0; 9999999 from Create (0x251358 (release)), the "never" value: TickPickups counts it down for dropped weapons and ammo boxes unless it holds that value, and destroys the pickup when it ran out and no point is within 300 (else 60 more). name: the user's decision, row M92 */
+	/* SOCOM 2: "never" is -1, and the timer runs for every type */
 	zdb::CNode* m_node; /* +0x00 the model in the world (the dropped weapon, the ammo box); release: moved to +0x04 */
 	void* m_data; /* +0x04 type 8: the weapon (CZFTSWeapon), 9: a CZAmmoPickupInstance, 1: the projectile; release: moved to +0x08 */
-	u32 m_type : 7; /* +0x08 PU_TYPE; release: the bits moved to +0x0c */
-	u32 m_locked : 1;
+	u32 m_type : 8; /* +0x08 PU_TYPE; release: the bits moved to +0x0c; SOCOM 2: a byte (was 7 bits) */
+	u32 m_locked : 1; /* SOCOM 2: +0x0d bit 0 */
 	u32 m_secondary : 1; /* a pistol (DropItem) */
-	u32 m_unused : 7;
+	u32 m_unused : 6;
 	u32 m_id : 16; /* +0x0a (nextPickupId); release: moved to +0x0e */
-	u16 m_netid; /* +0x0c; release: moved to +0x10 */
+	s32 m_owner; /* SOCOM 2: +0x10, the id of the entity that made it; with m_id it names the pickup in the network too (GetId), in place of the release's u16 m_netid. guess: the name */
 	CBits m_bits; /* +0x10 seen by unit (SensorPreTick); release: moved to +0x14 */
 	u32 m_visible_by_units; /* +0x18; release: moved to +0x1c */
 	/* @socom-skeleton decl 7CPickup */
@@ -359,31 +375,37 @@ public:
 	/* port: unproven: passed by value (Q27CPickup7PU_TYPE); the enumerator names are invented (not in
 	 * DWARF), the values are the ELF's: 1 a live grenade (PickupObject: ai_pickup_grenade), 8 a
 	 * weapon (DropItem), 9 an ammo box (DropAmmo), 10 data only (Destroy deletes m_data), 11 the MP
-	 * bomb (CreateMPBombPickup; GetMPBomb) */
-	enum PU_TYPE { PU_NONE = 0, PU_GRENADE = 1, PU_WEAPON = 8, PU_AMMO = 9, PU_DATA = 10, PU_MPBOMB = 11 };
+	 * bomb (CreateMPBombPickup; GetMPBomb). SOCOM 2 (invented as well): 2 and 3 are other thrown projectiles, 4 to 7 the
+	 * placed explosives (CZKit::Fire 0x2fd22c, HandleRemotePlaceExplosive 0x2f4d48 (s2)) */
+	enum PU_TYPE { PU_NONE = 0, PU_GRENADE = 1, PU_GRENADE2 = 2, PU_GRENADE3 = 3, PU_PLACED4 = 4, PU_PLACED5 = 5, PU_PLACED6 = 6, PU_PLACED7 = 7, PU_WEAPON = 8, PU_AMMO = 9, PU_DATA = 10, PU_MPBOMB = 11 };
 	static void Open(unsigned int);
 	static void Close(bool);
 	static void DebugPickups(); /* static: 0x24d420 uses no this */
-	static CPickup * NetworkCreate(unsigned char, CPickup::PU_TYPE, zdb::CNode *, void *); /* static: DropItem calls it without a pickup and keeps v0 */
+	static CPickup * CreateNetPickup(unsigned int id, CPickup::PU_TYPE type, zdb::CNode *node, void *data); /* 0x287db0 (s2), new: a pickup another client made, with the id it gave */
 	bool GetVisibleByUnit(unsigned int); /* 0x24d1e0: 0/1 */
 	void SetVisibleByUnit(unsigned int);
-	static CPickup * Create(CPickup::PU_TYPE, zdb::CNode *, void *); /* 0x24cfe0: static, v0 = the pickup */
+	static CPickup * Create(int owner, CPickup::PU_TYPE type, zdb::CNode *node, void *data); /* 0x24cfe0: static, v0 = the pickup; SOCOM 2: the owner's entity id first */
 	static void Destroy(CPickup *);
-	static void DestroyNetPickups(unsigned char);
+	static void DestroyNetPickups(int entity);
 	static std::list<CPickup *>::iterator GetFirst(); /* 0x24cbe0: the list's first node (hidden return) */
 	/* port: MSL list::generic_iterator<0> is the library's list<CPickup *>::iterator typedef;
 	 * GetNext / GetClosest are static and return the pickup found (v0) */
 	static CPickup * GetNext(std::list<CPickup *>::iterator &, CPickup::PU_TYPE);
 	static CPickup * GetNext(std::list<CPickup *>::iterator &, const CPnt3D *, float, CPickup::PU_TYPE);
 	static CPickup * GetClosest(const CPnt3D *, float, CPickup::PU_TYPE, CPickup **);
-	static CPickup * FindPickup(unsigned int);
-	static bool IsNetIdUsed(unsigned char, unsigned char); /* static: 0x24c6c0 uses no this; 0/1 */
-	static unsigned short GetEntityIDFromNetID(unsigned short);
+	static unsigned short GetEntityIDFromNetID(unsigned int);
 	static CPickup * FindNetPickup(unsigned int);
 	static void CleanupAmmoPickup(CPickup *);
 	static CPickup * GetMPBomb();
 	CPnt3D * GetPosW() const;
-	unsigned short GetPickupNetEntityID();
+	/* 0x286d10 .. 0x2870f0 (s2), new */
+	unsigned int GetId(); /* the owner in the high half, m_id in the low one: what FindNetPickup looks for */
+	void SendPickupMessage();
+	void Dump();
+	CZProjectile * AsProjectile(); /* m_data, if the pickup is of that kind, else NULL */
+	PlacedExplosive * AsPlacedExplosive(); /* 0x287060 (s2). name: provisional */
+	CZWeapon * AsWeaponPickup();
+	CZAmmoPickupInstance * AsAmmoPickup();
 	static void DestroyMPBombNode(); /* 0x250b80 (release), new */
 	static void TickPickups(const CPnt3D *, float); /* 0x250c90 (release), new: static, a0 the point, $f12 the time */
 	static void CleanupMPBomb(); /* 0x250e30 (release), new */
@@ -392,11 +414,42 @@ public:
 	static std::list<CPickup *> m_list; /* MSL list<const void *> (12 bytes) */
 	static zdb::CNode *m_mpbombnode;
 	static bool m_mpbombcleanup; /* 0x48d904 (release), new: CleanupMPBomb's switch (lbu / sb); defined in pickup_main.cpp */
-	static unsigned char m_nextNetPickupId;
 	static std::list<CPickup *> m_pool; /* the destroyed pickups, reused by Create */
 	static unsigned short nextPickupId;
 	/* @socom-skeleton end 7CPickup */
 };
+/* port: CRobin has no DWARF record; layout and setup from CRobin::setup 0x1f0180 (ent_target.cpp's
+ * round robin over the entity list in UpdateTargetList). As read from the release's
+ * asm: with at most `count` entities every index is inside (m_wrap = count); with more, the
+ * window's overflow past the end wraps to the front. In this header since SOCOM 2, which has setup inline only. */
+struct CRobin
+{
+	s32 m_first;
+	s32 m_end;
+	s32 m_count;
+	s32 m_total;
+	s32 m_wrap;
+
+	void setup(s32 first, s32 count, s32 total);
+};
+
+/* release 0x1f1d70: deviating; the test reversed: m_wrap = count when the window covers the whole list (count >= total; slt count, total at 0x1f1d74 (release)), was when the list was at least as long as the window (total >= count) */
+/* s2_proto: removed; inlined into UpdateTargetList (twice), its only caller; the body as before */
+inline void CRobin::setup(s32 first, s32 count, s32 total)
+{
+	m_first = first;
+	m_count = count;
+	m_total = total;
+	m_end = m_first + m_count;
+
+	if (!(count < total))
+		m_wrap = count;
+	else if (total < m_end)
+		m_wrap = m_end - total;
+	else
+		m_wrap = 0;
+}
+
 /* @socom-skeleton decl 11CEntityList */
 class CEntityList : public std::list<CEntity*> /* MSL stores it as list<const void *>; CEntity::CreateEntity (0x1ef670) appends entities */
 {

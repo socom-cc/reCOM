@@ -125,34 +125,36 @@ struct VoterPacket /* 2 */
 	u8 index;       /* +0x0: the voter's object index */
 	u8 vote;        /* +0x1 */
 };
-struct PickupAckPacket /* 6 */
+/* SOCOM 2: a pickup's id is 32 bits (CPickup::GetId): the four packets as SOCOM 2 lays them out (0x231d70,
+ * 0x231e30, 0x231f60, 0x2321d0 (s2)) */
+struct PickupAckPacket /* 8 */
 {
-	u8 host;        /* +0x0 */
-	u16 pickup;     /* +0x2 */
-	u8 seal;        /* +0x4: entity id of the seal */
-	AckUnion ack;   /* +0x5: one byte */
+	u32 pickup;     /* +0x0 */
+	u16 seal;       /* +0x4: entity id of the seal */
+	u8 host;        /* +0x6 */
+	AckUnion ack;   /* +0x7: one byte */
 };
-struct PickupMayIPacket /* 22 */
+struct PickupMayIPacket /* 24 */
 {
-	u8 host;        /* +0x0: (a0 & 0xf) */
-	u16 pickup;     /* +0x2 */
+	u32 pickup;     /* +0x0 */
 	u16 items[8];   /* +0x4 */
-	u8 type;        /* +0x14 */
+	u16 type;       /* +0x14: entity id of the asking seal */
+	u8 host;        /* +0x16: (a0 & 0xf) */
 };
-struct AmmoPUPacket /* 48 */
+struct AmmoPUPacket /* 52 */
 {
-	u8 host;        /* +0x0: (a0 & 0xf) */
-	u16 ammo[8];    /* +0x2 */
-	u16 rounds[8];  /* +0x12 */
-	u16 pickup;     /* +0x22 */
+	u32 pickup;     /* +0x0 */
+	u16 ammo[8];    /* +0x4 */
+	u16 rounds[8];  /* +0x14 */
 	PNT3D pos;      /* +0x24 */
+	u8 host;        /* +0x30: (a0 & 0xf) */
 };
-struct WeaponPUPacket /* 20 */
+struct WeaponPUPacket /* 24 */
 {
-	u16 weapon;     /* +0x0 */
-	u16 pickup;     /* +0x2 */
-	PNT3D pos;      /* +0x4 */
-	u32 rot;        /* +0x10: Euler x, y, z as 10 bits each (bits 20, 10, 0), 0..1023 over -pi..pi */
+	u32 pickup;     /* +0x0 */
+	u32 rot;        /* +0x4: Euler x, y, z as 10 bits each (bits 20, 10, 0), 0..1023 over -pi..pi */
+	PNT3D pos;      /* +0x8 */
+	u16 weapon;     /* +0x14 */
 };
 struct ChatPacket /* 33; release: 34 (AuxSendChatMsg 0x20542c (release)) */
 {
@@ -925,7 +927,7 @@ void SendChatMsg(const char *text)
 
 /* @socom-skeleton stub SendWeaponPUMessage__FUsUsP6CPnt3DP5CQuat */
 /* release 0x205150: deviating; compiler only; the three float conversions inline (cvt.w.s; were fptosi calls) */
-void SendWeaponPUMessage(unsigned short weapon, unsigned short pickup, CPnt3D *pos, CQuat *rot)
+void SendWeaponPUMessage(unsigned short weapon, unsigned int pickup, CPnt3D *pos, CQuat *rot)
 {
 	/* 0x202c70: broadcast a dropped weapon pickup; the rotation goes as Euler angles packed to
 	   10 bits each (0..1023 over -pi..pi) */
@@ -952,13 +954,13 @@ void SendWeaponPUMessage(unsigned short weapon, unsigned short pickup, CPnt3D *p
 	u32 z = (u32)(s32)(1023.0f * t);
 
 	packet.rot = z | (x | y);
-	theNetwork.zNetSendApplicationMessage(64, theNetwork.m_GameConnectionIndex, -1, PacketTypeWepPU, 20, (unsigned char *)&packet, false);
+	theNetwork.zNetSendApplicationMessage(64, theNetwork.m_GameConnectionIndex, -1, PacketTypeWepPU, sizeof(packet), (unsigned char *)&packet, false);
 }
 
 /* @socom-skeleton stub WeaponPUPacketHandler__FiiiPv */
 int WeaponPUPacketHandler(int, int, int, void *data)
 {
-	/* 0x202ac0: make the dropped weapon pickup on its host seal; 20 bytes (was void) */
+	/* 0x202ac0: make the dropped weapon pickup on its host seal; 24 bytes (was void) */
 	WeaponPUPacket *packet = (WeaponPUPacket *)data;
 	CPnt3D pos;
 	pos.x = packet->pos.x;
@@ -979,11 +981,11 @@ int WeaponPUPacketHandler(int, int, int, void *data)
 	if (seal != NULL)
 		seal->CreateNetWeaponPickup(packet->weapon, packet->pickup, &pos, &rot);
 
-	return 20;
+	return sizeof(WeaponPUPacket);
 }
 
 /* @socom-skeleton stub SendAmmoPUMessage__FiPUsPUsUsP6CPnt3D */
-void SendAmmoPUMessage(int host, unsigned short *ammo, unsigned short *rounds, unsigned short pickup, CPnt3D *pos)
+void SendAmmoPUMessage(int host, unsigned short *ammo, unsigned short *rounds, unsigned int pickup, CPnt3D *pos)
 {
 	/* 0x2029d0: broadcast a dropped ammo pickup */
 	AmmoPUPacket packet;
@@ -999,13 +1001,13 @@ void SendAmmoPUMessage(int host, unsigned short *ammo, unsigned short *rounds, u
 	packet.pos.x = pos->x;
 	packet.pos.y = pos->y;
 	packet.pos.z = pos->z;
-	theNetwork.zNetSendApplicationMessage(64, theNetwork.m_GameConnectionIndex, -1, PacketTypeAmmoPU, 48, (unsigned char *)&packet, false);
+	theNetwork.zNetSendApplicationMessage(64, theNetwork.m_GameConnectionIndex, -1, PacketTypeAmmoPU, sizeof(packet), (unsigned char *)&packet, false);
 }
 
 /* @socom-skeleton stub AmmoPUPacketHandler__FiiiPv */
 int AmmoPUPacketHandler(int, int, int, void *data)
 {
-	/* 0x202920: make the dropped ammo pickup on its host seal; 48 bytes (was void) */
+	/* 0x202920: make the dropped ammo pickup on its host seal; 52 bytes (was void) */
 	AmmoPUPacket *packet = (AmmoPUPacket *)data;
 	CPnt3D pos;
 	pos.x = packet->pos.x;
@@ -1018,12 +1020,12 @@ int AmmoPUPacketHandler(int, int, int, void *data)
 	if (seal != NULL)
 		seal->CreateNetAmmoPickup(packet->host, packet->ammo, packet->rounds, packet->pickup, &pos);
 
-	return 48;
+	return sizeof(AmmoPUPacket);
 }
 
 /* @socom-skeleton stub SendMayIPickupMessage__FiUsPUsUcUc */
 /* release 0x204d30: deviating; source unchanged; CZSealBody::m_ClientIndex 48 bytes further (zSeal's layout) */
-void SendMayIPickupMessage(int host, unsigned short pickup, unsigned short *items, unsigned char type, unsigned char seal_id)
+void SendMayIPickupMessage(int host, unsigned int pickup, unsigned short *items, unsigned char type, unsigned char seal_id)
 {
 	/* 0x202850: ask the client owning the seal whether the pickup may be taken */
 	PickupMayIPacket packet;
@@ -1039,13 +1041,13 @@ void SendMayIPickupMessage(int host, unsigned short pickup, unsigned short *item
 	CZSealBody *seal = e != NULL && (u8)e->m_type == 2 ? static_cast<CZSealBody *>(e) : NULL;
 
 	if (seal != NULL) /* ELF: the client is the low byte of m_ClientIndex (lbu +0xeb8) */
-		theNetwork.zNetSendApplicationMessage(64, theNetwork.m_GameConnectionIndex, (u8)seal->m_ClientIndex, PacketTypePUMayI, 22, (unsigned char *)&packet, false);
+		theNetwork.zNetSendApplicationMessage(64, theNetwork.m_GameConnectionIndex, (u8)seal->m_ClientIndex, PacketTypePUMayI, sizeof(packet), (unsigned char *)&packet, false);
 }
 
 /* @socom-skeleton stub PickupMayIPacketHandler__FiiiPv */
 int PickupMayIPacketHandler(int, int, int, void *data)
 {
-	/* 0x2027c0: answer a pickup request on the pickup's seal; 22 bytes (was void) */
+	/* 0x2027c0: answer a pickup request on the pickup's seal; 24 bytes (was void) */
 	PickupMayIPacket *packet = (PickupMayIPacket *)data;
 	CEntity *e = CEntity::m_list.GetEntityById(CPickup::GetEntityIDFromNetID(packet->pickup));
 	CZSealBody *seal = e != NULL && (u8)e->m_type == 2 ? static_cast<CZSealBody *>(e) : NULL;
@@ -1053,11 +1055,11 @@ int PickupMayIPacketHandler(int, int, int, void *data)
 	if (seal != NULL)
 		seal->CanPickupNetItem(packet->host, packet->pickup, packet->items, packet->type);
 
-	return 22;
+	return sizeof(PickupMayIPacket);
 }
 
 /* @socom-skeleton stub SendPickupAckMessage__FiUsUc8AckUnion */
-void SendPickupAckMessage(int host, unsigned short pickup, unsigned char seal_id, AckUnion ack)
+void SendPickupAckMessage(int host, unsigned int pickup, unsigned char seal_id, AckUnion ack)
 {
 	/* 0x202760: broadcast a pickup answer */
 	PickupAckPacket packet;
@@ -1065,13 +1067,13 @@ void SendPickupAckMessage(int host, unsigned short pickup, unsigned char seal_id
 	packet.pickup = pickup;
 	packet.seal = seal_id;
 	packet.ack = ack;
-	theNetwork.zNetSendApplicationMessage(64, theNetwork.m_GameConnectionIndex, -1, PacketTypePUAck, 6, (unsigned char *)&packet, false);
+	theNetwork.zNetSendApplicationMessage(64, theNetwork.m_GameConnectionIndex, -1, PacketTypePUAck, sizeof(packet), (unsigned char *)&packet, false);
 }
 
 /* @socom-skeleton stub PickupAckPacketHandler__FiiiPv */
 int PickupAckPacketHandler(int, int, int, void *data)
 {
-	/* 0x2026d0: hand a pickup answer to its seal; 6 bytes, but 0 when the entity is no seal
+	/* 0x2026d0: hand a pickup answer to its seal; 8 bytes, but 0 when the entity is no seal
 	   (ELF quirk, unlike the other handlers) (was void) */
 	PickupAckPacket *packet = (PickupAckPacket *)data;
 	CEntity *e = CEntity::m_list.GetEntityById(packet->seal);
@@ -1081,7 +1083,7 @@ int PickupAckPacketHandler(int, int, int, void *data)
 		return 0;
 
 	seal->HandlePickupAck(packet->host, packet->pickup, &packet->ack);
-	return 6;
+	return sizeof(PickupAckPacket);
 }
 
 /* @socom-skeleton stub SendVoteMessage__Fiib */

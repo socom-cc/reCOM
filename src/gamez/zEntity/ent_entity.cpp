@@ -19,6 +19,7 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton body SetController__7CEntityFP11CEntityCtrl */
+/* s2_proto 0x21d1f0: deviating; compiler only; the same steps as before, read in the instructions */
 void CEntity::SetController(CEntityCtrl* controller)
 {
 	if (m_control)
@@ -47,10 +48,7 @@ void CEntity::Tick(float)
 }
 
 /* @socom-skeleton stub PostPreTick__7CEntityFf */
-void CEntity::PostPreTick(float)
-{
-	/* 0x1f1fa0: empty in the ELF (jr ra) */
-}
+/* s2_proto: removed; no slot in the table and no caller */
 
 /* @socom-skeleton stub PrePostTick__7CEntityFf */
 void CEntity::PrePostTick(float)
@@ -73,6 +71,7 @@ void CEntity::PostPostTick(float)
 
 /* @socom-skeleton stub ComputeNextPosition__7CEntityFf */
 /* release 0x1f37e0: deviating; source unchanged; the layout (the node at +0x28, m_velM +0x2c, m_velW +0x38, m_velR +0x44) */
+/* s2_proto 0x21d060: deviating; source unchanged; the layout (m_next_velw at +0x64, was +0x60) */
 void CEntity::ComputeNextPosition(float dT)
 {
 	/* 0x1f1e70: the next frame's orientation (the turn rate over half the time, through
@@ -105,6 +104,7 @@ void CEntity::ComputeNextPosition(float dT)
 
 /* @socom-skeleton stub UpdateNextPosition__7CEntityFv */
 /* release 0x1f3790: deviating; source unchanged; the layout (m_velW at +0x38, the node at +0x28) */
+/* s2_proto 0x21d010: deviating; source unchanged; the layout (m_next_velw at +0x64, was +0x60) */
 void CEntity::UpdateNextPosition()
 {
 	/* 0x1f1e20: the computed orientation, velocity and matrix become the entity's */

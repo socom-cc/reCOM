@@ -12,6 +12,7 @@
 #include <string.h> /* memset */
 
 /* @socom-skeleton stub __ct__11CEntityCtrlFi */
+/* s2_proto 0x21d290: deviating; four throttles are cleared, 16 bytes (was 12) */
 CEntityCtrl::CEntityCtrl(s32)
 {
 	/* ELF 0x1f20a0: m_entity = 0; memset(m_throttle, 0, 12) */
@@ -20,6 +21,7 @@ CEntityCtrl::CEntityCtrl(s32)
 }
 
 /* @socom-skeleton stub __dt__11CEntityCtrlFv */
+/* s2_proto 0x21d240: deviating; compiler only; the same steps as before, read in the instructions */
 CEntityCtrl::~CEntityCtrl()
 {
 	/* 0x1f2050: nothing to destroy (the vtable and the delete only) */

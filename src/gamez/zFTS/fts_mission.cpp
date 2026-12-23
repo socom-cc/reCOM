@@ -2666,6 +2666,17 @@ void aiMapPlaceItem(zdb::CNode *node, const CPnt3D &pos, int axis, const CPnt3D 
 	node->SetDynamicLight(true, true);
 }
 
+/* port: no symbol - SOCOM 2's ftsFixupAiMap does this twice: a pickup of the map belongs to the player and
+ * stays (CPickup::Create gives it the time of a dropped one) */
+static void ftsPlacePickup(CPickup::PU_TYPE type, zdb::CNode *node, void *data)
+{
+	CZSealBody *player = ftsGetPlayer();
+	CPickup *pickup = CPickup::Create(player != NULL ? player->m_id : 0, type, node, data);
+
+	if (pickup != NULL) /* port: guard (NULL while the pickups are closed) */
+		pickup->m_timer = -1.0f;
+}
+
 /* @socom-skeleton stub ftsFixupAiMap__FP6CAiMap */
 /* release 0x1f6a20: deviating; the ammo box made by CZAmmoPickupInstance's new constructor and filled with AddEntry; the cell heights from the map's altitude step (m_alt_quant, also inside the inline GetCellPos); the ladder lookup's 36-byte table */
 void ftsFixupAiMap(CAiMap *map)
@@ -2714,7 +2725,7 @@ void ftsFixupAiMap(CAiMap *map)
 					node->m_character = 1;
 					node->m_is_character = 1;
 					zdb::CWorld::m_world->AddTextureAssetCharacter((zdb::_RenderPhase)2, node);
-					CPickup::Create(CPickup::PU_WEAPON, node, weapon);
+					ftsPlacePickup(CPickup::PU_WEAPON, node, weapon);
 #ifdef SOCOM_PORT
 					SOCOM_PORT_TRACE("PICKUP: map %d places %s at %.1f %.1f %.1f", map->m_mapid, name, pos.x, pos.y, pos.z);
 #endif
@@ -2770,7 +2781,7 @@ void ftsFixupAiMap(CAiMap *map)
 				box->AddEntry(dynamic_cast<CZFTSWeapon*>(item), ammo, rounds); /* 0x1f7298 (release): zWeapon's new AddEntry (was the three inserts inline) */
 			}
 
-			CPickup::Create(CPickup::PU_AMMO, box_node, box);
+			ftsPlacePickup(CPickup::PU_AMMO, box_node, box);
 #ifdef SOCOM_PORT
 			SOCOM_PORT_TRACE("PICKUP: map %d places an ammo box (%u entries) at %.1f %.1f %.1f", map->m_mapid, (u32)box->m_ammo.size(), pos.x, pos.y, pos.z);
 #endif

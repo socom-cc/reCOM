@@ -404,7 +404,8 @@ bool CCoreState::Init()
 	zTaskScheduler.AddTask("weapon_pre_tick", CZWeapon::PreTick, 3.0f, NULL);
 	zTaskScheduler.AddTask("CAiEventTick", CAiEvent::Tick, 4.5f, NULL);
 	zTaskScheduler.AddTask("entity_tick", CEntity::TickAll, 4.6f, NULL);
-	zTaskScheduler.AddTask("ai_direg_tick", CSealCtrlAi::PrePostTick, 4.7f, NULL);
+	zTaskScheduler.AddTask("entity_preposttick", CEntity::PrePostTickAll, 4.7f, NULL); /* SOCOM 2: new; the next one at 4.8 (was 4.7) */
+	zTaskScheduler.AddTask("ai_direg_tick", CSealCtrlAi::PrePostTick, 4.8f, NULL);
 	zTaskScheduler.AddTask("entity_post_tick", CEntity::PostTickAll, 6.0f, NULL);
 	zTaskScheduler.AddTask("weapon_post_tick", CZWeapon::PostTick, 8.0f, NULL);
 	zTaskScheduler.AddTask("ai_route_planner", ai::TickPathPlanner, 10.5f, NULL);

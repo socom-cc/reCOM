@@ -4644,7 +4644,7 @@ bool CSealCtrlAi::CanEngageTarget()
 	f32 visible = m_target.GetTimeVisible();
 	f32 delay = m_aiParams.target_delay;
 
-	if (m_target.m_target.m_aware != 0.0f)
+	if (m_target.m_target.m_last_seen != 0.0f)
 		delay *= aware_delay_scale;
 
 	if (visible <= delay)

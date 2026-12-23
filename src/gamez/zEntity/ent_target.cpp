@@ -43,39 +43,6 @@
 /* @socom-skeleton end include */
 #include <algorithm>
 
-/* port: CRobin has no DWARF record; layout and setup from CRobin::setup 0x1f0180 (this
- * unit's round robin over the entity list in UpdateTargetList). As read from the release's
- * asm: with at most `count` entities every index is inside (m_wrap = count); with more, the
- * window's overflow past the end wraps to the front. */
-struct CRobin
-{
-	s32 m_first;
-	s32 m_end;
-	s32 m_count;
-	s32 m_total;
-	s32 m_wrap;
-
-	void setup(s32 first, s32 count, s32 total);
-};
-
-/* release 0x1f1d70: deviating; the test reversed: m_wrap = count when the window covers the whole list (count >= total; slt count, total at 0x1f1d74 (release)), was when the list was at least as long as the window (total >= count) */
-void CRobin::setup(s32 first, s32 count, s32 total)
-{
-	/* corrected on the way: defined out of the struct (was inline in it), as the
-	 * executables emit it in this unit (0x1f0180) */
-	m_first = first;
-	m_count = count;
-	m_total = total;
-	m_end = m_first + m_count;
-
-	if (!(count < total))
-		m_wrap = count;
-	else if (total < m_end)
-		m_wrap = m_end - total;
-	else
-		m_wrap = 0;
-}
-
 /* @socom-skeleton stub rrTargetListCount__7CEntity */
 /* release 0x48c86c: deviating; 3 (was 2): three target lists are sorted per frame round robin */
 int CEntity::rrTargetListCount = 3;
@@ -93,6 +60,7 @@ std::list<CEntity*> CEntity::m_target_add; /* entities to add to them */
 std::list<CEntity*> CEntity::m_target_rem; /* entities to remove from them */
 
 /* @socom-skeleton stub _sort_target__FRC7CTargetRC7CTarget */
+/* s2_proto 0x21bc50: deviating; compiler only; the same steps as before, read in the instructions */
 bool _sort_target(const CTarget &a, const CTarget &b)
 {
 	/* 0x1f0d70: nearer first */
@@ -100,6 +68,7 @@ bool _sort_target(const CTarget &a, const CTarget &b)
 }
 
 /* @socom-skeleton stub SetUpdateTargetList__7CEntityFb */
+/* s2_proto 0x21bbd0: deviating; compiler only; the flags one bit further on in the object, the clear inline */
 void CEntity::SetUpdateTargetList(bool update)
 {
 	/* 0x1f0d00: switching the target list off empties it */
@@ -113,6 +82,7 @@ void CEntity::SetUpdateTargetList(bool update)
 }
 
 /* @socom-skeleton stub SetIncludeInTargetList__7CEntityFb */
+/* s2_proto 0x21ba80: deviating; compiler only; the flags one bit further on in the object, the iterators on the stack */
 void CEntity::SetIncludeInTargetList(bool include)
 {
 	/* 0x1f0b60: queue the change for the next target list update */
@@ -143,6 +113,7 @@ void CEntity::SetIncludeInTargetList(bool include)
 
 /* @socom-skeleton stub ReplaceTargetList__7CEntityFP7CEntityP7CEntity */
 /* release 0x1f2350: deviating; the target update inline as CTarget::Update now is: from the cached positions, no NULL test of the new entity (was: none put 1e6 away along z), the four flags cleared in one word */
+/* s2_proto 0x21b8f0: deviating; CTarget's layout: a new entity clears m_last_seen, m_unk_24 and m_diHandle (was m_aware and m_diHandle) and the four flags */
 void CEntity::ReplaceTargetList(CEntity *old_ent, CEntity *new_ent)
 {
 	/* 0x1f0930 (DoRecycleEntity): in every entity's target list (not the placeholder's, not
@@ -169,6 +140,7 @@ void CEntity::ReplaceTargetList(CEntity *old_ent, CEntity *new_ent)
 
 /* @socom-skeleton stub OnUpdateTargetList__7CEntityFbb */
 /* release 0x1f1f70: deviating; the three inline target updates as CTarget::Update now is: from the cached positions, the entity no longer NULL-tested (was: 1e6 away along z) */
+/* s2_proto 0x21b520: deviating; as ReplaceTargetList for a new entity; range_tolerance is initialised data (was set by the first call) */
 bool CEntity::OnUpdateTargetList(bool force, bool sort)
 {
 	/* 0x1f0380 (UpdateTargetList, every entity that keeps a target list, each frame): one
@@ -180,6 +152,8 @@ bool CEntity::OnUpdateTargetList(bool force, bool sort)
 	 * list unsorted, and with `sort` the list is sorted up to the last such target. True
 	 * when sorted. */
 	/* @socom-skeleton stub range_tolerance$1225 */
+	/* s2_proto: removed; (0x48d500 (release), its flag 0x48d504 (release)) not paired in the data map, but the same object: next line */
+	/* s2_proto 0x557d84: new; the same object, initialised data now; the flag is gone */
 	static float range_tolerance = 100.0f; /* ELF: set to 100 by the first call (init flag) */
 
 	auto update = [this](CTarget *target, CEntity *ent)
@@ -263,10 +237,11 @@ bool CEntity::OnUpdateTargetList(bool force, bool sort)
 }
 
 /* @socom-skeleton stub RefreshAwareCounters__7CEntityFv */
+/* s2_proto 0x21b3d0: deviating; an entity counts only for the targets of no team of its own (was: for every visible one) */
 void CEntity::RefreshAwareCounters()
 {
 	/* 0x1f0220: every entity's aware counter is the number of live, target-listing
-	   entities (not of type 1) that see it. ELF quirk kept: a counter is cleared when its
+	   entities (not of type 1) of other teams that see it. ELF quirk kept: a counter is cleared when its
 	   own entity's turn comes, so what the entities before it in the list added is lost */
 	for (CEntityList::iterator it = m_list.begin(); it != m_list.end(); ++it)
 	{
@@ -278,7 +253,7 @@ void CEntity::RefreshAwareCounters()
 
 		for (CTargetList::iterator t = e->m_targets.begin(); t != e->m_targets.end(); ++t)
 		{
-			if (t->m_visible)
+			if (t->m_visible && (t->m_ent->m_team & e->m_team) == 0)
 				t->m_ent->m_aware_counter++;
 		}
 	}
@@ -286,6 +261,7 @@ void CEntity::RefreshAwareCounters()
 
 /* @socom-skeleton stub UpdateTargetList__7CEntityFb */
 /* release 0x1f1770: deviating; CTarget::Update inline (from the cached positions, no NULL test); UpdateAiMapLoc is slot +0x48 (was +0x3c) */
+/* s2_proto 0x21afa0: deviating; the next round robin window starts behind this one, as wide as it became (was: behind as many entities as sorted); the lists change through CTargetList's new AddTarget and RemoveTarget; UpdateAiMapLoc has no argument */
 void CEntity::UpdateTargetList(bool)
 {
 	/* 0x1efbf0 (PreTickAll each frame; the mission start): every entity first updates its AI
@@ -294,24 +270,17 @@ void CEntity::UpdateTargetList(bool)
 	 * m_target_inc; else the target lists are refreshed, sorted round robin: index 0, the
 	 * indices below the robin's wrap and the robin window [first, first + count) sort; a
 	 * window entity that did not sort widens the window by one; the next window starts after
-	 * the ones that sorted. The bool argument is not read. */
-	bool located = false;
+	 * this one. The bool argument is not read. */
 
 	if (!m_target_rem.empty())
 	{
 		for (CEntityList::iterator it = m_list.begin(); it != m_list.end(); ++it)
 		{
 			CEntity *ent = *it;
-			ent->UpdateAiMapLoc(located);
+			ent->UpdateAiMapLoc();
 
 			for (std::list<CEntity *>::iterator r = m_target_rem.begin(); r != m_target_rem.end(); ++r)
-			{
-				CEntity *gone = *r;
-				CTarget *first = ent->m_targets.data();
-				CTarget *last = first + ent->m_targets.size();
-				CTarget *keep = std::remove_if(first, last, [gone](const CTarget &t) { return t.m_ent == gone; });
-				ent->m_targets.erase(ent->m_targets.begin() + (keep - first), ent->m_targets.end());
-			}
+				ent->m_targets.RemoveTarget(*r);
 		}
 
 		for (std::list<CEntity *>::iterator r = m_target_rem.begin(); r != m_target_rem.end(); ++r)
@@ -326,7 +295,7 @@ void CEntity::UpdateTargetList(bool)
 		for (CEntityList::iterator it = m_list.begin(); it != m_list.end(); ++it)
 		{
 			CEntity *ent = *it;
-			ent->UpdateAiMapLoc(located);
+			ent->UpdateAiMapLoc();
 
 			if (!ent->m_update_targetlist)
 				continue;
@@ -338,9 +307,7 @@ void CEntity::UpdateTargetList(bool)
 				if (ent == added)
 					continue;
 
-				CTarget target;
-				ent->m_targets.insert(ent->m_targets.end(), target);
-				ent->m_targets.back().Update(ent, added);
+				ent->m_targets.AddTarget(ent, added);
 			}
 		}
 
@@ -353,14 +320,13 @@ void CEntity::UpdateTargetList(bool)
 
 	CRobin robin;
 	robin.setup(rrTargetListFirst, rrTargetListCount, m_list.size());
-	s32 sorted = 0;
 	s32 index = 0;
 
 	for (CEntityList::iterator it = m_list.begin(); it != m_list.end(); ++it, index++)
 	{
 		bool window = index == 0 || index < robin.m_wrap || (robin.m_first <= index && index < robin.m_end);
 		CEntity *ent = *it;
-		ent->UpdateAiMapLoc(located);
+		ent->UpdateAiMapLoc();
 		bool did = false;
 
 		if (ent->m_update_targetlist)
@@ -368,17 +334,33 @@ void CEntity::UpdateTargetList(bool)
 
 		if (window && !did)
 			robin.setup(robin.m_first, robin.m_count + 1, robin.m_total);
-		else if (did)
-			sorted++;
 	}
 
-	rrTargetListFirst = robin.m_first + sorted;
+	rrTargetListFirst = robin.m_first + robin.m_count;
 
 	if (robin.m_total <= rrTargetListFirst)
 		rrTargetListFirst = robin.m_total == 0 ? 0 : rrTargetListFirst % robin.m_total;
 }
 
+/* s2_proto 0x21ae60: new; the targets on the entity leave the list (UpdateTargetList's own code before) */
+void CTargetList::RemoveTarget(CEntity *ent)
+{
+	CTarget *first = data();
+	CTarget *last = first + size();
+	CTarget *keep = std::remove_if(first, last, [ent](const CTarget &t) { return t.m_ent == ent; });
+	erase(begin() + (keep - first), end());
+}
+
+/* s2_proto 0x21ad50: new; a target on `ent`, seen from `owner`, joins the list's end (UpdateTargetList's own code before) */
+void CTargetList::AddTarget(CEntity *owner, CEntity *ent)
+{
+	CTarget target;
+	insert(end(), target);
+	back().Update(owner, ent);
+}
+
 /* @socom-skeleton stub FindTarget__11CTargetListFP7CEntity */
+/* s2_proto 0x21ace0: deviating; compiler only; std::find inline; a target is 48 bytes (was 40) */
 CTarget * CTargetList::FindTarget(CEntity *ent)
 {
 	/* 0x1efba0: the target for the entity, NULL if it is not in the list */
@@ -392,16 +374,23 @@ CTarget * CTargetList::FindTarget(CEntity *ent)
 }
 
 /* @socom-skeleton stub __ct__7CTargetFv */
+/* s2_proto 0x21acb0: deviating; m_last_seen and m_unk_24 are new and cleared; m_aware is left unset (was cleared); the flags cleared as one word */
 CTarget::CTarget()
 {
-	/* 0x1efad0: m_vec is left unset (ELF) */
+	/* 0x1efad0: m_vec is left unset (ELF), in SOCOM 2 m_aware too (port: cleared, it is copied) */
 	m_ent = NULL;
 	m_distSq = 0.0f;
 	m_dist = 0.0f;
 	m_visibility = 0.0f;
+#ifdef SOCOM_PORT
 	m_aware = 0.0f;
+#endif
+	m_last_seen = 0.0f;
+	m_unk_24 = 0.0f;
 	m_diHandle = 0;
 	m_d_computed = 0;
+	m_dirty_di = 0;
+	m_unused1 = 0;
 	m_known = 0;
 	m_visible = 0;
 	m_hostile = 0;
@@ -414,6 +403,7 @@ CTarget::CTarget()
 
 /* @socom-skeleton stub GetRange__7CTargetFv */
 /* release 0x1f1610: deviating; compiler only; sqrtf inline (sqrt.s 0x1f162c (release)), was a call */
+/* s2_proto 0x21ac70: deviating; compiler only; the flag word at +0x2c (was +0x24) */
 float CTarget::GetRange()
 {
 	/* 0x1ef920: the distance, computed once per update */
@@ -425,3 +415,11 @@ float CTarget::GetRange()
 
 	return m_dist;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x21c4b0: new; library instance; std::vector<CTarget>::iterator::operator* */
+/* s2_proto 0x519ee0: new; the string "vector::insert length error", of vector<CTarget>::insert */
+/* s2_proto: removed; (0x464a30 (release)) the same string's place in the release */
+/* s2_proto 0x557d88: new; the static of std::sort<CTarget *> that picks its next middle element, -4 to begin with, initialised data now */
+/* s2_proto: removed; (0x48d508 (release)) the same static, set by the first call */
+/* s2_proto: removed; (0x48d50c (release)) its flag */

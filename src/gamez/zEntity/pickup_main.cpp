@@ -41,6 +41,8 @@
 /* @socom-skeleton end include */
 #include "gamez/zNode/node_world.h" /* CWorld::DeleteTextureAssetCharacter (Close, Destroy) */
 #include "gamez/zSeal/zseal.h" /* CZAmmoPickupInstance (Destroy, CleanupAmmoPickup) */
+#include "gamez/zNetwork/znet.h" /* theNetwork (SendPickupMessage) */
+#include "gamez/zWeapon/zweapon.h" /* CZWeapon::m_ID (SendPickupMessage) */
 
 /* @socom-skeleton stub nextPickupId__7CPickup */
 unsigned short CPickup::nextPickupId = 1;
@@ -49,7 +51,13 @@ unsigned short CPickup::nextPickupId = 1;
 int CPickup::bit_count = 32;
 
 /* @socom-skeleton stub m_nextNetPickupId__7CPickup */
-unsigned char CPickup::m_nextNetPickupId = 1;
+/* s2_proto: removed; (0x48c9a8 (release)) with the 16-bit net id: the owner and m_id name a pickup in the network too (GetId) */
+
+/* SOCOM 2: new, 0x557f1c (s2) (no row in the data map); how far from the point TickPickups keeps a pickup whose time is over, squared (300). guess: the name */
+static float pickup_keep_range_sq = 90000.0f;
+
+/* s2_proto 0x557f20: new; how long a dropped weapon or ammo box lies in a game without a network, in seconds. guess: the name */
+static float pickup_lifetime = 60.0f;
 
 /* @socom-skeleton stub m_mpbombnode__7CPickup */
 zdb::CNode *CPickup::m_mpbombnode;
@@ -76,6 +84,7 @@ void CPickup::Open(unsigned int bits)
 
 /* @socom-skeleton stub Close__7CPickupFb */
 /* release 0x251550: deviating; no GetMPBomb search (it ran on the emptied list and never found one): the bare bomb node is deleted (DestroyMPBombNode's body, inline in the release) */
+/* s2_proto 0x288190: deviating; the bit words go back through _zfree (was _free) */
 void CPickup::Close(bool all)
 {
 	/* 0x24d4a0 (CMission::Close, ReOpen_Unload1, network _OnMissionComplete): every listed
@@ -98,7 +107,7 @@ void CPickup::Close(bool all)
 		{
 			if (*it != NULL)
 			{
-				_free((*it)->m_bits.m_vec, "zmath_bits.h", 38);
+				_zfree((*it)->m_bits.m_vec, "zmath_bits.h", 38);
 				(*it)->m_bits.m_vec = NULL;
 				delete *it;
 			}
@@ -113,6 +122,7 @@ void CPickup::Close(bool all)
 }
 
 /* @socom-skeleton stub DebugPickups__7CPickupFv */
+/* s2_proto 0x288130: deviating; compiler only; the iterators on the stack */
 void CPickup::DebugPickups()
 {
 	/* 0x24d420 (static: no this): walks the pickup list and prints nothing (the debug
@@ -122,32 +132,19 @@ void CPickup::DebugPickups()
 	}
 }
 
+/* s2_proto 0x286ef0: new; the same walk that prints nothing, a function of its own that CreateNetPickup calls with the pickup, which it does not read (guess: another trace compiled out); left without a name */
+static void DebugNetPickup(CPickup *)
+{
+	CPickup::DebugPickups();
+}
+
 /* @socom-skeleton stub NetworkCreate__7CPickupFUcQ27CPickup7PU_TYPEPQ23zdb5CNodePv */
 /* release 0x251420: deviating; NULL while closed (its own m_isOpen test, 0x251430 (release)) and the net id written only when Create gave a pickup (0x251458 (release)); was: the net id written through Create's NULL; Create called (the prototype had its body inline: compiler); the net id at +0x10 */
-CPickup * CPickup::NetworkCreate(unsigned char entity, CPickup::PU_TYPE type, zdb::CNode *node, void *data)
-{
-	/* 0x24d200 (network games only: DropItem / DropAmmo / CreateMP*): Create, then the net id:
-	 * the entity in the high byte, the next free net pickup index in the low byte; the index
-	 * moves on past every index in use for that entity. v0 = the pickup */
-	if (!m_isOpen)
-		return NULL;
-
-	CPickup *pickup = Create(type, node, data);
-
-	if (pickup != NULL)
-	{
-		pickup->m_netid = (u16)(((u32)entity << 8) | m_nextNetPickupId);
-		m_nextNetPickupId++;
-
-		while (IsNetIdUsed(entity, m_nextNetPickupId))
-			m_nextNetPickupId++;
-	}
-
-	return pickup;
-}
+/* s2_proto: removed; Create gives every pickup its owner and tells the others (SendPickupMessage) */
 
 /* @socom-skeleton stub GetVisibleByUnit__7CPickupFUi */
 /* release 0x251400: deviating; source unchanged; CPickup's layout (m_visible_by_units at +0x1c) */
+/* s2_proto 0x286d00: deviating; compiler only; the same steps as before, read in the instructions */
 bool CPickup::GetVisibleByUnit(unsigned int unit)
 {
 	/* 0x24d1e0 (SensorPreTick): a seal of that unit has called the pickup out */
@@ -156,6 +153,7 @@ bool CPickup::GetVisibleByUnit(unsigned int unit)
 
 /* @socom-skeleton stub SetVisibleByUnit__7CPickupFUi */
 /* release 0x2513a0: deviating; source unchanged; CPickup's layout (m_visible_by_units at +0x1c) */
+/* s2_proto 0x286ca0: deviating; compiler only; the same steps as before, read in the instructions */
 void CPickup::SetVisibleByUnit(unsigned int unit)
 {
 	/* 0x24d180: units 2, 4 and 8 mark bits 1 and 2 (port guess: the fire teams' parents);
@@ -171,41 +169,37 @@ void CPickup::SetVisibleByUnit(unsigned int unit)
 		m_visible_by_units |= unit;
 }
 
-/* @socom-skeleton stub Create__7CPickupFQ27CPickup7PU_TYPEPQ23zdb5CNodePv */
-/* release 0x2511f0: deviating; the new m_timer set to 9999999 (never runs out) after the net id; new CPickup of 32 bytes (was 28); the layout */
-CPickup * CPickup::Create(CPickup::PU_TYPE type, zdb::CNode *node, void *data)
+/* port: no symbols - Create and CreateNetPickup have these two parts inline, the same in both */
+static CPickup *TakePickup(std::list<CPickup *> &pool, int bits)
 {
-	/* 0x24cfe0 (DropItem, DropAmmo, CZKit::Fire, ftsFixupAiMap...): nothing while closed; a
-	 * pooled pickup (the pool's first) or a new one (bits sized for bit_count), cleared and
-	 * given the type, node, data and the next id; appended to the list. v0 = the pickup. */
-	if (!m_isOpen)
-		return NULL;
-
-	CPickup *pickup;
-
-	if (m_pool.size() == 0)
+	if (pool.size() == 0)
 	{
-		pickup = new CPickup;
+		CPickup *pickup = new CPickup;
 
 		if (pickup != NULL)
 		{
 			pickup->m_secondary = 0;
 			pickup->m_bits.m_bits = 0;
 			pickup->m_bits.m_vec = NULL;
-			pickup->m_bits.Resize(bit_count);
+			pickup->m_bits.Resize(bits);
 		}
-	}
-	else
-	{
-		pickup = m_pool.front();
-		m_pool.pop_front();
+
+		return pickup;
 	}
 
-	/* a failed allocation is not tested, as the ELF (written through) */
+	CPickup *pickup = pool.front();
+	pool.pop_front();
+	return pickup;
+}
+
+static void SetupPickup(CPickup *pickup, int owner, unsigned short id, CPickup::PU_TYPE type, zdb::CNode *node, void *data)
+{
 	pickup->m_visible_by_units = 0;
 	pickup->m_type = type;
 	pickup->m_node = node;
 	pickup->m_data = data;
+	pickup->m_owner = owner;
+	pickup->m_id = id;
 
 	if (pickup->m_bits.m_vec != NULL)
 		memset(pickup->m_bits.m_vec, 0, (((s32)pickup->m_bits.m_bits >> 5) + 1) * 4);
@@ -213,16 +207,47 @@ CPickup * CPickup::Create(CPickup::PU_TYPE type, zdb::CNode *node, void *data)
 		pickup->m_bits.m_bits = 0;
 
 	pickup->m_locked = 0;
-	pickup->m_id = nextPickupId;
-	nextPickupId++;
-	pickup->m_netid = 0;
-	pickup->m_timer = 9999999.0f; /* 0x4b18967f (0x251358 (release)) */
+	pickup->m_secondary = 0;
+	pickup->m_timer = -1.0f;
+}
+
+/* s2_proto 0x287db0: new; a pickup that another machine made (CreateNetWeaponPickup, CreateNetAmmoPickup): as Create, with the owner and the id of the sent one, and nothing is sent */
+CPickup * CPickup::CreateNetPickup(unsigned int id, CPickup::PU_TYPE type, zdb::CNode *node, void *data)
+{
+	if (!m_isOpen)
+		return NULL;
+
+	CPickup *pickup = TakePickup(m_pool, bit_count);
+	SetupPickup(pickup, GetEntityIDFromNetID(id), (u16)id, type, node, data);
 	m_list.push_back(pickup);
+	DebugNetPickup(pickup);
+	return pickup;
+}
+
+/* @socom-skeleton stub Create__7CPickupFQ27CPickup7PU_TYPEPQ23zdb5CNodePv */
+/* release 0x2511f0: deviating; the new m_timer set to 9999999 (never runs out) after the net id; new CPickup of 32 bytes (was 28); the layout */
+/* s2_proto 0x287f70: deviating; the owner's entity id is the first argument and is kept (was: net id 0); the timer is -1, "never" (was 9999999); ends with SendPickupMessage, which starts the time of a weapon or an ammo box or tells the other machines */
+CPickup * CPickup::Create(int owner, CPickup::PU_TYPE type, zdb::CNode *node, void *data)
+{
+	/* 0x24cfe0 (DropItem, DropAmmo, CZKit::Fire, ftsFixupAiMap...): nothing while closed; a
+	 * pooled pickup (the pool's first) or a new one (bits sized for bit_count), cleared and
+	 * given the type, node, data, owner and the next id; appended to the list. v0 = the pickup. */
+	if (!m_isOpen)
+		return NULL;
+
+	CPickup *pickup = TakePickup(m_pool, bit_count);
+
+	/* a failed allocation is not tested, as the ELF (written through) */
+	SetupPickup(pickup, owner, nextPickupId, type, node, data);
+	nextPickupId++;
+	m_list.push_back(pickup);
+	pickup->SendPickupMessage();
 	return pickup;
 }
 
 /* @socom-skeleton stub Destroy__7CPickupFP7CPickup */
 /* release 0x250ea0: deviating; an ammo box's animation (the record's new +0x24, read through 0x336e70 (release) before the record is deleted) is stopped (CZAnim::Stop) once the node is out of its parent; the layout */
+/* s2_proto 0x287980: deviating; m_secondary and the owner are cleared too; a pickup that is not listed is first looked for in a walk that prints nothing; the box's record is freed member by member (compiler) */
 void CPickup::Destroy(CPickup *pickup)
 {
 	/* 0x24ccb0 (PickupItem, Close, the projectiles, CleanupAmmoPickup): only a listed pickup:
@@ -236,7 +261,10 @@ void CPickup::Destroy(CPickup *pickup)
 		++it;
 
 	if (it == m_list.end())
+	{
+		DebugPickups();
 		return;
+	}
 
 	m_list.remove(pickup);
 	u32 type = pickup->m_type;
@@ -288,6 +316,8 @@ void CPickup::Destroy(CPickup *pickup)
 	pickup->m_node = NULL;
 	pickup->m_type = PU_NONE;
 	pickup->m_locked = 0;
+	pickup->m_secondary = 0;
+	pickup->m_owner = 0;
 	pickup->m_id = 0;
 
 	if (pickup->m_bits.m_vec != NULL)
@@ -299,6 +329,7 @@ void CPickup::Destroy(CPickup *pickup)
 }
 
 /* release 0x250e30: new; name: the user's decision, row 50 */
+/* s2_proto 0x287900: deviating; compiler only; the same steps as before, read in the instructions */
 void CPickup::CleanupMPBomb()
 {
 	/* (CMission::Tick, ftsNetworkGameUninit, release) while the switch is set the bomb node is
@@ -311,34 +342,33 @@ void CPickup::CleanupMPBomb()
 }
 
 /* release 0x250c90: new; name: the user's decision, row 49; guess: the argument order */
+/* s2_proto 0x2877c0: deviating; every type's timer runs (was: weapons and ammo boxes), unless it is -1 (was 9999999); without a point nothing happens; a pickup kept near the point gets a new 60 (was 60 more) */
 void CPickup::TickPickups(const CPnt3D *point, float dT)
 {
-	/* (CMission::Tick, release) every dropped weapon (8) and ammo box (9) counts its timer down
-	 * (not the "never" value 9999999); one that ran out is destroyed when it is farther than
-	 * 300 from the point (squared 90000), else it gets 60 more. The iterator moves on first.
-	 * ELF quirk kept: the position (GetPosW inline) is not NULL-tested */
+	/* (CMission::Tick, release) every pickup with a running timer (not the "never" value -1)
+	 * counts it down; one that ran out is destroyed when it is farther than 300 from the point
+	 * (squared 90000), else it gets 60 again. The iterator moves on first. ELF quirk kept: the
+	 * position (GetPosW inline) is NULL for a pickup without a node and not tested */
 	std::list<CPickup *>::iterator it = m_list.begin();
 
 	while (it != m_list.end())
 	{
 		CPickup *pickup = *it;
 		++it;
-		u32 type = pickup->m_type;
 
-		if (type != PU_AMMO && type != PU_WEAPON)
+		if (point == NULL || pickup->m_timer == -1.0f)
 			continue;
 
-		if (pickup->m_timer != 9999999.0f)
-			pickup->m_timer -= dT;
+		pickup->m_timer -= dT;
 
 		if (!(pickup->m_timer <= 0.0f))
 			continue;
 
 		CPnt3D delta;
-		pickup->GetPosW()->Sub(point, &delta);
+		point->Sub(pickup->GetPosW(), &delta);
 
-		if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z <= 90000.0f)
-			pickup->m_timer += 60.0f;
+		if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z <= pickup_keep_range_sq)
+			pickup->m_timer = pickup_lifetime;
 		else
 			Destroy(pickup);
 	}
@@ -346,9 +376,10 @@ void CPickup::TickPickups(const CPnt3D *point, float dT)
 
 /* @socom-skeleton stub DestroyNetPickups__7CPickupFUc */
 /* release 0x250be0: deviating; source unchanged; the net id at +0x10 */
-void CPickup::DestroyNetPickups(unsigned char entity)
+/* s2_proto 0x287720: deviating; the pickup's owner is compared (was the net id's high byte) */
+void CPickup::DestroyNetPickups(int entity)
 {
-	/* 0x24cc00: every pickup a network entity made (the net id's high byte) is destroyed */
+	/* 0x24cc00: every pickup the entity made is destroyed */
 	std::list<CPickup *>::iterator it = m_list.begin();
 
 	while (it != m_list.end())
@@ -356,12 +387,13 @@ void CPickup::DestroyNetPickups(unsigned char entity)
 		CPickup *pickup = *it;
 		++it;
 
-		if ((u8)(pickup->m_netid >> 8) == entity)
+		if (pickup->m_owner == entity)
 			Destroy(pickup);
 	}
 }
 
 /* release 0x250b80: new; name: the user's decision, row 48 */
+/* s2_proto 0x2876b0: deviating; compiler only; the same steps as before, read in the instructions */
 void CPickup::DestroyMPBombNode()
 {
 	/* (DeleteMPBombPickup 0x298220 (release), and inline in Close, Destroy, CleanupMPBomb) the
@@ -380,6 +412,7 @@ void CPickup::DestroyMPBombNode()
 }
 
 /* @socom-skeleton stub GetFirst__7CPickupFv */
+/* s2_proto 0x2876a0: deviating; compiler only; the same steps as before, read in the instructions */
 std::list<CPickup *>::iterator CPickup::GetFirst()
 {
 	/* 0x24cbe0: the list's first node */
@@ -388,6 +421,7 @@ std::list<CPickup *>::iterator CPickup::GetFirst()
 
 /* @socom-skeleton stub GetNext__7CPickupFRQ33std44list<P7CPickup,Q23std20allocator<P7CPickup>>19generic_iterator<0>Q27CPickup7PU_TYPE */
 /* release 0x250ac0: deviating; source unchanged; CPickup's layout (the type bits at +0xc) */
+/* s2_proto 0x287620: deviating; the type is a whole byte (was 7 bits); the rest compiler only */
 CPickup * CPickup::GetNext(std::list<CPickup *>::iterator &it, CPickup::PU_TYPE type)
 {
 	/* 0x24cb40: from the iterator on, the next pickup of the type (0: any); the iterator is left
@@ -409,6 +443,7 @@ CPickup * CPickup::GetNext(std::list<CPickup *>::iterator &it, CPickup::PU_TYPE 
 
 /* @socom-skeleton stub GetNext__7CPickupFRQ33std44list<P7CPickup,Q23std20allocator<P7CPickup>>19generic_iterator<0>PC6CPnt3DfQ27CPickup7PU_TYPE */
 /* release 0x250990: deviating; source unchanged; CPickup's layout (the node at +0x4, the type bits at +0xc); the node's row 3 read inline (was a call of CMatrix::operator()(3, 0): compiler) */
+/* s2_proto 0x287500: deviating; the position comes from GetPosW (inline), NULL without a node and not tested (was: the node's row 3 whether or not there is a node); the type is a whole byte */
 CPickup * CPickup::GetNext(std::list<CPickup *>::iterator &it, const CPnt3D *pos, float radius, CPickup::PU_TYPE type)
 {
 	/* 0x24ca00 (TickPickups: ammo boxes within 20): from the iterator on, the next pickup of the
@@ -427,9 +462,9 @@ CPickup * CPickup::GetNext(std::list<CPickup *>::iterator &it, const CPnt3D *pos
 		if ((u8)type != 0 && pickup->m_type != (u8)type)
 			continue;
 
-		/* the node is not NULL-tested, as the ELF */
+		/* a pickup without a node has no position: not tested, as the ELF */
 		CPnt3D delta;
-		((CPnt3D *)&pickup->m_node->m_matrix.m_matrix[3][0])->Sub(pos, &delta);
+		pickup->GetPosW()->Sub(pos, &delta);
 
 		if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z < range)
 			return pickup;
@@ -440,6 +475,7 @@ CPickup * CPickup::GetNext(std::list<CPickup *>::iterator &it, const CPnt3D *pos
 
 /* @socom-skeleton stub GetClosest__7CPickupFPC6CPnt3DfQ27CPickup7PU_TYPEPP7CPickup */
 /* release 0x2507e0: deviating; source unchanged; CPickup's layout (the node at +0x4, the bits at +0xc / +0xd); the node's row 3 read inline (was a call of CMatrix::operator()(3, 0): compiler) */
+/* s2_proto 0x287380: deviating; the position as in GetNext; the type is a whole byte */
 CPickup * CPickup::GetClosest(const CPnt3D *pos, float radius, CPickup::PU_TYPE type, CPickup **secondary)
 {
 	/* 0x24c840 (GetReticuleWeapon, GetProximityWeapon, GetProximityMPBomb): the closest pickup of
@@ -462,9 +498,9 @@ CPickup * CPickup::GetClosest(const CPnt3D *pos, float radius, CPickup::PU_TYPE 
 		if ((u8)type != 0 && (u8)type != kind)
 			continue;
 
-		/* the node is not NULL-tested, as the ELF */
+		/* a pickup without a node has no position: not tested, as the ELF */
 		CPnt3D delta;
-		((CPnt3D *)&pickup->m_node->m_matrix.m_matrix[3][0])->Sub(pos, &delta);
+		pickup->GetPosW()->Sub(pos, &delta);
 		f32 d = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
 
 		if (secondary != NULL && kind == PU_WEAPON && pickup->m_secondary)
@@ -487,56 +523,32 @@ CPickup * CPickup::GetClosest(const CPnt3D *pos, float radius, CPickup::PU_TYPE 
 
 /* @socom-skeleton stub FindPickup__7CPickupFUi */
 /* release 0x250740: deviating; source unchanged; CPickup's layout (m_id at +0xe) */
-CPickup * CPickup::FindPickup(unsigned int id)
-{
-	/* 0x24c7a0: the listed pickup with the id (16 bits compared with the whole argument: -1
-	 * finds none) */
-	if (m_list.size() == 0)
-		return NULL;
-
-	for (std::list<CPickup *>::iterator it = m_list.begin(); it != m_list.end(); ++it)
-	{
-		if ((*it)->m_id == id)
-			return *it;
-	}
-
-	return NULL;
-}
+/* s2_proto: removed; its callers look for the whole id (FindNetPickup) */
 
 /* @socom-skeleton stub IsNetIdUsed__7CPickupFUcUc */
 /* release 0x250660: deviating; source unchanged; CPickup's layout (the net id at +0x10) */
-bool CPickup::IsNetIdUsed(unsigned char entity, unsigned char index)
-{
-	/* 0x24c6c0 (static: no this): whether a pickup has that net id (entity, index) */
-	for (std::list<CPickup *>::iterator it = m_list.begin(); it != m_list.end(); ++it)
-	{
-		u16 id = (*it)->m_netid;
-
-		if ((u8)(id >> 8) == entity && (u8)id == index)
-			return true;
-	}
-
-	return false;
-}
+/* s2_proto: removed; with the net ids */
 
 /* @socom-skeleton stub GetEntityIDFromNetID__7CPickupFUs */
-unsigned short CPickup::GetEntityIDFromNetID(unsigned short id)
+/* s2_proto 0x287300: deviating; the id is 32 bits, the entity its high half (was 16 bits, the high byte) */
+unsigned short CPickup::GetEntityIDFromNetID(unsigned int id)
 {
-	/* 0x24c6b0: the net id's high byte */
-	return (u16)(id >> 8);
+	/* the owner's half of what GetId gives */
+	return (u16)(id >> 16);
 }
 
 /* @socom-skeleton stub FindNetPickup__7CPickupFUi */
 /* release 0x2505b0: deviating; source unchanged; CPickup's layout (the net id at +0x10) */
+/* s2_proto 0x287310: deviating; compares GetId (was m_netid) */
 CPickup * CPickup::FindNetPickup(unsigned int id)
 {
-	/* 0x24c610: the pickup with that net id, else NULL (an empty list first, 0x24c628) */
+	/* 0x24c610: the pickup with that id, else NULL (an empty list first, 0x24c628) */
 	if (m_list.size() == 0)
 		return NULL;
 
 	for (std::list<CPickup *>::iterator it = m_list.begin(); it != m_list.end(); ++it)
 	{
-		if ((*it)->m_netid == id)
+		if ((*it)->GetId() == id)
 			return *it;
 	}
 
@@ -545,6 +557,7 @@ CPickup * CPickup::FindNetPickup(unsigned int id)
 
 /* @socom-skeleton stub CleanupAmmoPickup__7CPickupFP7CPickup */
 /* release 0x250520: deviating; the box's entries whose count is 0 are dropped (was: those without weapon and ammo) and it goes when no entry with rounds is left: two new CZAmmoPickupInstance members (Compact 0x336e90, GetNumEntries 0x337020 (release)); the layout */
+/* s2_proto 0x2871f0: deviating; the type is a whole byte (was 7 bits); the rest compiler only */
 void CPickup::CleanupAmmoPickup(CPickup *pickup)
 {
 	/* 0x24c4c0 (network HandlePickupAck): an ammo box loses its spent entries and goes when
@@ -568,6 +581,7 @@ void CPickup::CleanupAmmoPickup(CPickup *pickup)
 
 /* @socom-skeleton stub GetMPBomb__7CPickupFv */
 /* release 0x250480: deviating; source unchanged; CPickup's layout (the type bits at +0xc) */
+/* s2_proto 0x2872a0: deviating; the type is a whole byte (was 7 bits); the rest compiler only */
 CPickup * CPickup::GetMPBomb()
 {
 	/* 0x24c420: the first listed MP bomb pickup (11) */
@@ -596,8 +610,107 @@ CPnt3D * CPickup::GetPosW() const
 
 /* @socom-skeleton stub GetPickupNetEntityID__7CPickupFv */
 /* release 0x250450: deviating; source unchanged; CPickup's layout (the net id at +0x10) */
-unsigned short CPickup::GetPickupNetEntityID()
+/* s2_proto: removed; m_owner is read */
+
+/* s2_proto 0x286d10: new; the pickup's name on every machine: its owner in the high half, its own number in the low one */
+unsigned int CPickup::GetId()
 {
-	/* 0x24c3f0: the entity that made this pickup (the net id's high byte) */
-	return (u16)(m_netid >> 8);
+	return ((u32)m_owner << 16) | m_id;
 }
+
+/* s2_proto 0x286d50: new; after Create: a weapon or an ammo box is announced to the other machines, or without a network its time starts (DropItem and DropAmmo did it before) */
+void CPickup::SendPickupMessage()
+{
+	u32 id = GetId();
+
+	if (m_type == PU_AMMO)
+	{
+		if (m_data != NULL)
+		{
+			if (theNetwork.m_bNetwork)
+			{
+				int count = 0;
+				u16 items[8];
+				u16 rounds[8];
+				CZSealBody::FillNetworkAmmoPickupValues(static_cast<CZAmmoPickupInstance *>(m_data), &count, items, rounds);
+				SendAmmoPUMessage(count, items, rounds, id, GetPosW());
+			}
+			else
+				m_timer = pickup_lifetime;
+		}
+	}
+	else if (m_type == PU_WEAPON)
+	{
+		CZWeapon *weapon = static_cast<CZWeapon *>(m_data);
+
+		if (weapon != NULL)
+		{
+			if (theNetwork.m_bNetwork)
+			{
+				CQuat rot = CQuat::identity;
+				u8 item = (u8)weapon->m_ID;
+
+				if (m_node != NULL)
+					m_node->m_matrix.ToQuat(&rot);
+
+				SendWeaponPUMessage(item, id, GetPosW(), &rot);
+			}
+			else
+				m_timer = pickup_lifetime;
+		}
+	}
+
+	DebugPickups();
+}
+
+/* s2_proto 0x286f50: new; an ammo box's entries read one by one and not used (a trace compiled out); CZSealBody::HandlePickupAck calls it (zSeal) */
+void CPickup::Dump()
+{
+	CZAmmoPickupInstance *box = AsAmmoPickup();
+
+	if (box == NULL)
+		return;
+
+	s32 count = box->GetNumEntries();
+	CZFTSWeapon *weapon = NULL;
+	CZAmmo *ammo = NULL;
+	s32 rounds;
+
+	for (s32 i = 0; i < count; i++)
+		box->GetEntry(i, &weapon, &ammo, &rounds);
+}
+
+/* s2_proto 0x287000: new; the thrown projectile (types 1 to 3), else NULL */
+CZProjectile * CPickup::AsProjectile()
+{
+	if (m_type == PU_GRENADE || m_type == PU_GRENADE2 || m_type == PU_GRENADE3)
+		return static_cast<CZProjectile *>(m_data);
+
+	return NULL;
+}
+
+/* s2_proto 0x287060: new; the placed explosive (types 4 to 7), else NULL (CTRegion::Tick). guess: the name, the target has none */
+PlacedExplosive * CPickup::AsPlacedExplosive()
+{
+	if (m_type == PU_PLACED7 || m_type == PU_PLACED5 || m_type == PU_PLACED4 || m_type == PU_PLACED6)
+		return static_cast<PlacedExplosive *>(m_data);
+
+	return NULL;
+}
+
+/* s2_proto 0x2870d0: new; the weapon on the ground (type 8), else NULL */
+CZWeapon * CPickup::AsWeaponPickup()
+{
+	return m_type == PU_WEAPON ? static_cast<CZWeapon *>(m_data) : NULL;
+}
+
+/* s2_proto 0x2870f0: new; the ammo box's record (type 9), else NULL */
+CZAmmoPickupInstance * CPickup::AsAmmoPickup()
+{
+	return m_type == PU_AMMO ? static_cast<CZAmmoPickupInstance *>(m_data) : NULL;
+}
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x287cd0: new; library instance; the destructor of std::vector<CZAmmo*>, for the ammo box's record (Destroy) */
+/* s2_proto 0x287d40: new; library instance; the destructor of std::vector<CZWeapon*>, the same */
+/* s2_proto 0x557f14: new; nextPickupId, not paired in the data map */

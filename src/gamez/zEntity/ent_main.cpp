@@ -71,8 +71,10 @@ const int CEntity::deletedId = -2;
 /* @socom-skeleton stub recycler_index */
 static unsigned int recycler_index = 4294967295;
 
+int CEntity::nextEntityId; /* at 0x559148 (s2), an address the data map has no row for */
+
 /* @socom-skeleton stub nextEntityId__7CEntity */
-int CEntity::nextEntityId;
+/* s2_proto: removed; (0x48d4f8 (release)) in the map only: the object above is the same one */
 
 /* @socom-skeleton stub recycler */
 /* 0x4bc400 (12 bytes; no DWARF, names the port's): the placeholder entity (type
@@ -123,6 +125,7 @@ void CEntity::CloseRecycler()
 }
 
 /* @socom-skeleton body EntityIsValid__7CEntityFP7CEntity */
+/* s2_proto 0x21a940: deviating; compiler only; the walk over the list with the iterators kept on the stack */
 bool CEntity::EntityIsValid(CEntity* entity)
 {
 	bool valid = false;
@@ -142,6 +145,7 @@ bool CEntity::EntityIsValid(CEntity* entity)
 }
 
 /* release 0x1f1210: new; name: the user's decision, row 46 */
+/* s2_proto 0x21a8f0: deviating; compiler only; the same steps as before, read in the instructions */
 bool CEntity::DeleteInvalid(CEntity *entity)
 {
 	/* ClearInvalid's predicate (static: a0 is the entity): an entity whose id is invalidId is
@@ -157,6 +161,7 @@ bool CEntity::DeleteInvalid(CEntity *entity)
 }
 
 /* release 0x1f1100: new; name: the user's decision, row 45 */
+/* s2_proto 0x21a820: deviating; compiler only; the iterators on the stack */
 void CEntity::ClearInvalid()
 {
 	/* (CMPExitState::Tick, release) the entities with an invalid id leave m_list and are
@@ -169,6 +174,7 @@ void CEntity::ClearInvalid()
 }
 
 /* @socom-skeleton stub CreateEntity__7CEntityFP7CEntityb */
+/* s2_proto 0x21a780: deviating; an entity that joins the list refreshes its cached position (UpdatePosW) */
 void CEntity::CreateEntity(CEntity *entity, bool include)
 {
 	/* 0x1ef670: outside a recycle the entity gets the next index and joins m_list (and,
@@ -178,6 +184,7 @@ void CEntity::CreateEntity(CEntity *entity, bool include)
 		entity->m_index = (u32)m_list.size();
 		m_list.insert(m_list.end(), entity);
 		entity->SetIncludeInTargetList(include);
+		entity->UpdatePosW();
 		return;
 	}
 
@@ -185,22 +192,25 @@ void CEntity::CreateEntity(CEntity *entity, bool include)
 }
 
 /* @socom-skeleton stub RecycleEntity__7CEntityFP7CEntity */
-void CEntity::RecycleEntity(CEntity *entity)
+/* s2_proto 0x21a730: deviating; compiler only; returns true as before (was written void here) */
+bool CEntity::RecycleEntity(CEntity *entity)
 {
 	/* 0x1ef620 (CMission::RecycleEntity, a dead AI): queued for PreTickAll's DoRecycleEntity,
-	 * out of the target lists. ELF: returns 1 in v0 */
+	 * out of the target lists */
 	m_recycle.insert(m_recycle.end(), entity);
 	entity->SetIncludeInTargetList(false);
+	return true;
 }
 
 /* @socom-skeleton stub RecycleEntity__7CEntityFUiP7CEntityb */
-void CEntity::RecycleEntity(unsigned int index, CEntity *entity, bool include)
+/* s2_proto 0x21a680: deviating; compiler only; returns whether the entity took the slot, as before (was written void here) */
+bool CEntity::RecycleEntity(unsigned int index, CEntity *entity, bool include)
 {
 	/* 0x1ef540 (CSpawners::Tick): the entity takes m_list slot `index` when the placeholder
-	 * holds it; the target lists are rebuilt. ELF: returns whether it did (v0); the slot past
+	 * holds it; the target lists are rebuilt. Returns whether it did; the slot past
 	 * the list's end is not tested beyond the size check */
 	if (index >= (u32)m_list.size())
-		return;
+		return false;
 
 	CEntityList::iterator it = m_list.begin();
 
@@ -210,14 +220,16 @@ void CEntity::RecycleEntity(unsigned int index, CEntity *entity, bool include)
 	CEntity* slot = *it;
 
 	if (slot == NULL || slot->m_type != ENT_TYPE_RECYCLE)
-		return;
+		return false;
 
 	*it = entity;
 	entity->SetIncludeInTargetList(include);
 	UpdateTargetList(true);
+	return true;
 }
 
 /* @socom-skeleton stub CreateRecycler__7CEntityFv */
+/* s2_proto 0x21a560: deviating; the placeholder that takes a new slot refreshes its cached position (UpdatePosW) */
 CEntity * CEntity::CreateRecycler()
 {
 	/* 0x1ef430 (CMission::LoadVehicles, a recycle entry): the placeholder in a new m_list
@@ -233,11 +245,13 @@ CEntity * CEntity::CreateRecycler()
 	entity->m_index = (u32)m_list.size();
 	m_list.insert(m_list.end(), entity);
 	entity->SetIncludeInTargetList(false);
+	entity->UpdatePosW();
 	return entity;
 }
 
 /* @socom-skeleton stub DoRecycleEntity__7CEntityFP7CEntity */
 /* release 0x1f0c40: deviating; source unchanged; OnRecycleEntity is slot +0x54 (was +0x48: the three new virtuals before it) */
+/* s2_proto 0x21a3c0: deviating; compiler only; the iterators on the stack; the entity is 352 bytes (was 272) */
 void CEntity::DoRecycleEntity(CEntity *entity)
 {
 	/* 0x1ef240 (PreTickAll, one per frame): out of the queue; every entity hears of it
@@ -268,6 +282,7 @@ void CEntity::DoRecycleEntity(CEntity *entity)
 }
 
 /* @socom-skeleton stub RemoveAll__7CEntityFv */
+/* s2_proto 0x21a180: deviating; compiler only; the lists' clears and the pop inline or as calls in another way */
 void CEntity::RemoveAll()
 {
 	/* 0x1ef010 (CMission::Close, ReOpen_Unload2): the recycle queue is dropped, every entity
@@ -320,6 +335,7 @@ void CEntity::RemoveAll()
 }
 
 /* @socom-skeleton stub PreTickAll__7CEntityFfPv */
+/* s2_proto 0x21a080: deviating; source unchanged; PreTick is slot +0x14 (was +0x10: GetMatrix before it); the iterators on the stack (compiler) */
 bool CEntity::PreTickAll(float dT, void *)
 {
 	/* 0x1eeef0 (task entity_pre_tick 1.0): recycle one pending entity, refresh the
@@ -337,14 +353,12 @@ bool CEntity::PreTickAll(float dT, void *)
 
 /* @socom-skeleton stub TickAll__7CEntityFfPv */
 /* release 0x1f07d0: deviating; the first entity's PostPreTick is called once before the loop, behind a test that the list is not empty (was: a first-entity flag inside the loop); the same calls */
+/* s2_proto 0x219fa0: deviating; no PostPreTick any more */
 bool CEntity::TickAll(float dT, void *)
 {
-	/* 0x1eedb0 (task entity_tick 4.6): every entity's Tick. ELF quirk kept: PostPreTick
-	   runs once per frame, on the first entity of the list only. */
+	/* 0x1eedb0 (task entity_tick 4.6): every entity's Tick */
 	if (m_list.size() != 0)
 	{
-		m_list.front()->PostPreTick(dT);
-
 		for (CEntityList::iterator it = m_list.begin(); it != m_list.end(); ++it)
 			(*it)->Tick(dT);
 	}
@@ -352,16 +366,26 @@ bool CEntity::TickAll(float dT, void *)
 	return false;
 }
 
-/* @socom-skeleton stub PostTickAll__7CEntityFfPv */
-/* release 0x1f05c0: deviating; the first entity's PrePostTick once before the loops (behind the empty test, was a flag in the loop), every PostTick, then a second loop: every entity's new PostPostTick and its UpdatePosW (slot 1), which refreshes the cached position */
-bool CEntity::PostTickAll(float dT, void *)
+/* s2_proto 0x219ec0: new; the task entity_preposttick (4.7): every entity's PrePostTick */
+bool CEntity::PrePostTickAll(float dT, void *)
 {
-	/* 0x1eec70 (task entity_post_tick 6.0): every entity's PostTick. ELF quirk kept:
-	   PrePostTick runs once per frame, on the first entity of the list only. */
 	if (m_list.size() != 0)
 	{
-		m_list.front()->PrePostTick(dT);
+		for (CEntityList::iterator it = m_list.begin(); it != m_list.end(); ++it)
+			(*it)->PrePostTick(dT);
+	}
 
+	return false;
+}
+
+/* @socom-skeleton stub PostTickAll__7CEntityFfPv */
+/* release 0x1f05c0: deviating; the first entity's PrePostTick once before the loops (behind the empty test, was a flag in the loop), every PostTick, then a second loop: every entity's new PostPostTick and its UpdatePosW (slot 1), which refreshes the cached position */
+/* s2_proto 0x219d10: deviating; the first entity's PrePostTick is gone: PrePostTickAll, a task before this one, gives every entity its own */
+bool CEntity::PostTickAll(float dT, void *)
+{
+	/* 0x1eec70 (task entity_post_tick 6.0): every entity's PostTick */
+	if (m_list.size() != 0)
+	{
 		for (CEntityList::iterator it = m_list.begin(); it != m_list.end(); ++it)
 			(*it)->PostTick(dT);
 
@@ -377,6 +401,7 @@ bool CEntity::PostTickAll(float dT, void *)
 }
 
 /* @socom-skeleton body GetEntityIndex__7CEntityFPC7CEntity */
+/* s2_proto 0x219cf0: deviating; compiler only; the same steps as before, read in the instructions */
 int CEntity::GetEntityIndex(const CEntity *entity) /* port: static (no C qualifier); the body read `this` */
 {
 	u32 index = -1;
@@ -391,6 +416,7 @@ int CEntity::GetEntityIndex(const CEntity *entity) /* port: static (no C qualifi
 
 /* @socom-skeleton body __ct__7CEntityFQ27CEntity4TYPEPQ23zdb5CNode */
 /* release 0x1f0190: deviating; the new cached position m_posW zeroed after m_velR; the layout (the node at +0x28, the velocities 12 further on) */
+/* s2_proto 0x2199c0: deviating; m_check_player_collision and the new m_can_be_pushed are set; the two map locations are copied field by field (compiler); m_isAlive is bit 12 now (+0xdd bit 4), behind the new flag; the ten CSaferStr are 12 bytes each and set up inline */
 CEntity::CEntity(TYPE type, zdb::CNode* node)
 {
 	/* 0x1ee870 */
@@ -413,6 +439,8 @@ CEntity::CEntity(TYPE type, zdb::CNode* node)
 	nextEntityId++;
 	m_aware_counter = 0;
 	m_display_name = NULL;
+	m_check_player_collision = true;
+	m_can_be_pushed = true;
 	m_noshoot = false;
 	m_update_targetlist = true;
 	m_include_in_targetlist = false;
@@ -422,12 +450,13 @@ CEntity::CEntity(TYPE type, zdb::CNode* node)
 
 /* @socom-skeleton stub __dt__7CEntityFv */
 /* release 0x1f00d0: deviating; the free's line tag 440 (was 370) */
+/* s2_proto 0x219900: deviating; the name goes back through _zfree, line tag 459 (was _free, 440); the CSaferStr members 12 bytes each */
 CEntity::~CEntity()
 {
 	/* 0x1ee7b0: the display name freed, out of the target lists; the target vector and the
 	 * ten CSaferStr members go with their destructors */
 	if (m_display_name != NULL)
-		_free(m_display_name, "ent_main.cpp", 440); /* release tag (0x1f0104 (release)); the prototype's 370 */
+		_zfree(m_display_name, "ent_main.cpp", 459);
 
 	m_display_name = NULL;
 	SetIncludeInTargetList(false);
@@ -457,17 +486,18 @@ void CEntity::JoinTeam(u32 team)
 
 /* @socom-skeleton body SetDisplayName__7CEntityFPCc */
 /* release 0x1f0010: deviating; the _free / _strdup line tags 477 / 478 (were 407 / 408) */
+/* s2_proto 0x219840: deviating; _zfree and _zstrdup (were _free and _strdup), line tags 496 / 497 (were 477 / 478) */
 void CEntity::SetDisplayName(const char* name)
 {
 	if (m_display_name)
 	{
-		_free(m_display_name, "ent_main.cpp", 477); /* the release's tags (0x1f0034, 0x1f0058 (release)); the prototype's 407 / 408 (0x1ee714, 0x1ee738) */
+		_zfree(m_display_name, "ent_main.cpp", 496);
 	}
 
 	m_display_name = NULL;
 
 	/* 0x1ee720: a NULL name leaves no name (was: _strdup(NULL), a crash in strlen) */
-	m_display_name = name != NULL ? _strdup(name, "ent_main.cpp", 478) : NULL;
+	m_display_name = name != NULL ? _zstrdup(name, "ent_main.cpp", 497) : NULL;
 }
 
 /* @socom-skeleton stub ResetToInitialState__7CEntityFv */
@@ -494,6 +524,7 @@ void CEntity::UpdatePosW()
 
 /* @socom-skeleton stub TeleportTo__7CEntityFPC7CMatrix */
 /* release 0x1efea0: deviating; ends with UpdatePosW (slot 1), the cached position follows the node; the discarded quat length no longer calls sqrtf (inline, then dropped: compiler); the layout */
+/* s2_proto 0x2196c0: deviating; the orientation is normalized before it is copied; ends with the virtual UpdateAiMapLoc after UpdatePosW; the discarded length is gone */
 void CEntity::TeleportTo(const CMatrix *mat)
 {
 	/* 0x1ee5a0: stop, take the matrix as the next one and its rotation as both quats, then
@@ -506,13 +537,16 @@ void CEntity::TeleportTo(const CMatrix *mat)
 	m_next_velw = CPnt3D::zero;
 	sceVu0CopyMatrix(m_next_matrix.m_matrix, const_cast<float(*)[4]>(mat->m_matrix));
 	mat->ToQuat(&m_quat);
+	m_quat.Normalize();
 	m_next_quat = m_quat;
 	m_node->SetMatrix(&m_next_matrix);
 	UpdatePosW();
+	UpdateAiMapLoc();
 }
 
 /* @socom-skeleton stub TeleportTo__7CEntityFPC6CPnt3DPC5CQuat */
 /* release 0x1efd30: deviating; ends with UpdatePosW (slot 1), the cached position follows the node; the layout */
+/* s2_proto 0x219540: deviating; ends with the virtual UpdateAiMapLoc after UpdatePosW */
 void CEntity::TeleportTo(const CPnt3D *pos, const CQuat *rot)
 {
 	/* 0x1ee440: stop, then place the node at pos and/or rot (either may be NULL) */
@@ -540,6 +574,7 @@ void CEntity::TeleportTo(const CPnt3D *pos, const CQuat *rot)
 	sceVu0CopyMatrix(m_next_matrix.m_matrix, matrix.m_matrix);
 	m_node->SetMatrix(&matrix);
 	UpdatePosW();
+	UpdateAiMapLoc();
 }
 
 /* @socom-skeleton stub GetTargetPosW__7CEntityFP6CPnt3D */
@@ -571,10 +606,10 @@ CPnt3D * CEntity::GetNeckPosW(CPnt3D *pos)
 }
 
 /* @socom-skeleton stub UpdateAiMapLoc__7CEntityFRb */
-void CEntity::UpdateAiMapLoc(bool &changed)
+/* s2_proto 0x2194d0: deviating; empty: no argument to answer in */
+void CEntity::UpdateAiMapLoc()
 {
-	/* 0x1ee3e0: no AI map location for a plain entity: not changed */
-	changed = false;
+	/* no AI map location for a plain entity */
 }
 
 /* @socom-skeleton stub OnRecycleEntity__7CEntityFP7CEntity */
@@ -584,16 +619,29 @@ void CEntity::OnRecycleEntity(CEntity *)
 }
 
 /* @socom-skeleton body OnDeath__7CEntityFv */
+/* s2_proto 0x219480: deviating; compiler only; m_isAlive is bit 12 now (+0xdd bit 4) */
 void CEntity::OnDeath()
 {
 	m_isAlive = false;
 	m_control->OnDeath();
 }
 
+/* s2_proto 0x219440: new; CEntity::IsUsable, false: a plain entity cannot be used (a turret answers) */
+bool CEntity::IsUsable(CZSealBody *, CTurret *)
+{
+	return false;
+}
+
 /* s2_proto 0x219450: new; CEntity::GetFirePos, false: a plain entity has none (a mounted turret answers with where its shots leave) */
 bool CEntity::GetFirePos(CPnt3D *)
 {
 	return false;
+}
+
+/* s2_proto 0x219460: new; CEntity::GetFirepointNode, NULL: no node its shots leave from (the seal and the turret have one) */
+zdb::CNode * CEntity::GetFirepointNode(const char *)
+{
+	return NULL;
 }
 
 /* s2_proto 0x219470: new; CEntity::GetAimDir, false, as GetFirePos (the direction of its shots) */
@@ -605,6 +653,7 @@ bool CEntity::GetAimDir(CPnt3D *)
 #include <strings.h> /* strcasecmp (CEntityList::GetEntity) */
 /* @socom-skeleton stub GetEntity__11CEntityListCFPCc */
 /* release 0x1efb70: deviating; source unchanged; the entity's node at +0x28 (was +0x1c) */
+/* s2_proto 0x219360: deviating; compiler only; the iterators on the stack */
 CEntity * CEntityList::GetEntity(const char *name) const
 {
 	/* 0x1ee290: the listed entity whose node has the name (any case); none for NULL */
@@ -621,6 +670,7 @@ CEntity * CEntityList::GetEntity(const char *name) const
 }
 
 /* @socom-skeleton stub GetEntityById__11CEntityListCFUi */
+/* s2_proto 0x2192b0: deviating; compiler only; the iterators on the stack */
 CEntity * CEntityList::GetEntityById(unsigned int id) const
 {
 	/* 0x1ee190: the listed entity with the id; none for CEntity::invalidId */
@@ -637,9 +687,13 @@ CEntity * CEntityList::GetEntityById(unsigned int id) const
 }
 
 /* @socom-skeleton stub GetEntityByIndex__11CEntityListCFUi */
+/* s2_proto 0x219240: deviating; an index past the list's size is answered before the walk; the same answers */
 CEntity * CEntityList::GetEntityByIndex(unsigned int index) const
 {
 	/* 0x1ee0f0: the index-th listed entity (0: the player), NULL past the end */
+	if (index >= (unsigned int)size())
+		return NULL;
+
 	for (const_iterator it = begin(); it != end(); ++it, index--)
 	{
 		if (index == 0)

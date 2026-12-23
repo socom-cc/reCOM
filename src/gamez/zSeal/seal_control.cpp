@@ -1709,7 +1709,7 @@ void CSealCtrl::TickPickups(float dT)
 		if (pickup->m_data == NULL)
 			m_curpickup_ID = -1;
 		else
-			m_curpickup_ID = pickup->m_id;
+			m_curpickup_ID = pickup->GetId();
 	}
 
 	if (secondary == NULL)
@@ -1726,7 +1726,7 @@ void CSealCtrl::TickPickups(float dT)
 		if (secondary->m_data == NULL) /* release: no HasItem test (0x2909f8 (release)) */
 			m_curpickup_secondary_ID = -1;
 		else
-			m_curpickup_secondary_ID = secondary->m_id;
+			m_curpickup_secondary_ID = secondary->GetId();
 	}
 
 #ifdef SOCOM_PORT
@@ -1897,10 +1897,10 @@ void CSealCtrl::PerformProximityActions()
 		m_action = 0;
 	}
 
-	if (m_curpickup_ID != -1 && CPickup::FindPickup(m_curpickup_ID) != NULL)
+	if (m_curpickup_ID != -1 && CPickup::FindNetPickup(m_curpickup_ID) != NULL)
 		seal->ActionAvailableMask(4, true);
 
-	if (m_curpickup_secondary_ID != -1 && CPickup::FindPickup(m_curpickup_secondary_ID) != NULL)
+	if (m_curpickup_secondary_ID != -1 && CPickup::FindNetPickup(m_curpickup_secondary_ID) != NULL)
 		seal->ActionAvailableMask(5, true);
 
 	if (m_bomb_defusal_node != NULL)
@@ -2078,7 +2078,7 @@ void CSealCtrl::OnActionButton()
 	{
 		if (m_curpickup_ID != -1)
 		{
-			CPickup *pickup = CPickup::FindPickup(m_curpickup_ID);
+			CPickup *pickup = CPickup::FindNetPickup(m_curpickup_ID);
 			m_weapon_pickup_timer = 3.0f;
 
 			if (pickup != NULL)
@@ -2099,7 +2099,7 @@ void CSealCtrl::OnActionButton()
 	{
 		if (m_curpickup_secondary_ID != -1)
 		{
-			CPickup *pickup = CPickup::FindPickup(m_curpickup_secondary_ID);
+			CPickup *pickup = CPickup::FindNetPickup(m_curpickup_secondary_ID);
 			m_weapon_pickup_timer = 3.0f;
 
 			if (pickup != NULL)

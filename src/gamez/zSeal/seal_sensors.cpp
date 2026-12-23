@@ -1435,7 +1435,7 @@ void CSealCtrlAi::OnSetTargetVisible(CTarget &target, bool visible, zdb::DiInter
 
 		/* the time a targeted target was last seen (the mission clock) */
 		if (target.m_targeted)
-			target.m_aware = theMission.m_timer;
+			target.m_last_seen = theMission.m_timer;
 
 		target.m_visible = 1;
 		SetAiAware(AIA_SPECIFIC, NULL);
@@ -1497,7 +1497,7 @@ void CSealCtrlAi::OnSetTargetVisible(CTarget &target, bool visible, zdb::DiInter
 	}
 
 	/* a target unseen for over 5 s is no longer targeted */
-	if (!(theMission.m_timer - target.m_aware <= 5.0f))
+	if (!(theMission.m_timer - target.m_last_seen <= 5.0f))
 		target.m_targeted = 0;
 
 	target.m_visible = 0;
