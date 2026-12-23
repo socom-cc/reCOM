@@ -133,8 +133,7 @@ void CTeamNames::SetupTeamNameEntry(int index, CZSealBody *seal)
 
 	name->Load(0.76f, text, m_myfont, 0, 0);
 	name->UpdatePos();
-	name->m_pos.x = (s32)(510.0f - name->m_length) << 4;
-	name->m_pos.y = (s32)TeamNameRowY(index) << 4; /* release: 380 + 15 i (+9) */
+	name->SetPos((s32)(510.0f - name->m_length), (s32)TeamNameRowY(index)); /* release: 380 + 15 i (+9) */
 	m_allycolorgoal[index].x = 0.0f;
 	m_allycolorgoal[index].y = 255.0f;
 	m_allycolorgoal[index].z = 0.0f;
@@ -328,7 +327,6 @@ void CTeamNames::Tick(float dT)
 				{
 					C2DString* text = &m_order[i];
 					text->Load(0.76f, status, m_myfont, 535, (s32)TeamNameRowY(i));
-					text->Update();
 					text->On();
 					text->SetTrans(128.0f);
 				}

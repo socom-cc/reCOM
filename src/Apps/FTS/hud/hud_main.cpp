@@ -493,10 +493,9 @@ void CHUD::Init(zdb::CWorld* world)
 	}
 	else
 	{
-		/* in the release: loaded at 0,0 and placed directly (1/16 pixel units: 540,180); was 530,337 */
+		/* in the release: loaded at 0,0 and placed directly (540,180); was 530,337 */
 		m_timertext.Load(0.800000012f /* 0x3f4ccccd */, "", m_myfont, 0, 0);
-		m_timertext.m_pos.x = 8640;
-		m_timertext.m_pos.y = 2880;
+		m_timertext.SetPos(540, 180);
 		m_timerbackground.SetPos(532, 182, 586, 166); /* release: new */
 	}
 
@@ -505,7 +504,7 @@ void CHUD::Init(zdb::CWorld* world)
 	/* in the release: the clock's background, a black untextured box (0x3da98c (release)) */
 	m_timerbackground.SetColor(0.0f, 0.0f, 0.0f);
 	m_timerbackground.SetTrans(38.4000016f /* 0x4219999a */);
-	m_timerbackground.m_hasTexture = false;
+	m_timerbackground.SetHasTexture(false);
 	Add2D(&m_timerbackground, -1, true);
 
 	if (!theNetwork.m_bNetwork)
@@ -584,7 +583,7 @@ void CHUD::Init(zdb::CWorld* world)
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("HUD: Init done: phases %d %d %d elements; font tex %p; compass tex %p; reticule tex %p; boxes %p",
 		(int)m_phase[0].size(), (int)m_phase[1].size(), (int)m_phase[2].size(),
-		m_myfont->m_pTexHandle, m_mapcompass.m_newcompasstex, m_bitmapReticule.m_reticuleTex[0], boxes);
+		m_myfont->GetTexture(0), m_mapcompass.m_newcompasstex, m_bitmapReticule.m_reticuleTex[0], boxes);
 	SOCOM_PORT_TRACE("HUD: world camera screen %d %d %d %d",
 		(int)world->m_camera->m_screen.left, (int)world->m_camera->m_screen.top,
 		(int)world->m_camera->m_screen.right, (int)world->m_camera->m_screen.bottom);
@@ -638,19 +637,16 @@ static void hud_death_message(CHUD* hud, CZSealBody* player, char* buf)
 }
 
 /* port: the piggy-back texts back at their Init places, left-aligned (the release stores
-   m_isCentered and m_pos directly, 1/16 pixel units: 52,25 / 52,45 / 52,65); ELF quirk: the
+   m_isCentered and m_pos directly: 52,25 / 52,45 / 52,65); ELF quirk: the
    second text's m_isCentered is cleared twice and the third's not at all */
 static void hud_piggyback_home(CHUD* hud)
 {
 	hud->m_piggyback_text1.m_isCentered = false;
-	hud->m_piggyback_text1.m_pos.x = 832;
-	hud->m_piggyback_text1.m_pos.y = 400;
+	hud->m_piggyback_text1.SetPos(52, 25);
 	hud->m_piggyback_text2.m_isCentered = false;
-	hud->m_piggyback_text2.m_pos.x = 832;
-	hud->m_piggyback_text2.m_pos.y = 720;
+	hud->m_piggyback_text2.SetPos(52, 45);
 	hud->m_piggyback_text2.m_isCentered = false;
-	hud->m_piggyback_text3.m_pos.x = 832;
-	hud->m_piggyback_text3.m_pos.y = 1040;
+	hud->m_piggyback_text3.SetPos(52, 65);
 }
 
 /* @socom-skeleton stub Tick__4CHUDFf */
@@ -724,11 +720,9 @@ void CHUD::Tick(float dT)
 
 			m_piggyback_text2.SetString(deathtext);
 			m_piggyback_text1.m_isCentered = true;
-			m_piggyback_text1.m_pos.x = 5120;
-			m_piggyback_text1.m_pos.y = 400;
+			m_piggyback_text1.SetPos(320, 25);
 			m_piggyback_text2.m_isCentered = true;
-			m_piggyback_text2.m_pos.x = 5120;
-			m_piggyback_text2.m_pos.y = 720;
+			m_piggyback_text2.SetPos(320, 45);
 		}
 
 		m_piggyback_text3.Off();
@@ -821,10 +815,6 @@ void CHUD::Tick(float dT)
 	theMission.m_ammoMessenger.Tick(dT);
 	theMission.m_Subtitles.Tick(dT);
 	seal->m_kit.NVG_Enabled(); /* release: called, its result unused (0x3d97fc (release)) */
-	/* in the release: the queues' messages in the HUD text colour (0x3d9810, 0x3d9824, 0x3d9838 (release)) */
-	theMission.m_Subtitles.SetColor(m_hud_textcolor);
-	theMission.m_messenger.SetColor(m_hud_textcolor);
-	theMission.m_ammoMessenger.SetColor(m_hud_textcolor);
 
 	if (kit->GetCurItem() != NULL && kit->WeaponInfoChanged())
 	{

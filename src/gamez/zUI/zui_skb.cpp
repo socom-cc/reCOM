@@ -370,7 +370,7 @@ public:
 	}
 
 	/* port: no symbols - code the ELF inlines in several places */
-	const char *Text() { const char *text = m_userStr.GetString(); return text != NULL ? text : ""; }
+	const char *Text() { const char *text = m_userStr.m_string; return text != NULL ? text : ""; }
 	void Accept(CGameMenu *);
 	bool CancelIfUnchanged(CGameMenu *);
 	void BackSpace();
@@ -620,13 +620,7 @@ bool IsSkbUpper(unsigned char c)
 /* port: no symbol - the C2DFont reset InvalidateDisplay inlines (as CGameMenu::Clear's) */
 void ResetSkbFont(C2DFont &font)
 {
-	font.m_charlist.clear();
-	std::vector<C2DFontEntry>().swap(font.m_charlist);
-	font.m_pTexHandle = NULL;
-	font.m_displaytop = 0;
-	font.m_displaybottom = 0;
-	font.XPadding = 0;
-	font.m_avgWidth = 0.0f;
+	font.Unload();
 }
 
 /* port: no symbol - the element-i int read CreateSoftKeyboard inlines (Get, then GetInt) */
@@ -1071,7 +1065,7 @@ void CSoftKeyboard::Accept(CGameMenu *menu)
 	/* the text becomes the UI variable (a TEMPORARY one when new) and ON_SKB_APPLY runs (DoIt's
 	 * Apply / Enter, CIRCLE, a USB Enter) */
 	CUIVariable* var = theUIVarManager.Add(g_strSkbUiVar.c_str(), NULL, UIVL_TEMPORARY);
-	*var = m_userStr.GetString();
+	*var = m_userStr.m_string;
 	menu->RunEventAnim(ActionItem::ON_SKB_APPLY, NULL);
 }
 
@@ -1615,7 +1609,7 @@ void CSoftKeyboard::OnAltKey()
 
 	other->m_bmpCapsLock.m_node->SetActive(m_bmpCapsLock.m_node->m_active);
 	other->m_bmpLegendOn.m_node->SetActive(m_bmpLegendOn.m_node->m_active);
-	other->m_userStr.SetString(m_userStr.GetString());
+	other->m_userStr.SetString(m_userStr.m_string);
 	other->m_userStr.UpdatePos();
 	other->SetInsertPt(g_iSkbInsertPt); /* inline: the cursor at the same insertion point */
 	m_root->SetActive(false);
@@ -1689,7 +1683,7 @@ void CSoftKeyboard::PrepForDisplay(zdb::CNode *parent, zdb::CTextureRelocMgr *re
 	m_userNode->SetPosition((f32)m_userX, (f32)m_userY, 0.0f);
 
 	/* the cursor: an untextured white box */
-	m_bmpCursor.m_hasTexture = false;
+	m_bmpCursor.SetHasTexture(false);
 	m_bmpCursor.C2DBitmap::Load(0.0f, 0.0f, (f32)m_cursorWidth, (f32)m_cursorHeight, NULL);
 	m_bmpCursor.SetColor(255.0f, 255.0f, 255.0f);
 	m_bmpCursor.SetNode(Add2dNode(&m_bmpCursor, reloc, m_root));

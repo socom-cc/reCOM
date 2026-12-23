@@ -28,8 +28,10 @@
 /* @socom-skeleton decl include */
 #include "gamez/zCamera/zcam.h"
 #include "gamez/zMath/zmath.h"
+#include "gamez/zVideo/zvid.h"
 #include "ztwod.h"
 #include "gamez/zUtil/util_localization.h"
+#include "gamez/zUtil/util_stable.h"
 /* @socom-skeleton end include */
 /* @socom-skeleton decl forward */
 namespace zdb {
@@ -38,43 +40,352 @@ class CTextureRelocMgr;
 /* @socom-skeleton end forward */
 
 /* @socom-skeleton stub delta1X */
-static int delta1X = 16;
+
+/* s2_proto 0x5589ec: new; in the map only: the release's object, 15 (was 16): the texture coordinate of a glyph's right edge ends 1/16 pixel earlier. The three below it (0x48e44c, 0x48e450 and 0x48e454 (release)) were always 0 and are gone, and so is the 12-byte object 0x527300 (release) of MakePacket */
+static int delta1X = 15;
 
 /* @socom-skeleton stub delta0X */
-static int delta0X;
+/* In SOCOM 2: gone */
 
 /* @socom-skeleton stub delta0Y */
-static int delta0Y;
+/* In SOCOM 2: gone */
 
 /* @socom-skeleton stub delta1Y */
-static int delta1Y;
+/* In SOCOM 2: gone */
+
+/* s2_proto 0x5c7840: new; the game's texts, 16 bytes (0x5c7844, 0x5c7848 and 0x5c784c are its members); guess: the name */
+static CLocale locale;
+/* s2_proto 0x559968: new; how often the language changed (a string made under another number is laid out again); guess: the name */
+static s32 locale_changes;
+/* s2_proto 0x559960: new; moves the upper edge of every glyph (CHUD sets both); guess: the names of the three */
+static f32 glyph_offset_y1;
+/* s2_proto 0x559964: new; the lower edge */
+static f32 glyph_offset_y2;
+/* s2_proto 0x5589f0: new; the glyphs' PRIM: SPRITE | IIP | TME | FST */
+static u32 glyph_prim = 0x11e;
+
+/* Goes through a string glyph by glyph: what to draw next, where, and in which colour. A glyph of
+ * several elements gives each of them, and each one's shadow before it. Member names are guesses */
+class C2DStringView
+{
+public:
+	C2DStringView(C2DString* string, s32* color);
+	void Next();
+
+	C2DString* m_string;
+	f32 m_x;
+	f32 m_y;
+	const char* m_text;      /* the character drawn now; at the end of the string there is none */
+	C2DFontEntryPtr m_entry;
+	u32 m_element_index;
+	const C2DFontElement* m_element;
+	bool m_is_shadow;        /* the element's shadow, then the element itself */
+
+private:
+	void Seek();
+	void SetElement(u32 index);
+	void SetStringColor();
+
+	s32* m_color; /* rgba, shared with the packets */
+};
+
+/* Collects the glyphs' sprites in packets, one per texture as far as they fit. Member names are guesses */
+class C2DStringPacket
+{
+public:
+	C2DStringPacket(zdb::CTextureRelocMgr* reloc, C2DString* string, s32 z, const s32* color)
+		: m_reloc(reloc), m_string(string), m_z(z << 4), m_isTrans(string->m_isTrans), m_color(color),
+		  m_packet(NULL), m_tag(NULL), m_end(NULL), m_cursor(NULL), m_nloop(0), m_texture(-1) {}
+	~C2DStringPacket()
+	{
+		if (m_packet != NULL)
+			Flush();
+	}
+
+	void AddSprite(const C2DStringView& view);
+
+private:
+	void Flush();
+
+	zdb::CTextureRelocMgr* m_reloc;
+	C2DString* m_string;
+	s32 m_z;
+	bool m_isTrans;
+	const s32* m_color;
+	u32* m_packet;
+	u32* m_tag;
+	u32* m_end;
+	u32* m_cursor;
+	s32 m_nloop;
+	s32 m_texture; /* the packets' texture; -1: none yet */
+};
+
+/* what a string's sizes are multiplied by; written out in the target */
+static inline f32 total_scale(const C2DString* string)
+{
+	return string->m_scale * string->m_locale_scale * string->m_font->m_scale_factor;
+}
+
+/* s2_proto 0x361ed0: new; one glyph element (or its shadow) as a GS SPRITE: RGBAQ, UV, XYZ2 of the upper
+ * left and of the lower right corner */
+void C2DStringPacket::AddSprite(const C2DStringView& view)
+{
+	if (m_packet != NULL && m_texture != view.m_entry->m_texture)
+		Flush();
+
+	if (m_packet == NULL)
+	{
+		zdb::CTexHandle* handle = NULL;
+
+		if (m_texture != view.m_entry->m_texture)
+		{
+			handle = m_string->m_font->GetTexture(view.m_entry->m_texture);
+
+			if (handle == NULL)
+				return;
+
+			m_reloc->PreGetSprPacket(handle);
+		}
+
+		m_packet = reinterpret_cast<u32*>(zSysSprGetPacket(reinterpret_cast<unsigned __int128**>(&m_end)));
+		m_cursor = m_packet;
+
+		if (m_texture != view.m_entry->m_texture)
+		{
+			/* the REF tag to the texture's select block */
+			const u32* ref = reinterpret_cast<const u32*>(&handle->m_texture->m_dmaRef);
+			m_cursor[0] = ref[0];
+			m_cursor[1] = ref[1];
+			m_cursor[2] = ref[2];
+			m_cursor[3] = ref[3];
+			m_cursor += 4;
+		}
+
+		m_tag = m_cursor;
+		m_cursor = m_tag + 8;
+	}
+
+	m_texture = view.m_entry->m_texture;
+
+	const C2DFont* font = m_string->m_font;
+	const C2DFontElement* element = view.m_element;
+	const s32* color = view.m_entry->m_has_color ? view.m_entry->m_color : m_color;
+	s32 alpha = m_color[3];
+	u32* v = m_cursor;
+
+	v[0] = color[0];
+	v[1] = color[1];
+	v[2] = color[2];
+	v[3] = alpha;
+	v[4] = element->m_offset << 4;
+	v[5] = element->m_bottom << 4;
+	v[6] = 0; v[7] = 0; /* port: the ELF leaves these words as they were */
+
+	f32 dx = (f32)element->m_disp.m_x;
+
+	if (view.m_is_shadow)
+		dx += (f32)font->m_dropshadow_offset.x;
+
+	v[8] = (u16)((s32)(C2D::m_topx + C2D::m_fXPixel * (view.m_x + dx * total_scale(m_string))) << 4);
+
+	s16 height = element->m_top - element->m_bottom;
+	f32 dy = (f32)(view.m_entry->m_baseline - element->m_disp.m_y) + ((f32)-height + (f32)height * element->m_disp.m_vert_scale);
+
+	if (view.m_is_shadow)
+		dy += (f32)font->m_dropshadow_offset.y;
+
+	v[9] = (u16)((s32)(C2D::m_topy + C2D::m_fYPixel * (0.5f + (view.m_y + dy * total_scale(m_string)) + glyph_offset_y1)) << 4);
+	v[10] = 0; v[11] = 0; /* port: as above (the first corner's Z and ADC) */
+	v[12] = color[0];
+	v[13] = color[1];
+	v[14] = color[2];
+	v[15] = alpha;
+	v[16] = delta1X + ((element->m_offset + element->m_width - 1) << 4);
+	v[17] = element->m_top << 4;
+	v[18] = 0; v[19] = 0; /* port: as above */
+
+	dx = (f32)element->m_width * element->m_disp.m_hor_scale + (f32)element->m_disp.m_x - 1.0f;
+
+	if (view.m_is_shadow)
+		dx += (f32)font->m_dropshadow_offset.x;
+
+	v[20] = (u16)((s32)(C2D::m_topx + C2D::m_fXPixel * (view.m_x + (0.5f + dx * total_scale(m_string)))) << 4);
+
+	/* the lower edge: m_vert_scale stretches the glyph upwards only */
+	s32 lower = view.m_entry->m_baseline - element->m_disp.m_y - (s16)(element->m_top - element->m_bottom);
+
+	if (view.m_is_shadow)
+		lower += font->m_dropshadow_offset.y;
+
+	v[21] = (u16)((s32)(C2D::m_topy + C2D::m_fYPixel * (view.m_y + (f32)lower * total_scale(m_string) + glyph_offset_y2)) << 4);
+	v[22] = m_z;
+	v[23] = 0;
+	m_cursor += 0x18;
+	m_nloop += 2;
+
+	if (!(m_cursor < m_end - 0x18))
+		Flush();
+}
+
+/* Written out three times in the target */
+inline void C2DStringPacket::Flush()
+{
+	u32 qwc = (u32)((m_cursor - (m_tag + 4)) / 4);
+	m_tag[0] = qwc | 0x10000000; /* DMAtag CNT; its ADDR word is left as it is, as the ELF does */
+	m_tag[2] = 0;                /* VIF NOP */
+	m_tag[3] = qwc | 0x50000000; /* VIF DIRECT */
+
+	if (m_isTrans)
+		glyph_prim |= 0x40; /* ABE; ELF quirk kept: from the first blended string on every string is blended */
+
+	*reinterpret_cast<u64*>(m_tag + 4) = (u64)m_nloop | 0x8000ull | (1ull << 46) | ((u64)glyph_prim << 47) | (3ull << 60);
+	*reinterpret_cast<u64*>(m_tag + 6) = 0x531; /* RGBAQ, UV, XYZ2 */
+	m_reloc->TakeDrawPacket(reinterpret_cast<unsigned __int128*>(m_packet), (u32)((m_cursor - m_packet) / 4));
+	m_packet = NULL;
+	m_tag = NULL;
+	m_end = NULL;
+	m_cursor = NULL;
+	m_nloop = 0;
+}
+
+/* s2_proto 0x362630: new; on to the next character that has something to draw; guess: the name */
+void C2DStringView::Seek()
+{
+	while (*m_text != '\0')
+	{
+		if (*m_text == '\n')
+		{
+			m_x = (f32)(s32)(m_string->m_pos.x + m_string->m_locale_offset.x);
+			m_y += (f32)(s32)m_string->GetSpacing();
+			m_text++;
+
+			if (*m_text == ' ')
+				m_text++;
+		}
+		else
+		{
+			const char* text = m_text;
+			m_string->m_font->GetEntry(m_entry, utf8_decode(text));
+
+			if (m_entry.Get() != NULL && m_entry->m_elements.size() != 0)
+			{
+				SetElement(0);
+				return;
+			}
+
+			m_text += utf8_len(text);
+		}
+	}
+}
+
+/* Written out twice in the target */
+inline void C2DStringView::SetElement(u32 index)
+{
+	m_element_index = index;
+	m_element = &m_entry->m_elements[index];
+
+	const C2DFont* font = m_string->m_font;
+
+	if (font->m_dropshadow && !m_entry->m_has_color)
+	{
+		m_is_shadow = true;
+		m_color[0] = (s32)font->m_dropshadow_color.x;
+		m_color[1] = (s32)font->m_dropshadow_color.y;
+		m_color[2] = (s32)font->m_dropshadow_color.z;
+
+		f32 alpha = (f32)(s32)(font->m_dropshadow_opacity * 128.0f);
+
+		if (m_string->m_color.w <= alpha)
+			alpha = m_string->m_color.w;
+
+		m_color[3] = (s32)alpha;
+	}
+}
+
+inline void C2DStringView::SetStringColor()
+{
+	m_color[0] = (s32)m_string->m_color.x;
+	m_color[1] = (s32)m_string->m_color.y;
+	m_color[2] = (s32)m_string->m_color.z;
+	m_color[3] = (s32)m_string->m_color.w;
+}
+
+/* s2_proto 0x362870: new; after a shadow its element, then the glyph's next element, then the next
+ * character.
+ * ELF quirk kept: a text that ends inside a UTF-8 character is read on past its end */
+void C2DStringView::Next()
+{
+	if (m_is_shadow)
+	{
+		m_is_shadow = false;
+		SetStringColor();
+	}
+	else if (m_element_index + 1 < m_entry->m_elements.size())
+	{
+		SetElement(m_element_index + 1);
+	}
+	else
+	{
+		const char* text = m_text;
+		m_x += (f32)m_string->GetCharWidth(utf8_decode(text));
+		m_text += utf8_len(text);
+		Seek();
+	}
+}
+
+/* s2_proto 0x362ab0: new */
+C2DStringView::C2DStringView(C2DString* string, s32* color)
+	: m_string(string), m_text(string->m_string + string->m_firstCharPos), m_element_index(0), m_element(NULL),
+	  m_is_shadow(false), m_color(color)
+{
+	m_x = (f32)(s32)(string->m_pos.x + string->m_locale_offset.x);
+	m_y = (f32)(s32)(string->m_pos.y + string->m_locale_offset.y);
+
+	if (string->m_isCentered || string->m_isRightAligned)
+	{
+		string->UpdatePos();
+
+		if (string->m_isCentered)
+			m_x -= 0.5f * string->m_length;
+
+		if (string->m_isRightAligned)
+			m_x -= string->m_length;
+	}
+
+	Seek();
+
+	if (*m_text != '\0' && !m_is_shadow)
+		SetStringColor();
+}
 
 /* @socom-skeleton body __ct__9C2DStringFv */
 /* release 0x319ed0: deviating; the new m_allocated and m_isRightAligned cleared; the second _malloc's line tag 33 (was 32); the members after +40 are 4 further */
+/* s2_proto 0x363f70: deviating; the buffers hold 15 characters (was 16; _malloc 16 bytes, lines 400 and 406) and the shown one starts empty; blended from the start; the text's own scale and offset 1 and 0; no height */
 C2DString::C2DString()
 {
-	/* 0x302ed0: the C2D flags inline (on, textured, opaque), 16-character buffers, white
-	 * at alpha 128, not centred */
-	m_on = 1;
-	first = 1;
-	m_isAA = 0;
-	m_isTrans = 0;
-	m_hasTexture = 1;
-	m_isFrameAlpha = 0;
-	m_uivar = NULL;
-	m_active_and_handling_input = true;
-	m_string = static_cast<char*>(_malloc(17, "c2dstring.cpp", 0x1c));
-	m_stringlen_max = 16;
+	/* 0x302ed0: white at alpha 128, not centred */
+	m_string = static_cast<char*>(_malloc(16, "c2dstring.cpp", 400));
+	m_stringlen_max = 15;
+	*m_string = '\0';
 	m_numChars = 0;
 	m_allocated = 0;
-	m_Ustring = static_cast<char*>(_malloc(17, "c2dstring.cpp", 33)); /* was 0x20 (32) */
+	m_Ustring = static_cast<char*>(_malloc(16, "c2dstring.cpp", 406));
+	m_Ustringlen_max = 15;
 	*m_Ustring = '\0';
-	m_Ustringlen_max = 16;
 	m_numUChars = 0;
-	m_pos.x = 0;
-	m_pos.y = 0;
+	m_pos.x = 0.0f;
+	m_pos.y = 0.0f;
 	m_font = NULL;
 	m_scale = 1.0f;
+	m_locale_scale = 1.0f;
+	m_locale_offset.x = 0.0f;
+	m_locale_offset.y = 0.0f;
+#ifdef SOCOM_PORT
+	/* ELF quirk: these two are not set here. After a change of the language a string set without
+	   `localize` would then ask for the text of a number that is whatever the memory held */
+	m_msg_id = 0;
+	m_locale_changes = 0;
+#endif
 	m_Type = STRING_PLAIN;
 	m_revnum = 0;
 	m_color.z = 255.0f;
@@ -85,37 +396,40 @@ C2DString::C2DString()
 	m_isRightAligned = false;
 	m_firstCharPos = 0;
 	m_elapsedTime = 0.0f;
+	SetIsTrans(true);
 }
 
 /* @socom-skeleton stub __dt__9C2DStringFv */
 /* release 0x319e30: deviating; the _free line tags 62 / 63 (were 60 / 61); m_Ustring at +48 */
+/* s2_proto 0x363eb0: deviating; _zfree, lines 467 / 468; the layout */
 C2DString::~C2DString()
 {
 	/* 0x302e30: both character buffers; then ~C2D */
 	if (m_string != NULL)
-		_free(m_string, "c2dstring.cpp", 62); /* was 0x3c (60) */
+		_zfree(m_string, "c2dstring.cpp", 467);
 
 	m_string = NULL;
 
 	if (m_Ustring != NULL)
-		_free(m_Ustring, "c2dstring.cpp", 63); /* was 0x3d (61) */
+		_zfree(m_Ustring, "c2dstring.cpp", 468);
 
 	m_Ustring = NULL;
 }
 
 /* @socom-skeleton stub ClearAndWipe__9C2DStringFv */
 /* release 0x319dd0: deviating; the _free line tags 74 / 76 (were 72 / 74); the m_Ustring members 4 further */
+/* s2_proto 0x363e50: deviating; _zfree, lines 479 / 481; the layout */
 void C2DString::ClearAndWipe()
 {
 	/* 0x302dd0: both string buffers are freed and forgotten */
 	if (m_string != NULL)
-		_free(m_string, "c2dstring.cpp", 74); /* was 72 */
+		_zfree(m_string, "c2dstring.cpp", 479);
 
 	m_string = NULL;
 	m_stringlen_max = 0;
 
 	if (m_Ustring != NULL)
-		_free(m_Ustring, "c2dstring.cpp", 76); /* was 74 */
+		_zfree(m_Ustring, "c2dstring.cpp", 481);
 
 	m_Ustring = NULL;
 	m_Ustringlen_max = 0;
@@ -137,6 +451,7 @@ void C2DString::On()
 
 /* @socom-skeleton stub Tick__9C2DStringFf */
 /* release 0x319cf0: deviating; source unchanged; the members 4 further (m_allocated), SetTrans one slot further (C2D's SetNode) */
+/* s2_proto 0x363c30: deviating; compiler only; m_Type is one byte, the layout, SetTrans at C2D's slot +0x34 */
 void C2DString::Tick(float dT)
 {
 	/* 0x302cf0: a glowing string pulses its alpha between m_fadeMin and m_fadeMax */
@@ -156,180 +471,78 @@ void C2DString::Tick(float dT)
 
 /* @socom-skeleton stub Draw__9C2DStringFPQ23zdb16CTextureRelocMgrPQ23zdb7CCameraf */
 /* release 0x319c50: deviating; compiler only; the float-to-int conversion of z inline (cvt.w.s, was a fptosi call); the members 4 further */
-void C2DString::Draw(zdb::CTextureRelocMgr *reloc, zdb::CCamera *camera, float z)
+/* s2_proto 0x363b70: deviating; the depth is an int; a string made under another language is set again by its message number; no test for the font's texture (AddSprite makes it) */
+void C2DString::Draw(zdb::CTextureRelocMgr *reloc, zdb::CCamera *camera, int z)
 {
-	/* 0x302c50: an "on" string with characters and a font texture makes its packets at
+	/* 0x302c50: an "on" string with characters and a font makes its packets at
 	 * depth z, then its children draw */
-	if (IsOn() && m_numChars != 0 && m_font != NULL && m_font->m_pTexHandle != NULL)
+	if (IsOn() && m_numChars != 0 && m_font != NULL)
 	{
-		MakePacket(reloc, (int)z);
+		if (m_locale_changes != locale_changes)
+			SetStringID(m_msg_id);
+
+		MakePacket(reloc, z);
 		C2D::Draw(camera);
 	}
 }
 
 /* @socom-skeleton stub MakePacket__9C2DStringFPQ23zdb16CTextureRelocMgri */
 /* release 0x319750: deviating; a right-aligned string (the new m_isRightAligned) shifts each packet's glyphs left by its whole width; the float-to-int conversions inline (cvt.w.s, were fptosi calls) */
+/* s2_proto 0x3636d0: deviating; the glyphs come from C2DStringView and the packets from C2DStringPacket: UTF-8 characters, several elements and textures, drop shadows; a centred or right-aligned string is moved by its measured length, not packet by packet */
 void C2DString::MakePacket(zdb::CTextureRelocMgr *reloc, int z)
 {
-	/* 0x302780: one GS SPRITE per glyph, as many glyphs per scratchpad packet as fit:
-	 *   [REF -> font texture select block]   first packet only
+	/* 0x302780: one GS SPRITE per glyph element, as many per scratchpad packet as fit:
+	 *   [REF -> font texture select block]   first packet of a texture only
 	 *   CNT n (VIF NOP, DIRECT n)
-	 *   GIFtag NLOOP 2/glyph EOP PRE, PRIM SPRITE|IIP|ABE|FST (|TME when textured),
-	 *          PACKED NREG 3: RGBAQ UV XYZ2
-	 *   per glyph: RGBAQ, UV (offset, bottom), XYZ2 (x, y + baseline);
-	 *              RGBAQ, UV (offset + width, top), XYZ2 (x + w, y + baseline + h, z)
-	 * Font metrics and UVs are in 1/16 pixels; positions start at m_pos (1/16 pixels)
-	 * plus the GS window offset (1727.5, 1823.5). A centred string shifts each packet's
-	 * glyphs left by half its width, a right-aligned one (the release, 0x319b0c (release))
-	 * by all of it. */
-	if (m_string == NULL || strlen(m_string) == 0)
+	 *   GIFtag NLOOP 2/sprite EOP PRE, PRIM SPRITE|IIP|ABE|TME|FST, PACKED NREG 3: RGBAQ UV XYZ2 */
+	if (m_string == NULL || *m_string == '\0')
 		return;
 
-	u32 prim = m_hasTexture ? 0x15e : 0x14e;
-	zdb::CTexHandle* handle = m_font->m_pTexHandle;
-	bool first = handle != NULL;
+	s32 color[4] = { 0, 0, 0, 0x80 };
+	C2DStringPacket packet(reloc, this, z, color);
+	C2DStringView view(this, color);
 
-	if (first)
-		reloc->PreGetSprPacket(handle);
+	for (; *view.m_text != '\0'; view.Next())
+		packet.AddSprite(view);
 
-	s32 x = m_pos.x + 0x6bf8;
-	s32 y = m_pos.y + 0x71f8;
-	u32 r = (u32)(s32)m_color.x;
-	u32 g = (u32)(s32)m_color.y;
-	u32 b = (u32)(s32)m_color.z;
-	u32 a = (u32)(s32)m_color.w;
-	s32 i = m_firstCharPos;
-	s32 lineStart = x;
-
-	while (i < m_numChars)
-	{
-		unsigned __int128* end;
-		u32* packet = reinterpret_cast<u32*>(zSysSprGetPacket(&end));
-		u32* tag = packet;
-
-		if (first)
-		{
-			const u32* ref = reinterpret_cast<const u32*>(&handle->m_texture->m_dmaRef);
-			tag[0] = ref[0];
-			tag[1] = ref[1];
-			tag[2] = ref[2];
-			tag[3] = ref[3];
-			tag += 4;
-			first = false;
-		}
-
-		s32 nloop = 0;
-		u32* v = tag + 8;
-
-		if (m_isCentered || m_isRightAligned)
-			lineStart = x;
-
-		const char* c = m_string + i;
-
-		while (i < m_numChars && v + 0x18 < reinterpret_cast<u32*>(end))
-		{
-			if (*c == '\n')
-			{
-				x = m_pos.x + 0x6c00;
-				y += (s32)GetSpacing() * 16;
-
-				if (c[1] == ' ')
-				{
-					i++;
-					c++;
-				}
-			}
-			else
-			{
-				C2DFontEntry* entry = m_font->GetEntry(*c);
-
-				if (entry != NULL)
-				{
-					f32 scale = m_scale;
-					f32 factor = m_font->m_scale_factor;
-					s32 w = (s32)(scale * (f32)(entry->m_width - 1) * factor + 0.5f);
-					s32 h = (s32)(scale * (factor * (f32)(entry->m_bottom - entry->m_top)) + 0.5f); /* 0x3029d4: scale * (factor * height) */
-					s32 base = (s32)(scale * (f32)entry->m_baseline * factor + 0.5f);
-					nloop += 2;
-
-					v[0] = r; v[1] = g; v[2] = b; v[3] = a;
-					v[4] = delta0X + entry->m_offset;
-					v[5] = delta0Y + entry->m_bottom;
-					v[6] = 0; v[7] = 0; /* port: the ELF leaves these words as they were */
-					v[8] = (u16)x;
-					v[9] = (u16)(y + base);
-					v[10] = 0; v[11] = 0; /* port: as above (first corner: Z and ADC unused) */
-					v[12] = r; v[13] = g; v[14] = b; v[15] = a;
-					v[16] = delta1X + entry->m_offset + entry->m_width - 16;
-					v[17] = delta1Y + entry->m_top;
-					v[18] = 0; v[19] = 0;
-					v[20] = (u16)(x + w);
-					v[21] = (u16)(base + y + h);
-					v[22] = z << 4;
-					v[23] = 0;
-					v += 0x18;
-					x += w + entry->m_xspacing;
-					m_shortLength = (x - 0x6c00) >> 4;
-				}
-			}
-
-			i++;
-			c++;
-		}
-
-		if (m_isCentered || m_isRightAligned)
-		{
-			u32 shift = (x - lineStart) >> 1 & 0xfff0;
-
-			if (m_isRightAligned)
-				shift = (x - lineStart) & 0xfff0;
-
-			for (u32* xy = tag + 0x10; xy < v; xy += 0xc)
-				*xy = (u32)((s32)*xy - shift);
-		}
-
-		u32 qwc = (u32)((reinterpret_cast<char*>(v) - reinterpret_cast<char*>(tag + 4)) >> 4);
-		tag[0] = qwc | 0x10000000; /* DMAtag CNT */
-		/* tag[1] (the CNT tag's unused ADDR word) is left as it is, as the ELF does (0x302b80-0x302b98) */
-		tag[2] = 0;                /* VIF NOP */
-		tag[3] = qwc | 0x50000000; /* VIF DIRECT */
-		*reinterpret_cast<u64*>(tag + 4) = (u64)nloop | 0x8000ull | (1ull << 46) | ((u64)prim << 47) | (3ull << 60);
-		tag[6] = 0x531; /* RGBAQ, UV, XYZ2 */
-		tag[7] = 0;
-		reloc->TakeDrawPacket(reinterpret_cast<unsigned __int128*>(packet), (u32)((reinterpret_cast<char*>(v) - reinterpret_cast<char*>(packet)) >> 4));
-	}
+	m_shortLength = (s32)view.m_x;
 }
 
 /* @socom-skeleton body Draw__9C2DStringFPQ23zdb7CCamera */
+/* s2_proto 0x363ac0: deviating; the depth is zVid.maxZInt (was 0); a string made under another language is set again by its message number; no test for the font's texture (AddSprite makes it) */
 void C2DString::Draw(zdb::CCamera* camera)
 {
-	/* 0x302700: an "on" string with characters and a font texture makes its packets at
-	 * depth 0 through a temporary batch relocator on the stack (no upload: the font
+	/* 0x302700: an "on" string with characters and a font makes its packets at the
+	 * nearest depth through a temporary batch relocator on the stack (no upload: the font
 	 * texture is resident), then its children draw */
 	zdb::CBatchRelocator reloc;
+	s32 z = zVid.maxZInt;
 
-	if (IsOn() && m_numChars != 0 && m_font != NULL && m_font->m_pTexHandle != NULL)
+	if (IsOn() && m_numChars != 0 && m_font != NULL)
 	{
-		MakePacket(&reloc, 0);
+		if (m_locale_changes != locale_changes)
+			SetStringID(m_msg_id);
+
+		MakePacket(&reloc, z);
 		C2D::Draw(camera);
 	}
 }
 
 /* @socom-skeleton stub Format__9C2DStringFPCce */
 /* release 0x319550: deviating; an unknown "$x" escape is kept as it is (was dropped); the stack buffer 10528 bytes (the locals area; was 784); the _realloc line tag 425 (was 419) */
+/* s2_proto 0x363930: deviating; "$$" is kept as it is (was one $), and a $ at the end too; the text is localized; the _realloc line 620 */
 void C2DString::Format(const char *text, ...)
 {
 	/* 0x3025a0: not a printf (the arguments are not read): the raw text is kept in m_Ustring
-	 * (grown with _realloc), and the shown string is the text with its escapes: "$$" is a
-	 * '$', "$~" ends it, any other "$x" is dropped (kept, "$x", in the release, 0x319668
-	 * (release)). ELF quirk kept: a NULL text is read. */
+	 * (grown with _realloc), and the shown string is the text up to its end or to a "$~"; any
+	 * other "$x" is kept (FormatText reads them). ELF quirk kept: a NULL text is read. */
 	if (text != NULL)
 	{
 		m_numUChars = strlen(text);
 
 		if (m_Ustringlen_max < m_numUChars)
 		{
-			m_Ustring = static_cast<char*>(_realloc(m_Ustring, m_numUChars + 1, "c2dstring.cpp", 425)); /* was 419 */
+			m_Ustring = static_cast<char*>(_realloc(m_Ustring, m_numUChars + 1, "c2dstring.cpp", 620));
 			m_Ustringlen_max = m_numUChars;
 		}
 
@@ -359,12 +572,9 @@ void C2DString::Format(const char *text, ...)
 			*out++ = '\0';
 			done = true;
 		}
-		else if (c == '$')
-		{
-			*out++ = '$';
-		}
 		else if (c == '\0')
 		{
+			*out++ = '$';
 			*out++ = '\0';
 			done = true;
 		}
@@ -375,28 +585,69 @@ void C2DString::Format(const char *text, ...)
 		}
 	}
 
-	SetString(buffer);
+	SetString(buffer, true);
+}
+
+/* What a localized text would add to a string's scale and position. The target looks the entry up and
+ * takes nothing from it (its text list does not keep the reader's SCALE and OFFSET); guess: that these are
+ * functions, and their names */
+static inline f32 get_locale_scale(const char* string)
+{
+	s32 id = locale.GetId(string);
+
+	if (id > 0)
+		locale.FindById(id);
+
+	return 1.0f;
+}
+
+static inline s32 get_locale_offset_x(const char* string)
+{
+	s32 id = locale.GetId(string);
+
+	if (id > 0)
+		locale.FindById(id);
+
+	return 0;
+}
+
+static inline s32 get_locale_offset_y(const char* string)
+{
+	s32 id = locale.GetId(string);
+
+	if (id > 0)
+		locale.FindById(id);
+
+	return 0;
 }
 
 /* @socom-skeleton body SetString__9C2DStringFPCc */
 /* release 0x319440: deviating; the unchanged-text test is case-sensitive (strcmp, was strcasecmp); a NULL string clears m_allocated too; the line tags 478 / 487 / 498 (were 466 / 475 / 486) */
-void C2DString::SetString(const char* string)
+/* s2_proto 0x363310: deviating; with the new argument localize a message id gives its text in the chosen language, and its number is kept; m_locale_changes set; _malloc 16 bytes, _zfree, lines 743 / 752 / 769 */
+void C2DString::SetString(const char* message, bool localize)
 {
 	/* 0x3024a0: copy the string (unchanged text, case-insensitive, is kept; case-sensitive
 	   in the release, 0x319468 (release)) */
+	const char* string = localize ? Localize(message) : message;
+
+	if (localize)
+		m_msg_id = locale.GetId(message);
+
+	m_locale_changes = locale_changes;
+
 	if (string != NULL && m_string != NULL && strcmp(string, m_string) == 0)
 		return;
 
 	if (m_string == NULL && string != NULL)
 	{
-		m_string = static_cast<char*>(_malloc(17, "c2dstring.cpp", 478)); /* was 0x1d2 (466) */
-		m_stringlen_max = 16;
+		m_string = static_cast<char*>(_malloc(16, "c2dstring.cpp", 743));
+		m_stringlen_max = 15;
 	}
 
 	if (string == NULL)
 	{
 		if (m_string != NULL)
-			_free(m_string, "c2dstring.cpp", 498); /* was 0x1e6 (486) */
+			_zfree(m_string, "c2dstring.cpp", 769);
 
 		m_string = NULL;
 		m_stringlen_max = 0;
@@ -409,72 +660,88 @@ void C2DString::SetString(const char* string)
 
 	if (m_stringlen_max < m_numChars)
 	{
-		m_string = static_cast<char*>(_realloc(m_string, m_numChars + 1, "c2dstring.cpp", 487)); /* was 0x1db (475) */
+		m_string = static_cast<char*>(_realloc(m_string, m_numChars + 1, "c2dstring.cpp", 752));
 		m_stringlen_max = m_numChars;
+	}
+
+	if (localize)
+	{
+		m_locale_scale = get_locale_scale(message);
+		m_locale_offset.x = (f32)get_locale_offset_x(message);
+		m_locale_offset.y = (f32)get_locale_offset_y(message);
 	}
 
 	strcpy(m_string, string);
 }
 
+/* s2_proto 0x363580: new; the text of a message number; a number below 1 leaves the string as it is */
+void C2DString::SetStringID(int id)
+{
+	if (id < 1)
+	{
+		m_locale_changes = locale_changes;
+		return;
+	}
+
+	const char* text = locale.GetText(id);
+	m_msg_id = id;
+	SetString(text, false);
+	m_locale_scale = get_locale_scale(text);
+	m_locale_offset.x = (f32)get_locale_offset_x(text);
+	m_locale_offset.y = (f32)get_locale_offset_y(text);
+}
+
 /* @socom-skeleton body Load__9C2DStringFfPCcP7C2DFontii */
 /* release 0x319420: deviating; source unchanged; m_scale at +76 and the tail call one slot further (C2DString layout, C2D's SetNode) */
-void C2DString::Load(f32 scale, const char* message, C2DFont* font, s32 x, s32 y)
+/* s2_proto 0x3632e0: deviating; x and y are floats; the new argument localize */
+void C2DString::Load(f32 scale, const char* message, C2DFont* font, f32 x, f32 y, bool localize)
 {
     m_scale = scale;
-    Load(message, font, x, y);
+    Load(message, font, (s32)x, (s32)y, localize);
 }
 
 /* @socom-skeleton body Load__9C2DStringFPCcP7C2DFontii */
 /* release 0x319340: deviating; source unchanged; the members 4 further, SetString and SetTrans one slot further */
-void C2DString::Load(const char* message, C2DFont* font, s32 x, s32 y)
+/* s2_proto 0x363200: deviating; the position in pixels; the new argument localize; the text's own scale in m_charwidth; no height from the font's texture */
+void C2DString::Load(const char* message, C2DFont* font, s32 x, s32 y, bool localize)
 {
-	/* 0x3023a0: the position in 1/16 pixels, the text (virtual SetString), the font; an
+	/* 0x3023a0: the position, the text (virtual SetString), the font; an
 	 * untouched string (alpha exactly 128) takes the font's opacity. The character size
-	 * comes from the font: its average width scaled, and its texture's height. */
-	zdb::CTexture* texture = font->m_pTexHandle != NULL ? font->m_pTexHandle->m_texture : NULL;
-
-	m_pos.x = x << 4;
-	m_pos.y = y << 4;
-	SetString(message);
+	 * is the font's average width scaled */
+	m_pos.x = (f32)x;
+	m_pos.y = (f32)y;
+	SetString(message, localize);
 	m_font = font;
 
 	if (m_color.w == 128.0f)
 		SetTrans(128.0f * m_font->m_opacity);
 
-	m_charwidth = m_scale * font->m_avgWidth * font->m_scale_factor;
-	/* not NULL-tested, as the ELF: without a texture the height is read from low RAM */
-#ifdef SOCOM_PORT
-	if (texture == NULL)
-		SOCOM_PORT_TRACE("2D: string \"%s\" loaded with a font without texture", message != NULL ? message : "-");
-#endif
-	m_charheight = (f32)texture->m_height;
+	m_charwidth = m_locale_scale * (m_scale * font->m_avgWidth) * font->m_scale_factor;
 }
 
 /* @socom-skeleton body Load__9C2DStringFPCcP7C2DFontiiii */
 /* release 0x319280: deviating; source unchanged; the members 4 further, SetString and SetTrans one slot further */
-void C2DString::Load(const char* message, C2DFont* font, s32 x, s32 y, s32 width, s32 height)
+/* s2_proto 0x363150: deviating; the position in pixels; the new argument localize; the height is not kept */
+void C2DString::Load(const char* message, C2DFont* font, s32 x, s32 y, s32 width, s32 height, bool localize)
 {
 	/* 0x3022e0: as Load(message, font, x, y) with an explicit character size */
-	m_pos.x = x << 4;
-	m_pos.y = y << 4;
-	SetString(message);
+	m_pos.x = (f32)x;
+	m_pos.y = (f32)y;
+	SetString(message, localize);
 	m_font = font;
 
 	if (m_color.w == 128.0f)
 		SetTrans(128.0f * m_font->m_opacity);
 
 	m_charwidth = (f32)width;
-	m_charheight = (f32)height;
 }
 
 /* @socom-skeleton stub Update__9C2DStringFv */
-void C2DString::Update()
-{
-	/* 0x3022d0: empty in the ELF */
-}
+/* s2_proto: removed; was empty; a string is measured when it is drawn */
 
 /* @socom-skeleton body AddCharacter__9C2DStringFc */
 /* release 0x319110: deviating; m_string grows by 50 when 5 short of the new m_allocated (_realloc line 561), no longer on every character (line 547) */
+/* s2_proto 0x362f20: deviating; the glyph from the font's map; the text's own scale; the length in pixels (was in 1/16 pixels); the _realloc line 827 */
 void C2DString::AddCharacter(char character)
 {
     /* 0x302180 reallocated m_string to m_numChars + 1 for each character; the release
@@ -482,7 +749,7 @@ void C2DString::AddCharacter(char character)
     if (m_allocated < m_numChars + 5)
     {
         m_allocated += 50;
-        m_string = static_cast<char*>(_realloc(m_string, m_allocated, "c2dstring.cpp", 561));
+        m_string = static_cast<char*>(_realloc(m_string, m_allocated, "c2dstring.cpp", 827));
     }
 
     m_numChars += 1;
@@ -500,23 +767,35 @@ void C2DString::AddCharacter(char character)
 
     if (character != '\n')
     {
-        s32 length = static_cast<s32>(m_length); /* compiler only: cvt.w.s inline (was fptosi) */
-        C2DFontEntry* entry = m_font->GetEntry(character);
+        s32 length = static_cast<s32>(m_length);
+        C2DFontEntryPtr entry;
+        m_font->GetEntry(entry, character); /* ELF quirk kept: one byte, not one UTF-8 character */
 
-        if (entry)
+        if (entry.Get() != NULL)
         {
             if (entry->m_displaywidth == -1)
             {
-                length = static_cast<s32>(length + m_scale * entry->m_width * m_font->m_scale_factor); /* compiler only: cvt.w.s inline (was fptosi) */
+                length = static_cast<s32>(length + m_locale_scale * (m_scale * static_cast<f32>(entry->GetDisplayWidth())) * m_font->m_scale_factor);
             }
             else
             {
                 length += entry->m_displaywidth;
             }
 
-            m_length += static_cast<f32>(length + entry->m_xspacing + entry->m_rKerning >> 4);
+            m_length += static_cast<f32>(length + m_font->XPadding + entry->m_rKerning);
         }
     }
+}
+
+/* s2_proto 0x362ee0: new; the last character goes; a string of one character keeps it. ELF quirk kept: one
+ * byte, not one UTF-8 character */
+void C2DString::DeleteCharacter()
+{
+	if (m_numChars > 1)
+	{
+		m_numChars--;
+		m_string[m_numChars] = '\0';
+	}
 }
 
 /* @socom-skeleton stub NewLine__9C2DStringFv */
@@ -528,44 +807,71 @@ void C2DString::NewLine()
 
 /* @socom-skeleton stub UpdatePos__9C2DStringFv */
 /* release 0x318f80: deviating; each glyph's width is scaled and rounded as it is added ((width - 1) * scale * factor + 0.5, then the x spacing; no right kerning), a line's length is its 1/16 pixels / 16; leading spaces count on the first line; m_shortLength is not cleared first */
+/* s2_proto 0x362c90: deviating; nothing without a string or a font; UTF-8 characters; the text's own scale; in pixels, m_shortLength the line's length; no height */
 void C2DString::UpdatePos()
 {
-	/* 0x302020: the string's length and height from the font metrics (1/16 pixels);
-	 * leading spaces on a line do not count. The release (0x318f80 (release)) measures as
-	 * MakePacket places the glyphs: (width - 1) scaled and rounded, plus the x spacing, a
-	 * glyph; only the lines after the first skip their leading spaces */
-	s32 line = 0;
-	f32 scale = m_scale * m_font->m_scale_factor;
+	/* 0x302020: the string's length from the font metrics, all its lines together: (width - 1)
+	 * scaled and rounded, plus the font's x spacing, a glyph; only the lines after the first
+	 * skip their leading spaces */
+	m_shortLength = 0;
 	m_length = 0.0f;
 	m_numLines = 0;
 
-	for (s32 i = 0; i < m_numChars; i++)
+	if (m_string == NULL || m_font == NULL)
+		return;
+
+	f32 scale = total_scale(this);
+
+	for (s32 i = 0; i < m_numChars;)
 	{
 		char c = m_string[i];
 
 		if (c == '\n')
 		{
+			i++;
 			m_numLines++;
-			m_length += (f32)line / 16.0f;
-			line = 0;
+			m_length += (f32)m_shortLength;
+			m_shortLength = 0;
 		}
-		else if (line != 0 || c != ' ' || m_numLines == 0)
+		else if (m_shortLength == 0 && c == ' ' && m_numLines != 0)
 		{
-			C2DFontEntry* entry = m_font->GetEntry(c);
+			i++;
+		}
+		else
+		{
+			const char* text = m_string + i;
+			u16 character = utf8_decode(text);
+			i += utf8_len(text);
 
-			if (entry != NULL)
-				line = (s32)((f32)line + (0.5f + scale * (f32)(entry->m_width - 1))) + entry->m_xspacing;
+			C2DFontEntryPtr entry;
+			m_font->GetEntry(entry, character);
+
+			if (entry.Get() != NULL)
+			{
+				m_shortLength = (s32)((f32)m_shortLength + (0.5f + scale * (f32)(entry->GetDisplayWidth() - 1)));
+				m_shortLength += m_font->XPadding;
+			}
 		}
 	}
 
-	f32 last = (f32)line / 16.0f;
-	m_length += last;
-	m_shortLength = (s32)last; /* compiler only: cvt.w.s inline (was fptosi) */
-	m_height = m_charheight * scale;
+	m_length += (f32)m_shortLength;
+}
+
+/* s2_proto 0x363d20: new; how far the next character stands behind this one */
+int C2DString::GetCharWidth(u16 character)
+{
+	C2DFontEntryPtr entry;
+	m_font->GetEntry(entry, character);
+
+	if (entry.Get() == NULL)
+		return 0;
+
+	return (s32)(0.5f + (f32)(entry->GetDisplayWidth() - 1) * total_scale(this)) + m_font->XPadding;
 }
 
 /* @socom-skeleton stub SetFont__9C2DStringFP7C2DFont */
 /* release 0x318f30: deviating; source unchanged; m_color.w at +96 (the C2DString layout), SetTrans one slot further */
+/* s2_proto 0x362c40: deviating; compiler only; the layout; SetTrans at C2D's slot +0x34 */
 void C2DString::SetFont(C2DFont *font)
 {
 	/* 0x301fd0: an untouched (alpha 128) string takes the font's opacity */
@@ -575,10 +881,24 @@ void C2DString::SetFont(C2DFont *font)
 		SetTrans(m_font->m_opacity * 128.0f);
 }
 
-/* s2_proto 0x5c7840: new; the game's texts; guess: the name */
-static CLocale locale;
-/* s2_proto 0x559968: new; how often the language changed (a string made under another number is laid out again); guess: the name */
-static s32 locale_changes;
+/* s2_proto 0x3632c0: new */
+void C2DString::SetPos(int x, int y)
+{
+	m_pos.x = (f32)x;
+	m_pos.y = (f32)y;
+}
+
+/* s2_proto 0x363f60: new */
+void C2DString::SetGlyphOffsetY1(f32 offset)
+{
+	glyph_offset_y1 = offset;
+}
+
+/* s2_proto 0x363f50: new */
+void C2DString::SetGlyphOffsetY2(f32 offset)
+{
+	glyph_offset_y2 = offset;
+}
 
 /* s2_proto 0x361e10: new */
 void C2DString::LocaleChanged()
@@ -591,3 +911,95 @@ CLocale* C2DString::GetLocale()
 {
 	return &locale;
 }
+
+/* s2_proto 0x361e20: new */
+int C2DString::GetMsgID(const char* msgid)
+{
+	return locale.GetId(msgid);
+}
+
+/* s2_proto 0x361e40: new */
+const char* C2DString::GetText(int id)
+{
+	return locale.GetText(id);
+}
+
+/* s2_proto 0x361e60: new; a message id's text in the chosen language, any other string as it is */
+const char* C2DString::Localize(const char* string)
+{
+	s32 id = locale.GetId(string);
+	return id > 0 ? locale.GetText(id) : string;
+}
+
+/* s2_proto 0x364070: new; the text of a message number with "$1s" .. "$9s" replaced by the arguments (a
+ * "$n" without such an argument stays), cut off at `size` */
+void C2DString::FormatText(char* buffer, int size, int id, const char** args, int numargs)
+{
+	const char* text = locale.GetText(id);
+
+	if (text == NULL)
+	{
+		*buffer = '\0';
+		return;
+	}
+
+	enum { PLAIN, DOLLAR, NUMBER };
+	s32 state = PLAIN;
+	s32 arg = 0;
+	s32 out = 0;
+
+	for (s32 in = 0; text[in] != '\0' && out + 1 < size; in++)
+	{
+		char c = text[in];
+		bool done = false;
+		buffer[out++] = c;
+
+		if (state == NUMBER)
+		{
+			if (c == 's')
+			{
+				const char* value = args[arg] != NULL ? args[arg] : "";
+				s32 end = out - 3 + (s32)strlen(value);
+
+				if (end < size)
+				{
+					strcpy(buffer + out - 3, value);
+					out = end;
+				}
+				else
+				{
+					done = true;
+				}
+			}
+
+			state = PLAIN;
+		}
+		else if (state == DOLLAR)
+		{
+			if (c >= '1' && c <= '9' && c - '1' < numargs)
+			{
+				state = NUMBER;
+				arg = c - '1';
+			}
+			else
+			{
+				state = PLAIN;
+			}
+		}
+		else if (c == '$')
+		{
+			state = DOLLAR;
+		}
+
+		if (done)
+			break;
+	}
+
+	buffer[out] = '\0';
+}
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x3642c0: new; CLocale's destructor, compiler-made */
+/* s2_proto 0x54e830: new; the unit's static initialiser: locale */
+/* s2_proto 0x5274a0: new; an empty string (FormatText) */
+/* s2_proto 0x5c7828: new; the list node with which the start-up code registers locale's destructor */

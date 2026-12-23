@@ -551,7 +551,7 @@ namespace {
 void CListItemStringTypeImpl::VisualGratification(zdb::CTextureRelocMgr *reloc)
 {
 	/* 0x3941a0 */
-	m_string.C2DString::Draw(reloc, NULL, 16777210.0f);
+	m_string.C2DString::Draw(reloc, NULL, 16777210);
 }
 }
 
@@ -594,9 +594,9 @@ void CUIListBox::SetNormal()
 	 * the old alpha, then 100) */
 	m_color = m_normalColor;
 	m_activeBg.Off();
-	m_highlight.m_hasTexture = m_normalTex != NULL;
 	m_highlightTex = m_normalTex;
 	m_highlight.C2DBitmap::Load(0.0f, 0.0f, 10.0f, 10.0f, m_highlightTex);
+	m_highlight.SetHasTexture(m_normalTex != NULL);
 	m_highlight.SetColor(255.0f, 255.0f, 255.0f);
 	m_highlight.SetTrans((f32)m_highlightAlpha);
 	m_highlight.SetTrans(100.0f);
@@ -615,9 +615,9 @@ void CUIListBox::SetActive()
 	m_color = m_activeColor;
 	m_activeBg.On();
 	m_activeBg.C2DBitmap::Load(0.0f, 0.0f, (f32)m_activeBgSize.x, (f32)m_activeBgSize.y, m_activeBgTex);
-	m_highlight.m_hasTexture = m_activeTex != NULL;
 	m_highlightTex = m_activeTex;
 	m_highlight.C2DBitmap::Load(0.0f, 0.0f, 10.0f, 10.0f, m_highlightTex);
+	m_highlight.SetHasTexture(m_activeTex != NULL);
 	m_highlight.SetColor(255.0f, 255.0f, 255.0f);
 	m_highlight.SetTrans((f32)m_highlightAlpha);
 	m_highlight.SetTrans(100.0f);
@@ -720,9 +720,8 @@ void CListItemStringTypeImpl::SetScale(float scale)
 namespace {
 void CListItemStringTypeImpl::SetPos(int x, int y, int, int)
 {
-	/* 0x3935c0: 1/16 pixels */
-	m_string.m_pos.x = x << 4;
-	m_string.m_pos.y = y << 4;
+	/* 0x3935c0 */
+	m_string.SetPos(x, y);
 }
 }
 
@@ -771,7 +770,7 @@ void CListItemTimedTextTypeImpl::VisualGratification(zdb::CTextureRelocMgr *relo
 {
 	/* 0x393520: drawn from its start time on */
 	if (!(m_elapsed < m_start))
-		m_string.C2DString::Draw(reloc, NULL, 16777210.0f);
+		m_string.C2DString::Draw(reloc, NULL, 16777210);
 }
 }
 
@@ -1199,7 +1198,6 @@ void CListItemArrayTypeImpl::DrawPrep(const CUIListBox &list, int x, int y, int 
 			text->m_string.m_color.x = color.x;
 			text->m_string.m_color.y = color.y;
 			text->m_string.m_color.z = color.z;
-			text->m_string.Update();
 		}
 
 		f32 glowTime = list.m_selection == row ? list.m_glowTime : 0.0f;
@@ -1273,11 +1271,9 @@ void CListItemArrayTypeImpl::PrepListItem(const std::vector<ColumnData *, std::a
 namespace {
 void CListItemStringTypeImpl::DrawPrep(const CUIListBox &list, int x, int y, int row)
 {
-	/* 0x391de0: placed (1/16 pixels); the selected row glows while the list does, else its
+	/* 0x391de0: placed; the selected row glows while the list does, else its
 	 * alpha is the highlight's there and 50 elsewhere (80 in the release) */
-	m_string.m_pos.x = x << 4;
-	m_string.m_pos.y = y << 4;
-	m_string.Update();
+	m_string.SetPos(x, y);
 	m_string.SetTrans((f32)(list.m_selection == row ? list.m_highlightAlpha : 80)); /* release: 80 (0x3afe98 (release)); the prototype's 50 */
 	f32 glowTime = list.m_selection == row ? list.m_glowTime : 0.0f;
 
@@ -1329,19 +1325,18 @@ void CRenderableString::Update()
 void CRenderableString::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 {
 	/* 0x391b20: the offset point through the node matrix (VU0 in the ELF) gives the
-	 * string's position (1/16 pixels) and depth */
+	 * string's position and depth */
 	f32 x = transform.m_matrix[0][0] * m_offset.x + transform.m_matrix[1][0] * m_offset.y + transform.m_matrix[2][0] * m_offset.z + transform.m_matrix[3][0];
 	f32 y = transform.m_matrix[0][1] * m_offset.x + transform.m_matrix[1][1] * m_offset.y + transform.m_matrix[2][1] * m_offset.z + transform.m_matrix[3][1];
 	f32 z = transform.m_matrix[0][2] * m_offset.x + transform.m_matrix[1][2] * m_offset.y + transform.m_matrix[2][2] * m_offset.z + transform.m_matrix[3][2];
 
-	if (x != (f32)m_pos.x || y != (f32)m_pos.y)
+	if (x != m_pos.x || y != m_pos.y)
 	{
-		m_pos.x = (s32)x << 4;
-		m_pos.y = (s32)y << 4;
+		SetPos((s32)x, (s32)y);
 		Update();
 	}
 
-	C2DString::Draw(reloc, NULL, z);
+	C2DString::Draw(reloc, NULL, (s32)z);
 }
 
 /* @socom-skeleton stub LoadSpec__12CWrappedTextFRC9CWrapSpec */
@@ -1370,7 +1365,7 @@ void CWrappedText::LoadSpec(const CWrapSpec &spec, zdb::CTextureRelocMgr *reloc)
 
 /* @socom-skeleton stub SetString__12CWrappedTextFPCc */
 /* release 0x3af5b0: deviating; a word ends at a line feed and keeps the line feeds after it; each word gets the text's spacing and UpdatePos (was the empty Update) */
-void CWrappedText::SetString(const char *text)
+void CWrappedText::SetString(const char *text, bool localize)
 {
 	/* 0x391630: no text (NULL or empty) changes nothing. Otherwise the old words go, and each
 	 * word of the text, with the spaces after it, becomes a CRenderableString in this
@@ -1378,6 +1373,9 @@ void CWrappedText::SetString(const char *text)
 	 * unknown (-1) until the next Draw lays the words out. */
 	if (text == NULL || *text == '\0')
 		return;
+
+	if (localize)
+		text = C2DString::Localize(text);
 
 	s32 length = strlen(text);
 	s32 i = 0;
@@ -1551,8 +1549,7 @@ void CWrappedText::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 	for (iterator it = begin(); it != end();)
 	{
 		CRenderableString* word = static_cast<CRenderableString*>(*it);
-		word->m_pos.y = (s32)(y + (f32)line * GetSpacing()) << 4;
-		word->m_pos.x = (s32)(x + advance) << 4;
+		word->SetPos((s32)(x + advance), (s32)(y + (f32)line * GetSpacing()));
 
 		/* In the release: the font and scale only on the layout pass (0x3aeb60 (release)) */
 		if (m_numLines == -1)
@@ -1566,9 +1563,9 @@ void CWrappedText::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 		{
 			++it;
 
-			/* In the release: a word outside 0 < y < 8000 (1/16 pixels) is not drawn (0x3aec0c (release)) */
-			if (m_numLines != -1 && word->m_pos.y > 0 && word->m_pos.y < 8000)
-				word->C2DString::Draw(reloc, NULL, z);
+			/* In the release: a word outside 0 < y < 500 is not drawn (0x3aec0c (release)) */
+			if (m_numLines != -1 && word->m_pos.y > 0.0f && word->m_pos.y < 500.0f)
+				word->C2DString::Draw(reloc, NULL, (s32)z);
 
 			advance = (f32)word->m_shortLength - x;
 
@@ -1778,8 +1775,7 @@ void CTeleType::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 	f32 width = 20.0f * (m_scale * factor);
 
 	C2DString::Tick(0.0f);
-	m_pos.y = (s32)y << 4;
-	m_pos.x = (s32)x << 4;
+	SetPos((s32)x, (s32)y);
 	UpdatePos();
 
 	s32 lines = m_numLines;
@@ -1787,7 +1783,7 @@ void CTeleType::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 	if (m_maxHeight > 0 && m_maxHeight < (s32)((f32)m_numLines * GetSpacing()))
 	{
 		lines = m_numLines;
-		const char* c = GetString();
+		const char* c = m_string;
 		s32 first = 0;
 
 		while (!((f32)lines * GetSpacing() <= (f32)m_maxHeight))
@@ -1811,17 +1807,17 @@ void CTeleType::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 		m_firstCharPos = 0;
 	}
 
-	s32 length = strlen(GetString());
+	s32 length = strlen(m_string);
 
-	if (GetString()[length - 1] == '\n')
+	if (m_string[length - 1] == '\n')
 		lines--;
 
-	if (strlen(GetString()) == 0)
+	if (strlen(m_string) == 0)
 		return;
 
-	C2DString::Draw(reloc, NULL, 0.0f);
+	C2DString::Draw(reloc, NULL, 0);
 
-	if (m_showCursor && GetString()[0] != ' ')
+	if (m_showCursor && m_string[0] != ' ')
 	{
 		/* In the release: the cursor's top a pixel lower; the spacing through GetSpacing (0x3ae440 (release)) */
 		f32 left = (f32)(m_shortLength + 2);
@@ -1890,14 +1886,14 @@ void CTeleType::LoadSpec(const CTtySpec &spec)
 	/* In the release the menu's TELETYPE sound is no longer looked up here (the prototype's
 	   CSnd::GetSoundByName(theGame.m_menuState.TtySoundString) into m_sound): Tick plays
 	   zui.cpp's PlayCountSound */
-	m_cursor.m_hasTexture = false;
+	m_cursor.SetHasTexture(false);
 	m_cursor.SetTrans(128.0f);
 	m_showCursor = !spec.m_noCursor;
 }
 
 /* @socom-skeleton stub SetString__9CTeleTypeFPCc */
 /* release 0x3ade80: deviating; source unchanged; members +8, Update one slot further */
-void CTeleType::SetString(const char *string)
+void CTeleType::SetString(const char *string, bool)
 {
 	/* 0x390640: restart typing with a new text (the shown string empties). The ELF copies
 	 * with sprintf("%s") into the 768-byte m_text without a length check. */
@@ -2125,7 +2121,7 @@ void CTeleType::Tick(float dT)
 void C3StateButton::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 {
 	/* 0x38fd30: the background, then the caption at the node's origin (the zero point
-	 * through the matrix, VU0 in the ELF) plus the text offset, in 1/16 pixels */
+	 * through the matrix, VU0 in the ELF) plus the text offset */
 	if (!IsOn())
 		return;
 
@@ -2138,9 +2134,8 @@ void C3StateButton::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 	f32 y = transform.m_matrix[3][1];
 	f32 z = transform.m_matrix[3][2];
 
-	_strCaption.m_pos.x = (s32)(x + (f32)_iTextX) << 4;
-	_strCaption.m_pos.y = (s32)(y + (f32)_iTextY) << 4;
-	_strCaption.Draw(reloc, NULL, z);
+	_strCaption.SetPos((s32)(x + (f32)_iTextX), (s32)(y + (f32)_iTextY));
+	_strCaption.Draw(reloc, NULL, (s32)z);
 }
 
 /* release 0x48b2d0: deviating; __vt__9C2DButton (the class is declared in ztwod.h): C2D's new slot +0x20, the later slots one further */
@@ -2543,9 +2538,9 @@ void CUIListBox::LoadSpec(const CUIListBoxSpec &spec, zdb::CTexHandle *handle, z
 	m_activeBgOffset = spec.m_activeBgOffset;
 	m_activeBgSize = spec.m_activeBgSize;
 	m_activeBg.Off();
-	m_highlight.m_hasTexture = m_normalTex != NULL;
 	m_highlightTex = m_normalTex;
 	m_highlight.C2DBitmap::Load(0.0f, 0.0f, 10.0f, 10.0f, m_highlightTex);
+	m_highlight.SetHasTexture(m_normalTex != NULL);
 	m_highlight.SetColor(255.0f, 255.0f, 255.0f);
 	m_highlight.SetTrans((f32)m_highlightAlpha);
 	m_normalColor.x = spec.m_normalColor.x;
@@ -2825,9 +2820,9 @@ void CUIListBox::SetPressed()
 	 * at alpha 100 for 0.2 s (ELF quirk kept: the bar's SetTrans takes the old alpha, then
 	 * 100; nothing restores the state when the time runs out) */
 	m_color = m_pressedColor;
-	m_highlight.m_hasTexture = m_pressedTex != NULL;
 	m_highlightTex = m_pressedTex;
 	m_highlight.C2DBitmap::Load(0.0f, 0.0f, 10.0f, 10.0f, m_highlightTex);
+	m_highlight.SetHasTexture(m_pressedTex != NULL);
 	m_highlight.SetColor(255.0f, 255.0f, 255.0f);
 	m_highlight.SetTrans((f32)m_highlightAlpha);
 	m_highlight.SetTrans(100.0f);
@@ -3361,7 +3356,7 @@ void CSliderBar::LoadSpec(const CSliderBarSpec &spec, zdb::CTexHandle *knob)
 	 * count, the spec's UI variable attached and the value taken from it (REAL), then the
 	 * button part */
 	if (knob == NULL)
-		m_knob.m_hasTexture = false;
+		m_knob.SetHasTexture(false);
 
 	m_knobTex = knob;
 	m_knobSize = spec.m_knobSize;
@@ -3430,9 +3425,8 @@ void CSliderBar::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 
 		if (_szCaption != NULL)
 		{
-			_strCaption.m_pos.x = (s32)(x + (f32)_iTextX) << 4;
-			_strCaption.m_pos.y = (s32)(y + (f32)_iTextY) << 4;
-			_strCaption.Draw(reloc, NULL, transform.m_matrix[3][2]);
+			_strCaption.SetPos((s32)(x + (f32)_iTextX), (s32)(y + (f32)_iTextY));
+			_strCaption.Draw(reloc, NULL, (s32)transform.m_matrix[3][2]);
 		}
 	}
 
@@ -3742,9 +3736,8 @@ void CCheckBox::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 			f32 x = transform.m_matrix[3][0];
 			f32 y = transform.m_matrix[3][1];
 			f32 z = transform.m_matrix[3][2];
-			_strCaption.m_pos.x = (s32)(x + (f32)_iTextX) << 4;
-			_strCaption.m_pos.y = (s32)(y + (f32)_iTextY) << 4;
-			_strCaption.Draw(reloc, NULL, z);
+			_strCaption.SetPos((s32)(x + (f32)_iTextX), (s32)(y + (f32)_iTextY));
+			_strCaption.Draw(reloc, NULL, (s32)z);
 		}
 	}
 
@@ -4059,9 +4052,8 @@ void CCycleButton::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 
 		if (_szCaption != NULL)
 		{
-			_strCaption.m_pos.x = (s32)(transform.m_matrix[3][0] + (f32)_iTextX) << 4;
-			_strCaption.m_pos.y = (s32)(transform.m_matrix[3][1] + (f32)_iTextY) << 4;
-			_strCaption.Draw(reloc, NULL, transform.m_matrix[3][2]);
+			_strCaption.SetPos((s32)(transform.m_matrix[3][0] + (f32)_iTextX), (s32)(transform.m_matrix[3][1] + (f32)_iTextY));
+			_strCaption.Draw(reloc, NULL, (s32)transform.m_matrix[3][2]);
 		}
 	}
 
@@ -4268,9 +4260,7 @@ void CScrollText::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 		f32 spacing = GetSpacing();
 		CRenderableString* word = static_cast<CRenderableString*>(*it);
 		f32 top = (y + (f32)line * spacing) - m_scroll;
-		word->m_pos.x = (s32)(x + advance) << 4;
-		word->m_pos.y = (s32)top << 4;
-		word->C2DString::Update();
+		word->SetPos((s32)(x + advance), (s32)top);
 
 		if (!(advance <= m_width))
 		{
@@ -4302,7 +4292,7 @@ void CScrollText::Draw(const CMatrix &transform, zdb::CTextureRelocMgr *reloc)
 			word->SetTrans(0.0f);
 		}
 
-		word->C2DString::Draw(reloc, NULL, 0.0f);
+		word->C2DString::Draw(reloc, NULL, 0);
 	}
 }
 
@@ -4382,12 +4372,12 @@ void CTickerTapeText::Draw(const CMatrix &, zdb::CTextureRelocMgr *)
 }
 
 /* @socom-skeleton stub SetString__15CTickerTapeTextFPCc */
-void CTickerTapeText::SetString(const char *text)
+void CTickerTapeText::SetString(const char *text, bool localize)
 {
 	/* 0x3890c0: the text twice, end to end (the tape wraps around) */
 	std::string tape(text);
 	tape = tape + tape;
-	C2DString::SetString(tape.c_str());
+	C2DString::SetString(tape.c_str(), localize);
 }
 
 /* @socom-skeleton stub LoadSpec__15CTickerTapeTextFRC11CTickerSpec */

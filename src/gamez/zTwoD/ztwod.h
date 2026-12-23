@@ -68,6 +68,8 @@
 class CButtonSpec;
 class CImageSpec;
 
+#include <map>
+
 #include "gamez/zAnim/zanim.h"
 #include "gamez/zCamera/zcam.h"
 #include "gamez/zInput/zinput.h"
@@ -90,6 +92,7 @@ public:
 class C2D;
 class C2DFont;
 class C2DTTFFont;
+class C2DFontKorean;
 class CUIVariable;
 class CLocale;
 
@@ -112,6 +115,7 @@ int GetUICommandType(const char *); /* zanim_menu.cpp (0x1d0710) */
 class C2Dlist : public std::list<C2D*> {};
 
 /* release 0x48a610: deviating; __vt__3C2D (0x472b90): a new slot at +0x20 (SetNode, below), every later slot one further (22 slots, were 21); the same in every C2D-family table */
+/* s2_proto 0x555360: deviating; the new slots +0x20 .. +0x2c (SetHasTexture, SetAA, SetIsTrans, SetOn) after On, SetNode at +0x30, every later slot four further */
 class C2D : public C2Dlist
 {
 public:
@@ -130,6 +134,9 @@ public:
 	static f32 m_boty;
 	static f32 m_fXPixel;
 	static f32 m_fYPixel;
+
+	/* SOCOM 2: the GS PRIM of a primitive with this object's flags: `prim` (its type), TME, ABE, AA1, IIP */
+	void GetDrawFlags(u32* flags, u32 prim);
 
 	virtual void Parse(_zrdr* rdr, zdb::CAssetLib* lib, zdb::CTextureRelocMgr* manager) {}
 	virtual void GetAssetLibs(CLibList& libs);
@@ -156,22 +163,35 @@ public:
 	   node; called with a node just made by Add2dNode, CGameMenu::LoadFromDesign and
 	   PrepSkbsForDisplay (zUI). name: the user's decision (name sheet row 4) */
 	virtual void SetNode(zdb::CNode* node) {}
-	
+
+	/* SOCOM 2: new slots +0x20 .. +0x2c. The classes with a kept PRIM word (m_drawFlags) change it
+	   too, so nothing else may store these flags once such an object is made. SetOn is the accepted
+	   name of a setter that has nothing to do with On and Off: it sets m_isGouraud */
+	/* s2_proto 0x22de10: new */
+	virtual void SetHasTexture(bool enable) { m_hasTexture = enable; }
+	/* s2_proto 0x22de30: new */
+	virtual void SetAA(bool enable) { m_isAA = enable; }
+	/* s2_proto 0x22de50: new */
+	virtual void SetIsTrans(bool enable) { m_isTrans = enable; }
+	/* s2_proto 0x22de70: new */
+	virtual void SetOn(bool enable) { m_isGouraud = enable; }
+
 	bool IsOn() const;
 	virtual bool CanHandleInput();
 	virtual void SetCanHandleInput(bool enable);
 
 	CUIVariable* m_uivar;
 
-	bool m_active_and_handling_input;
-
+	/* SOCOM 2: one byte of flags at +0x14; m_active_and_handling_input is its last bit (was a byte of its own) */
 	u32 first : 1;
 	u32 m_isAA : 1;
 	u32 m_isTrans : 1;
 	u32 m_hasTexture : 1;
 	u32 m_isFrameAlpha : 1;
+	u32 m_isGouraud : 1; /* SOCOM 2: new; the PRIM's IIP bit: a colour for each vertex; guess: the name */
 	u32 m_on : 1;
-	u32 m_unused : 26;
+	u32 m_active_and_handling_input : 1;
+	u32 m_unused : 24;
 	/* @socom-skeleton decl 3C2D */
 public:
 	virtual ~C2D();
@@ -207,10 +227,16 @@ public:
 	void Reset();
 
 	void SetTrans(float transparency);
+	/* SOCOM 2: overrides that keep m_drawFlags right */
+	virtual void SetHasTexture(bool enable);
+	virtual void SetAA(bool enable);
+	virtual void SetIsTrans(bool enable);
+	virtual void SetOn(bool enable);
 	void SetPos(s32 x, s32 y, s32 width, s32 height);
 	void SetPos(s32 x, s32 y);
 	void SetUV(f32 u0, f32 v0, f32 u1, f32 v1);
 	void SetColor(f32 red, f32 green, f32 blue);
+	void SetColor(const CPnt3D& color); /* SOCOM 2 */
 	friend class C2DButton; /* port: C2DButton::DrawBackground (0x393940) reads _bmp.m_iWidth */
 	friend class CActionTxtrMachine; /* port: Render_ver_2 (0x3d7134) sets the pool icons' m_fade_dx / m_fade_limit */
 	friend class CZActionBitmap; /* port: Init (0x3d60e4) sets the pool icons' m_fade_enable */
@@ -218,6 +244,7 @@ public:
 protected: /* port: protected (was private) - CPlainBmp::SetMapOffset reads the size */
 	s32 m_x;
 	s32 m_y;
+	u32 m_drawFlags; /* SOCOM 2: new, +0x2c; the packet's PRIM (GetDrawFlags), kept by the setters; guess: the name */
 
 	f32 m_RGB[2][4];
 	f32 m_NewUV[2][4];
@@ -230,9 +257,8 @@ public:
 	virtual ~C2DBitmap() {}
 	virtual void GetAssetLibs(C2D::CLibList &libs) /* 0x1748a0 (inline, emitted in orders.cpp's unit) */
 	{
-		/* the texture's asset library, then the children's. ELF quirk: the library is added
-		 * only when the search result is a NULL pointer, i.e. only into a list that has never
-		 * held an element (a miss in a non-empty list returns end) */
+		/* the texture's asset library if the list does not have it yet, then the children's
+		 * (SOCOM 1 tested the search result for NULL, so it added the library to an empty list only) */
 		zdb::CTexture* texture = m_pTexHandle != NULL ? m_pTexHandle->m_texture : NULL;
 
 		if (texture != NULL && texture->m_AssetLib != NULL)
@@ -244,7 +270,7 @@ public:
 			while (i != end && *i != lib)
 				i++;
 
-			if (i == NULL)
+			if (i == end)
 				libs.insert(libs.end(), lib);
 		}
 
@@ -257,12 +283,19 @@ public:
 };
 
 /* release 0x48a6d0: deviating; __vt__7C2DPoly (0x472c50): C2D's new slot +0x20, the later slots one further */
+/* s2_proto 0x5551f0: deviating; its own four flag setters at C2D's new slots +0x20 .. +0x2c, the later slots four further */
 class C2DPoly : public C2D
 {
 public:
 	C2DPoly();
 
 	void SetTrans(f32 transparency);
+	void SetTrans(f32 transparency, u32 vertex); /* SOCOM 2 */
+	/* SOCOM 2: overrides that keep m_drawFlags right */
+	virtual void SetHasTexture(bool enable);
+	virtual void SetAA(bool enable);
+	virtual void SetIsTrans(bool enable);
+	virtual void SetOn(bool enable);
 	void SetColor(f32 r, f32 g, f32 b);
 	void SetUV(f32 v0u, f32 v0v, f32 v1u, f32 v1v, f32 v2u, f32 v2v);
 
@@ -272,12 +305,14 @@ public:
 
 	s32 m_x;
 	s32 m_y;
+	u32 m_drawFlags; /* SOCOM 2: new, +0x20; the packet's PRIM, as C2DBitmap's */
 	f32 m_RGB[3][4];
 	f32 m_NewUV[3][4];
-	f32 m_vertex[3][4];
+	f32 m_vertex[3][4]; /* SOCOM 2: the positions as they were given; MakePacket makes GS window positions of them */
 	zdb::CTexture* m_texture;
 	/* @socom-skeleton decl 7C2DPoly */
 public:
+	/* s2_proto 0x357770: deviating; compiler only; the table's address */
 	virtual ~C2DPoly() {}
 	virtual void GetAssetLibs(C2D::CLibList &); /* 0x3019d0 */
 	PNT3D GetColor(); /* PNT3D: 0x301660 returns it through a0 */
@@ -287,10 +322,17 @@ public:
 };
 
 /* release 0x48a540: deviating; __vt__13C2DBitmapPoly (0x472ac0): C2D's new slot +0x20, the later slots one further */
+/* s2_proto 0x5550a0: deviating; its own four flag setters at C2D's new slots +0x20 .. +0x2c, the later slots four further */
 class C2DBitmapPoly : public C2D, protected C2DFade
 {
 public:
 	void SetTrans(f32 transparency);
+	void SetTrans(f32 transparency, u32 vertex); /* SOCOM 2 */
+	/* SOCOM 2: overrides that set both triangles */
+	virtual void SetHasTexture(bool enable);
+	virtual void SetAA(bool enable);
+	virtual void SetIsTrans(bool enable);
+	virtual void SetOn(bool enable);
 	void SetColor(f32 r, f32 g, f32 b);
 	void SetUV(f32 v0u, f32 v0v, f32 v1u, f32 v1v, f32 v2u, f32 v2v);
 
@@ -306,11 +348,13 @@ public:
 	zdb::CTexture* m_texture;
 	/* @socom-skeleton decl 13C2DBitmapPoly */
 public:
+	/* s2_proto 0x3576f0: deviating; compiler only; C2DPoly's size, the table's address */
 	virtual ~C2DBitmapPoly() {}
 	virtual void SetUseFrameBufferAlpha(bool);
 	virtual void GetAssetLibs(C2D::CLibList &); /* 0x2fd190 */
 	C2DBitmapPoly();
 	void SetPos(float, float, float, float, float, float, float, float);
+	void SetPos(float x, float y, float width, float height); /* SOCOM 2 */
 	void SetCenterPos(PNT2D, float, float);
 	void SetUV(float, float, float, float);
 	void SetUV(float, float, float, float, float, float, float, float);
@@ -340,7 +384,7 @@ public:
 		/* 0x1d6300: the mixin part (vptr, m_uivar 0) first, then */
 		SetColor(128.0f, 128.0f, 128.0f);
 		SetTrans(128.0f);
-		m_isTrans = true;
+		SetIsTrans(true); /* SOCOM 2: the new virtual; m_isTrans was stored */
 		SetCanHandleInput(false);
 		m_pulsing = false;
 		m_period = 1.0f;
@@ -362,6 +406,7 @@ public:
 };
 
 /* release 0x48a730: deviating; __vt__9C2DString (0x472cb0): C2D's new slot +0x20, the later slots one further (30 slots, were 29) */
+/* s2_proto 0x555260: deviating; C2D's four new slots; SetString +0x70, the new SetStringID +0x74, Format, the three Load, GetSpacing, ClearAndWipe; GetString is gone */
 /* 136 bytes in the prototype, 140 in the release (operator new before the constructor in zUI,
    0x3e2180 (release); changed-layouts.tsv): one new word at +44 */
 class C2DString : public C2D
@@ -369,21 +414,34 @@ class C2DString : public C2D
 public:
 	C2DString();
 
-	/* SOCOM 2 */
+	/* SOCOM 2: the texts of the chosen language (c2dstring.cpp) */
 	static CLocale* GetLocale();
 	static void LocaleChanged();
+	static int GetMsgID(const char* msgid);
+	static const char* GetText(int id);
+	static const char* Localize(const char* string);
+	static void FormatText(char* buffer, int size, int id, const char** args, int numargs);
+	static void SetGlyphOffsetY1(f32 offset);
+	static void SetGlyphOffsetY2(f32 offset);
 
 	void AddCharacter(char character);
+	void DeleteCharacter(); /* SOCOM 2 */
+	int GetCharWidth(u16 character); /* SOCOM 2 */
+	void SetPos(int x, int y); /* SOCOM 2 */
 
-	virtual void SetString(const char* string); /* virtual: __vt__9C2DString +0x5c (0x472d0c) */
+	/* SOCOM 2: with `localize` a message id ("_...") gives its text in the chosen language. The
+	   target passes it in every call. The default is ours, for the callers in modules that are not
+	   worked yet: the text as it is, as before */
+	virtual void SetString(const char* string, bool localize = false); /* virtual: __vt__9C2DString +0x5c (0x472d0c) */
+	virtual void SetStringID(int id); /* SOCOM 2 */
 
 	void Draw(zdb::CCamera* camera);
 
 	/* virtual in both executables (__vt__9C2DString +0x68 .. +0x70 (0x472cb0); +0x6c .. +0x74
 	   in the release): Load(scale, ...) tail-calls Load(message, font, x, y) through the table */
-	virtual void Load(const char* message, C2DFont* font, s32 x, s32 y, s32 width, s32 height);
-	virtual void Load(const char* message, C2DFont* font, s32 x, s32 y);
-	virtual void Load(f32 scale, const char* message, C2DFont* font, s32 x, s32 y);
+	virtual void Load(const char* message, C2DFont* font, s32 x, s32 y, s32 width, s32 height, bool localize = false);
+	virtual void Load(const char* message, C2DFont* font, s32 x, s32 y, bool localize = false);
+	virtual void Load(f32 scale, const char* message, C2DFont* font, f32 x, f32 y, bool localize = false); /* SOCOM 2: x and y were s32 */
 	
 	C2DFont* m_font;
 	
@@ -397,9 +455,8 @@ public:
 	s32 m_numUChars;
 
 	f32 m_charwidth;
-	f32 m_charheight;
+	/* SOCOM 2: m_charheight and m_height (UpdatePos measured it) are gone; no line height is kept */
 	f32 m_length;
-	f32 m_height;
 	f32 m_scale;
 	
 	s32 m_numLines;
@@ -412,7 +469,7 @@ public:
 	f32 m_fadeMax;
 	f32 m_fadeMin;
 
-	tag_string_type m_Type;
+	tag_string_type m_Type; /* SOCOM 2: one byte in the target, +0x68 */
 
 	bool m_isCentered;
 	bool m_isRightAligned; /* release: new member; +118 (padding in the prototype, so the members after it do not move further); MakePacket 0x3198b8 (release) shifts each packet's glyphs left by its whole width; cleared by the constructor 0x31a084, set by zUI's LoadSpec functions from their specs (+18), 0x3a5538 (release); name: the user's decision, row M219 */
@@ -422,7 +479,15 @@ public:
 
 	f32 m_elapsedTime;
 
-	IPNT2D m_pos;
+	/* SOCOM 2: new, +0x78 .. +0x88. What a localized text adds to scale and position (always 1 and 0:
+	   the text list does not keep its SCALE and OFFSET), its message number, and how often the language
+	   had changed when the text was set. guess: the names */
+	f32 m_locale_scale;
+	PNT2D m_locale_offset;
+	s32 m_msg_id;
+	s32 m_locale_changes;
+
+	PNT2D m_pos; /* SOCOM 2: in pixels (was an IPNT2D in 1/16 pixels) */
 	/* @socom-skeleton decl 9C2DString */
 public:
 	virtual ~C2DString();
@@ -432,12 +497,10 @@ public:
 	virtual void SetTrans(float trans) { m_color.w = trans; } /* 0x17bfa0: swc1 f12,0x5c(a0) */
 	virtual void Tick(float);
 	virtual void Format(const char *, ...);
-	virtual char * GetString() { return m_string; } /* 0x201260 */
 	virtual float GetSpacing() { return 0.0f; } /* 0x201280 */
 	virtual void ClearAndWipe();
-	void Draw(zdb::CTextureRelocMgr *, zdb::CCamera *, float);
+	void Draw(zdb::CTextureRelocMgr *, zdb::CCamera *, int); /* SOCOM 2: the depth is an int (was a float) */
 	void MakePacket(zdb::CTextureRelocMgr *, int);
-	void Update();
 	void NewLine();
 	void UpdatePos();
 	void SetFont(C2DFont *);
@@ -447,8 +510,10 @@ public:
 /* No DWARF type; 152 bytes (new in C2DMessage_Q::Add_Message 0x2004b0): a C2DString (ctor 0x302ed0,
  * __vt__16C2DMessageString 0x471d40) that types its text out and fades. Member names invented.
  * 156 bytes in the release (new in Add_Message 0x202898 (release)): its members are 4 further
- * with the C2DString (+0x8c, +0x90, +0x94, +0x98). */
+ * with the C2DString (+0x8c, +0x90, +0x94, +0x98).
+ * 172 bytes in SOCOM 2 (new in Add_Message 0x22eb38 (s2)): +0x94, +0x98, +0x9c, +0xa0. */
 /* release 0x489660: deviating; __vt__16C2DMessageString (0x471d40): C2D's new slot +0x20, the later slots one further */
+/* s2_proto 0x553d00: deviating; C2D's four new slots and C2DString's changed ones */
 class C2DMessageString : public C2DString
 {
 public:
@@ -461,9 +526,10 @@ public:
 	/* @socom-skeleton decl 16C2DMessageString */
 public:
 	/* release 0x202750: deviating; source unchanged; m_text is at +0x98 (was +0x94: the C2DString layout) */
+	/* s2_proto 0x22e950: deviating; the layout: m_text is at +0xa0 */
 	virtual ~C2DMessageString() {} /* 0x200070 */
 	virtual void Tick(float);
-	virtual void SetString(const char *);
+	virtual void SetString(const char *, bool localize = false); /* SOCOM 2: see C2DString::SetString */
 	/* @socom-skeleton end 16C2DMessageString */
 };
 
@@ -544,34 +610,111 @@ public:
 	/* @socom-skeleton end 10PoseBitmap */
 };
 
-class C2DFontEntry
+/* SOCOM 2: the glyphs of a font. A glyph (C2DFontEntry) is made of elements, each a box of the font's
+ * texture and where it is drawn; an ordinary letter has one, a composed Korean syllable up to three.
+ * Everything in pixels (SOCOM 1: 1/16 pixels). Class and member names: the placement notes and
+ * approved-names.tsv. */
+struct C2DFontDisp /* 12 bytes */
+{
+	C2DFontDisp() : m_x(0), m_y(0), m_hor_scale(1.0f), m_vert_scale(1.0f) {}
+	void Load(const _zrdr* reader);
+
+	s16 m_x;          /* DispPos */
+	s16 m_y;          /* DispPos, its sign turned: up is positive */
+	f32 m_hor_scale;  /* HorScale */
+	f32 m_vert_scale; /* VertScale */
+};
+
+struct C2DFontElement /* 20 bytes */
+{
+	C2DFontElement() : m_offset(0), m_width(0), m_top(0), m_bottom(0) {}
+
+	s16 m_offset; /* the box's left edge */
+	s16 m_width;
+	s16 m_top;    /* the texture's rows count from below: height - 1 - UL.y */
+	s16 m_bottom; /* height - LR.y */
+	C2DFontDisp m_disp;
+};
+
+class C2DFontEntry /* 48 bytes; SOCOM 1's had one box, s32 members and its own x spacing */
 {
 public:
-	char m_char;
-	s32 m_offset;
-	s32 m_width;
-	s32 m_displaywidth;
-	s32 m_xspacing;
-	s32 m_top;
-	s32 m_bottom;
-	s32 m_baseline;
-	s32 m_lKerning;
-	s32 m_rKerning;
+	/* s2_proto 0x35bc20: new; built in place there, in std::map's operator[] */
+	C2DFontEntry() : m_char(0), m_displaywidth(-1), m_baseline(0), m_lKerning(0), m_rKerning(0), m_texture(0), m_has_color(false) {}
+
+	int GetDisplayWidth() const;
+	void LoadElements(const _zrdr* reader, s16 texheight);
+	C2DFontElement* AddElement(const _zrdr* ul, const _zrdr* lr, s16 texheight);
+
+	u16 m_char; /* the character (was a char) */
+	std::vector<C2DFontElement> m_elements;
+	s16 m_displaywidth; /* what AddCharacter adds for it; -1: GetDisplayWidth scaled */
+	s16 m_baseline;
+	s16 m_lKerning; /* read, not used */
+	s16 m_rKerning;
+	s16 m_texture;    /* C2DFont::m_textures */
+	bool m_has_color; /* drawn in m_color, whatever the string's colour */
+	s32 m_color[4];
+};
+
+/* What C2DFont::GetEntry gives: an entry of the font, or one made for this call and deleted with this
+ * object (a composed Korean syllable) */
+class C2DFontEntryPtr
+{
+public:
+	C2DFontEntryPtr() : m_entry(NULL), m_owned(NULL) {}
+	~C2DFontEntryPtr() { delete m_owned; }
+
+	void Set(const C2DFontEntry* entry)
+	{
+		delete m_owned;
+		m_owned = NULL;
+		m_entry = entry;
+	}
+	C2DFontEntry* Make()
+	{
+		m_entry = NULL;
+		delete m_owned;
+		m_owned = NULL;
+		m_owned = new C2DFontEntry;
+		return m_owned;
+	}
+	void Drop()
+	{
+		delete m_owned;
+		m_owned = NULL;
+	}
+	const C2DFontEntry* Get() const { return m_entry != NULL ? m_entry : m_owned; }
+	const C2DFontEntry* operator->() const { return Get(); }
+
+private:
+	C2DFontEntryPtr(const C2DFontEntryPtr&);
+	C2DFontEntryPtr& operator=(const C2DFontEntryPtr&);
+
+	const C2DFontEntry* m_entry;
+	C2DFontEntry* m_owned;
 };
 
 /* DWARF: 48 bytes, no base class: vptr (__vt__7C2DFont: GetAssetLibs) then m_charlist @4,
- * a vector of 40-byte C2DFontEntry values */
+ * a vector of 40-byte C2DFontEntry values.
+ * SOCOM 2: 100 bytes, no virtual function any more; the characters by their code in a map, several
+ * textures, a drop shadow, the font's name, and what composes Korean syllables */
 class C2DFont
 {
 public:
 	C2DFont();
+	/* In SOCOM 2 (0x3ed300, zUI's row) */
+	~C2DFont() { Unload(); }
 	void Load(CRdrFile* font, const char* name);
+	void Unload();
 
-	C2DFontEntry* GetEntry(char character);
-	u32 GetIndex(char character);
-	
-	std::vector<C2DFontEntry> m_charlist;
-	zdb::CTexHandle* m_pTexHandle;
+	void GetEntry(C2DFontEntryPtr& entry, u16 character);
+
+	/* a texture by a glyph's number; inline in the target */
+	zdb::CTexHandle* GetTexture(s32 index) const { return index >= 0 && (u32)index < m_textures.size() ? m_textures[index] : NULL; }
+
+	std::map<u16, C2DFontEntry> m_charlist;
+	std::vector<zdb::CTexHandle*> m_textures; /* +0x10; was m_pTexHandle */
 	zdb::CTexHandle* m_pGlowTexHandle;
 	s32 m_displaytop;
 	s32 m_displaybottom;
@@ -579,14 +722,43 @@ public:
 	f32 m_avgWidth;
 	f32 m_opacity;
 	f32 m_scale_factor;
+	C2DFontKorean* m_korean;   /* +0x38 */
+	bool m_dropshadow;         /* +0x3c; the next three count only with it */
+	IPNT2D m_dropshadow_offset;
+	CPnt3D m_dropshadow_color;
+	f32 m_dropshadow_opacity;
+	CSaferStr m_name;          /* +0x58 */
+
+private:
+	int LoadChar(const _zrdr* reader);
+
+	/* In SOCOM 2 (0x3ed3f0, zUI's row): called by the constructor, written out in Unload */
+	void InitDefaults()
+	{
+		m_displaytop = 0;
+		m_displaybottom = 0;
+		m_scale_factor = 1.0f;
+		m_opacity = 1.0f;
+		m_pGlowTexHandle = NULL;
+		m_avgWidth = 0.0f;
+		m_korean = NULL;
+		XPadding = 0;
+		m_dropshadow = false;
+		m_dropshadow_offset.x = 0;
+		m_dropshadow_offset.y = 0;
+		m_dropshadow_color.x = 0.0f;
+		m_dropshadow_color.y = 0.0f;
+		m_dropshadow_color.z = 0.0f;
+		m_dropshadow_opacity = 1.0f;
+	}
 	/* @socom-skeleton decl 7C2DFont */
-public:
-	virtual void GetAssetLibs(C2D::CLibList &); /* 0x2ff490 (ztwod_font.cpp) */
+	/* SOCOM 2: GetAssetLibs is gone, and the table with it */
 	/* SetXSpacing is removed in the release (its only caller, CHUD::Init, dropped the call) */
 	/* @socom-skeleton end 7C2DFont */
 };
 
 /* release 0x489600: deviating; __vt__12C2DMessage_Q (0x471ce0): C2D's new slot +0x20, the later slots one further */
+/* s2_proto 0x553c90: deviating; C2D's four new slots, the later ones four further */
 class C2DMessage_Q : public C2D
 {
 public:
@@ -594,7 +766,11 @@ public:
 
 	void Init(C2DFont* font, CRdrFile* reader);
 	
-	void ScrollUp();
+	void ScrollUp(f32 dT); /* SOCOM 2: a queue that does not descend fades its background in by dT (was without arguments) */
+
+	/* SOCOM 2: the messages' colours, chosen by number */
+	static CPnt4D* GetColorTable();
+	static void InitColorTable();
 	void SetBkgColor(f32 r, f32 g, f32 b);
 	
 	C2DFont* m_font;
@@ -638,12 +814,12 @@ public:
 	bool m_bEnabled;
 	f32 m_Distance;
 
-	/* new in the release (ztwod_messageq.cpp); the names accepted (name sheet rows 179-182,
-	   approved-names.tsv); guess: the argument names */
-	void SetColor(const CPnt4D& color);                                                   /* 0x201f90 (release) */
-	void Add_Message(const char *text, int red, int green, int blue, int time, bool centered, float scale); /* 0x202810 (release) */
-	void Add_Message(const char *text, bool centered, float scale);                       /* 0x202ca0 (release) */
-	void Add_Message(const char *text, int red, int green, int blue, bool centered, float scale); /* 0x202ce0 (release) */
+private:
+	void ScrollDown(f32 dT); /* SOCOM 2: written out in Tick and Add_Message; guess: the name */
+public:
+	/* SOCOM 2: the one Add_Message left (0x22eab0); its arguments: text, a row of the colour table,
+	   centred, seconds shown (0: the queue's), scale (0: the queue's, else times 1.143) */
+	void Add_Message(const char *text, u8 color, bool centered, int time, float scale);
 	/* @socom-skeleton decl 12C2DMessage_Q */
 public:
 	virtual ~C2DMessage_Q();
@@ -651,8 +827,6 @@ public:
 	virtual void Tick(float);
 	void Clear_Messages();
 	char * LastMessage();
-	void Add_Message(const char *, int);
-	void Add_Message(const char *, int, int, int);
 	/* @socom-skeleton end 12C2DMessage_Q */
 };
 
@@ -742,8 +916,6 @@ public:
 		_strCaption.m_fadeTime = state._fGlowTime;   /* SetFadeTimeMaxMin 0x38a870 */
 		_strCaption.m_fadeMax = state._iGlowEnd;
 		_strCaption.m_fadeMin = state._iGlowStart;
-		_strCaption.Update();
-
 		if (state._fPulseTime == 0.0f)                /* CPlainBmp::SetPulse 0x38a810 */
 		{
 			_bmp.SetTrans(128.0f);
@@ -814,9 +986,15 @@ public:
 class C2DLine : public C2D
 {
 public:
+	/* s2_proto 0x358fe0: deviating; compiler only; the table's address */
 	virtual ~C2DLine() {} /* __dt__7C2DLineFv 0x2fe8e0 (inline; its copy sits between c2dbitmap_poly.cpp and ztwod_font.cpp): the C2DLine vtable, then only ~C2D */
 	virtual void Draw(zdb::CCamera *);
 	virtual void SetTrans(float);
+	/* SOCOM 2: overrides that keep m_drawFlags right */
+	virtual void SetHasTexture(bool enable);
+	virtual void SetAA(bool enable);
+	virtual void SetIsTrans(bool enable);
+	virtual void SetOn(bool enable);
 	virtual void GetAssetLibs(C2D::CLibList &);
 	C2DLine();
 	void SetColor(float, float, float);
@@ -829,7 +1007,8 @@ public:
 	/* DWARF members (160 bytes, hud_newhudmap.cpp CU) */
 	s32 m_x;               /* +0x1c */
 	s32 m_y;               /* +0x20 */
-	f32 m_vertex[2][4];    /* +0x30 GS window x, y (z, w unused by the packet but for w) */
+	u32 m_drawFlags;       /* SOCOM 2: new, +0x20 (m_x is at +0x18); the packet's PRIM, as C2DBitmap's */
+	f32 m_vertex[2][4];    /* +0x30 GS window x, y; SOCOM 2: z is zVid.maxZ and goes into the packet */
 	f32 m_RGB[2][4];       /* +0x50 */
 	f32 m_NewUV[2][4];     /* +0x70 S, -T, Q */
 	zdb::CTexture* m_texture; /* +0x90 Draw needs one */
@@ -837,6 +1016,7 @@ public:
 };
 /* @socom-skeleton end 7C2DLine */
 /* release 0x48a670: deviating; __vt__9C2DTriFan (0x472bf0): C2D's new slot +0x20, the later slots one further */
+/* s2_proto 0x555180: deviating; C2D's four new slots, the later ones four further */
 /* @socom-skeleton decl 9C2DTriFan */
 class C2DTriFan : public C2D
 {
@@ -847,8 +1027,8 @@ public:
 	C2DTriFan();
 	/* 44 bytes in the ELF (hud.h: m_clippedblip[2] at +0x3f0, m_clippedcone at +0x448); layout
 	 * from the ctor 0x300fb0, Draw 0x300e90 and GetAssetLibs 0x300d90 */
-	std::vector<C2DPoly> m_polys; /* +0x1c: drawn in order */
-	zdb::CTexture *m_texture;     /* +0x28: its asset library is the fan's */
+	std::vector<C2DPoly> m_polys; /* +0x1c: drawn in order (+0x18 (s2)) */
+	zdb::CTexture *m_texture;     /* +0x28: its asset library is the fan's (+0x24 (s2)) */
 };
 /* @socom-skeleton end 9C2DTriFan */
 /* @socom-skeleton decl 15C2DWidePolyline */
@@ -871,6 +1051,7 @@ inline C2DFade::C2DFade()
 }
 
 /* @socom-skeleton body __ct__3C2DFv */
+/* s2_proto 0x365210: deviating; the flags are bits of one byte: m_isGouraud (off) is new, m_active_and_handling_input is one of them */
 /* held from src/gamez/zTwoD/ztwod_main.cpp:14 */
 inline C2D::C2D()
 {
@@ -880,12 +1061,14 @@ inline C2D::C2D()
 	m_isTrans = false;
 	m_hasTexture = true;
 	m_isFrameAlpha = false;
-	
-	m_uivar = NULL;
+	m_isGouraud = false;
 	m_active_and_handling_input = true;
+
+	m_uivar = NULL;
 }
 
 /* @socom-skeleton body CanHandleInput__3C2DFv */
+/* s2_proto 0x22dee0: deviating; the flag is a bit now (+0x14); Apps/FTS/game's row, the fence is here */
 /* held from src/gamez/zTwoD/ztwod_main.cpp:43 */
 inline bool C2D::CanHandleInput()
 {
@@ -893,6 +1076,7 @@ inline bool C2D::CanHandleInput()
 }
 
 /* @socom-skeleton body SetCanHandleInput__3C2DFb */
+/* s2_proto 0x1fa3a0: deviating; the flag is a bit now (+0x14); Apps/FTS/game's row, the fence is here */
 /* held from src/gamez/zTwoD/ztwod_main.cpp:48 */
 inline void C2D::SetCanHandleInput(bool enable)
 {
@@ -901,6 +1085,7 @@ inline void C2D::SetCanHandleInput(bool enable)
 
 /* @socom-skeleton body GetAssetLibs__3C2DFRQ23C2D8CLibList */
 /* release 0x173880: deviating; source unchanged; the children's GetAssetLibs one slot further (C2D's SetNode); emitted in orders.cpp's unit (Apps/FTS/game's row), the fence is here */
+/* s2_proto 0x22df40: deviating; compiler only; another loop; the virtual slot +0x5c (C2D's four new ones); Apps/FTS/game's row, the fence is here */
 /* held from src/gamez/zTwoD/ztwod_main.cpp:53 */
 inline void C2D::GetAssetLibs(CLibList& libs)
 {
@@ -909,6 +1094,7 @@ inline void C2D::GetAssetLibs(CLibList& libs)
 }
 
 /* @socom-skeleton body SetUseFrameBufferAlpha__3C2DFb */
+/* s2_proto 0x22df20: deviating; compiler only; the flags are at +0x14; Apps/FTS/game's row, the fence is here */
 /* held from src/gamez/zTwoD/ztwod_main.cpp:73 */
 inline void C2D::SetUseFrameBufferAlpha(bool enable)
 {

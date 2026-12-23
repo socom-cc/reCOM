@@ -227,7 +227,7 @@ void SetupLegend()
 	const float lefts[8] = { 257.0f, 257.0f, 234.0f, 257.0f, 257.0f, 257.0f, 257.0f, 257.0f };
 	MapCompass& compass = theHUD->m_mapcompass;
 
-	g_arrLegendBitmaps[0].m_hasTexture = false;
+	g_arrLegendBitmaps[0].SetHasTexture(false);
 	g_arrLegendBitmaps[0].SetColor(0.0f, 0.0f, 0.0f);
 	g_arrLegendBitmaps[0].C2DBitmap::Load(230.0f, 60.0f, 445.0f, (float)s_bottom, NULL);
 

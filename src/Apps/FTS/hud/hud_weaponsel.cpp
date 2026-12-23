@@ -1254,8 +1254,7 @@ void CWeaponSel::PlaceHotSwapLabels()
 		f32 length = m_hotswapL1text.m_length;
 		s32 y = (s32)(m_menuposy[1] + 62.0f);
 		s32 x = (s32)((m_menuposx[1] + (f32)(g_iBgRightX - 29)) - (length + 4.0f));
-		m_hotswapL1text.m_pos.x = x << 4;
-		m_hotswapL1text.m_pos.y = y << 4;
+		m_hotswapL1text.SetPos(x, y);
 		m_hotswapL1text.UpdatePos();
 	}
 	else
@@ -1270,8 +1269,7 @@ void CWeaponSel::PlaceHotSwapLabels()
 		f32 length = m_hotswapL2text.m_length;
 		s32 y = (s32)(m_menuposy[1] + 62.0f);
 		s32 x = (s32)((m_menuposx[1] + (f32)(g_iBgRightX - 29)) - (length + 4.0f));
-		m_hotswapL2text.m_pos.x = x << 4;
-		m_hotswapL2text.m_pos.y = y << 4;
+		m_hotswapL2text.SetPos(x, y);
 		m_hotswapL2text.UpdatePos();
 	}
 	else
@@ -1325,8 +1323,7 @@ void CWeaponSel::PlaceWeaponText()
 		m_ammocount.Load(0.800000012f /* 0x3f4ccccd */, tempstr, m_myfont, (s32)(x + 80.0f), iy);
 		m_ammocount.UpdatePos();
 		s32 right = (s32)((m_menuposx[1] + (f32)(g_iBgRightX - 29)) - (m_ammocount.m_length + 4.0f));
-		m_ammocount.m_pos.x = right << 4;
-		m_ammocount.m_pos.y = iy << 4;
+		m_ammocount.SetPos(right, iy);
 		m_ammocount.UpdatePos();
 	}
 

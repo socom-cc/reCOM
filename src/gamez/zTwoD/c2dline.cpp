@@ -22,26 +22,31 @@
 #include "gamez/zCamera/zcam.h"
 #include "gamez/zMath/zmath.h"
 #include "gamez/zTexture/ztex.h"
+#include "gamez/zVideo/zvid.h"
 #include "ztwod.h"
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub zOffset */
+/* s2_proto: removed; (0x48cf50 (release)) in the map only: the object below is the same one */
+
+/* s2_proto 0x5589e8: new; in the map only, as above */
 static int zOffset = 2;
 
 /* @socom-skeleton stub __ct__7C2DLineFv */
 /* release 0x317990: deviating; source unchanged; the vtables' addresses, SetTrans one slot further */
+/* s2_proto 0x360c10: deviating; the vertices' depth is zVid.maxZ (was 0.0001); opaque at the start (128, was 127); the new m_drawFlags */
 C2DLine::C2DLine()
 {
 	/* 0x300980: the C2D defaults, placeholder vertices (w 1), white at alpha 100, no
 	 * texture, UVs from @1340 (0x43a870: (0, 1, 1, 0) and (1, 0, 1, 0)), then grey 128 and
-	 * (virtual) SetTrans 127 */
+	 * (virtual) SetTrans (127; SOCOM 2: 128) */
 	m_vertex[0][0] = -6.3e-05f;
 	m_vertex[0][1] = -4.60000011e-5f /* 0x3840f020 */;
-	m_vertex[0][2] = 0.0001f;
+	m_vertex[0][2] = zVid.maxZ;
 	m_vertex[0][3] = 1.0f;
 	m_vertex[1][0] = -3e-05f;
 	m_vertex[1][1] = -2e-05f;
-	m_vertex[1][2] = 0.0001f;
+	m_vertex[1][2] = zVid.maxZ;
 	m_vertex[1][3] = 1.0f;
 	m_x = 0;
 	m_y = 0;
@@ -72,7 +77,52 @@ C2DLine::C2DLine()
 		m_RGB[i][2] = 128.0f;
 	}
 
-	SetTrans(127.0f);
+	SetTrans(128.0f);
+	GetDrawFlags(&m_drawFlags, 1); /* a LINE */
+}
+
+/* s2_proto 0x360ac0: new */
+void C2DLine::SetOn(bool enable)
+{
+	m_isGouraud = enable;
+
+	if (enable)
+		m_drawFlags |= 0x8; /* IIP */
+	else
+		m_drawFlags &= ~0x8;
+}
+
+/* s2_proto 0x360b10: new */
+void C2DLine::SetIsTrans(bool enable)
+{
+	m_isTrans = enable;
+
+	if (enable)
+		m_drawFlags |= 0x40; /* ABE */
+	else
+		m_drawFlags &= ~0x40;
+}
+
+/* s2_proto 0x360b60: new */
+void C2DLine::SetAA(bool enable)
+{
+	m_isAA = enable;
+
+	if (enable)
+		m_drawFlags |= 0x80; /* AA1 */
+	else
+		m_drawFlags &= ~0x80;
+}
+
+/* s2_proto 0x360bb0: new */
+void C2DLine::SetHasTexture(bool enable)
+{
+	m_hasTexture = enable;
+
+	if (enable && m_texture != NULL)
+		m_drawFlags |= 0x10; /* TME */
+	else
+		m_drawFlags &= ~0x10;
 }
 
 /* @socom-skeleton stub SetColor__7C2DLineFfff */
@@ -88,16 +138,29 @@ void C2DLine::SetColor(float r, float g, float b)
 }
 
 /* @socom-skeleton stub SetTrans__7C2DLineFf */
+/* s2_proto 0x360a00: deviating; a blended line set to 128 is turned opaque; m_drawFlags follows */
 void C2DLine::SetTrans(float trans)
 {
 	/* 0x300930 */
 	m_RGB[0][3] = trans;
 	m_RGB[1][3] = trans;
-	m_isTrans = true;
+
+	/* not as C2DBitmap's: an opaque line set to 128 is blended, a blended one opaque (ELF quirk kept) */
+	if (m_isTrans && trans == 128.0f)
+	{
+		m_isTrans = false;
+		m_drawFlags &= ~0x40;
+	}
+	else if (!m_isTrans)
+	{
+		m_isTrans = true;
+		m_drawFlags |= 0x40;
+	}
 }
 
 /* @socom-skeleton stub Load__7C2DLineFffffPQ23zdb8CTexture */
 /* release 0x317870: deviating; compiler only; the float-to-int conversions inline (cvt.w.s, were fptosi calls) */
+/* s2_proto 0x360920: deviating; the depth is zVid.maxZ */
 void C2DLine::Load(float x0, float y0, float x1, float y1, zdb::CTexture *texture)
 {
 	/* 0x300800: the ends truncated to whole pixels, then to GS window coordinates; without a
@@ -116,11 +179,14 @@ void C2DLine::Load(float x0, float y0, float x1, float y1, zdb::CTexture *textur
 	m_y = (s32)y0;
 	m_vertex[0][0] = C2D::m_topx + (f32)m_x * C2D::m_fXPixel;
 	m_vertex[0][1] = C2D::m_topy + (f32)m_y * C2D::m_fYPixel;
+	m_vertex[0][2] = zVid.maxZ;
 	m_vertex[1][0] = C2D::m_topx + (f32)(s32)x1 * C2D::m_fXPixel;
 	m_vertex[1][1] = C2D::m_topy + (f32)(s32)y1 * C2D::m_fYPixel;
+	m_vertex[1][2] = zVid.maxZ;
 }
 
 /* @socom-skeleton stub SetPos__7C2DLineFiiii */
+/* s2_proto 0x360880: deviating; the depth is zVid.maxZ */
 void C2DLine::SetPos(int x0, int y0, int x1, int y1)
 {
 	/* 0x300780: as Load without the texture */
@@ -128,8 +194,10 @@ void C2DLine::SetPos(int x0, int y0, int x1, int y1)
 	m_y = y0;
 	m_vertex[0][0] = C2D::m_topx + (f32)x0 * C2D::m_fXPixel;
 	m_vertex[0][1] = C2D::m_topy + (f32)y0 * C2D::m_fYPixel;
+	m_vertex[0][2] = zVid.maxZ;
 	m_vertex[1][0] = C2D::m_topx + (f32)x1 * C2D::m_fXPixel;
 	m_vertex[1][1] = C2D::m_topy + (f32)y1 * C2D::m_fYPixel;
+	m_vertex[1][2] = zVid.maxZ;
 }
 
 /* @socom-skeleton stub SetUV__7C2DLineFffff */
@@ -154,15 +222,14 @@ void C2DLine::Draw(zdb::CCamera *camera)
 }
 
 /* @socom-skeleton stub MakePacket__7C2DLineFPQ23zdb7CCamera */
+/* s2_proto 0x3606e0: deviating; the PRIM is m_drawFlags; the depth is the vertex's own (was 1000), w in 1/16; the last register is XYZ2 (was XYZF2) */
 void C2DLine::MakePacket(zdb::CCamera *)
 {
 	/* 0x300520: one GS LINE kicked straight into the MFIFO (sceVif1Pk calls):
 	 *   [the texture's REF tag]                                         if m_texture
 	 *   CNT n (VIF NOP, DIRECT n)
-	 *   GIFtag (@1407 0x43a890: REGS 0x412) NLOOP 2 EOP PRE NREG 3, PRIM LINE | TME
-	 *          (m_hasTexture) | ABE (m_isTrans) | AA1 (m_isAA), PACKED ST RGBAQ XYZ2
-	 *   per end: ST m_NewUV[i], RGBAQ ftoi0(m_RGB[i]),
-	 *            XYZ2 vftoi4 x/y (truncated, no rounding), z 1000, ftoi0 w */
+	 *   GIFtag (REGS 0x512) NLOOP 2 EOP PRE NREG 3, PRIM m_drawFlags, PACKED ST RGBAQ XYZ2
+	 *   per end: ST m_NewUV[i], RGBAQ ftoi0(m_RGB[i]), XYZ2 vftoi4 of the vertex (truncated) */
 	_word128* packet = reinterpret_cast<_word128*>(zSysSprGetPacket(NULL));
 	_word128* cnt = packet;
 
@@ -173,17 +240,9 @@ void C2DLine::MakePacket(zdb::CCamera *)
 	}
 
 	_word128* p = cnt + 1;
-	u64 prim = 1; /* LINE */
 
-	if (m_hasTexture)
-		prim |= 0x10;
-	if (m_isTrans)
-		prim |= 0x40;
-	if (m_isAA)
-		prim |= 0x80;
-
-	p->u64[0] = 2 | 0x8000 | 0x400000000000ull | (prim << 47) | 0x3000000000000000ull;
-	p->u64[1] = 0x412; /* ST, RGBAQ, XYZ2 */
+	p->u64[0] = 2 | 0x8000 | 0x400000000000ull | ((u64)m_drawFlags << 47) | 0x3000000000000000ull;
+	p->u64[1] = 0x512; /* ST, RGBAQ, XYZ2 */
 	p++;
 
 	for (int i = 0; i < 2; i++)
@@ -198,10 +257,8 @@ void C2DLine::MakePacket(zdb::CCamera *)
 			p->u32[c] = (u32)(s32)m_RGB[i][c]; /* sceVu0FTOI0Vector */
 		p++;
 
-		p->u32[0] = (u32)(s32)(m_vertex[i][0] * 16.0f); /* vftoi4 */
-		p->u32[1] = (u32)(s32)(m_vertex[i][1] * 16.0f);
-		p->u32[2] = 1000;
-		p->u32[3] = (u32)(s32)m_vertex[i][3];
+		for (int c = 0; c < 4; c++)
+			p->u32[c] = (u32)(s32)(m_vertex[i][c] * 16.0f); /* vftoi4 */
 		p++;
 	}
 
@@ -214,6 +271,7 @@ void C2DLine::MakePacket(zdb::CCamera *)
 }
 
 /* @socom-skeleton stub FillClipInfo__7C2DLineFPA4_fPA4_fPA4_f */
+/* s2_proto 0x360650: deviating; compiler only; the loop's addressing */
 void C2DLine::FillClipInfo(float (*pos)[4], float (*rgb)[4], float (*uv)[4])
 {
 	/* 0x300480: both ends' vertex, colour and UV out */
@@ -229,6 +287,7 @@ void C2DLine::FillClipInfo(float (*pos)[4], float (*rgb)[4], float (*uv)[4])
 }
 
 /* @socom-skeleton stub SetClipInfo__7C2DLineFPA4_fPA4_fPA4_fi */
+/* s2_proto 0x3605c0: deviating; compiler only; the loop's addressing */
 void C2DLine::SetClipInfo(float (*pos)[4], float (*rgb)[4], float (*uv)[4], int)
 {
 	/* 0x3003e0: both ends back in (the count is not read) */
@@ -244,6 +303,7 @@ void C2DLine::SetClipInfo(float (*pos)[4], float (*rgb)[4], float (*uv)[4], int)
 }
 
 /* @socom-skeleton stub Draw3DLine__FP6CPnt4DP6CPnt4DP6CPnt4DP6CPnt4D */
+/* s2_proto 0x360370: deviating; compiler only; the packet's addressing; the camera's and the world's layouts */
 void Draw3DLine(CPnt4D *p0, CPnt4D *p1, CPnt4D *c0, CPnt4D *c1)
 {
 	/* 0x3001b0 (RenderLineWorld): a gouraud GS LINE between two world points, through the world
@@ -285,17 +345,29 @@ void Draw3DLine(CPnt4D *p0, CPnt4D *p1, CPnt4D *c0, CPnt4D *c1)
 }
 
 /* @socom-skeleton stub Draw2DLine__FP6CPnt4DP6CPnt4DP6CPnt4DP6CPnt4D */
+/* s2_proto 0x360020: deviating; y is scaled by m_fYPixel; the offset comes from the render size (was 640 x 448) */
 void Draw2DLine(CPnt4D *p0, CPnt4D *p1, CPnt4D *c0, CPnt4D *c1)
 {
 	/* 0x2fff40 (HUD dev lines, the auto-aim reticle): a gouraud GS LINE between two points in
-	 * GS window pixels; x and y are 12.4 less (2048 + 320, 2048 + 224) * 16, z 1000000000,
+	 * GS window pixels; x and y are 12.4 less (2048 + width / 2, 2048 + height / 2) * 16, z 1000000000,
 	 * w 0 (ADC clear); colours as Draw3DLine. port: the sceVu0 calls written out */
 	_word128 *packet = reinterpret_cast<_word128 *>(zSysSprGetPacket(NULL));
+	f32 y0 = p0->y;
+	f32 y1 = p1->y;
+
+	if (C2D::m_fYPixel != 1.0f)
+	{
+		y0 *= C2D::m_fYPixel;
+		y1 *= C2D::m_fYPixel;
+	}
+
+	s32 offset_x = ((zVid.renderWidth >> 1) + 0x800) * 16;
+	s32 offset_y = ((zVid.renderHeight >> 1) + 0x800) * 16;
 	s32 xy[2][2];
-	xy[0][0] = (s32)(p0->x * 16.0f) - 0x8000 - 0x1400;
-	xy[0][1] = (s32)(p0->y * 16.0f) - 0x8000 - 0xe00;
-	xy[1][0] = (s32)(p1->x * 16.0f) - 0x8000 - 0x1400;
-	xy[1][1] = (s32)(p1->y * 16.0f) - 0x8000 - 0xe00;
+	xy[0][0] = (s32)(p0->x * 16.0f) - offset_x;
+	xy[0][1] = (s32)(y0 * 16.0f) - offset_y;
+	xy[1][0] = (s32)(p1->x * 16.0f) - offset_x;
+	xy[1][1] = (s32)(y1 * 16.0f) - offset_y;
 	u64 prim = 9; /* LINE, IIP */
 	if (c0->w != 1.0f || c1->w != 1.0f)
 		prim |= 0x40; /* ABE */
@@ -323,6 +395,7 @@ void Draw2DLine(CPnt4D *p0, CPnt4D *p1, CPnt4D *c0, CPnt4D *c1)
 }
 
 /* @socom-skeleton stub clip3DLine__FP6CPnt4DP6CPnt4DP6CPnt4DP6CPnt4D */
+/* s2_proto 0x35fe00: deviating; compiler only; the vector operations are the VU0 library's, called directly (were CPnt4D's) */
 bool clip3DLine(CPnt4D *point, CPnt4D *normal, CPnt4D *p1, CPnt4D *p2)
 {
 	/* 0x2ffd00: the segment p1-p2 against the plane through `point` with `normal` (xyz dot
@@ -348,6 +421,7 @@ bool clip3DLine(CPnt4D *point, CPnt4D *normal, CPnt4D *p1, CPnt4D *p2)
 }
 
 /* @socom-skeleton stub clip3DLine__FP6CPnt4DP6CPnt4DP6CPnt4D */
+/* s2_proto 0x35fd00: deviating; compiler only; another branch layout */
 bool clip3DLine(CPnt4D *planes, CPnt4D *p1, CPnt4D *p2)
 {
 	/* 0x2ffc20 (RenderLineWorld): planes is a camera's ZCAM_CLIP_DATA: the near plane
@@ -365,21 +439,21 @@ bool clip3DLine(CPnt4D *planes, CPnt4D *p1, CPnt4D *p2)
 
 /* port: GetAssetLibs__7C2DLineFRQ23C2D8CLibList 0x2ffb20 has no skeleton fence */
 /* release 0x316b90: deviating; source unchanged; the children's GetAssetLibs one slot further (C2D's SetNode) */
+/* s2_proto 0x35fc30: deviating; a library not in the list yet is added (SOCOM 1 never added one: the search's end was compared with NULL) */
 void C2DLine::GetAssetLibs(C2D::CLibList &libs)
 {
-	/* 0x2ffb20: the texture's asset library (ELF quirk: added only when the search result
-	 * is a NULL pointer, as C2DPoly::GetAssetLibs), then the children's */
+	/* 0x2ffb20: the texture's asset library, then the children's */
 	if (m_texture != NULL && m_texture->m_AssetLib != NULL)
 	{
 		zdb::CAssetLib* lib = m_texture->m_AssetLib;
-		zdb::CAssetLib** i = libs.data();
-		zdb::CAssetLib** last = i + libs.size();
+		C2D::CLibList::iterator i = libs.begin();
+		C2D::CLibList::iterator last = libs.end();
 
 		while (i != last && *i != lib)
-			i++;
+			++i;
 
-		if (i == NULL)
-			libs.insert(libs.end(), lib);
+		if (i == libs.end())
+			libs.push_back(lib);
 	}
 
 	for (auto c = begin(); c != end(); ++c)

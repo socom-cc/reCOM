@@ -370,11 +370,11 @@ void CZPauseTest::ReInit()
 	}
 
 	m_curselection = 0;
-	m_background.m_hasTexture = false;
+	m_background.SetHasTexture(false);
 	m_background.Load(0.0f, 0.0f, 640.0f, 480.0f, NULL);
 	m_background.SetColor(0.0f, 0.0f, 0.0f);
 	m_background.SetTrans(40.0f);
-	m_background.m_isTrans = true;
+	m_background.SetIsTrans(true);
 	m_background.Off();
 	m_selectsound = CSnd::GetSoundByName("SND_THUNK08_WAV");
 	m_scrollupsound = CSnd::GetSoundByName("SND_THUNK07_WAV");

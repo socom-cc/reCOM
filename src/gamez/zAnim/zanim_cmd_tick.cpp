@@ -170,10 +170,7 @@ bool zAnimMessageTick(_zanim_cmd_hdr *header, float *)
 	_zanim_cmd_message *cmd = reinterpret_cast<_zanim_cmd_message *>(header);
 	const char *text = ZAnim.m_CurAnim->GetName(cmd->m_text);
 
-	if (cmd->m_red != 0 || cmd->m_green != 0 || cmd->m_blue != 0)
-		theMission.m_messenger.Add_Message(text, cmd->m_red, cmd->m_green, cmd->m_blue, cmd->m_centered, cmd->m_scale);
-	else
-		theMission.m_messenger.Add_Message(text, cmd->m_centered, cmd->m_scale);
+	theMission.m_messenger.Add_Message(text, 0, cmd->m_centered, 0, cmd->m_scale);
 
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("MESSAGE: %s", text != NULL ? text : "(null)");

@@ -1573,7 +1573,7 @@ void CMission::ReOpen_Load()
 	for (int i = 0; i < 3; i++)
 	{
 		queues[i]->Clear_Messages(); /* 0x1fa1e4 (release): each queue emptied first */
-		queues[i]->ScrollUp();
+		queues[i]->ScrollUp(0.0f);
 		queues[i]->m_moveTime = 2.0f;
 		queues[i]->m_cur_top = (s32)queues[i]->m_target_top; /* compiler: an inline cvt.w.s in the release (was a fptosi call) */
 	}

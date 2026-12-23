@@ -37,10 +37,10 @@ CLensFlareSaturate::CLensFlareSaturate()
 	m_LensFlareActive = false;
 	m_LensFlareNode = NULL;
 	m_LightNode = NULL;
-	m_hasTexture = false;
+	SetHasTexture(false);
 	Load(0.0f, 0.0f, 640.0f, 448.0f, NULL);
 	SetTrans(128.0f);
-	m_isTrans = true;
+	SetIsTrans(true);
 }
 
 /* port: file-local helper, not an ELF function - LoadRdr's inline "a tag's first value as

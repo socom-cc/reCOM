@@ -939,7 +939,7 @@ public:
 	CPlainBmp m_downArrow;      /* release: new member; +0x190, shown while lines are below the box (Draw 0x3aed7c (release)); pulsing (period 1) */
 	virtual ~CWrappedText();
 	virtual void Draw(const CMatrix &, zdb::CTextureRelocMgr *);
-	virtual void SetString(const char *);
+	virtual void SetString(const char *, bool localize = false);
 	/* In the release GetSpacing__12CWrappedTextFv is removed (CRenderableString::GetSpacing serves the family) */
 	void LoadSpec(const CWrapSpec &, zdb::CTextureRelocMgr *); /* release: the relocator for the arrows' textures is new (0x3af970 (release)) */
 	virtual void Tick(float);                                  /* release 0x3aef80 (new) */
@@ -1123,7 +1123,7 @@ public:
 	virtual C2DAnimCmdHdr * ParseZAnimCmd(_zrdr *);
 	virtual bool TickZAnimCmd(_zanim_cmd_hdr *, float *, bool *);
 	virtual int GetZAnimCmdType(const char *);
-	virtual void SetString(const char *);
+	virtual void SetString(const char *, bool localize = false);
 	/* In the release GetSpacing__9CTeleTypeFv is removed (CRenderableString::GetSpacing, the same slot) */
 	void LoadSpec(const CTtySpec &);
 };
@@ -1143,7 +1143,7 @@ public:
 	virtual ~CTickerTapeText();
 	virtual void Draw(const CMatrix &, zdb::CTextureRelocMgr *);
 	virtual void Tick(float);
-	virtual void SetString(const char *);
+	virtual void SetString(const char *, bool localize = false);
 	void LoadSpec(const CTickerSpec &);
 };
 /* @socom-skeleton end 15CTickerTapeText */

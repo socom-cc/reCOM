@@ -1259,8 +1259,7 @@ void CInGameWeaponSel::PlaceWeaponText()
 		m_ammocount.Load(0.800000012f /* 0x3f4ccccd */, tempstr, m_myfont, (s32)(80.0f + x), iy);
 		m_ammocount.UpdatePos();
 		s32 right = (s32)((171.0f + m_menuposx[1]) - (m_ammocount.m_length + 4.0f));
-		m_ammocount.m_pos.x = right << 4;
-		m_ammocount.m_pos.y = iy << 4;
+		m_ammocount.SetPos(right, iy);
 		m_ammocount.UpdatePos();
 	}
 

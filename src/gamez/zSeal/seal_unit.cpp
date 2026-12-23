@@ -2652,10 +2652,7 @@ void PlayRemoteMsg(CEntity *entity, int msg)
 	if (strlen(line) == 0)
 		return;
 
-	if (msg < 53)
-		theMission.m_messenger.Add_Message(line, 255, 210, 0);
-	else
-		theMission.m_messenger.Add_Message(line, 0);
+	theMission.m_messenger.Add_Message(line, msg < 53 ? 3 : msg < 65 ? 5 : 0, false, 0, 0.0f);
 }
 
 /* @socom-skeleton stub GetAwareCounter__9CSealUnitCFv */

@@ -21,189 +21,806 @@
 
 #include "gamez/zNode/node_assetlib.h"
 
-#include "gamez/zVideo/zvid.h"
-
-// TODO: Finish this function for loading fonts from a reader file
+#include "gamez/zSystem/zsys.h"
+#include <map>
+#include <string.h> /* strcasecmp */
+#include <vector>
 
 /* @socom-skeleton decl include */
 #include "gamez/zReader/zrdr.h"
+#include "gamez/zTexture/ztex.h"
 /* @socom-skeleton end include */
 
+namespace {
+
+/* SOCOM 2's integer point has functions; only this file calls them, so they stand here and not in zmath.h */
+class FontPoint : public IPNT2D
+{
+public:
+	/* s2_proto 0x359a50: new; IPNT2D's constructor */
+	FontPoint()
+	{
+		x = 0;
+		y = 0;
+	}
+	/* s2_proto 0x359960: new; IPNT2D's copy constructor */
+	FontPoint(const FontPoint& other) : IPNT2D()
+	{
+		x = other.x;
+		y = other.y;
+	}
+	/* s2_proto 0x359990: new; IPNT2D::SetX */
+	void SetX(s32 value) { x = value; }
+	/* s2_proto 0x359980: new; IPNT2D::SetY */
+	void SetY(s32 value) { y = value; }
+};
+
+/* A number that starts as V (zui_skb.cpp has its own copy) */
+template <class T, T V>
+class CInit
+{
+public:
+	/* s2_proto 0x359a70: new; CInit<int, 0> */
+	/* s2_proto 0x359a80: new; CInit<u16, 65535> */
+	CInit() : m_val(V) {}
+	CInit& operator=(T value)
+	{
+		m_val = value;
+		return *this;
+	}
+	operator T() const { return m_val; }
+
+private:
+	T m_val;
+};
+
+/* a box of the texture: left, top, right, bottom */
+struct FontRect
+{
+	CInit<s32, 0> left;
+	CInit<s32, 0> top;
+	CInit<s32, 0> right;
+	CInit<s32, 0> bottom;
+};
+
+} // namespace
+
+/* One letter (jamo) of the Korean alphabet: its box, and other boxes for the places in a syllable that
+ * want another shape. The classes' names are the placement's; members named here */
+struct C2DFontJamoStyle /* 16 bytes */
+{
+	FontRect m_box;
+};
+
+struct C2DFontJamo /* 32 bytes */
+{
+	FontRect m_box;
+	std::map<int, C2DFontJamoStyle> m_styles; /* by the style's number */
+};
+
+/* where one of a syllable's three letters goes, and the styles it may take, the best first */
+struct C2DFontCharPart /* 24 bytes */
+{
+	C2DFontDisp m_disp;
+	std::vector<int> m_styles;
+};
+
+struct C2DFontCharLayout /* 72 bytes */
+{
+	C2DFontCharPart m_parts[3]; /* lead, vowel, trail */
+};
+
+/* the layout by the syllable's trail (0: none) */
+struct VowelRangeLayouts /* 56 bytes */
+{
+	s16 m_layouts[28];
+};
+
+/* the VowelRangeLayouts by the syllable's vowel */
+struct LeadRangeLayouts /* 42 bytes */
+{
+	s16 m_ranges[21];
+};
+
+/* SOCOM 2: makes the glyph of a Korean syllable (U+AC00 .. U+D7A3) from its two or three letters */
+class C2DFontKorean /* 1724 bytes */
+{
+public:
+	void Load(const _zrdr* reader);
+	bool Compose(C2DFontEntry* entry, u16 character, const C2DFont* font);
+
+private:
+	typedef std::vector<CSaferStr> CNames;
+
+	void AddPart(C2DFontEntry* entry, int part, u8 jamo, const C2DFontCharLayout* layout, s16 texheight);
+	void LoadJamo(CNames& styles, const _zrdr* reader, u8 jamo);
+	void LoadCharLayouts(CNames& names, const _zrdr* reader, const CNames& styles);
+	void LoadVowelRangeLayouts(CNames& names, const _zrdr* reader, const CNames& layouts);
+	void LoadLeadRangeLayouts(CNames& names, const _zrdr* reader, const CNames& ranges);
+	void LoadLeadLayoutUsage(const _zrdr* reader, const CNames& ranges);
+
+	C2DFontJamo m_jamo[51];
+	std::vector<C2DFontCharLayout> m_char_layouts;          /* +0x660 */
+	std::vector<VowelRangeLayouts> m_vowel_range_layouts;   /* +0x66c */
+	std::vector<LeadRangeLayouts> m_lead_range_layouts;     /* +0x678 */
+	CInit<u16, 65535> m_lead_layout_usage[19];              /* +0x684: the LeadRangeLayouts by the syllable's lead */
+	CInit<int, 0> m_texture;                                /* +0x6ac */
+	CInit<int, 0> m_baseline;
+	CInit<int, 0> m_lKerning;
+	CInit<int, 0> m_rKerning;
+};
+
+/* SOCOM 2: new, 0x526d50 (s2) (no row in the data map): the letters of a syllable's 19 leads (Unicode's order), as numbers of jamo_names; guess: the names of the five tables */
+static const u8 lead_jamo[19] = { 0, 1, 3, 6, 7, 8, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29 };
+/* s2_proto 0x526d70: new; of its 21 vowels */
+static const u8 vowel_jamo[21] = { 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50 };
+/* s2_proto 0x526d90: new; of its 27 trails */
+/* s2_proto 0x526d8f: new; not an object of its own: Compose reads trail_jamo from number 1 on */
+static const u8 trail_jamo[27] = { 0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 25, 26, 27, 28, 29 };
+/* s2_proto 0x526fd0: new */
+static const char* jamo_names[51] =
+{
+	"Kiyeok", "SsangKiyeok", "KiyeokSios", "Nieun", "NieunCieuc", "NieunHieuh", "Tikeut", "SsangTikeut",
+	"Rieul", "RieulKiyeok", "RieulMieum", "RieulPieup", "RieulSios", "RieulThieuth", "RieulPhieuph", "RieulHieuh",
+	"Mieum", "Pieup", "SsangPieup", "PieupSios", "Sios", "SsangSios", "Ieung", "Cieuc", "SsangCieuc", "Chieuch",
+	"Khieukh", "Thieuth", "Phieuph", "Hieuh",
+	"A", "Ae", "Ya", "Yae", "Eo", "E", "Yeo", "Ye", "O", "Wa", "Wae", "Oe", "Yo", "U", "Weo", "We", "Wi", "Yu",
+	"Eu", "Yi", "I"
+};
+/* s2_proto 0x5270b8: new */
+static const char* part_names[3] = { "Lead", "Vowel", "Trail" };
+
+/* s2_proto 0x359a60: new; the element after the string `name` of this array, not of the arrays in it */
+static _zrdr* zrdr_flat_findtag(const _zrdr* reader, const char* name)
+{
+	return zrdr_flat_findtag_startidx(reader, name, 0);
+}
+
+/* s2_proto 0x3599a0: new; element `index` of an array as an integer; 0 without one */
+static s32 FontIntAt(const _zrdr* reader, u32 index)
+{
+	const _zrdr* item = reader != NULL ? reader->Get(index) : NULL;
+	return item != NULL ? item->GetInt() : 0;
+}
+
+/* Written out in C2DFont::Load and C2DFontDisp::Load; guess: the name */
+static inline FontPoint FontPointAt(const _zrdr* reader)
+{
+	FontPoint point;
+	point.SetX(FontIntAt(reader, 0));
+	point.SetY(FontIntAt(reader, 1));
+	return point;
+}
+
+/* s2_proto 0x35a060: new; the box from its upper left (UL) and lower right (LR) points */
+static FontRect FontBox(const _zrdr* ul, const _zrdr* lr)
+{
+	FontRect box;
+	box.left = FontIntAt(ul, 0);
+	box.right = FontIntAt(lr, 0);
+	box.top = FontIntAt(ul, 1);
+	box.bottom = FontIntAt(lr, 1);
+	return box;
+}
+
+/* Written out in AddElement and C2DFontKorean::AddPart; guess: the name */
+static inline void set_box(C2DFontElement* element, const FontRect& box, s16 texheight)
+{
+	element->m_offset = (s16)box.left;
+	element->m_width = (s16)((s16)box.right - (s16)box.left);
+	element->m_top = (s16)(texheight - (s16)box.top - 1);
+	element->m_bottom = (s16)(texheight - (s16)box.bottom);
+}
+
+/* Written out in the Korean loaders: the number of a name in a list, whatever its case; -1 without one; guess: the name */
+static inline int find_name(const std::vector<CSaferStr>& names, const char* name)
+{
+	if (name != NULL)
+	{
+		for (u32 i = 0; i < names.size(); i++)
+		{
+			if (strcasecmp(name, names[i].c_str()) == 0)
+				return i;
+		}
+	}
+
+	return -1;
+}
+
+static inline void add_name(std::vector<CSaferStr>& names, const char* name)
+{
+	CSaferStr string;
+	string = name;
+	names.push_back(string);
+}
+
+/* s2_proto 0x35a2a0: new */
+void C2DFontDisp::Load(const _zrdr* reader)
+{
+	FontPoint position = FontPointAt(zrdr_flat_findtag(reader, "DispPos"));
+	f32 hor_scale = 1.0f;
+	f32 vert_scale = 1.0f;
+
+	zrdr_findreal(reader, "HorScale", &hor_scale, 1);
+	zrdr_findreal(reader, "VertScale", &vert_scale, 1);
+
+	m_x = (s16)position.x;
+	m_y = (s16)-position.y;
+	m_hor_scale = hor_scale;
+	m_vert_scale = vert_scale;
+}
+
+/* s2_proto 0x35bb40: new; one more element, the box `ul` - `lr` of a texture texheight pixels high */
+C2DFontElement* C2DFontEntry::AddElement(const _zrdr* ul, const _zrdr* lr, s16 texheight)
+{
+	m_elements.resize(m_elements.size() + 1);
+	C2DFontElement* element = &m_elements[m_elements.size() - 1];
+	set_box(element, FontBox(ul, lr), texheight);
+	return element;
+}
+
+/* s2_proto 0x35b600: new; the elements of a glyph's "Elems" */
+void C2DFontEntry::LoadElements(const _zrdr* reader, s16 texheight)
+{
+	const _zrdr* elements = zrdr_findtag(reader, "Elems");
+	s32 count = elements != NULL ? elements->GetArraySize() : 0;
+
+	for (s32 i = 0; i < count; i++)
+	{
+		const _zrdr* item = elements->Get(i);
+		C2DFontElement* element = AddElement(zrdr_findtag(item, "UL"), zrdr_findtag(item, "LR"), texheight);
+		element->m_disp.Load(item);
+	}
+}
+
+/* s2_proto 0x359fd0: new; how far right its elements reach */
+int C2DFontEntry::GetDisplayWidth() const
+{
+	s32 width = 0;
+
+	for (u32 i = 0; i < m_elements.size(); i++)
+	{
+		const C2DFontElement& element = m_elements[i];
+		s32 right = (s32)((f32)element.m_disp.m_x + (f32)element.m_width * element.m_disp.m_hor_scale);
+
+		if (width < right)
+			width = right;
+	}
+
+	return width;
+}
+
+/* s2_proto 0x35acd0: new; a letter's box and its "Styles"; a style is known by its name's number in
+ * `styles`, which grows */
+void C2DFontKorean::LoadJamo(CNames& styles, const _zrdr* reader, u8 jamo)
+{
+	m_jamo[jamo].m_box = FontBox(zrdr_flat_findtag(reader, "UL"), zrdr_flat_findtag(reader, "LR"));
+
+	const _zrdr* list = zrdr_flat_findtag(reader, "Styles");
+	s32 count = list != NULL ? list->GetArraySize() : 0;
+
+	for (s32 i = 0; i < count; i++)
+	{
+		const _zrdr* item = list->Get(i);
+		const char* name = zrdr_find_string_idx(item, "Name", 0);
+		u32 style = 0;
+
+		while (style < styles.size() && (name == NULL || strcasecmp(name, styles[style].c_str()) != 0))
+			style++;
+
+		if (style >= styles.size())
+			add_name(styles, name);
+
+		FontRect box = FontBox(zrdr_flat_findtag(item, "UL"), zrdr_flat_findtag(item, "LR"));
+		m_jamo[jamo].m_styles[style].m_box = box;
+	}
+}
+
+/* s2_proto 0x35b250: new; "CharLayouts": where the three letters go; `names` takes their names */
+void C2DFontKorean::LoadCharLayouts(CNames& names, const _zrdr* reader, const CNames& styles)
+{
+	const _zrdr* list = zrdr_flat_findtag(reader, "CharLayouts");
+	s32 count = list != NULL ? list->GetArraySize() : 0;
+
+	for (s32 i = 0; i < count; i++)
+	{
+		const _zrdr* item = list->Get(i);
+		add_name(names, zrdr_find_string_idx(item, "Name", 0));
+		m_char_layouts.resize(m_char_layouts.size() + 1);
+		C2DFontCharLayout& layout = m_char_layouts[m_char_layouts.size() - 1];
+
+		for (s32 part = 0; part < 3; part++)
+		{
+			const _zrdr* node = zrdr_flat_findtag(item, part_names[part]);
+			layout.m_parts[part].m_disp.Load(node);
+
+			const _zrdr* wanted = zrdr_flat_findtag(node, "Styles");
+			s32 wanted_count = wanted != NULL ? wanted->GetArraySize() : 0;
+
+			for (s32 j = 0; j < wanted_count; j++)
+				layout.m_parts[part].m_styles.push_back(find_name(styles, wanted->Get(j)->GetString()));
+		}
+	}
+}
+
+/* s2_proto 0x35a390: new; "VowelRangeLayouts": a layout for each trail and for none */
+void C2DFontKorean::LoadVowelRangeLayouts(CNames& names, const _zrdr* reader, const CNames& layouts)
+{
+	const _zrdr* list = zrdr_flat_findtag(reader, "VowelRangeLayouts");
+	s32 count = list != NULL ? list->GetArraySize() : 0;
+
+	for (s32 i = 0; i < count; i++)
+	{
+		const _zrdr* item = list->Get(i);
+		add_name(names, zrdr_find_string_idx(item, "Name", 0));
+		m_vowel_range_layouts.resize(m_vowel_range_layouts.size() + 1);
+		VowelRangeLayouts& range = m_vowel_range_layouts[m_vowel_range_layouts.size() - 1];
+
+		s32 default_layout = find_name(layouts, zrdr_find_string_idx(item, "Default", 0));
+		s32 layout = find_name(layouts, zrdr_find_string_idx(item, "NoTrail", 0));
+		range.m_layouts[0] = (s16)(layout >= 0 ? layout : default_layout);
+
+		for (u32 trail = 0; trail < 27; trail++)
+		{
+			layout = find_name(layouts, zrdr_find_string_idx(item, jamo_names[trail_jamo[trail]], 0));
+			range.m_layouts[trail + 1] = (s16)(layout >= 0 ? layout : default_layout);
+		}
+	}
+}
+
+/* s2_proto 0x35a790: new; "LeadRangeLayouts": a VowelRangeLayouts for each vowel */
+void C2DFontKorean::LoadLeadRangeLayouts(CNames& names, const _zrdr* reader, const CNames& ranges)
+{
+	const _zrdr* list = zrdr_flat_findtag(reader, "LeadRangeLayouts");
+	s32 count = list != NULL ? list->GetArraySize() : 0;
+
+	for (s32 i = 0; i < count; i++)
+	{
+		const _zrdr* item = list->Get(i);
+		add_name(names, zrdr_find_string_idx(item, "Name", 0));
+		m_lead_range_layouts.resize(m_lead_range_layouts.size() + 1);
+		LeadRangeLayouts& leads = m_lead_range_layouts[m_lead_range_layouts.size() - 1];
+
+		s32 default_range = find_name(ranges, zrdr_find_string_idx(item, "Default", 0));
+
+		for (u32 vowel = 0; vowel < 21; vowel++)
+		{
+			s32 range = find_name(ranges, zrdr_find_string_idx(item, jamo_names[vowel_jamo[vowel]], 0));
+			leads.m_ranges[vowel] = (s16)(range >= 0 ? range : default_range);
+		}
+	}
+}
+
+/* s2_proto 0x35aae0: new; "LeadLayoutUsage": a LeadRangeLayouts for each lead */
+void C2DFontKorean::LoadLeadLayoutUsage(const _zrdr* reader, const CNames& ranges)
+{
+	const _zrdr* usage = zrdr_flat_findtag(reader, "LeadLayoutUsage");
+	s32 default_range = find_name(ranges, zrdr_find_string_idx(usage, "Default", 0));
+
+	for (u32 lead = 0; lead < 19; lead++)
+	{
+		s32 range = find_name(ranges, zrdr_find_string_idx(usage, jamo_names[lead_jamo[lead]], 0));
+		m_lead_layout_usage[lead] = (u16)(range >= 0 ? range : default_range);
+	}
+}
+
+/* s2_proto 0x35b010: new; a face's "Korean" */
+void C2DFontKorean::Load(const _zrdr* reader)
+{
+	const _zrdr* jamo = zrdr_flat_findtag(reader, "Jamo");
+	CNames styles;
+
+	for (s32 i = 0; i < 51; i++)
+		LoadJamo(styles, zrdr_flat_findtag(jamo, jamo_names[i]), (u8)i);
+
+	CNames char_layouts;
+	LoadCharLayouts(char_layouts, reader, styles);
+	CNames vowel_ranges;
+	LoadVowelRangeLayouts(vowel_ranges, reader, char_layouts);
+	CNames lead_ranges;
+	LoadLeadRangeLayouts(lead_ranges, reader, vowel_ranges);
+	LoadLeadLayoutUsage(reader, lead_ranges);
+
+	s32 texture = 1;
+	s32 baseline = 0;
+	s32 lkern = 0;
+	s32 rkern = 0;
+
+	zrdr_findint(reader, "texture", &texture, 1);
+	m_texture = texture - 1;
+	zrdr_findint(reader, "baseline", &baseline, 1);
+	m_baseline = baseline;
+	zrdr_findint(reader, "lKerning", &lkern, 1);
+	zrdr_findint(reader, "rKerning", &rkern, 1);
+	m_lKerning = lkern;
+	m_rKerning = rkern;
+}
+
+/* s2_proto 0x359040: new; a letter as one more element of the syllable, in the first of the part's styles that it has */
+void C2DFontKorean::AddPart(C2DFontEntry* entry, int part, u8 jamo, const C2DFontCharLayout* layout, s16 texheight)
+{
+	entry->m_elements.resize(entry->m_elements.size() + 1);
+	C2DFontElement* element = &entry->m_elements[entry->m_elements.size() - 1];
+	const C2DFontCharPart& place = layout->m_parts[part];
+	const C2DFontJamo& letter = m_jamo[jamo];
+	const FontRect* box = NULL;
+
+	for (u32 i = 0; i < place.m_styles.size(); i++)
+	{
+		std::map<int, C2DFontJamoStyle>::const_iterator style = letter.m_styles.find(place.m_styles[i]);
+
+		if (style != letter.m_styles.end())
+		{
+			box = &style->second.m_box;
+			break;
+		}
+	}
+
+	if (box == NULL)
+		box = &letter.m_box;
+
+	set_box(element, *box, texheight);
+	element->m_disp = place.m_disp;
+}
+
+/* s2_proto 0x3591f0: new; false: the font has no layout for this syllable. ELF quirk kept: the entry's
+ * texture stays 0, though the boxes are of texture m_texture */
+bool C2DFontKorean::Compose(C2DFontEntry* entry, u16 character, const C2DFont* font)
+{
+	entry->m_char = 0;
+	entry->m_elements.clear();
+	entry->m_displaywidth = -1;
+	entry->m_baseline = 0;
+	entry->m_lKerning = 0;
+	entry->m_rKerning = 0;
+	entry->m_texture = 0;
+	entry->m_has_color = false;
+	entry->m_char = character;
+
+	/* Unicode's order: 19 leads, 21 vowels, 27 trails or none */
+	s32 syllable = character - 0xac00;
+	s32 lead = syllable / 588;
+	s32 vowel = syllable % 588 / 28;
+	s32 trail = syllable % 28;
+
+	s16 lead_range = (s16)(u16)m_lead_layout_usage[lead];
+
+	if (lead_range < 0)
+		return false;
+
+	s16 vowel_range = m_lead_range_layouts[lead_range].m_ranges[vowel];
+
+	if (vowel_range < 0)
+		return false;
+
+	const VowelRangeLayouts& layouts = m_vowel_range_layouts[vowel_range];
+	s16 layout_index = trail == 0 ? layouts.m_layouts[0] : layouts.m_layouts[trail];
+
+	if (layout_index < 0)
+		return false;
+
+	const C2DFontCharLayout* layout = &m_char_layouts[layout_index];
+	const zdb::CTexHandle* handle = font->GetTexture(m_texture);
+	s16 texheight = handle != NULL ? handle->m_texture->m_height : 0;
+
+	AddPart(entry, 0, lead_jamo[lead], layout, texheight);
+	AddPart(entry, 1, vowel_jamo[vowel], layout, texheight);
+
+	if (trail != 0)
+		AddPart(entry, 2, trail_jamo[trail - 1], layout, texheight);
+
+	entry->m_baseline = (s16)m_baseline;
+	entry->m_lKerning = (s16)m_lKerning;
+	entry->m_rKerning = (s16)m_rKerning;
+	return true;
+}
+
 /* @socom-skeleton body __ct__7C2DFontFv */
+/* s2_proto 0x3ed440: deviating; what the target keeps here is only the constructor of the character map; the rest of C2DFont's, with InitDefaults, is inline in its caller */
 C2DFont::C2DFont()
 {
     /* 0x2ff3b0 */
-    m_pTexHandle = NULL;
-    m_pGlowTexHandle = NULL;
-    m_displaytop = 0;
-    m_displaybottom = 0;
-    m_opacity = 1.0f;
-    m_scale_factor = 1.0f;
+    InitDefaults();
+}
+
+/* s2_proto 0x359bc0: new; the entry of a character. A carriage return that is not in the font has none, a
+ * Korean syllable is composed when the face can, any other missing character is shown as the letter
+ * c % 26 + 'A', and without that letter as the font's first character */
+void C2DFont::GetEntry(C2DFontEntryPtr& entry, u16 character)
+{
+	std::map<u16, C2DFontEntry>::const_iterator it = m_charlist.find(character);
+
+	if (it != m_charlist.end())
+	{
+		entry.Set(&it->second);
+		return;
+	}
+
+	if (character == '\r')
+	{
+		entry.Set(NULL);
+		return;
+	}
+
+	if (character >= 0xac00 && character < 0xd7a4 && m_korean != NULL)
+	{
+		if (m_korean->Compose(entry.Make(), character, this))
+			return;
+
+		entry.Drop();
+	}
+
+	it = m_charlist.find((u16)(s8)(character % 26 + 'A'));
+
+	if (it != m_charlist.end())
+		entry.Set(&it->second);
+	else if (m_charlist.size() != 0)
+		entry.Set(&m_charlist.begin()->second);
 }
 
 /* @socom-skeleton body GetIndex__7C2DFontFc */
-u32 C2DFont::GetIndex(char character)
-{
-    /* 0x2ff350: -1 when the character is not in the font */
-    for (u32 i = 0; i < m_charlist.size(); i++)
-    {
-        if (character == m_charlist[i].m_char)
-            return i;
-    }
-
-    return (u32)-1;
-}
+/* s2_proto: removed; the characters are in a map */
 
 /* @socom-skeleton body GetEntry__7C2DFontFc */
 /* release 0x316130: deviating; a carriage return that is not in the font has no entry (NULL), no fallback */
-C2DFontEntry* C2DFont::GetEntry(char character)
+/* s2_proto: removed; GetEntry(C2DFontEntryPtr&, u16) does its work */
+
+/* s2_proto 0x359e70: new; the font as the constructor left it; its name stays */
+void C2DFont::Unload()
 {
-    /* 0x2ff260: a missing character falls back to a letter (c % 26 + 'A'), then to
-     * entry c % count; the release (0x316188 (release)) returns NULL for a missing '\r' */
-    int count = (int)m_charlist.size();
+	m_charlist.clear();
+	std::map<u16, C2DFontEntry>().swap(m_charlist);
+	m_textures.clear();
+	std::vector<zdb::CTexHandle*>().swap(m_textures);
+	delete m_korean;
+	InitDefaults();
+}
 
-    for (int i = 0; i < count; i++)
-    {
-        if (character == m_charlist[i].m_char)
-            return &m_charlist[i];
-    }
+/* s2_proto 0x35b770: new; one item of "charoffsets"; gives the character's width.
+ *   SOCOM 1's form: ( character { left top } { right bottom } ... ), the character a string or a number
+ *   the new one:    ( Code n Elems ( ( UL { left top } LR { right bottom } DispPos ... ) ... ) ... )
+ * and in both texture (a number, 1 is the first), baseline, lKerning, rKerning, color */
+int C2DFont::LoadChar(const _zrdr* reader)
+{
+	s32 texture = 1;
+	zrdr_findint(reader, "texture", &texture, 1);
+	texture--;
 
-    if (character == '\r')
-        return NULL;
+	const zdb::CTexHandle* handle = GetTexture(texture);
+	s16 texheight = handle != NULL ? handle->m_texture->m_height : 0;
+	C2DFontEntry* entry;
+	s32 character = 0;
 
-    for (int i = 0; i < count; i++)
-    {
-        if ((char)(character % 26 + 'A') == m_charlist[i].m_char)
-            return &m_charlist[i];
-    }
+	if (zrdr_findint(reader, "Code", &character, 1))
+	{
+		entry = &m_charlist[(u16)character];
+		entry->m_char = (u16)character;
+		entry->LoadElements(reader, texheight);
+	}
+	else
+	{
+		const _zrdr* item = reader->Get(0);
 
-    return &m_charlist[(u32)(s32)character % (u32)count]; /* 0x2ff31c: divu of the sign-extended char */
+		if (item != NULL && item->type == ZRDR_STRING)
+			character = (u8)*item->GetString();
+		else if (item != NULL && item->type == ZRDR_INTEGER)
+			character = item->GetInt();
+
+		entry = &m_charlist[(u16)character];
+		entry->m_char = (u16)character;
+		entry->AddElement(reader->Get(1), reader->Get(2), texheight);
+	}
+
+	entry->m_texture = (s16)texture;
+
+	s32 baseline = 0;
+	s32 lkern = 0;
+	s32 rkern = 0;
+
+	zrdr_findint(reader, "baseline", &baseline, 1);
+	entry->m_baseline = (s16)baseline;
+	zrdr_findint(reader, "lKerning", &lkern, 1);
+	zrdr_findint(reader, "rKerning", &rkern, 1);
+	entry->m_lKerning = (s16)lkern;
+	entry->m_rKerning = (s16)rkern;
+
+	if (zrdr_findtag(reader, "color") != NULL)
+	{
+		CPnt3D color;
+		zrdr_findPNT3D(reader, "color", &color);
+		entry->m_has_color = true;
+		entry->m_color[0] = (s32)color.x;
+		entry->m_color[1] = (s32)color.y;
+		entry->m_color[2] = (s32)color.z;
+		entry->m_color[3] = 0x80;
+	}
+
+	if (character == ' ')
+		entry->m_displaywidth = 8;
+
+	return entry->GetDisplayWidth();
 }
 
 /* @socom-skeleton body Load__7C2DFontFP8CRdrFilePCc */
 /* release 0x3158f0: deviating; the entries are reserved first (the item count; the new vector<C2DFontEntry>::reserve); the float-to-int conversions inline (cvt.w.s, were fptosi calls) */
 /* release 0x316940: new; std::vector<C2DFontEntry>::reserve (MSL template, compiler-made here for Load; name sheet -2 row 397: the mangled name is not known) */
 /* release 0x46fed0: new; that reserve's "vector::reserve length error" string (.rodata, emitted with the template in this unit) */
-/* port: helpers for the inlined _zrdr element reads in Load (0x2fea10). As the ELF, neither
- * tests its argument: an element missing from a short charoffsets item is Get's NULL, read
- * as a node (low memory; the disc's fonts are well formed) */
-static _zrdr* FontItem(_zrdr* array, u32 index)
-{
-    return array->Get(index);
-}
-
-static s32 FontInt(const _zrdr* item)
-{
-    return item->GetInt();
-}
-
+/* s2_proto 0x359460: deviating; the font keeps its name; any number of textures; the characters go through LoadChar; Korean and dropshadow are new; the widths in pixels */
 void C2DFont::Load(CRdrFile* font, const char* name)
 {
-    /* 0x2fea10: the face `name` under "faces": its texture (and glow texture), the
-     * display top/bottom, x spacing, opacity, scale, and one entry per charoffsets item
-     * { char { left top } { right bottom } baseline lKerning rKerning }. Texel extents are
-     * kept in 12.4 fixed point; t runs bottom-up (height - y). */
-    _zrdr* face = zrdr_findtag(zrdr_findtag(font, "faces"), name);
-    char* texture = zrdr_findstring(face, "texture");
-    char* glowtexture = zrdr_findstring(face, "glowtexture");
-    s32 topy = 0;
-    s32 boty = 0;
-    s32 xspacing = 0;
+	/* 0x2fea10: the face `name` under "faces": its texture or textures (and glow texture), the display
+	 * top/bottom, x spacing, opacity, scale, and the characters of charoffsets (LoadChar) */
+	m_name = name;
 
-    zrdr_findint(face, "topy", &topy, 1);
-    zrdr_findint(face, "boty", &boty, 1);
-    zrdr_findint(face, "xspacing", &xspacing, 1);
-    zrdr_findreal(face, "opacity", &m_opacity, 1);
+	const _zrdr* face = zrdr_findtag(zrdr_findtag(font, "faces"), name);
+	const _zrdr* textures = zrdr_flat_findtag(face, "texture");
 
-    if (zrdr_findtag(face, "scale") == NULL)
-        m_scale_factor = 1.0f;
-    else
-        zrdr_findreal(face, "scale", &m_scale_factor, 1);
+	if (textures == NULL)
+		textures = zrdr_flat_findtag(face, "textures");
 
-    if (texture != NULL)
-        m_pTexHandle = zdb::CAssetMgr::m_assets.GetTexHandle(texture);
+	s32 texture_count = textures != NULL ? textures->GetArraySize() : 0;
 
-    if (glowtexture != NULL)
-        m_pGlowTexHandle = zdb::CAssetMgr::m_assets.GetTexHandle(glowtexture);
+	for (s32 i = 0; i < texture_count; i++)
+	{
+		const char* texture = textures->Get(i)->GetString();
 
-    _zrdr* offsets = zrdr_findtag(face, "charoffsets");
-    s32 count = (offsets != NULL && offsets->IsArray()) ? offsets->GetArraySize() : 0;
-    u32 widths = 0;
+		if (texture != NULL)
+			m_textures.push_back(zdb::CAssetMgr::m_assets.GetTexHandle(texture));
+	}
 
-    m_charlist.reserve(count); /* 0x315aa0 (release) */
+	zrdr_findreal(face, "opacity", &m_opacity, 1);
+	m_scale_factor = 1.0f;
+	zrdr_findreal(face, "scale", &m_scale_factor, 1);
 
-    for (s32 i = 0; i < count; i++)
-    {
-        _zrdr* item = FontItem(offsets, i);
-        _zrdr* chr = FontItem(item, 0);
-        char c = 0;
+	const char* glowtexture = zrdr_findstring(face, "glowtexture");
 
-        if (chr->type == ZRDR_STRING)
-            c = *chr->string;
-        else if (chr->type == ZRDR_INTEGER)
-            c = (char)chr->integer;
+	if (glowtexture != NULL)
+		m_pGlowTexHandle = zdb::CAssetMgr::m_assets.GetTexHandle(glowtexture);
 
-        if ((s32)GetIndex(c) != -1)
-            continue;
+	const _zrdr* offsets = zrdr_findtag(face, "charoffsets");
+	s32 count = offsets != NULL ? offsets->GetArraySize() : 0;
+	u32 widths = 0;
 
-        _zrdr* topleft = FontItem(item, 1);
-        _zrdr* botright = FontItem(item, 2);
-        s32 left = FontInt(FontItem(topleft, 0));
-        s32 top = FontInt(FontItem(topleft, 1));
-        s32 right = FontInt(FontItem(botright, 0));
-        s32 bottom = FontInt(FontItem(botright, 1));
-        u32 height = m_pTexHandle ? m_pTexHandle->m_texture->m_height : 0;
-        s32 baseline = 0;
-        s32 lkern = 0;
-        s32 rkern = 0;
+	for (s32 i = 0; i < count; i++)
+		widths += LoadChar(offsets->Get(i));
 
-        zrdr_findint(item, "baseline", &baseline, 1);
-        zrdr_findint(item, "lKerning", &lkern, 1);
-        zrdr_findint(item, "rKerning", &rkern, 1);
+	const _zrdr* korean = zrdr_flat_findtag(face, "Korean");
 
-        s32 span = (right - 1) - left;
-        C2DFontEntry entry;
-        entry.m_char = c;
-        entry.m_offset = left << 4;
-        entry.m_width = (span + 1) * 16;
-        entry.m_displaywidth = -16;
-        entry.m_xspacing = 0; /* set for every entry below */
-        entry.m_top = ((height - 1) - top) * 16;
-        entry.m_bottom = (height - bottom) * 16;
-        entry.m_baseline = baseline << 4;
-        entry.m_lKerning = lkern << 4;
-        entry.m_rKerning = rkern << 4;
-        m_charlist.push_back(entry);
+	if (korean != NULL)
+	{
+		m_korean = new C2DFontKorean;
+		m_korean->Load(korean);
+	}
 
-        u32 index = GetIndex(c);
-        widths += span;
+	/* ELF quirk kept: a face without charoffsets divides by 0 */
+	m_avgWidth = (f32)widths / (f32)count;
 
-        if (c == ' ')
-            m_charlist[index].m_displaywidth = 0x80;
-    }
+	s32 boty = 0;
+	s32 topy = 0;
+	s32 xspacing = 0;
 
-    m_avgWidth = (f32)widths / (f32)count;
-    m_displaytop = (s32)(f32)topy;
-    m_displaybottom = (s32)(f32)boty;
+	zrdr_findint(face, "boty", &boty, 1);
+	zrdr_findint(face, "topy", &topy, 1);
+	m_displaytop = (s32)(f32)topy;
+	m_displaybottom = (s32)(f32)boty;
+	zrdr_findint(face, "xspacing", &xspacing, 1);
+	XPadding = xspacing;
 
-    for (u32 i = 0; i < m_charlist.size(); i++)
-        m_charlist[i].m_xspacing = (s32)(f32)xspacing << 4;
+	const _zrdr* dropshadow = zrdr_flat_findtag(face, "dropshadow");
+
+	if (dropshadow != NULL)
+	{
+		m_dropshadow = true;
+		m_dropshadow_offset = FontPointAt(zrdr_flat_findtag(dropshadow, "offset"));
+		zrdr_findPNT3D(dropshadow, "color", &m_dropshadow_color);
+
+		f32 opacity = 1.0f;
+		zrdr_findreal(dropshadow, "opacity", &opacity, 1);
+		m_dropshadow_opacity = opacity;
+	}
 }
 
 /* @socom-skeleton stub SetXSpacing__7C2DFontFf */
 /* release: removed; its only caller, CHUD::Init, dropped the call (Apps/FTS/hud) */
-/* port: GetAssetLibs__7C2DFontFRQ23C2D8CLibList 0x2ff490 has no skeleton fence */
-void C2DFont::GetAssetLibs(C2D::CLibList &libs)
-{
-	/* 0x2ff490: the font texture's asset library (ELF quirk: added only when the search result
-	 * is a NULL pointer, as C2DLine::GetAssetLibs, so never) */
-	if (m_pTexHandle == NULL || m_pTexHandle->m_texture == NULL || m_pTexHandle->m_texture->m_AssetLib == NULL)
-		return;
-	zdb::CAssetLib* lib = m_pTexHandle->m_texture->m_AssetLib;
-	zdb::CAssetLib** i = libs.data();
-	zdb::CAssetLib** last = i + libs.size();
-	while (i != last && *i != lib)
-		i++;
-	if (i == NULL)
-		libs.insert(libs.end(), lib);
-}
+/* port: GetAssetLibs__7C2DFontFRQ23C2D8CLibList 0x2ff490 has no skeleton fence; SOCOM 2 has no such function */
+
+/* s2_proto: removed; (0x46fdf8) the string "texture", now 0x5270d0 (s2) */
+/* s2_proto: removed; (0x46fe30) the string "opacity", now 0x5270e8 (s2) */
+/* s2_proto: removed; (0x46fe38) the string "scale", now 0x5270f0 (s2) */
+/* s2_proto: removed; (0x46fe90) "vector::insert length error\n", now 0x527260 (s2) */
+/* s2_proto: removed; (0x46feb0) "Memory allocation failure", see 0x5272c0 below; and 0x46fed0 "vector::reserve length error\n", of the reserve that is gone */
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x359a90: new; library instance; std::vector<LeadRangeLayouts>::vector */
+/* s2_proto 0x359ab0: new; library instance; std::vector<VowelRangeLayouts>::vector */
+/* s2_proto 0x359ad0: new; library instance; std::vector<C2DFontCharLayout>::vector */
+/* s2_proto 0x359af0: new; C2DFontJamo's destructor, compiler-made */
+/* s2_proto 0x359b70: new; C2DFontJamo's constructor, compiler-made */
+/* s2_proto 0x35b1f0: new; library instance; std::vector<CSaferStr>::~vector */
+/* s2_proto 0x35bc20: new; library instance; std::map<u16,C2DFontEntry>::operator[] */
+/* s2_proto 0x35bea0: new; C2DFontEntry's destructor, compiler-made */
+/* s2_proto 0x35bf30: new; library instance; std::vector<C2DFontElement>::alloc */
+/* s2_proto 0x35bf40: new; library instance; std::map<u16,C2DFontEntry>::find */
+/* s2_proto 0x35bfc0: new; library instance; std::map<int,C2DFontJamoStyle>::operator[] */
+/* s2_proto 0x35c090: new; library instance; std::map<int,C2DFontJamoStyle>::find */
+/* s2_proto 0x35c110: new; library instance; std::map<u16,C2DFontEntry>::destroy */
+/* s2_proto 0x35c410: new; library instance; std::allocator<std::pair<u16_const,C2DFontEntry>>::address */
+/* s2_proto 0x35c420: new; library instance; std::allocator<std::map<u16,C2DFontEntry>::node>::address */
+/* s2_proto 0x35c430: new; library instance; std::allocator<std::map<u16,C2DFontEntry>::node>::deallocate */
+/* s2_proto 0x35c440: new; library instance; std::map<u16,C2DFontEntry>::node_alloc */
+/* s2_proto 0x35c450: new; library instance; std::allocator<std::pair<u16_const,C2DFontEntry>>::destroy */
+/* s2_proto 0x35c520: new; library instance; std::map<u16,C2DFontEntry>::alloc */
+/* s2_proto 0x35c530: new; library instance; std::map<u16,C2DFontEntry>::clear */
+/* s2_proto 0x35c570: new; library instance; std::map<u16,C2DFontEntry>::swap */
+/* s2_proto 0x35c630: new; library instance; std::map<u16,C2DFontEntry>::map */
+/* s2_proto 0x35c650: new; library instance; std::map<int,C2DFontJamoStyle>::destroy */
+/* s2_proto 0x35c880: new; library instance; std::allocator<std::map<int,C2DFontJamoStyle>::node>::deallocate */
+/* s2_proto 0x35c890: new; library instance; std::map<int,C2DFontJamoStyle>::node_alloc */
+/* s2_proto 0x35c8a0: new; library instance; std::allocator<std::pair<int_const,C2DFontJamoStyle>>::destroy */
+/* s2_proto 0x35c8b0: new; library instance; std::map<int,C2DFontJamoStyle>::alloc */
+/* s2_proto 0x35c8c0: new; library instance; std::map<int,C2DFontJamoStyle>::map */
+/* s2_proto 0x35c8e0: new; library instance; std::vector<C2DFontElement>::resize */
+/* s2_proto 0x35c9a0: new; library instance; std::vector<C2DFontCharLayout>::resize */
+/* s2_proto 0x35ca80: new; C2DFontCharPart's destructor, compiler-made */
+/* s2_proto 0x35cb00: new; C2DFontCharPart's constructor, compiler-made */
+/* s2_proto 0x35cb30: new; library instance; std::vector<VowelRangeLayouts>::resize */
+/* s2_proto 0x35cbf0: new; library instance; std::vector<LeadRangeLayouts>::resize */
+/* s2_proto 0x35d130: new; library instance; std::vector<C2DFontElement>::clear */
+/* s2_proto 0x35d140: new; library instance; std::vector<C2DFontElement>::~vector */
+/* s2_proto 0x35d1b0: new; library instance; std::vector<C2DFontCharLayout>::~vector */
+/* s2_proto 0x35d220: new; library instance; std::vector<VowelRangeLayouts>::~vector */
+/* s2_proto 0x35d290: new; library instance; std::vector<LeadRangeLayouts>::~vector */
+/* s2_proto 0x35d370: new; library instance; std::vector<C2DFontElement>::init */
+/* s2_proto 0x35d4e0: new; library instance; std::map<u16,C2DFontEntry>::insert_one */
+/* s2_proto 0x35d610: new; library instance; std::pair<u16_const,C2DFontEntry>::pair */
+/* s2_proto 0x35d6c0: new; library instance; std::vector<C2DFontElement>::vector */
+/* s2_proto 0x35d730: new; library instance; std::vector<C2DFontElement>::end */
+/* s2_proto 0x35d750: new; library instance; std::vector<C2DFontElement>::begin */
+/* s2_proto 0x35d760: new; library instance; std::vector<C2DFontElement>::vector */
+/* s2_proto 0x35d780: new; library instance; std::vector<C2DFontElement>::alloc */
+/* s2_proto 0x35d790: new; library instance; std::map<int,C2DFontJamoStyle>::insert_one */
+/* s2_proto 0x35d8e0: new; library instance; std::vector<C2DFontElement>::erase */
+/* s2_proto 0x35dbe0: new; library instance; std::vector<C2DFontElement>::insert */
+/* s2_proto 0x35e1e0: new; library instance; std::vector<C2DFontCharLayout>::erase */
+/* s2_proto 0x35e3a0: new; library instance; std::vector<C2DFontCharLayout>::insert */
+/* s2_proto 0x35e970: new; C2DFontCharLayout's copy constructor, compiler-made */
+/* s2_proto 0x35ea30: new; library instance; std::vector<VowelRangeLayouts>::erase */
+/* s2_proto 0x35ed10: new; library instance; std::vector<VowelRangeLayouts>::insert */
+/* s2_proto 0x35f2d0: new; library instance; std::vector<LeadRangeLayouts>::erase */
+/* s2_proto 0x35f560: new; library instance; std::vector<LeadRangeLayouts>::insert */
+/* s2_proto 0x35fae0: new; library instance; std::vector<C2DFontCharLayout>::clear */
+/* s2_proto 0x35fb70: new; library instance; std::vector<VowelRangeLayouts>::clear */
+/* s2_proto 0x35fb80: new; library instance; std::vector<LeadRangeLayouts>::clear */
+/* s2_proto 0x5270d0: new; the string "texture" */
+/* s2_proto 0x5270d8: new; the string "textures" */
+/* s2_proto 0x5270e8: new; the string "opacity" */
+/* s2_proto 0x5270f0: new; the string "scale" */
+/* s2_proto 0x527118: new; the string "Korean" */
+/* s2_proto 0x527140: new; the string "dropshadow" */
+/* s2_proto 0x527150: new; the string "offset" */
+/* s2_proto 0x527158: new; the string "color" */
+/* s2_proto 0x527160: new; the string "DispPos" */
+/* s2_proto 0x527168: new; the string "HorScale" */
+/* s2_proto 0x527178: new; the string "VertScale" */
+/* s2_proto 0x527190: new; the string "VowelRangeLayouts" */
+/* s2_proto 0x5271a8: new; the string "Name" */
+/* s2_proto 0x5271b0: new; the string "Default" */
+/* s2_proto 0x5271b8: new; the string "NoTrail" */
+/* s2_proto 0x5271c0: new; the string "LeadRangeLayouts" */
+/* s2_proto 0x5271e0: new; the string "LeadLayoutUsage" */
+/* s2_proto 0x5271f0: new; the string "UL" */
+/* s2_proto 0x5271f8: new; the string "LR" */
+/* s2_proto 0x527200: new; the string "Styles" */
+/* s2_proto 0x527208: new; the string "Jamo" */
+/* s2_proto 0x527240: new; the string "CharLayouts" */
+/* s2_proto 0x527250: new; the string "Elems" */
+/* s2_proto 0x527258: new; the string "Code" */
+/* s2_proto 0x527260: new; the string "vector::insert length error\n" */
+/* s2_proto 0x527280: new; the string "vector length error\n" */
+/* s2_proto 0x5272a0: new; the string "tree::insert length error\n" */
+/* s2_proto 0x5272c0: new; the string "Memory allocation failure" */
+/* s2_proto 0x5272e0: new; the string "Memory allocation failure" */
+/* s2_proto 0x527300: new; the string "Memory allocation failure" */
+/* s2_proto 0x527320: new; the string "Memory allocation failure" */
+/* s2_proto 0x527340: new; the string "Memory allocation failure" */
+/* s2_proto 0x527360: new; the string "Memory allocation failure" */

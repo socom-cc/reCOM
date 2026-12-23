@@ -37,11 +37,11 @@ CFader::CFader()
 	m_fadetotal = 0.0f;
 	m_faderate = 0.0f;
 	m_min_brightness = 0.0f;
-	m_hasTexture = false;
+	SetHasTexture(false);
 	C2DBitmap::Load(0.0f, 0.0f, 640.0f, 448.0f, NULL);
 	C2DBitmap::SetColor(0.0f, 0.0f, 0.0f);
 	SetTrans(128.0f);
-	m_isTrans = true;
+	SetIsTrans(true);
 	Off();
 }
 

@@ -17,12 +17,14 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub __dt__3C2DFv */
+/* s2_proto 0x365170: deviating; compiler only; the list library's destructor differs */
 C2D::~C2D()
 {
 	/* 0x300d10: only the child list's own dtor (implicit here) */
 }
 
 /* @socom-skeleton body Draw__3C2DFPQ23zdb7CCamera */
+/* s2_proto 0x364fa0: deviating; compiler only; m_on is bit 6 of +0x14 */
 void C2D::Draw(zdb::CCamera* camera)
 {
 	if (!m_on)
@@ -33,25 +35,47 @@ void C2D::Draw(zdb::CCamera* camera)
 }
 
 /* @socom-skeleton body Off__3C2DFv */
+/* s2_proto 0x364f80: deviating; compiler only; m_on is bit 6 of +0x14 */
 void C2D::Off()
 {
 	m_on = false;
 }
 
 /* @socom-skeleton body On__3C2DFv */
+/* s2_proto 0x364f60: deviating; compiler only; m_on is bit 6 of +0x14 */
 void C2D::On()
 {
 	m_on = true;
 }
 
 /* @socom-skeleton body IsOn__3C2DCFv */
+/* s2_proto 0x364f40: deviating; compiler only; m_on is bit 6 of +0x14 */
 bool C2D::IsOn() const
 {
 	return m_on == true;
 }
 
 /* @socom-skeleton body Enable__3C2DFb */
+/* s2_proto 0x364f20: deviating; compiler only; m_on is bit 6 of +0x14 */
 void C2D::Enable(bool enable)
 {
 	m_on = enable;
+}
+
+/* s2_proto 0x364e90: new; the GS PRIM word of a primitive of type `prim` with this object's flags */
+void C2D::GetDrawFlags(u32* flags, u32 prim)
+{
+	*flags = prim;
+
+	if (m_hasTexture)
+		*flags |= 0x10; /* TME */
+
+	if (m_isTrans)
+		*flags |= 0x40; /* ABE */
+
+	if (m_isAA)
+		*flags |= 0x80; /* AA1 */
+
+	if (m_isGouraud)
+		*flags |= 0x8; /* IIP */
 }

@@ -27,6 +27,7 @@
 
 /* @socom-skeleton body __ct__9C2DBitmapFv */
 /* release 0x31a960: deviating; source unchanged; the vtables' addresses, SetTrans one slot further */
+/* s2_proto 0x364d80: deviating; the new m_drawFlags set last; the colour stored once (128, alpha by SetTrans) */
 C2DBitmap::C2DBitmap()
 {
 	m_pTexHandle = NULL;
@@ -60,9 +61,55 @@ C2DBitmap::C2DBitmap()
 	m_RGB[1][2] = 128.0f;
 
 	SetTrans(128.0f);
+	GetDrawFlags(&m_drawFlags, 6); /* a SPRITE */
+}
+
+/* s2_proto 0x364c30: new */
+void C2DBitmap::SetOn(bool enable)
+{
+	m_isGouraud = enable;
+
+	if (enable)
+		m_drawFlags |= 0x8; /* IIP */
+	else
+		m_drawFlags &= ~0x8;
+}
+
+/* s2_proto 0x364c80: new */
+void C2DBitmap::SetIsTrans(bool enable)
+{
+	m_isTrans = enable;
+
+	if (enable)
+		m_drawFlags |= 0x40; /* ABE */
+	else
+		m_drawFlags &= ~0x40;
+}
+
+/* s2_proto 0x364cd0: new */
+void C2DBitmap::SetAA(bool enable)
+{
+	m_isAA = enable;
+
+	if (enable)
+		m_drawFlags |= 0x80; /* AA1 */
+	else
+		m_drawFlags &= ~0x80;
+}
+
+/* s2_proto 0x364d20: new */
+void C2DBitmap::SetHasTexture(bool enable)
+{
+	m_hasTexture = enable;
+
+	if (enable && m_pTexHandle != NULL)
+		m_drawFlags |= 0x10; /* TME */
+	else
+		m_drawFlags &= ~0x10;
 }
 
 /* @socom-skeleton body Draw__9C2DBitmapFPQ23zdb7CCamera */
+/* s2_proto 0x364b60: deviating; compiler only; the flags are at +0x14 (C2D) */
 void C2DBitmap::Draw(zdb::CCamera* camera)
 {
 	/* 0x303900: as Draw(matrix, reloc) with no transform, through a temporary batch
@@ -86,6 +133,7 @@ void C2DBitmap::Draw(zdb::CCamera* camera)
 }
 
 /* @socom-skeleton body Draw__9C2DBitmapFRC7CMatrixPQ23zdb16CTextureRelocMgr */
+/* s2_proto 0x364a80: deviating; compiler only; the flags are at +0x14 (C2D) */
 void C2DBitmap::Draw(const CMatrix& transform, zdb::CTextureRelocMgr* reloc)
 {
 	/* 0x303830: a textured bitmap whose handle has no texture draws nothing (first is
@@ -108,6 +156,12 @@ void C2DBitmap::Draw(const CMatrix& transform, zdb::CTextureRelocMgr* reloc)
 	C2D::Draw(camera);
 }
 
+/* s2_proto 0x364a30: new */
+void C2DBitmap::SetColor(const CPnt3D& color)
+{
+	SetColor(color.x, color.y, color.z);
+}
+
 /* @socom-skeleton body SetColor__9C2DBitmapFfff */
 void C2DBitmap::SetColor(f32 red, f32 green, f32 blue)
 {
@@ -121,12 +175,25 @@ void C2DBitmap::SetColor(f32 red, f32 green, f32 blue)
 }
 
 /* @socom-skeleton body SetTrans__9C2DBitmapFf */
+/* s2_proto 0x364990: deviating; a blended bitmap set to 128 is turned opaque, and every opaque one blended after that; m_drawFlags follows */
 void C2DBitmap::SetTrans(float transparency)
 {
-	/* 0x3037e0: alpha of both corners (128 = opaque); enables blending */
+	/* 0x3037e0: alpha of both corners (128 = opaque); enables blending. SOCOM 2 turns blending off
+	   at 128 first; ELF quirk kept: the test after it turns it on again, so the bitmap always ends blended */
 	m_RGB[0][3] = transparency;
 	m_RGB[1][3] = transparency;
-	m_isTrans = true;
+
+	if (m_isTrans && transparency == 128.0f)
+	{
+		m_isTrans = false;
+		m_drawFlags &= ~0x40;
+	}
+
+	if (!m_isTrans)
+	{
+		m_isTrans = true;
+		m_drawFlags |= 0x40;
+	}
 }
 
 /* @socom-skeleton body GetTrans__9C2DBitmapFv */
@@ -148,6 +215,7 @@ void C2DBitmap::SetUV(f32 u0, f32 v0, f32 u1, f32 v1)
 
 /* @socom-skeleton body Load__9C2DBitmapFffPQ23zdb10CTexHandle */
 /* release 0x31a680: deviating; compiler only; the float-to-int conversions inline (cvt.w.s, were fptosi calls) */
+/* s2_proto 0x3648a0: deviating; compiler only; the flags are at +0x14 (C2D) */
 void C2DBitmap::Load(f32 x, f32 y, zdb::CTexHandle* handle)
 {
 	/* 0x3036d0: position at (x, y), sized to the texture */
@@ -172,6 +240,7 @@ void C2DBitmap::Load(f32 x, f32 y, zdb::CTexHandle* handle)
 
 /* @socom-skeleton body Load__9C2DBitmapFffffPQ23zdb10CTexHandle */
 /* release 0x31a5e0: deviating; compiler only; the float-to-int conversions inline (cvt.w.s, were fptosi calls) */
+/* s2_proto 0x364800: deviating; compiler only; the flags are at +0x14 (C2D) */
 void C2DBitmap::Load(f32 x, f32 y, f32 x1, f32 y1, zdb::CTexHandle* handle)
 {
 	/* 0x3035d0: the rectangle (x, y)-(x1, y1) */
@@ -189,6 +258,7 @@ void C2DBitmap::Load(f32 x, f32 y, f32 x1, f32 y1, zdb::CTexHandle* handle)
 }
 
 /* @socom-skeleton body SetPos__9C2DBitmapFii */
+/* s2_proto 0x3647b0: deviating; compiler only; the layout */
 void C2DBitmap::SetPos(s32 x, s32 y)
 {
 	/* 0x303580 */
@@ -204,6 +274,7 @@ void C2DBitmap::SetPos(s32 x, s32 y)
 }
 
 /* @socom-skeleton body SetPos__9C2DBitmapFiiii */
+/* s2_proto 0x364790: deviating; compiler only; the layout */
 void C2DBitmap::SetPos(s32 x, s32 y, s32 x1, s32 y1)
 {
 	/* 0x303560 */
@@ -214,17 +285,17 @@ void C2DBitmap::SetPos(s32 x, s32 y, s32 x1, s32 y1)
 }
 
 /* @socom-skeleton body MakePacket__9C2DBitmapFPQ23zdb7CCameraPQ23zdb16CTextureRelocMgrPC7CMatrix */
+/* s2_proto 0x364500: deviating; the PRIM is m_drawFlags; the window offset is m_topx, m_topy (was the camera's screen); the depth is zVid.maxZ without a transform (was 0); the last register is XYZ2 (was XYZF2) */
 void C2DBitmap::MakePacket(zdb::CCamera *camera, zdb::CTextureRelocMgr *reloc, const CMatrix *transform)
 {
 	/* 0x3031c0: one GS SPRITE in a scratchpad DMA packet for the VIF1 MFIFO:
 	 *   [REF -> texture select block (TEX0/TEX1/CLAMP...), VIF FLUSH + DIRECT]  if textured
 	 *   CNT 7 (VIF NOP, DIRECT 7)
-	 *   GIFtag NLOOP 2 EOP PRE, PRIM = SPRITE | TME (m_hasTexture) | ABE (m_isTrans) |
-	 *          AA1 (m_isAA), PACKED, NREG 3: ST RGBAQ XYZ2
-	 *   corner 0: ST m_NewUV[0], RGBAQ ftoi0(m_RGB[0]), XYZ2 ftoi4(x, y, z, 1/16)
-	 *   corner 1: ST m_NewUV[1], RGBAQ ftoi0(m_RGB[1]), XYZ2 ftoi4(x + w, y + h, z, 1/16)
+	 *   GIFtag NLOOP 2 EOP PRE, PRIM = m_drawFlags, PACKED, NREG 3: ST RGBAQ XYZ2
+	 *   corner 0: ST m_NewUV[0], RGBAQ ftoi0(m_RGB[0]), XYZ2 ftoi4(x, y, z, 1)
+	 *   corner 1: ST m_NewUV[1], RGBAQ ftoi0(m_RGB[1]), XYZ2 ftoi4(x + w, y + h, z, 1)
 	 * The corners go through the transform (rows 0-2 scale x, y, z; row 3 adds), then
-	 * x * m_fXPixel + m_screen.left, y * m_fYPixel + m_screen.top (GS window offsets).
+	 * m_topx + x * m_fXPixel, m_topy + y * m_fYPixel (GS window offsets).
 	 * The relocator uploads the texture first (PreGetSprPacket) and takes the packet. */
 	reloc->PreGetSprPacket(m_pTexHandle);
 
@@ -241,44 +312,37 @@ void C2DBitmap::MakePacket(zdb::CCamera *camera, zdb::CTextureRelocMgr *reloc, c
 	p->u32[3] = 0x50000007; /* VIF DIRECT 7 */
 	p++;
 
-	u64 prim = 6; /* SPRITE */
-
-	if (m_hasTexture)
-		prim |= 0x10;
-	if (m_isTrans)
-		prim |= 0x40;
-	if (m_isAA)
-		prim |= 0x80;
-
-	p->u64[0] = 0x8002 | (1ull << 46) | (prim << 47) | (3ull << 60);
-	p->u64[1] = 0x412; /* ST, RGBAQ, XYZ2 */
+	p->u64[0] = 0x8002 | (1ull << 46) | ((u64)m_drawFlags << 47) | (3ull << 60);
+	p->u64[1] = 0x512; /* ST, RGBAQ, XYZ2 */
 	p++;
 
-	f32 corner[2][3] =
-	{
-		{ (f32)m_x, (f32)m_y, 0.0f },
-		{ (f32)(m_x + m_iWidth), (f32)(m_y + m_iHeight), 0.0f },
-	};
+	CPnt3D corner[2];
+	corner[0].x = (f32)m_x;
+	corner[0].y = (f32)m_y;
+	corner[0].z = 0.0f;
+	corner[1].x = (f32)(m_x + m_iWidth);
+	corner[1].y = (f32)(m_y + m_iHeight);
+	corner[1].z = 0.0f;
 
 	if (transform != NULL)
 	{
-		for (int i = 0; i < 2; i++)
-		{
-			f32 x = corner[i][0], y = corner[i][1], z = corner[i][2];
-
-			for (int c = 0; c < 3; c++)
-				corner[i][c] = transform->m_matrix[0][c] * x + transform->m_matrix[1][c] * y + transform->m_matrix[2][c] * z + transform->m_matrix[3][c];
-		}
+		transform->Transform(&corner[0], 1);
+		transform->Transform(&corner[1], 1);
+	}
+	else
+	{
+		corner[1].z = zVid.maxZ;
+		corner[0].z = zVid.maxZ;
 	}
 
 	for (int i = 0; i < 2; i++)
 	{
 		f32 xyzw[4] =
 		{
-			corner[i][0] * m_fXPixel + (f32)camera->m_screen.left,
-			corner[i][1] * m_fYPixel + (f32)camera->m_screen.top,
-			corner[0][2], /* ELF quirk kept: the second XYZ2 reuses the first corner's z (0x3034cc / 0x3034e0 store only x and y) */
-			0.0625f,
+			m_topx + corner[i].x * m_fXPixel,
+			m_topy + corner[i].y * m_fYPixel,
+			corner[0].z, /* ELF quirk kept: the second XYZ2 reuses the first corner's z (0x3034cc / 0x3034e0 store only x and y; 0x3646fc .. 0x364714 (s2)) */
+			1.0f,
 		};
 
 		p->f32[0] = m_NewUV[i][0];
@@ -300,6 +364,7 @@ void C2DBitmap::MakePacket(zdb::CCamera *camera, zdb::CTextureRelocMgr *reloc, c
 }
 
 /* @socom-skeleton body Reset__9C2DBitmapFv */
+/* s2_proto 0x3644e0: deviating; compiler only; the members after the new +0x2c */
 void C2DBitmap::Reset()
 {
 	/* 0x3031a0 */
@@ -312,6 +377,7 @@ void C2DBitmap::Reset()
 
 /* @socom-skeleton body TickFade__9C2DBitmapFv */
 /* release 0x31a0f0: deviating; source unchanged; SetTrans one slot further (C2D's SetNode) */
+/* s2_proto 0x364420: deviating; compiler only; SetTrans at C2D's slot +0x34 */
 void C2DBitmap::TickFade()
 {
 	/* 0x3030e0: the alpha steps by m_fade_dx towards m_fade_limit (clamped to 0..128).

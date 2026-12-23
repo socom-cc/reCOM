@@ -424,7 +424,7 @@ CGameMenu::CGameMenu()
 	RegisterMenuNode(&m_nodeTop);
 
 	/* 0x3841ac: the fader is an untextured black full-screen bitmap, opaque */
-	_bmpFade.m_hasTexture = false;
+	_bmpFade.SetHasTexture(false);
 	_bmpFade.C2DBitmap::Load(0.0f, 0.0f, 640.0f, 448.0f, NULL);
 	_bmpFade.SetColor(0.0f, 0.0f, 0.0f);
 	_bmpFade.SetTrans(128.0f);
@@ -504,13 +504,8 @@ void CGameMenu::Clear()
 	std::vector<_word128>().swap(buffer->m_pktbuf);
 	buffer->m_chainp = NULL;
 
-	/* 0x383778..0x3837a0: the font's characters too (clear, swap with an empty vector) */
-	std::vector<C2DFontEntry>().swap(_font.m_charlist);
-	_font.m_pTexHandle = NULL;
-	_font.m_displaytop = 0;
-	_font.m_displaybottom = 0;
-	_font.XPadding = 0;
-	_font.m_avgWidth = 0.0f;
+	/* 0x383778..0x3837a0: the font's characters too */
+	_font.Unload();
 
 	if (_pFontLib != NULL)
 		zdb::CAssetMgr::ReleaseLibRef(_pFontLib);
@@ -768,7 +763,9 @@ void CGameMenu::LoadFromDesign(const CGameDlgDesign &design, CZAnimZAR *animfile
 	}
 
 	_font.Load(FetchMissionFontsRdr(), fontname);
-	m_Reloc->AddToBatch(_font.m_pTexHandle);
+
+	for (u32 i = 0; i < _font.m_textures.size(); i++)
+		m_Reloc->AddToBatch(_font.m_textures[i]);
 
 	const char* background = design.m_background.c_str();
 
@@ -1436,7 +1433,7 @@ void CGameMenu::SwitchMenu(char *name)
 	zdb::CTexManager::WipePktBuf();
 	Unload_MissionReader();
 
-	_bmpFade.m_hasTexture = false;
+	_bmpFade.SetHasTexture(false);
 	_bmpFade.C2DBitmap::Load(0.0f, 0.0f, 640.0f, 448.0f, NULL);
 	_bmpFade.SetColor(0.0f, 0.0f, 0.0f);
 	_bmpFade.SetTrans(128.0f);

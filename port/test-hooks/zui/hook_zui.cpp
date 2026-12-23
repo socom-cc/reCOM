@@ -194,7 +194,7 @@ void trace_skb(CGameMenu *menu)
 
         if (str != NULL)
         {
-            texts[n] = str->GetString() != NULL ? str->GetString() : "(null)";
+            texts[n] = str->m_string != NULL ? str->m_string : "(null)";
             n++;
         }
     }

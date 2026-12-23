@@ -720,9 +720,7 @@ void C2DOrderItem::Tick(float dT)
 		break;
 	}
 
-	m_text.m_pos.x = (m_x + m_text_offset.x) << 4;
-	m_text.m_pos.y = (m_y + m_text_offset.y) << 4;
-	m_text.Update();
+	m_text.SetPos(m_x + m_text_offset.x, m_y + m_text_offset.y);
 }
 
 /* @socom-skeleton stub RefreshContext__10OrdersMenuFP9CMD_TABLE */
@@ -1790,9 +1788,9 @@ void OrdersMenu::Enable()
 	 * menu opens at the first commandable team with its orders hidden and no context. No
 	 * commandable team: closes again */
 	theMission.m_messenger.m_bEnabled = false;
-	theMission.m_messenger.ScrollUp();
+	theMission.m_messenger.ScrollUp(0.0f);
 	theMission.m_ammoMessenger.m_bEnabled = false;
-	theMission.m_ammoMessenger.ScrollUp();
+	theMission.m_ammoMessenger.ScrollUp(0.0f);
 	ftsGetPlayer();
 
 	for (int i = 0; i < n_teams; i++)
@@ -1950,8 +1948,7 @@ void OrdersMenu::LoadTextures(zdb::CWorld *, C2DFont *font)
 	m_aux_active_tex = NULL;
 	m_arrow_tex = zdb::CAssetMgr::m_assets.GetTexHandle("TCMArrow.tif");
 	m_ExplanationText.SetFont(font);
-	m_ExplanationText.m_pos.x = 400;
-	m_ExplanationText.m_pos.y = 640;
+	m_ExplanationText.SetPos(25, 40);
 	m_ExplanationText.SetString("EXPLANATION OF THE HIGHLIGHTED TCM ELEMENT IS HERE");
 	m_ExplanationText.m_color.x = 86.0f;
 	m_ExplanationText.m_color.y = 63.0f;

@@ -109,7 +109,7 @@ void trace_names(CHUD *hud)
 
         on++;
         n += snprintf(line + n, sizeof(line) - n, " | %s at %d,%d trans %.0f", s.m_string != NULL ? s.m_string : "-",
-            s.m_pos.x >> 4, s.m_pos.y >> 4, s.m_color.w);
+            (int)s.m_pos.x, (int)s.m_pos.y, s.m_color.w);
 
         if (n >= (int)sizeof(line) - 1)
             break;

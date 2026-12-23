@@ -30,11 +30,11 @@ CLetterBox::CLetterBox()
 	 * ELF quirk: m_slidedir is left uninitialised. */
 	for (u32 i = 0; i < 2; i++)
 	{
-		m_bitmap[i].m_hasTexture = false;
+		m_bitmap[i].SetHasTexture(false);
 		m_bitmap[i].Load(0.0f, 0.0f, 1.0f, 1.0f, NULL);
 		m_bitmap[i].SetColor(0.0f, 0.0f, 0.0f);
 		m_bitmap[i].SetTrans(127.0f);
-		m_bitmap[i].m_isTrans = true;
+		m_bitmap[i].SetIsTrans(true);
 		m_bitmap[i].Off();
 		push_back(&m_bitmap[i]);
 	}

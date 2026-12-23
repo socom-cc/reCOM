@@ -397,13 +397,13 @@ void BitmapReticule::Init(zdb::CWorld *world, C2DFont *font)
 	m_posx = 320.0f;
 	m_posy = 224.0f;
 
-	m_timer_BKGRD.m_hasTexture = false;
+	m_timer_BKGRD.SetHasTexture(false);
 	m_timer_BKGRD.SetColor(0.0f, 0.0f, 0.0f);
 	m_timer_BKGRD.SetPos((s32)TIMER_BKGRD_POSX1, (s32)TIMER_BKGRD_POSY1, (s32)TIMER_BKGRD_POSX2, (s32)TIMER_BKGRD_POSY2);
 	m_timer_BKGRD.SetTrans(0.0f);
 	push_back(&m_timer_BKGRD);
 
-	m_timer_IMAGE.m_hasTexture = false;
+	m_timer_IMAGE.SetHasTexture(false);
 	m_timer_IMAGE.SetColor(CHUD::m_hud_textcolor.x, CHUD::m_hud_textcolor.y, CHUD::m_hud_textcolor.z);
 	s32 x = (s32)TIMER_IMAGE_POSX1;
 	m_timer_IMAGE.SetPos(x, (s32)TIMER_IMAGE_POSY1, x, (s32)TIMER_IMAGE_POSY2);
@@ -745,8 +745,7 @@ void BitmapReticule::UpdateColor()
 			m_enemy_name.SetString(name);
 			s32 y = (s32)(m_posy - m_rettexsizey / 2.0f);
 			s32 x = (s32)(m_posx + m_rettexsizex / 2.0f);
-			m_enemy_name.m_pos.x = x << 4;
-			m_enemy_name.m_pos.y = y << 4;
+			m_enemy_name.SetPos(x, y);
 			m_enemy_name.On();
 		}
 	}

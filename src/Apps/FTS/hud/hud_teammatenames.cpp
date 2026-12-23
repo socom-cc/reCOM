@@ -60,8 +60,8 @@ unsigned char WordIntersectionTest(int x1, int y1, int x2, int y2, C2DString *st
 {
 	/* 0x3dece0: does the box (x1, y1)-(x2, y2) overlap the string's box (its position in
 	 * pixels, its length wide, its font's display height high)? */
-	s32 left = str->m_pos.x >> 4;
-	s32 top = str->m_pos.y >> 4;
+	s32 left = (s32)str->m_pos.x;
+	s32 top = (s32)str->m_pos.y;
 	s32 bottom = top + (str->m_font->m_displaybottom - str->m_font->m_displaytop);
 	s32 right = (s32)((f32)left + str->m_length);
 
@@ -161,8 +161,7 @@ void CTeamMateNames::Tick(float)
 		else
 			name->SetTrans(100.0f);
 
-		name->m_pos.x = (s32)x << 4;
-		name->m_pos.y = (s32)y << 4;
+		name->SetPos((s32)x, (s32)y);
 		name->On();
 		count++;
 	}

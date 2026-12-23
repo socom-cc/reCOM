@@ -817,8 +817,8 @@ void CZLineMap::TickWayPoints(const CAiMap &map, bool bDistant)
 		{
 			C2DString& a = m_stringlist[i];
 			C2DString& b = m_stringlist[j];
-			float x = (float)(a.m_pos.x >> 4);
-			float y = (float)(a.m_pos.y >> 4);
+			float x = (float)(s32)a.m_pos.x;
+			float y = (float)(s32)a.m_pos.y;
 			float w = a.m_length;
 
 			if (!WordIntersectionTest((s32)(x - 10.0f), (s32)(y - 10.0f), (s32)(10.0f + (x + w)), (s32)(15.0f + y), &b))
@@ -827,13 +827,11 @@ void CZLineMap::TickWayPoints(const CAiMap &map, bool bDistant)
 			if (b.m_pos.y < a.m_pos.y)
 			{
 				y += 3.0f;
-				a.m_pos.x = (s32)x << 4;
-				a.m_pos.y = (s32)y << 4;
+				a.SetPos((s32)x, (s32)y);
 			}
 			else
 			{
-				b.m_pos.x = (b.m_pos.x >> 4) << 4;
-				b.m_pos.y = ((b.m_pos.y >> 4) + 3) << 4;
+				b.SetPos((s32)b.m_pos.x, (s32)b.m_pos.y + 3);
 				i = -1;
 			}
 

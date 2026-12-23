@@ -353,8 +353,7 @@ void CActionTxtrMachine::SpecializeActionString()
 
 	s32 y = (s32)posWeaponTakenStr.y;
 	s32 x = (s32)(posWeaponTakenStr.x - 0.5f * (TEXT_SCALAR * ((f32)m_action_string.m_numChars * m_action_string.m_charwidth)));
-	m_action_string.m_pos.x = x << 4;
-	m_action_string.m_pos.y = y << 4;
+	m_action_string.SetPos(x, y);
 	m_action_string.On();
 }
 
@@ -704,14 +703,14 @@ void CZActionBitmap::Init(CHUD *hud, C2DFont *font)
 	}
 
 	C2DBitmap *back = &machine.m_timer_BKGRD;
-	back->m_hasTexture = false;
+	back->SetHasTexture(false);
 	back->SetColor(0.0f, 0.0f, 0.0f);
 	back->SetPos((s32)BOMBTIMER_BKGRD_POSX1, (s32)BOMBTIMER_BKGRD_POSY1, (s32)BOMBTIMER_BKGRD_POSX2, (s32)BOMBTIMER_BKGRD_POSY2);
 	back->SetTrans(0.0f);
 	push_back(back);
 
 	C2DBitmap *bar = &machine.m_timer_IMAGE;
-	bar->m_hasTexture = false;
+	bar->SetHasTexture(false);
 	bar->SetColor(color_base.x, color_base.y, color_base.z); /* release: color_base (0x3f7808 (release)) */
 	bar->SetPos((s32)BOMBTIMER_IMAGE_POSX1, (s32)BOMBTIMER_IMAGE_POSY1, (s32)(BOMBTIMER_IMAGE_POSX1 + BOMBTIMER_IMAGE_WIDTH), (s32)BOMBTIMER_IMAGE_POSY2);
 	bar->SetTrans(0.0f);
@@ -720,14 +719,14 @@ void CZActionBitmap::Init(CHUD *hud, C2DFont *font)
 	for (u32 i = 0; i < 2; i++)
 	{
 		C2DBitmap *meterback = &machine.m_reco_speechmeterBKGD[i];
-		meterback->m_hasTexture = false;
+		meterback->SetHasTexture(false);
 		meterback->SetColor(0.0f, 0.0f, 0.0f);
 		meterback->SetPos(70, 10, 120, 50);
 		meterback->SetTrans(38.4000016f /* 0x4219999a */);
 		push_back(meterback);
 
 		C2DBitmap *meter = &machine.m_reco_speechmeter[i];
-		meter->m_hasTexture = false;
+		meter->SetHasTexture(false);
 		meter->SetColor(color_base.x, color_base.y, color_base.z);
 		push_back(meter);
 	}

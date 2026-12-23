@@ -1109,7 +1109,7 @@ int VoterPacketHandler(int, int, int client, void *data)
 
 	char text[128];
 	sprintf(text, "Voting: You have %d votes against you.", votes);
-	theMission.m_messenger.Add_Message(text, 0);
+	theMission.m_messenger.Add_Message(text, 2, false, 0, 0.0f);
 	CZPersonaState::IsVotedOut(); /* 0x204afc (release): the result is not used */
 	return 2;
 }

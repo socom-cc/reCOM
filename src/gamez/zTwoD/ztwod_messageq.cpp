@@ -34,38 +34,68 @@
 #include "gamez/zReader/zrdr.h"
 /* @socom-skeleton end include */
 
+/* SOCOM 2: new, 0x557dc4 (s2) (no row in the data map): the opacity a message gains or loses in a second; guess: the names of these five */
+static f32 text_fade_speed = 280.0f;
+/* s2_proto 0x557dc8: new; a message's full opacity */
+static f32 text_opacity = 100.0f;
+/* s2_proto 0x557dcc: new; the opacity the background gains or loses in a second (a queue that does not descend) */
+static f32 background_fade_speed = 280.0f;
+/* s2_proto 0x557dd0: new; the background's full opacity (was 64) */
+static f32 background_opacity = 76.8000031f /* 0x4299999a */;
+/* s2_proto 0x557dd4: new; the messages stand this much lower */
+static f32 text_offset_y = 4.0f;
+
+/* s2_proto 0x58d510: new; the messages' colours, six of 16 bytes; InitColorTable fills it. Its numbers: 0x58d514, 0x58d518, 0x58d51c, 0x58d520, 0x58d524, 0x58d528, 0x58d52c, 0x58d530, 0x58d534, 0x58d538, 0x58d53c, 0x58d540, 0x58d544, 0x58d548, 0x58d54c, 0x58d550, 0x58d554, 0x58d558, 0x58d55c, 0x58d560, 0x58d564, 0x58d568, 0x58d56c */
+static CPnt4D color_table[6];
+
 /* @socom-skeleton stub Tick__16C2DMessageStringFf */
 /* release 0x203620: deviating; source unchanged; the members are 4 further (the C2DString layout), GetString and SetTrans one slot further (C2D's SetNode) */
+/* s2_proto 0x22f7b0: deviating; a message fades in to 100 at first and out after its time, 280 a second each way (was: at 100 at once, out over 0.5 s) */
 void C2DMessageString::Tick(float dT)
 {
 	/* 0x201130 (C2DMessage_Q::Tick): the text is typed out while the typed string is shorter
-	 * than elapsed time * speed; once the message's time is up it fades out over 0.5 s */
+	 * than elapsed time * speed; it fades in until its time is up, then out */
 	m_elapsed += dT;
 	f32 typed = m_elapsed * m_ttySpeed;
 
-	while (m_length < typed && strlen(GetString()) < strlen(m_text.c_str()))
+	while (m_length < typed && strlen(m_string + m_firstCharPos) < strlen(m_text.c_str()))
 	{
-		AddCharacter(m_text.c_str()[strlen(GetString())]);
+		AddCharacter(m_text.c_str()[strlen(m_string + m_firstCharPos)]);
 		UpdatePos();
 	}
 
+	f32 opacity = m_color.w;
+
 	if (!(m_elapsed <= m_time))
 	{
-		f32 fade = (0.5f - (m_elapsed - m_time)) / 0.5f;
+		if (opacity != 0.0f)
+		{
+			opacity -= dT * text_fade_speed;
 
-		if (fade < 0.0f)
-			fade = 0.0f;
+			if (opacity < 0.0f)
+				opacity = 0.0f;
 
-		SetTrans(100.0f * fade);
+			SetTrans(opacity);
+		}
+	}
+	else if (opacity != text_opacity)
+	{
+		opacity += dT * text_fade_speed;
+
+		if (!(opacity <= text_opacity))
+			opacity = text_opacity;
+
+		SetTrans(opacity);
 	}
 }
 
 /* @socom-skeleton stub SetString__16C2DMessageStringFPCc */
 /* release 0x2035a0: deviating; source unchanged; m_text is at +0x98 (was +0x94: the C2DString layout) */
-void C2DMessageString::SetString(const char *text)
+/* s2_proto 0x22f730: deviating; the new argument localize goes to the string's SetString */
+void C2DMessageString::SetString(const char *text, bool localize)
 {
 	/* 0x2010b0: the visible string starts empty, the whole text is kept for Tick to type */
-	C2DString::SetString("");
+	C2DString::SetString("", localize);
 
 	if (text != NULL)
 		m_text.assign(text, strlen(text));
@@ -74,6 +104,7 @@ void C2DMessageString::SetString(const char *text)
 }
 
 /* @socom-skeleton body __ct__12C2DMessage_QFv */
+/* s2_proto 0x22f670: deviating; the three colours start at -1 (was 100); read by nothing any more */
 C2DMessage_Q::C2DMessage_Q()
 {
     m_scale = 1.0f;
@@ -83,9 +114,9 @@ C2DMessage_Q::C2DMessage_Q()
     m_maxtrans = 100.0f;
     m_transstep = 3.0f;
     m_time = 0;
-    m_green = 100;
-    m_blue = 100;
-    m_red = 100;
+    m_green = -1;
+    m_blue = -1;
+    m_red = -1;
     m_lowestbottom = m_top + 20;
     m_spacing = 20;
     m_centered = false;
@@ -98,21 +129,14 @@ C2DMessage_Q::C2DMessage_Q()
 
 /* @socom-skeleton body Init__12C2DMessage_QFP7C2DFontP8CRdrFile */
 /* release 0x203090: deviating; source unchanged; the bitmaps' SetTrans one slot further (+0x24, C2D's SetNode at +0x20) */
+/* s2_proto 0x22f280: deviating; fills the colour table; no "color" of the queue any more; the background's opacity is 76.8 (was 64) */
 void C2DMessage_Q::Init(C2DFont* font, CRdrFile* reader)
 {
+    InitColorTable();
     m_font = font;
 
     if (reader)
     {
-        auto color = zrdr_findtag(reader, "color");
-
-        if (color)
-        {
-            zrdr_findint(color, "red", &m_red);
-            zrdr_findint(color, "green", &m_green);
-            zrdr_findint(color, "blue", &m_blue);
-        }
-
         zrdr_findreal(reader, "scale", &m_scale);
         zrdr_findreal(reader, "fadetime", &m_transstep);
         zrdr_findint(reader, "left", &m_left);
@@ -163,12 +187,12 @@ void C2DMessage_Q::Init(C2DFont* font, CRdrFile* reader)
                 m_background1.Load(0.0f, 0.0f, 0.0f, 0.0f, handle);
                 m_background1.SetUV(1.0f, 1.0f, 0.0500000008f /* 0x3d4ccccd */, 0.0f);
                 m_background1.On(); /* 0x200dc8 / 0x200e30: vtable +0x1c, C2D::On */
-                m_background1.SetTrans(64);
+                m_background1.SetTrans(background_opacity);
 
                 m_background2.Load(0.0f, 0.0f, 0.0f, 0.0f, handle);
                 m_background2.SetUV(0.0500000008f /* 0x3d4ccccd */, 0.0f, 1.0f, 1.0f);
                 m_background2.On();
-                m_background2.SetTrans(64);
+                m_background2.SetTrans(background_opacity);
             }
 
             m_target_top = -m_YMargin;
@@ -179,8 +203,26 @@ void C2DMessage_Q::Init(C2DFont* font, CRdrFile* reader)
     }
 }
 
+/* s2_proto 0x22f590: new */
+void C2DMessage_Q::InitColorTable()
+{
+	color_table[0] = CPnt4D(128.0f, 128.0f, 128.0f, 100.0f); /* white */
+	color_table[1] = CPnt4D(128.0f, 128.0f, 64.0f, 100.0f);  /* yellow */
+	color_table[2] = CPnt4D(64.0f, 64.0f, 96.0f, 100.0f);    /* blue */
+	color_table[3] = CPnt4D(64.0f, 128.0f, 64.0f, 100.0f);   /* green */
+	color_table[4] = CPnt4D(128.0f, 64.0f, 32.0f, 100.0f);   /* orange */
+	color_table[5] = CPnt4D(128.0f, 64.0f, 64.0f, 100.0f);   /* red */
+}
+
+/* s2_proto 0x22f580: new */
+CPnt4D* C2DMessage_Q::GetColorTable()
+{
+	return color_table;
+}
+
 /* @socom-skeleton stub __dt__12C2DMessage_QFv */
 /* release 0x202f00: deviating; source unchanged; the inlined Clear_Messages clears m_font too (0x203004 (release)) */
+/* s2_proto 0x22f1d0: deviating; compiler only; Clear_Messages is called (was inline) */
 C2DMessage_Q::~C2DMessage_Q()
 {
 	/* 0x200a10: the messages are deleted (Clear_Messages inline), then the bitmaps and C2D */
@@ -189,6 +231,7 @@ C2DMessage_Q::~C2DMessage_Q()
 
 /* @socom-skeleton stub Clear_Messages__12C2DMessage_QFv */
 /* release 0x202e10: deviating; m_font is cleared once the list is empty */
+/* s2_proto 0x22f100: deviating; compiler only; the list's functions inline */
 void C2DMessage_Q::Clear_Messages()
 {
 	/* 0x200920 (ReOpen_Unload1, CHUD::ReleaseHUD): every queued message leaves the list and
@@ -210,6 +253,7 @@ void C2DMessage_Q::Clear_Messages()
 
 /* @socom-skeleton stub LastMessage__12C2DMessage_QFv */
 /* release 0x202d80: deviating; source unchanged; m_text is at +0x98 (was +0x94: the C2DString layout) */
+/* s2_proto 0x22f080: deviating; compiler only; the list's functions inline; m_text is at +0xa0 */
 char * C2DMessage_Q::LastMessage()
 {
 	/* 0x200890 (CZKit::PickupAmmo): the newest message's whole text, else "" */
@@ -231,60 +275,19 @@ void C2DMessage_Q::SetBkgColor(f32 r, f32 g, f32 b)
     m_background2.SetColor(r, g, b);
 }
 
-/* release 0x202ce0: new; Add_Message (name sheet row 182, accepted 2026-12-03, approved-names.tsv); guess: the arguments (text, red, green, blue, centered, scale) */
-void C2DMessage_Q::Add_Message(const char *text, int red, int green, int blue, bool centered, float scale)
-{
-	/* zAnimMessageTick (zAnim) where the prototype called the (text, r, g, b) one: the queue's
-	   fade time, the queue's scale for 0 */
-	if (scale == 0.0f)
-		scale = m_scale;
-
-	Add_Message(text, red, green, blue, (s32)m_transstep, centered, scale);
-}
-
-/* release 0x202ca0: new; Add_Message (name sheet row 181, accepted 2026-12-03, approved-names.tsv); guess: the arguments (text, centered, scale) */
-void C2DMessage_Q::Add_Message(const char *text, bool centered, float scale)
-{
-	/* zAnimMessageTick (zAnim) where the prototype called the (text, time) one: the queue's
-	   colour and fade time, the queue's scale for 0 */
-	if (scale == 0.0f)
-		scale = m_scale;
-
-	Add_Message(text, m_red, m_green, m_blue, (s32)m_transstep, centered, scale);
-}
-
-/* @socom-skeleton stub Add_Message__12C2DMessage_QFPCci */
-/* release 0x202c70: deviating; a forwarder to the general Add_Message 0x202810 (release) with the queue's colour and scale, not centred (the body moved there) */
-void C2DMessage_Q::Add_Message(const char *text, int time)
-{
-	/* 0x2004b0 (zAnimMessageTick, ammo, subtitles...): a message in the queue's colour (red,
-	 * green, blue), shown for time seconds (0: the queue's fade time) */
-	if (time == 0)
-		time = (s32)m_transstep;
-
-	Add_Message(text, m_red, m_green, m_blue, time, false, m_scale);
-}
-
-/* @socom-skeleton stub Add_Message__12C2DMessage_QFPCciii */
-/* release 0x202c50: deviating; a forwarder to the general Add_Message 0x202810 (release) with the queue's fade time and scale, not centred (the body moved there) */
-void C2DMessage_Q::Add_Message(const char *text, int red, int green, int blue)
-{
-	/* 0x200130 (MESSAGE with a colour, OnDeath, remote messages): as Add_Message(text, time)
-	 * with the given colour and the queue's fade time */
-	Add_Message(text, red, green, blue, (s32)m_transstep, false, m_scale);
-}
-
 /* release 0x202810: new; the general Add_Message (name sheet row 180, accepted 2026-12-03, approved-names.tsv); guess: the arguments (text, red, green, blue, time, centered, scale; where the float stands among them is not known) */
-void C2DMessage_Q::Add_Message(const char *text, int red, int green, int blue, int time, bool centered, float scale)
+/* s2_proto 0x22eab0: deviating; the colour is a row of the colour table; a scale given counts 1.143 times, 0 is the queue's; time 0 is the queue's fade time; the text is localized; the message starts invisible; a queue that does not descend fades its background instead of starting the descent */
+void C2DMessage_Q::Add_Message(const char *text, u8 color, bool centered, int time, float scale)
 {
 	/* the prototype's two Add_Message bodies made one (the release's four overloads forward
 	 * to it): with a font and the queue enabled a new message (its text after leading blanks)
-	 * in the given colour, opacity 100, shown for time seconds, typed at the queue's TtySpeed,
+	 * in the given colour, opacity 0 (Tick fades it in), shown for time seconds, typed at the queue's TtySpeed,
 	 * at the given scale, centred in the queue's box when asked. A message wider than
 	 * m_maxlength (less both X margins and 8) and holding a space is cut at the last space
 	 * that fits (spaces before it skipped), the rest (from that space) queued by a recursive
 	 * call; when no space is left before the cut the message is dropped. Else the queue
-	 * starts its descent. */
+	 * starts its descent. SOCOM 2: ELF quirk kept: whether the message is too wide is measured
+	 * on the localized text, but the cut text and the rest are taken from the given one */
 	if (m_font == NULL || !m_bEnabled)
 		return;
 
@@ -295,20 +298,25 @@ void C2DMessage_Q::Add_Message(const char *text, int red, int green, int blue, i
 
 	C2DMessageString *msg = new C2DMessageString;
 	C2DString probe;
+	f32 used_scale = scale == 0.0f ? m_scale : 1.1429f /* 0x3f924a8c */ * scale;
 
-	msg->SetString(shown);
-	msg->m_scale = scale;
+	if (time == 0)
+		time = (s32)m_transstep;
+
+	msg->SetString(shown, true);
+	msg->m_scale = used_scale;
 	msg->SetFont(m_font);
-	msg->m_color.x = (f32)red;
-	msg->m_color.y = (f32)green;
-	msg->m_color.z = (f32)blue;
+	msg->m_color.x = color_table[color].x;
+	msg->m_color.y = color_table[color].y;
+	msg->m_color.z = color_table[color].z;
+	msg->m_color.w = color_table[color].w;
 	msg->m_time = (f32)time;
-	msg->SetTrans(100.0f);
+	msg->SetTrans(0.0f);
 	msg->UpdatePos();
 	msg->m_ttySpeed = m_TtySpeed;
 	msg->m_isCentered = centered;
-	probe.C2DString::SetString(shown);
-	probe.m_scale = scale;
+	probe.C2DString::SetString(shown, true);
+	probe.m_scale = used_scale;
 	probe.SetFont(m_font);
 	probe.UpdatePos();
 	strlen(text); /* ELF: result unused */
@@ -317,7 +325,7 @@ void C2DMessage_Q::Add_Message(const char *text, int red, int green, int blue, i
 
 	if (maxlength != 0.0f && !(probe.m_length <= (f32)limit) && strstr(text, " ") != NULL)
 	{
-		probe.C2DString::SetString("");
+		probe.C2DString::SetString("", true);
 		probe.UpdatePos();
 		s32 i = 0;
 
@@ -343,41 +351,102 @@ void C2DMessage_Q::Add_Message(const char *text, int red, int green, int blue, i
 		char first[512];
 		strncpy(first, text, i);
 		first[i] = '\0';
-		msg->SetString(first);
+		msg->SetString(first, true);
 		msg->UpdatePos();
+		msg->SetTrans(0.0f);
 		push_back(msg);
 
 		if (text[i] != '\0')
-			Add_Message(text + i, red, green, blue, time, centered, scale);
+			Add_Message(text + i, color, centered, time, scale);
 
 		return;
 	}
 
-	m_target_top = (f32)m_top;
-	m_moveTime = 0.0f;
+	ScrollDown(0.0f);
 	m_displayTime = 0.0f;
-	m_Distance = m_target_top - (f32)m_cur_top;
-	m_displayTime = 0.0f;
+	msg->SetTrans(0.0f);
 	push_back(msg);
 }
 
-/* @socom-skeleton body ScrollUp__12C2DMessage_QFv */
-void C2DMessage_Q::ScrollUp()
+/* release 0x202ce0: new; Add_Message (name sheet row 182, accepted 2026-12-03, approved-names.tsv); guess: the arguments (text, red, green, blue, centered, scale) */
+/* In SOCOM 2: gone; the one Add_Message left does its work */
+
+/* release 0x202ca0: new; Add_Message (name sheet row 181, accepted 2026-12-03, approved-names.tsv); guess: the arguments (text, centered, scale) */
+/* In SOCOM 2: gone; the one Add_Message left does its work */
+
+/* @socom-skeleton stub Add_Message__12C2DMessage_QFPCci */
+/* release 0x202c70: deviating; a forwarder to the general Add_Message 0x202810 (release) with the queue's colour and scale, not centred (the body moved there) */
+/* s2_proto: removed; the queue has no colour of its own; the one Add_Message left does its work */
+
+/* @socom-skeleton stub Add_Message__12C2DMessage_QFPCciii */
+/* release 0x202c50: deviating; a forwarder to the general Add_Message 0x202810 (release) with the queue's fade time and scale, not centred (the body moved there) */
+/* s2_proto: removed; a message takes a row of the colour table; the one Add_Message left does its work */
+
+/* Written out in Tick and Add_Message in SOCOM 2; guess: that it is a function, and its name */
+inline void C2DMessage_Q::ScrollDown(f32 dT)
 {
-    /* 0x200100: the distance in floats from the converted target (sub.s 0x200120) */
-    m_target_top = -m_YMargin;
-    m_Distance = m_target_top - (f32)m_cur_top;
-    m_moveTime = 0;
+	if (!m_descends)
+	{
+		/* the background fades out */
+		f32 opacity = m_background1.GetTrans();
+
+		if (opacity != 0.0f)
+		{
+			opacity -= dT * background_fade_speed;
+
+			if (opacity < 0.0f)
+				opacity = 0.0f;
+
+			m_background1.SetTrans(opacity);
+			m_background2.SetTrans(opacity);
+		}
+	}
+	else
+	{
+		m_target_top = (f32)m_top;
+		m_moveTime = 0.0f;
+		m_displayTime = 0.0f;
+		m_Distance = m_target_top - (f32)m_cur_top;
+	}
+}
+
+/* @socom-skeleton body ScrollUp__12C2DMessage_QFv */
+/* s2_proto 0x22e9e0: deviating; a new argument, the frame time: a queue that does not descend fades its background in with it */
+void C2DMessage_Q::ScrollUp(f32 dT)
+{
+    if (!m_descends)
+    {
+        f32 opacity = m_background1.GetTrans();
+
+        if (opacity != background_opacity)
+        {
+            opacity += dT * background_fade_speed;
+
+            if (!(opacity <= background_opacity))
+                opacity = background_opacity;
+
+            m_background1.SetTrans(opacity);
+            m_background2.SetTrans(opacity);
+        }
+    }
+    else
+    {
+        /* 0x200100: the distance in floats from the converted target (sub.s 0x200120) */
+        m_target_top = -m_YMargin;
+        m_Distance = m_target_top - (f32)m_cur_top;
+        m_moveTime = 0;
+    }
 }
 
 /* @socom-skeleton stub Tick__12C2DMessage_QFf */
 /* release 0x2023f0: deviating; source unchanged; the messages' Tick one slot further (C2D's SetNode), their members 4 further (the C2DString layout), the float-to-int conversions inline (cvt.w.s, were fptosi calls) */
+/* s2_proto 0x22e3d0: deviating; a queue that does not descend fades its background in while it holds a message and out when it is empty; a message goes when it has faded out (was 0.5 s past its time); the class test reads C2D's RTTI, 0x51bf28 */
 void C2DMessage_Q::Tick(float dT)
 {
 	/* 0x1ffd20 (CHUD::HudTick): while on, every message ticks; a descending queue holds at
 	 * m_top for the fade time after the last message, then slides back up (1 s); a
 	 * non-descending one stays at m_top. Over m_maxsize the oldest message goes; a message
-	 * 0.5 s past its time is removed, and the last one leaving starts the slide up. */
+	 * past its time and faded out is removed, and the last one leaving starts the slide up. */
 	if (!IsOn())
 		return;
 
@@ -390,12 +459,15 @@ void C2DMessage_Q::Tick(float dT)
 	if (!m_descends)
 	{
 		m_cur_top = m_top;
+
+		if (size() != 0)
+			ScrollUp(dT);
+		else
+			ScrollDown(dT);
 	}
 	else if (!(m_displayTime <= m_transstep) && m_cur_top == m_top)
 	{
-		m_target_top = (f32)-m_YMargin;
-		m_Distance = m_target_top - (f32)m_cur_top;
-		m_moveTime = 0.0f;
+		ScrollUp(0.0f);
 		m_displayTime = 0.0f;
 	}
 	else if (m_moveTime <= 1.0f)
@@ -422,17 +494,13 @@ void C2DMessage_Q::Tick(float dT)
 		iterator next = it;
 		++next;
 
-		if (msg != NULL && !(msg->m_elapsed <= msg->m_time + 0.5f))
+		if (msg != NULL && !(msg->m_elapsed <= msg->m_time) && msg->m_color.w == 0.0f)
 		{
 			next = erase(it);
 			delete msg;
 
 			if (empty())
-			{
-				m_target_top = (f32)-m_YMargin;
-				m_Distance = m_target_top - (f32)m_cur_top;
-				m_moveTime = 0.0f;
-			}
+				ScrollUp(0.0f);
 		}
 
 		it = next;
@@ -441,12 +509,12 @@ void C2DMessage_Q::Tick(float dT)
 
 /* @socom-skeleton stub Draw__12C2DMessage_QFPQ23zdb7CCamera */
 /* release 0x202030: deviating; a message of its own centred (m_isCentered) is placed at the middle of the queue's box (m_left + m_maxlength / 2) */
+/* s2_proto 0x22dfc0: deviating; the messages stand 4 lower and the closer the larger they are; their opacity is set as it is and they measure themselves when drawn (no Update) */
 void C2DMessage_Q::Draw(zdb::CCamera *camera)
 {
 	/* 0x1ff9a0: while on, the two background halves around the queue (left-aligned from
 	 * m_left, or centred on it), then the messages newest first upwards from m_cur_top by
-	 * m_spacing (centred ones by half their length; positions x16), each Update'd with its
-	 * opacity kept, then drawn (C2D::Draw). The release (0x202030 (release)) places a message that is
+	 * m_spacing (centred ones by half their length), then drawn (C2D::Draw). The release (0x202030 (release)) places a message that is
 	 * centred itself (Add_Message's new argument) at the middle of the box */
 	if (!IsOn())
 		return;
@@ -470,32 +538,33 @@ void C2DMessage_Q::Draw(zdb::CCamera *camera)
 	m_background1.Draw(camera);
 	m_background2.Draw(camera);
 	s32 index = 0;
+	f32 offset = 0.0f;
 
 	for (reverse_iterator it = rbegin(); it != rend(); ++it, index++)
 	{
 		C2DString *msg = static_cast<C2DString *>(*it); /* ELF: no type test */
-		s32 y = m_cur_top - index * m_spacing;
+		f32 font_scale = msg->m_font == NULL ? 1.0f : msg->m_font->m_scale_factor;
+		/* the distance grows by the index too: 0, 1, 3, 6 ... pixels */
+		offset += (f32)index + (f32)m_spacing * (m_font->m_scale_factor - msg->m_scale * font_scale);
+		s32 y = (s32)(((f32)m_cur_top + text_offset_y) - (f32)(index * m_spacing) - offset);
 
-		if (msg->m_isCentered)
-			msg->m_pos.x = (s32)((f32)m_left + m_maxlength / 2.0f) * 16;
-		else if (!m_centered)
-			msg->m_pos.x = m_left * 16;
+		if (!m_centered && !msg->m_isCentered)
+			msg->SetPos(m_left, y);
+		else if (!msg->m_isCentered)
+			msg->SetPos((s32)((f32)m_left - msg->m_length / 2.0f), y);
 		else
-			msg->m_pos.x = (s32)((f32)m_left - msg->m_length / 2.0f) * 16;
+			msg->SetPos((s32)((f32)m_left + m_maxlength / 2.0f), y);
 
-		msg->m_pos.y = y * 16;
-		f32 trans = msg->m_color.w;
-		msg->Update();
-		msg->SetTrans(trans);
+		msg->SetTrans(msg->m_color.w);
 	}
 
 	C2D::Draw(camera);
 }
 
 /* release 0x201f90: new; SetColor (name sheet row 179, accepted 2026-12-03, approved-names.tsv) */
-void C2DMessage_Q::SetColor(const CPnt4D& color)
-{
-	/* CHUD::Tick (three times): every queued message takes the colour (rgba) */
-	for (iterator it = begin(); it != end(); ++it)
-		static_cast<C2DString *>(*it)->m_color = color; /* ELF: no type test */
-}
+/* In SOCOM 2: gone; its only caller, CHUD::Tick, has no call of it any more */
+
+/* s2_proto: removed; (0x466648) the string "color", and 0x466650 "red", 0x466658 "green", 0x466660 "blue": Init reads no colour any more */
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x54ac80: new; the unit's static initialiser: color_table */

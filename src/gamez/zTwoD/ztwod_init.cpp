@@ -20,6 +20,7 @@
 #include "gamez/zMath/zmath.h"
 #include "gamez/zNode/node_assetlib.h"
 #include "gamez/zReader/zrdr.h"
+#include "gamez/zVideo/zvid.h"
 #include "ztwod.h"
 /* @socom-skeleton end include */
 
@@ -32,31 +33,46 @@ f32 C2D::m_fYPixel;
 /* @socom-skeleton stub m_topx__3C2D */
 f32 C2D::m_topx;
 
+f32 C2D::m_botx; /* at 0x559990 (s2), an address the data map has no row for */
+
 /* @socom-skeleton stub m_botx__3C2D */
-f32 C2D::m_botx;
+/* s2_proto: removed; (0x48e464 (release)) in the map only: the object above is the same one */
 
 /* @socom-skeleton stub m_topy__3C2D */
 f32 C2D::m_topy;
 
 /* @socom-skeleton stub m_boty__3C2D */
+/* s2_proto: removed; (0x48e46c (release)) in the map only: the object below is the same one */
+
+/* s2_proto 0x559994: new; in the map only, as above */
 f32 C2D::m_boty;
 
 /* @socom-skeleton stub m_p2dcamera__3C2D */
 zdb::CCamera* C2D::m_p2dcamera;
 
+/* SOCOM 2: new, 0x559980 (s2) (no row in the data map): 1.0 (Init), read by nothing; guess: the name */
+static f32 unused_scale_x;
+/* s2_proto 0x559984: new; as unused_scale_x */
+static f32 unused_scale_y;
+
 /* @socom-skeleton body Init__3C2DFv */
+/* s2_proto 0x365060: deviating; the edges and the scale of the 2D coordinates come from the render size and the aspect (were 1728, 2368, 1824, 2272 and 1.0) */
 void C2D::Init()
 {
-	m_topx = 1728.0f;
-	m_botx = 2368.0f;
-	m_topy = 1824.0f;
-	m_boty = 2272.0f;
-	m_fXPixel = 1.0f; /* 0x303c84/0x303c88: both 1.0 (0x3f800000) */
-	m_fYPixel = 1.0f;
+	/* around the middle of the GS window (2048, 2048); a menu's 640 pixels are the render width */
+	m_topx = 2048.0f - 0.5f * (f32)zVid.renderWidth;
+	m_botx = 2048.0f + 0.5f * (f32)zVid.renderWidth;
+	m_topy = 2048.0f - 0.5f * (f32)zVid.renderHeight;
+	m_boty = 2048.0f + 0.5f * (f32)zVid.renderHeight;
+	unused_scale_x = 1.0f;
+	unused_scale_y = 1.0f;
+	m_fYPixel = zVid.aspect[1];
+	m_fXPixel = (f32)zVid.renderWidth / 640.0f;
 }
 
 /* @socom-skeleton body Open__3C2DFv */
 /* release 0x31abb0: deviating; source unchanged; the 2D camera is 1376 bytes (was 1312: zCamera's CCamera layout) */
+/* s2_proto 0x365010: deviating; the 2D camera is 1392 bytes (zCamera) */
 void C2D::Open()
 {
 	if (m_p2dcamera == NULL)

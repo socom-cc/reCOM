@@ -56,8 +56,7 @@ void PoseBitmap::Init(zdb::CWorld *world)
 	push_back(&m_text);
 	m_trans = 127.0f;
 	m_text.SetString("STAND");
-	m_text.m_pos.x = (s32)m_posx << 4;
-	m_text.m_pos.y = (s32)m_posy << 4;
+	m_text.SetPos((s32)m_posx, (s32)m_posy);
 	SetTrans(128.0f);
 }
 
@@ -119,8 +118,7 @@ void PoseBitmap::Tick(float dT)
 			if (word != NULL)
 			{
 				m_text.SetString(word);
-				m_text.m_pos.x = (s32)m_posx << 4;
-				m_text.m_pos.y = (s32)m_posy << 4;
+				m_text.SetPos((s32)m_posx, (s32)m_posy);
 			}
 
 			return;

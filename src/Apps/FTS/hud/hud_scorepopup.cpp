@@ -675,7 +675,7 @@ bool hudOpenHelpPopup(HelpPopupDef *def)
 	control->SetMenuState(statePauseTestMenu);
 	g_fPopupTime = 0.0f;
 	control->StopRumbler();
-	g_bmpPopupBackground.m_hasTexture = false;
+	g_bmpPopupBackground.SetHasTexture(false);
 	s32 x = def->m_pos.x;
 	s32 y = def->m_pos.y;
 	s32 bottom = y + def->m_size.y;
@@ -842,7 +842,7 @@ void CTeamDisplay::SetupTeam(float top, float red, float green, float blue, cons
 	 * each */
 	f32 left = 3.0f + (f32)g_iBoxLeftX;
 	f32 right = (f32)g_iBoxRightX - 3.0f;
-	_bmpTitleBg.m_hasTexture = false;
+	_bmpTitleBg.SetHasTexture(false);
 	_bmpTitleBg.SetColor(red, green, blue);
 	f32 bottom = 25.0f + top;
 	_bmpTitleBg.Load(left, 3.0f + top, right, bottom, NULL);

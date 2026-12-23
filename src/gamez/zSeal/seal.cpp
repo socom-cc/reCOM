@@ -3754,7 +3754,7 @@ void CZSealBody::AnnounceKill()
 		char text[264];
 		sprintf(text, "%s fragged %s with %s", killer->m_display_name, m_display_name,
 			CZWeapon::GetWeaponName((EQUIP_ITEM)(u8)m_killer_weapon_index));
-		theMission.m_messenger.Add_Message(text, 255, 74, 8);
+		theMission.m_messenger.Add_Message(text, 0, false, 0, 0.0f);
 	}
 
 	if (ftsGetPlayer() == this)

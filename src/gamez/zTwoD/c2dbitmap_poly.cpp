@@ -40,6 +40,7 @@ static float r[4] = {1.0f, 0.0f, 0.0f, 1.0f}; /* the last rotation: cos, -sin, s
 
 /* @socom-skeleton stub __ct__13C2DBitmapPolyFv */
 /* release 0x315640: deviating; source unchanged; the vtables' addresses, SetTrans one slot further */
+/* s2_proto 0x358ee0: deviating; compiler only; the C2D constructor is called (was inline) */
 C2DBitmapPoly::C2DBitmapPoly()
 {
 	/* 0x2fe6f0: two triangles (v0 v1 v2) and (v0 v2 v3) of a quad, UVs for the corners
@@ -52,6 +53,34 @@ C2DBitmapPoly::C2DBitmapPoly()
 	SetTrans(128.0f);
 }
 
+/* s2_proto 0x3575b0: new; both triangles'; this object's own bit stays as it was */
+void C2DBitmapPoly::SetHasTexture(bool enable)
+{
+	m_tris[0].SetHasTexture(enable);
+	m_tris[1].SetHasTexture(enable);
+}
+
+/* s2_proto 0x357600: new; both triangles'; this object's own bit stays as it was */
+void C2DBitmapPoly::SetAA(bool enable)
+{
+	m_tris[0].SetAA(enable);
+	m_tris[1].SetAA(enable);
+}
+
+/* s2_proto 0x357650: new; both triangles'; this object's own bit stays as it was */
+void C2DBitmapPoly::SetIsTrans(bool enable)
+{
+	m_tris[0].SetIsTrans(enable);
+	m_tris[1].SetIsTrans(enable);
+}
+
+/* s2_proto 0x3576a0: new; both triangles'; this object's own bit stays as it was */
+void C2DBitmapPoly::SetOn(bool enable)
+{
+	m_tris[0].SetOn(enable);
+	m_tris[1].SetOn(enable);
+}
+
 /* @socom-skeleton body Load__13C2DBitmapPolyFffffffffPQ23zdb8CTexture */
 void C2DBitmapPoly::Load(f32 v0x, f32 v0y, f32 v1x, f32 v1y, f32 v2x, f32 v2y, f32 v3x, f32 v3y, zdb::CTexture* texture)
 {
@@ -62,14 +91,16 @@ void C2DBitmapPoly::Load(f32 v0x, f32 v0y, f32 v1x, f32 v1y, f32 v2x, f32 v2y, f
 }
 
 /* @socom-skeleton body Draw__13C2DBitmapPolyFPQ23zdb7CCamera */
+/* s2_proto 0x358dc0: deviating; the children are drawn too */
 void C2DBitmapPoly::Draw(zdb::CCamera* camera)
 {
-	/* 0x2fe5e0: both triangles through their virtual Draw; no children */
+	/* 0x2fe5e0: both triangles through their virtual Draw, then the children */
 	if (!IsOn())
 		return;
 
 	m_tris[0].Draw(camera);
 	m_tris[1].Draw(camera);
+	C2D::Draw(camera);
 }
 
 /* @socom-skeleton stub SetPos__13C2DBitmapPolyFffffffff */
@@ -80,7 +111,14 @@ void C2DBitmapPoly::SetPos(float v0x, float v0y, float v1x, float v1y, float v2x
 	m_tris[1].SetPos(v0x, v0y, v2x, v2y, v3x, v3y);
 }
 
+/* s2_proto 0x358bb0: new; the rectangle width x height with its upper left corner at (x, y) */
+void C2DBitmapPoly::SetPos(float x, float y, float width, float height)
+{
+	SetPos(x, y, x, y + height, x + width, y + height, x + width, y);
+}
+
 /* @socom-skeleton stub SetCenterPos__13C2DBitmapPolyF5PNT2Dff */
+/* s2_proto 0x358b00: deviating; compiler only; C2D's size */
 void C2DBitmapPoly::SetCenterPos(PNT2D center, float width, float height)
 {
 	/* 0x2fe4a0: the quad width x height around center: (left, top) (left, bottom)
@@ -120,11 +158,39 @@ void C2DBitmapPoly::SetColor(f32 r, f32 g, f32 b)
 
 /* @socom-skeleton body SetTrans__13C2DBitmapPolyFf */
 /* release 0x315220: deviating; source unchanged; the triangles' SetTrans one slot further (C2D's SetNode) */
+/* s2_proto 0x358910: deviating; the object counts as blended itself */
 void C2DBitmapPoly::SetTrans(f32 transparency)
 {
 	/* 0x2fe2d0: virtual on both triangles */
 	m_tris[0].SetTrans(transparency);
 	m_tris[1].SetTrans(transparency);
+	m_isTrans = true;
+}
+
+/* s2_proto 0x358810: new; the alpha of one corner of the quad (in SetPos' order); the corners 0 and 2
+ * belong to both triangles */
+void C2DBitmapPoly::SetTrans(f32 transparency, u32 corner)
+{
+	switch (corner)
+	{
+	case 0:
+		m_tris[0].SetTrans(transparency, 0);
+		m_tris[1].SetTrans(transparency, 0);
+		break;
+	case 1:
+		m_tris[0].SetTrans(transparency, 1);
+		break;
+	case 2:
+		m_tris[0].SetTrans(transparency, 2);
+		m_tris[1].SetTrans(transparency, 1);
+		break;
+	default:
+		m_tris[1].SetTrans(transparency, 3); /* its last vertex: 2 */
+		break;
+	}
+
+	m_isTrans = true;
+	m_isGouraud = true;
 }
 
 /* @socom-skeleton stub GetTrans__13C2DBitmapPolyFv */
@@ -136,6 +202,7 @@ float C2DBitmapPoly::GetTrans()
 
 /* @socom-skeleton stub SetUseFrameBufferAlpha__13C2DBitmapPolyFb */
 /* release 0x3151a0: deviating; source unchanged; the triangles' SetUseFrameBufferAlpha one slot further (C2D's SetNode) */
+/* s2_proto 0x358790: deviating; compiler only; C2D's flags and size; the virtual slot +0x58 (C2D's four new ones) */
 void C2DBitmapPoly::SetUseFrameBufferAlpha(bool enable)
 {
 	/* 0x2fe250 */
@@ -154,6 +221,7 @@ static inline void c2dbitmappoly_copy(f32* to, const f32* from)
 }
 
 /* @socom-skeleton stub FlipImage_Xaxis__13C2DBitmapPolyFv */
+/* s2_proto 0x3586c0: deviating; compiler only; C2D's size */
 void C2DBitmapPoly::FlipImage_Xaxis()
 {
 	/* 0x2fe180: the quad's corner order mirrored (the image flips), as these copies */
@@ -169,6 +237,7 @@ void C2DBitmapPoly::FlipImage_Xaxis()
 }
 
 /* @socom-skeleton stub FlipImage_Yaxis__13C2DBitmapPolyFv */
+/* s2_proto 0x3585f0: deviating; compiler only; C2D's size */
 void C2DBitmapPoly::FlipImage_Yaxis()
 {
 	/* 0x2fe0b0 */
@@ -184,6 +253,7 @@ void C2DBitmapPoly::FlipImage_Yaxis()
 }
 
 /* @socom-skeleton stub FlipImage_XYaxis__13C2DBitmapPolyFv */
+/* s2_proto 0x358560: deviating; compiler only; C2D's size */
 void C2DBitmapPoly::FlipImage_XYaxis()
 {
 	/* 0x2fe020 */
@@ -238,6 +308,7 @@ static void c2dbitmappoly_rotate(C2DPoly* tris)
 }
 
 /* @socom-skeleton stub Rotate_Zaxis__13C2DBitmapPolyFf */
+/* s2_proto 0x358270: deviating; compiler only; C2D's size */
 void C2DBitmapPoly::Rotate_Zaxis(float degrees)
 {
 	/* 0x2fdd30: rotate about the quad's centre by degrees (r keeps the matrix) */
@@ -252,6 +323,7 @@ void C2DBitmapPoly::Rotate_Zaxis(float degrees)
 }
 
 /* @socom-skeleton stub Rotate_Zaxis__13C2DBitmapPolyFff */
+/* s2_proto 0x357fd0: deviating; compiler only; C2D's size */
 void C2DBitmapPoly::Rotate_Zaxis(float sine, float cosine)
 {
 	/* 0x2fda90: as Rotate_Zaxis(degrees) with the sine and cosine given */
@@ -264,21 +336,21 @@ void C2DBitmapPoly::Rotate_Zaxis(float sine, float cosine)
 
 /* port: 0x2fd190 (declared in ztwod.h) */
 /* release 0x314110: deviating; source unchanged; the children's GetAssetLibs one slot further (C2D's SetNode) */
+/* s2_proto 0x357e40: deviating; a library not in the list yet is added (SOCOM 1 never added one: the search's end was compared with NULL) */
 void C2DBitmapPoly::GetAssetLibs(C2D::CLibList& libs)
 {
-	/* 0x2fd190: the texture's asset library (ELF quirk: added only when the search result
-	 * is a NULL pointer, see C2DBitmap::GetAssetLibs), then the children's */
+	/* 0x2fd190: the texture's asset library, then the children's */
 	if (m_texture != NULL && m_texture->m_AssetLib != NULL)
 	{
 		zdb::CAssetLib* lib = m_texture->m_AssetLib;
-		zdb::CAssetLib** i = libs.data();
-		zdb::CAssetLib** last = i + libs.size();
+		C2D::CLibList::iterator i = libs.begin();
+		C2D::CLibList::iterator last = libs.end();
 
 		while (i != last && *i != lib)
-			i++;
+			++i;
 
-		if (i == NULL)
-			libs.insert(libs.end(), lib);
+		if (i == libs.end())
+			libs.push_back(lib);
 	}
 
 	for (auto c = begin(); c != end(); ++c)
@@ -287,6 +359,7 @@ void C2DBitmapPoly::GetAssetLibs(C2D::CLibList& libs)
 
 /* @socom-skeleton stub SetSegments__15C2DWidePolylineFP6CPtItrf */
 /* release 0x3142f0: deviating; source unchanged; the two square roots inline (sqrt.s, were double sqrt calls), the segments' SetTrans one slot further */
+/* s2_proto 0x3577d0: deviating; the quads are told that they have no texture */
 void C2DWidePolyline::SetSegments(CPtItr *it, float width)
 {
 	/* 0x2fd370: one quad (a new C2DBitmapPoly, untextured) per segment of the iterator's
@@ -368,6 +441,7 @@ void C2DWidePolyline::SetSegments(CPtItr *it, float width)
 		}
 
 		C2DBitmapPoly* quad = new C2DBitmapPoly;
+		quad->SetHasTexture(false);
 		_vecSegments.push_back(quad);
 		/* 0x2fd9c0 / 0x2fd9e0: the quad's corners in the constructor's (v0 v1 v2) (v0 v2 v3)
 		   order, v0 curL, v1 prevL, v2 prevR, v3 curR */
@@ -381,3 +455,10 @@ void C2DWidePolyline::SetSegments(CPtItr *it, float width)
 		prevR = curR;
 	}
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x357f10: new; library instance; std::vector<zdb::CAssetLib*>::push_back */
+/* s2_proto 0x357f30: new; library instance; std::vector<zdb::CAssetLib*>::iterator::operator== */
+/* s2_proto 0x357f50: new; library instance; std::find<zdb::CAssetLib**,zdb::CAssetLib*> */
+/* s2_proto 0x357fa0: new; library instance; std::vector<zdb::CAssetLib*>::end */
+/* s2_proto 0x357fc0: new; library instance; std::vector<zdb::CAssetLib*>::begin */

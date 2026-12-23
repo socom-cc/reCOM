@@ -3276,7 +3276,7 @@ void CZKit::HandleFireWeapon(int index, float power, float delay)
 		}
 		else
 		{
-			theMission.m_messenger.Add_Message("Max Claymores Placed (4)", 0); /* the release's @6888 (0x46b510 (release), 0x2b78ac (release)); the prototype's "Max Remote Explosives Placed [4]" */
+			theMission.m_messenger.Add_Message("Max Claymores Placed (4)", 2, false, 0, 0.0f); /* the release's @6888 (0x46b510 (release), 0x2b78ac (release)); the prototype's "Max Remote Explosives Placed [4]" */
 		}
 	}
 	else if (id == EQUIP_ITEM::SATCHEL_CHARGE)
@@ -4337,7 +4337,7 @@ void CZKit::PickupMPBomb()
 	AddAmmo(slot, 1);
 
 	if (m_body->m_control != NULL && static_cast<CSealCtrl *>(m_body->m_control)->IsPlayer())
-		theMission.m_messenger.Add_Message(weapon->GetName(), 0);
+		theMission.m_messenger.Add_Message(weapon->GetName(), 0, false, 0, 0.0f);
 
 	if (m_rldsnd != NULL)
 		m_rldsnd->PlaySound(NULL, 255);
@@ -4527,7 +4527,7 @@ void CZKit::PickupAmmo(CZFTSWeapon *weapon, CZAmmo *ammo, int *rounds)
 	{
 		/* 0x2a64b4: the ammo's name in the ammo messenger, unless it is the newest line */
 		if (strcasecmp(theMission.m_ammoMessenger.LastMessage(), ammo->GetName()) != 0) /* ammo unchecked (0x2a64c4) */
-			theMission.m_ammoMessenger.Add_Message(ammo->GetName(), 0);
+			theMission.m_ammoMessenger.Add_Message(ammo->GetName(), 0, false, 0, 0.0f);
 	}
 }
 

@@ -36,6 +36,7 @@
 
 /* @socom-skeleton body __ct__7C2DPolyFv */
 /* release 0x318630: deviating; source unchanged; the vtables' addresses, SetTrans one slot further */
+/* s2_proto 0x361690: deviating; the new m_drawFlags */
 C2DPoly::C2DPoly()
 {
 	/* 0x3016d0: the C2D defaults, placeholder vertices (w 1), UVs (Q 1), white at alpha
@@ -79,6 +80,7 @@ C2DPoly::C2DPoly()
 
 	m_texture = NULL;
 	m_isTrans = true;
+	m_drawFlags |= 0x40;
 
 	for (int i = 0; i < 3; i++)
 	{
@@ -88,6 +90,51 @@ C2DPoly::C2DPoly()
 	}
 
 	SetTrans(128.0f);
+	GetDrawFlags(&m_drawFlags, 3); /* a TRIANGLE */
+}
+
+/* s2_proto 0x361540: new */
+void C2DPoly::SetOn(bool enable)
+{
+	m_isGouraud = enable;
+
+	if (enable)
+		m_drawFlags |= 0x8; /* IIP */
+	else
+		m_drawFlags &= ~0x8;
+}
+
+/* s2_proto 0x361590: new */
+void C2DPoly::SetIsTrans(bool enable)
+{
+	m_isTrans = enable;
+
+	if (enable)
+		m_drawFlags |= 0x40; /* ABE */
+	else
+		m_drawFlags &= ~0x40;
+}
+
+/* s2_proto 0x3615e0: new */
+void C2DPoly::SetAA(bool enable)
+{
+	m_isAA = enable;
+
+	if (enable)
+		m_drawFlags |= 0x80; /* AA1 */
+	else
+		m_drawFlags &= ~0x80;
+}
+
+/* s2_proto 0x361630: new */
+void C2DPoly::SetHasTexture(bool enable)
+{
+	m_hasTexture = enable;
+
+	if (enable && m_texture != NULL)
+		m_drawFlags |= 0x10; /* TME */
+	else
+		m_drawFlags &= ~0x10;
 }
 
 /* @socom-skeleton body SetColor__7C2DPolyFfff */
@@ -117,13 +164,47 @@ PNT3D C2DPoly::GetColor()
 }
 
 /* @socom-skeleton body SetTrans__7C2DPolyFf */
+/* s2_proto 0x361430: deviating; as C2DBitmap::SetTrans */
 void C2DPoly::SetTrans(f32 transparency)
 {
 	/* 0x301630 */
 	m_RGB[0][3] = transparency;
 	m_RGB[1][3] = transparency;
 	m_RGB[2][3] = transparency;
-	m_isTrans = true;
+
+	/* ELF quirk kept, as C2DBitmap::SetTrans: always blended in the end */
+	if (m_isTrans && transparency == 128.0f)
+	{
+		m_isTrans = false;
+		m_drawFlags &= ~0x40;
+	}
+
+	if (!m_isTrans)
+	{
+		m_isTrans = true;
+		m_drawFlags |= 0x40;
+	}
+}
+
+/* s2_proto 0x3613a0: new; one vertex's alpha; the triangle is shaded from corner to corner from then on */
+void C2DPoly::SetTrans(f32 transparency, u32 vertex)
+{
+	if (vertex >= 3)
+		vertex = 2;
+
+	m_RGB[vertex][3] = transparency;
+
+	if (!m_isTrans)
+	{
+		m_isTrans = true;
+		m_drawFlags |= 0x40;
+	}
+
+	if (!m_isGouraud)
+	{
+		m_isGouraud = true;
+		m_drawFlags |= 0x8;
+	}
 }
 
 /* @socom-skeleton stub GetTrans__7C2DPolyFv */
@@ -135,10 +216,11 @@ float C2DPoly::GetTrans()
 
 /* @socom-skeleton body Load__7C2DPolyFffffffPQ23zdb8CTexture */
 /* release 0x3184d0: deviating; compiler only; the float-to-int conversions inline (cvt.w.s, were fptosi calls) */
+/* s2_proto 0x361340: deviating; the vertices are kept as given; MakePacket turns them into window coordinates */
 void C2DPoly::Load(f32 v0x, f32 v0y, f32 v1x, f32 v1y, f32 v2x, f32 v2y, zdb::CTexture* texture)
 {
 	/* 0x301510: ELF quirk: the vertices are set only with a texture (a NULL texture keeps
-	 * the old ones). Screen pixels map to GS window coordinates through m_topx/m_topy. */
+	 * the old ones). */
 	m_texture = texture;
 
 	if (m_texture == NULL)
@@ -146,12 +228,12 @@ void C2DPoly::Load(f32 v0x, f32 v0y, f32 v1x, f32 v1y, f32 v2x, f32 v2y, zdb::CT
 
 	m_x = (s32)v0x;
 	m_y = (s32)v0y;
-	m_vertex[0][0] = C2D::m_topx + v0x * C2D::m_fXPixel;
-	m_vertex[0][1] = C2D::m_topy + v0y * C2D::m_fYPixel;
-	m_vertex[1][0] = C2D::m_topx + v1x * C2D::m_fXPixel;
-	m_vertex[1][1] = C2D::m_topy + v1y * C2D::m_fYPixel;
-	m_vertex[2][0] = C2D::m_topx + v2x * C2D::m_fXPixel;
-	m_vertex[2][1] = C2D::m_topy + v2y * C2D::m_fYPixel;
+	m_vertex[0][0] = v0x;
+	m_vertex[0][1] = v0y;
+	m_vertex[1][0] = v1x;
+	m_vertex[1][1] = v1y;
+	m_vertex[2][0] = v2x;
+	m_vertex[2][1] = v2y;
 }
 
 /* @socom-skeleton body SetUV__7C2DPolyFffffff */
@@ -168,20 +250,22 @@ void C2DPoly::SetUV(f32 v0u, f32 v0v, f32 v1u, f32 v1v, f32 v2u, f32 v2v)
 
 /* @socom-skeleton stub SetPos__7C2DPolyFffffff */
 /* release 0x318400: deviating; compiler only; the float-to-int conversions inline (cvt.w.s, were fptosi calls) */
+/* s2_proto 0x3612d0: deviating; the vertices are kept as given; MakePacket turns them into window coordinates */
 void C2DPoly::SetPos(float v0x, float v0y, float v1x, float v1y, float v2x, float v2y)
 {
 	/* 0x3013e0: as Load without the texture */
 	m_x = (s32)v0x;
 	m_y = (s32)v0y;
-	m_vertex[0][0] = C2D::m_topx + v0x * C2D::m_fXPixel;
-	m_vertex[0][1] = C2D::m_topy + v0y * C2D::m_fYPixel;
-	m_vertex[1][0] = C2D::m_topx + v1x * C2D::m_fXPixel;
-	m_vertex[1][1] = C2D::m_topy + v1y * C2D::m_fYPixel;
-	m_vertex[2][0] = C2D::m_topx + v2x * C2D::m_fXPixel;
-	m_vertex[2][1] = C2D::m_topy + v2y * C2D::m_fYPixel;
+	m_vertex[0][0] = v0x;
+	m_vertex[0][1] = v0y;
+	m_vertex[1][0] = v1x;
+	m_vertex[1][1] = v1y;
+	m_vertex[2][0] = v2x;
+	m_vertex[2][1] = v2y;
 }
 
 /* @socom-skeleton body Draw__7C2DPolyFPQ23zdb7CCamera */
+/* s2_proto 0x361270: deviating; compiler only; an empty delay slot more */
 void C2DPoly::Draw(zdb::CCamera* camera)
 {
 	/* 0x301390 */
@@ -194,6 +278,7 @@ void C2DPoly::Draw(zdb::CCamera* camera)
 
 /* @socom-skeleton body MakePacket__7C2DPolyFPQ23zdb7CCamera */
 /* release 0x3180f0: deviating; compiler only; the float-to-int conversions inline (cvt.w.s, were fptosi calls) */
+/* s2_proto 0x360fc0: deviating; the PRIM is m_drawFlags; the vertices become window coordinates here, with their fractions and the depth zVid.maxZInt (was 1000), in PAL stretched about the top of the screen; no doPolyKick test */
 void C2DPoly::MakePacket(zdb::CCamera* camera)
 {
 	/* 0x3010e0: one GS TRIANGLE kicked straight into the MFIFO (the texture must be
@@ -201,12 +286,11 @@ void C2DPoly::MakePacket(zdb::CCamera* camera)
 	 *   [the texture's REF tag to its select block]                   if m_texture
 	 *   CNT n (VIF NOP, DIRECT n)
 	 *   [GIFtag NLOOP 1 A+D: ALPHA_1 = 0x54 (Cs-Cd)*Ad+Cd]            if m_isFrameAlpha
-	 *   GIFtag NLOOP 3 PRE (EOP unless frame alpha), PRIM TRIANGLE | TME (m_hasTexture
-	 *          and a texture) | ABE (m_isTrans) | AA1 (m_isAA), PACKED NREG 3 ST RGBAQ XYZ2
+	 *   GIFtag NLOOP 3 PRE (EOP unless frame alpha), PRIM m_drawFlags, PACKED NREG 3
+	 *          ST RGBAQ XYZ2
 	 *   per vertex: ST m_NewUV[i], RGBAQ ftoi0(m_RGB[i]),
-	 *               XYZ2 ((int)(x + 0.5) << 4, (int)(y + 0.5) << 4, 1000, (int)w)
+	 *               XYZ2 ((int)(x * 16), (int)(y * 16), zVid.maxZInt, (int)w)
 	 *   [GIFtag NLOOP 1 EOP A+D: ALPHA_1 = 0x44 (Cs-Cd)*As+Cd]        if m_isFrameAlpha */
-	static bool doPolyKick = true; /* doPolyKick$1402 / init$1403 */
 	_word128* packet = reinterpret_cast<_word128*>(zSysSprGetPacket(NULL));
 	_word128* cnt = packet;
 
@@ -228,17 +312,8 @@ void C2DPoly::MakePacket(zdb::CCamera* camera)
 		p++;
 	}
 
-	u64 prim = 3; /* TRIANGLE */
-
-	if (m_hasTexture && m_texture != NULL)
-		prim = 0x13;
-	if (m_isTrans)
-		prim |= 0x40;
-	if (m_isAA)
-		prim |= 0x80;
-
-	p->u64[0] = ((u64)!m_isFrameAlpha << 15) | 0x400000000003ull | (prim << 47) | 0x3000000000000000ull;
-	p->u64[1] = 0x412; /* ST, RGBAQ, XYZ2 */
+	p->u64[0] = ((u64)!m_isFrameAlpha << 15) | 0x400000000003ull | ((u64)m_drawFlags << 47) | 0x3000000000000000ull;
+	p->u64[1] = 0x512; /* ST, RGBAQ, XYZ2 */
 	p++;
 
 	for (int i = 0; i < 3; i++)
@@ -253,9 +328,20 @@ void C2DPoly::MakePacket(zdb::CCamera* camera)
 			p->u32[c] = (u32)(s32)m_RGB[i][c]; /* sceVu0FTOI0Vector */
 		p++;
 
-		p->u32[0] = (u32)((s32)(m_vertex[i][0] + 0.5f) << 4);
-		p->u32[1] = (u32)((s32)(m_vertex[i][1] + 0.5f) << 4);
-		p->u32[2] = 1000;
+		p->u32[0] = (u32)(s32)(16.0f * (m_topx + m_vertex[i][0] * m_fXPixel));
+
+		if (zVid.vidMode == ZVID_MODE_PAL)
+		{
+			/* ELF quirk kept: without m_topy, so the picture is about 1800 lines too high */
+			f32 top = (f32)zVid.screenTop;
+			p->u32[1] = (u32)(s32)(16.0f * (top + zVid.aspect[1] * (m_vertex[i][1] - top)));
+		}
+		else
+		{
+			p->u32[1] = (u32)(s32)(16.0f * (m_topy + m_vertex[i][1] * m_fYPixel));
+		}
+
+		p->u32[2] = zVid.maxZInt;
 		p->u32[3] = (u32)(s32)m_vertex[i][3];
 		p++;
 	}
@@ -276,27 +362,26 @@ void C2DPoly::MakePacket(zdb::CCamera* camera)
 	cnt->u32[2] = 0;                /* VIF NOP */
 	cnt->u32[3] = qwc | 0x50000000; /* VIF DIRECT */
 
-	if (doPolyKick)
-		zSysFifoKick(reinterpret_cast<unsigned __int128*>(packet), (u32)(p - packet));
+	zSysFifoKick(reinterpret_cast<unsigned __int128*>(packet), (u32)(p - packet));
 }
 
 /* port: 0x3019d0 (declared in ztwod.h) */
 /* release 0x318930: deviating; source unchanged; the children's GetAssetLibs one slot further (C2D's SetNode) */
+/* s2_proto 0x361810: deviating; a library not in the list yet is added (SOCOM 1 never added one: the search's end was compared with NULL) */
 void C2DPoly::GetAssetLibs(C2D::CLibList& libs)
 {
-	/* 0x3019d0: the texture's asset library (ELF quirk: added only when the search result
-	 * is a NULL pointer, see C2DBitmap::GetAssetLibs), then the children's */
+	/* 0x3019d0: the texture's asset library, then the children's */
 	if (m_texture != NULL && m_texture->m_AssetLib != NULL)
 	{
 		zdb::CAssetLib* lib = m_texture->m_AssetLib;
-		zdb::CAssetLib** i = libs.data();
-		zdb::CAssetLib** last = i + libs.size();
+		C2D::CLibList::iterator i = libs.begin();
+		C2D::CLibList::iterator last = libs.end();
 
 		while (i != last && *i != lib)
-			i++;
+			++i;
 
-		if (i == NULL)
-			libs.insert(libs.end(), lib);
+		if (i == libs.end())
+			libs.push_back(lib);
 	}
 
 	for (auto c = begin(); c != end(); ++c)
@@ -304,6 +389,7 @@ void C2DPoly::GetAssetLibs(C2D::CLibList& libs)
 }
 
 /* @socom-skeleton stub __ct__9C2DTriFanFv */
+/* s2_proto 0x360f70: deviating; compiler only; the C2D constructor is called (was inline) */
 C2DTriFan::C2DTriFan()
 {
 	/* 0x300fb0: the C2D defaults (inline in the ELF), room for five polygons. The texture word
@@ -313,6 +399,7 @@ C2DTriFan::C2DTriFan()
 }
 
 /* @socom-skeleton stub __dt__9C2DTriFanFv */
+/* s2_proto 0x360ee0: deviating; compiler only; C2DPoly's size and the list's destructor differ */
 C2DTriFan::~C2DTriFan()
 {
 	/* 0x300f20: the polygons cleared, then the vector's and C2D's own dtors */
@@ -320,6 +407,7 @@ C2DTriFan::~C2DTriFan()
 }
 
 /* @socom-skeleton stub Draw__9C2DTriFanFPQ23zdb7CCamera */
+/* s2_proto 0x360e10: deviating; compiler only; the loop over the polygons, whose size changed */
 void C2DTriFan::Draw(zdb::CCamera *camera)
 {
 	/* 0x300e90: each polygon (vtable Draw(CCamera *)); no children */
@@ -331,23 +419,33 @@ void C2DTriFan::Draw(zdb::CCamera *camera)
 
 /* port: no skeleton fence for GetAssetLibs__9C2DTriFanFRQ23C2D8CLibList (no owner in the render) */
 /* release 0x317da0: deviating; source unchanged; the children's GetAssetLibs one slot further (C2D's SetNode) */
+/* s2_proto 0x360d40: deviating; a library not in the list yet is added (SOCOM 1 never added one: the search's end was compared with NULL) */
 void C2DTriFan::GetAssetLibs(C2D::CLibList &libs)
 {
-	/* 0x300d90: the texture's asset library (ELF quirk: added only when the search result is a
-	 * NULL pointer, as C2DLine / C2DPoly::GetAssetLibs), then the children's */
+	/* 0x300d90: the texture's asset library, then the children's */
 	if (m_texture != NULL && m_texture->m_AssetLib != NULL)
 	{
 		zdb::CAssetLib* lib = m_texture->m_AssetLib;
-		zdb::CAssetLib** i = libs.data();
-		zdb::CAssetLib** last = i + libs.size();
+		C2D::CLibList::iterator i = libs.begin();
+		C2D::CLibList::iterator last = libs.end();
 
 		while (i != last && *i != lib)
-			i++;
+			++i;
 
-		if (i == NULL)
-			libs.insert(libs.end(), lib);
+		if (i == libs.end())
+			libs.push_back(lib);
 	}
 
 	for (auto c = begin(); c != end(); ++c)
 		(*c)->GetAssetLibs(libs);
 }
+
+/* s2_proto: removed; (0x470110) "Memory allocation failure", now 0x527470 (s2) */
+/* s2_proto: removed; (0x470130) "vector::reserve length error\n", now 0x527450 (s2) */
+/* s2_proto: removed; (0x48e444) doPolyKick, the static switch of MakePacket */
+/* s2_proto: removed; (0x48e448) its guard */
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x3618e0: new; C2DPoly's copy constructor, compiler-made, for the fan's vector */
+/* s2_proto 0x527450: new; the string "vector::reserve length error\n" */
+/* s2_proto 0x527470: new; the string "Memory allocation failure" */

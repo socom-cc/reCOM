@@ -936,7 +936,7 @@ static void snd_show_subtitle(CSnd* sound)
 {
 	if (sound->m_subtitle != NULL && CSnd::m_bShowSubtitles
 		&& (sound->m_subtitle_translator == NULL || sound->m_subtitle_translator->m_value != 0))
-		theMission.m_Subtitles.Add_Message(sound->m_subtitle, (int)sound->m_subtitle_time);
+		theMission.m_Subtitles.Add_Message(sound->m_subtitle, 0, false, (int)sound->m_subtitle_time, 0.0f);
 }
 
 /* @socom-skeleton stub PlaySoundVolPanPitch__4CSndFfiiP12CSndInstanceUi */

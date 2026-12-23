@@ -132,12 +132,12 @@ void CZHudMissionCams::HudTick(CPad *pad, float dT)
 
 	if (!m_letterboxobjectivename.IsOn() && theHUD->m_letterbox.m_slidedir == CLetterBox::SLIDE_NONE)
 	{
-		if (m_letterboxobjectivename.GetString() != NULL)
+		if (m_letterboxobjectivename.m_string != NULL)
 			m_letterboxobjectivename.On();
 
 		for (int i = 0; i < 3; i++)
 		{
-			if (m_letterboxobjectivedescription[i].GetString() != NULL)
+			if (m_letterboxobjectivedescription[i].m_string != NULL)
 				m_letterboxobjectivedescription[i].On();
 		}
 
@@ -299,8 +299,7 @@ void CZHudMissionCams::PlayCamera(CMissionCam *cam, bool lens)
 
 	m_letterboxobjectivename.Load(0.800000012f /* 0x3f4ccccd */, cam->m_name, theHUD->m_myfont, 20, 20);
 	m_letterboxobjectivename.UpdatePos();
-	m_letterboxobjectivename.m_pos.x = (s32)(320.0f - m_letterboxobjectivename.m_length / 2.0f) << 4;
-	m_letterboxobjectivename.m_pos.y = 560; /* release: 560 = 35 << 4 (was 320 = 20 << 4) */
+	m_letterboxobjectivename.SetPos((s32)(320.0f - m_letterboxobjectivename.m_length / 2.0f), 35); /* release: 35 (was 20) */
 	m_letterboxobjectivename.UpdatePos();
 	m_letterboxobjectivename.Off();
 	m_letterboxobjectivename.m_color.x = 80.0f;
