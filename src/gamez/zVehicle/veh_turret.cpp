@@ -603,7 +603,7 @@ void CTurret::SetNodeOpacity(float opacity)
 		m_root->m_Opacity = opacity;
 }
 
-/* s2_proto 0x3e3ce0: new; shows one of the two scopes below the node, which are looked up the first time; a turret whose definition says THERMAL never shows the plain one */
+/* s2_proto 0x3e3ce0: new; shows one of the two scopes below the node, which are looked up the first time; a turret whose definition says THERMAL and that has a thermal scope never shows the plain one */
 void CTurret::ShowScopeNode(zdb::CNode *node, bool thermal)
 {
 	if (node != NULL)

@@ -18,7 +18,7 @@
 /* the unit's copy of the string table (0x5df960 (s2), one per unit) */
 static CSTable MultiplayerMsgStrings;
 
-/* s2_proto 0x559b98: new; seven bits, set to 1, 1, 1, 0, 0 (two are never set) by the static initialiser; read by nothing. guess: the name, after turret_debug_mask */
+/* s2_proto 0x559b98: new; the static initialiser sets five bits to 1, 1, 1, 0, 0; read by nothing. guess: the name, after turret_debug_mask */
 static struct
 {
 	u32 m_bit0 : 1;
@@ -406,7 +406,7 @@ static bool _point_in_quad(const CPnt3D *quad, const CPnt3D *pnt, CPnt3D *neares
 	return inside;
 }
 
-/* s2_proto 0x3e6710: new; while it moves or turns: every live character of this console in reach whose place lies in the box, widened by a margin, is thrown away from the box's nearest side, harder in the way it drives; one inside the box itself is killed */
+/* s2_proto 0x3e6710: new; while it moves or turns: every live character of this console in reach whose place lies in the box, widened by a margin, is stunned and gets a throw that waits for the next hit, toward the box's nearest side and out of it, harder in the way it drives; one inside the box itself is killed */
 void CVehicle::CollideCharacters(float)
 {
 	CPnt3D dir = m_velW;
@@ -487,9 +487,9 @@ void CVehicle::CollideCharacters(float)
 			nearest.Sub(&seal->m_posW, &nearest);
 			seal->m_posW.Sub(&nearest, &from);
 			nearest = from;
-			/* the target leaves the throw to the character's next tick (CZSealBody::FlingBodyDelayed 0x2bbc30 (s2),
-			 * zSeal, which our source does not have yet); here at once */
-			seal->FlingBody(&nearest, fling, 100000.0f);
+			/* the throw only waits: the next round or blast that hits him carries it out (FlingBody 0x2bb6d0 (s2)),
+			 * unless that brings a throw of its own */
+			seal->FlingBodyDelayed(&nearest, fling, 100000.0f);
 		}
 
 		seal->AddVehicleImpact(impact, STUN_TASER, NULL);

@@ -3399,6 +3399,22 @@ CZBodyAnimBlend * CZSealBody::FlingBody(const CPnt3D *from, float damage, float 
 	return blend;
 }
 
+/* s2_proto 0x2bbc30: new; keeps a throw for the next FlingBody; a remote seal keeps none */
+void CZSealBody::FlingBodyDelayed(const CPnt3D *from, float damage, float radius)
+{
+	if (m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsRemote())
+	{
+		m_fling_from = CPnt3D::zero;
+		m_fling_damage = 0.0f;
+		m_fling_radius = 0.0f;
+		return;
+	}
+
+	m_fling_from = *from;
+	m_fling_damage = damage;
+	m_fling_radius = radius;
+}
+
 /* @socom-skeleton stub Jump__10CZSealBodyFv */
 /* release 0x27f480: deviating; source unchanged; sqrtf -> sqrt.s (compiler); members at the release's offsets */
 CZBodyAnimBlend * CZSealBody::Jump()

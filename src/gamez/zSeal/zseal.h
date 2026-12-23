@@ -1158,6 +1158,11 @@ public:
 	 * (+0xec2) removed: the votes are kept in the clients' personas (zFTS, fts_remote.cpp) and
 	 * the ctor no longer clears them (0x258dd4 .. 0x258de8 (prototype) are gone) */
 	CEntity *m_mounted; /* SOCOM 2: new; +0xebc (s2): the turret or vehicle the seal is mounted on, NULL for none; nothing sets it here before zSeal is worked. guess: the name */
+	/* SOCOM 2: new; the throw FlingBodyDelayed leaves for the next FlingBody (0x2bb6d0 (s2)), which carries it out
+	 * and clears it. Our FlingBody is SOCOM 1's still and does not read it. guess: the names */
+	CPnt3D m_fling_from;  /* +0x12a4 (s2) */
+	f32 m_fling_damage;   /* +0x12b0 (s2); 0: no throw waits */
+	f32 m_fling_radius;   /* +0x12b4 (s2) */
 	bool m_new_stats; /* release: +0xec0 -> +0xeec */
 	bool m_advance_camera; /* release: +0xec3 -> +0xeed, and the next five bytes 42 further (m_needs_respawn +0xeef, m_stunned +0xef0); m_full_update_time and every later member up to m_lastregion 44 bytes further */
 	bool m_retreat_camera;
@@ -1456,6 +1461,7 @@ public:
 	bool DoWallStop(); /* 0x2743f0: 0/1 */
 	void DropBody();
 	CZBodyAnimBlend * FlingBody(const CPnt3D *, float, float);
+	void FlingBodyDelayed(const CPnt3D *, float, float); /* 0x2bbc30 (s2) */
 	CZBodyAnimBlend * Jump();
 	CZBodyAnimBlend * RaiseBinoculars();
 	CZBodyAnimBlend * LowerBinoculars();

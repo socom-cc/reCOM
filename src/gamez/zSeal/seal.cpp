@@ -625,6 +625,9 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	m_retreat_camera = false;
 	m_needs_respawn = false;
 	m_mounted = NULL; /* SOCOM 2 (zInput: CRemoteCtrl::PreTick reads it) */
+	m_fling_from = CPnt3D::zero; /* SOCOM 2 (0x29775c (s2)) */
+	m_fling_damage = 0.0f;
+	m_fling_radius = 0.0f;
 	m_do_drop_weapons = true;
 	m_inAirHorizVel = CPnt3D::zero;
 	m_aim_dir = CPnt3D::unit_nz;
