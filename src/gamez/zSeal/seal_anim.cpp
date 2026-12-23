@@ -732,6 +732,12 @@ float CZSealBody::SetVertical()
 	 * ApplyVerticalAnim) */
 	bool moves = (UseVelY() && (m_blends.Top()->m_flags & 0x20) == 0) || IsCurrentBlend(AnimType::animTypeClimbOffLadder);
 
+	/* interim, until part 4: the ELF has returned above for these. The release's rule stays for them (the root's height
+	 * counts on the first frame, then the root is pinned), or a thrown seal lies up to 8 below the ground when he lands */
+	if (IsCurrentBlend((AnimType)AnimTypes::FallForward01) || IsCurrentBlend((AnimType)AnimTypes::FallBackward01)
+		|| IsCurrentBlend((AnimType)AnimTypes::LadderSlide) || IsCurrentBlend((AnimType)AnimTypes::DiveToProne))
+		moves = false;
+
 	if (m_used_vel_y || moves)
 		y = dy + GetPosW()->y;
 	else

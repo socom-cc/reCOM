@@ -6,7 +6,7 @@ Addresses are SOCOM 2's unless tagged.
 | Part | Files | State |
 | --- | --- | --- |
 | 1 | `zseal.h` (layouts, declarations, numbers); `seal_cfg`, `seal_create`, `seal_ctrl`, `seal_command`, `seal_ik`, `seal_ex`, `seal_handsig`, `seal_squirm`, `seal_aiparams` | written 2026-12-23 |
-| 2 | `seal_body`, `seal_anim`, `seal_dyn` | written 2026-12-23 |
+| 2 | `seal_body`, `seal_anim`, `seal_dyn` | written and checked 2026-12-23 |
 | 3 | `seal`, `seal_weapon` | SOCOM 1's |
 | 4 | `seal_env` | SOCOM 1's |
 | 5 | `seal_kit` | SOCOM 1's |
@@ -53,6 +53,7 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 - From part 2: `UpdateStance` (0x296570) calls `DiveToProne` (0x2bb4d0) when `CanDiveToProne` (0x2c18b0) says so; `Tick` (0x294a30) calls `LandWithDamage` (0x2bd1a0); `CollideSeals` (0x2925e0) and
   `CollidePlayers` (0x2934b0) call `ReverseClimbOffLadder` (0x2bc430). `DismountTurret` (0x28b6a0) is not written: four places of `seal_body.cpp` name it. `GetAnimByType` (1695), `LoopTime` (1706, 2546), `m_take_snapshot` are SOCOM 1's helpers and go with their callers
   in `seal.cpp`, `CanProneAim` with `seal_weapon.cpp`. The prone limits of the aim pitch are kept as cosines until 0x2d6a50 reads sines (`seal_dyn.cpp`, comment).
+- `Tick` asks `PostCheckDILadder` in state 5 for every anim but ClimbOffLadder, the target only while the current one is ClimbLadder: a slide, in state 5 too now, can be cut off when the stick is forward and no ladder is ahead (read).
 - `PrePostTick` (0x28ef00, 7404 bytes); the task `CollideAll` (0x2924d0) at 4.65; `ResolveCollision`, which reads `m_can_be_pushed`.
 - `SetDescendantRenderGroup` in 0x2832d0. The voice library in 0x28cfb0.
 
@@ -65,6 +66,9 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
   All of these say `interim`. `CheckQueuedAltitude`'s caller is `ProcessQueuedAltitude` (0x2e96f0); `PostCheckDIDown` (0x2e8ea0) calls `StartFall`, `PushJumpFallAnim` and `LandWithDamage`.
 - `ApplyVerticalAnim` (0x2d62f0) and `StartLadderClimb` (0x2eaa70) are not written; the second calls `PushLadderUpAnim` and `PushLadderDownAnim`, ours are called where SOCOM 1 climbed. `GetRootPos`, `GetAnimByType`, `LoopTime`,
   `m_take_snapshot` go with their callers in `seal_env.cpp`. `PushDeathAnim` (0x2dc770) is only reached by the network yet; `UpdateHealth` still drops everything at once.
+- The throws. The target calls `FlingBodyDelayed` at 0x2dbdbc, 0x2dc39c, 0x2e5a2c, 0x2e5b2c, and `FlingBody` after the damage is done, at 0x2dbef0 (`HandleGrenadeExplosion`), 0x2dc498 (`RemoteWeaponDamageVictim`) and 0x2e6458
+  (`OnWeaponHit`). Ours has one pair, in `HandleDamageExplosive`, before the damage, with the ammunition's whole damage instead of that at the body. So the throw that a vehicle asks for (0x3e6ba0, `veh_vehicle.cpp`) never comes, as before.
+- `SetVertical` (`seal_anim.cpp`): with the return at the top, the exception for falls, slide and dive goes (interim). `ImpactFront` answers -99 for a refused climb, the target 0 (0x2eb840); nobody reads it.
 - `HandleStunDamage` (0x2df740) takes an `EQUIP_ITEM`. The three `Read...Anim` functions of `AnimSet` (0x2de200, 0x2de360, 0x2de4c0) are declared in `zanim.h`.
 
 **Part 5** (`seal_kit`)
@@ -89,6 +93,7 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 
 **Part 7** (`seal_ai`)
 - From part 2: `GetTerrainMotionFactor()` without arguments is SOCOM 1's and has one caller left, `seal_ai.cpp` (2333).
+- `LadderClimbTick` (0x2a9650) calls `CanSlideLadderDown` and `SlideLadderDown` (0x2a9f98, 0x2a9fe0).
 - `SetStanceDelayed(-1.0)` draws 0.25 + 0.95 x a random share; ours 0.15 + 0.6. `PlayAiSound(sound, chance, flag)` (slot +0x24) answers bool, takes a chance and the
   radius of `GetEventRadius`; the orders call it with (-1, 1.0) there, ours keeps SOCOM 1's two arguments.
 - `CSealCtrlAi`'s constructor (0x2b1210): the values it sets itself (`SetViewRange` 1000 and the rest). Ours keeps `m_reaction.m_none` = 1 after `SEAL_AI_PARAMS` has cleared it; the target leaves 0.
@@ -251,7 +256,11 @@ lacks; `emu/` the tests (`b.sh` builds our side, `h.py` both sides and the stand
 
 # Part 2: the body's animations (`seal_body`, `seal_anim`, `seal_dyn`)
 
-Second agent (part 2): pending.
+Second agent (part 2, 2026-12-23): one fault, shown by running: a body thrown by a blast sank into the ground in its fall, up to 8 below it on landing, and came up again. `SetVertical` had SOCOM 2's rule for the root's
+height already, but not yet the return before it that a fall takes there (part 4). Falls, the ladder slide and the dive have the release's rule back until then; run again with the real root heights: the hips stay above the
+ground. Compared by reading and with fresh seeds (about 30 functions): the states and throttles, the push rules, the pose stack, `seal_dyn` with 75 defaults, every access to `m_ladder_id` in the target, the message, the forced
+edits. No state was found that cannot be left. Of twelve alterations that nothing had noticed, six are noticed with more scenes (0x2b7864, 0x2b4264, 0x2bfad8, 0x2bf9ec, 0x2bd008, 0x2bf7a8), and ours is right there.
+Not compared: `OnActionButton` beyond a part, `BindAnimSet`'s pushes, the sequences of calls. The lists above have the points found missing.
 
 Map rows of the three files: 120 deviating functions, 44 new, 4 exact, 9 removed, and their data. Every deviating and new authored function was read in the instructions of `s2_proto.elf`. Ghidra read-only.
 
@@ -296,7 +305,6 @@ Every place says `interim` and names the part that ends it; the lists above have
 
 - `bodyPartMax`; the names of the members and statics marked `guess` in the three files; `DropAllItemsCallback` (0x2dc910); the names of the bits that part 1 guessed stay.
 - `PushLadderSlideAnim` is a helper for code that the target has inline twice.
-- That SOCOM 1's defaults of the throwing values are SOCOM 2's (`zchar.h`).
 
 ## Quirks of the target kept in the source
 
@@ -326,7 +334,7 @@ Where the port differs: `RandomDeathAnim` tests the fallback lists for an entry;
   not steer him. For the coordinator.
 - An emulated R5900 (untracked), the target's instructions against our compiled source; the whole body, its partner, blends, anims, parts, controllers, arguments, calls and answer compared as raw words.
   - Single calls, 157 functions of the map, two kinds of random scene (values at random; values that lead into the branches). After the last edit 80 seeds of each kind, before it 120 and 160: no difference but those below. Floats within
-    5e-6 pass; most such differences are 1.2e-07, `ApplyAnimRotDelta`'s grow with the weight of the blend and go over the 5e-6 in a few seeds (2 of 80, up to 6e-06; 1.3e-05 at a weight of 100, 1.2e-07 at weights up to 1).
+    5e-6 pass; most such differences are 1.2e-07, `ApplyAnimRotDelta`'s (up to 1.3e-05) came from a stand-in for `sceVu0OuterProduct` that computed in doubles on one side: with single words there, 200 seeds, 0 differ in any bit.
   - Sequences of up to 25 calls on one pair of bodies, with the code of `seal_body`, `seal_anim`, `seal_dyn`, `body.cpp` and `zanim_sequence.cpp` real on both sides (real pools and lists), the state compared after every step. After the last edit
     250 of each kind, 7665 steps: 48 of the 500 differ, all by lines marked interim. Proof: a copy of `seal_body.cpp` without two of them (`PopBlend`'s settling after a fall, `m_airborne` in the ladder slide), same seeds, 8041 steps:
     1 differs, `SetVertical` in a dive, the third. 3 more, not in the 48, the test ended at `SetVertical`'s altitude and counted apart. 319 of the 500 end early because both sides stop at a bad address that the random state holds.
@@ -349,4 +357,6 @@ Where the port differs: `RandomDeathAnim` tests the fallback lists for an entry;
 ## Open points
 
 - Not run in PCSX2.
+- `ReplayPushBlend`'s ladder kinds: `m_ladder_id` is sent before it is set (255 arrives), the target sets it first (0x2eaabc); the receiver does not use it. With part 4's `StartLadderClimb`.
+- Seventeen test hooks wrap `GetTerrainMotionFactor()`, which the player's movement does not ask any more: they move to another call of `Tick` once parts 3 and 4 are in.
 - `m_in_fall_anim` is written but not obeyed until part 4 has `MoveVertical` (0x2d5ec0) and `PostCheckDIDown`; the places are marked.
