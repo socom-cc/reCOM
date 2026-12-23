@@ -1,6 +1,5 @@
 /* gamez/zLobby, SOCOM 2's online lobby in a module of its own: what the menus call (CZOnlineLobby itself is in
- * znet.h). Of the functions below the LAN games and UpdateGameInfoDetails / UpdateLocalGameInfoDetails are not
- * written yet: the port answers for them in port/compat/lobby_offline.cpp. guess: this header's name */
+ * znet.h). guess: this header's name */
 #ifndef ZLOBBY_H
 #define ZLOBBY_H
 
@@ -12,12 +11,12 @@ class C2D;
 class C2DAnimCmdHdr;
 class CZOnlineLobby;
 
-/* lobby_lan.cpp. In SOCOM 2 all seven get the LAN list's object at 0x559d94 (s2) as first argument */
+/* lobby_lan.cpp. In SOCOM 2 all seven get the address of the LAN list (0x559d94 (s2), LanRoom) as first argument */
 bool ComeFromLan(); /* 0x452710 (s2) */
 bool LanOpenGameList(); /* 0x452510 (s2) */
-void LanCloseGameList(); /* 0x4524d0 (s2) */
+bool LanCloseGameList(); /* 0x4524d0 (s2) */
 bool LanRefreshGameList(C2D* list); /* 0x4523b0 (s2) */
-void LanCreateGame(); /* 0x452040 (s2) */
+bool LanCreateGame(); /* 0x452040 (s2) */
 bool LanJoinGame(const char* name); /* 0x451ad0 (s2) */
 bool LanGameHasPassword(const char* name); /* 0x451850 (s2) */
 
@@ -37,7 +36,9 @@ struct PlayerStatsB
 	int m_rating;             /* +0x4 */
 	char m_description[39];   /* +0x8 */
 	int m_ladder_rank;        /* +0x30 */
-	int m_unk_34[12];         /* +0x34 the rounds' results (zFTS's CMPExitState adds them up) */
+	int m_counts[12];         /* +0x34 as cbGetPlayerInfo (lobby_state.cpp) shows them: kills, deaths, suicides, bombs planted,
+	                           * bombs defused, hostages rescued, VIPs rescued, VIPs killed, bonus objectives, hits in a
+	                           * hundred shots, seconds played, games (zFTS's CMPExitState adds them up) */
 	int m_minutes;            /* +0x64 since the login */
 	bool m_gender;            /* +0x68 valve PLAYERGENDER */
 	char m_town[63];          /* +0x69 */
@@ -46,15 +47,15 @@ struct PlayerStatsB
 	u32 m_joined : 1;         /* CZNetwork::m_bJoined */
 	u32 m_clan_leader : 1;
 	u32 m_unk_a9 : 24;
-	int m_unk_ac;             /* +0xac */
+	int m_head_shots;         /* +0xac */
 	char m_clan_name[32];     /* +0xb0 */
 };
 
 struct PlayerStats : PlayerStatsB
 {
 	char m_clan_description[16]; /* +0xd0 */
-	int m_unk_e0;
-	int m_unk_e4;
+	int m_rounds_won;            /* +0xe0 */
+	int m_rounds_lost;           /* +0xe4 */
 };
 
 /* lobby_account.cpp: this player's record */

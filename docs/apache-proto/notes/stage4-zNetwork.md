@@ -58,7 +58,7 @@ Names: `g_pNetHeap`, `g_pNetThreadStack`, `g_NetThreadId`, `m_password_flags`, `
 
 - `Init`, `UnInit`, `Channel`, `Tick` and the constructor of `CZNetVoice` are "removed" rows (SOCOM 1's functions), and new functions have the same approved names.
   `srcmarks.py` accepts that since 2026-12-23 because one of the two marks names the other function's address (listed as notes).
-- Functions with zLobby's owner stand at the end of `zNetMedius.cpp` for now (`LobbyConnect`, `LobbyUpdate`, `LobbyDisconnect`, `LobbyInitialize`, `RegisterStateHandlers`, `PushState`,
+- Functions with zLobby's owner stood at the end of `zNetMedius.cpp` until zLobby's second part (`LobbyConnect`, `LobbyUpdate`, `LobbyDisconnect`, `LobbyInitialize`, `RegisterStateHandlers`, `PushState`,
   `IsJoiningAsSpectator`, `IsClanGame`, `ResetTeamGame`, `GetAccountName`, `LanSetGameValves`), with the statics they need.
 - The menus open the lobby with the chosen server's host and port (`UILobbyConnect` 0x1f2360) and close it with `CZOnlineLobby::Close`, as SOCOM 2's do.
 
@@ -103,17 +103,12 @@ Data: `network.rdr` is only in SOCOM 2's data; without it the network does not s
 
 ## Open points
 
-- zLobby: the state handlers and callbacks are SOCOM 1's still. `EndSessionStateHandler` closes on leaving, the target's (0x43e1d0) does nothing there.
-  `cbBuddyGetPermission` (0x44ff10) is no longer empty. `EncodeGameStats` (0x446bf0) into the LAN record is missing, and `LanCreateGame` (0x452040), which fills the rest of it.
 - zAnim, zFTS, zSeal and Apps/FTS: these use the voice in the target and are not all written: 0x4edd60, 0x4eddc0, 0x4ee120, 0x1f9160, 0x4f6810, 0x4c5860, 0x4b99f0, 0x28cfb0,
   0x4f3600, 0x4f3d70, 0x4f43e0, 0x4d1b20, 0x4e6890, 0x1f4ae0, 0x1f7e20, 0x1f7c30, 0x2339d0, 0x233f20, 0x23e550, 0x23e540, 0x234890, 0x22fda0, 0x44bc50, 0x1f2850, 0x230530.
 - `OnChatMessage` of the core state (0x4b2110) and the menu state (0x4b8940).
 - The radio icon for channel 10, the spectators' (0x4f7060).
 - The character's type for the net is read from the game object there (0x5845a8, +0x124); ours stays in `theNetwork`.
-- zLobby, before going online: `RecoverFromNetError` (0x442a30) goes to the reboot state for an error of 32 and more without asking `m_net_error_handler`, and its texts
-  are the numbers 0x42b and 0x42c; `GetRoomList` (0x433b00) always asks (page 1, 999 entries); `cbRoomList` (0x433b60) does not show the list; `cbGameList` decodes the
-  statistics and the mission (0x446d30, 0x4320a0); `LobbyReadyToConnectStateHandler` (0x43ece0) is much changed; `EndSessionStateHandler` (0x43e1d0) without a session
-  only pushes state 0.
+- What was open for zLobby is done (`stage4-zLobby.md`).
 
 ## Second agent (2026-12-23)
 

@@ -658,7 +658,7 @@ int CZNetwork::zNetHost(void (*connectCallback)(int, int, const char *), void (*
 	theLobby.SetConnectionInfo(&info); /* ELF: not used */
 	LanGameInfo game;
 	LanSetGameValves(&game);
-	params.Port = game.m_port;
+	params.MaxClients = game.MaxPlayers;
 #ifdef SOCOM_PORT
 	if (theVoice != NULL) /* port: as in zNetConnect */
 #endif
@@ -858,24 +858,24 @@ void CZNetwork::zNetRegisterLanMessages(void (*callback)(void *))
 
 	LanGameInfo info;
 	NetRegisterMessageStart();
-	NetMessageField(&info, info.m_name, 21, 21); /* ELF quirk kept: size and count are both the length, here and below */
-	NetMessageField(&info, &info.m_unk_18, 4, 1);
-	NetMessageField(&info, &info.m_address, 4, 1);
-	NetMessageField(&info, &info.m_client_count, 2, 1);
-	NetMessageField(&info, &info.m_unk_22, 2, 1);
-	NetMessageField(&info, &info.m_port, 2, 1);
-	NetMessageField(&info, &info.m_map, 4, 1);
-	NetMessageField(&info, &info.m_unk_2c, 4, 1);
-	NetMessageField(&info, &info.m_unk_30, 4, 1);
-	NetMessageField(&info, &info.m_query_value, 4, 1);
-	NetMessageField(&info, &info.m_unk_38, 4, 1);
-	NetMessageField(&info, &info.m_unk_3c, 4, 1);
-	NetMessageField(&info, &info.m_unk_40, 4, 1);
-	NetMessageField(&info, &info.m_status, 4, 1);
-	NetMessageField(&info, &info.m_unk_48, 4, 1);
-	NetMessageField(&info, info.m_text, 64, 64);
-	NetMessageField(&info, info.m_stats, 256, 256);
-	NetMessageField(&info, &info.m_unk_18c, 1, 1);
+	NetMessageField(&info, info.MessageID, 21, 21); /* ELF quirk kept: size and count are both the length, here and below */
+	NetMessageField(&info, &info.StatusCode, 4, 1);
+	NetMessageField(&info, &info.MediusWorldID, 4, 1);
+	NetMessageField(&info, &info.PlayerCount, 2, 1);
+	NetMessageField(&info, &info.MinPlayers, 2, 1);
+	NetMessageField(&info, &info.MaxPlayers, 2, 1);
+	NetMessageField(&info, &info.GameLevel, 4, 1);
+	NetMessageField(&info, &info.PlayerSkillLevel, 4, 1);
+	NetMessageField(&info, &info.RulesSet, 4, 1);
+	NetMessageField(&info, &info.GenericField1, 4, 1);
+	NetMessageField(&info, &info.GenericField2, 4, 1);
+	NetMessageField(&info, &info.GenericField3, 4, 1);
+	NetMessageField(&info, &info.WorldSecurityLevel, 4, 1);
+	NetMessageField(&info, &info.WorldStatus, 4, 1);
+	NetMessageField(&info, &info.GameHostType, 4, 1);
+	NetMessageField(&info, info.GameName, 64, 64);
+	NetMessageField(&info, info.GameStats, 256, 256);
+	NetMessageField(&info, &info.EndOfList, 1, 1);
 	NetRegisterApplicationMessage(&m_lan_info_message, zNetLanGameInfoCallback);
 	m_lan_game_callback = callback;
 }
@@ -901,8 +901,8 @@ static int zNetLanQueryCallback(int, int, int, void *data)
 		LanGameInfo info;
 		memset(&info, 0, sizeof(info));
 		LanSetGameValves(&info);
-		info.m_address = query->m_address;
-		info.m_query_value = query->m_value;
+		info.MediusWorldID = query->m_address;
+		info.GenericField1 = query->m_value;
 		NetSendMessageByUDPToIP(64, address, 2, theNetwork.m_lan_info_message, sizeof(info), &info);
 	}
 	return sizeof(LanQuery);

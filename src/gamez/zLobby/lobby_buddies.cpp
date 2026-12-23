@@ -8,18 +8,6 @@
 
 #include "lobby_local.h"
 
-/* the friends */
-class BuddyDB : public std::vector<MediusBuddyListResponse*>
-{
-public:
-	~BuddyDB();
-
-	void Add(const MediusBuddyListResponse* buddy);
-	void Clear();
-	MediusBuddyListResponse* Find(const char* name);
-	void UpdateUIVar();
-};
-
 /* the ignored players */
 class IgnoreDB : public std::vector<MediusIgnoreListResponse*>
 {
@@ -32,7 +20,7 @@ public:
 };
 
 /* s2_proto 0x5e9420: new; guess: the names of the three lists */
-static BuddyDB BuddyVec;
+BuddyDB BuddyVec;
 
 /* s2_proto 0x5e9440: new */
 static IgnoreDB IgnoreVec;

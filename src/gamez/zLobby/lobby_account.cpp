@@ -27,7 +27,7 @@ struct PlayerStatsA
 	int m_rating;             /* +0x4 */
 	char m_description[39];   /* +0x8 */
 	int m_ladder_rank;        /* +0x30 */
-	int m_unk_34[12];         /* +0x34 */
+	int m_counts[12];         /* +0x34 */
 	int m_minutes;            /* +0x64 */
 	bool m_gender;            /* +0x68 */
 	char m_town[39];          /* +0x69 */
@@ -44,8 +44,8 @@ void SetPlayerStats(const PlayerStats* stats, bool send)
 	LogPlayerStats(stats);
 	CopyPlayerStats(&StoredPlayerStats, stats);
 	memcpy(StoredPlayerStats.m_clan_description, stats->m_clan_description, sizeof(StoredPlayerStats.m_clan_description));
-	StoredPlayerStats.m_unk_e0 = stats->m_unk_e0;
-	StoredPlayerStats.m_unk_e4 = stats->m_unk_e4;
+	StoredPlayerStats.m_rounds_won = stats->m_rounds_won;
+	StoredPlayerStats.m_rounds_lost = stats->m_rounds_lost;
 
 	if (send)
 		theLobby.UpdateAccountStats();
@@ -63,8 +63,8 @@ void GetPlayerStats(PlayerStats* out)
 {
 	CopyPlayerStats(out, &StoredPlayerStats);
 	memcpy(out->m_clan_description, StoredPlayerStats.m_clan_description, sizeof(out->m_clan_description));
-	out->m_unk_e0 = StoredPlayerStats.m_unk_e0;
-	out->m_unk_e4 = StoredPlayerStats.m_unk_e4;
+	out->m_rounds_won = StoredPlayerStats.m_rounds_won;
+	out->m_rounds_lost = StoredPlayerStats.m_rounds_lost;
 	LogPlayerStats(out);
 }
 
@@ -108,8 +108,8 @@ PlayerStats* DecodeAccountStats(PlayerStats* out, const char* stats)
 		memcpy(&record, stats, sizeof(PlayerStatsB));
 		record.m_version = 'C';
 		record.m_clan_description[0] = '\0';
-		record.m_unk_e0 = 0;
-		record.m_unk_e4 = 0;
+		record.m_rounds_won = 0;
+		record.m_rounds_lost = 0;
 		return DecodeAccountStats(out, reinterpret_cast<const char*>(&record));
 	}
 
@@ -124,7 +124,7 @@ PlayerStats* DecodeAccountStats(PlayerStats* out, const char* stats)
 		record.m_rating = old.m_rating;
 		memcpy(record.m_description, old.m_description, sizeof(old.m_description));
 		record.m_ladder_rank = old.m_ladder_rank;
-		memcpy(record.m_unk_34, old.m_unk_34, sizeof(old.m_unk_34));
+		memcpy(record.m_counts, old.m_counts, sizeof(old.m_counts));
 		record.m_minutes = old.m_minutes;
 		record.m_gender = old.m_gender;
 		memcpy(record.m_town, old.m_town, sizeof(old.m_town));
@@ -132,7 +132,7 @@ PlayerStats* DecodeAccountStats(PlayerStats* out, const char* stats)
 		record.m_team = old.m_team;
 		record.m_joined = old.m_joined;
 		record.m_unk_a9 = old.m_unk_91;
-		record.m_unk_ac = 0;
+		record.m_head_shots = 0;
 		return DecodeAccountStats(out, reinterpret_cast<const char*>(&record));
 	}
 
@@ -212,8 +212,8 @@ void EncodeAccountStats(PlayerStats* out)
 {
 	CopyPlayerStats(out, &StoredPlayerStats);
 	memcpy(out->m_clan_description, StoredPlayerStats.m_clan_description, sizeof(out->m_clan_description));
-	out->m_unk_e0 = StoredPlayerStats.m_unk_e0;
-	out->m_unk_e4 = StoredPlayerStats.m_unk_e4;
+	out->m_rounds_won = StoredPlayerStats.m_rounds_won;
+	out->m_rounds_lost = StoredPlayerStats.m_rounds_lost;
 
 	out->m_joined = theNetwork.m_bJoined;
 	out->m_minutes = (int)((zVid.runTime - theLobby.m_login_time) / 60.0f);
@@ -243,8 +243,8 @@ void EncodeAccountStats(PlayerStats* out)
 /* s2_proto 0x535350: new; the string "Clan_Description" */
 /* s2_proto 0x5e8904: new; StoredPlayerStats.m_rating */
 /* s2_proto 0x5e89d0: new; StoredPlayerStats.m_clan_description */
-/* s2_proto 0x5e89e0: new; StoredPlayerStats.m_unk_e0 */
-/* s2_proto 0x5e89e4: new; StoredPlayerStats.m_unk_e4 */
+/* s2_proto 0x5e89e0: new; StoredPlayerStats.m_rounds_won */
+/* s2_proto 0x5e89e4: new; StoredPlayerStats.m_rounds_lost */
 /* s2_proto 0x5e8cec: new; theLobby.m_login_time */
 /* s2_proto 0x5e9204: new; DefaultPlayerStats' m_rating */
 /* s2_proto 0x5e9208: new; DefaultPlayerStats' m_description */

@@ -15,7 +15,7 @@ class C2DAnimCmdHdr;
 
 #include <rsa/rsadef.h>
 #include <dme.h> /* port: NetOwnershipStatus, NetObjectLifespan, NetThresholdMethod (Medius DME; header name unproven) */
-#include <medius.h> /* port: MediusChannelListResponse (BriefingRoom), the Medius lobby records (header name unproven) */
+#include <medius.h> /* port: MediusChannelList_ExtraInfoResponse (BriefingRoom), the Medius lobby records (header name unproven) */
 #include <netcnfif.h> /* sceNetcnfifList, sceNetcnfifData (the SDK's libnetcnfif; CNetCnf, the UINet* UI commands) */
 #include <eznetctl.h> /* release: ezNetCtlStatus (CNetCnf::m_status; the SDK sample ezNetCtl) */
 
@@ -585,32 +585,15 @@ private:
 	void PlayBeep(bool backwards);
 };
 
-/* a LAN game as its host tells it (400 bytes; no debug data: SOCOM 2's zNetRegisterLanMessages 0x391890
- * and LanSetGameValves 0x4518a0. guess: the names) */
-struct LanGameInfo
-{
-	char m_name[24];         /* +0x0: 21 bytes are sent */
-	int m_unk_18;
-	int m_address;           /* +0x1c: the query's */
-	short m_client_count;    /* +0x20 */
-	short m_unk_22;
-	unsigned short m_port;   /* +0x24 */
-	int m_map;               /* +0x28: the map's number (its name from the third character on) */
-	int m_unk_2c;
-	int m_unk_30;
-	int m_query_value;       /* +0x34: the query's */
-	int m_unk_38;
-	int m_unk_3c;
-	int m_unk_40;
-	int m_status;            /* +0x44: 1 .. 3 */
-	int m_unk_48;
-	char m_text[64];         /* +0x4c */
-	unsigned char m_stats[256]; /* +0x8c: EncodeGameStats's */
-	char m_unk_18c;
-};
+/* a LAN game as its host tells it: the server's record of a game (400 bytes; zNetRegisterLanMessages 0x391890 (s2)
+ * and LanSetGameValves 0x4518a0 (s2)). guess: the name. The query's address goes back in MediusWorldID, its port in
+ * GenericField1 */
+struct MediusGameList_ExtraInfoResponse;
+typedef MediusGameList_ExtraInfoResponse LanGameInfo;
 
-/* SOCOM 2's lobby (gamez/zLobby): what this module calls of it. In zNetMedius.cpp, but ComeFromLan
- * (zLobby/lobby_lan.cpp), GetAccountName (lobby_account.cpp), IsClanGame and ResetTeamGame (lobby_clan.cpp) */
+/* SOCOM 2's lobby (gamez/zLobby): what this module calls of it. In zLobby/lobby_medius.cpp, but
+ * LobbyDMEJoinedCount (zNetMedius.cpp), ComeFromLan (lobby_lan.cpp), GetAccountName (lobby_account.cpp), IsClanGame and
+ * ResetTeamGame (lobby_clan.cpp) */
 void LobbyDisconnect();
 int LobbyUpdate();
 bool LobbyConnect(int type, MediusConnectRequest *request);
@@ -702,7 +685,7 @@ public:
 	void UnInit();
 	bool Login(const char *, const char *); /* UILobbyLogin returns its v0 */
 	bool Logout(); /* SOCOM 2: whether the lobby is open */
-	void Bailout();
+	bool Bailout(); /* SOCOM 2: whether the lobby was open */
 	bool Register(const char *, const char *); /* UILobbyRegister returns its v0 */
 	bool RefreshGameList(C2D *); /* UIRefreshGameList returns its v0 */
 	bool RefreshRoomList(C2D *); /* UIRefreshRoomList returns its v0 */
@@ -714,7 +697,7 @@ public:
 	bool IsTeamGame(); /* 0x3254e0: g_iCreateGameClanAffiliation != 0 (UIIsTeamGame tail-calls it) */
 	bool OnCorrectClanTeam(); /* 0x325430: 0/1 in v0 (UINotOnCorrectClanTeam negates it) */
 	bool JoinRoom(const char *); /* 0x325240: UIJoinMPRoom returns its v0 */
-	void RejoinRoom();
+	bool RejoinRoom(); /* SOCOM 2: whether the lobby is open */
 	void Censor(const char *, void (*)(const char *, void *), void *);
 	bool SendChat(const char *, const char *); /* 0x4432b0 (s2): the text, and the player it is for (NULL: the room); whether the lobby is open */
 	void GetAnnouncements();
@@ -755,7 +738,7 @@ public:
 	bool m_isinit;                                  /* +0x7c */
 	bool m_isopen;                                  /* +0x7d */
 	CValve *socom_online_state;                     /* +0x80 the valve the menus read the state from */
-	unsigned char m_MissionSequence[32];            /* +0x84 (12 missions in SOCOM 1; Get / SetMissionSequence still move 12) */
+	unsigned char m_MissionSequence[32];            /* +0x84 (12 missions in SOCOM 1) */
 	int m_curr_seq_idx;                             /* +0xa4 */
 	/* The byte below (the object 160 bytes in the release, was 152; GCC: 168, the byte at +0xa4,
 	 * its std::queue 12 bytes larger than MSL's) switches on the lobby connection's encryption
@@ -793,7 +776,7 @@ public:
 	bool RefreshGameInfo(C2D *) { return m_isopen; } /* gone in SOCOM 2; for SOCOM 1's menu command 0x1d1050 (release): there is nothing to ask for any more */
 	void GetClanMessages();              /* 0x345b10 (release): the UI command 0x1d2ab0 (release); SOCOM 2: always into m_uiv_ClanMessages */
 	void GetUsagePolicy();               /* 0x349040 (release): the UI command 0x1d2ae0 (release) */
-	/* SOCOM 2, for zAnim's menus (gamez/zLobby; what is not written yet: port/compat/lobby_offline.cpp) */
+	/* SOCOM 2, for zAnim's menus (gamez/zLobby) */
 	bool CanJoinRoom(const char *);            /* 0x433540 (s2) */
 	bool HasSpectatorPassword(const char *);   /* 0x447c40 (s2) */
 	bool GameRejectsRank(const char *);        /* 0x447ab0 (s2) */
@@ -806,6 +789,7 @@ public:
 	void RequestPlayerStats();                 /* 0x449010 (s2) */
 	void UpdateAccountStats();                 /* 0x449220 (s2) */
 	int GetLadderRank(int position);           /* 0x43ac80 (s2) */
+	int GetClanLadderRank(int position);       /* 0x43abe0 (s2) */
 	void GetClanRanking(bool);                 /* 0x43aa30 (s2) */
 	void GetClanLadderLeaders(int);            /* 0x43a570 (s2) */
 	void GetClanLadderList(int, int);          /* 0x43a480 (s2) */
@@ -824,28 +808,32 @@ public:
 	void RemoveFromIgnoreList(int);            /* 0x4503b0 (s2) */
 };
 class RoomGame;
-struct MediusLobbyWorldPlayerListResponse;
+struct MediusLobbyWorldPlayerList_ExtraInfoResponse;
 struct MediusChatFwdMessage;
 /* @socom-skeleton decl 12BriefingRoom */
-/* a lobby room (164 bytes in the ELF; no DWARF: members from the constructor 0x327190, the
- * mp_rooms.rdr reader BriefingRoomDB::Parse 0x328490 and the destructor 0x327af0; port names) */
+/* a lobby room (160 bytes (s2); no DWARF: members from the constructor in line in BriefingRoomDB::Add 0x434270 (s2)
+ * and the destructor 0x434900 (s2); port names). SOCOM 2: the room's limit and its players are the record's */
 class BriefingRoom
 {
 public:
-	BriefingRoom(); /* inline in BriefingRoomDB::Parse */
-	BriefingRoom(MediusChannelListResponse *); /* 0x327190 */
-	~BriefingRoom(); /* 0x327af0 (not virtual: not in the ELF's vtable) */
-	RoomGame * FindGame(const char *); /* 0x325a80 */
-	static bool deltrans(RoomGame *); /* 0x32ecb0: not persistent (GetGameList's remove_if); 0x34a420 (release): and empty, deleted */
+	BriefingRoom(const MediusChannelList_ExtraInfoResponse *info = NULL); /* in line in the ELF */
+	~BriefingRoom(); /* 0x434900 (s2) (not virtual) */
+	virtual f32 GetPing(); /* 0x434030 (s2) */
+	RoomGame * FindGame(const char *); /* 0x4345b0 (s2) */
+	MediusLobbyWorldPlayerList_ExtraInfoResponse *FindPlayer(const char *name); /* 0x433670 (s2) */
+	void UpdateInfo(const MediusChannelList_ExtraInfoResponse *info); /* 0x434340 (s2) */
+	void DeleteGames();          /* 0x434810 (s2) */
+	void DeleteStaleGames();     /* 0x434670 (s2) */
+	void DeleteTransientGames(); /* 0x434740 (s2) */
+	static bool deltrans(RoomGame *); /* 0x4347d0 (s2): nobody in it, deleted */
 	static bool delstale(RoomGame *); /* release: new; 0x34a3b0 (release): GetGameList's second remove_if. name: the user's decision (sheet 2 row 325) */
 
-	std::vector<RoomGame *> m_games;                               /* +0x0 (vptr +0xc in the ELF) */
-	std::vector<MediusLobbyWorldPlayerListResponse> m_players;     /* +0x10 */
-	std::vector<MediusChatFwdMessage> m_chat;                      /* +0x1c */
-	MediusChannelListResponse m_channel;                           /* +0x28 (LobbyName = the room's name) */
-	int m_limit;                                                   /* +0x90 LIMIT (16) */
-	int m_playerCount;                                             /* +0x94 (shown in the room list) */
-	char *m_password;                                              /* +0x9c (freed by the dtor; port: name guessed) */
+	std::vector<RoomGame *> m_games;                               /* +0x0 */
+	MediusChannelList_ExtraInfoResponse m_channel;                 /* +0xc (LobbyName = the room's name) (vptr +0x7c (s2)) */
+	std::vector<MediusLobbyWorldPlayerList_ExtraInfoResponse> m_players; /* +0x80 */
+	std::vector<MediusChatFwdMessage> m_chat;                      /* +0x8c */
+	char *m_password;                                              /* +0x98 (freed by the dtor; port: name guessed) */
+	int m_ping;                                                    /* +0x9c 99999; set by nothing else. guess: the name, from GetPing */
 };
 /* @socom-skeleton end 12BriefingRoom */
 /* @socom-skeleton decl 7CNetCnf */

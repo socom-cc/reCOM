@@ -297,6 +297,26 @@ int NetSendMessageByUDPToIP(int transport, const unsigned char *address, int mes
     return NET_OFFLINE_ERROR;
 }
 
+int NetRequestServersOnSubnet(void (*callback)(char *address, int port))
+{
+    (void)callback;
+    return NET_OFFLINE_ERROR;
+}
+
+int NetIpStringToBinary(unsigned char *address, const char *text)
+{
+    (void)address; (void)text;
+    return NET_OFFLINE_ERROR;
+}
+
+int NetIpBinaryToString(char *text, const unsigned char *address)
+{
+    (void)address;
+    if (text != NULL)
+        text[0] = '\0';
+    return NET_OFFLINE_ERROR;
+}
+
 int NetRequestObjectPrivateOwnership(int object)
 {
     (void)object;

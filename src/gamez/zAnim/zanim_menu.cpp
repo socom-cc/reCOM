@@ -3962,9 +3962,6 @@ unsigned char UISetMPMissionSeq(C2DAnimCmdHdr *cmd, float *)
 			sequence[count] = 0;
 		}
 
-#ifdef SOCOM_PORT
-		sequence[11] = 0; /* our CZOnlineLobby still holds twelve missions, not 32 (zNetwork's) */
-#endif
 		theLobby.SetMissionSequence(0, sequence);
 		theLobby.ResetMissionSequence();
 	}

@@ -117,6 +117,16 @@ void CZGameState::zNetRegisterGame()
 		RemoteGameUpdateCallback, RemoteGamePostUpdateCallback, RemoteGameDeletionCallback);
 }
 
+/* the lobby keeps 32 maps in SOCOM 2, this object still 12 (zFTS's) */
+static void SetLobbySequence(const CZGameState::TypeGameState* state)
+{
+	unsigned char sequence[32];
+
+	memset(sequence, 0, sizeof(sequence));
+	memcpy(sequence, state->RoundBlock, sizeof(state->RoundBlock));
+	theLobby.SetMissionSequence(state->RoundIndex, sequence);
+}
+
 /* @socom-skeleton stub RemoteGameUpdateCallback__11CZGameStateFiii */
 /* release 0x2092c0: deviating; each applied field counts in its update counter; no saved time limit; version 106 (2106 at the E3 show; was 80 / 2080); the 4-byte flag word: game over, the two AI team valves; from game over, a new round is not taken but CMission::RecoverFromNetError(754); the round count and the maximum are fields of their own */
 void CZGameState::RemoteGameUpdateCallback(int client, int index, int field)
@@ -302,13 +312,13 @@ void CZGameState::RemoteGameUpdateCallback(int client, int index, int field)
 
 	if (field == m_RoundIndexFieldID || field == -1)
 	{
-		theLobby.SetMissionSequence(state->RoundIndex, state->RoundBlock);
+		SetLobbySequence(state);
 		game_field_updates[11]++;
 	}
 
 	if (field == m_RoundBlockFieldID || field == -1)
 	{
-		theLobby.SetMissionSequence(state->RoundIndex, state->RoundBlock);
+		SetLobbySequence(state);
 		game_field_updates[12]++;
 	}
 
@@ -440,7 +450,10 @@ void CZGameState::UpdateLocalGame(CZNetGame *game)
 	state.Score00 = (u8)game->m_mpe3_score00;
 	state.Score08 = (u8)game->m_mpe3_score08;
 	state.RoundWinner = (u8)game->m_mpe3_round_winner;
-	theLobby.GetMissionSequence(&state.RoundIndex, state.RoundBlock);
+	/* the lobby keeps 32 maps in SOCOM 2, this object still 12 (zFTS's) */
+	unsigned char sequence[32];
+	theLobby.GetMissionSequence(&state.RoundIndex, sequence);
+	memcpy(state.RoundBlock, sequence, sizeof(state.RoundBlock));
 	memcpy(state.LJBlock, CZPersonaState::m_LJArray, 16);
 	state.CurrentRTime = current->CurrentRTime;
 	memcpy(current, &state, sizeof(state));

@@ -20,16 +20,21 @@ enum MediusCallbackStatus {};
  * offline stand-ins are in port/compat/medius_offline.c. */
 #include <dme.h> /* NetConnectionInfo */
 
-/* a lobby world (room) of the channel list (104 bytes) */
+/* a lobby world (room) of the channel list (cbRoomList 0x433b60 (s2), 112 bytes): the record of the list with extra
+ * information, SOCOM 2's; SOCOM 1's list had one of 104 bytes under the first name, which nothing reads any more */
 struct MediusChannelListResponse
 {
-    char MessageID[21];   /* +0x0 */
-    int StatusCode;       /* +0x18 MediusCallbackStatus */
-    int MediusWorldID;    /* +0x1c (-1 for the rooms read from mp_rooms.rdr) */
-    char LobbyName[64];   /* +0x20 */
-    int PlayerCount;      /* +0x60 port: name guessed */
-    char EndOfList;       /* +0x64 */
+    char MessageID[21];       /* +0x0 */
+    int StatusCode;           /* +0x18 */
+    int MediusWorldID;        /* +0x1c */
+    unsigned short PlayerCount; /* +0x20 */
+    unsigned short MaxPlayers; /* +0x22 */
+    int WorldSecurityLevel;   /* +0x24 */
+    int GenericField1;        /* +0x28 the ranks that may enter, a bit each, 0: all */
+    char LobbyName[64];       /* +0x2c */
+    char EndOfList;           /* +0x6c */
 };
+typedef struct MediusChannelListResponse MediusChannelList_ExtraInfoResponse;
 
 /* a game world of the game list (112 bytes) */
 struct MediusGameListResponse
@@ -97,15 +102,6 @@ struct MediusConnectRequest
     void (*ClientDisconnectCallback)(int, int, const char *);
 };
 
-/* MediusGetChannels' request (GetRoomList 0x32dfa0, 42 bytes) */
-struct MediusChannelListRequest
-{
-    char MessageID[21];   /* +0x0 MediusCreateMessageID */
-    char SessionKey[17];  /* +0x15 */
-    short PageID;         /* +0x26 */
-    short PageSize;       /* +0x28 (999) */
-};
-
 /* MediusSendEndGameReport's record (CZOnlineLobby::SendEndGameReport 0x322420: a 128-byte stack
  * block; only these members are set). port: names guessed */
 struct MediusEndGameReport
@@ -150,7 +146,6 @@ int MediusUpdate(void);
 int MediusUpdateBare(void); /* SOCOM 2 (LobbyUpdate 0x44fd40): the library without a server's connection */
 int MediusGetLastNetUpdateError(void);
 int MediusCreateMessageID(const char *sessionKey, int type, void *request);
-int MediusGetChannels(struct MediusChannelListRequest *request, void (*callback)(int, int, int, struct MediusChannelListResponse *));
 #ifdef __cplusplus
 }
 #endif
@@ -236,14 +231,15 @@ struct MediusAccountLoginResponse     /* cbAccountLogin 0x32c9a0 */
     int Unknown_24;
     NetConnectionInfo ConnectInfo; /* +0x28 the lobby server (its ServerKey +0x60 = the account's public key) */
 };
-struct MediusCreateChannelRequest     /* CreateRoomStateHandler 0x32b300 (144 bytes, type 18) */
+struct MediusCreateChannelRequest     /* CreateRoomStateHandler 0x43d280 (s2) (148 bytes, type 18) */
 {
     char MessageID[21];
     char SessionKey[17];
-    int ApplicationID;        /* +0x28 10020 */
-    int MaxPlayers;           /* +0x2c the room's LIMIT */
+    int ApplicationID;        /* +0x28 10200 */
+    int MaxPlayers;           /* +0x2c the room's limit */
     char LobbyName[64];       /* +0x30 */
     char LobbyPassword[32];   /* +0x70 */
+    int Unknown_90;           /* +0x90 0; SOCOM 2's */
 };
 struct MediusCreateChannelResponse
 {
@@ -280,14 +276,15 @@ struct MediusJoinChannelResponse
     int StatusCode;           /* +0x18 */
     NetConnectionInfo ConnectInfo; /* +0x1c the room's server */
 };
-struct MediusJoinGameRequest          /* JoinGameStateHandler 0x32b950 (128 bytes, type 42) */
+struct MediusJoinGameRequest          /* JoinGameStateHandler 0x43d5a0 (s2) (196 bytes; SOCOM 1's 128) */
 {
     char MessageID[21];
     char SessionKey[17];
     int MediusWorldID;        /* +0x28 */
-    char GamePassword[32];    /* +0x2c PlayerGamePassword */
-    int JoinType;             /* +0x4c 0 */
-    unsigned char Unknown_50[0x30];
+    int JoinType;             /* +0x2c 0 a player, 1 a spectator (SOCOM 1: behind the password) */
+    char GamePassword[32];    /* +0x30 PlayerGamePassword or SpectatorGamePassword */
+    int Unknown_50;           /* +0x50 0 */
+    unsigned char Unknown_54[0x70];
 };
 struct MediusJoinGameResponse
 {
@@ -296,22 +293,24 @@ struct MediusJoinGameResponse
     int GameHostType;         /* +0x1c */
     NetConnectionInfo ConnectInfo; /* +0x20 the game's server */
 };
-struct MediusCreateGameRequest        /* CreateNewGameStateHandler 0x32bbf0 (176 bytes, type 16) */
+struct MediusCreateGameRequest        /* CreateNewGameStateHandler 0x43d8b0 (s2) (208 bytes; SOCOM 1's 176 had no
+                                       * spectators' password) */
 {
     char MessageID[21];
     char SessionKey[17];
-    int ApplicationID;        /* +0x28 10020 */
+    int ApplicationID;        /* +0x28 10200 */
     int MinPlayers;           /* +0x2c 2 */
-    int MaxPlayers;           /* +0x30 NumPlayersValve (8) */
-    int GameLevel;            /* +0x34 MapToGameLevel */
+    int MaxPlayers;           /* +0x30 players and spectators */
+    int GameLevel;            /* +0x34 0 */
     char GameName[64];        /* +0x38 */
     char GamePassword[32];    /* +0x78 */
-    int PlayerSkillLevel;     /* +0x98 0 */
-    int RulesSet;             /* +0x9c 0 */
-    int LobbyWorldID;         /* +0xa0 */
-    int PerformanceMetric;    /* +0xa4 65000 */
-    int ClanAffiliation;      /* +0xa8 g_iCreateGameClanAffiliation */
-    int Unknown_ac;
+    char SpectatorPassword[32]; /* +0x98 */
+    int PlayerSkillLevel;     /* +0xb8 0 */
+    int RulesSet;             /* +0xbc 0 */
+    int LobbyWorldID;         /* +0xc0 */
+    int PerformanceMetric;    /* +0xc4 65000 */
+    int ClanAffiliation;      /* +0xc8 EncodeTeamGame */
+    int Unknown_cc;           /* +0xcc 0 */
 };
 struct MediusCreateGameResponse
 {
@@ -376,12 +375,13 @@ struct MediusWorldReport              /* the session master's report of its game
     int MediusWorldID;        /* +0x14 */
     int Unknown_18;           /* +0x18 0 */
     char GameName[64];        /* +0x1c */
-    char GameStats[256];      /* +0x5c "0" */
+    char GameStats[256];      /* +0x5c EncodeGameStats */
     int MinPlayers;           /* +0x15c 2 */
-    int MaxPlayers;           /* +0x160 NumPlayersValve */
-    int FriendlyFire;         /* +0x164 mp_friendly_fire */
-    int Unknown_168;          /* +0x168 0 */
-    int GameLevel;            /* +0x16c the mission's number (atoi of its database name + 2) */
+    int MaxPlayers;           /* +0x160 players and spectators */
+    int GameLevel;            /* +0x164 the mission's number (atoi of its database name + 2). SOCOM 1 had friendly
+                               * fire here and the mission at +0x16c */
+    int PlayerSkillLevel;     /* +0x168 0 */
+    int RulesSet;             /* +0x16c GetGameRulesSet: 1 friendly fire, 2 respawn */
     int LobbyWorldID;         /* +0x170 */
     int PerformanceMetric;    /* +0x174 */
     int ClanAffiliation;      /* +0x178 */
@@ -1036,6 +1036,134 @@ int MediusGetClanMemberList_ExtraInfo(struct MediusClanMemberInfoRequest *reques
 int MediusUpdateLadderStatsWide(struct MediusUpdateLadderStatsWideRequest *request, void (*callback)(int, int, int, struct MediusStatusResponse *)); /* 0x49bd80 (s2) */
 /* 0x49b8d0 (s2): the news to the first callback, the servers to the second */
 int MediusGetUniverseInformation(struct MediusGetUniverseInformationRequest *request, void (*newsCallback)(int, int, int, struct MediusUniverseNewsResponse *), void (*statusCallback)(int, int, int, struct MediusUniverseStatusListResponse *));
+#ifdef __cplusplus
+}
+#endif
+
+/* ---- gamez/zLobby (SOCOM 2), part 2: the lists with every record's details, the ladders. The calls' and the
+ * members' names are the library's own as far as they are known (the first two answers' type names stand in the
+ * ELF), else guesses after them */
+struct MediusGameList_ExtraInfoRequest /* GetGameList 0x432ab0 (s2) (26 bytes, no session key) */
+{
+    char MessageID[21];
+    short PageID;             /* +0x16 1 */
+    short PageSize;           /* +0x18 256 or 999 */
+};
+struct MediusGameList_ExtraInfoResponse /* one game (cbGameList 0x432c70 (s2), 400 bytes); a LAN game's host tells of
+                                       * it with the same record (CZNetwork::zNetRegisterLanMessages 0x391890 (s2)) */
+{
+    char MessageID[21];       /* +0x0 */
+    int StatusCode;           /* +0x18 */
+    int MediusWorldID;        /* +0x1c -1: none. LAN: the host's address */
+    unsigned short PlayerCount; /* +0x20 players and spectators */
+    unsigned short MinPlayers; /* +0x22 */
+    unsigned short MaxPlayers; /* +0x24 */
+    int GameLevel;            /* +0x28 the mission's number, 0: see GameStats */
+    int PlayerSkillLevel;     /* +0x2c */
+    int RulesSet;             /* +0x30 1 friendly fire, 2 respawn */
+    int GenericField1;        /* +0x34 the room's world. LAN: the host's port */
+    int GenericField2;        /* +0x38 the speed */
+    int GenericField3;        /* +0x3c the clans it is for (EncodeTeamGame) */
+    int WorldSecurityLevel;   /* +0x40 1 a password for players, 4 one for spectators, -1 unknown */
+    int WorldStatus;          /* +0x44 3: locked */
+    int GameHostType;         /* +0x48 */
+    char GameName[64];        /* +0x4c */
+    char GameStats[256];      /* +0x8c EncodeGameStats */
+    char EndOfList;           /* +0x18c */
+};
+struct MediusChannelList_ExtraInfoRequest /* GetRoomList 0x433b00 (s2) (26 bytes, no session key) */
+{
+    char MessageID[21];
+    short PageID;             /* +0x16 1 */
+    short PageSize;           /* +0x18 999 */
+};
+struct MediusLobbyWorldPlayerList_ExtraInfoRequest /* GetRoomPlayerList 0x440560 (s2) (28 bytes, no session key) */
+{
+    char MessageID[21];
+    int MediusWorldID;        /* +0x18 */
+};
+/* one player of a room (cbRoomPlayerList 0x440680 (s2), 208 bytes): as MediusBuddyListResponse */
+struct MediusLobbyWorldPlayerList_ExtraInfoResponse
+{
+    char MessageID[21];
+    int StatusCode;           /* +0x18 */
+    int AccountID;            /* +0x1c */
+    char AccountName[32];     /* +0x20 */
+    struct MediusPlayerOnlineState OnlineState; /* +0x40 */
+    char EndOfList;           /* +0xcc */
+};
+struct MediusLadderList_ExtraInfoRequest /* GetSurroundingLadderPosition 0x43b1a0; the clans' too, GetClanLadderList
+                                       * 0x43a480 (s2) (40 bytes, no session key) */
+{
+    char MessageID[21];
+    int LadderStatIndex;      /* +0x18 0 */
+    int SortOrder;            /* +0x1c 1 */
+    int StartPosition;        /* +0x20 */
+    int PageSize;             /* +0x24 */
+};
+struct MediusLadderList_ExtraInfoResponse /* one player (LadderRankingDB::Add 0x43ba50 (s2)) */
+{
+    char MessageID[21];
+    int StatusCode;           /* +0x18 */
+    int LadderPosition;       /* +0x1c */
+    int LadderStat;           /* +0x20 the rating */
+    char AccountName[32];     /* +0x24 */
+    char AccountStats[256];   /* +0x44 */
+    char EndOfList;           /* +0x144 */
+};
+struct MediusLadderPosition_ExtraInfoRequest /* GetLadderRanking 0x43ad20; the clans' too, GetClanRanking
+                                       * 0x43aa30 (s2) (36 bytes, no session key) */
+{
+    char MessageID[21];
+    int ID;                   /* +0x18 the account, the clan */
+    int LadderStatIndex;      /* +0x1c 0 */
+    int SortOrder;            /* +0x20 1 */
+};
+struct MediusLadderPosition_ExtraInfoResponse /* cbGetLadderRanking 0x43ad80 (s2) */
+{
+    char MessageID[21];
+    int StatusCode;           /* +0x18 */
+    int LadderPosition;       /* +0x1c */
+    int TotalRankings;        /* +0x20 */
+};
+struct MediusClanLadderListResponse   /* one clan (ClanLadderDB::Add 0x43b8f0 (s2), 72 bytes) */
+{
+    char MessageID[21];
+    int ClanID;               /* +0x18 */
+    char ClanName[32];        /* +0x1c */
+    int LadderPosition;       /* +0x3c */
+    int StatusCode;           /* +0x40 */
+    char EndOfList;           /* +0x44 */
+};
+struct MediusClanLadderPositionResponse /* cbGetClanLadderRanking 0x43aaf0 (s2) */
+{
+    char MessageID[21];
+    int LadderPosition;       /* +0x18 */
+    int Unknown_1c;
+    int StatusCode;           /* +0x20 */
+};
+struct MediusGetTotalRankingsRequest  /* GetClanRanking (28 bytes, no session key) */
+{
+    char MessageID[21];
+    int LadderType;           /* +0x18 0 players, 1 clans */
+};
+struct MediusGetTotalRankingsResponse /* cbGetTotalRankings 0x43aec0 (s2) */
+{
+    char MessageID[21];
+    int StatusCode;           /* +0x18 */
+    int TotalRankings;        /* +0x1c */
+};
+#ifdef __cplusplus
+extern "C" {
+#endif
+int MediusGameList_ExtraInfo(struct MediusGameList_ExtraInfoRequest *request, void (*callback)(int, int, int, struct MediusGameList_ExtraInfoResponse *)); /* 0x49bb40 (s2) */
+int MediusChannelList_ExtraInfo(struct MediusChannelList_ExtraInfoRequest *request, void (*callback)(int, int, int, MediusChannelList_ExtraInfoResponse *)); /* 0x49bbd0 (s2) */
+int MediusGetLobbyPlayers_ExtraInfo(struct MediusLobbyWorldPlayerList_ExtraInfoRequest *request, void (*callback)(int, int, int, struct MediusLobbyWorldPlayerList_ExtraInfoResponse *)); /* 0x49bab0 (s2) */
+int MediusLadderList_ExtraInfo(struct MediusLadderList_ExtraInfoRequest *request, void (*callback)(int, int, int, struct MediusLadderList_ExtraInfoResponse *)); /* 0x49bc60 (s2) */
+int MediusLadderPosition_ExtraInfo(struct MediusLadderPosition_ExtraInfoRequest *request, void (*callback)(int, int, int, struct MediusLadderPosition_ExtraInfoResponse *)); /* 0x49bcf0 (s2) */
+int MediusClanLadderList(struct MediusLadderList_ExtraInfoRequest *request, void (*callback)(int, int, int, struct MediusClanLadderListResponse *)); /* 0x497420 (s2) */
+int MediusClanLadderPosition(struct MediusLadderPosition_ExtraInfoRequest *request, void (*callback)(int, int, int, struct MediusClanLadderPositionResponse *)); /* 0x4974b0 (s2) */
+int MediusGetTotalRankings(struct MediusGetTotalRankingsRequest *request, void (*callback)(int, int, int, struct MediusGetTotalRankingsResponse *)); /* 0x49ba20 (s2) */
 #ifdef __cplusplus
 }
 #endif

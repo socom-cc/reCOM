@@ -1,8 +1,7 @@
 # Stage 4: gamez/zLobby (SOCOM 2 prototype)
 
-The module is written in two parts. Part 1 (2026-12-23): `lobby_file.cpp` (65 new), `lobby_buddies.cpp` (35 new), `lobby_chat.cpp` (6 deviating,
-2 exact, 31 new), `lobby_clan.cpp` (45 deviating, 4 exact, 31 new), `lobby_account.cpp` (8 deviating, 9 new). Part 2: the other eight files; it adds its own
-section and the row in `stage4-modules.tsv`.
+The module was written in two parts. Part 1 (2026-12-23): `lobby_file.cpp` (65 new), `lobby_buddies.cpp` (35 new), `lobby_chat.cpp` (6 deviating,
+2 exact, 31 new), `lobby_clan.cpp` (45 deviating, 4 exact, 31 new), `lobby_account.cpp` (8 deviating, 9 new). Part 2: the other eight files (below, before the open points).
 
 Method: as for zSystem (`stage4-zSystem.md`): every function read in the instructions, then compared by an emulated R5900.
 Addresses are SOCOM 2's unless tagged.
@@ -107,20 +106,122 @@ Data: none of these files reads a data file, except the servers' addresses, whic
 start and "GetServerList" ends with an empty address). The commands and screens that call this code are in SOCOM 2's menus; SOCOM 1's data, which the build loads today, has
 none for friends, clan messages or the servers' list.
 
+# Part 2: the lobby's states, rooms, games, ladders and the local network
+
+Second agent (part 2): pending.
+
+`lobby_state.cpp`, `lobby_roomlist.cpp`, `lobby_game.cpp`, `lobby_ladder.cpp`, `lobby_lan.cpp`, `lobby_medius.cpp`, `lobby_playerlist.cpp`, `lobby_status.cpp`: 101 deviating, 11 exact, 94 new
+functions (2026-12-23). The module's row in `stage4-modules.tsv` is for both parts.
+
+## What SOCOM 2 changed
+
+**Rooms** (`lobby_roomlist.cpp`). All rooms come from the server's list (one call, 112 bytes a room, no session key). The rooms of `mp_rooms.rdr`, the persistent games and their clones are gone. A room
+has a bit for each rank that may enter (`+0x28`); "+Clan - <name>" is only shown to that clan. `cbRoomList` keeps the rooms and no longer shows them: `UpdateRoomListDisplay` does when the menu asks.
+
+**Games.** A game's rules travel with it: 40 of the 256 free bytes of the server's record are `GameStats` (version 'D': rounds, minutes, spectators, equipment, order in the list, ranks, 32 maps).
+`EncodeGameStats` (0x446bf0) writes them, `DecodeGameStats` (0x446d30) also reads the older kinds 'A' to 'C' and the first one without a letter. So a list needs no further request for each game: the requests for a
+game's security, information and the password are gone. A map sequence has 32 entries. A game may let spectators in with a password of their own (`JoinType` 1), and asks for ranks and for clans.
+A random game is chosen from the list as before; the filters are the menu's.
+
+**Ladders** (`lobby_ladder.cpp`): the players' ladder counts from 1 and shows the clan's tag; new are the clans' ladder, its leaders, and the numbers of all players and clans. A player's rank is a
+share of the ladder: the best twentieth, three tenths, 85 in a hundred, the rest.
+
+**The local network** (`lobby_lan.cpp`): a room without a server. A query goes out, each host answers with a game's record (0x190 bytes), and the menus use the same list.
+
+**Players** (`lobby_playerlist.cpp`, `lobby_state.cpp`): a room's players show where they are (lobby, room, game). The game's page has three lists: SEALs, terrorists, spectators. A player's page
+reads the record of part 1.
+
+**States.** The lobby's own state "ready to connect" also turns the server's text filter off for the game (0x43ed60) and on again (0x43f110). `UpdateAccountStats` runs every 300000 ms in the active state, first
+after 120000. `EndSessionStateHandler` does nothing on leaving. `RecoverFromNetError` asks the handler at `m_net_error_handler` only for errors below 32; the others restart the game at once. A callback goes
+through `CheckMediusCallbackStatus` nearly everywhere.
+
+## Guesses
+
+Names of my own: `GameStats` and its members, `RoomGame::Take`, `m_unk_194`, `m_unk_199`, `LANGame`'s members, `LanRoom` (0x559d94), `LanGame` (0x5e9470), `ClanLadder_Rank`, `ClanLadder_Total`,
+`g_bExecutingClanLadderQuery`, `LobbyClose`, `LobbyConnectionType`, `LobbyConnectCallback`, `LobbyServerConnection` (0x559cc0), `next_player_list_time`, `next_account_stats_time`,
+`p_rdr_ed_speclist`, `g_bForceSpectator`, `BriefingRoomDB::Add` (0x434270), `IsSwitchTeamsOK`'s place, `JoinedGamePlayerCount`, the members of `PlayerStats` that the player's page names
+(`m_counts`, `m_head_shots`, `m_rounds_won`, `m_rounds_lost`), and the helpers for code that stands in line in the target (`SetSequenceDatabase`, `LobbyGameLevel`, `LobbyGameStatus`, `AddRanks`,
+`AddOnlineState`, `AddLadderText`). Records and members of the library's requests are in `port/compat/include/medius.h`.
+
+## Pairs of the map that say something else
+
+- 0x434270 is paired with `BriefingRoom`'s constructor; it is the list's function that makes a room and adds it, with the constructor in line. The mark says so; the map is unchanged.
+- 0x4348f0 (paired with an allocator) is an empty function called with a room and "".
+- 0x4320b0 (an assignment of `MediusGameListResponse`) copies the longer record of SOCOM 2.
+
+## Quirks of the target kept in the source
+
+- `LanJoinGame` puts the minutes into the round-time valve, whose other writers count in seconds, and is true also for a game that it does not find. `LanOpenGameList` forgets an open room.
+- `RefreshDMEJoinedCount` tests its "outstanding" flag the wrong way round. The flags of the ladder, the clans' ladder and the player lists stay set after a refused request.
+- A player's page gives the rating to `GetLadderRank`, which wants a place.
+- `cbGetClanLadderRanking` asks for the list from the place itself, not from two above it. `cbClearGameListFilter` does not read the password filter. `GamePassesFilters` with the locked filter 0 passes nothing.
+- `JoinGame` and `LanJoinGame` write a line "%s %d" of the map numbers that nobody reads; here only a comment.
+- Not kept (each with a comment): texts copied past the end of a short one end there; a new game's `m_stale` starts false (unset there); the constructor of a room clears its whole record.
+- `SOCOM_PORT` only: `AdvanceMissionSequence` does not read behind the 32nd entry; the LAN's functions test for a list that is not open, `LobbyReadyToConnectStateHandler` for the valve and the game.
+
+## Where the source stands apart from the map
+
+- Functions that SOCOM 1 had stay in `zNetMedius.cpp`, their marks name the new file. The room's constructor (it has no fence) moved to `lobby_roomlist.cpp`. `BriefingRoomDB::FindRoom(int)` (0x434450, new) stands
+  beside the one by name, and its mark in `lobby_roomlist.cpp`: `srcmarks.py` does not tell the two overloads apart.
+- `RoomGame` has no virtual destructor: the target deletes games with a plain delete.
+- `UpdateRoomListDisplay` sorts with `std::stable_sort`; rooms with equal keys may stand in another order than in the target, as may players of equal names.
+
+## Changed in part 1's files
+
+- `lobby_local.h`: the declarations of part 2; `BuddyDB` and `BuddyVec` moved here from `lobby_buddies.cpp` (`cbGetPlayerInfo` asks `BuddyDB::Find`).
+- `zlobby.h`: members of `PlayerStats` named; the LAN functions with their real answers; the comment on the port's stand-ins gone. `lobby_account.cpp`: only those members' names.
+- `lobby_status.cpp`: `LogNetAddressList` (0x442990) and `LogMediusRequest` (0x442a20), both without effect. `lobby_ladder.cpp`: the rest of the ladders;
+  `LobbySetIntVar` is gone, `LobbyChangeIntVar` leaves a variable alone that has the value.
+
+## Touched outside the module
+
+No marks unless said; behaviour as before.
+
+- `gamez/zNetwork/znet.h`: `BriefingRoom`'s layout, the lobby's map sequence (32), the answers of `Bailout` and `RejoinRoom`. `zNetDme.cpp`: the LAN record has the names of the server's record (it is one);
+  `zNetHost` gives the players' limit (+0x24 of the record), which was taken for a port before.
+- `gamez/zFTS/fts_net_game.cpp`: the game object still holds 12 maps, the lobby 32: copied through a buffer of 32, the rest 0 (`SetLobbySequence`, a helper).
+- `gamez/zAnim/zanim_menu.cpp`: the port's cut of the sequence to 11 maps is gone.
+- `port/compat`: the stand-ins of the written functions are gone; `lobby_offline.cpp` has only zFTS's `SetRadioChannel`, `SetJoinRound` and `NetSendSwapSides`. `medius.h`, `medius_offline.cpp`, `dme.h`,
+  `dme_offline.cpp` have the new calls (all fail or do nothing) and SOCOM 2's records.
+
+Offline: nothing here runs in single player. The LAN menus open with an empty list; `LanCreateGame` answers true, and `zNetHost` then fails.
+
+## Checks of part 2
+
+- Emulated against the target, 0 differ: 23338 steps over all functions (163 called by themselves, most of the others from them), 19122 steps over the 39 that need more rooms and games, and
+  18809 steps of both kinds with the names that callbacks give to `CheckMediusCallbackStatus`. Compared are answers, every request's bytes and size (against the target's `memset`), events, UI variables,
+  valves, rooms, games, ladders, players, the statics, the connection records and the objects left allocated; `LookupMediusCallbackStatus` for all codes from -1003 to 5.
+  The sizes found one fault: the request for a new room has 148 bytes (a last word, 0), ours had 144. The first reading had stored the server's connection in the lobby's index (0x43f410).
+- Part 1's comparison on the same build: 46830 steps, one difference, the known one: two clan members with equal ratings in the other order. (`lobby_file.cpp` was not changed and not run again.)
+- Left out of the comparison: padding, bytes behind a text's end, the words that `SendEndGameReport` leaves unset, a random game's `m_stale` (unset there, read by nobody), and the order of two
+  entries with equal names. The players of a room therefore have names of their own in the test.
+- Stand-ins on both sides, so not tested: the C library's text and memory functions, `rand`, the allocators, `CRdrEditor`, `CUIVariable`, `CUIVarManager::Add`, `CValve`, `CMissionList::GetType` and `GetName`,
+  `GetDatabase`, `SetDatabase`, `CMission::UpdateNetGame`, `CGame::Switch`, `C2DString::GetText`, `zSysSleep`, `OnSealTeam`, `OnTerrTeam`, `IsSpectator`, all functions of `CZNetwork`, every call of Medius and DME
+  (the test chooses the answer), `CZOnlineLobby::Close` and `RegisterUIVariables`, the game state's `OnChatMessage`, the event handler and `m_net_error_handler`.
+- Altered single instructions as controls, with the coverage run's seeds: 130 of 9532 reached instructions. 70 were noticed by a difference; 14 only ended in exceptions, whatever bit was altered (jump targets,
+  the stack's return address); 46 were not noticed. Those, read one by one: saved registers and returns (11); a register that already holds the value, or an argument that the callee or the stand-in
+  does not use (8); another operation with the same result, as `x - 0` for `x + 0` (7); a branch that enters or leaves one to three instructions beside, with the same effect in the cases that occur (9); the
+  library's sort and insertion (5); an address used twice in the same altered form, and bytes behind a text's end (3). The last three were a matter of the inputs: the end of the loop over
+  the rooms in `CanJoinRoom` (0x4335e8), the spectators' password bit in `JoinGame` (0x44775c) and an unchanged `room_rank_bits` in `JoinRoom` (0x4338c8). With inputs for them (90 seeds, 0 differ unaltered)
+  each is noticed within three seeds.
+- Not reached by any run: values that no element can have (a missing child of a variable, 0x4467f0 and the like), `PushState` with a full queue block, the sort's branches for long lists (the library's), `cbGameList` without a
+  record. Read only: the destructors, the static initialisers' order, NULL variables, the port's own guards, the edits outside the module.
+- Text of every string: all literals of the module exist in the target. `diff4.py` on the six marks that say "source unchanged" or "compiler only": each constant that differs belongs to the layouts named there
+  or to the library's in-line code.
+- Compile sweeps, fail 0: `zLobby`, `zNetwork`, `zAnim`, `zFTS`, `zSeal`, `zEntity`, `zWeapon`, `zCharacter`, `zCamera`, `zGame`, `zInput`, `zSound`, `zVehicle`, `zUI`, `Apps/FTS`; the changed `port/compat` files compile; no symbol
+  of the lobby or the network is missing or defined twice among those objects. Not linked, not booted. Test hooks, with and without the trace: 40 of 41 compile; `spawn/hook_spawn.cpp` does not, as before.
+- `srcmarks.py --all`: 0 findings in the release's lane, exit 0. With `--lane apache-proto` it now has one finding and exit 1: this module's, named under the open points; all others are ok. With the start
+  commit `f4adde5f` as `--base` this module has 0 findings. `literals.py`: 0 off. `audit docblocks`, `audit source-trace`, `guard provider`, `audit docs --strict`: ok.
+
 ## Open points
 
-- For part 2, an integer variable tested before it is written: the ladder's places at 0x43ade8, 0x43b0a8, 0x43ab48 and 0x43af58 (`LobbySetIntVar` in ours writes always).
-- For part 2: `cbBuddyGetPermission` (0x44ff10): `BuddyConfirmationVec.Add(message)`, then the top dialog's virtual function +0x28. `UpdateAccountStats` every 300000 ms from the active
-  state, first after 120000 (0x559d48). `Ladder_Rank` and `Ladder_Total` are set by 0x43ad80, 0x43aec0 and 0x43b040; until then the rank is 0. `cbGetPlayerInfo` (0x43f7c0),
-  `LadderRankingDB::Add` (0x43ba50) and `cbRefreshDMEJoinedCount` (0x446190) read the record with `DecodeAccountStats`. A listed game's clan word is the record's +0x3c; ours takes
-  `GenericField3`, which stays 0 until then. `cbLobbyServerConnect` may call `UpdateRoomChatDisplay`.
 - zFTS: `cbChatMessage` (0x443a00) in a running game shows "<name> : <text>" by `CMsgQueue::Push` (0x21d9d0) on the mission's queue (0x584090) with kind 1 (message type 2) or 5 (type 1).
   That class is not in our source; the line is dropped until then. `SetPlayerStats` and `GetPlayerStats` are called by 0x23bfc0.
   `GetTeamGameType` is called by 0x233f20, 0x23ae60 and 0x23c220.
+- zFTS: the number of spectators (`m_NumSpec`, 0x5593e8) is not in our source: `EncodeGameStats` writes 0 for it. The game object's `RoundBlock` has 12 maps (32 in SOCOM 2), so a longer sequence
+  is cut for the clients. The own team's word (0x5593f4) is `m_net_team` in ours. `SetRadioChannel`, `SetJoinRound` and `NetSendSwapSides` are still stand-ins in `lobby_offline.cpp`.
 - Apps/FTS: `CMenuState::OnChatMessage` (0x4b8940) calls `UpdateRoomChatDisplay`.
-- Nothing calls `Serialize` or `UnSerialize` of the accounts, in the target neither.
 - Apps/FTS (`st_mpexit.cpp`): 0x4e3420, 0x4e5120 and `GetNewRating` (0x4e53c0, at 0x4e5640) call `SetPlayerStats` and `GetPlayerStats`.
-- Part 2, also: `LobbyReadyToConnectStateHandler` calls `LobbyToggleChatFilter(0)` near its entry (0x43ed60) and `(1)` on the way out (0x43f110); `cbGetPlayerInfo` (0x43f7c0) asks
-  `BuddyDB::Find` for "FRIEND" (0x43f94c) and copies the friend's online state (`BuddyVec` and `BuddyDB` have to move to `lobby_local.h`); `cbGameWorldPlayerListCallback` (0x446360) reads the
-  record with `DecodeAccountStats` too; `IsClanGameOpen` is called by `ClanGameClosed` (0x447b50) and `cbGetRandomGameList` (0x447e20); log calls `LogMediusResponse` and `LogGameStats` in
-  0x432c70, 0x446190, 0x446360, 0x451ad0 and 0x452040.
+- Nothing calls `Serialize` or `UnSerialize` of the accounts, in the target neither.
+- `srcmarks.py --lane apache-proto --check gamez/zLobby` has one finding that the source cannot settle: at the base of stage 4 the module had no file, so there are no fences to compare. `--lane apache-proto --all` fails for it since the module has its row; the tool has to allow for a module that is new in this lane. (The fences of
+  `zNetMedius.cpp` are compared by the check of `gamez/zNetwork`.)

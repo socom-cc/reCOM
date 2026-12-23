@@ -14,12 +14,15 @@
 #include "gamez/zNetwork/znet.h"
 #include "gamez/zReader/zrdr.h"
 #include "gamez/zUI/zui.h"
+#include "gamez/zValve/zvalve.h"
 
 /* ---- lobby_status.cpp */
 bool CheckMediusCallbackStatus(const char* name, int status);
 bool CheckMediusRequestResult(int result);
 void LobbyToggleChatFilter(int off); /* 0x443dd0 (s2), lobby_chat.cpp */
 void LogMediusResponse(const void* response, int type);
+void LogMediusRequest(const void* request, int type);
+void LogNetAddressList(const NetConnectionInfo* info);
 void LogGameStats(const char* stats);
 void LogPlayerStats(const PlayerStats* stats);
 
@@ -33,17 +36,141 @@ struct LobbyAccountInfo
 	char m_password[32]; /* +0x24 */
 };
 
+/* ---- lobby_roomlist.cpp */
+
+/* what a game's host tells of its rules: the first 40 of the 256 bytes the server keeps with a game (GameStats of
+ * its record). As written by this version; EncodeGameStats makes it, DecodeGameStats also reads the older ones.
+ * guess: the names */
+struct GameStats
+{
+	char m_version;            /* +0x0 'D' */
+	u8 m_rounds;               /* +0x1 valve mp_max_rounds */
+	u8 m_minutes;              /* +0x2 valve mp_max_round_time, there in seconds */
+	u8 m_spectators;           /* +0x3 */
+	u8 m_max_spectators;       /* +0x4 valve MaxSpectatorsValve */
+	u8 m_equipment;            /* +0x5 valve EQlimit: 1 pistols, 2 shotguns, 3 snipers only */
+	u8 m_sort_order;           /* +0x6 valve mp_game_sort_order: the place in the list of games */
+	u8 m_rank_restrictions;    /* +0x7 valve mp_rank_restrictions: the ranks that may join, a bit each, 0: all */
+	u8 m_missions[32];         /* +0x8 the maps' numbers in their order, 0 after the last */
+};
+
+/* a game of a room (452 bytes (s2)): the server's record of it and its rules. SOCOM 2: every game is one of the
+ * server's, or a LAN game's host tells of it; it is deleted with a plain delete (no virtual destructor) */
+class RoomGame
+{
+public:
+	RoomGame(const MediusGameList_ExtraInfoResponse* info); /* 0x431ff0 (s2) */
+	void Take(const MediusGameList_ExtraInfoResponse* info); /* port: no symbol - in line everywhere */
+	void SetMission(int mission);
+	virtual const u8* GetMissionSequence();
+	bool IsRespawnAllowed();
+	bool IsFriendlyFire();
+	bool IsRankAllowed(int rank);
+
+	MediusGameList_ExtraInfoResponse m_info; /* +0x0 (GameName "<game>$~<room>") (vptr +0x190 (s2)) */
+	int m_unk_194;                           /* +0x194 0 */
+	/* m_stale: set on every game by GetGameList before the server's list is asked for and cleared by
+	 * cbGameList for each game the list still has; delstale (0x34a3b0 (release)) deletes a game still
+	 * flagged */
+	bool m_stale;                            /* +0x198. release: new member; +0x208 (release). name: the user's decision, row M142 */
+	bool m_unk_199;                          /* +0x199 false */
+	GameStats m_stats;                       /* +0x19a */
+};
+
+/* a game of the server's list of games */
+class TransientGame : public RoomGame
+{
+public:
+	TransientGame(const MediusGameList_ExtraInfoResponse* info) : RoomGame(info) {}
+};
+
+/* a game on the local network (472 bytes (s2)) */
+class LANGame : public TransientGame
+{
+public:
+	LANGame(const char* address, int port); /* 0x431f80 (s2) */
+
+	char m_address[16]; /* +0x1c4 as text */
+	int m_port;         /* +0x1d4 */
+};
+
 /* the server's rooms (the ELF's vector_pod of pointers) */
 class BriefingRoomDB
 {
 public:
-	~BriefingRoomDB(); /* 0x332df0 */
-	BriefingRoom * FindRoom(const char *); /* 0x325070 */
+	~BriefingRoomDB();
+	void Add(const MediusChannelList_ExtraInfoResponse* info); /* 0x434270 (s2). guess: the name, after the other lists' */
+	BriefingRoom * FindRoom(const char *);
+	BriefingRoom* FindRoom(int world);
+	void Clear();
+	void Release();
+	static BriefingRoom* DeleteRoom(BriefingRoom* room);
 
 	std::vector<BriefingRoom *> m_rooms;
 };
 
 extern BriefingRoomDB BriefingRoomVec;            /* 0x5e8df0 (s2) */
+extern int GlobalMapFilter;                       /* 0x559cf4 (s2): valve GameTypeFilter: 0 all, a map's number, 101 .. 105 a type of game */
+extern int GlobalPlayerFilter;                    /* 0x559cf8 (s2): GamePlayerFilter: at least so many players */
+extern int GlobalSpeedFilter;                     /* 0x559cfc (s2): GameSpeedFilter: not slower */
+extern int GlobalPasswordFilter;                  /* 0x559d00 (s2). New in the release, 0x48e608 (release): the GamePasswordFilter valve's value (0 open games, 1 passworded, 2 either). guess: the name */
+extern int GlobalFireFilter;                      /* 0x559d04 (s2): FF_FILTER: 1 with friendly fire, 0 without, 2 either */
+extern int GlobalLockedFilter;                    /* 0x559d08 (s2): LockedFilter: 2 either */
+
+void SortGameList(BriefingRoom* room);
+bool _room_ping_sort_aux(BriefingRoom* a, BriefingRoom* b);
+void AddRanks(CRdrEditor& editor, unsigned int mask); /* port: no symbol - in line in the two lists */
+bool GamePassesFilters(RoomGame* game);
+void UpdateGameListDisplay(BriefingRoom* room);
+void GetGameList();
+void UpdateRoomListDisplay();
+void GetRoomList();
+
+/* ---- lobby_game.cpp */
+extern BriefingRoom RandomGameVec;   /* 0x5e9160 (s2): the random-game candidates (its games) */
+extern int JoinedGamePlayerCount;    /* 0x559cdc (s2): the players of the game to join; read by nothing. guess: the name */
+
+void EncodeGameStats(GameStats* out);
+GameStats* DecodeGameStats(GameStats* out, const char* stats);
+bool SetSequenceDatabase(); /* port: no symbol - in line in JoinGame and LanJoinGame */
+int LobbyGameLevel();       /* port: no symbol - in line: the number of this game's map */
+int LobbyGameStatus();      /* port: no symbol - in line: whether this game can be joined */
+
+/* ---- lobby_lan.cpp */
+extern BriefingRoom* LanRoom; /* 0x559d94 (s2): the games of the local network, NULL while the LAN menus are closed. guess: the name */
+
+/* ---- lobby_state.cpp */
+extern unsigned char AcctLoggedIn;         /* 0x559cd4 (s2) */
+extern int UniversalGamePerformanceMetric; /* 0x559cd0 (s2) */
+extern int next_report_time;               /* 0x559d44 (s2) */
+extern int next_account_stats_time;        /* 0x559d48 (s2) */
+extern unsigned char AccountPubKey[64];    /* 0x5e90b0 (s2) */
+extern bool PlayerListRequestPending;      /* 0x559d50 (s2) */
+
+int GetGameRulesSet();
+void AddOnlineState(CRdrEditor& editor, const MediusPlayerOnlineState& state); /* port: no symbol - in line */
+void GetRoomPlayerList();
+void cbRoomPlayerList(int, int, int, MediusLobbyWorldPlayerList_ExtraInfoResponse* response); /* zNetMedius.cpp */
+
+/* ---- lobby_medius.cpp; the other functions of the connection: znet.h */
+int LobbyClose();
+
+/* ---- lobby_playerlist.cpp */
+extern CRdrEditor* p_rdr_ed_seallist; /* 0x559d68 (s2) */
+extern CRdrEditor* p_rdr_ed_terrlist; /* 0x559d6c (s2) */
+extern CRdrEditor* p_rdr_ed_speclist; /* 0x559d70 (s2) */
+
+void DestroyListEditors();
+
+/* ---- what of the lobby's data SOCOM 1 had stands in zNetMedius.cpp */
+extern int myConnectionIndex;                     /* 0x558b40 (s2): -1 without a connection */
+extern int MediusWorldID;                         /* 0x559cc8 (s2): the game */
+extern int LobbyWorldID;                          /* 0x559cbc (s2): the room */
+extern bool g_bJoiningRandomGame;
+extern int dme_joined_count;
+extern int accum_dme_joined_count;
+extern NetConnectionInfo gNetConnectionInfo;      /* 0x5e8710 (s2) */
+extern NetConnectionInfo gGameNetConnectionInfo;  /* 0x5e8a90 (s2): the game's server, for zNetConnect and zNetHost */
 
 /* a member of the player's clan: the server's record (476 bytes) */
 class ClanMemberItem : public MediusClanMemberInfoResponse
@@ -174,6 +301,39 @@ inline const char* LobbyVarString(CUIVariable* var)
 	return var != NULL && var->type == ZRDR_STRING ? var->string : NULL;
 }
 
+/* the room the player is in, else NULL (port: no symbol) */
+inline BriefingRoom* LobbyRoom()
+{
+	return BriefingRoomVec.FindRoom(LobbyVarString(theLobby.m_uiv_LobbyWorldNameVar));
+}
+
+/* that room's game of that name, else NULL (port: no symbol) */
+inline RoomGame* LobbyRoomGame(const char* name)
+{
+	BriefingRoom* room = LobbyRoom();
+	return room != NULL ? room->FindGame(name) : NULL;
+}
+
+/* a valve given a value; who watches it is told of a change (CValve::Set, in line, without the test for the valve) */
+inline void LobbySetValve(CValve* valve, unsigned int value)
+{
+	unsigned int change = 0;
+
+	if (valve->m_value != value)
+		change = value ? 1 : 2;
+
+	valve->m_value = value;
+
+	if (change)
+		valve->MakeCallbacks((VALVE_STATE)change);
+}
+
+/* the value of a valve that is made when it is not there */
+inline unsigned int LobbyValve(const char* name)
+{
+	return CValve::Create(name, VALVE_TYPE::VTYPE_PERM)->m_value;
+}
+
 /* a list's items deleted and the list emptied */
 template <class T> inline void LobbyDeleteAll(std::vector<T*>& list)
 {
@@ -230,6 +390,85 @@ void cbSendClanMessage(MediusErrorCode, MediusErrorCode, MediusErrorCode, Medius
 /* ---- lobby_ladder.cpp */
 extern int Ladder_Rank;   /* 0x559d24 (s2): this player's place. guess: the names */
 extern int Ladder_Total;  /* 0x559d28 (s2): how many players have one */
+extern bool g_bExecutingLadderQuery; /* 0x559d34 (s2) */
+extern bool g_bNeedTop10; /* zNetMedius.cpp */
+
+/* a row of the players' ladder (32 bytes (s2)) */
+class LadderItem
+{
+public:
+	LadderItem(const MediusLadderList_ExtraInfoResponse* response); /* port: no symbol - in line in LadderRankingDB::Add */
+
+	std::string m_name;        /* +0x0 port: names guessed */
+	std::string m_description; /* +0xc the clan's tag, "[...]" or empty */
+	int m_score;               /* +0x18 the rating */
+	int m_position;            /* +0x1c from 1 (compare_ladder) */
+};
+
+/* the ladder order: ascending position */
+struct compare_ladder
+{
+	bool operator()(LadderItem *a, LadderItem *b) const { return a->m_position < b->m_position; }
+};
+
+/* the players' ladder and its best (20 bytes) */
+class LadderRankingDB
+{
+public:
+	LadderRankingDB() : m_currentPosition(2), m_lowestPosition(0) {}
+	~LadderRankingDB();
+	void Add(const MediusLadderList_ExtraInfoResponse* response);
+	void Clear();
+
+	std::vector<LadderItem *> m_items; /* +0x0 */
+	int m_currentPosition;             /* +0xc GetCurrentLadderPosition */
+	int m_lowestPosition;              /* +0x10 GetLowestLadderPosition: the ladder's last place */
+};
+
+/* a row of the clans' ladder: the server's record (72 bytes) */
+class ClanLadderItem : public MediusClanLadderListResponse
+{
+public:
+	ClanLadderItem(const MediusClanLadderListResponse& response) : MediusClanLadderListResponse(response) {}
+};
+
+struct compare_clan_ladder
+{
+	bool operator()(ClanLadderItem* a, ClanLadderItem* b) const { return a->LadderPosition < b->LadderPosition; }
+};
+
+/* the clans' ladder and its best (20 bytes). The two numbers stand the other way round than the players' */
+class ClanLadderDB
+{
+public:
+	ClanLadderDB() : m_lowestPosition(0), m_currentPosition(2) {}
+	~ClanLadderDB();
+	void Add(const MediusClanLadderListResponse* response);
+	void Clear();
+
+	std::vector<ClanLadderItem *> m_items; /* +0x0 */
+	int m_lowestPosition;                  /* +0xc */
+	int m_currentPosition;                 /* +0x10 */
+};
+
+extern LadderRankingDB LadderRankingVec;      /* 0x5e9000 (s2), zNetMedius.cpp */
+extern LadderRankingDB LadderRankingTop10Vec; /* 0x5e9030 (s2), zNetMedius.cpp */
+extern ClanLadderDB ClanLadderLeadersVec;     /* 0x5e9060 (s2). guess: the names */
+extern ClanLadderDB ClanLadderVec;            /* 0x5e9090 (s2) */
+
+/* an integer UI variable given a value; when it has that already it is left alone and nothing that depends on it is
+ * told (port: no symbol - in line in the ladder's answers) */
+void LobbyChangeIntVar(const char* name, int value);
+
+/* one text of a ladder's row; in the player's own row (his clan's) with a colour (port: no symbol - in line) */
+void AddLadderText(CRdrEditor& editor, const char* text, bool own);
+
+void UpdateClanLadderLeaders();
+void UpdateClanLadderList();
+void cbGetClanLadderList(int, int, int, MediusClanLadderListResponse* response);
+void cbGetClanLadderRanking(int, int, int, MediusClanLadderPositionResponse* response);
+void cbGetTotalRankings(int, int, int, MediusGetTotalRankingsResponse* response);
+void cbGetLadderTop10(int, int, int, MediusLadderList_ExtraInfoResponse* response); /* zNetMedius.cpp */
 
 /* ---- lobby_account.cpp */
 extern PlayerStats StoredPlayerStats; /* 0x5e8900 (s2). guess: the name, after StoredClanInfo */
@@ -243,6 +482,20 @@ void cbGetPlayerStats(int, int, int, MediusPlayerInfoResponse* response);  /* zN
 void cbUpdateAccountStats(int, int, int, MediusStatusResponse* response); /* zNetMedius.cpp */
 
 /* ---- lobby_buddies.cpp */
+
+/* the friends */
+class BuddyDB : public std::vector<MediusBuddyListResponse*>
+{
+public:
+	~BuddyDB();
+
+	void Add(const MediusBuddyListResponse* buddy);
+	void Clear();
+	MediusBuddyListResponse* Find(const char* name);
+	void UpdateUIVar();
+};
+
+extern BuddyDB BuddyVec; /* 0x5e9420 (s2) */
 
 /* the players who want to be this player's friends */
 class BuddyConfirmationDB : public std::vector<MediusAddToBuddyListFwdConfirmationRequest*>

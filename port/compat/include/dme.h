@@ -25,10 +25,21 @@ enum NetErrorCode {};
 
 /* a server connection's address and keys (156 bytes; copied by value: CZOnlineLobby::
  * SetConnectionInfo 0x329f00, AuxInitNetwork 0x328b90) */
+/* a server's address (24 bytes; LogNetAddressList 0x442990, LanJoinGame 0x451ad0 (SOCOM 2's prototype)) */
+typedef struct NetAddress
+{
+    int AddressType;             /* +0x0 0: none, 1: as text */
+    char Address[16];            /* +0x4 */
+    int Port;                    /* +0x14 */
+} NetAddress;
+typedef struct NetAddressList
+{
+    NetAddress AddressList[2];
+} NetAddressList;
 typedef struct NetConnectionInfo
 {
-    int Type;                    /* +0x0 */
-    unsigned char Address[48];   /* +0x4 port: what MediusSetDefaultConnectInfo fills (not read by the game) */
+    int Type;                    /* +0x0 2: straight to a machine of the local network */
+    NetAddressList AddressList;  /* +0x4 */
     int WorldID;                 /* +0x34 port: name guessed */
     unsigned char ServerKey[64]; /* +0x38 an RSA public key (AuxInitNetwork clears it) */
     char SessionKey[17];         /* +0x78 */
@@ -140,7 +151,7 @@ typedef struct NetHostPeerToPeerParams
     int Unknown_10;
     void (*DisconnectCallback)(int, int, const char *);    /* +0x14 */
     int Unknown_18;
-    int Port;                                              /* +0x1c */
+    int MaxClients;                                        /* +0x1c */
     NetVoiceParams Voice;                                  /* +0x20 */
     unsigned int UserFlags;                                /* +0x74 */
     int Unknown_78[2];
@@ -274,6 +285,9 @@ int NetGetJoinStatus(NetJoinStatus *status, int connection);                    
 int NetGetCurrentUDPSourceBinaryIP(unsigned char *address);                                  /* 0x4662f0 */
 int NetSendMessageByUDPToIP(int transport, const unsigned char *address, int messageClass, int type, int length, void *data); /* 0x464840 */
 int NetRequestObjectPrivateOwnership(int object);                                            /* 0x466c58 (g) */
+int NetRequestServersOnSubnet(void (*callback)(char *address, int port));                     /* 0x4655c0 (g): asks the machines of the LAN; the callback for each that answers */
+int NetIpStringToBinary(unsigned char *address, const char *text);                           /* 0x465d90 (g): "1.2.3.4" to 4 bytes; 0 = success */
+int NetIpBinaryToString(char *text, const unsigned char *address);                           /* 0x465e38 (g) */
 int NetReleaseObjectPrivateOwnership(int object);                                            /* 0x466cf0 (g) */
 /* voice (all g): a client's own channel, who holds a channel, a client's channel, the end of a sent
  * frame, whether a frame may be sent */

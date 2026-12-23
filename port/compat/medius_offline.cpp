@@ -136,13 +136,6 @@ int MediusSendEndGameReport(struct MediusEndGameReport *report)
     return MEDIUS_OFFLINE_ERROR;
 }
 
-int MediusGetChannels(struct MediusChannelListRequest *request, void (*callback)(int, int, int, struct MediusChannelListResponse *))
-{
-    (void)request; (void)callback;
-    return MEDIUS_OFFLINE_ERROR;
-}
-
-
 /* ---- socom-port-mod-znet2 (2026-11-14): the rest of the lobby's calls (the state handlers, clans,
  * ladders, chat, game and room lists). The lobby only reaches them once connected, which offline never
  * happens; each answers an error and calls no callback (the lobby then waits in its current state). */
@@ -509,6 +502,54 @@ int MediusUpdateLadderStatsWide(struct MediusUpdateLadderStatsWideRequest *reque
 int MediusGetUniverseInformation(struct MediusGetUniverseInformationRequest *request, void (*newsCallback)(int, int, int, struct MediusUniverseNewsResponse *), void (*statusCallback)(int, int, int, struct MediusUniverseStatusListResponse *))
 {
     (void)request; (void)newsCallback; (void)statusCallback;
+    return MEDIUS_OFFLINE_ERROR;
+}
+
+int MediusGameList_ExtraInfo(struct MediusGameList_ExtraInfoRequest *request, void (*callback)(int, int, int, struct MediusGameList_ExtraInfoResponse *))
+{
+    (void)request; (void)callback;
+    return MEDIUS_OFFLINE_ERROR;
+}
+
+int MediusChannelList_ExtraInfo(struct MediusChannelList_ExtraInfoRequest *request, void (*callback)(int, int, int, MediusChannelList_ExtraInfoResponse *))
+{
+    (void)request; (void)callback;
+    return MEDIUS_OFFLINE_ERROR;
+}
+
+int MediusGetLobbyPlayers_ExtraInfo(struct MediusLobbyWorldPlayerList_ExtraInfoRequest *request, void (*callback)(int, int, int, struct MediusLobbyWorldPlayerList_ExtraInfoResponse *))
+{
+    (void)request; (void)callback;
+    return MEDIUS_OFFLINE_ERROR;
+}
+
+int MediusLadderList_ExtraInfo(struct MediusLadderList_ExtraInfoRequest *request, void (*callback)(int, int, int, struct MediusLadderList_ExtraInfoResponse *))
+{
+    (void)request; (void)callback;
+    return MEDIUS_OFFLINE_ERROR;
+}
+
+int MediusLadderPosition_ExtraInfo(struct MediusLadderPosition_ExtraInfoRequest *request, void (*callback)(int, int, int, struct MediusLadderPosition_ExtraInfoResponse *))
+{
+    (void)request; (void)callback;
+    return MEDIUS_OFFLINE_ERROR;
+}
+
+int MediusClanLadderList(struct MediusLadderList_ExtraInfoRequest *request, void (*callback)(int, int, int, struct MediusClanLadderListResponse *))
+{
+    (void)request; (void)callback;
+    return MEDIUS_OFFLINE_ERROR;
+}
+
+int MediusClanLadderPosition(struct MediusLadderPosition_ExtraInfoRequest *request, void (*callback)(int, int, int, struct MediusClanLadderPositionResponse *))
+{
+    (void)request; (void)callback;
+    return MEDIUS_OFFLINE_ERROR;
+}
+
+int MediusGetTotalRankings(struct MediusGetTotalRankingsRequest *request, void (*callback)(int, int, int, struct MediusGetTotalRankingsResponse *))
+{
+    (void)request; (void)callback;
     return MEDIUS_OFFLINE_ERROR;
 }
 
