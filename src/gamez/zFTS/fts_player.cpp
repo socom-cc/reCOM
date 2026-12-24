@@ -86,12 +86,13 @@ struct _zanim_cmd_hdr;
 static bool doSquirm;
 
 /* @socom-skeleton stub ftsPlayer */
+/* s2_proto 0x559170: deviating; the second word, the number of players, starts with 1 */
 CZSealBody* ftsPlayer; /* port: typed as zfts.h declares it; the ELF object is 8 bytes and ftsGetPlayer loads one word */
 
 /* port: no symbol - the second word of the ELF's 8-byte ftsPlayer object (0x475984): the
  * player count set by ftsSetPlayerCount (process_arguments only; 0 otherwise). In the release
  * (0x48d54c (release)) nothing sets it any more (ftsSetPlayerCount is removed): it stays 0 */
-static int ftsPlayerCount;
+static int ftsPlayerCount = 1; /* SOCOM 2: 1 at the start (0x54abfc (s2)); set by nothing either */
 
 /* A CSealCtrl that is not the player (vtable __vt__13CSealCtrlCopy 0x471c00: only its
  * dtor 0x1fe140 and IsPlayer 0x1fe1a0 differ). ftsCreateSeal makes it for
@@ -99,9 +100,13 @@ static int ftsPlayerCount;
 class CSealCtrlCopy : public CSealCtrl
 {
 public:
+	/* s2_proto 0x22c340: deviating; compiler only; its table's place */
 	virtual ~CSealCtrlCopy() {}
 	virtual bool IsPlayer() const { return false; } /* 0x1fe1a0: move v0,zero */
 };
+
+/* SOCOM 2: new, at 0x559178 (s2), which the data map does not list; the player's team mask, for the choice of the AI characters (CanLoadVehicle): was a static in LoadVehicle. name: SOCOM 1's */
+static u32 player_teams = 0;
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static unsigned char MultiplayerMsgStrings[28];
@@ -120,6 +125,7 @@ bool ftsGetSquirm()
 
 /* @socom-skeleton stub ftsCreateSeal__FPC14CCharacterTypePCc17SEAL_CONTROL_TYPE */
 /* release 0x200470: deviating; source unchanged; the player and copy controllers are 1680 bytes (was 1488: zSeal's CSealCtrl) */
+/* s2_proto 0x22c1d0: deviating; source unchanged; the controllers are 592, 1760, 640 and 592 bytes (zSeal) */
 CZSealBody* ftsCreateSeal(const CCharacterType *type, const char *name, SEAL_CONTROL_TYPE ctrltype)
 {
 	/* 0x1fdfc0: a body with the controller for ctrltype; the player-controlled one
@@ -163,6 +169,7 @@ CZSealBody* ftsCreateSeal(const CCharacterType *type, const char *name, SEAL_CON
 
 /* @socom-skeleton stub IsInside__10CftsPlayerFv */
 /* release 0x200440: deviating; source unchanged; CZSealBody::m_inside 44 bytes further (zSeal's layout) */
+/* s2_proto 0x22c1a0: deviating; source unchanged; CZSealBody::m_inside at +0x105c */
 bool CftsPlayer::IsInside()
 {
 	/* 0x1fdf90 (CSnd::PostTick): the player's body is inside (m_inside). ELF: `this` is the
@@ -181,13 +188,14 @@ void CftsPlayer::RegisterAnimCommands()
 }
 
 /* @socom-skeleton stub CmdParseIndoorsTest__10CftsPlayerFP5_zrdr */
+/* s2_proto 0x22c080: deviating; source unchanged; line number */
 _zanim_cmd_hdr * CftsPlayer::CmdParseIndoorsTest(_zrdr *reader)
 {
 	/* 0x1fde80: PLAYER_INDOORS, a bare 4-byte timeless header */
 	if (reader == NULL)
 		return NULL;
 
-	_zanim_cmd_hdr* cmd = (_zanim_cmd_hdr*)_calloc(1, 4, "fts_player.cpp", 140);
+	_zanim_cmd_hdr* cmd = (_zanim_cmd_hdr*)_calloc(1, 4, "fts_player.cpp", 133);
 	cmd->data_size = 4;
 	cmd->timeless = 1;
 	return cmd;
@@ -195,6 +203,7 @@ _zanim_cmd_hdr * CftsPlayer::CmdParseIndoorsTest(_zrdr *reader)
 
 /* @socom-skeleton stub CmdTickIndoorsTest__10CftsPlayerFP14_zanim_cmd_hdrPf */
 /* release 0x200300: deviating; source unchanged; CZSealBody::m_inside 44 bytes further (zSeal's layout) */
+/* s2_proto 0x22c050: deviating; source unchanged; CZSealBody::m_inside at +0x105c */
 bool CftsPlayer::CmdTickIndoorsTest(_zanim_cmd_hdr *, float *)
 {
 	/* 0x1fde50: the player is inside */
@@ -205,6 +214,7 @@ bool CftsPlayer::CmdTickIndoorsTest(_zanim_cmd_hdr *, float *)
 }
 
 /* @socom-skeleton stub CmdParseControls__10CftsPlayerFP5_zrdr */
+/* s2_proto 0x22bf70: deviating; source unchanged; line number */
 _zanim_cmd_hdr * CftsPlayer::CmdParseControls(_zrdr *reader)
 {
 	/* 0x1fdd80: PLAYER_CONTROLS ON (bit 1 of +0x4) or anything else = off (bit 0, which
@@ -212,7 +222,7 @@ _zanim_cmd_hdr * CftsPlayer::CmdParseControls(_zrdr *reader)
 	if (reader == NULL)
 		return NULL;
 
-	u8* cmd = (u8*)_calloc(1, 8, "fts_player.cpp", 170);
+	u8* cmd = (u8*)_calloc(1, 8, "fts_player.cpp", 166);
 	((_zanim_cmd_hdr*)cmd)->data_size = 8;
 	((_zanim_cmd_hdr*)cmd)->timeless = 1;
 
@@ -226,6 +236,7 @@ _zanim_cmd_hdr * CftsPlayer::CmdParseControls(_zrdr *reader)
 
 /* @socom-skeleton stub CmdTickControls__10CftsPlayerFP14_zanim_cmd_hdrPf */
 /* release 0x2001c0: deviating; source unchanged; CSealCtrl::m_input_enabled 8 bytes further (zSeal's layout) */
+/* s2_proto 0x22bf00: deviating; compiler only; the bit in another order of instructions */
 bool CftsPlayer::CmdTickControls(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1fdd10: the record's bit 0 (+0x4) turns the player's input off, else on */
@@ -243,6 +254,7 @@ bool CftsPlayer::CmdTickControls(_zanim_cmd_hdr *header, float *)
 }
 
 /* @socom-skeleton stub CmdParseIsPlayerNode__10CftsPlayerFP5_zrdr */
+/* s2_proto 0x22be00: deviating; source unchanged; line number; the search scope at another bit of CZAnim */
 _zanim_cmd_hdr * CftsPlayer::CmdParseIsPlayerNode(_zrdr *reader)
 {
 	/* 0x1fdc20: IS_PLAYER_NODE <node> [SEARCH_CHILDREN]: the node reference (+0x4, the
@@ -253,7 +265,7 @@ _zanim_cmd_hdr * CftsPlayer::CmdParseIsPlayerNode(_zrdr *reader)
 	if (reader == NULL)
 		return NULL;
 
-	u8* cmd = (u8*)_calloc(1, 8, "fts_player.cpp", 213);
+	u8* cmd = (u8*)_calloc(1, 8, "fts_player.cpp", 212);
 	((_zanim_cmd_hdr*)cmd)->data_size = 8;
 	((_zanim_cmd_hdr*)cmd)->timeless = 1;
 	cmd[4] = (u8)anim->LoadNodeNames(reader, NULL, 0, anim->node_search_scope);
@@ -265,6 +277,7 @@ _zanim_cmd_hdr * CftsPlayer::CmdParseIsPlayerNode(_zrdr *reader)
 }
 
 /* @socom-skeleton stub CmdTickIsPlayerNode__10CftsPlayerFP14_zanim_cmd_hdrPf */
+/* s2_proto 0x22bd50: deviating; compiler only; the anim's number read in another place */
 bool CftsPlayer::CmdTickIsPlayerNode(_zanim_cmd_hdr *header, float *)
 {
 	/* 0x1fdb80: the anim's node (ref +0x4) is the player's node, or (bit 0 of +0x5) one of
@@ -303,6 +316,7 @@ CZSealBody* ftsGetPlayer()
 
 /* @socom-skeleton stub ParseTeamBlock__FP5_zrdr */
 /* release 0x1fff10: deviating; compiler only; the float team number converted inline (cvt.w.s; was fptosi) and the loop kept in registers */
+/* s2_proto 0x22bc50: deviating; compiler only; the walk by index in registers. A second copy, for the character reader, is 0x1d1d60 (s2) (zReader) */
 u32 ParseTeamBlock(_zrdr *block)
 {
 	/* 0x1fda10 (OrdersMenu ctor: an orders.rdr cmdtable row's team list): a bit per team
@@ -331,6 +345,7 @@ u32 ParseTeamBlock(_zrdr *block)
 
 /* @socom-skeleton body OpenVehicleRdr__8CMissionFv */
 /* release 0x1ffee0: deviating; source unchanged; m_vehicleRdr at +0x5a0 (CMission) */
+/* s2_proto 0x22bc20: deviating; source unchanged; m_vehicleRdr at +0xc84 (CMission) */
 void CMission::OpenVehicleRdr()
 {
 	if (!m_vehicleRdr)
@@ -341,6 +356,7 @@ void CMission::OpenVehicleRdr()
 
 /* @socom-skeleton body CloseVehicleRdr__8CMissionFv */
 /* release 0x1ffea0: deviating; source unchanged; m_vehicleRdr at +0x5a0 (CMission) */
+/* s2_proto 0x22bbe0: deviating; source unchanged; m_vehicleRdr at +0xc84 (CMission) */
 void CMission::CloseVehicleRdr()
 {
 	CCharacterType::CleanupTemporary();
@@ -350,6 +366,7 @@ void CMission::CloseVehicleRdr()
 
 /* @socom-skeleton stub LoadVehicles__8CMissionFUi */
 /* release 0x1ffa40: deviating; no argument (the callers leave a1 unset; the body never read it); with two or more players m_load_ai |= 8 (0x1ffac8 (release)); the grid's square root and int conversion inline (compiler); CMission's and CEntity's layouts */
+/* s2_proto 0x22b610: deviating; an entry is a character or a vehicle by its type; a recycled entry waits only when it may load at all (CanLoadVehicle) and is not the character --isolate names; the turrets come first, and in a network game too, on the session master, unless some are there already, and nothing else is made when AI characters are there already; the level's vehicles (CVehicle::LoadVehicles) */
 bool CMission::LoadVehicles()
 {
 	/* 0x1fd570: create every vehicle of the vehicle reader in order (the first one is the
@@ -361,6 +378,36 @@ bool CMission::LoadVehicles()
 		return true;
 
 	BodyAnimCallbackList.Reset(); /* SOCOM 2 (0x22b674 (s2)): the entries stay, the records of the animations hold their numbers (was Clear) */
+
+	/* 0x22b684 (s2): a network game may have AI characters and turrets already */
+	bool have_ai = false;
+	bool have_turrets = false;
+
+	if (theNetwork.m_bNetwork)
+	{
+		m_pNetGame->m_was_client = true;
+
+		for (CEntityList::iterator it = CEntity::m_list.begin(); it != CEntity::m_list.end(); ++it)
+		{
+			CEntity* entity = *it;
+			CZSealBody* seal = entity != NULL && (u8)entity->m_type == CEntity::ENT_TYPE_SEAL ? static_cast<CZSealBody*>(entity) : NULL;
+
+			if (seal != NULL && seal->m_control != NULL && static_cast<CSealCtrl*>(seal->m_control)->IsAi())
+				have_ai = true;
+
+			if (entity != NULL && (u8)entity->m_type == CEntity::ENT_TYPE_TURRET)
+				have_turrets = true;
+		}
+	}
+
+	if (!have_turrets)
+		CTurret::LoadTurrets();
+
+	if (have_ai)
+		return true;
+
+	if (!theNetwork.m_bNetwork)
+		CVehicle::LoadVehicles();
 
 	CVehicleRdr* vehicles = m_vehicleRdr;
 
@@ -374,7 +421,7 @@ bool CMission::LoadVehicles()
 	{
 		bool first = index == 0;
 
-		if (entry->m_recycle)
+		if (entry->m_recycle && CanLoadVehicle(&*entry, first) && strcasecmp(ai::isolate_character, entry->m_name) != 0)
 		{
 			/* 0x1fd620: a spawner - its slot now, its character when a recycled one frees it */
 			CSpawners::spawn_map spawn;
@@ -385,10 +432,10 @@ bool CMission::LoadVehicles()
 		}
 
 		/* SOCOM 2: an entry is a character or a vehicle, or neither, by its type (0x22b920 (s2)) */
-		CZSealBody* body = NULL;
+		CEntity* body = NULL;
 
 		if (entry->m_type == 2)
-			CVehicle::LoadVehicle(&*entry);
+			body = CVehicle::LoadVehicle(&*entry); /* always NULL */
 		else if (entry->m_type == 1)
 			body = LoadVehicle(&*entry, first);
 
@@ -400,8 +447,8 @@ bool CMission::LoadVehicles()
 
 		for (s32 i = 1; i < ftsPlayerCount; i++)
 		{
-			CZSealBody* copy = LoadVehicle(&*entry, first);
-			CZSealBody* seal = copy != NULL && copy->m_type == CEntity::ENT_TYPE_SEAL ? copy : NULL;
+			body = LoadVehicle(&*entry, first); /* ELF: the grid below stands around the last copy */
+			CEntity* seal = body != NULL && body->m_type == CEntity::ENT_TYPE_SEAL ? body : NULL;
 			/* 0x1fd708: the copy's controller reads pad i (ELF: seal not tested for NULL);
 			 * ftsPlayerCount is 0 unless --two_player was given */
 			static_cast<CSealCtrl*>(seal->m_control)->m_padid = (u32)i;
@@ -447,45 +494,27 @@ bool CMission::LoadVehicles()
 
 	CEntity::UpdateTargetList(true);
 	CCharacterModelCache::m_ModelCache.clear();
-
-	if (!theNetwork.m_bNetwork)
-	{
-		CTurret::LoadTurrets();
-		CVehicle::LoadVehicles(); /* SOCOM 2 (0x22b7d0 (s2)) */
-	}
-
 	return true;
 }
 
-/* @socom-skeleton stub LoadVehicle__8CMissionFP16CVehicleRdrEntryb */
-/* release 0x1ff580: deviating; the AI choice by m_load_ai rewritten (0 loads every character; bit 0 none; bit 1 only those sharing no team with the player, bit 2 only those sharing one, bits 3 / 5 not team bit 3, bits 3 / 4 not team bit 2), against the player's teams kept in a guarded local static (0x48d550, guard 0x48d554 (release)); the player gets team bit 26 and, by m_load_ai bits 12 / 13, m_invincible / m_invisible; the AI's debug flag cleared (SetDebug removed); TeleportTo in its new slot (CEntity) */
-CZSealBody * CMission::LoadVehicle(CVehicleRdrEntry *entry, bool first)
+/* s2_proto 0x22b4f0: new; LoadVehicle's choice of the characters by m_load_ai, for LoadVehicles too */
+bool CMission::CanLoadVehicle(CVehicleRdrEntry *entry, bool first)
 {
-	/* 0x1fd160: one character of the vehicle reader at its (random) start; the first is
-	 * the player. 0x1ff580 (release): m_load_ai selects the AI characters (see the mark) */
-	/* release 0x48d550: new; this function-local static (sw 0x1ff610, 0x1ff620, lw 0x1ff650, 0x1ff670 (release)) */
-	/* release 0x48d554: new; the guard of this function-local static: the player's team mask, kept when the first entry loads (0x1ff620 (release)). name: the user's decision, row M98 */
-	static u32 player_teams = 0;
-
-	if (entry == NULL)
-		return NULL;
-
-	entry->Randomize(false);
-
 	if (entry->m_disabled && (!first || theNetwork.m_bNetwork))
-		return NULL;
+		return false;
 
-	u32 mask = m_load_ai;
 	u32 teams = (u32)entry->m_teamMask;
-	bool load = false;
 
 	if (first)
 	{
-		player_teams = teams; /* 0x1ff620 (release), before the bit below */
-		load = true;
-		teams |= 0x04000000; /* 0x1ff630 (release): the player's own team bit (26) */
+		player_teams = teams; /* 0x1ff620 (release) */
+		return true;
 	}
-	else if (!(mask & 1))
+
+	bool load = false;
+	u32 mask = m_load_ai;
+
+	if (!(mask & 1))
 	{
 		load = true;
 
@@ -504,10 +533,29 @@ CZSealBody * CMission::LoadVehicle(CVehicleRdrEntry *entry, bool first)
 
 	/* 0x1fd248: with --isolate <name> (ai::isolate_character, empty by default) only the
 	 * character whose entry has that name (case ignored) is loaded besides the player */
-	if (!first && ai::isolate_character[0] != '\0' && strcasecmp(ai::isolate_character, entry->m_name) != 0)
-		load = false;
+	if (ai::isolate_character[0] != '\0')
+		load = strcasecmp(ai::isolate_character, entry->m_name) == 0;
 
-	if (!load)
+	return load;
+}
+
+/* @socom-skeleton stub LoadVehicle__8CMissionFP16CVehicleRdrEntryb */
+/* release 0x1ff580: deviating; the AI choice by m_load_ai rewritten (0 loads every character; bit 0 none; bit 1 only those sharing no team with the player, bit 2 only those sharing one, bits 3 / 5 not team bit 3, bits 3 / 4 not team bit 2), against the player's teams kept in a guarded local static (0x48d550, guard 0x48d554 (release)); the player gets team bit 26 and, by m_load_ai bits 12 / 13, m_invincible / m_invisible; the AI's debug flag cleared (SetDebug removed); TeleportTo in its new slot (CEntity) */
+/* s2_proto 0x22b0c0: deviating; whether it loads is CanLoadVehicle's; the player is the first while there is none (was: while there is no entity; the turrets come before him now); in a network game an AI character's side goes with the swapped sides (CZGameState::m_swap_sides) and the player gets no team bit 26; m_load_ai's bit 14: ammunition without end */
+CZSealBody * CMission::LoadVehicle(CVehicleRdrEntry *entry, bool first)
+{
+	/* 0x1fd160: one character of the vehicle reader at its (random) start; the first is
+	 * the player. 0x1ff580 (release): m_load_ai selects the AI characters (see the mark) */
+	/* SOCOM 2: removed; (0x48d550, 0x48d554 (release)) player_teams is a static of the file (0x559178), without a guard */
+	/* release 0x48d550: new; this function-local static (sw 0x1ff610, 0x1ff620, lw 0x1ff650, 0x1ff670 (release)) */
+	/* release 0x48d554: new; the guard of this function-local static: the player's team mask, kept when the first entry loads (0x1ff620 (release)). name: the user's decision, row M98 */
+
+	if (entry == NULL)
+		return NULL;
+
+	entry->Randomize(false);
+
+	if (!CanLoadVehicle(entry, first))
 		return NULL;
 
 	CCharacterType* type = CCharacterType::GetByNameMod(entry->m_character);
@@ -531,7 +579,7 @@ CZSealBody * CMission::LoadVehicle(CVehicleRdrEntry *entry, bool first)
 	{
 		if (doSquirm)
 			ctrltype = SEAL_CONTROL_TYPE::CTRL_SQUIRM;
-		else if (CEntity::m_list.size() == 0)
+		else if (ftsPlayer == NULL)
 			ctrltype = SEAL_CONTROL_TYPE::CTRL_PLAYER;
 		else
 			ctrltype = SEAL_CONTROL_TYPE::CTRL_MISC;
@@ -552,6 +600,29 @@ CZSealBody * CMission::LoadVehicle(CVehicleRdrEntry *entry, bool first)
 		body->SetDisplayName(entry->m_display_name);
 
 	body->TeleportTo(&pos, &rot);
+
+	u32 teams = (u32)entry->m_teamMask;
+
+	if (theNetwork.m_bNetwork)
+	{
+		if (!first && CZGameState::m_swap_sides)
+		{
+			u32 swapped = teams & 0x3fffffff;
+
+			if (teams & 0x40000000)
+				swapped |= 0x80000000;
+
+			if (teams & 0x80000000)
+				swapped |= 0x40000000;
+
+			teams = swapped;
+		}
+	}
+	else if (first)
+	{
+		teams |= 0x04000000; /* 0x1ff630 (release): the player's own team bit (26) */
+	}
+
 	body->SetTeamMask(teams);
 	body->m_noshoot = entry->m_noshoot;
 	CSealCtrlAi* ai = ((CSealCtrl*)body->m_control)->GetSealCtrlAi();
@@ -574,6 +645,9 @@ CZSealBody * CMission::LoadVehicle(CVehicleRdrEntry *entry, bool first)
 
 		if (m_load_ai & 0x2000)
 			body->m_invisible = 1;
+
+		if (m_load_ai & 0x4000)
+			body->m_infiniteammo = 1;
 	}
 
 	return body;
@@ -581,6 +655,7 @@ CZSealBody * CMission::LoadVehicle(CVehicleRdrEntry *entry, bool first)
 
 /* @socom-skeleton stub InitalizeTeamValves__8CMissionFv */
 /* release 0x1ff4f0: deviating; source unchanged; m_teamValve and m_player_valve 20 bytes further (CMission) */
+/* s2_proto 0x22b030: deviating; source unchanged; m_teamValve and m_player_valve at +0xcd8 and +0xd58 (CMission) */
 void CMission::InitalizeTeamValves()
 {
 	/* 0x1fd0d0: aiteam_00..31 (the living members of each team bit, for the mission
@@ -598,116 +673,97 @@ void CMission::InitalizeTeamValves()
 
 /* @socom-skeleton stub RefreshTeamValves__8CMissionFv */
 /* release 0x1ff1a0: deviating; a network game's client returns at once (only the session master or single player recounts); CMission's layout */
+/* s2_proto 0x22ab90: deviating; in a network game a seal of a persona counts for his side as it is now, not for his team bits: aiteam_00 and aiteam_30 the SEALs, aiteam_08 and aiteam_31 the terrorists, aiteam_16 the spectators; valves that are not made yet are left out */
+/* what the compiler wrote out at each place: a valve's new number, and its callbacks when it changed (1 set, 2 cleared) */
+static inline void set_valve(CValve* valve, u32 value)
+{
+	u32 change = valve->m_value != value ? (value != 0 ? 1 : 2) : 0;
+	valve->m_value = value;
+
+	if (change)
+		valve->MakeCallbacks((VALVE_STATE)change);
+}
+
 void CMission::RefreshTeamValves()
 {
 	/* 0x1fcd90: recount from the entities: every team valve to 0, then each living
 	 * entity adds 1 to the valve of every team bit it has; the player's seal sets
-	 * player_valve_alive to its alive state. The callbacks run on each change (1 set,
-	 * 2 cleared). */
+	 * player_valve_alive to its alive state. */
 	if (theNetwork.m_bNetwork && !theNetwork.m_bSessionMaster) /* 0x1ff1bc (release) */
 		return;
 
 	for (s32 i = 0; i < 32; i++)
 	{
-		CValve* valve = m_teamValve[i];
-		bool changed = valve->m_value != 0;
-		valve->m_value = 0;
+		if (m_teamValve[i] == NULL)
+		{
+			if (i == 0)
+				return; /* 0x22abec (s2): there are none yet */
 
-		if (changed)
-			valve->MakeCallbacks((VALVE_STATE)2);
+			continue;
+		}
+
+		set_valve(m_teamValve[i], 0);
 	}
 
 	for (CEntityList::iterator it = CEntity::m_list.begin(); it != CEntity::m_list.end(); ++it)
 	{
 		CEntity* entity = *it;
-		CEntity* seal = entity != NULL && entity->m_type == CEntity::ENT_TYPE_SEAL ? entity : NULL;
+		CZSealBody* seal = entity != NULL && (u8)entity->m_type == CEntity::ENT_TYPE_SEAL ? static_cast<CZSealBody*>(entity) : NULL;
 
 		if (seal != NULL)
 		{
 			bool player = seal->m_control != NULL && static_cast<CSealCtrl*>(seal->m_control)->IsPlayer();
 
 			if (player && m_player_valve != NULL)
-			{
-				u32 alive = entity->m_isAlive ? 1 : 0;
-				u32 change = m_player_valve->m_value != alive ? (alive != 0 ? 1 : 2) : 0;
-				m_player_valve->m_value = alive;
-
-				if (change)
-					m_player_valve->MakeCallbacks((VALVE_STATE)change);
-			}
+				set_valve(m_player_valve, entity->m_isAlive ? 1 : 0);
 		}
 
 		if (!entity->m_isAlive)
 			continue;
 
-		for (u32 bit = 0; (s32)bit < 32; bit++)
+		if (theNetwork.m_bNetwork && CZNetGame::OnSealTeam(seal))
 		{
-			if (!((1 << bit) & entity->m_team))
-				continue;
-
-			CValve* valve = m_teamValve[bit];
-			u32 count = valve->m_value + 1;
-			u32 change = valve->m_value != count ? (count != 0 ? 1 : 2) : 0;
-			valve->m_value = count;
-
-			if (change)
-				valve->MakeCallbacks((VALVE_STATE)change);
+			set_valve(m_teamValve[0], m_teamValve[0]->m_value + 1);
+			set_valve(m_teamValve[30], m_teamValve[30]->m_value + 1);
+		}
+		else if (theNetwork.m_bNetwork && CZNetGame::OnTerrTeam(seal))
+		{
+			set_valve(m_teamValve[8], m_teamValve[8]->m_value + 1);
+			set_valve(m_teamValve[31], m_teamValve[31]->m_value + 1);
+		}
+		else if (theNetwork.m_bNetwork && CZPersonaState::IsSpectator(seal))
+		{
+			set_valve(m_teamValve[16], m_teamValve[16]->m_value + 1);
+		}
+		else
+		{
+			for (s32 bit = 0; bit < 32; bit++)
+			{
+				if ((1 << bit) & entity->m_team)
+					set_valve(m_teamValve[bit], m_teamValve[bit]->m_value + 1);
+			}
 		}
 	}
 
-	/* 0x1fcff0: each waiting recycle entry adds its team bits the same way */
+	/* 0x1fcff0: each waiting recycle entry adds its team bits */
 	for (std::list<CSpawners::spawn_map>::iterator it = spawners.m_spawn.begin(); it != spawners.m_spawn.end(); ++it)
 	{
 		u32 teams = (u32)it->m_entry->m_teamMask;
 
 		for (s32 bit = 0; bit < 32; bit++)
 		{
-			if (!((1 << bit) & teams))
-				continue;
-
-			CValve* valve = m_teamValve[bit];
-			u32 count = valve->m_value + 1;
-			u32 change = valve->m_value != count ? (count != 0 ? 1 : 2) : 0;
-			valve->m_value = count;
-
-			if (change)
-				valve->MakeCallbacks((VALVE_STATE)change);
+			if ((1 << bit) & teams)
+				set_valve(m_teamValve[bit], m_teamValve[bit]->m_value + 1);
 		}
 	}
 }
 
 /* @socom-skeleton stub DecrementTeamValves__8CMissionFP7CEntity */
 /* release 0x1ff0c0: deviating; source unchanged; m_teamValve and m_player_valve 20 bytes further (CMission) */
-void CMission::DecrementTeamValves(CEntity *entity)
-{
-	/* 0x1fccb0 (a seal's death): the player's death clears player_valve_alive; each of
-	 * the entity's team valves drops by one (not below 0); callbacks on each change */
-	if (entity == ftsPlayer)
-	{
-		bool changed = m_player_valve->m_value != 0;
-		m_player_valve->m_value = 0;
-
-		if (changed)
-			m_player_valve->MakeCallbacks((VALVE_STATE)2);
-	}
-
-	for (s32 bit = 0; bit < 32; bit++)
-	{
-		if (!((1 << bit) & entity->m_team))
-			continue;
-
-		CValve* valve = m_teamValve[bit];
-		u32 old = valve->m_value;
-		u32 count = old != 0 ? old - 1 : old;
-		u32 change = old != count ? (count != 0 ? 1 : 2) : 0;
-		valve->m_value = count;
-
-		if (change)
-			valve->MakeCallbacks((VALVE_STATE)change);
-	}
-}
+/* s2_proto: removed; the valves are counted again at each death instead (RefreshTeamValves, CZSealBody::OnDeath 0x28d23c (s2)); its caller was OnDeath */
 
 /* @socom-skeleton stub RecycleEntity__8CMissionFP7CEntity */
+/* s2_proto 0x22ab40: deviating; compiler only; the spawners by their address in each store */
 void CMission::RecycleEntity(CEntity *entity)
 {
 	/* 0x1fcc60 (CSealCtrlAi::PostMortemPreTick): while recycle entries wait, a dead AI's
@@ -726,6 +782,7 @@ void CMission::RecycleEntity(CEntity *entity)
 
 /* @socom-skeleton stub Tick__9CSpawnersFf */
 /* release 0x1fef40: deviating; nothing while the AI is disabled (CSealCtrlAi::aiEnabled); OnMissionStart in its new slot (CEntity) */
+/* s2_proto 0x22aa00: deviating; compiler only; the test for an empty list and the walk in registers */
 void CSpawners::Tick(float dT)
 {
 	/* 0x1fcb40 (CMission::Tick): for each recycled entity, 2 s later the first waiting
@@ -770,3 +827,19 @@ void CSpawners::Clear()
 	/* 0x1fcb00 (CMission::Close, ReOpen_Unload1): erases the whole spawn_map list (+0xc) */
 	m_spawn.clear();
 }
+
+/* s2_proto 0x22c7f0: deviating; the entries go by Clear, then the lists themselves (the release: __dt__9CSpawnersFv 0x200990, made by the compiler) */
+CSpawners::~CSpawners()
+{
+	Clear();
+}
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x22c3e0: new; CSealCtrl::SetFudgeVelM, inline in zseal.h: the velocity goes to m_fudge_velM */
+/* s2_proto 0x22c400: new; CSealCtrl::SetFudgeVelR, inline in zseal.h */
+/* s2_proto 0x22c420: new; CSealCtrl::SetFudgeVelW, inline in zseal.h */
+/* s2_proto 0x22c440: new; CSealCtrl::GetRemoteAiState, inline in zseal.h: STATE_UNKNOWN for a player */
+/* s2_proto 0x22c6e0: new; library instance; std::list<CSpawners::spawn_map,std::allocator<CSpawners::spawn_map>>::~list */
+/* s2_proto 0x553bb0: deviating; compiler only; CSealCtrlCopy's virtual table, 43 functions */
+/* s2_proto 0x5be350: new; source unchanged; the place of ai::isolate_character (defined with zSeal), read by CanLoadVehicle and LoadVehicles */
+/* s2_proto: removed; (0x48d558) one zero byte the compiler made for an initialiser; none now; 0x48d554 (release), player_teams' guard, is gone: a static of the file now, 0x559178 (s2) */

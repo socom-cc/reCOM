@@ -103,8 +103,8 @@ void findAlign(CZSealBody *seal, CPnt3D *pos, CMatrix *mat, int team)
 		if (AiMaps.GetLocation("spectator", loc))
 		{
 			CAiMap::name *cell = AiMaps.GetCellName(loc);
-			AiMaps.GetCellCenter(loc, pos);
-			found = CAiMap::GetDirVec((CAiMap::DIR)cell->m_dir, dir) != NULL;
+			found = AiMaps.GetCellCenter(loc, pos) != NULL;
+			CAiMap::GetDirVec((CAiMap::DIR)cell->m_dir, dir); /* ELF quirk: its result is not looked at */
 		}
 	}
 	else
@@ -159,7 +159,11 @@ void ftsNetworkPlayerInit()
 		sceVu0UnitMatrix(mat.m_matrix); /* ELF: a second unit matrix after the constructor's */
 		findAlign(player, &pos, &mat, CZNetGame::OnTerrTeam(player) ? 2 : 0);
 
-		/* ELF: also copies pos to an unused stack temporary (0x2015c4) */
+		/* the place goes into the matrix once more (0x2015d4, 0x22fe48 (s2)): what the lookup wrote
+		   counts without a spore too */
+		mat.m_matrix[3][0] = pos.x;
+		mat.m_matrix[3][1] = pos.y;
+		mat.m_matrix[3][2] = pos.z;
 		player->TeleportTo(&mat);
 
 		CSealUnit *unit = CSealUnit::GetUnitByTeam(24); /* 0x203ae8 (release) */
@@ -226,7 +230,7 @@ void ftsNetworkSealInit()
 
 /* @socom-skeleton body ftsNetworkGameInit__Fv */
 /* release 0x2037c0: deviating; source unchanged; CZNetGame's members 16 bytes further (its layout) */
-/* s2_proto 0x22fa60: deviating; the clock's m_rtime_delta is not cleared any more: SOCOM 2 has no such member. interim (part 1, CNetClock): cleared while ours has it */
+/* s2_proto 0x22fa60: deviating; the clock's m_rtime_delta is not cleared any more: the member is gone */
 void ftsNetworkGameInit()
 {
 	/* 0x2012c0: the session master creates the game object; everyone creates their persona
@@ -236,7 +240,6 @@ void ftsNetworkGameInit()
 	if (theNetwork.m_bSessionMaster)
 	{
 		netGame->m_game_object_index = CZGameState::CreateLocalGame(netGame);
-		netGame->m_clock.m_rtime_delta = 0;
 		CZGameState::UpdateLocalGame(netGame);
 	}
 
@@ -285,3 +288,6 @@ void ftsNetworkDeleteObjects()
 		}
 	}
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x51c080: new; the string "spectator" */

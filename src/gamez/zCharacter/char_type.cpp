@@ -92,7 +92,8 @@ const char *GetCharacterSoundTypeString(CHARACTER_SOUND); /* below */
 #include "gamez/zNode/znode.h"
 #include "gamez/zWeapon/zweapon.h"
 #include "gamez/zUtil/util_stable.h" /* CSTable (MultiplayerMsgStrings) */
-#include "gamez/zNetwork/znet.h" /* theNetwork (KorusGetPackedWeapons) */
+#include "gamez/zNetwork/znet.h"
+#include "gamez/zFTS/zfts.h" /* theMission (KorusGetPackedWeapons) */
 #include <stdio.h> /* sprintf */
 #include <stdint.h> /* uintptr_t */
 /* @socom-skeleton end include */
@@ -316,10 +317,9 @@ void CCharacterWeap::SetupCharacterWeapon(EQUIP_ITEM item)
 /* s2_proto 0x2854f0: deviating; the search of GetByNameMod, the packing in PackWeapons */
 void CCharacterType::KorusGetPackedWeapons(CCharacterWeapPacked *out)
 {
-	/* 0x24aea0 (CZSealState::UpdateLocalSeal): the network character type's (theNetwork's
-	   character type name) first eight kit items, packed. SOCOM 2 keeps the name in the game object
-	   (0x2854f0 (s2): the pointer 0x5845a8 (s2), +0x124) */
-	CCharacterType *type = GetByNameMod(theNetwork.m_charType);
+	/* 0x24aea0 (CZSealState::UpdateLocalSeal): the network character type's (the net game's
+	   character type name, theNetwork's before SOCOM 2) first eight kit items, packed */
+	CCharacterType *type = GetByNameMod(theMission.m_pNetGame->m_charType);
 
 	if (type != NULL)
 		PackWeapons(out, type);

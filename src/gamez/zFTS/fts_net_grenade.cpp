@@ -210,3 +210,6 @@ void CZGrenadeState::UpdateLocalGrenade(CZProjectile *projectile)
 	state.pThrower = current->pThrower;
 	memcpy(current, &state, sizeof(state));
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x51c540: deviating; the string "KProjectileObject" */

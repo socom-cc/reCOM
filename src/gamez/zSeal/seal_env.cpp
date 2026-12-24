@@ -1909,9 +1909,12 @@ bool CZSealBody::ImpactFront(zdb::IntersectStruct *hit, CPnt3D *pos)
 		m_climb_request.m_ladder = index;
 		m_climb_request.m_state = 1;
 		m_climb_request.m_down = down;
-		/* SOCOM 2 asks the host on the network (SendClimbAskMessage 0x231b70 (s2)): interim, zFTS has no such message yet, so
-		 * the ladder is taken as SOCOM 1 does, without asking */
-		HandleClimbOK(1, index);
+
+		if (theNetwork.m_bNetwork)
+			SendClimbAskMessage(m_id, 1, index); /* 0x2eb8ec (s2): the host decides */
+		else
+			HandleClimbOK(1, index);
+
 		return false;
 	}
 
@@ -2273,11 +2276,9 @@ bool CZSealBody::TakeLadder(u32 index)
 /* s2_proto 0x2ea3d0: new; name: the user's decision; a client's question whether the ladder is free, at the host */
 void CZSealBody::HandleClimbAsk(u8 kind, u16 ladder)
 {
-	/* the seal takes the ladder unless it holds another one; allowed: the client is told. interim: the "ClimbAsk" and
-	 * "ClimbOK" messages (0x231b20, 0x231b70, 0x231a30, 0x231a60 (s2)) are zFTS's and not written: nothing calls this yet,
-	 * and SendClimbOKMessage's way for another client's seal is left out */
-	if (TakeLadder(ladder) && ftsGetPlayer() == this)
-		HandleClimbOK(kind, ladder);
+	/* (ClimbAskPacketHandler, at the host) the seal takes the ladder unless it holds another one; allowed: his machine is told */
+	if (TakeLadder(ladder))
+		SendClimbOKMessage(this, kind, ladder);
 }
 
 /* s2_proto 0x2ea4c0: new; name: the user's decision; an answered climb request is carried out */

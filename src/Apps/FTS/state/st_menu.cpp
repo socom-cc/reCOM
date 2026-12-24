@@ -51,7 +51,6 @@
 bool LoadWorld(const char* name);
 void UnloadTheWorld(); /* database.cpp (0x1728e0) */
 void zUISchedulerClear(); /* zui.cpp (0x384eb0) */
-void DMEinit(); /* fts_network_dme.cpp */
 bool DMEConnectToGameServer(); /* fts_network_dme.cpp */
 bool DMEJoinGameServer(); /* fts_network_dme.cpp (0x201830) */
 
@@ -239,7 +238,9 @@ bool CMenuState::Init()
 		{
 			/* 0x379428-0x379440: results unused */
 			theMission.CreateNetGame();
-			DMEinit();
+			/* DMEinit (0x201fd0) in line, as in SOCOM 2: the IOP modules, then the library, once */
+			if (!theNetwork.m_network_init && theNetwork.zNetLoadIRX())
+				theNetwork.zNetInitialize();
 			DMEConnectToGameServer();
 			DMEJoinGameServer();
 			ftsNetworkGameInit();

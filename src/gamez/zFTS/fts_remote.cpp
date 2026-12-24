@@ -96,29 +96,29 @@ int PacketTypePUMayI;
 int PacketTypePUAck;
 int PacketTypeVoter;
 int PacketTypeTeamSwitch;
-/* s2_proto: removed; PacketTypeReady: with its packet (ReadyPacketHandler) */
+/* SOCOM 2: removed; PacketTypeReady: with its packet (ReadyPacketHandler) */
 int PacketTypeNewBombState;
 int PacketTypeGameSignal;
-/* s2_proto 0x559184: new; PacketTypeActionPoints. guess: this and the next seven names, after the packets' in DMERegister */
+/* SOCOM 2: new, at 0x559184 (s2), unsure in the data map; PacketTypeActionPoints. guess: this and the next seven names, after the packets' in DMERegister */
 int PacketTypeActionPoints;
-/* s2_proto 0x5591b0: new; PacketTypeClimbAsk */
+/* SOCOM 2: new, at 0x5591b0 (s2), which the data map does not list; PacketTypeClimbAsk */
 int PacketTypeClimbAsk;
-/* s2_proto 0x5591b4: new; PacketTypeClimbOK */
+/* SOCOM 2: new, at 0x5591b4 (s2), which the data map does not list; PacketTypeClimbOK */
 int PacketTypeClimbOK;
-/* s2_proto 0x5591b8: new; PacketTypeNames */
+/* SOCOM 2: new, at 0x5591b8 (s2), which the data map does not list; PacketTypeNames */
 int PacketTypeNames;
-/* s2_proto 0x5591c0: new; PacketTypeSpecVote */
+/* SOCOM 2: new, at 0x5591c0 (s2), which the data map does not list; PacketTypeSpecVote */
 int PacketTypeSpecVote;
 /* s2_proto 0x5591c4: new; PacketTypeReject */
 int PacketTypeReject;
-/* s2_proto 0x5591cc: new; PacketTypeAllSwitch */
+/* SOCOM 2: new, at 0x5591cc (s2), which the data map does not list; PacketTypeAllSwitch */
 int PacketTypeAllSwitch;
 /* s2_proto 0x58d610: new; the flags of the clients that came while another machine was the session master (bit 8 set: there was one), for the day this one is. guess: the names of the two */
 static u32 g_pending_connects[24];
 /* s2_proto 0x58d670: new; what the library told of the last of them */
 static NetConnectEvent g_pending_connect;
 /* release 0x48d568: new; after PacketTypePushBlendAnim: the DMENetInit packet's type (DMERegister 0x204054 (release)). name: the user's decision, row M99 */
-/* s2_proto: removed; with its packet (DMENetInitPacketHandler) */
+/* SOCOM 2: removed; with its packet (DMENetInitPacketHandler) */
 
 /* port: packet layouts (no DWARF): offsets and sizes from the senders and handlers below; names
  * are the port's. All are sent with zNetSendApplicationMessage(64, connection, client (-1 = all),
@@ -264,21 +264,28 @@ static u8 g_action_anim_pending[16];
 static unsigned char MultiplayerMsgStrings[28];
 
 /* @socom-skeleton stub m_PositionBroadcastSchedule__11CZNetObject */
+/* s2_proto 0x58d5a0: deviating; source unchanged; m_PositionBroadcastSchedule: 16 bytes, the period 100 (a byte array here) */
 unsigned char CZNetObject::m_PositionBroadcastSchedule[24]; /* port: the schedules are byte arrays here (the port builds none). __sinit_fts_remote.cpp builds it with the period 100 in the release (0x4822d4 (release)), 30 in the prototype (0x46ada4) */
-
-/* @socom-skeleton stub m_RotationBroadcastSchedule__11CZNetObject */
 unsigned char CZNetObject::m_RotationBroadcastSchedule[24];
 
+/* @socom-skeleton stub m_RotationBroadcastSchedule__11CZNetObject */
+/* s2_proto: removed; (0x4ddd30) not paired in the data map, but the same object: 0x58d5b0 (s2), in the row of m_PositionBroadcastSchedule (it stands there) */
+
 /* @socom-skeleton stub m_FlagsBroadcastSchedule__11CZNetObject */
+/* s2_proto 0x58d5c0: deviating; source unchanged; m_FlagsBroadcastSchedule, its place */
 unsigned char CZNetObject::m_FlagsBroadcastSchedule[24]; /* port: a byte array (see above). Period 100 in the release (0x482310 (release)), 50 in the prototype (0x46ade0) */
 
 /* @socom-skeleton stub m_FlashBroadcastSchedule__11CZNetObject */
+/* s2_proto 0x58d5d0: deviating; source unchanged; m_FlashBroadcastSchedule, its place */
 unsigned char CZNetObject::m_FlashBroadcastSchedule[24];
-
-/* @socom-skeleton stub m_GrenadePosBroadcastSchedule__11CZNetObject */
 unsigned char CZNetObject::m_GrenadePosBroadcastSchedule[24];
 
+/* @socom-skeleton stub m_GrenadePosBroadcastSchedule__11CZNetObject */
+/* s2_proto: removed; (0x4ddd90) not paired in the data map, but the same object: 0x58d5e0 (s2), in the row of m_FlashBroadcastSchedule (it stands there) */
+
 /* @socom-skeleton stub m_GrenadeVelBroadcastSchedule__11CZNetObject */
+/* s2_proto: removed; (0x4dddb0) not paired in the data map, but the same object: 0x58d5f0 (s2) */
+/* s2_proto 0x58d5f0: new; the same schedule, for zNetRegisterGrenade */
 unsigned char CZNetObject::m_GrenadeVelBroadcastSchedule[24];
 
 /* release 0x4dddd0: new; a seventh CZBroadcastSchedule (2000, 1, 0), built by __sinit_fts_remote.cpp after the grenade ones (0x482394 (release)), for the seal's RoundStats and GameStats fields (zNetRegisterSeal 0x2085c4 (release)); the data map's owner is fts_net_seal.cpp (its user), the static initialiser puts it here. name: the user's decision, row M114; guess: the class */
@@ -744,7 +751,7 @@ int PushBlendAnimPacketHandler(int, int, int, void *data)
 }
 
 /* release 0x205e10: new; name: the user's decision, row 315 */
-/* s2_proto: removed; its receiver did nothing (CZSealBody::DMENetInit) and nothing sent it; DMERegister has "Action Points" in its place */
+/* SOCOM 2: removed; its receiver did nothing (CZSealBody::DMENetInit) and nothing sent it; DMERegister has "Action Points" in its place */
 
 /* @socom-skeleton stub NetSendAiOrders__FUiUiUiPv */
 /* release 0x205d50: deviating; compiler only; the point's float conversions inline (cvt.w.s; were fptosi calls) */
@@ -1149,7 +1156,7 @@ int ChatPacketHandler(int, int, int client, void *data)
 }
 
 /* release 0x4dde10: new; the zero 34-byte chat packet AuxSendChatMsg copies first (.bss; port: an aggregate initialiser) */
-/* s2_proto: removed; the packet is allocated */
+/* SOCOM 2: removed; the packet is allocated */
 
 /* @socom-skeleton stub AuxSendChatMsg__FPCcPv */
 /* release 0x205370: deviating; a 34-byte packet from a zero image (0x4dde10 (release)); with the valve "ChatRecipient" (0x466778 (release)) set, the line goes to the sender's team only (+1: 1 SEALs, 2 terrorists); text at +2 */
@@ -1735,3 +1742,47 @@ int GameSignalPacketHandler(int, int, int, void *data)
 
 	return 20;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x51c1a8: new; the string "%s" */
+/* s2_proto 0x51c1b0: new; the string "General Protection Fault" */
+/* s2_proto 0x51c1d0: new; the string "Password Error" */
+/* s2_proto 0x51c1e0: new; the string "Too many spectators" */
+/* s2_proto 0x51c200: new; the string "Too many players" */
+/* s2_proto 0x51c220: new; the string "Closed clan game" */
+/* s2_proto 0x51c240: new; the string "Totally unknown error" */
+/* s2_proto 0x51c260: new; the string "MP_EJECT_SPECTATOR" */
+/* s2_proto 0x51c280: new; the string "Too many players or spectators" */
+/* s2_proto 0x51c2a0: new; the string "ON_FORCE_NEW_DB" */
+/* s2_proto 0x51c2b0: new; the string "MP_MEDIUS_ERROR" */
+/* s2_proto 0x51c2c0: new; the string "Client Collision Error" */
+/* s2_proto 0x51c2f0: new; the string "fts_remote.cpp" */
+/* s2_proto 0x51c300: new; the string " %s voting against spectators: %d votes against." */
+/* s2_proto 0x51c340: new; the string " %s voting for spectators: %d votes against." */
+/* s2_proto 0x51c370: new; the string "Spectators EJECTED from this game." */
+/* s2_proto 0x51c3e0: new; the string "%s (Team): %s\n" */
+/* s2_proto 0x51c3f0: new; the string "%s (All): %s\n" */
+/* s2_proto 0x51c420: new; the string "MaxPlayersValve" */
+/* s2_proto 0x51c430: new; the string "MaxSpectatorsValve" */
+/* s2_proto 0x557dd8: new; a constant of SendHitMessage, _saturate's lower limit 0; the release had it and the 255 at 0x48c8a4 and 0x48c8a0, 0x48c8a8 (release) */
+/* s2_proto 0x557ddc: new; the upper one, 255 */
+/* s2_proto 0x557de0: new; 0, as above */
+/* s2_proto 0x557de4: new; 255, as above */
+/* s2_proto 0x58d570: new; the record that ends the unit's string table at the program's end (__register_global_object) */
+/* s2_proto 0x58d674: new; g_pending_connect, its second word */
+/* s2_proto 0x58d678: new; g_pending_connect, its third word */
+/* s2_proto 0x58d67c: new; g_pending_connect, its fourth word */
+/* s2_proto 0x58d680: new; g_pending_connect, its fifth word */
+/* s2_proto 0x58d684: new; g_pending_connect, its sixth word */
+/* s2_proto 0x58d692: new; g_pending_action_anims, the second half word of the first */
+/* s2_proto 0x58d694: new; g_pending_action_anims, the third half word */
+/* s2_proto 0x58d696: new; g_pending_action_anims, the fourth half word */
+/* s2_proto 0x58d698: new; g_pending_action_anims, the fifth half word */
+/* s2_proto: removed; (0x466700) the string "ON_FORCE_NEW_DB"; the string "Client Collision Error", 0x466720 (release), is at 0x51c2c0 (s2) */
+/* s2_proto: removed; (0x48d5a0) PacketTypeGameSignal's place; not paired in the data map, but the same object: 0x5591d4 (s2) */
+/* s2_proto: removed; (0x48d5a4) one zero byte the compiler made for an initialiser; none now */
+/* s2_proto: removed; (0x4ddce0) the record that ended the unit's string table; at another place */
+/* s2_proto: removed; (0x4dddf0) zero bytes the release copied for a packet; the packet is allocated; so is AuxSendChatMsg's zero packet, 0x4dde10 (release) */
+/* s2_proto: removed; (0x4dde40) zero bytes the release copied for a packet; the packet is allocated */
+/* s2_proto: removed; (0x4dde50) zero bytes the release copied for a packet; the packet is allocated */
+/* s2_proto: removed; (0x4dde60) zero bytes the release copied for a packet; the packet is allocated */

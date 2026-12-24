@@ -817,9 +817,8 @@ void CTurret::PostTick(float)
 
 	if (m_flags.m_is_ai)
 		AcquireTarget();
-
-	/* The target goes on: else, in a network game and with the local player's controller on the turret, it calls
-	 * CZTurretState::UpdateLocalTurret(this, false) (0x23e550 (s2), zFTS), which our source does not have yet */
+	else if (theNetwork.m_bNetwork && m_control == ftsGetPlayer()->m_control)
+		CZTurretState::UpdateLocalTurret(this, false);
 }
 
 /* 0x3e3300 (s2), changed: source unchanged; m_mtw at +0x2f0; it stands in zvehicle.h (UpdatePosW) */

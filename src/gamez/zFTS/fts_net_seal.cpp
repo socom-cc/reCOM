@@ -66,98 +66,154 @@
 #include <string.h>
 
 /* @socom-skeleton stub m_NetStructIndexSealObject__11CZSealState */
+/* s2_proto: removed; (0x48d5a8) not paired in the data map, but the same object: 0x5591d8 (s2) */
+/* s2_proto 0x5591d8: new; the same word, m_NetStructIndexSealObject */
 int CZSealState::m_NetStructIndexSealObject;
 
 /* @socom-skeleton stub m_SealPosXFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d5ac) not paired in the data map, but the same object: 0x5591dc (s2) */
+/* s2_proto 0x5591dc: new; the same word, m_SealPosXFieldID */
 int CZSealState::m_SealPosXFieldID;
 
 /* @socom-skeleton stub m_SealPosYFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d5b0) not paired in the data map, but the same object: 0x5591e0 (s2) */
+/* s2_proto 0x5591e0: new; the same word, m_SealPosYFieldID */
 int CZSealState::m_SealPosYFieldID;
 
 /* @socom-skeleton stub m_SealPosZFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d5b4) not paired in the data map, but the same object: 0x5591e4 (s2) */
+/* s2_proto 0x5591e4: new; the same word, m_SealPosZFieldID */
 int CZSealState::m_SealPosZFieldID;
 
 /* @socom-skeleton stub m_SealYawFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d5b8) not paired in the data map, but the same object: 0x5591e8 (s2) */
+/* s2_proto 0x5591e8: new; the same word, m_SealYawFieldID */
 int CZSealState::m_SealYawFieldID;
 
 /* @socom-skeleton stub m_ThrottleFBFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d5bc) not paired in the data map, but the same object: 0x5591ec (s2) */
+/* s2_proto 0x5591ec: new; the same word, m_ThrottleFBFieldID */
 int CZSealState::m_ThrottleFBFieldID;
 
 /* @socom-skeleton stub m_ThrottleLRFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d5c0) not paired in the data map, but the same object: 0x5591f0 (s2) */
+/* s2_proto 0x5591f0: new; the same word, m_ThrottleLRFieldID */
 int CZSealState::m_ThrottleLRFieldID;
 
 /* @socom-skeleton stub m_ThrottleSTFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d5c4) not paired in the data map, but the same object: 0x5591f4 (s2) */
+/* s2_proto 0x5591f4: new; the same word, m_ThrottleSTFieldID */
 int CZSealState::m_ThrottleSTFieldID;
 
 /* @socom-skeleton stub m_WeaponStateFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d5c8) not paired in the data map, but the same object: 0x5591f8 (s2) */
+/* s2_proto 0x5591f8: new; the same word, m_WeaponStateFieldID */
 int CZSealState::m_WeaponStateFieldID;
 
 /* @socom-skeleton stub m_StanceStateFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d5cc) not paired in the data map, but the same object: 0x5591fc (s2) */
+/* s2_proto 0x5591fc: new; the same word, m_StanceStateFieldID */
 int CZSealState::m_StanceStateFieldID;
 
 /* @socom-skeleton stub m_PeekStateFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d5d0) not paired in the data map, but the same object: 0x559200 (s2) */
+/* s2_proto 0x559200: new; the same word, m_PeekStateFieldID */
 int CZSealState::m_PeekStateFieldID;
 
 /* @socom-skeleton stub m_ActionStateFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d5d4) not paired in the data map, but the same object: 0x559204 (s2) */
+/* s2_proto 0x559204: new; the same word, m_ActionStateFieldID */
 int CZSealState::m_ActionStateFieldID;
 
 /* @socom-skeleton stub m_HeadHealthFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d5d8) not paired in the data map, but the same object: 0x559208 (s2) */
+/* s2_proto 0x559208: new; the same word, m_HeadHealthFieldID */
 int CZSealState::m_HeadHealthFieldID;
 
 /* @socom-skeleton stub m_BodyHealthFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d5dc) not paired in the data map, but the same object: 0x55920c (s2) */
+/* s2_proto 0x55920c: new; the same word, m_BodyHealthFieldID */
 int CZSealState::m_BodyHealthFieldID;
 
 /* @socom-skeleton stub m_LLegHealthFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d5e0) not paired in the data map, but the same object: 0x559210 (s2) */
+/* s2_proto 0x559210: new; the same word, m_LLegHealthFieldID */
 int CZSealState::m_LLegHealthFieldID;
 
 /* @socom-skeleton stub m_RLegHealthFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d5e4) not paired in the data map, but the same object: 0x559214 (s2) */
+/* s2_proto 0x559214: new; the same word, m_RLegHealthFieldID */
 int CZSealState::m_RLegHealthFieldID;
 
 /* @socom-skeleton stub m_LArmHealthFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d5e8) not paired in the data map, but the same object: 0x559218 (s2) */
+/* s2_proto 0x559218: new; the same word, m_LArmHealthFieldID */
 int CZSealState::m_LArmHealthFieldID;
 
 /* @socom-skeleton stub m_RArmHealthFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d5ec) not paired in the data map, but the same object: 0x55921c (s2) */
+/* s2_proto 0x55921c: new; the same word, m_RArmHealthFieldID */
 int CZSealState::m_RArmHealthFieldID;
 
 /* @socom-skeleton stub m_KillerIndexFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d5f0) not paired in the data map, but the same object: 0x559224 (s2) */
+/* s2_proto 0x559224: new; the same word, m_KillerIndexFieldID */
 /* the next id, 0x48d5f4 (release), is the new KillerWeaponIndex field's (m_KillerWeaponIndexFieldID below) */
 int CZSealState::m_KillerIndexFieldID;
 
 /* @socom-skeleton stub m_FireModeSelectFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d5f8) not paired in the data map, but the same object: 0x55922c (s2) */
+/* s2_proto 0x55922c: new; the same word, m_FireModeSelectFieldID */
 int CZSealState::m_FireModeSelectFieldID;
 
 /* @socom-skeleton stub m_WeaponSelectFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d5fc) not paired in the data map, but the same object: 0x559230 (s2) */
+/* s2_proto 0x559230: new; the same word, m_WeaponSelectFieldID */
 int CZSealState::m_WeaponSelectFieldID;
 
 /* @socom-skeleton stub m_TeamBlockFieldID__11CZSealState */
+/* SOCOM 2: at 0x559234 (s2), new in the data map; the same word */
 int CZSealState::m_TeamBlockFieldID;
 
 /* @socom-skeleton stub m_AIStateFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d604) not paired in the data map, but the same object: 0x559238 (s2) */
+/* s2_proto 0x559238: new; the same word, m_AIStateFieldID */
 int CZSealState::m_AIStateFieldID;
 
 /* @socom-skeleton stub m_UnitIDFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d608) not paired in the data map, but the same object: 0x55923c (s2) */
+/* s2_proto 0x55923c: new; the same word, m_UnitIDFieldID */
 int CZSealState::m_UnitIDFieldID;
 
 /* @socom-skeleton stub m_AimElevationFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d60c) not paired in the data map, but the same object: 0x559240 (s2) */
+/* s2_proto 0x559240: new; the same word, m_AimElevationFieldID */
 int CZSealState::m_AimElevationFieldID;
 
 /* @socom-skeleton stub m_FireTriggerCountFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d610) not paired in the data map, but the same object: 0x559244 (s2) */
+/* s2_proto 0x559244: new; the same word, m_FireTriggerCountFieldID */
 int CZSealState::m_FireTriggerCountFieldID;
 
 /* @socom-skeleton stub m_VehicleIndexFieldID__11CZSealState */
+/* SOCOM 2: at 0x559248 (s2), new in the data map; the same word */
 int CZSealState::m_VehicleIndexFieldID;
 
 /* @socom-skeleton stub m_SealTypeFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d618) not paired in the data map, but the same object: 0x55924c (s2) */
+/* s2_proto 0x55924c: new; the same word, m_SealTypeFieldID */
 int CZSealState::m_SealTypeFieldID;
 
 /* @socom-skeleton stub m_SealWeaponsFieldID__11CZSealState */
+/* s2_proto: removed; (0x48d61c) not paired in the data map, but the same object: 0x559250 (s2) */
+/* s2_proto 0x559250: new; the same word, m_SealWeaponsFieldID */
 int CZSealState::m_SealWeaponsFieldID;
 
 /* @socom-skeleton stub m_RoundStatsFieldID__11CZSealState */
-/* s2_proto: removed; six counters sent one by one: m_RoundDeathsFieldID and the five after it */
+/* s2_proto: removed; (0x48d620) six counters sent one by one: m_RoundDeathsFieldID and the five after it */
 
 /* @socom-skeleton stub m_GameStatsFieldID__11CZSealState */
-/* s2_proto: removed; as the one before */
+/* s2_proto: removed; (0x48d624) as the one before */
 /* s2_proto 0x559220: new; m_RemoteStateFieldID */
 int CZSealState::m_RemoteStateFieldID;
 
@@ -183,6 +239,7 @@ int CZSealState::m_GamePointsFieldID;
  * 0x208434 (release)), right after m_KillerIndexFieldID.
  * m_FireModeSelectFieldID is 0x48d5f8 (+0x7a) and m_UnitIDFieldID 0x48d608 (+0x68, 2 bytes).
  * name: the user's decision, row M118 */
+/* s2_proto 0x559228: new; the same word, m_KillerWeaponIndexFieldID */
 int CZSealState::m_KillerWeaponIndexFieldID;
 
 /* release 0x48d628: new; IncrementalUpdateRemoteSeal's update counters, one word per field in the release's order: 0x48d628, 0x48d62c, 0x48d630, 0x48d634, 0x48d638, 0x48d63c, 0x48d640, 0x48d644, 0x48d648, 0x48d64c, 0x48d650, 0x48d654, 0x48d658, 0x48d65c, 0x48d660, 0x48d664, 0x48d668, 0x48d66c, 0x48d670, 0x48d674, 0x48d678, 0x48d67c, 0x48d680, 0x48d684, 0x48d688, 0x48d68c, 0x48d690, 0x48d694, 0x48d698, 0x48d69c, 0x48d6a0 (release) */
@@ -1001,3 +1058,52 @@ CZSealBody * CZSealState::FindSealObject(int client)
 
 	return GetBodyFromObjectIndex(index); /* inline in the ELF */
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x51c470: new; the string "vector::insert length error\n" */
+/* s2_proto 0x51c490: new; the string "vector::reserve length error\n" */
+/* s2_proto 0x557df4: deviating; 1.0, a limit of _saturate (UpdateLocalSeal) */
+/* s2_proto 0x557dfc: new; 1.0, UpdateLocalSeal's upper limit of a health; the texts of the library, 0x4667f0 and 0x466830 (release), are at 0x513e90 and 0x5165e0 (s2) */
+/* s2_proto 0x557e04: deviating; 1.0, a limit of _saturate (IncrementalUpdateRemoteSeal) */
+/* s2_proto 0x557e0c: new; 255, UpdateLocalSeal's upper limit of the killer's weapon; the release had such limits at 0x48c8c8, 0x48c8cc and 0x48c8d0 (release) */
+/* s2_proto 0x55926c: new; seal_field_updates, word 0; was 0x48d62c (release) */
+/* s2_proto 0x559270: new; seal_field_updates, word 1; was 0x48d630 (release) */
+/* s2_proto 0x559274: new; seal_field_updates, word 2; was 0x48d634 (release) */
+/* s2_proto 0x559278: new; seal_field_updates, word 3; was 0x48d638 (release) */
+/* s2_proto 0x55927c: new; seal_field_updates, word 4; was 0x48d63c (release) */
+/* s2_proto 0x559280: new; seal_field_updates, word 5; was 0x48d640 (release) */
+/* s2_proto 0x559284: new; seal_field_updates, word 6; was 0x48d644 (release) */
+/* s2_proto 0x559288: new; seal_field_updates, word 7; was 0x48d648 (release) */
+/* s2_proto 0x55928c: new; seal_field_updates, word 8; was 0x48d64c (release) */
+/* s2_proto 0x559290: new; seal_field_updates, word 9; was 0x48d650 (release) */
+/* s2_proto 0x559294: new; seal_field_updates, word 10; was 0x48d654 (release) */
+/* s2_proto 0x559298: new; seal_field_updates, word 11; was 0x48d658 (release) */
+/* s2_proto 0x55929c: new; seal_field_updates, word 12; was 0x48d65c (release) */
+/* s2_proto 0x5592a0: new; seal_field_updates, word 13; was 0x48d660 (release) */
+/* s2_proto 0x5592a4: new; seal_field_updates, word 14; was 0x48d664 (release) */
+/* s2_proto 0x5592a8: new; seal_field_updates, word 15; was 0x48d668 (release) */
+/* s2_proto 0x5592ac: new; seal_field_updates, word 16; was 0x48d66c (release) */
+/* s2_proto 0x5592b0: new; seal_field_updates, word 17; was 0x48d670 (release) */
+/* s2_proto 0x5592b4: new; seal_field_updates, word 18; was 0x48d674 (release) */
+/* s2_proto 0x5592b8: new; seal_field_updates, word 19; was 0x48d678 (release) */
+/* s2_proto 0x5592bc: new; seal_field_updates, word 20; was 0x48d67c (release) */
+/* s2_proto 0x5592c0: new; seal_field_updates, word 21; was 0x48d680 (release) */
+/* s2_proto 0x5592c4: new; seal_field_updates, word 22; was 0x48d684 (release) */
+/* s2_proto 0x5592c8: new; seal_field_updates, word 23; was 0x48d688 (release) */
+/* s2_proto 0x5592cc: new; seal_field_updates, word 24; was 0x48d68c (release) */
+/* s2_proto 0x5592d0: new; seal_field_updates, word 25; was 0x48d690 (release) */
+/* s2_proto 0x5592d4: new; seal_field_updates, word 26; was 0x48d694 (release) */
+/* s2_proto 0x5592d8: new; seal_field_updates, word 27; was 0x48d698 (release) */
+/* s2_proto 0x5592dc: new; seal_field_updates, word 28; was 0x48d69c (release) */
+/* s2_proto 0x5592e0: new; seal_field_updates, word 29; was 0x48d6a0 (release) */
+/* s2_proto 0x5592e4: new; seal_field_updates, word 30 */
+/* s2_proto 0x5592e8: new; seal_field_updates, word 31 */
+/* s2_proto 0x5592ec: new; seal_field_updates, word 32 */
+/* s2_proto 0x5592f0: new; seal_field_updates, word 33 */
+/* s2_proto 0x5592f4: new; seal_field_updates, word 34 */
+/* s2_proto 0x5592f8: new; seal_field_updates, word 35 */
+/* s2_proto 0x58d740: new; the record that ends the unit's string table at the program's end (__register_global_object) */
+/* s2_proto: removed; (0x4dde80) the record that ended the unit's string table; at another place */
+/* s2_proto: removed; (0x4dded0) zero bytes the release copied first (152): a memset here */
+/* s2_proto 0x559234: new; the place of m_TeamBlockFieldID (its fence is above) */
+/* s2_proto 0x559248: new; the place of m_VehicleIndexFieldID (its fence is above) */

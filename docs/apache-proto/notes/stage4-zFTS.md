@@ -3,7 +3,7 @@
 | part | files | state |
 | --- | --- | --- |
 | 1 | `fts_mission.cpp`, `fts_main.cpp`, `fts_missioncam.cpp`, `fts_mpmission.cpp`, `fts_msgEditor.cpp`, `fts_objectivecam.cpp`, `fts_action.cpp` | written and checked 2026-12-24 |
-| 2 | `fts_controller.cpp`, `fts_player.cpp`, `fts_remote.cpp`, `fts_patch.cpp`, `fts_network.cpp`, `fts_network_dme.cpp`, `fts_net_*.cpp` | see "Part 2" |
+| 2 | `fts_controller.cpp`, `fts_player.cpp`, `fts_remote.cpp`, `fts_patch.cpp`, `fts_network.cpp`, `fts_network_dme.cpp`, `fts_net_*.cpp` | written 2026-12-24; the second agent is reading it |
 
 `zfts.h`, `fts_state.h` and `fts_action.h` are shared: `CMission`, the node actions, the cameras, the mission list and the message line are part 1's, the network's
 objects, the player's class and the message records part 2's.
@@ -111,9 +111,6 @@ Apps/FTS:
 - `st_load.cpp` may still ask for a game of the football bomb, which `IsBombGame` does not know any more.
 - In the target the list of the objectives is reached through a pointer in `CHUD` (+0x110e0).
 
-Part 2: `LoadVehicles` (0x22b610) and `RefreshTeamValves` (0x22ab90) are in `fts_player.cpp`, `findAlign` (0x230140) in `fts_network.cpp`; `NetworkTeam`, `SetE3Index` and `OnSealTeam` stand
-in `fts_mission.cpp` but are the persona's. `m_max_round_count` is still written in `fts_net_game.cpp`.
-
 ## Where the source stands apart from the map
 
 - `data-map.tsv` has no rows for SOCOM 2's `compare` (0x559150) and `g_iNumUiVehicles` (0x559168). The two objects are used. `srcmarks.py` therefore reports SOCOM 1's two (0x48d518, 0x48d534).
@@ -183,3 +180,154 @@ Stand-ins on both sides, so not tested here:
   bomb shacks, the free camera's bounds. `theMission` is a static object, so they start at 0 on both sides.
 - `CMission::Init` makes the net game with all members 0; in the target they are garbage until `Initialize` or a later call sets them.
 - `CZNetGame::NetworkTeam` could take `SetCustomCharTypeName` now (part 2).
+
+# Part 2: the player, the button configurations, the network objects and messages
+
+Files: `fts_player`, `fts_controller`, `fts_remote`, `fts_net_persona`, `fts_net_seal`, `fts_net_turret` (all new), `fts_net_bomb`, `fts_net_grenade`, `fts_net_game`,
+`fts_network`, `fts_network_dme`, `fts_patch`; the net game's class (`CZNetGame`, `znet.h`) with them. Addresses are SOCOM 2's unless tagged.
+
+Second agent (part 2): pending.
+
+## What SOCOM 2 changed (part 2)
+
+**Loading the mission's characters** (`CMission::LoadVehicles` 0x22b610). An entry is a character or a vehicle by its type. The turrets come first; in a network game too, on the
+session master, unless the list has turrets already; with seals in the list nothing else is made. That is what makes a second call harmless (`MasterStartGame` calls it again).
+`CanLoadVehicle` (0x22b4f0) decides by `m_load_ai` and the entry's flags for the loader and for the entries that wait for a dead AI's place. The player is the first character while
+there is no player. In a network game an AI's side goes with the swapped sides. `ftsPlayerCount` (0x559174) is read, and written nowhere: the split-screen branch is dead in both builds.
+
+**The team valves** (`RefreshTeamValves` 0x22ab90) count by the persona's side in a network game. `DecrementTeamValves` is gone: a death counts them all again (`CZSealBody::OnDeath`, zSeal).
+
+**The button configurations**: a thirteenth function `TACMAP`, the buttons `Select` and `Pause`, a second pointer to the configuration for the functions that change it (0x23d5d0, 0x23d5f0),
+double clicks (0x23d620). With a USB keyboard a line for the other players can be typed during a network game (`ftsTickKeyboard` 0x23d740).
+
+**The players** (`CZPersonaState`). A table of 24 places by the client's number takes the place of the list. A player may be a spectator (team bit 0x10000); the sides may be swapped
+(`GetTerrTeam`, `GetSealTeam`). The persona has rank, rating and clan, and no texts and voice addresses: the quick messages and taunts are an object of their own, the "Blather" (0x239670).
+There are votes about the spectators. A client gets his side and place from the session master (the game signal), so the join collision is gone.
+
+**The messages** (`fts_remote.cpp`), sender and receiver together. Sizes in bytes, SOCOM 1's in brackets where they differ: game signal 20 (16), bomb 16, voter 4 (2), hit 8 (6), pushed anim 8, order 8 (5), action 10 (8),
+team switch 4, E3 index 8, message 6, chat as long as its text (34), pickups 8, 24, 52 and 24. New: action points 4, ladder asked 6 and granted 4, names, vote about the spectators 4, its result ("Reject") 4, "All Switch" 4 (nobody sends it).
+Seals, attackers and targets have 16-bit numbers. An action that comes before the mission runs waits (`ApplyPendingActionAnims` 0x232ac0, called by `OnMissionStart`; `ClearPendingActionAnims` 0x232bd0, called by `CLoadState::Init`).
+The session master refuses clients (wrong password, too many players or spectators, closed clan game) by a game signal with team 4.
+
+**The network objects**: seal 144 bytes, persona 72, game 92, bomb 20, grenade 28 (its name begins with K), turret 28 (new), blather 460 (new). The seal's object has six counters and the remote state and no packed statistics.
+The game's object carries 32 maps, 24 late joiners, the limit of a round, the respawn, the equipment limit, the swapped sides, the version (2057) and a second number, the count of the world's nodes.
+
+**Turrets in a network game** (`fts_net_turret.cpp`): `RequestTurret` asks for the turret's object, the answer mounts the seal (0x23e7e0). `UpdateLocalTurret` sends yaw and pitch while he mans it, and the rounds when he leaves it.
+
+**Places** (`findAlign` 0x230140): where the dead come back each client has a 24th of the spores, and `findSpore` takes the one farthest away. A spectator starts at the map's cell "spectator".
+
+**The connection**: the session master may change; who becomes it takes in the clients that came meanwhile (`g_pending_connects`). The voice starts and ends with the game. A LAN game can be hosted here (`DMEHostGameServer` 0x230530).
+
+`fts_patch.cpp` came with zAnim; its two commands were read again and stay.
+
+## Statements asked for
+
+- **`GetVersion`** (0x237130) gives the node count that `UpdateLocalGame` writes into the game's object (0x237190). Both start-ups write it: `CLoadState::Tick` calls `ftsNetworkGameInit`, which creates and updates the object,
+  and updates it again when all are ready, before `MasterStartGame` compares. Without an object it is 0. Only `OnMissionStart`'s network branch gets there; a single-player mission never compares.
+- **`m_swap_sides`** (0x55933c) is a static and false from the start. Only `SetSwapSides` (0x2370e0) writes it, called by the game signal, the game's object and `NetSendSwapSides`. In single player it stays false.
+- **The valves cannot change a single-player mission.** `CMission::Init` calls `CZNetGame::Initialize` at the program's start, so they exist in single player too, with 0; making one calls nobody. Three ways could make them matter, and each was looked at.
+  *Writers and readers in `src`*: `mp_max_rounds`, `mp_max_round_time` and `mp_allow_respawn` are used by the game's object, `MasterStartGame`, the start of a network game (`CLoadState::Tick`), zLobby, zNetwork and one menu command; `mp_teams_too_big` by the team lists;
+  `skip_effects` is only written, by a late joiner's action message. None of these runs without a network game.
+  *The data*: a search of the data our build loads finds `mp_max_rounds` in the menus' archive only, and none of the others anywhere; the mission's own files name none of the five.
+  *Their pointers*: the target takes the first three from its menus' data untested; the port makes one only when it is missing.
+- **Nothing waits for signal 12.** Its only sender was `MasterStartGame` (0x1f5ab0 (release)), its only receiver `GameSignalPacketHandler`, which put the round's time into the net game's clock. The target's handler has no such case, and none of the calls of `SendGameSignalMessage` in `src` sends 12
+  (they send the state to a client that connects, and 13 from the menus). The clock's `m_max_game_time` has its value from `MasterStartGame` on the session master, and from the game's object (`MaxGameTime`) on every client, late joiners included.
+
+## Guesses (part 2)
+
+`g_pEditConfig` (0x559404), `PacketTypeActionPoints` (0x559184) and seven names of packet numbers after their registered names, `g_pending_connects` and `g_pending_connect` (0x58d610, 0x58d670), `g_pending_action_anims` (0x58d690),
+`g_action_anim_pending` (0x58d730), `ConnectPendingClients`, `ClearPendingClients`, `m_placed_clock` (0x5593a0), `m_password_flags` (`CZNetwork` +0xe8), members of `CZNetGame`: `m_unk_cb` (+0xcb, never accessed) and `m_unk_d3`.
+In the hit packet the first number is taken as the attacker's: the second one is the seal that `RemoteWeaponDamageVictim` runs on.
+
+## Quirks of the target kept (part 2)
+
+- `findSpore` measures the seal's own distance for every seal of his side, and both functions count the spores of all groups.
+- `findAlign`, a spectator's cell: whether there is a place is `GetCellCenter`'s answer; `GetDirVec`'s is not looked at (the test stands in its delay slot, 0x2302a4). A cell with a direction from 8 on leaves the facing unset.
+- For "too many players" of a LAN game the spectators and terrorists are counted, not the SEALs. The spectators are voted out by three fifths of their own number.
+- The refused client hears it twice (`MP_EJECT_SPECTATOR`); the second text hides the reason.
+- Waiting actions go by the action's number: one from 16 on is lost.
+- `NetObjectField` is called twice for the seal's weapons; some fields of the packets are not told to the library at all.
+- Without a "Default" configuration the target makes "NoDefaultDummy", forgets it and reads address 0. The port uses the dummy, as SOCOM 1.
+- `CZBombState::InitBomb` without a place "StartBomb" puts the bomb at an unset position; `SendBombStateRequest` reads a NULL position.
+- A chat line longer than 143 characters runs over its buffer. A text of 46 characters in a persona's texts has no end.
+- `ftsNetworkDeleteObjects` asks for every object and frees only the turrets'.
+- Bytes that were never set are sent: byte 27 of the grenade's object, bytes 17 to 19 of the bomb's, the last bytes of five messages (named under Checks). In both builds.
+
+## Where the source stands apart (part 2)
+
+- Port guards (`SOCOM_PORT`), where the target reads or writes through a NULL or outside a table: `theVoice` NULL (connect, voice registration, joining, leaving, the radio channel), a client's number past 23 in the persona's callbacks,
+  a turret's object without a turret, a seal without a character's name, a net game that is not there in the persona's update. For these inputs the target stops and ours goes on.
+- `SetVote` for the own vote stands in `SendVoteMessage`, SOCOM 1's place, marked interim: SOCOM 2's caller `ActExecVote` (0x4edc70) does it, and that is Apps/FTS's.
+- `m_max_round_count` stays beside the valve, marked interim, until `MasterStartGame` and the menus use the valve only.
+- The fields' numbers, the packets' numbers and the three schedules are the same objects as SOCOM 1's; the data map does not pair them. The marks say so ("not paired in the data map, but the same object").
+- An older mistake in SOCOM 1's reading is corrected: `ftsNetworkPlayerInit` writes the found position into the matrix's fourth row once more (0x2015d4, 0x22fe48 (s2)); it was described as an unused copy.
+- Places missing in the data map: 0x5593a0, 0x55933c, 0x58d8b0 (the table's first word; the map has 0x58d8b4), 0x5593e8, 0x559178, 0x5591b0, 0x5591b4, 0x5591b8, 0x5591c0, 0x5591cc.
+
+## Touched outside (part 2)
+
+- `gamez/zNetwork/znet.h`: `CZNetGame`'s layout. `m_charType` is the net game's (31 characters, +0x124), `NetworkTeam`, `SetE3Index` and `SetCustomCharTypeName` are static, `m_join_collision` is gone. `zNetDme.cpp`: the callbacks' types.
+- `gamez/zFTS/fts_mission.cpp` (part 1's), all edits by function:
+  - `CMission::Close`: the character type's name goes back to "0" in the net game, not in `theNetwork`.
+  - `CMission::OnMissionStart`: `ApplyPendingActionAnims` (0x220e48).
+  - `CZNetGame::Initialize`: `m_join_collision` is gone; the name "0" in the net game's own member; the new valves, `BSPECLISTVAR` and `m_action_anims_ready` (part 1's text since).
+  - `CZNetGame::UnInitialize`: `m_uiv_SpecList` dropped; `m_net_team`, a static now, is not cleared.
+  - `CZNetGame::SetCustomCharTypeName` (0x220130, part 1's): writes the net game's member.
+  - `CZNetGame::MasterStartGame`: `IsBombGame` for the bomb; signal 12's loop is out.
+  - `CZNetGame::NetworkTeam` (0x23a140), `SetE3Index` (0x23a300), `OnSealTeam` (0x239fc0): this part's.
+- Functions of `CZNetGame` whose contract changed, with their callers:
+  - `NetworkTeam`: static, no result. No caller used the result: `CreateLocalPersona` three times, `SetSwapSides`, `NetSendE3Index`, `E3IndexPacketHandler`, `GameSignalPacketHandler` six times.
+  - `SetE3Index`: static. `CreateLocalPersona`, `NetSendE3Index`, `E3IndexPacketHandler`, `GameSignalPacketHandler` twice.
+  - `SetCustomCharTypeName`: static. `NetworkTeam`.
+  - `OnSealTeam`, `OnTerrTeam`: results as before, the sides after the swap. Neither is true for a spectator; callers that take "not SEALs" for "terrorists" are `st_load.cpp` (the character's type) and `zNetMedius.cpp` (the statistics' team), as in the target.
+  - `m_net_team`, `m_e3_index`: static members.
+- Others whose contract changed: `CZSealState::UpdateLocalSeal` has a second argument, false for all callers but `ftsNetworkPlayerInit`; `CZPersonaState::RequestTeamSwitch` takes the client only; `SendGameSignalMessage` has lost its last argument (`zanim_menu.cpp`, the connection's callback);
+  `CZNetwork::zNetConnect` and `zNetHost` take callbacks of one record. Gone: `DecrementTeamValves`, `PermitAllVoice`, `GetButtonSlot`, `CZSealBody::DMENetInit`, `DMEinit`.
+- `gamez/zAnim/zanim_menu.cpp`: 24 late joiners, their state 1, `m_charType`; the declaration of `DMEinit`.
+- `gamez/zCharacter/char_type.cpp`, `Apps/FTS/state/st_load.cpp`: `m_charType`. `st_load.cpp`: the waiting turrets and actions dropped at the start of loading; the waiting turrets made after the characters (0x4b9618, 0x4b9690); the maximum of rounds into its valve.
+- `Apps/FTS/state/st_menu.cpp`: `DMEinit` is gone, its two calls stand in the menu state, as in the target.
+- `gamez/zSeal/seal.cpp`: a turret in a network game goes through `RequestTurret` and `UpdateLocalTurret`; `seal_env.cpp`: the ladder through its messages; `seal_unit.cpp`: `SetRadioChannel`; `seal_ctrl.cpp`: the full-screen map's button; `seal_body.cpp`, `zseal.h`: `DMENetInit` is gone with its message.
+- `gamez/zVehicle/veh_turret.cpp`: the manned turret tells its angles. `gamez/zLobby/lobby_game.cpp`: the number of spectators.
+- `Apps/FTS/hud/hud_bombmapitem.cpp`, `gamez/zWeapon/zwep_weapon.cpp`: `IsBombGame`.
+- `port/compat/lobby_offline.cpp` is deleted: its three stand-ins are written.
+
+Test hooks: no use in `port/test-hooks` breaks or loses its aim (`ai`, `hudmp`, `spawn`, `vehicles`, `znet`, `zvehicle` were looked at; `CMission::LoadVehicle` and `LoadVehicles` keep their names, and both paths still go through them).
+
+## What needs SOCOM 2's data (part 2)
+
+`controller.rdr` with `TACMAP` on `Select` (with SOCOM 1's data the function has no button, and nothing else changes), the map cell "spectator", the menus' variables `BSPECLISTVAR`, `MPLOCALSOP`, the valves `MaxPlayersValve`, `MaxSpectatorsValve` (16 and 8 without them).
+
+## Checks (part 2)
+
+- **Compiled**: `sweep.sh` with fail 0 for `zFTS`, `zNetwork`, `zLobby`, `zAnim`, `zSeal`, `zWeapon`, `zVehicle`, `zCamera`, `zCharacter`, `zEntity`, `zGame`, `zInput`, `zSound`, `zAI` and `Apps/FTS`. No name of this part is undefined in the tree; what is undefined is `CAiGroup` (zSeal, part 8), the library and the SDK.
+- **Layouts**: sizes and members of all network structures, `CZNetGame` and the packets against the target's instructions. Constructors and `Init` on two garbage patterns.
+- **Emulator, the target against our compiled units**, the same world on both sides; compared are all members of the seals, controllers, turrets and the net game, the objects' bytes, the tables, the valves, the calls with their arguments and the bytes sent. Raw words, no tolerance.
+  - `fts_player`: all 20 functions, 100 to 150 seeds, 0 different; the AI controller's flags and parameters, the entry's number and the places given to `TeleportTo` compared too. `CanLoadVehicle` over 9312 combinations of its flags. `LoadVehicles` with a list of neither, of seals, of turrets and of both, as master, client and in single player.
+  - `fts_controller`: the getters on 1500 random configurations each; the real configurations of SOCOM 1 and of SOCOM 2's prototype and release, each function on each button, and 60 to 80 spoilt ones; all sticks with NaN, infinity and -0; all 256 keys with Shift, Caps Lock and Num Lock. 0 different; every configuration of the three gives every function a button, but `TACMAP` with SOCOM 1's data.
+  - `fts_network`, `fts_network_dme`: 90 seeds, 0 different but one seed of `ftsNetworkSealInit` and `ftsNetworkPlayerInit`: the spectator's direction that nobody set. The 193 fields and 107 numbers registered are the same.
+  - `fts_remote`: the senders 100 seeds, the receivers 120, the connection's callbacks 120 to 300 (a new session master with units, a bomb's place and clients that wait included). A receiver was given what our senders had sent (half of the runs), random bytes and messages cut short. 0 different but `SendVoteMessage` (the own vote, above).
+  - `fts_net_*`: seals, turrets, grenades, bombs and games 60 to 200 seeds, personas 40, the remote seal's fields one at a time in 600 worlds (each of the 36 numbers, -1, unknown ones, with the counters), the bomb request in all 756 combinations, the counts of the sides and the free places in 1500 sequences with late joiners. 0 different, but: `m_max_round_count` (above) in the game's callbacks; the bytes never set, named above; a client past the table (port guard); a bomb whose place was never set.
+  - Set by hand, because the start-up code is not run: the identity rotation (0x51d06c).
+  - Where both sides stop, it is at the same instruction with the same missing object (a seal without a character's name, a net game that is not there).
+  - The votes, `AllReadyToLoad`, `AllReadyToPlay` and `SetRadioChannel`: 1500 full tables each. They showed that our compiler rounds decimal constants towards zero: 0.8f and 0.6f were one bit too small, and with exactly 60 % of the votes (3 of 5) ours voted the player out and the target did not. Both now have enough digits. The same holds for four literals in part 1's files (below).
+  - Of the messages every byte is compared but those that neither side sets: the last of a voter message, bytes 5 to 7 of the E3 index, the last one of `PU May I`, the last three of `Wep Ammo PU`, the last two of `Wep PU`.
+  - **Controls**: single target instructions altered, with the seeds of the coverage run; those that noticed nothing got a second look with more seeds. Altered / still unnoticed:
+    `LoadVehicles` 109 / 14 (after the test had got a real matrix and rotations), `LoadVehicle` 106 / 20, `CanLoadVehicle` 50 / 1; the controller's `Init` 144 / 5, `SelectConfig` 47 / 3, `ApplyConfig` 22 / 2, the getters and setters 168 / 16, the keyboard 87 / 3;
+    `ftsNetworkSealInit` 75 / 8, `ftsNetworkPlayerInit` 62 / 7, `findSpore` 67 / 4, `findAlign` 89 / 4, connecting and joining 82 / 4; the turrets 214 / 10, the grenades 144 / 2, the game's object 115 / 11, the bomb request 69 / 0;
+    the seal's object 62 / 8; `RequestTeamSwitch` 62 / 1, `SetRadioChannel` 43 / 3, the votes and the two `AllReady` 112 / 10, `CreateLocalPersona` 85 / 0, the persona's creation callback 80 / 8;
+    the receivers: game signal 125 / 7, chat 102 / 14, waiting actions 226 / 16, hit 54 / 1, the others 128 / 1; the callback of a client that connects 134 / 8, of one that leaves 157 / 0. Of the counts and places (292) and the remote seal's update (233) only the list of the unnoticed ones was kept.
+    Where a test stopped with an exception instead of a difference (between none and a third of a function's controls), it shows only that the instruction is needed.
+  - The controls that noticed nothing were read one by one. They are: addresses of stack buffers and texts given to a stand-in that does not look at them; the clearing of a record that is written whole afterwards, or that is clear already; masks on a value that is in range already; a value that is loaded again although it is still in the register; loop bounds one past the table; the default for a UI variable that is no list; the type of a missing object. Compared by reading only: the two clearings of the model cache (0x5bcc24) and the count of the spawners' list (0x58d4ac).
+- **Not run**: a second player in `LoadVehicles` (0x22b964): `ftsPlayerCount` is 1 and nobody writes it, in the target too; times from 2^31 on in the conversions of 10-bit and byte values.
+- **Stand-ins on both sides, so not tested here**: the network library (`zNet*`), Medius and the lobby's questions, `CValve::MakeCallbacks`, `CZSealBody::Create` and `CreateRemoteSeal`, `TeleportTo`, `CEntity::CreateRecycler`, the kit, `CSealUnit::Create`, `CTurret::CreateFromNodeIndex` and `LoadTurrets`, `CZAnim::ActivateArg`,
+  `CNodeAction::ExecuteAction`, the AI map (`GetLocation`, `GetCellCenter`, `GetSporeLocation`, `GetDirVec`), the spawn entry's place, the controllers' constructors, the UI's variables, `zrdr_*`, the voice, the message editor. For the vehicles' reader our vector takes the place of the target's.
+- `srcmarks.py --check gamez/zFTS` (with a temporary row): no finding for the files of this part, data and inline functions included; `srcmarks.py --all`: 0 findings in both lanes. `literals.py`: 0 off. `strcmp.py`: every new or changed text is in the source. `diff4.py`: each constant of a function marked "compiler only" or "source unchanged" is an offset, a line number or an address, as its mark says.
+
+## What part 2 leaves to others
+
+- **zLobby**: `cbChatMessage` (0x443a00) fills the mission's message queue (0x584090).
+- **Apps/FTS**: the own vote in `ActExecVote` (0x4edc70), then `SendVoteMessage`'s interim line goes; `ftsNetworkDeleteObjects` in `CMPExitState::Init` (0x4e41a8); `ftsTickKeyboard` in `CHUD::Tick` (0x4bc230); `CLoadState::Init` clears `m_was_client` (0x4b9bec);
+  who came late once before is brought down after the load (`m_was_late_joiner` sets `m_bdown`, 0x4b96a4);
+  the maximum of rounds, the round's 300 seconds and `mpconfig.rdr` (`CLoadState::Tick` 0x4b9230); the `TACMAP` button in the HUD; the compass types 10 and 11.
+- **The callers of the turret and ladder messages** were run only through stand-ins of the network library: no two machines have played with this build.
+- `HandleRemotePlaceExplosive`'s item 0x9e (from zEntity's list) is in `seal_kit.cpp` already.
+- `CZPersonaState::GetPersonaName` (from zAnim's list): the 24 places are the clients' numbers, so the caller's index is right as it stands.

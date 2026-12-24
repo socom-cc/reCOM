@@ -654,7 +654,7 @@ static void stop_throttles(CSealCtrlAi *ai)
  * square) is gone */
 static void DecayFudge(CPnt3D &goal, f32 rate, f32 dT)
 {
-	if (goal.x * goal.x + goal.y * goal.y + goal.z * goal.z < 0.100000001f)
+	if (goal.x * goal.x + goal.y * goal.y + goal.z * goal.z < 0.100000002f /* 0x3dcccccd */)
 	{
 		goal.x = 0.0f;
 		goal.y = 0.0f;

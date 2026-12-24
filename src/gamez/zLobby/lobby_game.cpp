@@ -19,7 +19,7 @@ void EncodeGameStats(GameStats* out)
 	out->m_version = 'D';
 	out->m_rounds = (u8)LobbyValve("mp_max_rounds");
 	out->m_minutes = (u8)(LobbyValve("mp_max_round_time") / 60);
-	out->m_spectators = 0; /* the ELF has CZPersonaState::m_NumSpec (0x5593e8 (s2)) here: zFTS's, which our source has not got yet */
+	out->m_spectators = (u8)CZPersonaState::m_NumSpec;
 	out->m_max_spectators = (u8)LobbyValve("MaxSpectatorsValve");
 	out->m_equipment = (u8)LobbyValve("EQlimit");
 	out->m_sort_order = (u8)LobbyValve("mp_game_sort_order");

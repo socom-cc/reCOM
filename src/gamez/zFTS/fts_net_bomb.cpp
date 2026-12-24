@@ -50,12 +50,14 @@ int CZBombState::m_BombStateFieldID;
 int CZBombState::m_BombHolderFieldID;
 
 /* @socom-skeleton stub m_BombDefuserFieldID__11CZBombState */
+/* s2_proto 0x55939c: deviating; source unchanged; m_BombDefuserFieldID, its place */
 int CZBombState::m_BombDefuserFieldID;
 
-/* s2_proto 0x5593a0: new; m_placed_clock */
+/* SOCOM 2: new, at 0x5593a0 (s2), which the data map does not list; m_placed_clock */
 int CZBombState::m_placed_clock;
 
 /* @socom-skeleton stub m_NetStructIndexBombObject__11CZBombState */
+/* s2_proto 0x5593a4: deviating; source unchanged; m_NetStructIndexBombObject, its place */
 int CZBombState::m_NetStructIndexBombObject;
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
@@ -538,3 +540,7 @@ void CZBombState::UninitBomb()
 			valve->MakeCallbacks((VALVE_STATE)2);
 	}
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x51c578: deviating; the string "mp_bomb" */
+/* s2_proto: removed; (0x466920) the string "mp_bomb": with the unit's other strings now (0x51c578 (s2)) */

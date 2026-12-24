@@ -980,7 +980,7 @@ bool CZSealBody::IsChangingStance()
 }
 
 /* release 0x287500: new; name: the user's decision, row 147 */
-/* SOCOM 2: removed; with its message (it did nothing) */
+/* SOCOM 2: removed; with its message (DMENetInitPacketHandler) */
 
 /* release 0x287470: new; name: the user's decision, row 146 */
 /* s2_proto 0x2c4d90: deviating; source unchanged; IsCurrentBlend is called (was inline) */

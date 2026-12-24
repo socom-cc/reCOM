@@ -231,3 +231,21 @@ bool CZTurretState::ProcessPendingTurrets()
 }
 
 /* s2_proto 0x23e6d0: new; CTurret::GetMatrix, in line in zvehicle.h: the barrel's matrix; the compiler put it here */
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x23eb50: new; library instance; std::__vector_imp<TypePendingTurret,std::allocator<TypePendingTurret>,0>::insert */
+/* s2_proto 0x23ef90: new; library instance; std::__vector_deleter<TypePendingTurret,std::allocator<TypePendingTurret>>::clear */
+/* s2_proto 0x23efa0: new; library instance; std::__vector_deleter<TypePendingTurret,std::allocator<TypePendingTurret>>::~__vector_deleter */
+/* s2_proto 0x23f010: new; library instance; std::__vector_imp<TypePendingTurret,std::allocator<TypePendingTurret>,0>::reserve */
+/* s2_proto 0x23f190: new; library instance; std::__vector_deleter<TypePendingTurret,std::allocator<TypePendingTurret>>::~__vector_deleter */
+/* s2_proto 0x54b0f0: new; the unit's static initialiser: the string table and m_PendingTurretList, room for 20 */
+/* s2_proto 0x51c9f0: new; the string "TurretObject" */
+/* s2_proto 0x51ca00: new; the string "PlatformState" */
+/* s2_proto 0x51ca10: new; the string "vector::insert length error\n" */
+/* s2_proto 0x51ca30: new; the string "vector::reserve length error\n" */
+/* s2_proto 0x51ca50: new; the string "Memory allocation failure" */
+/* s2_proto 0x58da10: new; the record that ends the unit's string table at the program's end (__register_global_object) */
+/* s2_proto 0x58da20: new; the header's string table, a CSTable for 1024 bytes */
+/* s2_proto 0x58da40: new; the record that ends m_PendingTurretList at the program's end */
+/* s2_proto 0x58da54: new; m_PendingTurretList, its number */
+/* s2_proto 0x58da58: new; m_PendingTurretList, its elements */

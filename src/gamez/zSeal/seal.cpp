@@ -4028,7 +4028,7 @@ bool CZSealBody::CanThrow()
 		if (toss)
 			to = CPnt3D(1.8195371f /* 0x3fe8e697 */, 5.58017683f, -10.6000004f /* 0xc129999a */);
 		else
-			to = CPnt3D(0.594009995f, 9.0822382f, -6.75f);
+			to = CPnt3D(0.594010f /* 0x3f18110a */, 9.0822382f, -6.75f);
 	}
 	else
 	{
@@ -5035,7 +5035,7 @@ bool CZSealBody::ExecuteDelayedAction_Jump()
 bool CZSealBody::MountTurret(CEntity *mount)
 {
 	/* from UseTurret, and for a remote seal from zFTS's 0x23e7e0 (s2): a remote seal may be falling or in the anim already.
-	 * What is refused here is told to the network (interim: UpdateLocalTurret 0x23e550 (s2) is zFTS's and not written) */
+	 * A turret that is refused here goes back to the network (UpdateLocalTurret 0x23e550 (s2)) */
 	bool ok = mount != NULL && m_mounted == NULL;
 
 	if (ok && !m_isAlive)
@@ -5051,7 +5051,14 @@ bool CZSealBody::MountTurret(CEntity *mount)
 		ok = false;
 
 	if (!ok)
+	{
+		CTurret *refused = TurretOfEntity(mount);
+
+		if (theNetwork.m_bNetwork && !IsRemoteSeal(this) && refused != NULL)
+			CZTurretState::UpdateLocalTurret(refused, true);
+
 		return false;
+	}
 
 	mount->m_control = m_control;
 
@@ -5149,9 +5156,8 @@ bool CZSealBody::UseTurret(CEntity *mount)
 	{
 		if (!theNetwork.m_bNetwork)
 			MountTurret(mount);
-
-		/* interim (zFTS): in a network game CZTurretState::RequestTurret (0x23e540 (s2)) asks for the turret; not written:
-		 * nobody gets one there */
+		else if (turret != NULL)
+			CZTurretState::RequestTurret(turret);
 	}
 
 	return ok;
@@ -5196,7 +5202,9 @@ void CZSealBody::DismountTurret(bool force)
 		m_kit.SetCurItemByIndex(m_mounted_item);
 		m_kit.RemoveItemAndAmmo(item);
 
-		/* interim (zFTS): in a network game and for no remote seal: CZTurretState::UpdateLocalTurret(turret, true) 0x23e550 (s2) */
+		if (theNetwork.m_bNetwork && !IsRemoteSeal(this))
+			CZTurretState::UpdateLocalTurret(turret, true);
+
 		if (m_zoomstate == ZOOMSTATE::ZOOMSTATE_1STPERSON_2)
 			SetCurZoomState(ZOOMSTATE::ZOOMSTATE_1STPERSON);
 
@@ -5952,7 +5960,7 @@ void CZSealBody::SetCurZoomState(ZOOMSTATE zoom)
 		StopZoomAnim(this);
 		break;
 	case ZOOMSTATE::ZOOMSTATE_NVG:
-		m_zoom_range = 1.00999999f;
+		m_zoom_range = 1.010000f /* 0x3f8147ae */;
 		ResetTargetVisibility();
 		StopZoomAnim(this);
 		break;
@@ -6138,7 +6146,7 @@ void CZSealBody::NetworkPlayerCreate()
 		sprintf(name, "Player%d", theNetwork.zNetGetMyGameClientIndex());
 
 	name[30] = '\0'; /* ELF: sb zero,0x3e(sp) */
-	CCharacterType *type = CCharacterType::GetByNameMod(theNetwork.m_charType);
+	CCharacterType *type = CCharacterType::GetByNameMod(theMission.m_pNetGame->m_charType);
 	CSealCtrl *ctrl;
 
 	if (ftsGetSquirm())

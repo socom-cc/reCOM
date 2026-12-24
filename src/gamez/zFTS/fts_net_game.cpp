@@ -35,16 +35,22 @@
 #include <string.h>
 
 /* @socom-skeleton stub m_WorldStrFieldID__11CZGameState */
+/* s2_proto: removed; (0x48d6a4) not paired in the data map, but the same object: 0x5592fc (s2) */
+/* s2_proto 0x5592fc: new; the same word, m_WorldStrFieldID */
 int CZGameState::m_WorldStrFieldID;
 
 /* @socom-skeleton stub m_MaxGameTimeFieldID__11CZGameState */
+/* s2_proto: removed; (0x48d6a8) not paired in the data map, but the same object: 0x559304 (s2) */
+/* s2_proto 0x559304: new; the same word, m_MaxGameTimeFieldID */
 int CZGameState::m_MaxGameTimeFieldID;
 
 /* @socom-skeleton stub m_InitialClockFieldID__11CZGameState */
+/* s2_proto: removed; (0x48d6ac) not paired in the data map, but the same object: 0x559308 (s2) */
+/* s2_proto 0x559308: new; the same word, m_InitialClockFieldID */
 int CZGameState::m_InitialClockFieldID;
 
 /* @socom-skeleton stub m_CurrentRTimeFieldID__11CZGameState */
-/* s2_proto: removed; the field is gone (its two uses set m_rtime_delta to 0, which nothing else changes) */
+/* s2_proto: removed; (0x48d6b0) the field is gone (its two uses set m_rtime_delta to 0, which nothing else changes) */
 
 /* s2_proto 0x559300: new; m_MaxRoundTimeFieldID */
 int CZGameState::m_MaxRoundTimeFieldID;
@@ -52,13 +58,17 @@ int CZGameState::m_MaxRoundTimeFieldID;
 /* s2_proto 0x559310: new; m_NumNodesFieldID */
 int CZGameState::m_NumNodesFieldID;
 
-/* s2_proto 0x55933c: new; m_swap_sides */
+/* SOCOM 2: new, at 0x55933c (s2), which the data map does not list; m_swap_sides */
 bool CZGameState::m_swap_sides;
 
 /* @socom-skeleton stub m_VersionNoFieldID__11CZGameState */
+/* s2_proto: removed; (0x48d6b4) not paired in the data map, but the same object: 0x55930c (s2) */
+/* s2_proto 0x55930c: new; the same word, m_VersionNoFieldID */
 int CZGameState::m_VersionNoFieldID;
 
 /* @socom-skeleton stub m_FlagsFieldID__11CZGameState */
+/* s2_proto: removed; (0x48d6b8) not paired in the data map, but the same object: 0x559314 (s2) */
+/* s2_proto 0x559314: new; the same word, m_FlagsFieldID */
 /* the flag word's field is 4 bytes in the release (was 8); the next field id, 0x48d6bc (release), is the new round count's (m_RoundCountFieldID below) */
 int CZGameState::m_FlagsFieldID;
 
@@ -66,33 +76,48 @@ int CZGameState::m_FlagsFieldID;
  * rounds, then the prototype's winner, two scores and round index; zNetRegisterGame
  * 0x209984..0x209a38 (release)): two new ids before the four kept ones */
 /* release 0x48d6bc: new; m_RoundCountFieldID: the round count (zNetRegisterGame 0x209974 (release)). name: the user's decision, row M112 */
+/* s2_proto 0x559318: new; the same word, m_RoundCountFieldID */
 int CZGameState::m_RoundCountFieldID;
 
 /* release 0x48d6c0: new; m_MaxRoundsFieldID: the maximum rounds (+0x1d). name: the user's decision, row M113 */
+/* s2_proto 0x55931c: new; the same word, m_MaxRoundsFieldID; was 0x48d6c0 (release) */
 int CZGameState::m_MaxRoundsFieldID;
 
 /* @socom-skeleton stub m_RoundWinnerFieldID__11CZGameState */
+/* s2_proto: removed; (0x48d6c4) not paired in the data map, but the same object: 0x559320 (s2) */
+/* s2_proto 0x559320: new; the same word, m_RoundWinnerFieldID */
 int CZGameState::m_RoundWinnerFieldID;
 
 /* @socom-skeleton stub m_Score00FieldID__11CZGameState */
+/* s2_proto: removed; (0x48d6c8) not paired in the data map, but the same object: 0x559324 (s2) */
+/* s2_proto 0x559324: new; the same word, m_Score00FieldID */
 int CZGameState::m_Score00FieldID;
 
 /* @socom-skeleton stub m_Score08FieldID__11CZGameState */
+/* s2_proto: removed; (0x48d6cc) not paired in the data map, but the same object: 0x559328 (s2) */
+/* s2_proto 0x559328: new; the same word, m_Score08FieldID */
 int CZGameState::m_Score08FieldID;
 
 /* @socom-skeleton stub m_RoundIndexFieldID__11CZGameState */
+/* s2_proto: removed; (0x48d6d0) not paired in the data map, but the same object: 0x55932c (s2) */
+/* s2_proto 0x55932c: new; the same word, m_RoundIndexFieldID */
 int CZGameState::m_RoundIndexFieldID;
 
 /* release 0x48d6e0: new; the update counters of RemoteGameUpdateCallback, one word per field, +1 each time the field is applied, read by nothing (WorldStr 0x48d6e0, then 0x48d6e4, 0x48d6e8, 0x48d6ec, 0x48d6f0, 0x48d6f4, 0x48d6f8, 0x48d6fc, 0x48d700, 0x48d704, 0x48d708, 0x48d70c, 0x48d710, 0x48d714 (release)). name: the user's decision, row M97 (the sibling of seal_field_updates); guess: an array (the release has fourteen words in field order) */
 static int game_field_updates[15]; /* SOCOM 2: fifteen (0x559340 .. 0x55937b (s2)), in the fields' order */
 
 /* @socom-skeleton stub m_RoundBlockFieldID__11CZGameState */
+/* s2_proto: removed; (0x48d6d4) not paired in the data map, but the same object: 0x559330 (s2) */
+/* s2_proto 0x559330: new; the same word, m_RoundBlockFieldID */
 int CZGameState::m_RoundBlockFieldID;
 
 /* @socom-skeleton stub m_LJBlockFieldID__11CZGameState */
+/* s2_proto: removed; (0x48d6d8) not paired in the data map, but the same object: 0x559334 (s2) */
+/* s2_proto 0x559334: new; the same word, m_LJBlockFieldID */
 int CZGameState::m_LJBlockFieldID;
 
 /* @socom-skeleton stub m_NetStructIndexGameObject__11CZGameState */
+/* s2_proto 0x559338: deviating; source unchanged; m_NetStructIndexGameObject, its place */
 int CZGameState::m_NetStructIndexGameObject;
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
@@ -100,6 +125,7 @@ static unsigned char MultiplayerMsgStrings[28];
 
 /* @socom-skeleton stub zNetRegisterGame__11CZGameStateFv */
 /* release 0x209880: deviating; the flag word 4 bytes; six one-byte fields +0x1c..+0x21 (round count, maximum rounds, winner, two scores, round index) in place of four; the round block +0x22, the late joiners +0x2e */
+/* s2_proto 0x238060: deviating; two fields more (the limit of a round, the number of nodes) and one less (the time difference); 32 maps, 24 late joiners at +0x42 */
 void CZGameState::zNetRegisterGame()
 {
 	/* 0x206770 (ftsNetworkGameInit): the "GameState" structure (92 bytes) is registered field
@@ -128,6 +154,7 @@ void CZGameState::zNetRegisterGame()
 
 /* @socom-skeleton stub RemoteGameUpdateCallback__11CZGameStateFiii */
 /* release 0x2092c0: deviating; each applied field counts in its update counter; no saved time limit; version 106 (2106 at the E3 show; was 80 / 2080); the 4-byte flag word: game over, the two AI team valves; from game over, a new round is not taken but CMission::RecoverFromNetError(754); the round count and the maximum are fields of their own */
+/* s2_proto 0x2378c0: deviating; the round's limit, the number of nodes, whether dead players come back, the equipment limit and the swapped sides; the maximum of rounds goes into its valve; version 57 (2057) */
 void CZGameState::RemoteGameUpdateCallback(int client, int index, int field)
 {
 	/* 0x206320 (a remote game object field changed, -1: all; -2: nothing): the world, the
@@ -344,6 +371,7 @@ void CZGameState::RemoteGameUpdateCallback(int client, int index, int field)
 }
 
 /* @socom-skeleton stub RemoteGamePostUpdateCallback__11CZGameStateFiii */
+/* s2_proto 0x237820: deviating; was empty: the valve mp_allow_respawn from the object, and SetRespawnValve */
 void CZGameState::RemoteGamePostUpdateCallback(int, int index, int)
 {
 	/* 0x206310: nothing. SOCOM 2: whether dead players come back, once more, now that the game's type is in.
@@ -360,6 +388,7 @@ void CZGameState::RemoteGamePostUpdateCallback(int, int index, int)
 
 /* @socom-skeleton stub RemoteGameCreationCallback__11CZGameStateFii */
 /* release 0x209250: deviating; source unchanged; CZNetGame's members 16 bytes further */
+/* s2_proto 0x237710: deviating; the post-update as well, and who comes to a running game keeps the round he came in (SetJoinRound) */
 void CZGameState::RemoteGameCreationCallback(int client, int index)
 {
 	/* 0x2062b0 (the session master's game object arrives): the major state unknown, the
@@ -388,6 +417,7 @@ void CZGameState::RemoteGameDeletionCallback(int, int)
 }
 
 /* @socom-skeleton stub CreateLocalGame__11CZGameStateFP9CZNetGame */
+/* s2_proto 0x237660: deviating; compiler only; the object's size, the identifier's place */
 int CZGameState::CreateLocalGame(CZNetGame *)
 {
 	/* 0x206200 (the session master, ftsNetworkGameInit): a "GameObject" network object
@@ -410,6 +440,7 @@ int CZGameState::CreateLocalGame(CZNetGame *)
 
 /* @socom-skeleton stub UpdateLocalGame__11CZGameStateFP9CZNetGame */
 /* release 0x208dc0: deviating; version 106 (2106 at the E3 show); the 4-byte flag word: game over (bit 7), game type bits 8-10, friendly fire / locked / persistent bits 13-15, the AI team valves' values in bits 16-19 / 20-23; the round count and the maximum in bytes of their own */
+/* s2_proto 0x237190: deviating; the round's limit in seconds and the number of nodes; respawning, the equipment limit and the swapped sides in the flag word; the maximum of rounds from its valve; version 57 (2057); no time difference; 32 maps, 24 late joiners */
 void CZGameState::UpdateLocalGame(CZNetGame *game)
 {
 	/* 0x205e70 (the session master: menus, loading, joins): a new penalty takes 60 s off
@@ -519,3 +550,10 @@ int CZGameState::GetVersion(CZNetGame *game)
 	TypeGameState* state = (TypeGameState*)object->m_data;
 	return state != NULL ? state->NumNodes : 0;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x559340: new; game_field_updates, word 0; the release had 0x48d6e4 */
+/* s2_proto 0x559344: new; game_field_updates, word 1 */
+/* s2_proto 0x559348: new; game_field_updates, word 2 */
+/* s2_proto 0x58d790: new; the record that ends the unit's string table at the program's end (__register_global_object) */
+/* s2_proto: removed; (0x4ddf68) the record that ended the unit's string table; at another place */

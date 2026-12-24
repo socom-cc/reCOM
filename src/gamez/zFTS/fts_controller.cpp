@@ -25,48 +25,48 @@
 #include "gamez/zInput/zinput.h"
 #include "zfts.h"
 /* @socom-skeleton end include */
+#include "gamez/zNetwork/znet.h" /* theNetwork */
+
+u8 GetKeyReadThisFrame(KeyInput *); /* zin_keyboard.cpp */
 
 /* port: the 24-byte config record Init 0x209b40 news (no DWARF type; layout from Init and the
- * getters): +0 the name (an MSL string), +4..+9 the stick selectors and aim-mode flags
- * (0 none, 1 left stick, 2 right stick), +10 one PAD_BUTTON per PadBtnFunc (16 = none).
- * The release's record (`std::vector<const CCtrlrConfig*>` in the mangled destructor 0x20e0d0
- * (release)) is 24 bytes too (`new 0x18`, 0x20da54 (release)); its stick bytes are
- * rearranged and the pitch AimMode flag became a second pitch stick. */
+ * getters): the name (an MSL string), the stick selectors and aim-mode flags (0 none, 1 left
+ * stick, 2 right stick), one PAD_BUTTON per PadBtnFunc (16 = none). The release's record
+ * (`std::vector<const CCtrlrConfig*>` in the mangled destructor 0x20e0d0 (release)) is 24 bytes
+ * too; its stick bytes are rearranged and the pitch AimMode flag became a second pitch stick.
+ * SOCOM 2: 32 bytes (`new 0x20`, 0x23cb28 (s2)): the string is 12 bytes, the buttons are 13 */
 namespace {
-struct CtrlrConfig
+class CCtrlrConfig
 {
+public:
+	CCtrlrConfig(const char *name);
+
 	std::string m_name;    /* +0 "Name" */
-	u8 m_moveLong;         /* +4 MoveLong stick */
-	u8 m_strafe;           /* +5 Strafe stick (0: the StrafeLeft/StrafeRight buttons) */
-	u8 m_rotate;           /* +7 Rotate stick; release: moved; +6 (Init 0x20d8d4, GetRotateStickPosDilated 0x20dd5c (release)) */
-	u8 m_pitchAim;         /* release: new member; +7: the Pitch stick while AimMode is held, written by Init when the mapping's AimMode tag is absent or not "Off" (0x20d83c (release)); read by GetPitchStickPosDilated on KEY_DOWN (0x20de1c) and ApplyConfig on KEY_FALLING (0x20d258 (release)). name: the user's decision, row M94 */
-	u8 m_pitch;            /* +6 Pitch stick; release: moved; +8, written by Init when the tag is absent or "Off" (0x20d818 (release)); the other pitch stick */
-	u8 m_moveAimOff;       /* +8 MoveLong AimMode "Off": no move while AimMode is held; release: moved; +9 (Init 0x20d748, GetFwdBackStickPos 0x20dec0 (release)) */
+	u8 m_moveLong;         /* +0xc (s2) MoveLong stick */
+	u8 m_strafe;           /* +0xd (s2) Strafe stick (0: the StrafeLeft/StrafeRight buttons) */
+	u8 m_rotate;           /* +0xe (s2) Rotate stick; release: moved (Init 0x20d8d4, GetRotateStickPosDilated 0x20dd5c (release)) */
+	u8 m_pitchAim;         /* +0xf (s2); release: new member: the Pitch stick while AimMode is held, written by Init when the mapping's AimMode tag is absent or not "Off" (0x20d83c (release)); read by GetPitchStickPosDilated on KEY_DOWN (0x20de1c) and ApplyConfig on KEY_FALLING (0x20d258 (release)). name: the user's decision, row M94 */
+	u8 m_pitch;            /* +0x10 (s2) Pitch stick; release: moved, written by Init when the tag is absent or "Off" (0x20d818 (release)); the other pitch stick */
+	u8 m_moveAimOff;       /* +0x11 (s2) MoveLong AimMode "Off": no move while AimMode is held; release: moved (Init 0x20d748, GetFwdBackStickPos 0x20dec0 (release)) */
 	/* In the release m_pitchAimMode (+9, pitch only while AimMode is held) is removed (release: removed member): m_pitchAim replaces it */
-	u8 m_buttons[12];      /* +10 one PAD_BUTTON per PadBtnFunc */
+	u8 m_buttons[13];      /* +0x12 (s2) one PAD_BUTTON per PadBtnFunc; SOCOM 2: 13 (was 12), TACMAP */
 };
 
-/* inline in Init (0x209c0c and 0x20a12c): a config without mappings */
-CtrlrConfig *NewConfig(const char *name)
+/* in line in Init (0x23cb34 and 0x23d120 (s2)): a config without mappings */
+CCtrlrConfig::CCtrlrConfig(const char *name)
 {
-	CtrlrConfig *config = new CtrlrConfig;
-
 	if (name != NULL)
-		config->m_name.assign(name);
+		m_name.assign(name);
 	else
-		config->m_name.erase();
+		m_name.erase();
 
-	config->m_moveLong = 0;
-	config->m_strafe = 0;
-	config->m_rotate = 0;
-	config->m_pitchAim = 0;
-	config->m_pitch = 0;
-	config->m_moveAimOff = 0;
-
-	for (u8 *b = config->m_buttons; b < config->m_buttons + 12; b++)
-		*b = (u8)PAD_BUTTON::PAD_MAX_BUTTONS;
-
-	return config;
+	CCtrlrConfigs::ClearStickSlot(&m_moveLong);
+	CCtrlrConfigs::ClearStickSlot(&m_strafe);
+	CCtrlrConfigs::ClearStickSlot(&m_rotate);
+	CCtrlrConfigs::ClearStickSlot(&m_pitchAim);
+	CCtrlrConfigs::ClearStickSlot(&m_pitch);
+	CCtrlrConfigs::ClearStickSlot(&m_moveAimOff);
+	CCtrlrConfigs::ClearButtonSlots(m_buttons);
 }
 
 /* inline in the getters: the state of a mapped pad button (KEY_UP when unmapped) */
@@ -88,41 +88,10 @@ inline f32 StickAxis(u8 stick, f32 left, f32 right)
 	return v;
 }
 
-/* ReadBtnName 0x20a1e0 (CCtrlrConfigs::@unnamed@fts_controller_cpp@::ReadBtnName): a button
- * name to its PAD_BUTTON; 16 (none) for anything else */
-u8 ReadBtnName(const char *name)
-{
-	if (strcasecmp(name, "Circle") == 0)
-		return (u8)PAD_BUTTON::PAD_CIRCLE;
-
-	if (strcasecmp(name, "L1") == 0)
-		return (u8)PAD_BUTTON::PAD_TRIGGER_L1;
-
-	if (strcasecmp(name, "L2") == 0)
-		return (u8)PAD_BUTTON::PAD_TRIGGER_L2;
-
-	if (strcasecmp(name, "LeftStickTap") == 0)
-		return (u8)PAD_BUTTON::PAD_LEFT_STICK;
-
-	if (strcasecmp(name, "R1") == 0)
-		return (u8)PAD_BUTTON::PAD_TRIGGER_R1;
-
-	if (strcasecmp(name, "R2") == 0)
-		return (u8)PAD_BUTTON::PAD_TRIGGER_R2;
-
-	if (strcasecmp(name, "RightStickTap") == 0)
-		return (u8)PAD_BUTTON::PAD_RIGHT_STICK;
-
-	if (strcasecmp(name, "Square") == 0)
-		return (u8)PAD_BUTTON::PAD_SQUARE;
-
-	return strcasecmp(name, "X") == 0 ? (u8)PAD_BUTTON::PAD_CROSS : (u8)PAD_BUTTON::PAD_MAX_BUTTONS;
-}
-
 /* inline in the release's Init and SelectConfig (0x20d9d0, 0x20d328 (release)): pad 0's
  * response curves follow the config's sticks: x from the rotate stick, y from the normal pitch
  * stick (stick type 0 the left stick, 1 the right); pad 0 is not tested for NULL */
-inline void SetResponseCurves(const CtrlrConfig *config)
+inline void SetResponseCurves(const CCtrlrConfig *config)
 {
 	CPad *pad = CInput::m_pads[0];
 
@@ -134,16 +103,22 @@ inline void SetResponseCurves(const CtrlrConfig *config)
 }
 
 /* @socom-skeleton stub g_pCurrentConfig__28@unnamed@fts_controller_cpp@ */
+/* s2_proto: removed; (0x48d784 (release)) at another place, with a second pointer beside it */
+/* s2_proto 0x559400: new; g_pCurrentConfig */
+/* s2_proto 0x559404: new; the same configuration for the functions that change it. guess: the name */
 namespace {
-CtrlrConfig *g_pCurrentConfig;
+const CCtrlrConfig *g_pCurrentConfig;
+CCtrlrConfig *g_pEditConfig;
 }
 
 /* @socom-skeleton stub g_vecConfigs__28@unnamed@fts_controller_cpp@ */
+/* s2_proto 0x58d998: deviating; compiler only; its place */
 namespace {
-std::vector<CtrlrConfig *> g_vecConfigs;
+std::vector<CCtrlrConfig *> g_vecConfigs;
 }
 
 /* @socom-skeleton stub GetButtonState__13CCtrlrConfigsFQ210PadBtnFunc1_RC4CPad */
+/* s2_proto 0x23d670: deviating; source unchanged; the buttons at +0x12 of the configuration */
 KEY_STATE CCtrlrConfigs::GetButtonState(PadBtnFunc::_ func, const CPad &pad)
 {
 	/* 0x20a690: the state of the button the current config maps the function to */
@@ -151,6 +126,7 @@ KEY_STATE CCtrlrConfigs::GetButtonState(PadBtnFunc::_ func, const CPad &pad)
 }
 
 /* release 0x20e060: new; name: the user's decision, row 56 */
+/* s2_proto 0x23d590: deviating; source unchanged; the buttons at +0x12 of the configuration */
 float CCtrlrConfigs::GetBtnPressure(PadBtnFunc::_ func, const CPad &pad)
 {
 	/* 0x20e060 (release): the pressure (0..1, CPad::m_pressure) of the button the current
@@ -163,7 +139,7 @@ float CCtrlrConfigs::GetBtnPressure(PadBtnFunc::_ func, const CPad &pad)
 	return pad.m_pressure[button];
 }
 
-/* SOCOM 2, 0x23d620 (s2), new: a double click of the button the current config maps the function to */
+/* s2_proto 0x23d620: new; a double click of the button the current config maps the function to */
 bool CCtrlrConfigs::GetDoubleClick(PadBtnFunc::_ func, CPad &pad)
 {
 	s8 button = g_pCurrentConfig->m_buttons[(u8)func];
@@ -171,6 +147,7 @@ bool CCtrlrConfigs::GetDoubleClick(PadBtnFunc::_ func, CPad &pad)
 }
 
 /* @socom-skeleton stub IsJumpAndActionShared__13CCtrlrConfigsFv */
+/* s2_proto 0x23d570: deviating; source unchanged; the buttons at +0x12 of the configuration */
 bool CCtrlrConfigs::IsJumpAndActionShared()
 {
 	/* 0x20a670 */
@@ -179,6 +156,7 @@ bool CCtrlrConfigs::IsJumpAndActionShared()
 
 /* @socom-skeleton stub GetFireButtonPressure__13CCtrlrConfigsFRC4CPad */
 /* release 0x20dfa0: deviating; source unchanged; CPad::m_InData 64 bytes further (zInput's layout) */
+/* s2_proto 0x23d4f0: deviating; the pressure from libpad2 (scePad2GetButtonInfo) */
 float CCtrlrConfigs::GetFireButtonPressure(const CPad &pad)
 {
 	/* 0x20a5d0: the pressure byte of R1 or X (through libpad2 in SOCOM 2, 0x23d4f0 (s2)) when Fire maps to it,
@@ -196,34 +174,21 @@ float CCtrlrConfigs::GetFireButtonPressure(const CPad &pad)
 
 /* @socom-skeleton stub GetFwdBackStickPos__13CCtrlrConfigsFRC4CPad */
 /* release 0x20dea0: deviating; m_moveAimOff at +9; the AimMode state through the out-of-line GetButtonSlot / ReadButtonSlot / CPad::GetButtonState; CPad's sticks 64 bytes further (zInput) */
+/* s2_proto 0x23d440: deviating; compiler only; the state of the AimMode button in line, the configuration's layout */
 float CCtrlrConfigs::GetFwdBackStickPos(const CPad &pad)
 {
 	/* 0x20a520: the MoveLong stick's vertical axis (up positive); 0 while AimMode is held
 	 * when MoveLong has AimMode "Off" */
-	CtrlrConfig *config = g_pCurrentConfig;
+	const CCtrlrConfig *config = g_pCurrentConfig;
 
-	if (config->m_moveAimOff != 0)
-	{
-		const u8 *slot = GetButtonSlot(config->m_buttons, PadBtnFunc::AimMode);
-		KEY_STATE state = KEY_UP;
-
-		if (ReadButtonSlot(slot) != (u8)PAD_BUTTON::PAD_MAX_BUTTONS)
-			state = pad.GetButtonState((PAD_BUTTON)ReadButtonSlot(GetButtonSlot(config->m_buttons, PadBtnFunc::AimMode)));
-
-		if (state == KEY_DOWN)
-			return 0.0f;
-	}
+	if (config->m_moveAimOff != 0 && MappedState(config->m_buttons[PadBtnFunc::AimMode], pad) == KEY_DOWN)
+		return 0.0f;
 
 	return StickAxis(config->m_moveLong, pad.m_LeftStick[1], pad.m_RightStick[1]);
 }
 
 /* release 0x20de90: new; CCtrlrConfigs::GetButtonSlot: the address of a function's mapping (buttons + func); name: the user's decision, row 55 */
-const u8 *CCtrlrConfigs::GetButtonSlot(const u8 *buttons, PadBtnFunc::_ func)
-{
-	/* 0x20de90 (release): `addu v0,a0,a1`; the callers pass the config's m_buttons and
-	 * AimMode */
-	return buttons + func;
-}
+/* SOCOM 2: removed; (0x20de90 (release)) in line everywhere */
 
 /* release 0x20de80: new; CCtrlrConfigs::ReadButtonSlot: the PAD_BUTTON in a mapping slot (16 = unmapped); name: the user's decision, row 54 */
 u8 CCtrlrConfigs::ReadButtonSlot(const u8 *slot)
@@ -233,26 +198,24 @@ u8 CCtrlrConfigs::ReadButtonSlot(const u8 *slot)
 }
 
 /* release 0x20de70: new; CPad::GetButtonState(PAD_BUTTON) const: CPad::m_state[button], an out-of-line copy of zinput.h's inline emitted here; name: the user's decision, row 53 */
+/* SOCOM 2: removed; (0x20de70 (release)) in line everywhere */
 
 /* @socom-skeleton stub GetPitchStickPosDilated__13CCtrlrConfigsFRC4CPad */
 /* release 0x20dda0: deviating; two pitch sticks: m_pitchAim (+7) while AimMode is KEY_DOWN, else m_pitch (+8) (was: one pitch stick at +6, read only while AimMode was held when it had an AimMode tag); the state through the out-of-line helpers; CPad's sticks 64 bytes further (zInput) */
+/* s2_proto 0x23d3b0: deviating; compiler only; the state of the AimMode button in line, the configuration's layout */
 float CCtrlrConfigs::GetPitchStickPosDilated(const CPad &pad)
 {
 	/* 0x20a480: the Pitch stick's dilated vertical axis. 0x20dda0 (release): the stick is
 	 * the aim pitch stick while AimMode is held, else the normal one */
-	CtrlrConfig *config = g_pCurrentConfig;
-	KEY_STATE state = KEY_UP;
-
-	if (ReadButtonSlot(GetButtonSlot(config->m_buttons, PadBtnFunc::AimMode)) != (u8)PAD_BUTTON::PAD_MAX_BUTTONS)
-		state = pad.GetButtonState((PAD_BUTTON)ReadButtonSlot(GetButtonSlot(config->m_buttons, PadBtnFunc::AimMode)));
-
-	const u8 *stick = state == KEY_DOWN ? &config->m_pitchAim : &config->m_pitch;
-
-	return StickAxis(*stick, pad.m_LeftStickDilated[1], pad.m_RightStickDilated[1]);
+	const CCtrlrConfig *config = g_pCurrentConfig;
+	KEY_STATE state = MappedState(config->m_buttons[PadBtnFunc::AimMode], pad);
+	u8 stick = state == KEY_DOWN ? config->m_pitchAim : config->m_pitch;
+	return StickAxis(stick, pad.m_LeftStickDilated[1], pad.m_RightStickDilated[1]);
 }
 
 /* @socom-skeleton stub GetRotateStickPosDilated__13CCtrlrConfigsFRC4CPad */
 /* release 0x20dd50: deviating; source unchanged; m_rotate at +6 (was +7); CPad's sticks 64 bytes further (zInput) */
+/* s2_proto 0x23d370: deviating; source unchanged; m_rotate at +0xe, CPad's sticks at other offsets */
 float CCtrlrConfigs::GetRotateStickPosDilated(const CPad &pad)
 {
 	/* 0x20a430: the Rotate stick's dilated horizontal axis, negated (right positive) */
@@ -261,24 +224,64 @@ float CCtrlrConfigs::GetRotateStickPosDilated(const CPad &pad)
 
 /* @socom-skeleton stub GetStrafeStickPos__13CCtrlrConfigsFRC4CPad */
 /* release 0x20dc70: deviating; source unchanged; CPad's sticks 64 bytes further (zInput) */
+/* s2_proto 0x23d260: deviating; compiler only; the stick by GetStickPos and the buttons by IsButtonDown, which were in line */
 float CCtrlrConfigs::GetStrafeStickPos(const CPad &pad)
 {
 	/* 0x20a350: the Strafe stick's horizontal axis, negated (right positive); without a
 	 * strafe stick StrafeLeft held is -1 and StrafeRight +1 */
-	if (g_pCurrentConfig->m_strafe != 0)
-		return -StickAxis(g_pCurrentConfig->m_strafe, pad.m_LeftStick[0], pad.m_RightStick[0]);
+	const CCtrlrConfig *config = g_pCurrentConfig;
 
-	if (MappedState(g_pCurrentConfig->m_buttons[PadBtnFunc::StrafeLeft], pad) == KEY_DOWN)
+	if (ReadButtonSlot(&config->m_strafe) != 0)
+		return GetStickPos(pad, ReadButtonSlot(&config->m_strafe), 0, false);
+
+	if (IsButtonDown(config->m_buttons, PadBtnFunc::StrafeLeft, pad))
 		return -1.0f;
 
-	if (MappedState(g_pCurrentConfig->m_buttons[PadBtnFunc::StrafeRight], pad) == KEY_DOWN)
+	if (IsButtonDown(config->m_buttons, PadBtnFunc::StrafeRight, pad))
 		return 1.0f;
 
 	return 0.0f;
 }
 
+/* s2_proto 0x23d6b0: new; an axis (0 across, 1 up) of the stick 1 (left) or 2 (right), 0 without a stick; across is negated. SOCOM 1 had it in line */
+float CCtrlrConfigs::GetStickPos(const CPad &pad, u8 stick, int axis, bool dilated)
+{
+	f32 pos = 0.0f;
+
+	if (stick == 2)
+		pos = dilated ? pad.m_RightStickDilated[axis] : pad.m_RightStick[axis];
+	else if (stick == 1)
+		pos = dilated ? pad.m_LeftStickDilated[axis] : pad.m_LeftStick[axis];
+
+	return axis == 0 ? -pos : pos;
+}
+
+/* s2_proto 0x23d320: new; whether the button of a function is held. SOCOM 1 had it in line. Port: takes the configuration's buttons, the ELF the configuration, whose class is this file's own */
+bool CCtrlrConfigs::IsButtonDown(const u8 *buttons, PadBtnFunc::_ func, const CPad &pad)
+{
+	return MappedState(buttons[(u8)func], pad) == KEY_DOWN;
+}
+
+/* s2_proto 0x23d1e0: new; a stick's place in a configuration at first: none. SOCOM 1 had it in line */
+/* s2_proto 0x23d1f0: new; the same again */
+u8 *CCtrlrConfigs::ClearStickSlot(u8 *slot)
+{
+	*slot = 0;
+	return slot;
+}
+
+/* s2_proto 0x23d1a0: new; the thirteen buttons of a configuration at first: none */
+u8 *CCtrlrConfigs::ClearButtonSlots(u8 *slots)
+{
+	for (u8 *slot = slots; slot != slots + 13; slot++)
+		*slot = (u8)PAD_BUTTON::PAD_MAX_BUTTONS;
+
+	return slots;
+}
+
 /* @socom-skeleton stub Init__13CCtrlrConfigsFv */
 /* release 0x20d3c0: deviating; the config record's new layout (Rotate at +6, two pitch sticks at +7 / +8 chosen by the Pitch mapping's AimMode tag, MoveLong's AimMode flag at +9); with "Default" found, pad 0's stick response curves are set from it (rotate x, pitch y) */
+/* s2_proto 0x23ca60: deviating; a thirteenth function, "TACMAP" (the full-screen map), and the buttons "Select" and "Pause"; the current configuration by SelectConfig("Default"); the record is 32 bytes. Quirk: without a "Default" the "NoDefaultDummy" is made and forgotten, and the game stops at the first use */
 void CCtrlrConfigs::Init()
 {
 	/* 0x209b40: data/common/controller.rdr "ControllerConfigs": per entry a config named
@@ -286,10 +289,13 @@ void CCtrlrConfigs::Init()
 	 * Rotate / Strafe) to its "Input" "Control" (a button, or a stick axis, with AimMode
 	 * flags). The current config is "Default", else an empty "NoDefaultDummy". ELF quirk
 	 * kept: the configs are never freed (Init runs once per mission). */
-	static const char *const c_arrFuncNames[12] = /* c_arrFuncNames$799 0x44ec60 */
+	/* s2_proto: removed; (0x466b40 (release)) one name more */
+	/* s2_proto 0x51c800: new; c_arrFuncNames */
+	static const char *const c_arrFuncNames[13] = /* c_arrFuncNames$799 0x44ec60 */
 	{
 		"Action", "AimMode", "Fire", "FireMode", "Inventory", "Jump", "Reload", "StrafeLeft",
-		"StrafeRight", "SwapWeapon1", "SwapWeapon2", "TeamCommand"
+		"StrafeRight", "SwapWeapon1", "SwapWeapon2", "TeamCommand",
+		"TACMAP"
 	};
 	CRdrFile *file = zrdr_read("controller.rdr", "data/common", 0);
 	_zrdr *configs = zrdr_findtag(file, "ControllerConfigs");
@@ -297,7 +303,7 @@ void CCtrlrConfigs::Init()
 	for (s32 i = 0; configs != NULL && i < (s32)configs->GetArraySize(); i++) /* 0x20a084 slt */
 	{
 		_zrdr *entry = configs->Get(i);
-		CtrlrConfig *config = NewConfig(zrdr_findstring(entry, "Name"));
+		CCtrlrConfig *config = new CCtrlrConfig(zrdr_findstring(entry, "Name"));
 		g_vecConfigs.push_back(config);
 
 		_zrdr *mappings = zrdr_findtag(entry, "Mappings");
@@ -315,11 +321,38 @@ void CCtrlrConfigs::Init()
 
 			bool found = false;
 
-			for (s32 f = 0; f < 12; f++)
+			for (s32 f = 0; f < 13; f++)
 			{
 				if (strcasecmp(result, c_arrFuncNames[f]) == 0)
 				{
-					config->m_buttons[f] = ReadBtnName(control);
+					/* ReadBtnName (0x20a1e0, 0x20db00 (release)) in line, with two names more: a button's name
+					 * to its PAD_BUTTON; 16 (none) for anything else */
+					u8 button = (u8)PAD_BUTTON::PAD_MAX_BUTTONS;
+
+					if (strcasecmp(control, "Circle") == 0)
+						button = (u8)PAD_BUTTON::PAD_CIRCLE;
+					else if (strcasecmp(control, "L1") == 0)
+						button = (u8)PAD_BUTTON::PAD_TRIGGER_L1;
+					else if (strcasecmp(control, "L2") == 0)
+						button = (u8)PAD_BUTTON::PAD_TRIGGER_L2;
+					else if (strcasecmp(control, "LeftStickTap") == 0)
+						button = (u8)PAD_BUTTON::PAD_LEFT_STICK;
+					else if (strcasecmp(control, "R1") == 0)
+						button = (u8)PAD_BUTTON::PAD_TRIGGER_R1;
+					else if (strcasecmp(control, "R2") == 0)
+						button = (u8)PAD_BUTTON::PAD_TRIGGER_R2;
+					else if (strcasecmp(control, "RightStickTap") == 0)
+						button = (u8)PAD_BUTTON::PAD_RIGHT_STICK;
+					else if (strcasecmp(control, "Square") == 0)
+						button = (u8)PAD_BUTTON::PAD_SQUARE;
+					else if (strcasecmp(control, "X") == 0)
+						button = (u8)PAD_BUTTON::PAD_CROSS;
+					else if (strcasecmp(control, "Select") == 0) /* 0x23cdc8 (s2), new */
+						button = (u8)PAD_BUTTON::PAD_SELECT;
+					else if (strcasecmp(control, "Pause") == 0) /* 0x23cde8 (s2), new */
+						button = (u8)PAD_BUTTON::PAD_START;
+
+					config->m_buttons[f] = button;
 					found = true;
 					break;
 				}
@@ -384,18 +417,18 @@ void CCtrlrConfigs::Init()
 
 	zrdr_free(file);
 
-	for (u32 i = 0; i < g_vecConfigs.size(); i++)
-	{
-		if (strcasecmp("Default", g_vecConfigs[i]->m_name.c_str()) == 0)
-		{
-			g_pCurrentConfig = g_vecConfigs[i];
-			SetResponseCurves(g_pCurrentConfig); /* 0x20d9d0 (release) */
-			break;
-		}
-	}
+	SelectConfig("Default");
 
 	if (g_pCurrentConfig == NULL)
-		g_pCurrentConfig = NewConfig("NoDefaultDummy");
+	{
+		CCtrlrConfig *dummy = new CCtrlrConfig("NoDefaultDummy");
+#ifdef SOCOM_PORT
+		g_pCurrentConfig = g_pEditConfig = dummy; /* as SOCOM 1; the ELF leaves both NULL and would read address 0 */
+#else
+		(void)dummy;
+		g_pEditConfig = const_cast<CCtrlrConfig *>(g_pCurrentConfig);
+#endif
+	}
 
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("PAD: controller config %s: move %d strafe %d pitch %d rotate %d, %d configs",
@@ -404,14 +437,15 @@ void CCtrlrConfigs::Init()
 	{
 		const u8 *b = g_pCurrentConfig->m_buttons;
 		SOCOM_PORT_TRACE("PAD: buttons (PAD_BUTTON per function, 16 none): Action %d AimMode %d Fire %d FireMode %d Inventory %d"
-			" Jump %d Reload %d StrafeL %d StrafeR %d Swap1 %d Swap2 %d TeamCmd %d",
-			b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10], b[11]);
+			" Jump %d Reload %d StrafeL %d StrafeR %d Swap1 %d Swap2 %d TeamCmd %d TacMap %d",
+			b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10], b[11], b[12]);
 	}
 #endif
 }
 
 /* @socom-skeleton stub SelectConfig__13CCtrlrConfigsFPCc */
 /* release 0x20d2e0: deviating; the found config's sticks set pad 0's response curves (rotate x, pitch y) */
+/* s2_proto 0x23c960: deviating; sets g_pEditConfig too */
 void CCtrlrConfigs::SelectConfig(const char *name)
 {
 	/* 0x209ab0: the config of that name becomes current (unchanged when none matches) */
@@ -421,18 +455,20 @@ void CCtrlrConfigs::SelectConfig(const char *name)
 		{
 			g_pCurrentConfig = g_vecConfigs[i];
 			SetResponseCurves(g_pCurrentConfig); /* 0x20d328 (release) */
+			g_pEditConfig = g_vecConfigs[i];
 			return;
 		}
 	}
 }
 
 /* release 0x20d220: new; name: the user's decision (sheet 2 row 293, `ApplyConfig`; its argument is the pad, not the controller: new-function-names-guesses.md) */
+/* s2_proto 0x23c890: deviating; source unchanged; the configuration's layout and CPad's */
 void CCtrlrConfigs::ApplyConfig(CPad *pad)
 {
 	/* 0x20d220 (release), called by CSealCtrl::PreTick (zSeal) with its pad: on the AimMode
 	 * button's edges the pitch (y) response curve follows the stick in use: on a press
 	 * (KEY_FALLING) the aim pitch stick's, on a release (KEY_RISING) the normal one's */
-	CtrlrConfig *config = g_pCurrentConfig;
+	const CCtrlrConfig *config = g_pCurrentConfig;
 	KEY_STATE state = MappedState(config->m_buttons[PadBtnFunc::AimMode], *pad);
 	u8 stick;
 
@@ -450,39 +486,106 @@ void CCtrlrConfigs::ApplyConfig(CPad *pad)
 /* s2_proto 0x23d5d0: new; the pad button of a function in the current configuration, 0 without one */
 signed char CCtrlrConfigs::GetMappedButton(PadBtnFunc::_ func)
 {
-	if (g_pCurrentConfig == NULL)
-		return 0;
-
-#ifdef SOCOM_PORT
-	/* our configurations still have SOCOM 1's twelve functions (zFTS's part), SOCOM 2's have more */
-	if ((u8)func >= sizeof(g_pCurrentConfig->m_buttons))
-		return -1;
-#endif
-
-	return (signed char)g_pCurrentConfig->m_buttons[(u8)func];
+	return g_pEditConfig != NULL ? (signed char)g_pEditConfig->m_buttons[(u8)func] : 0;
 }
 
-/* s2_proto 0x23d5f0: new */
+/* s2_proto 0x23d5f0: new; gives it another button; false without a configuration */
 bool CCtrlrConfigs::SetMappedButton(PadBtnFunc::_ func, signed char button)
 {
-	if (g_pCurrentConfig == NULL)
+	if (g_pEditConfig == NULL)
 		return false;
 
-#ifdef SOCOM_PORT
-	if ((u8)func >= sizeof(g_pCurrentConfig->m_buttons))
-		return false;
-#endif
-
-	g_pCurrentConfig->m_buttons[(u8)func] = (u8)button;
+	g_pEditConfig->m_buttons[(u8)func] = (u8)button;
 	return true;
 }
 
 /* @socom-skeleton stub SetButtonState__13CCtrlrConfigsFP4CPadQ210PadBtnFunc1_9KEY_STATE */
+/* s2_proto 0x23c910: deviating; nothing without a pad */
 void CCtrlrConfigs::SetButtonState(CPad *pad, PadBtnFunc::_ func, KEY_STATE state)
 {
 	/* 0x209a70: sets the state of the mapped button */
+	if (pad == NULL)
+		return;
+
 	u8 button = g_pCurrentConfig->m_buttons[(u8)func];
 
 	if (button != (u8)PAD_BUTTON::PAD_MAX_BUTTONS)
 		pad->SetButtonState((PAD_BUTTON)button, state);
 }
+
+/* s2_proto 0x23d740: new; what is typed on a USB keyboard in a network game goes into the message editor: as the soft
+ * keyboard's keys (CSoftKeyboard::HandleUsbKbd), but the keypad types without Num Lock too. Escape clears the line,
+ * Enter sends it, Backspace deletes a character */
+void ftsTickKeyboard()
+{
+	/* s2_proto 0x51c718: new; the punctuation keys (45 to 56) with Shift */
+	static const char c_arrPunctUpper[] = "_+{}|}:\"~<>?";
+	/* s2_proto 0x51c728: new; the same without */
+	static const char c_arrPunctLower[] = "-=[]\\];'`,./";
+	/* the digits (30 to 39) with Shift: 0x51c738 (s2), c_arrNumKeysUpper of SOCOM 1's soft keyboard */
+	static const char c_arrNumKeysUpper[] = "!@#$%^&*()";
+	/* s2_proto 0x51c748: new; the same without */
+	static const char c_arrNumKeys[] = "1234567890";
+	/* the keypad (89 to 99): 0x51c930 (s2), c_arrNumKeysLower of SOCOM 1's soft keyboard */
+	static const char c_arrNumKeysLower[] = "1234567890.";
+
+	if (!theNetwork.m_bNetwork)
+		return;
+
+	KeyInput in;
+
+	while (GetKeyReadThisFrame(&in))
+	{
+		s32 key = in.m_key;
+		char character = 0;
+
+		if (key >= 4 && key < 30)
+		{
+			character = (char)(key - 4 + 'a');
+
+			if ((in.m_shift != 0) != (in.m_capsLock != 0))
+				character -= 32;
+		}
+		else if (key >= 30 && key < 40)
+			character = in.m_shift != 0 ? c_arrNumKeysUpper[key - 30] : c_arrNumKeys[key - 30];
+		else if (key >= 45 && key < 57)
+			character = in.m_shift != 0 ? c_arrPunctUpper[key - 45] : c_arrPunctLower[key - 45];
+		else if (key >= 89 && key < 100)
+			character = c_arrNumKeysLower[key - 89];
+		else if (key == 87)
+			character = '+';
+		else if (key == 86)
+			character = '-';
+		else if (key == 85)
+			character = '*';
+		else if (key == 84)
+			character = '/';
+		else if (key == 44)
+			character = ' ';
+
+		if (character != 0)
+			theMission.m_msg_editor.AddCharacter(character);
+		else if (key == 41)
+			theMission.m_msg_editor.ClearText();
+		else if (key == 40)
+			theMission.m_msg_editor.OnEnter();
+		else if (key == 42)
+			theMission.m_msg_editor.DeleteCharacter();
+	}
+}
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x51c940: new; the string "Pause" */
+/* s2_proto 0x51c948: new; the string "Select" */
+/* s2_proto 0x51c950: new; the string "X", a button's name */
+/* s2_proto 0x51c970: new; the string "R2" */
+/* s2_proto 0x51c978: new; the string "R1" */
+/* s2_proto 0x51c990: new; the string "L2" */
+/* s2_proto 0x51c998: new; the string "L1" */
+/* s2_proto 0x58d988: new; the record that ends g_vecConfigs at the program's end (__register_global_object) */
+/* s2_proto: removed; (0x466c68) the string "L1" */
+/* s2_proto: removed; (0x466c70) the string "L2" */
+/* s2_proto: removed; (0x466c88) the string "R1" */
+/* s2_proto: removed; (0x466c90) the string "R2" */
+/* s2_proto: removed; (0x466cb0) the string "X" */
+/* s2_proto: removed; (0x4de388) the record that ended the unit's string table; at another place */

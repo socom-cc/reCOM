@@ -285,7 +285,6 @@ void AuxSendChatMsg(const char *, void *); /* fts_remote.cpp (SendChat on a LAN)
 void NetSendRequestTeamSwitch(int); /* fts_remote.cpp (UISwitchSides) */
 bool DMEJoinGameServer(); /* fts_network_dme.cpp (0x201830; UIJoinGameServer) */
 bool DMEConnectToGameServer(); /* fts_network_dme.cpp (UIConnectToGameServer) */
-void DMEinit(); /* fts_network_dme.cpp (UIInitNetwork) */
 unsigned char UiGetTextFromUser(C2DAnimCmdHdr*, float*); /* zui_skb.cpp (0x3a71c0) */
 unsigned char UIDeletePatch(C2DAnimCmdHdr*, float*); /* fts_patch.cpp (0x240810 (s2)) */
 unsigned char UIDownloadPatch(C2DAnimCmdHdr*, float*); /* fts_patch.cpp (0x240850 (s2)) */
@@ -3786,14 +3785,15 @@ unsigned char UIGetClanMessages(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UIChangeCharacterType__FP13C2DAnimCmdHdrPf */
-/* s2_proto 0x1f4ae0: deviating; the name goes into the net game (ours keeps it in theNetwork: zFTS's and zNetwork's layouts); the type's voice font becomes this player's voice */
+/* s2_proto 0x1f4ae0: deviating; the name goes into the net game; the type's voice font becomes this player's voice */
 unsigned char UIChangeCharacterType(C2DAnimCmdHdr *cmd, float *)
 {
 	/* 0x1d2570: the argument (INPUT_STRING: the anim's first) is a 1-based custom character
 	 * type; its name becomes the network character type (30 characters) */
 	const char* name = GetCustomCharTypeName(atoi(UiArgument(cmd)) - 1);
-	strncpy(theNetwork.m_charType, name, 31);
-	theNetwork.m_charType[30] = '\0';
+	CZNetGame* game = theMission.m_pNetGame;
+	strncpy(game->m_charType, name, 31);
+	game->m_charType[30] = '\0';
 	CCharacterType* type = CCharacterType::GetByNameMod(name);
 
 	if (type != NULL && theVoice != NULL) /* port: the ELF does not test theVoice */

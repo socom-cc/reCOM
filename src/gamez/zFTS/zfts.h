@@ -108,6 +108,7 @@ int findSpore(CZSealBody *seal, int team, int count); /* SOCOM 2, 0x22ff20 (s2) 
 void ftsNetworkTurretInit(CTurret *turret); /* 0x22fcd0 (s2) */
 void ftsNetworkLocalSealInit(const char *name, CZSealBody *seal); /* 0x22fd30 (s2) */
 void ftsNetworkDeleteObjects(); /* 0x22f990 (s2) */
+void ftsTickKeyboard(); /* 0x23d740 (s2), fts_controller.cpp */
 void DMEDisconnectFromGameServer(); /* fts_network_dme.cpp (0x201800) */
 void NetSendSwapSides(); /* SOCOM 2, 0x2328d0 (s2) (fts_remote.cpp): the sides turned round */
 bool DMEHostGameServer(); /* SOCOM 2, fts_network_dme.cpp (0x230530 (s2)): a LAN game */
@@ -266,7 +267,7 @@ struct CSPCareerStats
 	s32 m_head_shots;
 };
 
-/* SOCOM 2 (0x21d660 (s2)): the results in the UI variable SPCareerStats; (0x21d870 (s2)): all of them 0 */
+/* 0x21d660 (s2): the results in the UI variable SPCareerStats; 0x21d870 (s2): all of them 0 */
 void ftsWriteSPCareerStats(const CSPCareerStats* stats);
 void ftsResetSPCareerStats(CSPCareerStats* stats);
 
@@ -546,9 +547,9 @@ public:
 	void Sample_ExtractionLoc();
 	bool LoadVehicles(); /* bool: 0x1fd570 returns 1; release: no argument (its callers leave a1 unset, 0x1fab00 (release)); the prototype's unsigned int was never read */
 	CZSealBody * LoadVehicle(CVehicleRdrEntry *, bool);
+	bool CanLoadVehicle(CVehicleRdrEntry *entry, bool first); /* SOCOM 2, 0x22b4f0 (s2) */
 	void InitalizeTeamValves();
 	void RefreshTeamValves();
-	void DecrementTeamValves(CEntity *);
 	void RecycleEntity(CEntity *);
 	/* @socom-skeleton end 8CMission */
 	static void InitAiParams(AI_PARAMS *); /* release 0x1f9710, new: static (a0 the constructor's this + 0xb4); name: the user's decision, row 60 */
@@ -655,10 +656,14 @@ public:
 	static void SetButtonState(CPad *, PadBtnFunc::_, KEY_STATE); /* 0x209a70: a0 = pad (no this) */
 	static void ApplyConfig(CPad *); /* release 0x20d220, new; name: the user's decision (sheet 2 row 293) */
 	static float GetBtnPressure(PadBtnFunc::_, const CPad &); /* release 0x20e060, new; name: the user's decision, row 56 */
-	static const u8 *GetButtonSlot(const u8 *, PadBtnFunc::_); /* release 0x20de90, new; name: the user's decision, row 55 */
 	static u8 ReadButtonSlot(const u8 *); /* release 0x20de80, new; name: the user's decision, row 54 */
 	static signed char GetMappedButton(PadBtnFunc::_); /* SOCOM 2, 0x23d5d0 (s2) */
 	static bool SetMappedButton(PadBtnFunc::_, signed char); /* SOCOM 2, 0x23d5f0 (s2): false without a configuration */
+	/* SOCOM 2: out of line now, in line before */
+	static float GetStickPos(const CPad &pad, u8 stick, int axis, bool dilated); /* 0x23d6b0 (s2) */
+	static bool IsButtonDown(const u8 *buttons, PadBtnFunc::_ func, const CPad &pad); /* 0x23d320 (s2) */
+	static u8 *ClearStickSlot(u8 *slot); /* 0x23d1e0, 0x23d1f0 (s2) */
+	static u8 *ClearButtonSlots(u8 *slots); /* 0x23d1a0 (s2) */
 };
 /* @socom-skeleton end 13CCtrlrConfigs */
 /* DWARF CLadderData (40 bytes): one ladder DI (application flags 2) of a world node, in
@@ -739,6 +744,7 @@ public:
 	std::list<spawn_map> m_spawn;         /* +0xc */
 	s32 m_pending;                        /* +0x18: recycled entities not yet replaced */
 	f32 m_timer;                          /* +0x1c: 2 s between spawns */
+	~CSpawners(); /* 0x22c7f0 (s2) */
 	void Tick(float);
 	void Clear();
 };
@@ -767,7 +773,7 @@ public:
 		unsigned int MaxRoundTime;     /* +0x8 (s2), new: the valve mp_max_round_time. guess: the name */
 		unsigned int MaxGameTime;      /* +0xc (s2): the round time limit in s */
 		unsigned int InitialClock;     /* +0x10 (s2): the round start (network ms) */
-		/* s2_proto: CurrentRTime is gone */
+		/* SOCOM 2: CurrentRTime is gone */
 		unsigned short VersionNo;      /* +0x14: 80, 2080 at the E3 show; SOCOM 2: 57 and 2057, 16 bits */
 		unsigned short NumNodes;       /* +0x16 (s2), new: the size of the node universe; counted, never compared. guess: the name */
 		/* The release's flag word is 4 bytes (was 8: m_flags_1c removed) and rearranged
@@ -799,7 +805,7 @@ public:
 		unsigned char RoundBlock[32];  /* +0x24; release: moved; +0x22; SOCOM 2: 32 maps (was 12) */
 		unsigned char LJBlock[24];     /* +0x30: CZPersonaState::m_LJArray; release: moved; +0x2e; SOCOM 2: +0x42, 24 clients (was 16) */
 	};
-	/* s2_proto: m_CurrentRTimeFieldID is gone with its field */
+	/* SOCOM 2: m_CurrentRTimeFieldID is gone with its field */
 	static int m_MaxRoundTimeFieldID; /* 0x559300 (s2), new. guess: the name */
 	static int m_NumNodesFieldID; /* 0x559310 (s2), new. guess: the name */
 	static int m_FlagsFieldID;

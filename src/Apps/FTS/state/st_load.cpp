@@ -272,10 +272,10 @@ bool CLoadState::Tick(float dT)
 					game->OnSealTeam(); /* the ELF discards this first result */
 
 					/* none chosen: empty since CZNetwork's constructor no longer writes "0" (0x54f0a0 (s2)); CMission::Close still does */
-					if (theNetwork.m_charType[0] == '\0' || strcmp(theNetwork.m_charType, "0") == 0)
+					if (game->m_charType[0] == '\0' || strcmp(game->m_charType, "0") == 0)
 					{
-						strncpy(theNetwork.m_charType, GetCustomCharTypeName(game->OnSealTeam() ? 0 : 4), 31);
-						theNetwork.m_charType[30] = '\0';
+						strncpy(game->m_charType, GetCustomCharTypeName(game->OnSealTeam() ? 0 : 4), 31);
+						game->m_charType[30] = '\0';
 					}
 				}
 
@@ -325,6 +325,7 @@ bool CLoadState::Tick(float dT)
 		{
 			ftsNetworkSealInit();
 			CZSealState::UnloadRemoteGuyList();
+			CZTurretState::ProcessPendingTurrets(); /* 0x4b9618 (s2) */
 
 			if (net->m_net_start_flag == MP_NET_READY::NET_READY_WAITING && CZPersonaState::AllReadyToPlay())
 			{
@@ -337,6 +338,7 @@ bool CLoadState::Tick(float dT)
 		{
 			ftsNetworkSealInit();
 			CZSealState::UnloadRemoteGuyList();
+			CZTurretState::ProcessPendingTurrets(); /* 0x4b9690 (s2) */
 		}
 
 		if (net->m_mp_minor_game_state != CZNetGame::MP_MINOR_READY)

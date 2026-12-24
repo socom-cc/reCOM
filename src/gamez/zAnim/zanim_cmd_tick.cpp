@@ -2727,7 +2727,7 @@ bool zAnimScrollMotionTick(_zanim_cmd_hdr *header, float *dT)
 		f32 du = cmd->scale_u * (image.x - cmd->last.x);
 		f32 dv = cmd->scale_v * (image.z - cmd->last.y);
 
-		if (fabsf(du) > 0.001f || fabsf(dv) > 0.001f)
+		if (fabsf(du) > 0.0010000001f /* 0x3a83126f */ || fabsf(dv) > 0.0010000001f /* 0x3a83126f */)
 			zdb::CTextureFX::AddScroll(cmd->id, du, dv, cmd->base, cmd->subface);
 
 		cmd->last.x = image.x; /* two members only: x and z of the image */
@@ -4322,9 +4322,9 @@ void zAnimCallAnimBegin(_zanim_cmd_hdr *header)
 		if (cmd->flags & 0x400)
 		{
 			/* azimuth, zenith and speed, then the range of each */
-			f32 azimuth = v[0] + v[3] * (f32)rand() * 4.65661287e-10f; /* 0x30000000 */
-			f32 zenith = v[1] + v[4] * (f32)rand() * 4.65661287e-10f;
-			f32 speed = v[2] + v[5] * (f32)rand() * 4.65661287e-10f;
+			f32 azimuth = v[0] + v[3] * (f32)rand() * (1.0f / 2147483648.0f); /* 0x30000000 */
+			f32 zenith = v[1] + v[4] * (f32)rand() * (1.0f / 2147483648.0f);
+			f32 speed = v[2] + v[5] * (f32)rand() * (1.0f / 2147483648.0f);
 			CPnt3D direction;
 			zAnimGetDirectionFromAzimuthZenith(azimuth, zenith, &direction);
 			direction.Scale(speed, &velocity);

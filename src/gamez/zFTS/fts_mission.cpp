@@ -2076,8 +2076,8 @@ void CMission::Close()
 	if (theNetwork.m_bNetwork)
 	{
 		/* 0x1f7554: the network character type back to "0" */
-		strncpy(theNetwork.m_charType, "0", 31);
-		theNetwork.m_charType[30] = '\0';
+		strncpy(m_pNetGame->m_charType, "0", 31);
+		m_pNetGame->m_charType[30] = '\0';
 	}
 
 	Headset::ftsDeleteHeadset();
@@ -3460,7 +3460,6 @@ bool CZNetGame::Initialize()
 	m_pos_smooth = 50.0f;
 	m_bdown = false;
 	m_join_checked = false; /* 0x1f6310 (release) */
-	m_join_collision = false;
 	m_action_anims_ready = false; /* 0x220460 (s2) */
 	m_allow_respawn = false; /* 0x22044c (s2) */
 	m_was_client = false; /* 0x220464 (s2) */
@@ -3476,9 +3475,8 @@ bool CZNetGame::Initialize()
 	rdr.pop();
 	m_uiv_ChatList->Set(&rdr);
 
-	/* 0x220520 (s2): the net game's own copy (+0x124 (s2)); this source has the name once, in theNetwork */
-	strncpy(theNetwork.m_charType, "0", 31);
-	theNetwork.m_charType[30] = '\0';
+	strncpy(m_charType, "0", 31); /* 0x220520 (s2) */
+	m_charType[30] = '\0';
 
 	m_pMajorGameStateValve = CValve::Create("mp_major_game_state", 0, VALVE_TYPE::VTYPE_PERM);
 	m_pMajorGameStateValve->Set(0);
@@ -3611,10 +3609,10 @@ bool CZNetGame::SetRespawnValve(bool respawn)
 /* s2_proto 0x220130: new; the character type of a player of that team: the fifth of the mission's for the terrorists, else the first (NetworkTeam had it in line) */
 void CZNetGame::SetCustomCharTypeName(u32 team)
 {
-	/* (NetworkTeam) the ELF writes the net game's name (+0x124 (s2)); this source has it once, in theNetwork */
 	s32 type = IsTerrTeam(team) ? 5 : 1;
-	strncpy(theNetwork.m_charType, GetCustomCharTypeName(type - 1), 31);
-	theNetwork.m_charType[30] = '\0';
+	CZNetGame* game = theMission.m_pNetGame;
+	strncpy(game->m_charType, GetCustomCharTypeName(type - 1), 31);
+	game->m_charType[30] = '\0';
 }
 
 /* @socom-skeleton stub SetE3RoundCount__9CZNetGameFi */
@@ -3635,13 +3633,13 @@ void CZNetGame::SetE3RoundCount(int count)
 /* @socom-skeleton stub NetworkTeam__9CZNetGameFUi */
 /* release 0x1f6070: deviating; source unchanged; m_net_team at +0xa0 (the CZNetGame layout) */
 /* s2_proto 0x23a140: deviating; now in fts_net_persona.cpp; the sides by GetSealTeam and GetTerrTeam (the swap); spectators (bit 0x10000): player_team 16; the character type is SetCustomCharTypeName's */
-unsigned int CZNetGame::NetworkTeam(unsigned int team)
+void CZNetGame::NetworkTeam(unsigned int team)
 {
 	/* 0x1f3e90 (GameSignalPacketHandler, NetSendE3Index, E3IndexPacketHandler,
 	 * CreateLocalPersona): this player's team mask - the E3 show forces SEALs
 	 * or terrorists. player_team = 8 for terrorists, 16 for spectators, else 0; the network
 	 * character type is custom type 5 (terrorists) or 1 (GetCustomCharTypeName, inlined in
-	 * the ELF), 30 characters at most. Returns the mask */
+	 * the ELF), 30 characters at most. SOCOM 2: returns nothing */
 	if (theMission.m_e3_team == E3_SEAL)
 		team = GetSealTeam();
 	else if (theMission.m_e3_team == E3_TERR)
@@ -3658,11 +3656,7 @@ unsigned int CZNetGame::NetworkTeam(unsigned int team)
 	else
 		theMission.m_pNetGame->m_pPlayerTeamValve->Set(0);
 
-	/* interim (part 1: SetCustomCharTypeName 0x220130 (s2), which keeps the name in the net game) */
-	s32 type = IsTerrTeam(team) ? 5 : 1;
-	strncpy(theNetwork.m_charType, GetCustomCharTypeName(type - 1), 31);
-	theNetwork.m_charType[30] = '\0';
-	return team;
+	SetCustomCharTypeName(team);
 }
 
 /* @socom-skeleton stub MPMajorGameState__9CZNetGameFQ29CZNetGame19MP_MAJOR_GAME_STATE */
@@ -3833,32 +3827,10 @@ void CZNetGame::MasterStartGame()
 		return;
 	}
 
-	/* 0x21fd18 (s2): the master has not made the map's characters yet (he came in as a client and is the master now, before
-	 * his first round): they are loaded, and every AI seal and every turret without its network object gets one */
-	if (!m_was_client)
-	{
-		theMission.LoadVehicles();
-
-		for (CEntityList::iterator it = CEntity::m_list.begin(); it != CEntity::m_list.end(); ++it)
-		{
-			CEntity *entity = *it;
-			CZSealBody *seal = entity != NULL && entity->m_type == CEntity::ENT_TYPE_SEAL ? static_cast<CZSealBody *>(entity) : NULL;
-			CTurret *turret = entity != NULL && entity->m_type == CEntity::ENT_TYPE_TURRET ? static_cast<CTurret *>(entity) : NULL;
-
-			if (seal != NULL && seal->m_control != NULL && static_cast<CSealCtrl *>(seal->m_control)->IsAi())
-			{
-				if (CZSealState::GetBodyFromObjectIndex(entity->m_id) == NULL)
-					ftsNetworkLocalSealInit(seal->m_node->m_name, seal);
-			}
-			else if (turret != NULL)
-			{
-				NetObjectRec *object = theNetwork.zNetGetObject(entity->m_id);
-
-				if (object == NULL || object->m_name[1] != 'T') /* 0x21fe68 (s2); ELF quirk kept: the second letter of "TurretObject", so it is never one and every turret gets a new object */
-					ftsNetworkTurretInit(turret);
-			}
-		}
-	}
+	/* interim (part 2: ftsNetworkLocalSealInit 0x22fd30 (s2), ftsNetworkTurretInit 0x22fcd0 (s2)): while m_was_client is
+	 * false the target's master calls LoadVehicles once more here (0x21fd28 (s2)) and gives every AI seal and every turret
+	 * that has none yet its network object (0x21fd30 .. 0x21feac (s2)). Without the second half the first would put
+	 * characters into the world that no other player sees, so neither is done */
 
 	theMission.RefreshTeamValves(); /* 0x21feb4 (s2) */
 	m_clock.m_initial_read = theNetwork.zNetGetTime(); /* 0x1f5e38 (release) */

@@ -180,7 +180,7 @@ void zdb::CClutterList::Render(zdb::CCell *cell)
 
 				mid.y = eye.y;
 				mid.Sub(&eye, &mid);
-				f32 half = 0.707f * CWorld::m_world->m_grid->m_CellDim;
+				f32 half = 0.70700002f /* 0x3f34fdf4 */ * CWorld::m_world->m_grid->m_CellDim;
 				mid.x = fabsf(mid.x);
 				mid.z = fabsf(mid.z);
 

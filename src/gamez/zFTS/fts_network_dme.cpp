@@ -63,17 +63,7 @@ extern int PacketTypeNewBombState;
 extern int PacketTypeGameSignal;
 
 /* @socom-skeleton stub DMEinit__Fv */
-/* s2_proto: removed; the menu state's start (0x4bb860 (s2)) calls zNetLoadIRX and zNetInitialize itself. interim (Apps/FTS, st_menu.cpp): kept until it does */
-void DMEinit()
-{
-	/* 0x201fd0: initialise the network once */
-	if (!theNetwork.m_network_init)
-	{
-		/* SOCOM 2: zNetInitEx is gone; the IOP modules, then the library */
-		if (theNetwork.zNetLoadIRX())
-			theNetwork.zNetInitialize();
-	}
-}
+/* s2_proto: removed; the menu state's start (0x4bb860 (s2)) calls zNetLoadIRX and zNetInitialize itself, ours too (st_menu.cpp) */
 
 /* @socom-skeleton stub DMERegister__Fv */
 /* release 0x203e30: deviating; a new six-field packet (DMENetInitPacketHandler 0x205e10 (release)) registered between PushBlendAnim and ActionAnim; the message packet's first field 2 bytes (was 1); the chat packet's text at +2 (was +1) */
@@ -251,7 +241,7 @@ bool DMERegister()
 	NetMessageField(signal, signal, 1, 5);
 	theNetwork.zNetRegisterApplicationMessage(&PacketTypeGameSignal, GameSignalPacketHandler, "Game Signal");
 
-	/* SOCOM 2 (0x2305f0 (s2)): the voice's messages */
+	/* SOCOM 2 (0x230ff8 (s2)): the voice's messages. port: the ELF does not test theVoice */
 	if (theVoice != NULL)
 		theVoice->RegisterMessages();
 
@@ -323,3 +313,30 @@ void DMEDisconnectFromGameServer()
 		theUIVarManager.CollectGarbage(); /* 0x203d24 (release) */
 	}
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x51c090: new; the string "Hit" */
+/* s2_proto 0x51c098: new; the string "Anim" */
+/* s2_proto 0x51c0a0: new; the string "Push Blend" */
+/* s2_proto 0x51c0b0: new; the string "Action Anim" */
+/* s2_proto 0x51c0c0: new; the string "Action Points" */
+/* s2_proto 0x51c0d0: new; the string "AI Orders" */
+/* s2_proto 0x51c0e0: new; the string "E3 Index" */
+/* s2_proto 0x51c0f0: new; the string "Reject" */
+/* s2_proto 0x51c0f8: new; the string "Message" */
+/* s2_proto 0x51c100: new; the string "Chat" */
+/* s2_proto 0x51c108: new; the string "Wep PU" */
+/* s2_proto 0x51c110: new; the string "Wep Ammo PU" */
+/* s2_proto 0x51c120: new; the string "PU May I" */
+/* s2_proto 0x51c130: new; the string "PU OK" */
+/* s2_proto 0x51c138: new; the string "ClimbAsk" */
+/* s2_proto 0x51c148: new; the string "ClimbOK" */
+/* s2_proto 0x51c150: new; the string "Names" */
+/* s2_proto 0x51c158: new; the string "Voter" */
+/* s2_proto 0x51c160: new; the string "Spec Vote" */
+/* s2_proto 0x51c170: new; the string "Team Switch" */
+/* s2_proto 0x51c180: new; the string "All Switch" */
+/* s2_proto 0x51c190: new; the string "Bomb" */
+/* s2_proto 0x51c198: new; the string "Game Signal" */
+/* s2_proto 0x5591ac: deviating; source unchanged; PacketTypePUAck, its place (defined in fts_remote.cpp) */
+/* s2_proto 0x5591d0: deviating; source unchanged; PacketTypeNewBombState, its place (defined in fts_remote.cpp) */

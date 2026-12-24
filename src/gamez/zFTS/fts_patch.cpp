@@ -17,3 +17,10 @@ unsigned char UIDownloadPatch(C2DAnimCmdHdr *, float *)
 {
 	return true;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x54b250: new; the unit's static initialiser: the string table */
+/* s2_proto 0x51cb88: new; the string "FTSCORE.ENC" */
+/* s2_proto 0x51cb98: new; the string "ZSEALETC.ENC" */
+/* s2_proto 0x58dad0: new; the record that ends the unit's string table at the program's end (__register_global_object) */
+/* s2_proto 0x58dae0: new; the header's string table, a CSTable for 1024 bytes */

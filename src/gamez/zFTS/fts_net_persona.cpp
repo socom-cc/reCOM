@@ -77,32 +77,45 @@
 #include <stdio.h>
 #include <string.h>
 
-/* s2_proto 0x58d8b0: new; m_PersonaTable: the personas by their client, was the list m_PersonaList */
+/* SOCOM 2: new, at 0x58d8b0 (s2) (the data map has its second word, 0x58d8b4): the personas by their client, was the list m_PersonaList */
 CZPersonaState::TypePersonaSlot CZPersonaState::m_PersonaTable[24];
 
 /* @socom-skeleton stub m_LJArray__14CZPersonaState */
-/* s2_proto 0x58d970: deviating; 24 clients, a byte of three bit fields each */
+/* s2_proto: removed; (0x44af20) not paired in the data map, but the same object: 0x58d970 (s2) */
+/* s2_proto 0x58d970: new; the same table for 24 clients, a byte of three bit fields each */
 CZPersonaState::TypeLateJoiner CZPersonaState::m_LJArray[24];
 
 /* @socom-skeleton stub m_VotedOff__14CZPersonaState */
 /* release: removed; 0x475aac m_VotedOff: the voted-off flag VoterPacketHandler set is gone; IsVotedOut (0x20ae80 (release)) works it out from the persona vote bytes */
 
 /* @socom-skeleton stub m_NetStructIndexPersonaObject__14CZPersonaState */
+/* s2_proto: removed; (0x48d740) not paired in the data map, but the same object: 0x5593b0 (s2) */
+/* s2_proto 0x5593b0: new; the same word, m_NetStructIndexPersonaObject */
 int CZPersonaState::m_NetStructIndexPersonaObject;
 
 /* @socom-skeleton stub m_MajorPersonaStateFieldID__14CZPersonaState */
+/* s2_proto: removed; (0x48d744) not paired in the data map, but the same object: 0x5593b4 (s2) */
+/* s2_proto 0x5593b4: new; the same word, m_MajorPersonaStateFieldID */
 int CZPersonaState::m_MajorPersonaStateFieldID;
 
 /* @socom-skeleton stub m_MinorPersonaStateFieldID__14CZPersonaState */
+/* s2_proto: removed; (0x48d748) not paired in the data map, but the same object: 0x5593b8 (s2) */
+/* s2_proto 0x5593b8: new; the same word, m_MinorPersonaStateFieldID */
 int CZPersonaState::m_MinorPersonaStateFieldID;
 
 /* @socom-skeleton stub m_TeamBlockFieldID__14CZPersonaState */
+/* s2_proto: removed; (0x48d74c) not paired in the data map, but the same object: 0x5593c0 (s2) */
+/* s2_proto 0x5593c0: new; the same word, m_TeamBlockFieldID */
 int CZPersonaState::m_TeamBlockFieldID;
 
 /* @socom-skeleton stub m_E3IndexFieldID__14CZPersonaState */
+/* s2_proto: removed; (0x48d750) not paired in the data map, but the same object: 0x5593c4 (s2) */
+/* s2_proto 0x5593c4: new; the same word, m_E3IndexFieldID */
 int CZPersonaState::m_E3IndexFieldID;
 
 /* @socom-skeleton stub m_PersonaNameFieldID__14CZPersonaState */
+/* s2_proto: removed; (0x48d754) not paired in the data map, but the same object: 0x5593c8 (s2) */
+/* s2_proto 0x5593c8: new; the same word, m_PersonaNameFieldID */
 int CZPersonaState::m_PersonaNameFieldID;
 
 /* s2_proto 0x5593bc: new; m_RankFieldID */
@@ -124,36 +137,40 @@ int CZPersonaState::m_JoinRoundFieldID;
 int CZPersonaState::m_BlatherIndexFieldID;
 
 /* @socom-skeleton stub m_PersonaSoup1FieldID__14CZPersonaState */
-/* s2_proto: removed; the texts are in an object of their own, sent as one field (CZBlatherState::m_BlatherFieldID) */
+/* s2_proto: removed; (0x48d758) the texts are in an object of their own, sent as one field (CZBlatherState::m_BlatherFieldID) */
 
 /* @socom-skeleton stub m_PersonaSoup2FieldID__14CZPersonaState */
-/* s2_proto: removed; the texts are in an object of their own, sent as one field (CZBlatherState::m_BlatherFieldID) */
+/* s2_proto: removed; (0x48d75c) the texts are in an object of their own, sent as one field (CZBlatherState::m_BlatherFieldID) */
 
 /* @socom-skeleton stub m_PersonaSoup3FieldID__14CZPersonaState */
-/* s2_proto: removed; the texts are in an object of their own, sent as one field (CZBlatherState::m_BlatherFieldID) */
+/* s2_proto: removed; (0x48d760) the texts are in an object of their own, sent as one field (CZBlatherState::m_BlatherFieldID) */
 
 /* @socom-skeleton stub m_PersonaSoup4FieldID__14CZPersonaState */
-/* s2_proto: removed; the texts are in an object of their own, sent as one field (CZBlatherState::m_BlatherFieldID) */
+/* s2_proto: removed; (0x48d764) the texts are in an object of their own, sent as one field (CZBlatherState::m_BlatherFieldID) */
 
 /* @socom-skeleton stub m_PersonaSoup5FieldID__14CZPersonaState */
-/* s2_proto: removed; the texts are in an object of their own, sent as one field (CZBlatherState::m_BlatherFieldID) */
+/* s2_proto: removed; (0x48d768) the texts are in an object of their own, sent as one field (CZBlatherState::m_BlatherFieldID) */
 
 /* @socom-skeleton stub m_PersonaMyIPFieldID__14CZPersonaState */
-/* s2_proto: removed; the voice has no addresses of its own */
+/* s2_proto: removed; (0x48d76c) the voice has no addresses of its own */
 
 /* @socom-skeleton stub m_PersonaServerIPFieldID__14CZPersonaState */
-/* s2_proto: removed; the voice has no addresses of its own */
+/* s2_proto: removed; (0x48d770) the voice has no addresses of its own */
 
 /* @socom-skeleton stub m_NumSeal__14CZPersonaState */
+/* SOCOM 2: at 0x5593e0 (s2), new in the data map, which is unsure of the pair; the same word */
 int CZPersonaState::m_NumSeal;
 
 /* @socom-skeleton stub m_NumTerr__14CZPersonaState */
+/* s2_proto 0x5593e4: deviating; source unchanged; its place */
 int CZPersonaState::m_NumTerr;
 
-/* s2_proto 0x5593e8: new; m_NumSpec */
+/* SOCOM 2: new, at 0x5593e8 (s2), which the data map does not list; m_NumSpec */
 int CZPersonaState::m_NumSpec;
 
 /* @socom-skeleton stub m_NumNone__14CZPersonaState */
+/* s2_proto: removed; (0x48d77c) not paired in the data map, but the same object: 0x5593ec (s2) */
+/* s2_proto 0x5593ec: new; the same word, m_NumNone */
 int CZPersonaState::m_NumNone;
 
 /* s2_proto 0x5593f0: new; m_e3_index: this player's slot, was the net game's member +0x104 (release) */
@@ -172,12 +189,14 @@ int CZBlatherState::m_BlatherFieldID;
 static unsigned char MultiplayerMsgStrings[28];
 
 /* @socom-skeleton stub m_PersonaList__14CZPersonaState */
-/* s2_proto: removed; a table by the client: m_PersonaTable */
+/* SOCOM 2: removed; a table by the client: m_PersonaTable (0x58d8b0 (s2)); the data map is unsure of the list */
 
 /* @socom-skeleton stub m_savail_index__14CZPersonaState */
+/* s2_proto 0x58d870: deviating; source unchanged; its place */
 int CZPersonaState::m_savail_index[8];
 
 /* @socom-skeleton stub m_tavail_index__14CZPersonaState */
+/* s2_proto 0x58d890: deviating; source unchanged; its place */
 int CZPersonaState::m_tavail_index[8];
 
 /* @socom-skeleton stub zNetRegisterPersona__14CZPersonaStateFv */
@@ -299,12 +318,12 @@ void CZPersonaState::RemotePersonaDeletionCallback(int client, int index)
 		return;
 
 #ifdef SOCOM_PORT
-	if ((u32)client >= 24) /* port: the ELF writes there */
-		return;
+	if ((u32)client < 24) /* port: the ELF writes outside the table */
 #endif
-
-	m_PersonaTable[client].m_object_index = -1;
-	m_PersonaTable[client].m_state = NULL;
+	{
+		m_PersonaTable[client].m_object_index = -1;
+		m_PersonaTable[client].m_state = NULL;
+	}
 
 	if (client != theNetwork.zNetGetMyGameClientIndex())
 	{
@@ -760,7 +779,7 @@ bool CZPersonaState::AllReadyToLoad()
 	game->m_pPlayerReadyCountValve->Set(count);
 
 	if (!game->m_ten_second_launch && !ready && m_NumSeal != 0 && m_NumTerr != 0
-		&& !((f32)count < 0.8f * (f32)(m_NumSeal + m_NumTerr)) && GetTeamGameType() == 0 && theLobby.m_event_handler != NULL)
+		&& !((f32)count < 0.800000012f /* 0x3f4ccccd */ * (f32)(m_NumSeal + m_NumTerr)) && GetTeamGameType() == 0 && theLobby.m_event_handler != NULL)
 		theLobby.m_event_handler("MP_EIGHTY_READY", 0);
 
 	return ready;
@@ -1150,7 +1169,7 @@ int CZPersonaState::CountSpecVoteKicks()
 bool CZPersonaState::IsSpecsVotedOut()
 {
 	UpdateTeamNums();
-	return !((f32)CountSpecVoteKicks() <= 0.6f * (f32)m_NumSpec);
+	return !((f32)CountSpecVoteKicks() <= 0.600000024f /* 0x3f19999a */ * (f32)m_NumSpec);
 }
 
 /* s2_proto 0x239d80: new; a client's vote about the spectators */
@@ -1245,17 +1264,19 @@ void CZPersonaState::ReadNamesMessage(int seals, int terrorists, int spectators,
 	int counts[4] = { seals, terrorists, spectators, 0 };
 
 	for (s32 i = 0; i < 4; i++)
-	{
 		lists[i].push(NULL);
 
+	for (s32 i = 0; i < 4; i++)
+	{
 		for (s32 k = 0; k < counts[i]; k++)
 		{
 			lists[i].addstringnode(names);
 			names += strlen(names) + 1;
 		}
-
-		lists[i].pop();
 	}
+
+	for (s32 i = 0; i < 4; i++)
+		lists[i].pop();
 
 	game->m_uiv_SealList->Set(&lists[0]);
 	game->m_uiv_TerrList->Set(&lists[1]);
@@ -1331,7 +1352,7 @@ void CZBlatherState::zNetRegisterBlather()
 }
 
 /* release 0x20adc0: new; name: the user's decision (sheet 2 row 303) */
-/* s2_proto: removed; the voice has no server that permits players */
+/* SOCOM 2: removed; the voice has no server that permits players */
 
 /* @socom-skeleton stub ClearPersonaList__14CZPersonaStateFv */
 /* s2_proto 0x239a00: deviating; the table's 24 places made free */
@@ -1344,3 +1365,40 @@ void CZPersonaState::ClearPersonaList()
 		m_PersonaTable[i].m_state = NULL;
 	}
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x51c5c0: new; the string "BlatherObject" */
+/* s2_proto 0x51c5d0: new; the string "MPLOCALSOP1" */
+/* s2_proto 0x51c5e0: new; the string "MPLOCALSOP2" */
+/* s2_proto 0x51c5f0: new; the string "MPLOCALSOP3" */
+/* s2_proto 0x51c600: new; the string "MPLOCALSOP4" */
+/* s2_proto 0x51c610: new; the string "MPLOCALSOP5" */
+/* s2_proto 0x51c620: new; the string "MPTAUNTMSG1" */
+/* s2_proto 0x51c630: new; the string "MPTAUNTMSG2" */
+/* s2_proto 0x51c640: new; the string "MPTAUNTMSG3" */
+/* s2_proto 0x51c650: new; the string "MPTAUNTMSG4" */
+/* s2_proto 0x51c660: new; the string "MPTAUNTMSG5" */
+/* s2_proto 0x51c670: new; the string "BlatherState" */
+/* s2_proto 0x51c680: new; the string "" of the clan descriptions */
+/* s2_proto 0x51c690: new; the string "MP_EIGHTY_READY" */
+/* s2_proto 0x51c6a0: new; the string "%s" */
+/* s2_proto 0x51c6a8: new; the string "\xa7 %s", the mark of a ready player; was 0x466948 (release) */
+/* s2_proto 0x51c6b0: new; the string "\xaa %s", of the others; was 0x466950 (release) */
+/* s2_proto 0x51c6c8: new; the string "Player%d" */
+/* s2_proto 0x58d840: deviating; compiler only; the record that ends the unit's string table at the program's end (__register_global_object) */
+/* 0x58d850 (s2), unsure in the data map: the header's string table, a CSTable for 1024 bytes */
+/* s2_proto 0x58d8b4: new; m_PersonaTable, the first place's pointer */
+/* s2_proto: removed; (0x466968) the string "%s" */
+/* s2_proto: removed; (0x466970) the string "Player%d" */
+/* s2_proto: removed; (0x466980) the string "MPLOCALSOP1" */
+/* s2_proto: removed; (0x466990) the string "MPLOCALSOP2" */
+/* s2_proto: removed; (0x4669a0) the string "MPLOCALSOP3" */
+/* s2_proto: removed; (0x4669b0) the string "MPLOCALSOP4" */
+/* s2_proto: removed; (0x4669c0) the string "MPLOCALSOP5" */
+/* s2_proto: removed; (0x4669d0) the string "CI %02d MyIPBuf (WAN %d.%d.%d.%d:%d/%d, LAN %d.%d.%d.%d:%d/%d)\n" */
+/* s2_proto: removed; (0x466a10) the string "      ServerIPBuf (WAN %d.%d.%d.%d:%d/%d, LAN %d.%d.%d.%d:%d/%d)\n" */
+/* s2_proto: removed; (0x466a80) the string "Memory allocation failure" */
+/* s2_proto: removed; (0x48d780) one zero byte the compiler made for an initialiser; none now */
+/* s2_proto: removed; (0x4de020) the record that ended the unit's string table; at another place */
+/* s2_proto: removed; (0x4de0b0) zero bytes the release copied first (724); the message is built in place */
+/* s2_proto 0x5593e0: new; the place of m_NumSeal (its fence is above) */

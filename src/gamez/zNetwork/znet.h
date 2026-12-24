@@ -207,7 +207,7 @@ public:
 	MP_CONNECTION m_connection_type;
 
 	char m_charName[31];
-	char m_charType[31];
+	char m_charType[31]; /* SOCOM 2: used by nothing any more: CZNetGame::m_charType */
 
 	s8 m_BuildTimeStamp[64];
 	
@@ -292,9 +292,7 @@ public:
 	u32 m_total_time;
 	bool m_initial_read_set;
 	bool m_clock_running;
-	/* SOCOM 2: m_rtime_delta (after m_total_time) is gone, 24 bytes; interim (zFTS part 2): fts_network.cpp and
-	 * fts_net_game.cpp still clear it */
-	s32 m_rtime_delta;
+	/* SOCOM 2: m_rtime_delta (after m_total_time) is gone, 24 bytes */
 
 	/* Inline in the ELF (no out-of-line copy): `new CZNetGame` in CMission::Init 0x1f9124
 	 * stores exactly these members. */
@@ -339,6 +337,7 @@ public:
 	
 	CValve* m_pMaxRoundCountValve;
 	CValve* m_pHalfRoundCountValve;
+	CValve* m_pMaxRoundTimeValve; /* +0x8 (s2), new: "mp_max_round_time" */
 	CValve* m_pRoundCountValve;
 	CValve* m_pGameOverValve;
 	CValve* m_pPlayerTeamValve;
@@ -366,7 +365,6 @@ public:
 	CValve* m_pAiTeam08Valve;      /* release: new member; +0x58 (release), "aiteam_08", set by Initialize 0x1f6738 (release). name: the user's decision, row M150 */
 
 	/* SOCOM 2: new, the names after the valves'. The menus make the first and the third (Initialize asks for them by name) */
-	CValve* m_pMaxRoundTimeValve; /* +0x8 (s2), "mp_max_round_time" */
 	CValve* m_pTeamsTooBigValve;  /* +0x60 (s2), "mp_teams_too_big": a side has more than 8 players (UpdateTeamNums) */
 	CValve* m_pAllowRespawnValve; /* +0x64 (s2), "mp_allow_respawn" */
 	CValve* m_pSpectatorValve;    /* +0x68 (s2), "mp_spectator" */
@@ -407,11 +405,12 @@ public:
 	bool m_bdown;
 	bool m_ghost_ok;
 	bool m_am_a_ghost;
-	bool m_game_over;
+	bool m_unk_cb; /* +0xcb (s2), new: written and read by nothing */
+	bool m_game_over; /* +0xcc (s2) */
 	bool m_bomb_clock_started;
 	bool m_bomb_created;
 	bool m_bomb_owned;
-	bool m_ten_second_launch;
+	bool m_ten_second_launch; /* +0xd0 (s2) */
 	/* The two bytes below: cleared by Initialize (0x1f6310, 0x1f6314
 	 * (release); +0xb0 by UnInitialize 0x1f6238 (release) too); +0xb0 set by UICheckJoinMP
 	 * (0x1d5b14 (release)) and read by GameSignalPacketHandler, +0xb1 set by
@@ -422,11 +421,12 @@ public:
 	 * Error"), and zAnim's new 0x1d10f0 (release) sets it for a client that is not the session
 	 * master while +0xa0 is 0; then no persona is made or taken (0x20c778, 0x20cad0 (release)).
 	 * No zNetwork function reads or writes them */
-	bool m_join_checked;   /* release: new member; +0xb0 (release). name: the user's decision, row M152; guess: the type (zFTS part B's) */
-	bool m_join_collision; /* release: new member; +0xb1 (release). name: the user's decision, row M153; guess: the type (zFTS part B's) */
+	bool m_join_checked;   /* +0xd1 (s2); release: new member; +0xb0 (release). name: the user's decision, row M152; guess: the type (zFTS part B's) */
+	/* SOCOM 2: m_join_collision is gone (+0xb1 (release)): nothing sets or reads it any more */
 	bool m_action_anims_ready; /* +0xd2 (s2), new: the mission has started: node actions of other machines are run at once (ActionAnimPacketHandler, ApplyPendingActionAnims, ClearPendingActionAnims). guess: the name */
+	bool m_unk_d3; /* +0xd3 (s2): written and read by nothing */
 	bool m_allow_respawn; /* +0xd4 (s2), new: dead players come back (SetRespawnValve; Initialize clears it). name: after the valve mp_allow_respawn */
-	bool m_was_client; /* +0xd5 (s2), new: the map's characters are here already: loaded (CMission::LoadVehicles) or another master's, a round of whose was started here (MasterStartGame). guess: the name */
+	bool m_was_client; /* +0xd5 (s2), new: a round of this game was started here by another master (MasterStartGame), so the AI's characters are known already. guess: the name */
 
 	CNetClock m_clock; /* release: moved; +0xb4 (release), was +0xa0; 28 bytes (was 32) */
 
@@ -446,23 +446,24 @@ public:
 	f32 m_pos_smooth;
 
 	s32 m_mpe3_round_count;
-	s32 m_mpe3_round_winner;
 	s32 m_mpe3_score00;
 	s32 m_mpe3_score08;
+	s32 m_mpe3_round_winner; /* SOCOM 2: moved behind the scores (+0x120 (s2)) */
+	char m_charType[31]; /* +0x124 (s2), new: the name of this player's character type (was theNetwork's member of that name) */
 	static s32 m_e3_index; /* SOCOM 2: static (0x5593f0 (s2), fts_net_persona.cpp) */
 	/* @socom-skeleton decl 9CZNetGame */
 public:
 	/* port: MP_MAJOR_GAME_STATE and MP_MINOR_GAME_STATE moved to the top of the class so the members below can use them */
 	void UnInitialize();
 	void SetE3RoundCount(int);
-	unsigned int NetworkTeam(unsigned int);
+	static void NetworkTeam(unsigned int); /* SOCOM 2: static, no result (0x23a140 (s2)) */
 	CZNetGame::MP_MAJOR_GAME_STATE MPMajorGameState(CZNetGame::MP_MAJOR_GAME_STATE);
 	CZNetGame::MP_MAJOR_GAME_STATE MyMajorGameState(CZNetGame::MP_MAJOR_GAME_STATE);
 	CZNetGame::MP_MINOR_GAME_STATE MyMinorGameState(CZNetGame::MP_MINOR_GAME_STATE);
 	bool LateJoiner(bool);
 	void ResetScores();
 	bool TenSecondLaunch(bool); /* port: bool (0x1f3860 returns the argument) */
-	void SetE3Index(int);
+	static void SetE3Index(int); /* SOCOM 2: static (0x23a300 (s2)) */
 	unsigned int DecrementRoundClockSec(int); /* port: the seconds left in v0 (0x1f35d0; guess, no caller reads it) */
 	bool OnSealTeam(); /* port: bool (0x1f35b0: 0/1 in v0) */
 	/* @socom-skeleton end 9CZNetGame */
