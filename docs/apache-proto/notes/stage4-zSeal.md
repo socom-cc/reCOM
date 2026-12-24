@@ -9,7 +9,7 @@ Addresses are SOCOM 2's unless tagged.
 | 2 | `seal_body`, `seal_anim`, `seal_dyn` | written and checked 2026-12-23 |
 | 3 | `seal`, `seal_weapon` | SOCOM 1's |
 | 4 | `seal_env` | written and checked 2026-12-23 |
-| 5 | `seal_kit` | written 2026-12-23 |
+| 5 | `seal_kit` | written and checked 2026-12-23 |
 | 6 | `seal_tasks`, `seal_aifollow` | written and checked 2026-12-23 |
 | 7 | `seal_ai` | SOCOM 1's |
 | 8 | `seal_aistate`, `seal_aigroup`, `seal_airesponse`, `seal_aievent`, `seal_aiscan`, `seal_ailines`, `seal_aiturret`, `seal_aimoves` | SOCOM 1's |
@@ -45,6 +45,7 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 - `MixAnims` gives an active anim no type at the ends of the range (the target's). Who reads `m_animType` must bear -1.
 
 **Part 3** (`seal`, `seal_weapon`)
+- A rocket launcher in the hand has no body part until this part makes it: `AimWeapon` then takes its direction from an unset quaternion (`PartInSpace` with NULL writes nothing); no shot leaves.
 - `PreTick`: the fade that `SetFade` asks for (0x295880 to 0x295990). Until then a player who comes back in a network game stays invisible (`ReCreate` starts him at 0).
 - The constructor (0x2974a0): the launcher's part (0x297c34); its two lines for `m_check_player_collision` and `m_can_be_pushed` go, `CEntity`'s constructor sets both now. From part 5: it also
   clears `m_fade_priority` (0x297540), which `SetFade` compares, and `m_num_followers`, `m_input_hold`, `m_action_wait`, `m_remote_state`, `m_remote_state_time`, `m_hostile_anchor`; ours sets none of them. `m_recreated` is set.
@@ -112,6 +113,12 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
   and `Find` (0x33f8c0), until then a group is done at once and nobody is moved; `m_setup = 1` in `CTMacro::Tick`; `SetDefaultLookParams`' second argument in `SetLookTarget`.
 
 **Part 9** (`seal_unit`, `seal_control`, `seal_sensors`, `ai_target`)
+- **C4** (part 5's check): `OnActionButton` (0x2ce500) places it: `CanFire`, `HasItemWithAmmo(0x97)` (0x2ce698), `m_reticle_distSq` < 396 (0x2ce6a8), the node under the reticule `IsAlive(GetC4Damage())` (0x2ce6e4), then
+  `HandlePlacingExlosive(C4, 1.0, 0.2)` (0x2ce72c); `PerformProximityActions` offers it (0x2cf0f0, 0x2cf13c). Ours has the satchel only, and the weapon menu refuses C4 as the target's does: until then nobody can place it.
+- **Hot swap** (part 5's check): the two buttons (`PreTick`, 0x2d0af8 to 0x2d0c38) ask `isSelectableItem(slot)` and slot <= `GetNumItems`, else the error sound; the second is dead while the byte 0x5596d0 is set. Ours asks nothing, and slots close
+  up in SOCOM 2, so a stored slot can come to mean a launched grenade or C4.
+- **The reload button** (part 5's check): `SetReloadDelay(-1.0, false)` (0x2d1164), after the weapon's own delay and in place of a running one after a shot; ours calls `Reload()` at once, which is refused while such a delay runs.
+- `TickAimPitch` (0x2cff78 to 0x2cffe0): the pitch between -1.4 and -0.1 outside a net game when `m_remote_state` is not 1 (so not for a living player, if that member is set for him).
 - From part 2: `FindValidReticleGotoLoc` is gone in the target; `seal_unit.cpp` (2086) and the orders menu (`orders.cpp`) still call it. `OnActionButton` (0x2ce500) starts the victory dance (`PushVictoryDance` 0x2bac80);
   `CSealCtrl::PreTick` (0x2d01d0) is the second caller of `CanDiveToProne`.
 - `CSealUnit::IssueCommand` (0x31e080) and `AllowCommand` with an `FT_TARGET`. Then `OrderTarget`, `SealAllows`, `OrderSeal`, `IsMoveOrder` (`seal_unit.cpp`) go, and with them the
@@ -140,7 +147,8 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 - zNetwork: `m_new_stats`, `m_full_update_time` (`fts_net_seal.cpp`).
 - zFTS, because of part 5: `CMission::Read` (0x2237f0) fills the four words of the night vision goggles (+0x17c to +0x188) that `SetCurItemByIndex` reads: whether the primary or the secondary weapon keeps the night vision on. Until then the world's night flag
   alone decides. `DecrZoomState` (0x289890), `IncrZoomState` (0x289a40; both part 3) and `HandleNewZoom` (0x4b4f90) read them too.
-- Apps/FTS, because of part 5: `CHUDBitmapReticule` maps SOCOM 2's reticule numbers 7 and 9 to SOCOM 1's pictures 6 and 8.
+- Apps/FTS, because of part 5: `CHUDBitmapReticule` maps SOCOM 2's reticule numbers 7 and 9 to SOCOM 1's pictures 6 and 8. `HudTick` (0x4d6ae8) is the only reader of the reload timer. `UpdateColor`: the distance is worked out in the
+  scope too (0x4d6108 to 0x4d6328; only a blocked reticule skips it), and C4 is coloured by distance < 396 (0x4d6378); ours skips type 5 and asks `IsAlive` only.
 
 # Part 1: layouts, declarations, shared numbers, and nine files
 
@@ -505,7 +513,11 @@ No marks but those named above.
 Map rows of the file: 166 functions (116 deviating, 39 new, 9 removed, 2 exact) and 97 data rows. Every deviating and new function was read in the instructions of `s2_proto.elf`, and the whole file once more
 against them at the end. Ghidra not used.
 
-Second agent (part 5): pending.
+Second agent (part 5, 2026-12-23): no difference in `seal_kit.cpp`. One loss at the seam to part 9, read: C4 cannot be placed any more (the weapon menu refuses it as the target's does, and the action button, by which the target
+places it, does not know it yet), and two seams of the player's buttons were missing in the list; all three stand first under "Part 9" now. With SOCOM 1's data nobody has a weapon, so nothing is lost in play today. Run with objects
+of its own: 152 functions with 12 fresh seeds each, only the known endless `SetItemWithAmmo` differs; 60 sequences; 52 sequences of whole frames with the trigger pressed, held and let go, 8725 calls, 0 differ (few shots: 23, and 7 throws); the
+constructor over other garbage. Read: reload delays, `PickupAmmo` with its message, `SetCurReticule`'s argument at all callers, every item number written as a literal, the respawn, the closing up of the slots. Not compared: the body's and the
+controller's answers (stand-ins), a death in the middle of a throw, who frees nodes and sounds over a whole mission.
 
 ## What SOCOM 2 changed
 
@@ -568,7 +580,7 @@ A box of more than eight entries: the pickup request has room for eight (`fts_ne
 
 - The trigger power after a player's throw (part 9), `CanThrow` (3), the detonator's `AllowCommand` (9): each has a comment in the source and stands in its part's list above. Nothing makes the launcher's body part
   yet (3). `ThrowGrenadeOnDeath` and `ClearProjectiles` have no caller until `OnDeath` is done (3).
-- `m_reticle_distSq` is written by `UpdateColor` of the HUD, as in the target; without it no C4 could be placed.
+- `m_reticle_distSq` is written by `UpdateColor` of the HUD, as in the target; `OnActionButton` asks it for C4 (part 9).
 
 ## Touched outside part 5
 
