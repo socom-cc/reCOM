@@ -4,7 +4,7 @@
  * and rewrites game state for the test: its results are behaviour checks, never matching evidence. */
 /* TEST HOOK (test only): socom-port-missionwin - win m8 the mission's own way.
  * Wraps scePadRead (state-driven pad: movie skip, mission cameras skipped with SELECT, the tac
- * map, grenade throws, debrief X), CMission::OnMissionStart, CZSealBody::GetTerrainMotionFactor
+ * map, grenade throws, debrief X), CMission::OnMissionStart, CZSealBody::PostCheckDIDown
  * (the script, run in the player's frame) and CheckDIShoot (test camera).
  * The script puts the player (invincible) where each objective's own trigger fires: the
  * InsertObj region, Bravo into Ambush, the sentry killed (real fall damage, the player the
@@ -48,7 +48,7 @@
 #include "hook_freecam.h"
 
 extern COurGame theGame;
-extern "C" float __real__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body);
+extern "C" bool __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr);
 extern "C" int __real_scePadRead(int port, int slot, unsigned char *rdata);
 extern "C" void __real__ZN8CMission14OnMissionStartEv(CMission *mission);
 
@@ -260,7 +260,7 @@ void kill(CZSealBody *seal, CZSealBody *by)
     if (seal == NULL || !seal->m_isAlive)
         return;
 
-    seal->HandleKiller(by->m_id);
+    seal->HandleKiller(by->m_id, false);
     int level = seal->HandleFallingDamage(300.0f);
     SOCOM_PORT_TRACE("HOOK: tick %u kill %s (fall level %d, alive %d)", g_reads, seal->m_node->m_name, level, (int)seal->m_isAlive);
 }
@@ -995,10 +995,11 @@ static void script_tick(CZSealBody *body)
     }
 }
 
-extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body)
+extern "C" bool __wrap__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr)
 {
+    bool on_ground = __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(body, thr_fb, thr_strafe, thr_lr);
     script_tick(body);
-    return __real__ZN10CZSealBody22GetTerrainMotionFactorEv(body);
+    return on_ground;
 }
 
 /* the release asks the motion factor only while the player moves (0x283030, 0x282c60 (release)),

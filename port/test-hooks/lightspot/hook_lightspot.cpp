@@ -4,7 +4,7 @@
  * and rewrites game state for the test: its results are behaviour checks, never matching evidence. */
 /* TEST HOOK (test only): the player put at a given world position once the mission cameras are
  * over, to screenshot the same spot in two builds (the position as the game's own status line
- * shows it, the -f option). Wraps CZSealBody::GetTerrainMotionFactor (called per seal frame
+ * shows it, the -f option). Wraps CZSealBody::PostCheckDIDown (called per seal frame
  * across units, so --wrap sees it). The player's health is kept full, and every 30 player frames
  * the hook traces where he stands and how many local lights the last lit draw carried. */
 #define private public
@@ -17,10 +17,11 @@
 #define SOCOM_HOOK_HEADING 0.0f /* radians about Y */
 #endif
 
-extern "C" float __real__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body);
+extern "C" bool __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr);
 
-extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body)
+extern "C" bool __wrap__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr)
 {
+    bool on_ground = __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(body, thr_fb, thr_strafe, thr_lr);
     static int quiet = 0;   /* player frames in a row without a mission camera */
     static int placed = 0;  /* player frames since the move */
 
@@ -70,5 +71,5 @@ extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *bo
         }
     }
 
-    return __real__ZN10CZSealBody22GetTerrainMotionFactorEv(body);
+    return on_ground;
 }

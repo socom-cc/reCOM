@@ -67,6 +67,7 @@ public:
 	zdb::CNode* m_node;               /* +0x14 */
 	CValve* m_valve;                  /* +0x18 the action's state (doors: 0 shut, 1 open) */
 	f32 m_range;                      /* +0x1c reach in x/z (rdr range, 32 default) */
+	f32 m_elevation;                  /* +0x20 (s2), new: reach in height (rdr elevation), -1: as m_range; the members below 4 further. guess: the name */
 	ACTION_TYPE m_type;               /* +0x20 */
 	zdb::CTexHandle* m_pTexHandle;    /* +0x24 the HUD icon (rdr bitmap) */
 	char* m_descriptor;               /* +0x28 the HUD text (rdr descriptor), else GetUIString */

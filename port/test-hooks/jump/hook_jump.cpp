@@ -221,10 +221,10 @@ extern "C" void __wrap__ZN10CameraZoom10AttachSealEP10CZSealBody(CZSealBody *sea
  * OnActionButton) with a forward wall hit, do what OnActionButton 0x284834 does for a
  * selected climb (bit 2): ExecuteDelayedAction_Climb and the controller's action flag, so
  * this Tick's CheckDIFwd1 runs ImpactFront. Wraps CZSealBody::DoWallStop (seal.cpp's Tick ->
- * seal_body.cpp) and traces the player's climb / jump frames through GetTerrainMotionFactor. */
+ * seal_body.cpp) and traces the player's climb / jump frames through PostCheckDIDown. */
 #include "gamez/zInput/zinput.h"
 extern "C" bool __real__ZN10CZSealBody10DoWallStopEv(CZSealBody *body);
-extern "C" float __real__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body);
+extern "C" bool __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr);
 
 extern "C" bool __wrap__ZN10CZSealBody10DoWallStopEv(CZSealBody *body)
 {
@@ -246,8 +246,9 @@ extern "C" bool __wrap__ZN10CZSealBody10DoWallStopEv(CZSealBody *body)
     return __real__ZN10CZSealBody10DoWallStopEv(body);
 }
 
-extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body)
+extern "C" bool __wrap__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr)
 {
+    bool on_ground = __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(body, thr_fb, thr_strafe, thr_lr);
     if (body == ftsGetPlayer())
     {
         CZBodyAnimBlend *top = body->m_blends.Top();
@@ -268,6 +269,6 @@ extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *bo
         }
     }
 
-    return __real__ZN10CZSealBody22GetTerrainMotionFactorEv(body);
+    return on_ground;
 }
 #endif

@@ -3,7 +3,7 @@
  * never compiled by port/CMakeLists.txt. It may use `#define private public` to reach game internals
  * and rewrites game state for the test: its results are behaviour checks, never matching evidence. */
 /* TEST HOOK (test only). Wraps CameraZoom::AttachSeal: the nearest enemy is put
- * SOCOM_HOOK_ENEMY in front of the player (facing him). Wraps CZSealBody::GetTerrainMotionFactor
+ * SOCOM_HOOK_ENEMY in front of the player (facing him). Wraps CZSealBody::PostCheckDIDown
  * (per seal frame): for the player a small script once the enemy has dropped its weapon:
  *  1 the player is put SOCOM_HOOK_GAP from the dropped weapon, facing it (pad CROSS takes it);
  *  2 after the kit's slot 0 changes: 90 frames later 60 back (out of the ammo box's range),
@@ -35,7 +35,7 @@
 #endif
 
 extern "C" void __real__ZN10CameraZoom10AttachSealEP10CZSealBody(CZSealBody *seal);
-extern "C" float __real__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body);
+extern "C" bool __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr);
 
 namespace
 {
@@ -293,8 +293,9 @@ extern "C" void __wrap__ZN10CameraZoom10AttachSealEP10CZSealBody(CZSealBody *sea
     }
 }
 
-extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body)
+extern "C" bool __wrap__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr)
 {
+    bool on_ground = __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(body, thr_fb, thr_strafe, thr_lr);
     if (body == ftsGetPlayer())
     {
         static int frame = 0;
@@ -440,5 +441,5 @@ extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *bo
         }
     }
 
-    return __real__ZN10CZSealBody22GetTerrainMotionFactorEv(body);
+    return on_ground;
 }

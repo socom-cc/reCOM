@@ -1481,7 +1481,6 @@ void CMission::ReOpen_Unload1()
 	if (set != NULL)
 		set->Reset();
 
-	CZSealBody::DestroyAimAnims();
 	CAiDodge::Destroy();
 	CSealCtrlAi::ReleaseDatabaseHandles();
 	spawners.Clear();
@@ -1747,7 +1746,6 @@ void CMission::Close()
 		m_ladders = NULL;
 	}
 
-	CZSealBody::DestroyAimAnims();
 	CAiDodge::Destroy();
 	spawners.Clear();
 	CEntity::RemoveAll();

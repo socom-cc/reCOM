@@ -43,7 +43,7 @@
 
 extern COurGame theGame;
 extern "C" void __real__ZN10CameraZoom10AttachSealEP10CZSealBody(CZSealBody *seal);
-extern "C" float __real__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body);
+extern "C" bool __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr);
 extern "C" int __real_scePadRead(int port, int slot, unsigned char *rdata);
 
 extern "C" void __wrap__ZN10CameraZoom10AttachSealEP10CZSealBody(CZSealBody *seal)
@@ -51,9 +51,10 @@ extern "C" void __wrap__ZN10CameraZoom10AttachSealEP10CZSealBody(CZSealBody *sea
     __real__ZN10CameraZoom10AttachSealEP10CZSealBody(seal);
 }
 
-extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body)
+extern "C" bool __wrap__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr)
 {
-    return __real__ZN10CZSealBody22GetTerrainMotionFactorEv(body);
+    bool on_ground = __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(body, thr_fb, thr_strafe, thr_lr);
+    return on_ground;
 }
 
 namespace

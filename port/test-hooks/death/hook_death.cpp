@@ -2,7 +2,7 @@
  * (port/test-hooks/<feature>/build.sh -> port/tools/dev/hook.sh); never part of a normal build and
  * never compiled by port/CMakeLists.txt. It may use `#define private public` to reach game internals
  * and rewrites game state for the test: its results are behaviour checks, never matching evidence. */
-/* TEST HOOK (test only): wraps CZSealBody::GetTerrainMotionFactor (called
+/* TEST HOOK (test only): wraps CZSealBody::PostCheckDIDown (called
  * from another unit each frame for a moving/standing seal). At the player's frame
  * SOCOM_HOOK_KILL_FRAME: with SOCOM_HOOK_KILLER the nearest live enemy seal (no team bit shared
  * with the player) is made the killer through the real CZSealBody::HandleKiller, then the
@@ -21,10 +21,11 @@
 #define SOCOM_HOOK_KILL_FRAME 300
 #endif
 
-extern "C" float __real__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body);
+extern "C" bool __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr);
 
-extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body)
+extern "C" bool __wrap__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr)
 {
+    bool on_ground = __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(body, thr_fb, thr_strafe, thr_lr);
     if (body == ftsGetPlayer())
     {
         static int frame = 0;
@@ -62,7 +63,7 @@ extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *bo
 
                 if (best != NULL)
                 {
-                    body->HandleKiller(best->m_id);
+                    body->HandleKiller(best->m_id, false);
                     SOCOM_PORT_TRACE("HOOK: killer %s (id %d) at %.0f", best->m_node->m_name, (int)best->m_id, sqrtf(bd));
                 }
 #endif
@@ -80,5 +81,5 @@ extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *bo
         }
     }
 
-    return __real__ZN10CZSealBody22GetTerrainMotionFactorEv(body);
+    return on_ground;
 }

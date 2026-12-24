@@ -4609,6 +4609,12 @@ void CSealCtrlAi::SetSprayTimer(float time)
 	m_sprayTimer = time;
 }
 
+/* s2_proto 0x2a4b50: new; whether the last attack (m_attack_time) is longer ago than time. Interim (part 7): nothing sets the member yet */
+bool CSealCtrlAi::IsAttackTimerDone(f32 time)
+{
+	return m_attack_time + time < theMission.m_timer;
+}
+
 /* release 0x26bc70: new; name: the user's decision, row 111; for a valid target: at once in a hold state with option 0x20, with a goto state flagged 0x80 or a breach state on the stack, or a target already targeted (CTarget bit 4); else once it has been visible longer than target_delay (halved for a target with awareness; new static 0x48db14 = 0.5, guard 0x48db18), which marks it targeted (AttackTick's old test) */
 bool CSealCtrlAi::CanEngageTarget()
 {

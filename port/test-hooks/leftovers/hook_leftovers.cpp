@@ -7,7 +7,7 @@
  * facing away (knife victim); the player is made invincible (stability run).
  * Wraps scePadRead: the hook presses buttons / holds the left stick itself (g_press / g_stick)
  * when the HUD offers what it waits for, so no read numbers have to be guessed.
- * Wraps CZSealBody::GetTerrainMotionFactor (per seal frame) for the player script:
+ * Wraps CZSealBody::PostCheckDIDown (per seal frame) for the player script:
  *  s0 knife offered (0x400) -> CROSS; s1 corpse offered for carry (0x100) -> CROSS (pickup);
  *  s2 carrying (state 9, pickup anims done) -> s3 stick forward SOCOM_HOOK_WALK reads, test camera
  *  from the side; s4 put down offered (0x200) -> CROSS; s5 put down (player crouched, body
@@ -38,7 +38,7 @@
 #endif
 
 extern "C" void __real__ZN10CameraZoom10AttachSealEP10CZSealBody(CZSealBody *seal);
-extern "C" float __real__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body);
+extern "C" bool __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr);
 extern "C" int __real_scePadRead(int port, int slot, unsigned char *rdata);
 
 namespace
@@ -238,8 +238,9 @@ extern "C" void __wrap__ZN10CameraZoom10AttachSealEP10CZSealBody(CZSealBody *sea
     }
 }
 
-extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body)
+extern "C" bool __wrap__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr)
 {
+    bool on_ground = __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(body, thr_fb, thr_strafe, thr_lr);
     if (body == ftsGetPlayer())
     {
         static int frame = 0;
@@ -420,5 +421,5 @@ extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *bo
         }
     }
 
-    return __real__ZN10CZSealBody22GetTerrainMotionFactorEv(body);
+    return on_ground;
 }

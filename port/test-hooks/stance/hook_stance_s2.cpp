@@ -5,7 +5,7 @@
 /* TEST HOOK (test only): socom-port-stance.
  * Wraps scePadRead: the hook presses buttons / holds the left stick itself (g_press / g_stick).
  * Wraps CameraZoom::AttachSeal: seal census (team-mates), player invincible.
- * Wraps CZSealBody::GetTerrainMotionFactor (per seal frame) for the player script:
+ * Wraps CZSealBody::PostCheckDIDown (per seal frame) for the player script:
  *  crouch (TRIANGLE), crouch walk, prone (TRIANGLE), crawl, stand (TRIANGLE), prone by double click,
  *  stand, run, zoom in to the scope (UP), hold still (heartbeat / wander decay), zoom out.
  *  Traces the player and the team-mates (state, wanted state, AI stance) every 30 frames.
@@ -28,7 +28,7 @@
 #include "hook_clock.h"
 
 extern "C" void __real__ZN10CameraZoom10AttachSealEP10CZSealBody(CZSealBody *seal);
-extern "C" float __real__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body);
+extern "C" bool __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr);
 extern "C" int __real_scePadRead(int port, int slot, unsigned char *rdata);
 extern "C" void __real__ZN8CTStance5BeginEP14_zanim_cmd_hdr(_zanim_cmd_hdr *hdr);
 
@@ -234,8 +234,9 @@ extern "C" void __wrap__ZN8CTStance5BeginEP14_zanim_cmd_hdr(_zanim_cmd_hdr *hdr)
     SOCOM_PORT_TRACE("HOOK: ai::STANCE begin: peek %d stance %d delay %.2f", (int)w[2], (int)w[3], (double)*reinterpret_cast<f32 *>(&w[4]));
 }
 
-extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body)
+extern "C" bool __wrap__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr)
 {
+    bool on_ground = __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(body, thr_fb, thr_strafe, thr_lr);
     if (body == ftsGetPlayer())
     {
         static int frame = 0;
@@ -409,5 +410,5 @@ extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *bo
         }
     }
 
-    return __real__ZN10CZSealBody22GetTerrainMotionFactorEv(body);
+    return on_ground;
 }

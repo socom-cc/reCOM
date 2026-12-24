@@ -393,7 +393,6 @@ bool CZKit::SetCurItemEnum(EQUIP_ITEM id)
 			CycleFireMode();
 	}
 
-	m_body->SetMoveWeaponEncumbMod();
 	SetWeaponInfoChanged(); /* release: inlined (0x2bf6a0 (release)) */
 	return true;
 }
@@ -471,6 +470,24 @@ bool CZKit::HasItem(EQUIP_ITEM item) const
 	{
 		if (m_item[i] != NULL && m_item[i]->m_ID == item)
 			return true;
+	}
+
+	return false;
+}
+
+/* s2_proto 0x2ff6f0: new; whether the kit has that item with a round for it. ELF quirk: the first of that number without one ends the search */
+bool CZKit::HasItemWithAmmo(EQUIP_ITEM item)
+{
+	for (s32 i = 0; i < m_num_items; i++)
+	{
+		if (m_item[i] == NULL || m_item[i]->m_ID != item)
+			continue;
+
+		for (s32 k = 0; k < 10; k++)
+		{
+			if (m_reloads[i][k] > 0)
+				return true;
+		}
 	}
 
 	return false;
@@ -683,6 +700,47 @@ SEAL_ITEM CZKit::GetCurItemType()
 	return SealItemOf(m_item[m_selected_item]);
 }
 
+/* s2_proto 0x2f0d80: new; the first item of that kind (SEAL_ITEM), -1 for none */
+int CZKit::FindItemOfClass(u8 kind)
+{
+	for (s32 i = 0; i < m_num_items; i++)
+	{
+		if (m_item[i] == NULL)
+			continue;
+
+		EQUIP_ITEM type = CZWeapon::GetIDType(m_item[i]->m_ID);
+		u8 own = 0;
+
+		if (CZWeapon::IsPrimaryType(type))
+			own = 1;
+		else if (CZWeapon::IsSecondaryType(type))
+			own = 2;
+		else if (CZWeapon::IsRocketLauncherType(type))
+			own = 4;
+		else if (type == EQUIP_ITEM::EQUIP_GRENADE || type == EQUIP_ITEM::EQUIP_EXPLOSIVE)
+			own = 3;
+
+		if (own == kind)
+			return i;
+	}
+
+	return -1;
+}
+
+/* s2_proto 0x2f0cf0: new; a launcher in hand (items 186 and 146) shows its round again: the node "projectile" of the fire point's. ELF quirk: that node is used untested */
+void CZKit::ShowProjectile()
+{
+	u8 id = (u8)m_item[m_selected_item]->m_ID;
+
+	if (id != 186 && id != 146)
+		return;
+
+	zdb::CNode *node = m_body->GetFirepointNode(NULL)->FindChild("projectile", true);
+
+	if (node != NULL)
+		node->SetActive(true);
+}
+
 /* @socom-skeleton stub Init__5CZKitFv */
 /* release 0x2be600: deviating; the designator's lock / miss loops (@9865 0x46b5a0 (release): "SND_LASER_DESIGNATOR_LOCK_LOOP" for "SND_BONE_BREAK_CRUNCH_01"; @9866 0x46b5c0 (release): "SND_LASER_DESIGNATOR_MISS_LOOP" for "SND_MAGNETIC_LOCK_DISENGAGE"); the player's lens tint reset (Particle::SetLensTint) and the weapon timer cleared in the player block; the second ClearTimer names the lase timer */
 void CZKit::Init()
@@ -820,7 +878,6 @@ void CZKit::PostSetupItems()
 		((CSealCtrl *)ctrl)->IsAi(); /* ELF: called, result dropped */
 
 	Setup2XAmmo();
-	m_body->SetMoveWeaponEncumbMod();
 	SetWeaponInfoChanged(); /* release: inlined (TriggerPowerReset) */
 }
 
@@ -1498,7 +1555,6 @@ void CZKit::SetCurItemByIndex(int index)
 		UseItemModel(type, "aimnodes");
 	}
 
-	m_body->SetMoveWeaponEncumbMod();
 	f32 range = 1.0f;
 	SetWeaponInfoChanged(); /* release: inlined (TriggerPowerReset) */
 	CZFTSWeapon *current = m_item[m_selected_item];
@@ -2249,6 +2305,12 @@ zdb::IntersectStruct * CZKit::GetPlacementPos(bool liquid)
 	}
 
 	return below != NULL ? below : lowest;
+}
+
+/* s2_proto 0x2f99a0: new */
+bool CZKit::IsReloadDelayActive()
+{
+	return !(m_reload_delay <= 0.0f);
 }
 
 /* @socom-skeleton stub TickExplosives__5CZKitFf */
@@ -4264,7 +4326,6 @@ void CZKit::SetItemByIndex(int index, CZWeapon *weapon)
 	m_item[index] = (CZFTSWeapon *)weapon;
 	m_firemode[index] = 0;
 	m_associatedgear[index] = ((CCharacterGearList &)CCharacterType::m_gear_list).FindGear(weapon->GetAssociatedGearName());
-	m_body->SetMoveWeaponEncumbMod();
 	SetWeaponInfoChanged(); /* release: inlined (0x2b5968 (release)) */
 
 	if (m_selected_item == index)

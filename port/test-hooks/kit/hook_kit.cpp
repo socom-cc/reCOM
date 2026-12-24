@@ -6,7 +6,7 @@
  * Wraps scePadRead: the hook presses buttons itself (g_press, with full analog pressure) and CROSS
  *  while a cinematic plays (CCinematicState::Tick wrap) or a mission camera plays (skip).
  * Wraps CameraZoom::AttachSeal: seal census, player invincible.
- * Wraps CZSealBody::GetTerrainMotionFactor (per seal frame): the kit script (steps[] below): zoom
+ * Wraps CZSealBody::PostCheckDIDown (per seal frame): the kit script (steps[] below): zoom
  *  steps per weapon, items put into kit slots (CZKit::SetItem/SetItemAmmo) and selected
  *  (SetCurItemByIndex, what the R2 menu calls), fired / thrown with R1; traces kit, zoom and HUD.
  * Test camera (hook_freecam.h) on placed / thrown explosives (step CAMX). */
@@ -31,7 +31,7 @@
 #include "hook_clock.h"
 
 extern "C" void __real__ZN10CameraZoom10AttachSealEP10CZSealBody(CZSealBody *seal);
-extern "C" float __real__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body);
+extern "C" bool __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr);
 extern "C" int __real_scePadRead(int port, int slot, unsigned char *rdata);
 extern "C" bool __real__ZN15CCinematicState4TickEf(void *state, float dT);
 
@@ -428,8 +428,9 @@ extern "C" void __wrap__ZN10CameraZoom10AttachSealEP10CZSealBody(CZSealBody *sea
         (int)world->m_night_mission);
 }
 
-extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body)
+extern "C" bool __wrap__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr)
 {
+    bool on_ground = __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(body, thr_fb, thr_strafe, thr_lr);
     bool busy = theHUD == NULL || theHUD->m_missioncams.IsPlaying() != 0 || (g_cam_seen != 0 && g_reads < g_cam_seen + 90)
         || (g_cam_seen == 0 && g_reads < 1200);
 
@@ -661,5 +662,5 @@ extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *bo
         }
     }
 
-    return __real__ZN10CZSealBody22GetTerrainMotionFactorEv(body);
+    return on_ground;
 }

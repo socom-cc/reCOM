@@ -384,6 +384,19 @@ void CZSealState::RemoteSealUpdateCallback(int client, int index, int field)
 	IncrementalUpdateRemoteSeal(client, index, field);
 }
 
+/* interim (zFTS): was CZSealBody::SetMPStats; SOCOM 2's state has no packed stats but the counters one by one */
+static void UnpackStats(CSealStats &s, const MPSealStats *in)
+{
+	s.m_kills = in->m_kills;
+	s.m_headshots = in->m_headshots;
+	s.m_washit = in->m_washit;
+	s.m_deaths = in->m_deaths;
+	s.m_bases_blown = in->m_bases_blown;
+	s.m_hit_percent = (f32)in->m_hit_percent / 100.0f;
+	s.m_hostages_rescued = in->m_hostages_rescued;
+	s.m_sMvpScore = in->m_sMvpScore;
+}
+
 /* @socom-skeleton stub IncrementalUpdateRemoteSeal__11CZSealStateFiii */
 /* release 0x2074d0: deviating; each applied field counts in its update counter (0x48d628..0x48d6a0 (release)); the killer's index and the new killer weapon index stored on the seal, each followed by CZSealBody::AnnounceKill (0x254020 (release), zSeal's); the fire mode +0x7a; GameStats taken from the GameStats bytes (was RoundStats); UnitID, VehicleIndex, SealType and SealWeapons only counted; the aim elevation's bounds -1 / 1, @2483 / @2484, moved to 0x48c8bc / 0x48c8c0 (release) */
 void CZSealState::IncrementalUpdateRemoteSeal(int client, int index, int field)
@@ -486,37 +499,37 @@ void CZSealState::IncrementalUpdateRemoteSeal(int client, int index, int field)
 
 	if (field == m_HeadHealthFieldID || field == -1)
 	{
-		body->SetHeadDamage(state->HeadHealth);
+		body->SetLocationDamage(state->HeadHealth * 0.00392156886f /* 0x3b808081 */, DAMAGE_LOCATION::HEAD); /* SOCOM 2: a share of 255 (was a level), as in the five below */
 		count[11]++;
 	}
 
 	if (field == m_BodyHealthFieldID || field == -1)
 	{
-		body->SetBodyDamage(state->BodyHealth);
+		body->SetLocationDamage(state->BodyHealth * 0.00392156886f /* 0x3b808081 */, DAMAGE_LOCATION::BODY);
 		count[12]++;
 	}
 
 	if (field == m_LLegHealthFieldID || field == -1)
 	{
-		body->SetLLegDamage(state->LLegHealth);
+		body->SetLocationDamage(state->LLegHealth * 0.00392156886f /* 0x3b808081 */, DAMAGE_LOCATION::LLEG);
 		count[13]++;
 	}
 
 	if (field == m_RLegHealthFieldID || field == -1)
 	{
-		body->SetRLegDamage(state->RLegHealth);
+		body->SetLocationDamage(state->RLegHealth * 0.00392156886f /* 0x3b808081 */, DAMAGE_LOCATION::RLEG);
 		count[14]++;
 	}
 
 	if (field == m_LArmHealthFieldID || field == -1)
 	{
-		body->SetLArmDamage(state->LArmHealth);
+		body->SetLocationDamage(state->LArmHealth * 0.00392156886f /* 0x3b808081 */, DAMAGE_LOCATION::LARM);
 		count[15]++;
 	}
 
 	if (field == m_RArmHealthFieldID || field == -1)
 	{
-		body->SetRArmDamage(state->RArmHealth);
+		body->SetLocationDamage(state->RArmHealth * 0.00392156886f /* 0x3b808081 */, DAMAGE_LOCATION::RARM);
 		count[16]++;
 	}
 
@@ -524,7 +537,7 @@ void CZSealState::IncrementalUpdateRemoteSeal(int client, int index, int field)
 	{
 		body->m_killer_index = state->KillerIndex;
 		body->AnnounceKill(); /* 0x207998 (release) */
-		body->HandleKiller((s32)state->KillerIndex);
+		body->HandleKiller((s32)state->KillerIndex, false);
 		count[17]++;
 	}
 
@@ -610,7 +623,7 @@ void CZSealState::IncrementalUpdateRemoteSeal(int client, int index, int field)
 	{
 		unsigned char stats[16];
 		memcpy(stats, state->RoundStats, 10);
-		body->SetMPStats((MPSealStats*)stats, false);
+		UnpackStats(body->m_stats, (const MPSealStats *)stats);
 		count[29]++;
 	}
 
@@ -618,7 +631,7 @@ void CZSealState::IncrementalUpdateRemoteSeal(int client, int index, int field)
 	{
 		unsigned char stats[16];
 		memcpy(stats, state->GameStats, 10); /* 0x207cb4 (release): the GameStats bytes */
-		body->SetMPStats((MPSealStats*)stats, true);
+		UnpackStats(body->m_mp_stats, (const MPSealStats *)stats);
 		count[30]++;
 	}
 
@@ -811,12 +824,13 @@ void CZSealState::UpdateLocalSeal(CZSealBody *body)
 	state.StanceState = (u8)body->m_desiredState;
 	state.PeekState = (u8)body->m_desiredPeek;
 	state.ActionState = control->m_action != 0;
-	state.HeadHealth = (u8)body->GetHeadDamage(body->m_loc_health[(int)DAMAGE_LOCATION::HEAD], body->m_loc_healthMax[(int)DAMAGE_LOCATION::HEAD]);
-	state.BodyHealth = (u8)body->GetBodyDamage(body->m_loc_health[(int)DAMAGE_LOCATION::BODY], body->m_loc_healthMax[(int)DAMAGE_LOCATION::BODY]);
-	state.LLegHealth = (u8)body->GetLegDamage(body->m_loc_health[(int)DAMAGE_LOCATION::LLEG], body->m_loc_healthMax[(int)DAMAGE_LOCATION::LLEG]);
-	state.RLegHealth = (u8)body->GetLegDamage(body->m_loc_health[(int)DAMAGE_LOCATION::RLEG], body->m_loc_healthMax[(int)DAMAGE_LOCATION::RLEG]);
-	state.LArmHealth = (u8)body->GetArmDamage(body->m_loc_health[(int)DAMAGE_LOCATION::LARM], body->m_loc_healthMax[(int)DAMAGE_LOCATION::LARM]);
-	state.RArmHealth = (u8)body->GetArmDamage(body->m_loc_health[(int)DAMAGE_LOCATION::RARM], body->m_loc_healthMax[(int)DAMAGE_LOCATION::RARM]);
+	auto share255 = [](f32 share) { return (u8)(255.0f * (share < 0.0f ? 0.0f : share > 1.0f ? 1.0f : share)); }; /* _saturate<float> (0, 1) */
+	state.HeadHealth = share255(body->m_loc_health[(int)DAMAGE_LOCATION::HEAD] / body->m_loc_healthMax[(int)DAMAGE_LOCATION::HEAD]); /* SOCOM 2: a share of 255 (was a level) */
+	state.BodyHealth = share255(body->m_loc_health[(int)DAMAGE_LOCATION::BODY] / body->m_loc_healthMax[(int)DAMAGE_LOCATION::BODY]);
+	state.LLegHealth = share255(body->m_loc_health[(int)DAMAGE_LOCATION::LLEG] / body->m_loc_healthMax[(int)DAMAGE_LOCATION::LLEG]);
+	state.RLegHealth = share255(body->m_loc_health[(int)DAMAGE_LOCATION::RLEG] / body->m_loc_healthMax[(int)DAMAGE_LOCATION::RLEG]);
+	state.LArmHealth = share255(body->m_loc_health[(int)DAMAGE_LOCATION::LARM] / body->m_loc_healthMax[(int)DAMAGE_LOCATION::LARM]);
+	state.RArmHealth = share255(body->m_loc_health[(int)DAMAGE_LOCATION::RARM] / body->m_loc_healthMax[(int)DAMAGE_LOCATION::RARM]);
 	s32 killer = body->m_killer_index; /* 0x2070e0 (release): _saturate<int> (0, 255) */
 
 	if (killer > 255)

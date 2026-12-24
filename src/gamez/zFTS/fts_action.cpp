@@ -199,6 +199,8 @@ void CNodeAction::Open(zdb::CWorld *world, const char *readerName)
 				texture = zdb::CWorld::GetTexHandle(bitmap);
 
 			zrdr_findreal(entry, "range", &range, 1);
+			f32 elevation = -1.0f; /* SOCOM 2 (0x22d674 (s2)) */
+			zrdr_findreal(entry, "elevation", &elevation, 1);
 			zdb::CNode* node = world->FindChild(node_name, true);
 			CZAnim* anim = anim_name != NULL ? ZAnim.GetAnim(anim_name, NULL) : NULL;
 
@@ -215,6 +217,7 @@ void CNodeAction::Open(zdb::CWorld *world, const char *readerName)
 			action->m_id = m_actions.size();
 			m_actions.insert(m_actions.end(), action);
 			action->m_range = range;
+			action->m_elevation = elevation;
 			node->SetNodeEx(action, false);
 			valve->AddCallback(3, _actionValveCallback, action);
 

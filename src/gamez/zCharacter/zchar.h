@@ -415,9 +415,9 @@ public:
 	f32 m_maxLookYaw = 1.55334306f /* 0x3fc6d3f2, 89 degrees */;
 	f32 m_maxEyelookPitch = 0.13962634f /* 0x3e0efa35, 8 degrees */;
 	f32 m_minEyelookPitch = -0.244346102f /* 0xbe7a35dd, -14 degrees (the literal rounded up: the port compiler truncates) */;
-	f32 m_maxEyelookYaw = 0.296705962f /* 0x3e97e9d8 */;
-	f32 m_maxBlinkRate = 5.23598767f /* 0x40a78d36 */;
-	f32 m_maxBlinkAngle = -0.593411924f /* 0xbf17e9d8 */;
+	f32 m_maxEyelookYaw = 0.296705962f /* 0x3e97e9d8, 17 degrees; the initialiser 0x54ce90 (s2) sets this and the next two */;
+	f32 m_maxBlinkRate = 5.23598767f /* 0x40a78d36, 300 degrees a second */;
+	f32 m_maxBlinkAngle = -0.593411923f /* 0xbf17e9d8, -34 degrees */;
 	f32 m_cosMaxAimPitch;
 	f32 m_cosMinAimPitch;
 	f32 m_cosMaxAimYaw;

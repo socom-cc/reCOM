@@ -638,15 +638,6 @@ CZBodyAnimBlend * CZSealBody::PopBlend()
 	{
 		ClearStaleWallHit(false);
 	}
-	else if ((s16)popped == AnimTypes::FallForward01 || (s16)popped == AnimTypes::FallBackward01)
-	{
-		/* interim, until part 4 (PostCheckDIDown, the altitude queue) is SOCOM 2's, which has nothing here: the
-		 * release's settling (0x2884b4 (release)) */
-		m_skel_y_w = GetPosW()->y + GetRootPart()->m_pos.y;
-		m_fix_skel_y = 1;
-		m_alt = m_last_altitude.m_pos.y;
-		ReleaseLadder();
-	}
 
 	return blend;
 }
@@ -914,12 +905,13 @@ CZBodyAnimBlend * CZSealBody::ReplayPushBlend(AnimType type, int state, bool rev
 		DiveToProne();
 		break;
 	case 5:
-		/* interim, until part 4 has StartLadderClimb (0x2eaa70 (s2)): SOCOM 2 clears m_climb_request's second byte
-		 * and calls it with the state, the ladder's id; it moves the body to the ladder and pushes this */
-		PushLadderUpAnim();
+		/* the state is the ladder's number */
+		m_climb_request.m_down = 0;
+		StartLadderClimb((u32)state);
 		break;
 	case 6:
-		PushLadderDownAnim(); /* interim, as 5; the byte is set there */
+		m_climb_request.m_down = 1;
+		StartLadderClimb((u32)state);
 		break;
 	case 7:
 		SlideLadderDown();
@@ -2652,7 +2644,7 @@ bool CZSealBody::CheckAnim()
 	s16 type = (s16)top->Representative()->m_animType;
 
 	if (type == (s16)AnimType::animTypeProneRifle2Pistol || type == (s16)AnimType::animTypeCrouchRifle2Pistol || type == (s16)AnimType::animTypeRifle2Pistol)
-		PostChangeWeapon(reversed ? SEAL_ITEM::itemRifle : SEAL_ITEM::itemPistol); /* SOCOM 2: a second argument, 0 (part 4) */
+		PostChangeWeapon(reversed ? SEAL_ITEM::itemRifle : SEAL_ITEM::itemPistol);
 	else if (type == (s16)AnimType::animTypeStand2Ladder)
 		ClearStaleWallHit(false);
 
@@ -2686,8 +2678,11 @@ bool CZSealBody::CheckAnim()
 	if (IsCurrentBlend((AnimType)AnimTypes::DiveToProne))
 		return false;
 
-	/* left out until part 4 (PostCheckDIDown, the altitude queue) is SOCOM 2's and clears m_in_fall_anim at the
-	 * ground (0x2bf810 (s2)): with m_in_fall_anim the blend holds its last frame (m_tfrac 1), false */
+	if (m_in_fall_anim) /* CheckQueuedAltitude clears it at the ground */
+	{
+		top->m_tfrac = 1.0f;
+		return false;
+	}
 
 	if (IsCurrentBlend((AnimType)AnimTypes::Stand2Turret) && reversed)
 	{
@@ -2701,27 +2696,26 @@ bool CZSealBody::CheckAnim()
 		return false;
 	}
 
-	/* the launcher's: SOCOM 2 gives PostChangeWeapon the item it comes from too (part 4) */
 	if (IsCurrentBlend((AnimType)AnimTypes::Rifle2Launcher))
 	{
 		if (reversed)
 		{
-			PostChangeWeapon(SEAL_ITEM::itemRifle);
+			PostChangeWeapon(SEAL_ITEM::itemRifle, SEAL_ITEM::itemLauncher);
 			return false;
 		}
 
-		PostChangeWeapon(SEAL_ITEM::itemLauncher);
+		PostChangeWeapon(SEAL_ITEM::itemLauncher, SEAL_ITEM::itemRifle);
 	}
 
 	if (IsCurrentBlend((AnimType)AnimTypes::Pistol2Launcher))
 	{
 		if (reversed)
 		{
-			PostChangeWeapon(SEAL_ITEM::itemPistol);
+			PostChangeWeapon(SEAL_ITEM::itemPistol, SEAL_ITEM::itemLauncher);
 			return false;
 		}
 
-		PostChangeWeapon(SEAL_ITEM::itemLauncher);
+		PostChangeWeapon(SEAL_ITEM::itemLauncher, SEAL_ITEM::itemPistol);
 	}
 
 	bool next = false;
@@ -3706,7 +3700,6 @@ void CZSealBody::PushLadderSlideAnim()
 	m_in_fall_anim = 1;
 	m_may_fall = 0;
 	m_alt = GetPosW()->y;
-	m_airborne = 1; /* interim, until part 4 lets m_in_fall_anim fall (SOCOM 2 does not set it here): as after Ladder2Slide */
 	SendPushBlend(8, AnimType::animTypeHang);
 }
 
@@ -3981,9 +3974,7 @@ CZBodyAnimBlend * CZSealBody::Jump()
 
 	CZBodyAnimBlend *top = m_blends.Top();
 
-	/* CanDoAction (seal_env.cpp, part 4) does not know 11 yet; until then its tests that ours lacks stand here */
-	if (!CanDoAction(11) || m_state == 2 || m_animset == AnimSet::m_launcher || m_animset == AnimSet::m_turret
-		|| IsCurrentBlend((AnimType)AnimTypes::DiveToProne))
+	if (!CanDoAction(11))
 		return top;
 
 	if (m_carry != NULL || m_state == 9 || m_state == 10)
@@ -4986,8 +4977,7 @@ void CZSealBody::Tick_0(float turn)
 
 	root->m_pos.x = 0.0f;
 	root->m_pos.z = 0.0f;
-	/* interim: here SOCOM 2 lets the root's height carry the body's (ApplyVerticalAnim(&prev), 0x2d62f0 (s2), part 4);
-	 * until then our Tick (seal.cpp) does it from UseVelY as SOCOM 1 */
+	ApplyVerticalAnim(&prev);
 
 	if (!m_animate_me)
 		return;
@@ -5040,7 +5030,7 @@ void CZSealBody::Tick_0(float turn)
 		}
 
 		if (!(fire <= 0.0f) && CanPitch())
-			PitchAnim(&m_aim_dir, &m_aim_goal);
+			PitchAnim(&m_aim_goal);
 	}
 
 	Recoil();
@@ -5231,11 +5221,15 @@ void CZSealBody::FinishWeaponChange()
 	if (!ovl->Tick(this, m_dT))
 		return;
 
-	/* SOCOM 2: a second argument, what the seal changes from: 0, for 8 and 10 the launcher (part 4) */
-	if (event == 5 || event == 8)
+	/* SOCOM 2: 8 and 10 come from the launcher */
+	if (event == 5)
 		PostChangeWeapon(SEAL_ITEM::itemRifle);
-	else if (event == 6 || event == 10)
+	else if (event == 6)
 		PostChangeWeapon(SEAL_ITEM::itemPistol);
+	else if (event == 8)
+		PostChangeWeapon(SEAL_ITEM::itemRifle, SEAL_ITEM::itemLauncher);
+	else if (event == 10)
+		PostChangeWeapon(SEAL_ITEM::itemPistol, SEAL_ITEM::itemLauncher);
 
 	if (!(m_interp1 <= 0.0f))
 		SavePartPoses();

@@ -3,7 +3,7 @@
  * never compiled by port/CMakeLists.txt. It may use `#define private public` to reach game internals
  * and rewrites game state for the test: its results are behaviour checks, never matching evidence. */
 /* TEST HOOK (test only) for the AI states test (socom-port-aistates).
- * Wraps CameraZoom::AttachSeal (mission start: seal census) and CZSealBody::GetTerrainMotionFactor
+ * Wraps CameraZoom::AttachSeal (mission start: seal census) and CZSealBody::PostCheckDIDown
  * (per player frame) for three timed tests, each watched by the test camera
  * (port/tools/dev/hook_freecam.h):
  *   door   (SOCOM_HOOK_DOOR_AT): the door action SOCOM_HOOK_DOOR (node name part) is found on the
@@ -57,7 +57,7 @@
 #endif
 
 extern "C" void __real__ZN10CameraZoom10AttachSealEP10CZSealBody(CZSealBody *seal);
-extern "C" float __real__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body);
+extern "C" bool __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr);
 
 namespace
 {
@@ -308,8 +308,9 @@ extern "C" void __wrap__ZN10CameraZoom10AttachSealEP10CZSealBody(CZSealBody *sea
         g_stun_ai != NULL ? g_stun_ai->m_node->m_name : "-");
 }
 
-extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body)
+extern "C" bool __wrap__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr)
 {
+    bool on_ground = __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(body, thr_fb, thr_strafe, thr_lr);
     if (body == ftsGetPlayer())
     {
         static int frame = 0;
@@ -427,7 +428,7 @@ extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *bo
                     const CMatrix &m = g_stun_ai->m_node->m_matrix;
                     CPnt3D blast(head.x - m.m_matrix[2][0] * 12.0f, head.y, head.z - m.m_matrix[2][2] * 12.0f);
                     SOCOM_PORT_TRACE("HOOK: f%d flashbang at %.0f %.0f %.0f for %s", frame, blast.x, blast.y, blast.z, g_stun_ai->m_node->m_name);
-                    g_stun_ai->HandleStunDamage(STUN_FLASHBANG, 2.0f, &blast);
+                    g_stun_ai->HandleStunDamage(EQUIP_ITEM::FLASHBANG, &blast, NULL);
                 }
 
                 if (frame >= SOCOM_HOOK_STUN_AT && frame < SOCOM_HOOK_STUN_AT + SOCOM_HOOK_TEST_LEN && frame % 15 == 0)
@@ -439,5 +440,5 @@ extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *bo
         }
     }
 
-    return __real__ZN10CZSealBody22GetTerrainMotionFactorEv(body);
+    return on_ground;
 }

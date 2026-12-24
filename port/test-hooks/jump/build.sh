@@ -1,5 +1,5 @@
 #!/bin/bash
-# port/test-hooks/jump/build.sh: TEST BUILD ONLY - jump/climb: DI app-flag census; with <flag> the player is put <gap> in front of the <pick>-th nearest poly with those app flags; "climb" adds the DoWallStop / GetTerrainMotionFactor wraps.
+# port/test-hooks/jump/build.sh: TEST BUILD ONLY - jump/climb: DI app-flag census; with <flag> the player is put <gap> in front of the <pick>-th nearest poly with those app flags; "climb" adds the DoWallStop / PostCheckDIDown wraps.
 # Sources: hook_jump.cpp. Runs in the Linux side (WSL); see port/test-hooks/README.md.
 # <pad> is a pad file (pad_*.txt here or in ../common) or a pad script; [flags] go to hook.sh
 # after "--" (-D... to the compiler, -Wl,... to the linker).

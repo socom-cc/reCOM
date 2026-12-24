@@ -2607,11 +2607,11 @@ bool CTPlay::Tick(_zanim_cmd_hdr* header, f32* dT)
 
 					if (seal->m_invincible)
 					{
-						seal->WeaponHitAnim(fall, (SEAL_STATE)0, false);
+						seal->WeaponHitAnim(fall, (SEAL_STATE)0);
 					}
 					else
 					{
-						seal->WeaponHitAnim(fall, (SEAL_STATE)8, false);
+						seal->WeaponHitAnim(fall, (SEAL_STATE)8);
 						seal->SetHealth(0.0f, SEAL_DEATH_TYPE::DEATH_CQB);
 						seal->SetHudHitFlag();
 						seal->DropAllItems();

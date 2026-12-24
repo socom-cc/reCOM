@@ -457,6 +457,7 @@ public:
 	int GetE3ScoreTeam00() const { return m_mpe3_score00; }
 	int GetE3ScoreTeam08() const { return m_mpe3_score08; }
 	static bool OnTerrTeam(CZSealBody *); /* SOCOM 2, 0x239ee0 (s2) (fts_net_persona.cpp) */
+	static bool OnSealTeam(CZSealBody *); /* SOCOM 2, 0x239ff0 (s2) (fts_net_persona.cpp) */
 	bool OnTerrTeam(); /* SOCOM 2, 0x239eb0 (s2) (fts_net_persona.cpp) */
 };
 

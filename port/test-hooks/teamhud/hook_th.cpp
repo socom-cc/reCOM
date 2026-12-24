@@ -7,7 +7,7 @@
  *  - cinematic on top: CROSS after 40 reads (skip the movie); each mission camera: SELECT 30 reads in;
  *  - mission 1, 60 reads after the cameras: command menu TEAM -> HOLD POSITION (CIRCLE, CROSS, UP, UP,
  *    CROSS), walk 8 s; +700 reads TEAM -> FOLLOW (same keys); +1300 / +1400 a team-mate (Able, not the
- *    player) takes body damage (DamageBody + UpdateHealth, the real hit path); +1700 Bravo's second
+ *    player) takes body damage (DamageLocation + UpdateHealth, the real hit path); +1700 Bravo's second
  *    seal dies (HandleFallingDamage(300): the fatal fall damage); at SOCOM_HOOK_REPLAY_AT reads after the
  *    start: START, pause row 3 (REPLAY), CROSS -> mission 2 (cameras skipped), stays.
  * Traces the team panel's rows (name, colour, order text) every 60 reads and on change. */
@@ -247,9 +247,9 @@ void watch()
                 if (b != NULL && b != player && b->m_isAlive)
                 {
                     f32 before = b->m_health;
-                    bool hit = b->DamageBody(b->m_loc_healthMax[(int)DAMAGE_LOCATION::BODY] * 0.45f, 1.0f);
+                    bool hit = b->DamageLocation(b->m_loc_healthMax[(int)DAMAGE_LOCATION::BODY] * 0.45f, 1.0f, DAMAGE_LOCATION::BODY);
                     b->UpdateHealth(DAMAGE_LOCATION::BODY, SEAL_DEATH_TYPE::DEATH_NONE);
-                    SOCOM_PORT_TRACE("HOOK: read %u row %d %s hit (DamageBody %d): health %.3f -> %.3f, body %.1f/%.1f",
+                    SOCOM_PORT_TRACE("HOOK: read %u row %d %s hit (DamageLocation %d): health %.3f -> %.3f, body %.1f/%.1f",
                         g_reads, i, b->m_display_name ? b->m_display_name : "?", (int)hit, before, b->m_health,
                         b->m_loc_health[(int)DAMAGE_LOCATION::BODY], b->m_loc_healthMax[(int)DAMAGE_LOCATION::BODY]);
                     break;

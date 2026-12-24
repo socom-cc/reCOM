@@ -34,7 +34,7 @@
 
 extern "C" void __real__ZN10CameraZoom10AttachSealEP10CZSealBody(CZSealBody *seal);
 extern "C" CZSealBody *__real__ZN10CZSealBody15GetReticuleSealEv(CZSealBody *body);
-extern "C" float __real__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body);
+extern "C" bool __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr);
 #ifndef SOCOM_HOOK_MOVE_FRAME
 #define SOCOM_HOOK_MOVE_FRAME 900
 #endif
@@ -253,8 +253,9 @@ extern "C" CZSealBody *__wrap__ZN10CZSealBody15GetReticuleSealEv(CZSealBody *bod
 /* per player frame: at SOCOM_HOOK_MOVE_FRAME the teammate is put 30 in front of the player
  * (facing him), so the scripted walk runs into him; a trace every 15 frames of the player /
  * teammate / enemy state and the player's target list */
-extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body)
+extern "C" bool __wrap__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr)
 {
+    bool on_ground = __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(body, thr_fb, thr_strafe, thr_lr);
     if (body == ftsGetPlayer())
     {
         static int frame = 0;
@@ -300,5 +301,5 @@ extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *bo
         }
     }
 
-    return __real__ZN10CZSealBody22GetTerrainMotionFactorEv(body);
+    return on_ground;
 }

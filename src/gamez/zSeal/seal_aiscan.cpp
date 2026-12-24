@@ -387,7 +387,7 @@ void CSealCtrl::ScanTick(float dT)
 		if (local.x * m_look_data_mdir.x + local.y * m_look_data_mdir.y + local.z * m_look_data_mdir.z < _look_threshold)
 		{
 			f32 r = scan_draw(m_look_rate);
-			reached = body->SetLookDir(&local, r_min * (1.0f - r) + r_max * r) != 0;
+			reached = body->SetLookDir(&local, 6.2831855f * (r_min * (1.0f - r) + r_max * r)) != 0; /* interim (part 8): r_min and r_max are SOCOM 1's turns a second, SetLookDir takes radians in SOCOM 2 (theirs are 0.5 and 3.5) */
 			m_look_data_mdir = local;
 		}
 

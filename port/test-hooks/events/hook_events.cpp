@@ -6,7 +6,7 @@
  * CameraZoom::AttachSeal (mission start): the nearest enemy is put SOCOM_HOOK_ENEMY in front of
  * the player, the next enemy SOCOM_HOOK_SECOND further on to the side (to hear the shots); the
  * player and both enemies are made invincible so the fight lasts. Wraps
- * CZSealBody::GetTerrainMotionFactor (per player frame): at SOCOM_HOOK_HIDE frames after the
+ * CZSealBody::PostCheckDIDown (per player frame): at SOCOM_HOOK_HIDE frames after the
  * start the player is moved SOCOM_HOOK_AWAY behind himself (out of sight), and from then on
  * the test camera (port/tools/dev/hook_freecam.h) looks at the first enemy for
  * SOCOM_HOOK_CAM frames; a trace every 30 frames of both enemies' AI state. */
@@ -45,7 +45,7 @@
 #endif
 
 extern "C" void __real__ZN10CameraZoom10AttachSealEP10CZSealBody(CZSealBody *seal);
-extern "C" float __real__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body);
+extern "C" bool __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr);
 
 namespace
 {
@@ -189,8 +189,9 @@ extern "C" void __wrap__ZN10CameraZoom10AttachSealEP10CZSealBody(CZSealBody *sea
     }
 }
 
-extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body)
+extern "C" bool __wrap__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr)
 {
+    bool on_ground = __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(body, thr_fb, thr_strafe, thr_lr);
     if (body == ftsGetPlayer() && g_enemy != NULL)
     {
         static int frame = 0;
@@ -237,5 +238,5 @@ extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *bo
         }
     }
 
-    return __real__ZN10CZSealBody22GetTerrainMotionFactorEv(body);
+    return on_ground;
 }

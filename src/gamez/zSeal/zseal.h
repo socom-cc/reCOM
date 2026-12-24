@@ -137,7 +137,7 @@ enum SEAL_TASK
 };
 /* No DWARF record. Passed by value as a byte (HandleStunDamage 0x293f30 masks it to 8 bits and
  * indexes m_stunval[7]); the values are from HandleStunFromHit 0x293e30, HandleGrenadeExplosion
- * 0x28f840 and HandleStunRecovery 0x294080 (the reticle penalty each one takes off m_retmods).
+ * 0x28f840 and HandleStunRecovery 0x294080 (the reticle penalty each one took; SOCOM 2 has none).
  * port: enumerator names invented from those callers. */
 enum STUN_TYPE
 {
@@ -447,7 +447,7 @@ public:
 public:
 	CLook();
 	unsigned char SetLookDir(CZSealBody *, const CPnt3D *, float); /* unsigned char: 0x29d3c0 */
-	void SetDir(const CPnt3D *, const CPnt3D *, float);
+	void SetDir(const CPnt3D *, float); /* SOCOM 2: the goal and the rate in radians a second; was the goal, the current direction and turns a second */
 	void LookTick(float);
 	/* @socom-skeleton end 5CLook */
 };
@@ -782,7 +782,7 @@ class CSealStats
 public:
 	/* 72 bytes in SOCOM 2: 16-bit counters (they were words) */
 	u16 m_headshots; /* +0x0 (s2) */
-	u16 m_unk_02; /* +0x2 (s2): cleared only */
+	u16 m_headhits; /* +0x2 (s2): the hits in the head taken (ReportWeaponHitDamage 0x2dc510 (s2)) */
 	u16 m_hits; /* +0x4 (s2) */
 	u16 m_team_hits; /* +0x6 (s2): new: the hits on one's own team (Hit). guess: the name */
 	u16 m_shots; /* +0x8 (s2) */
@@ -816,8 +816,7 @@ public:
 	u16 m_unk_40; /* +0x40 (s2): cleared only */
 	u16 m_second_mvps; /* +0x42 (s2): new: SecondMvp. guess: the name */
 	f32 m_hit_percent; /* +0x44 (s2) */
-	/* interim, until parts 3 and 4 rewrite the counting: SOCOM 2 dropped these */
-	s32 m_headhits;
+	/* interim, until part 3 rewrites the counting: SOCOM 2 dropped these */
 	s32 m_iRoundsWon;
 	s32 m_iRoundsTied;
 
@@ -840,7 +839,7 @@ public:
 	void Death(const CZSealBody &);
 	void DeductKill(const CZSealBody &);
 	void HeadShot(const CZSealBody &);
-	void Hit(const CZSealBody &);
+	void Hit(const CZSealBody &, const CZSealBody &); /* the shooter and, new in SOCOM 2, the one hit */
 	void Kill(const CZSealBody &);
 	void Reset();
 	void IncrTimesSeen(int);
@@ -897,7 +896,6 @@ public:
 	static void InitLookAnims();
 
 	void Destroy();
-	static bool DestroyAimAnims(); /* static: CMission::Close 0x1f7460 passes no object */
 	void DeleteCameraEffectsNode();
 
 	/// -------------------------------------------
@@ -937,26 +935,6 @@ public:
 	/// -------------------------------------------
 
 	f32 SetHealth(f32 health);
-	void SetArmor(f32 armor, DAMAGE_LOCATION location);
-
-	int GetHeadDamage(f32 headDmgOld, f32 headDmgNew);
-	int GetBodyDamage(f32 bodyDmgOld, f32 bodyDmgNew);
-	int GetArmDamage(f32 armDmgOld, f32 armDmgNew);
-	int GetLegDamage(f32 legDmgOld, f32 legDmgNew);
-
-	bool DamageHead(f32 damage, f32 damageMax);
-	bool DamageBody(f32 damage, f32 damageMax);
-	bool DamageLArm(f32 damage, f32 damageMax);
-	bool DamageRArm(f32 damage, f32 damageMax);
-	bool DamageLLeg(f32 damage, f32 damageMax);
-	bool DamageRLeg(f32 damage, f32 damageMax);
-
-	bool DamageHead(CZProjectile* projectile);
-	bool DamageBody(CZProjectile* projectile);
-	bool DamageLArm(CZProjectile* projectile);
-	bool DamageRArm(CZProjectile* projectile);
-	bool DamageLLeg(CZProjectile* projectile);
-	bool DamageRLeg(CZProjectile* projectile);
 
 	void AdrenalineIncr(f32 increase);
 
@@ -1001,12 +979,10 @@ public:
 	void HandleBloodDrip(f32 delta);
 	void HandleBombDefuse();
 	void HandleDamage(CZProjectile* projectile);
-	void HandleDamageExplosive(CZBodyPart* part, DAMAGE_LOCATION location);
-	void HandleDamageNonExplosive(CZBodyPart* part, DAMAGE_LOCATION location);
 	s32  HandleFallingDamage(f32 impactForce); // TODO: Figure out what this function returns
 	void HandleFootfallSound(CPnt3D* position);
 	void HandleGrenadeExplosion();
-	void HandleKiller(s32 killerIndex);
+	void HandleKiller(s32 killerIndex, bool stealth); /* SOCOM 2: the second argument: the weapon is a stealth one. guess: the name */
 	void HandleLanding(f32 impactForce);
 	void HandlePickupAck(s32 param_1, u16 pickupIdx, void* pickupAck); // TODO: Figure out wtf the AckUnion type is
 	void HandlePickupAmmoInstance(void* pickup); // TODO: Create the CPickup type
@@ -1015,7 +991,6 @@ public:
 	void HandleSealStep();
 	void HandleSliding(f32 delta);
 	void HandleSmokeAndGas(zdb::IntersectStruct* intersection, const void* material, const CPnt3D* position); // TODO: Create the CMaterialEx type
-	void HandleStunFromHit(EQUIP_ITEM itemType, const CPnt3D* position, const f32* strength); /* release: the third argument (a3; 0x2a0380 (release)); guess: its type and name */
 	void HandleWater(zdb::IntersectStruct* intersection, const void* material, const CPnt3D* position); // TODO: Create the CMaterialEx type
 	static void HandleWeaponEvent(CZProjectile* projectile, u32 eventIdx, void* eventData); /* static: the weapon event callback ReInitDatabaseHandles registers (0x293bc0) */
 	bool HandleWeaponIntersect();
@@ -1086,7 +1061,7 @@ public:
 	CPnt3D pi_diTail; /* +0x2f0 (s2) */
 	s32 pi_diIntersectHandle[1]; /* +0x2fc (s2) */
 	s32 pa_diIntersectHandle; /* +0x300 (s2) */
-	std::vector<zdb::IntersectStruct*> m_volumetricAltitudes; /* +0x304 (s2) */
+	std::vector<zdb::IntersectStruct> m_volumetricAltitudes; /* +0x304 (s2): by value (SOCOM 1: pointers) */
 
 	f32 m_dT; /* +0x310 (s2) */
 	f32 m_alt; /* +0x314 (s2) */
@@ -1178,7 +1153,7 @@ public:
 	CZSealBody* m_carry; /* +0xeb0 (s2) */
 	CAiDecay* m_adrenaline; /* +0xeb4 (s2) */
 	CNodeAction* m_prev_nodeaction; /* +0xeb8 (s2) */
-	CEntity *m_mounted; /* +0xebc (s2): new: the turret or vehicle the seal is mounted on, NULL for none; nothing sets it before MountTurret is written (part 4). guess: the name */
+	CEntity *m_mounted; /* +0xebc (s2): new: the turret or vehicle the seal is mounted on, NULL for none; nothing sets it before MountTurret is written (part 3). guess: the name */
 	s32 m_mounted_item; /* +0xec0 (s2): new: the kit item held when the seal mounted a turret (MountTurret). guess: the name */
 
 	CCompassAnchor* m_mpbomb_anchor; /* +0xec4 (s2) */
@@ -1306,7 +1281,7 @@ public:
 	u32 m_remote_died : 1; /* bit 5, new: TickRemoteState sets it, PreTick reads it. guess: the name */
 	u32 m_snake_jump : 1; /* bit 6, new: Jump sets it, UpdateAiMapLoc hands it to CAiPath::AddSnakePoint (flag 8), PreTick clears it. guess: the name */
 	u32 m_unused_bits : 1;
-	u16 m_ladder_id; /* +0x105e (s2): the index of the ladder held, 65535 for none, as in the release: every reader and writer takes the whole halfword (StartLadderClimb 0x2eaa70, ReleaseLadder 0x2d8290, IsOnLadder 0x2d8200). name: the user's decision, row M191 */
+	u16 m_ladder_id; /* +0x105e (s2): the index of the ladder held, 65535 for none, all 16 bits as in the release (HandleClimbAsk 0x2ea478, ReleaseLadder 0x2d8334 (s2)); name: the user's decision, row M191 */
 
 	CQuat m_fwdlook; /* +0x1060 (s2): release: +0xf60 -> +0xf90 */
 	f32 m_zoomval; /* +0x1070 (s2) */
@@ -1371,10 +1346,7 @@ public:
 	bool m_take_snapshot; /* parts 3 and 4 set it still; nothing reads it */
 	bool m_new_stats; /* zFTS (fts_net_seal.cpp) */
 	u32 m_full_update_time; /* zFTS (fts_net_seal.cpp) */
-	f32 m_movespeedmod; /* parts 3, 4, 9, as the next three: SOCOM 2's damage does not slow the seal or widen the reticule */
-	f32 m_encumbmod;
-	f32 m_damagemod;
-	f32 m_retmods;
+	f32 m_movespeedmod; /* part 9 (seal_control.cpp reads it): always 1 now: neither damage nor load slows the seal in SOCOM 2 */
 	/* @socom-skeleton decl 10CZSealBody */
 public:
 	virtual ~CZSealBody();
@@ -1419,7 +1391,7 @@ public:
 	void QueueAltitudeCheck(); /* 0x2ad2d0 (release), seal_env.cpp; the user's name, row 161 */
 	static void FreeAltitudeBatch(); /* 0x2b1750 (release), seal_env.cpp; the user's name, row 164 */
 	bool CanUsePickup(); /* 0x2a5800 (release); the user's name, row 155 */
-	void ApplyFall(zdb::IntersectStruct *, float *, bool); /* 0x2abe70 (release); the user's name, row 158 */
+	void ApplyFall(zdb::IntersectStruct *, float *, bool, float); /* 0x2abe70 (release); the user's name, row 158; SOCOM 2: the old altitude too */
 	/* the release's new members of seal_body.cpp (zSeal part B); names: the user's decisions */
 	void ResetGear(); /* 0x279bc0 (release); row 135 */
 	CZBodyAnimBlend * AlignToRestrainBuddy(CZSealBody *); /* 0x27a420 (release); row 136 */
@@ -1480,7 +1452,6 @@ public:
 	void Animate();
 	void ConfigureWeaponAnim(CZSIScriptCommon *);
 	float SetVertical();
-	void GetRootPos(float, CPnt3D &);
 	void Post();
 	void SetPartAsGear(CZBodyPart *, CCharacterGear *);
 	void ConfigureAuxPartAnim(CZSIScriptCommon *);
@@ -1602,21 +1573,21 @@ public:
 	void RemoteRespawn(bool);
 	zdb::IntersectStruct * SealGetIntersect(const CPnt3D *, const CPnt3D *);
 	zdb::IntersectStruct * SealProcessAltitude(zdb::DiIntersect *, const CPnt3D *, float);
-	float GetTerrainMotionFactor(); /* SOCOM 1's; interim, for seal_ai.cpp (part 7) */
-	float GetTerrainMotionFactor(float, float, float &, float &); /* 0x2c0150 (s2): the strafe and the forward throttle, their shares */
+	float GetTerrainMotionFactor(); /* port, interim: SOCOM 1's (part 7 calls it) */
+	float GetTerrainMotionFactor(float strafe, float forward, float &side, float &rest); /* 0x2c0150 (s2): the speed */
 	void HandleWater(zdb::IntersectStruct *, const CMaterialEx *, const CPnt3D *, bool); /* release: a fourth argument (t0), whether the body was in water before the query (0x2b14e4 (release)) */
 	void HandleSmokeAndGas(zdb::IntersectStruct *, const CMaterialEx *, const CPnt3D *);
 	zdb::IntersectStruct * SealGetAltitude(CPnt3D *, float);
-	bool CheckDIFwd1(float &, float &, float &); /* 0x2a1bb0: 1 when sliding along the hit */
+	void CheckDIFwd1(float &, float &); /* 0x2ed6d0 (s2): two throttles, no answer (0 in v0 on every way) */
 	bool CanTraverse(CDIType); /* 0x2a1850: v0 = 0/1 */
 	bool PlaceLaterally(CPnt3D *, CPnt3D *, CPnt3D *, bool); /* 0x2a15d0 returns 0/1 (placed; was void) */
 	float HomingTick(float *); /* release: the dot product out (NULL from Tick_0) and the step's horizontal length back (0x2aed50 (release)); was void () */
-	float ImpactFront(zdb::IntersectStruct *, CPnt3D *);
+	bool ImpactFront(zdb::IntersectStruct *, CPnt3D *); /* 0x2eb3e0 (s2): whether a climb starts (was the facing) */
 	void AlignForClimb(bool, CPnt3D &, CPnt3D &, CPnt3D *);
 	CZBodyAnimBlend * PreClimbLadderDown();
 	void AlignForPickup(CPnt3D *, CPnt3D *, CPnt3D *); /* release: the model refpoint first (0x2ad9a0 (release); was BuddyPickupRefpoint inside) */
-	bool PostCheckDILadder(float &, float &, float &); /* 0x2a01d0: Tick 0x255b30 tests v0 */
-	bool CheckDILadder(float &, float &, float &); /* 0x29ff80: PostCheckDILadder returns its v0 */
+	bool PostCheckDILadder(); /* 0x2a01d0: Tick 0x255b30 tests v0; 0x2ea150 (s2): no throttles */
+	bool CheckDILadder(); /* 0x29ff80: PostCheckDILadder returns its v0; 0x2e9fc0 (s2): no throttles */
 	void Slide(zdb::IntersectStruct *);
 	void SetWepHit(zdb::IntersectStruct *);
 	void PreCheckDIDown();
@@ -1630,11 +1601,10 @@ public:
 	CPnt3D * GetLookDir() const;
 	void ApplyEyeLookAnim();
 	void ApplyBlinkAnim();
-	void PitchAnim(CPnt3D *, CPnt3D *);
+	void PitchAnim(CPnt3D *); /* SOCOM 2: the goal alone */
 	void HandleWepHit();
 	void HandleDamageExplosive(CZProjectile *, CZBodyPart *, DAMAGE_LOCATION);
-	void HandleDamageNonExplosive(CZProjectile *, CZBodyPart *, DAMAGE_LOCATION);
-	void SetMoveWeaponEncumbMod();
+	void HandleDamageNonExplosive(CZProjectile *, CZBodyPart *, DAMAGE_LOCATION &); /* SOCOM 2: tells the part's location */
 	void CheckDIShoot(CPnt3D *, CMatrix *);
 	zdb::IntersectStruct * GetReticuleDi();
 	CZSealBody * GetReticuleSeal();
@@ -1651,7 +1621,7 @@ public:
 	bool CanChangeItem(); /* 0x299360: 0/1 */
 	bool CanUseBodyCarry(CZSealBody *); /* 0x299170: PerformProximityActions tests v0 */
 	void AimWeapon();
-	bool Reload(); /* release: returns 0/1 (0x2a58c0 (release)); was the pushed blend */
+	bool Reload(bool pump = false); /* release: returns 0/1 (0x2a58c0 (release)); was the pushed blend. SOCOM 2: pump: a shotgun is pumped, not loaded (guess: the name). port: the default for the callers of part 5 */
 	bool CanFire(); /* 0x298ad0: 0/1 */
 	bool IsThrowing(bool); /* 0x298a10: 0/1 */
 	bool IsReloading(); /* 0x298930: 0/1 */
@@ -1659,13 +1629,12 @@ public:
 	void ChangeToPistolMode(bool);
 	void ChangeToRifleMode(bool);
 	bool ChangeWeapon(SEAL_ITEM, SEAL_ITEM, bool); /* 0x297060: 0/1; release: the third argument, the kit's m_requested_from_pickup (0x2a3784, CZKit::PreTick 0x2b9770 (release)) */
-	void PostChangeWeapon(SEAL_ITEM);
+	void PostChangeWeapon(SEAL_ITEM, SEAL_ITEM from = (SEAL_ITEM)0); /* the item changed from: only the launcher counts. port: the default for the callers of part 2 */
 	void UpdateHealth(DAMAGE_LOCATION, SEAL_DEATH_TYPE);
 	bool GetHudHitFlag(); /* 0x2941d0: test and clear m_hudwashit */
 	bool HudUpdateViewCone(); /* 0x2941a0: 0/1 in v0 */
 	void SetHudHitFlag();
-	void HandleStunRecovery(STUN_TYPE);
-	void HandleStunDamage(STUN_TYPE, float, const CPnt3D *);
+	void HandleStunDamage(EQUIP_ITEM, const CPnt3D *, const f32 *); /* SOCOM 2: the item, the place, a blast's strength */
 	void AddVehicleImpact(float, STUN_TYPE, const CPnt3D *); /* 0x2df8c0 (s2), new (CVehicle::CollideCharacters) */
 	void DamageAllLocations(float); /* 0x2e60a0 (s2), new (CVehicle::CollideCharacters) */
 	void TickStun(float);
@@ -1674,22 +1643,12 @@ public:
 	static void Uninit_ReInitDatabaseHandles();
 	void GetHeadParams(CPnt3D *, CPnt3D *);
 	void CheckForRegionTrigger(unsigned int);
-	void WeaponHitAnim(AnimType, SEAL_STATE, bool);
-	void ReportWeaponHitDamage(int, int, DAMAGE_LOCATION, float, float, bool, unsigned char);
+	void WeaponHitAnim(AnimType, SEAL_STATE);
+	void ReportWeaponHitDamage(CZProjectile *, int, int, DAMAGE_LOCATION, float, float, bool, unsigned char);
 	void GetMPStats(MPSealStats *, bool);
-	void SetMPStats(MPSealStats *, bool);
 	void RemoteWeaponDamageVictim(DAMAGE_LOCATION, float, float, CZSealBody *, CZSealBody *, unsigned char, bool);
 	void RemoteWeaponDamageNonVictim(DAMAGE_LOCATION, CZSealBody *, CZSealBody *, unsigned char, bool);
-	void SetBodyDamage(int);
-	void SetHeadDamage(int);
-	void SetLArmDamage(int);
-	void SetRArmDamage(int);
-	void SetLLegDamage(int);
-	void SetRLegDamage(int);
-	float FindHighestProximityDamage(CZProjectile *);
 	int GetNumExplosiveHits(CZProjectile *);
-	DAMAGE_LOCATION DamageRandomLocation(CZProjectile *); /* 0x28f490 returns the location (HandleGrenadeExplosion keeps the last) */
-	void SetArmor(DAMAGE_LOCATION, float);
 	AnimType FindRandomDeathAnim(DAMAGE_LOCATION, bool *); /* 0x28ee80: PreTick 0x2565c0 passes v0 to WeaponHitAnim as the AnimType */
 	AnimType FindRandomDamageAnim(DAMAGE_LOCATION, bool *); /* 0x28ebb0 returns the anim (lh v0; -1 none) */
 	void DropAllItems();
@@ -1698,7 +1657,7 @@ public:
 	void HandlePickupAmmoInstance(CPickup *);
 	void HandlePickupEquip(CPickup *);
 	void PickupItem(CPickup *);
-	void RemotePickupItem(CPickup *);
+	CPickup * PlantSatchel(); /* 0x2da530 (s2), new */
 	static void FillNetworkAmmoPickupValues(CZAmmoPickupInstance *, int *, unsigned short *, unsigned short *);
 	void CreateNetWeaponPickup(unsigned short, unsigned int, CPnt3D *, CQuat *);
 	void CreateNetAmmoPickup(unsigned short, unsigned short *, unsigned short *, unsigned int, CPnt3D *);
@@ -1746,7 +1705,12 @@ public:
 	static float m_delayed_footbomb_creation_pos[3];
 	static CZAnim* m_dropanim; /* drop_item (ReInitDatabaseHandles) */
 	static CZAnim* m_dropbombanim; /* release: new static, drop_footbomb (0x48ddf8 (release)); name: the user's decision, row M193 */
+	static CZAnim* m_dropsatchelanim; /* 0x55970c (s2), new: PlantSatchel plays it; nothing sets it but to NULL. guess: the name */
 	static CZAnim* m_fallwateranim; /* release: new static, seal_fall_in_water (0x48ddfc (release)); name: the user's decision, row M194 */
+	static CSnd* m_ladder_slide_sound; /* 0x5595b0 (s2), new: ~LADDER_SLIDE (ReInitDatabaseHandles; Tick plays it). guess: the four names */
+	static CSndInstance* m_ladder_slide_sndinst; /* 0x5595b4 (s2), new */
+	static CSnd* m_nvg_on_sound; /* 0x5595b8 (s2), new: .NV_GOGGLES_ON (SetCurZoomState plays it) */
+	static CSnd* m_nvg_off_sound; /* 0x5595bc (s2), new */
 	static CSnd* m_heartbeat_sound[3]; /* SND_HEARTBEAT_SLOW / MEDIUM / FAST_LOOP (OpenHeartbeatSounds 0x24d8a0) */
 	static unsigned char m_renderShadow;
 	static CZAnim** m_sealstep; /* per material: seal_footfall_<material> (calloc, ReInitDatabaseHandles) */
@@ -1816,7 +1780,6 @@ public:
 	/* seal_env.cpp, part 4 */
 	bool CheckQueuedAltitude(const CPnt3D *); /* 0x2d5880 (owner seal_anim.cpp) */
 	bool ApplyVerticalAnim(CPnt3D *); /* 0x2d62f0 */
-	bool PlantSatchel(); /* 0x2da530; guess: the return type (a pickup or 0) */
 	AnimType RandomDeathAnim(u8, u8); /* 0x2db260: the damage location, the stance */
 	void HandleSmokeDamage(); /* 0x2db470 */
 	void HandleGasDamage(); /* 0x2db4c0 */
@@ -1827,13 +1790,32 @@ public:
 	bool DamageLocation(DAMAGE_LOCATION, CZProjectile *); /* 0x2dfe40 */
 	bool ChangeFromLauncher(SEAL_ITEM); /* 0x2e0e50 */
 	bool ChangeToLauncher(SEAL_ITEM); /* 0x2e0fe0 */
-	bool PushTurretExitAnim(SEAL_STANCE); /* 0x2e1150; guess: the parameter's type */
-	bool PushTurretAnim(SEAL_STANCE); /* 0x2e1250; guess: the parameter's type */
+	bool PushTurretExitAnim(SEAL_ITEM); /* 0x2e1150 */
+	bool PushTurretAnim(SEAL_ITEM); /* 0x2e1250 */
+	/* port: the move of a gun to another part's node, which the ELF inlines at every weapon change: nothing without a model;
+	 * the anims' part of that number (-1: none) becomes slot (SetPart); the part no longer blends */
+	void HangGun(CZBodyPart *gun, CZBodyPart *parent, int id, CZBodyPart *slot)
+	{
+		if (gun->m_node == NULL)
+			return;
+
+		gun->m_parent->m_node->DeleteChild(gun->m_node);
+		gun->m_parent = parent;
+		gun->m_parent->m_node->AddChild(gun->m_node);
+
+		if (id != -1)
+			SetPart(id, slot);
+
+		gun->m_blendme = 0;
+	}
 	void ShowProjectile(); /* 0x2e1a50: the kit's */
 	bool IsUsingTurret(); /* 0x2e2870 */
 	bool CanUseTurret(); /* 0x2e2880 */
 	static void HandleClimbOK(u8, u32); /* 0x2ea1d0: the kind and the ladder of the CLIMB_REQUEST answered; no this */
 	void HandleClimbAsk(u8, u16); /* 0x2ea3d0 */
+	/* port: the ladder taken by a seal that holds none, which the ELF inlines (HandleClimbOK, HandleClimbAsk, StartLadderClimb): whether the
+	 * seal holds it now */
+	bool TakeLadder(u32 index);
 	bool StartLadderClimb(u32); /* 0x2eaa70: the ladder's index */
 	void ClearStaleWallHit(bool); /* 0x2ec5f0 */
 	void ScaleThrottlesBySlope(float *, float *); /* 0x2ee1b0 */
@@ -2797,6 +2779,7 @@ public:
 	void SelectFireParams();
 	unsigned char CanAttack(CEntity *);
 	void SetSprayTimer(float);
+	bool IsAttackTimerDone(f32); /* 0x2a4b50 (s2), new */
 	unsigned char AttackTick(float, bool);
 	bool CanEngageTarget(); /* release 0x26bc70, new */
 	unsigned char FireWhenReady(AI_FIREPARAMS &, float);

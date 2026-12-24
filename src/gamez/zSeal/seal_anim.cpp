@@ -668,26 +668,37 @@ void CZSealBody::ConfigureWeaponAnim(CZSIScriptCommon *anim)
 
 /* @socom-skeleton stub SetVertical__10CZSealBodyFv */
 /* release 0x277610: deviating; source unchanged; IsCurrentBlend inline (removed as a function), GetPosW reads CEntity's cached m_posW (zEntity); members at the release's offsets */
-/* s2_proto 0x2d5a50: deviating; a pending skeleton fix is the same; the root's height counts on the first frame only for an anim that has flag 0x20 and is not ClimbOffLadder; the root is only lowered to 11.487 while the anim's motion counts. Two of its steps wait for part 4, see below */
+/* s2_proto 0x2d5a50: deviating; a pending skeleton fix is the same; the root's height counts on the first frame only for an anim that has flag 0x20 and is not ClimbOffLadder; the root is only lowered to 11.487 while the anim's motion counts; a fall anim and a dive leave the altitude to ApplyFall and ApplyVerticalAnim (seal_env.cpp); a seal on the ground asks for an altitude check */
 float CZSealBody::SetVertical()
 {
-	/* interim, until part 4 (seal_env.cpp) is SOCOM 2's: the ELF first returns the altitude while m_in_fall_anim is set and
-	 * for DiveToProne, whose altitude its MoveVertical (0x2d5ec0 (s2)) and ApplyVerticalAnim (0x2d62f0 (s2)) work out, and
-	 * asks for an altitude check (m_altitude_queued = 1) for DiveToProne in the fall anim and, without vertical motion, for
-	 * a seal that is not airborne. Our MoveVertical is still the release's, so that the ladder slide's descent and the
-	 * altitude of a fall stay here, and nothing would clear the two flags */
-	/* 0x26cb90: the next height. Without vertical anim motion: the altitude (a pending
-	 * skeleton fix lifts the root so the skeleton stays at its world height, at least the
-	 * altitude). With it (climbs, ladders, falls): the anim's root motion (a ladder slide
-	 * falls by the descent) added to the node height (from the root's offset over the
-	 * standing root height 11.487 on the first frame); falls take the altitude from it; the
-	 * root is pinned at 11.487. */
+	/* 0x26cb90: the next height. A dive and a fall anim: the altitude. Without vertical anim
+	 * motion: the altitude too (a pending skeleton fix lifts the root so the skeleton stays at
+	 * its world height, at least the altitude). With it (climbs, ladders): the anim's root
+	 * motion added to the node height (from the root's offset over the standing root height
+	 * 11.487 on the first frame); the root is pinned at 11.487. m_altitude_queued asks
+	 * ProcessQueuedAltitude to put the body on the ground it finds */
+	if (IsCurrentBlend((AnimType)AnimTypes::DiveToProne))
+	{
+		if (m_in_fall_anim)
+			m_altitude_queued = 1;
+
+		return m_alt;
+	}
+
+	if (m_in_fall_anim)
+		return m_alt;
+
 	if (!UseVelY())
 	{
 		m_used_vel_y = 0;
 
 		if (!m_fix_skel_y)
+		{
+			if (!m_airborne)
+				m_altitude_queued = 1;
+
 			return m_alt;
+		}
 
 		CZBodyPart *root = GetRootPart();
 		m_fix_skel_y = 0;
@@ -719,32 +730,17 @@ float CZSealBody::SetVertical()
 		return m_alt;
 	}
 
-	f32 dy;
-
-	if (IsCurrentBlend((AnimType)AnimTypes::LadderSlide))
-		dy = -m_descent * m_dT;
-	else
-		dy = m_velM.y * m_dT;
-
+	f32 dy = m_velM.y * m_dT;
 	CZBodyPart *root = GetRootPart();
 	f32 y;
-	/* the anim moves the body itself: forwards, or off a ladder. Inline twice in the ELF (and in part 4's
+	/* the anim moves the body itself: forwards, or off a ladder. Inline twice in the ELF (and in
 	 * ApplyVerticalAnim) */
 	bool moves = (UseVelY() && (m_blends.Top()->m_flags & 0x20) == 0) || IsCurrentBlend(AnimType::animTypeClimbOffLadder);
-
-	/* interim, until part 4: the ELF has returned above for these. The release's rule stays for them (the root's height
-	 * counts on the first frame, then the root is pinned), or a thrown seal lies up to 8 below the ground when he lands */
-	if (IsCurrentBlend((AnimType)AnimTypes::FallForward01) || IsCurrentBlend((AnimType)AnimTypes::FallBackward01)
-		|| IsCurrentBlend((AnimType)AnimTypes::LadderSlide) || IsCurrentBlend((AnimType)AnimTypes::DiveToProne))
-		moves = false;
 
 	if (m_used_vel_y || moves)
 		y = dy + GetPosW()->y;
 	else
 		y = (root->m_pos.y + (dy + GetPosW()->y)) - 11.487f; /* 0x26cd18: root y + (dy + pos y) */
-
-	if (IsCurrentBlend((AnimType)AnimTypes::FallForward01) || IsCurrentBlend((AnimType)AnimTypes::FallBackward01))
-		m_alt = (y + 11.487f) - root->m_pos.y;
 
 	if (!moves || !(root->m_pos.y <= 11.487f))
 		root->m_pos.y = 11.487f; /* 0x4137cac0 */
@@ -756,7 +752,7 @@ float CZSealBody::SetVertical()
 /* s2_proto 0x2d5880: new; before the answer of a queued altitude check is taken: a seal that far above it is airborne, and the anim of a fall or a jump ends once the seal is down at it */
 bool CZSealBody::CheckQueuedAltitude(const CPnt3D *ground)
 {
-	/* returns whether the seal is airborne. Its caller is part 4's ProcessQueuedAltitude (0x2e96f0 (s2)) */
+	/* returns whether the seal is airborne. Its caller is ProcessQueuedAltitude (0x2e96f0 (s2)) */
 	f32 touch = theCharacterDynamics.m_groundTouchDistance;
 
 	if (IsCurrentBlend((AnimType)AnimTypes::DiveToProne) && !(m_alt < ground->y + touch))
@@ -811,17 +807,6 @@ void CZSealBody::Post()
 		part->m_node->SetPosition(part->m_pos.x, part->m_pos.y, part->m_pos.z);
 		part->m_node->SetRotation(part->m_rot);
 	}
-}
-
-/* port: no symbol - interim, until part 4 (seal_env.cpp, whose MoveHoming still asks): SOCOM 2 has no GetRootPos */
-void CZSealBody::GetRootPos(float t, CPnt3D &pos)
-{
-	/* 0x26cae0: the top blend's representative anim's base part position at time t */
-	CZSIScriptCommon *anim = m_blends.Top()->Representative()->m_anim;
-	f32 f = t * (f32)anim->m_nFrames;
-	f32 key = floorf(f);
-	s32 a = (s32)key;
-	anim->m_root_object->GetPosRaw(a, a + 1, f - key, &pos);
 }
 
 /* The rest of this unit in SOCOM 2: literals */

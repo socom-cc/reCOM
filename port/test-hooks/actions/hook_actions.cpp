@@ -3,7 +3,7 @@
  * never compiled by port/CMakeLists.txt. It may use `#define private public` to reach game internals
  * and rewrites game state for the test: its results are behaviour checks, never matching evidence. */
 /* TEST HOOK (test only): node-action boots. Wraps CameraZoom::AttachSeal and
- * CZSealBody::GetTerrainMotionFactor (both called across units, so --wrap sees them).
+ * CZSealBody::PostCheckDIDown (both called across units, so --wrap sees them).
  * - AttachSeal: lists CNodeAction::m_actions (node, world position, type, valve, range, anims,
  *   icon, text) and the nearest few DI polys of app flags 4 and 5; puts the player in front of
  *   the phase-0 target, facing it.
@@ -12,7 +12,7 @@
  *   the wall-like ones at least 15 high)
  *   poly with those app flags) or "n<node>:<gap>" (the biggest wall-like DI poly under that
  *   node, else the node's origin).
- * - Per player frame (GetTerrainMotionFactor): anim changes and every 15th frame the position,
+ * - Per player frame (PostCheckDIDown): anim changes and every 15th frame the position,
  *   the forward hit's app flags, the action masks / display and the reticule action. */
 #include <map>
 #include <string>
@@ -92,7 +92,7 @@ static void markcam_tick()
 #endif
 
 extern "C" void __real__ZN10CameraZoom10AttachSealEP10CZSealBody(CZSealBody *seal);
-extern "C" float __real__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body);
+extern "C" bool __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr);
 
 namespace
 {
@@ -564,8 +564,9 @@ extern "C" void __wrap__ZN10CameraZoom10AttachSealEP10CZSealBody(CZSealBody *sea
     go_phase(player, 0);
 }
 
-extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body)
+extern "C" bool __wrap__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr)
 {
+    bool on_ground = __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(body, thr_fb, thr_strafe, thr_lr);
     if (body == ftsGetPlayer())
     {
         CPad *pad = CInput::m_pads[0];
@@ -603,7 +604,7 @@ extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *bo
         }
     }
 
-    return __real__ZN10CZSealBody22GetTerrainMotionFactorEv(body);
+    return on_ground;
 }
 
 /* reticle diagnostic (node phases): every 20th CheckDIShoot re-runs its ray and lists the hits */

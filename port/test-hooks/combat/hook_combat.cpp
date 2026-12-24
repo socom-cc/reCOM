@@ -4,7 +4,7 @@
  * and rewrites game state for the test: its results are behaviour checks, never matching evidence. */
 /* TEST HOOK (test only): socom-port-enemyai2, enemy combat behaviour in m8.
  * Wraps scePadRead (SELECT skips the mission cameras: hook_skipcams.h; R1 pulses for the fire test),
- * CameraZoom::AttachSeal (census; player invincible), CZSealBody::GetTerrainMotionFactor (player
+ * CameraZoom::AttachSeal (census; player invincible), CZSealBody::PostCheckDIDown (player
  * frames after the cameras) for timed tests, each watched by the test camera (hook_freecam.h):
  *   fire  (SOCOM_HOOK_FIRE_AT): the awake enemy nearest the player is E; the player is put 80
  *         behind E (12 to its side) facing past E's side and fires R1 pulses for 120 frames, so
@@ -55,7 +55,7 @@
 #endif
 
 extern "C" void __real__ZN10CameraZoom10AttachSealEP10CZSealBody(CZSealBody *seal);
-extern "C" float __real__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body);
+extern "C" bool __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr);
 extern "C" int __real_scePadRead(int port, int slot, unsigned char *rdata);
 
 namespace
@@ -304,8 +304,9 @@ extern "C" void __wrap__ZN10CameraZoom10AttachSealEP10CZSealBody(CZSealBody *sea
     SOCOM_PORT_TRACE("HOOK: census %d seals, player %s team 0x%x (invincible)", g_nseals, nm(player), player->m_team);
 }
 
-extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *body)
+extern "C" bool __wrap__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *body, float &thr_fb, float &thr_strafe, float &thr_lr)
 {
+    bool on_ground = __real__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(body, thr_fb, thr_strafe, thr_lr);
     if (body == ftsGetPlayer() && !skipcams_busy())
     {
         static int frame = 0;
@@ -563,5 +564,5 @@ extern "C" float __wrap__ZN10CZSealBody22GetTerrainMotionFactorEv(CZSealBody *bo
         }
     }
 
-    return __real__ZN10CZSealBody22GetTerrainMotionFactorEv(body);
+    return on_ground;
 }
