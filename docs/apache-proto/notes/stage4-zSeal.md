@@ -9,7 +9,7 @@ Addresses are SOCOM 2's unless tagged.
 | 2 | `seal_body`, `seal_anim`, `seal_dyn` | written and checked 2026-12-23 |
 | 3 | `seal`, `seal_weapon` | SOCOM 1's |
 | 4 | `seal_env` | written and checked 2026-12-23 |
-| 5 | `seal_kit` | SOCOM 1's |
+| 5 | `seal_kit` | written 2026-12-23 |
 | 6 | `seal_tasks`, `seal_aifollow` | written and checked 2026-12-23 |
 | 7 | `seal_ai` | SOCOM 1's |
 | 8 | `seal_aistate`, `seal_aigroup`, `seal_airesponse`, `seal_aievent`, `seal_aiscan`, `seal_ailines`, `seal_aiturret`, `seal_aimoves` | SOCOM 1's |
@@ -33,7 +33,7 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 - Hold fire is a bit of the AI (`m_hold_fire`), not a valve. `SetHoldFire` and `InitAiBrain` write both; the readers of `m_valve_holdfire` are in `seal_ai` (7),
   `seal_aievent` (8) and `seal_unit` (9). `m_valve_shotat` and the two enumerators go with them.
   A script that sets "<node>_valve_holdfire" by name changes the valve only, while `AllowCommand` reads the bit.
-- `PlayRemoteMsg(seal, message)` is still called straight in `seal.cpp` (3: 0x28cd70), `seal_kit.cpp` (5: `Fire` 0x2fc680) and by zFTS's message handler; the target calls
+- `PlayRemoteMsg(seal, message)` is still called straight in `seal.cpp` (3: 0x28cd70) and by zFTS's message handler; the target calls
   `SendRemoteMsg` (0x31d1a0), which is written.
 - Stats: who a kill counts for is done (part 4: `HandleKiller`, `CSealStats`). Left: `UpdateMvpScore` +5, the second +1, planting and defusing +2, `UpdateTeamScores` (0x28a5b0), the net game's valves (3).
 
@@ -46,7 +46,8 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 
 **Part 3** (`seal`, `seal_weapon`)
 - `PreTick`: the fade that `SetFade` asks for (0x295880 to 0x295990). Until then a player who comes back in a network game stays invisible (`ReCreate` starts him at 0).
-- The constructor (0x2974a0): the launcher's part (0x297c34); its two lines for `m_check_player_collision` and `m_can_be_pushed` go, `CEntity`'s constructor sets both now.
+- The constructor (0x2974a0): the launcher's part (0x297c34); its two lines for `m_check_player_collision` and `m_can_be_pushed` go, `CEntity`'s constructor sets both now. From part 5: it also
+  clears `m_fade_priority` (0x297540), which `SetFade` compares, and `m_num_followers`, `m_input_hold`, `m_action_wait`, `m_remote_state`, `m_remote_state_time`, `m_hostile_anchor`; ours sets none of them. `m_recreated` is set.
 - `~CZSealBody` (0x296aa0): leaves the turret, `ResetGear`, removes the hostile anchor, deletes the parts of all five `m_weapons`; ours gives rifle, pistol and grenade back to the body, and a
   launcher's part would not be covered. It also sets every part to NULL whose id is `bodyPartMax` or more, -1 included, which is never freed then.
 - `IncrZoomState` over the new state 2. `BodyWepPart` is interim, `m_weapons` has the parts. `m_grenade`, `m_death_ticks`. `CreepTick`'s second argument.
@@ -59,23 +60,14 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 - `HandleSliding` (0x291e90) reads `m_slidetype`. `Tick` jumps itself (0x294c08, 0x294c8c): then the `Jump()` in `CheckDIFwd1` (`seal_env.cpp`) goes. `PreTick`'s test of `m_death_ticks` before `WeaponHitAnim`.
   `DismountTurret`, `MountTurret`: `AlignForPickup` calls the first. `UnpackStats` (`fts_net_seal.cpp`) still has SOCOM 1's packed stats.
 - `SetDescendantRenderGroup` in 0x2832d0. The voice library in 0x28cfb0 (`OnDeath`).
-- `OnDeath` begins with `CZKit::ThrowGrenadeOnDeath` (0x2f1070, at 0x28cfc4: a man killed while he throws) and, in a net game, `CZKit::ClearProjectiles` (0x2f1010, at 0x28cfe8). Ours calls neither.
+- `OnDeath` begins with `CZKit::ThrowGrenadeOnDeath` (0x2f1070, at 0x28cfc4: a man killed while he throws) and, in a net game, `CZKit::ClearProjectiles` (0x2f1010, at 0x28cfe8). Both are written; ours calls neither yet.
+- `CanThrow` (0x28e770): `HandleFireWeapon` asks it before a throw (0x2f6e44); the place has a comment.
 - `ExecuteAction_CQBAttack` (0x28c100): with the anim started, one stealth kill more (+0x5d8) and two stealth points (+0x5d0), but for one anim set (0x28c19c).
 - The jump: `Tick` jumps before it looks at walls (0x294c08); ours drops the jump in front of a wall, as SOCOM 1 did (`CheckDIFwd1`, interim).
 
 **Part 4** (`seal_env`): done; what stands in it until others are done is listed in its section.
 
-**Part 5** (`seal_kit`)
-- `Fire`; the walk over the mine list; `HandleRemotePlaceExplosive`: item 158 is placed and joins the list (0x2f4e8c), `SetHoldDetonation` for a proximity distance
-  above 0 (0x2f49dc). Then `SealItemOf` goes; `GetSealItem` (0x2f0f70) is written.
-- From part 2: `SetCurItemState` still raises and lowers the binoculars by anims (`RaiseBinoculars`, `LowerBinoculars`, gone in SOCOM 2); `AddRecoil` (0x2ba510) gets the weapon's recoil
-  from 0x2fa820, ours at the three places where SOCOM 1 set `m_recoilParam`.
-- Item numbers: `DETONATOR` 193, `DOUBLE_AMMO_LOAD` 194, the pistols 14 to 16; `KNIFE`, `RESTRAINTS`, `FLASHLIGHT`; plain numbers in `seal_kit.cpp`.
-- `PickupAmmo` (0x2f3ff8) also acknowledges own entries that were taken. `Reload(true)`, the shotgun's round by round loading, has no caller yet.
-- `m_placed_explosive` (0x2f4b8c, 0x2fd154, 0x3850d0, 0x385128); `SetDescendantRenderGroup` in 0x2fe3d0.
-- `Apply_LensEffects` (0x2f8fc0): the fade to white in 0.25 s when the effects go off (0x2f8fe8), the argument of `Particle::SetLensTint` 1 off, 0 on (0x2f900c, 0x2f9084).
-- `m_primary_firemode`: only `SetPrimaryFireMode` and the constructor write it yet; `FirstTickSetup`, `CycleFireMode`, `SetCurItemEnum` do too in the target. `SetCurReticule` answers bool. The projectile
-  index at +0x87c.
+**Part 5** (`seal_kit`): done; what stands in it until others are done is listed in its section ("Interim").
 
 **Part 6** (`seal_tasks`, `seal_aifollow`): done but for these points, which wait for others (more under "Part 6", "Interim").
 - The general commands `NVG_NOISE` (0x52) and `EXECUTE_ACTION` (0x55, 0x22c950), and the numbers from 0x3b on: zFTS.
@@ -87,6 +79,7 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 - `LadderClimbTick` (0x2a9650) calls `CanSlideLadderDown` and `SlideLadderDown` (0x2a9f98, 0x2a9fe0).
 - `SetStanceDelayed(-1.0)` draws 0.25 + 0.95 x a random share; ours 0.15 + 0.6. `PlayAiSound(sound, chance, flag)` (slot +0x24) answers bool, takes a chance and the
   radius of `GetEventRadius`; the orders call it with (-1, 1.0) there, ours keeps SOCOM 1's two arguments.
+- `AI_FIREPARAMS::setup` (0x29fb70): the launched grenades by number stop at 179; the F2000's (181 to 183) are not in it. The kit's `GetCurItem` gives it the grenade already.
 - `CSealCtrlAi`'s constructor (0x2b1210): the values it sets itself (`SetViewRange` 1000 and the rest). Ours keeps `m_reaction.m_none` = 1 after `SEAL_AI_PARAMS` has cleared it; the target leaves 0.
 - `AI_FIREPARAMS::reset` (0x29fe60) also sets `m_targetDist` 0 and `m_accuracy` 1.0; ours leaves them unset (the test found it).
 - `CAiSHostage` phases with part 8; `STATE_RESTRAINED` and `STATE_CORPSE` are interim names of 7 and 24.
@@ -133,6 +126,7 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
   `m_reset_aim` and `m_targeted` are interim. `AddNoise` at the target.
 - From part 6: `g_bControlsEnabled` (0x558274) is written by `ai::STOPALL`, but `CSealCtrl::PreTick`, `Tick` and `PostTick` do not ask it yet. The unit's places for its followers (`RefreshFollow` 0x320410): `OrderSeal` puts SOCOM 1's offset on the follow
   state after the order, which gives every follower the first place of the formation. `m_hold_up` has no reader left.
+- `PreTick` (0x2d13a0) clears the trigger power after a player's throw; until then `TickExplosives` does. `AllowCommand` for the detonator takes TGT_CLAYMORE (18); `SetupDetonator` still gives the item.
 - `TickAimPitch` (0x2cfbc0) sets throttle 3 (0x2cfe3c, 0x2cfedc). The controller's interim members; the slot `PerformCollisionActions` is gone.
 
 **Others, because of part 1**
@@ -144,6 +138,9 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 - Apps/FTS: `orders.cpp` takes SOCOM 1's names of orders by `orders_command_id`.
 - zFTS, from part 4: the messages for a climb (0x231b20 to 0x231b70, 0x231a30, 0x231a60). Until then `ImpactFront` calls `HandleClimbOK` straight, and nobody calls `HandleClimbAsk`.
 - zNetwork: `m_new_stats`, `m_full_update_time` (`fts_net_seal.cpp`).
+- zFTS, because of part 5: `CMission::Read` (0x2237f0) fills the four words of the night vision goggles (+0x17c to +0x188) that `SetCurItemByIndex` reads: whether the primary or the secondary weapon keeps the night vision on. Until then the world's night flag
+  alone decides. `DecrZoomState` (0x289890), `IncrZoomState` (0x289a40; both part 3) and `HandleNewZoom` (0x4b4f90) read them too.
+- Apps/FTS, because of part 5: `CHUDBitmapReticule` maps SOCOM 2's reticule numbers 7 and 9 to SOCOM 1's pictures 6 and 8.
 
 # Part 1: layouts, declarations, shared numbers, and nine files
 
@@ -255,7 +252,7 @@ lacks; `emu/` the tests (`b.sh` builds our side, `h.py` both sides and the stand
 ## Open points
 
 - Not run in PCSX2.
-- `LASETARGET` still asks for item 11 in `AllowCommand`, as the target does; what item 11 is in SOCOM 2 was not looked up.
+- `LASETARGET` asks for item 11 in `AllowCommand`, as the target does: the laser designator, in SOCOM 2's data too.
 
 # Part 2: the body's animations (`seal_body`, `seal_anim`, `seal_dyn`)
 
@@ -302,7 +299,7 @@ With SOCOM 1's weapon records (no "RecoilPct") the body is not kicked. With an a
 Every place says `interim` and names the part that ends it; the lists above have them by part.
 - `RestrainBuddy`: the push of STATE_RESTRAINED, the question `CanPushAiState(STATE_RESTRAINED)` for `CanRestrain(3)`, and `DropAllItems` (in the target only one who has surrendered gets here).
 - The turret (`DismountTurret`, four places). The fall, the ladder slide, `ApplyVerticalAnim`, the ladder's kinds of `ReplayPushBlend`, `Jump`'s tests, `GetRootPos` and `PostChangeWeapon`'s second argument are settled ("Part 4", "The seam with part 2").
-- Kept for callers of other parts: `GetAnimByType`, `LoopTime`, `m_take_snapshot`, `GetTerrainMotionFactor()` (7), `FindValidReticleGotoLoc`, `RaiseBinoculars`, `LowerBinoculars`, `DMENetInit`. The other helpers that part 1 named are gone.
+- Kept for callers of other parts: `GetAnimByType`, `LoopTime`, `m_take_snapshot`, `GetTerrainMotionFactor()` (7), `FindValidReticleGotoLoc`, `DMENetInit`. The other helpers that part 1 named are gone.
 
 ## Guesses
 
@@ -449,7 +446,7 @@ Part 2 was written beside this part and ended in places that only the two togeth
 - `HandleClimbOK` is called straight in a network game: zFTS has no message for it (0x231b20 to 0x231b70, 0x231a30, 0x231a60), so nobody calls `HandleClimbAsk`.
 - `UnpackStats` (`fts_net_seal.cpp`): SOCOM 1's packed stats. `UpdateTeamScores` (0x28a5b0) and the net game's valves are missing in the stats (3).
 - `ScanTick` (`seal_aiscan.cpp`, 8) turns SOCOM 1's turns a second into the radians that `SetLookDir` takes now.
-- `IsAttackTimerDone`: nothing sets `m_attack_time` yet (7). `AlignForPickup` leaves out `DismountTurret` (3). `Reload(true)` has no caller, the shotgun's round by round loading is the kit's (5).
+- `IsAttackTimerDone`: nothing sets `m_attack_time` yet (7). `AlignForPickup` leaves out `DismountTurret` (3). `Reload(true)` is `CZKit::AdvanceLauncherReload`'s (5).
 
 ## Touched outside the part
 
@@ -502,6 +499,131 @@ No marks but those named above.
 - Not run in PCSX2: walking, falling, ladders, climbing, water, doors and the actions in reach were not played.
 - Nothing may start a dive before part 3 has its end (`Tick` 0x294ce0, `ComputeNextPosition`). A body thrown by a car keeps the throw until the next hit, as in the target.
 - The ladder's climb in a network game waits for zFTS's messages.
+
+# Part 5: the kit (`seal_kit.cpp`)
+
+Map rows of the file: 166 functions (116 deviating, 39 new, 9 removed, 2 exact) and 97 data rows. Every deviating and new function was read in the instructions of `s2_proto.elf`, and the whole file once more
+against them at the end. Ghidra not used.
+
+Second agent (part 5): pending.
+
+## What SOCOM 2 changed
+
+**What is in the hand.** A launcher's fire mode is the item number of the grenade it launches (4 and up; SOCOM 1: the slot + 3). `GetCurItem`, `GetItemByIndex`, `GetItemAmmo` then give the grenade;
+`GetResolvedItem` gives the gun. A slot is found by `GetItemIndexWithAmmo`: the first of the item with a loaded magazine, else its last. Every user outside the kit was looked at: only the HUD's weapon menu needs the gun.
+
+**Changing.** `ChangeItemState` asks the body for what the change needs: guns and launchers are requested and changed by `PreTick`, other items hang on the hand at once. A magnifying zoom ends; the night
+vision goes off unless the mission or the item's kind keeps it. No encumbrance. The primary weapon's fire mode is kept over a respawn.
+
+**Firing.** A shot goes from the fire point to the aim point, for an AI or a mounted seal along the aim. A turret fires from its barrel. A weapon with one round a time shows the reload after a delay of its own
+(`SetReloadDelay`, `AdvanceLauncherReload`). The missile is hidden while it flies. Another seal's client gets one message (`SendRemoteMsg`).
+
+**Explosives.** C4 goes on the thing under the cross hairs, within about 20 units, when its damage breaks it (`HandleFireWeapon` keeps the spot, `TickExplosives` places). The mine (158) is new and joins
+`CZWeapon`'s list of mines; a charge whose ammunition has a proximity distance holds its detonation. The detonator comes with claymores, or in single player when the fireteam may be told to place one. A seal who dies with a grenade in the throw drops it live.
+
+**Picking up and dropping.** New items take the slots 2 to 4 only, and are left when those are full. Items that are dropped or used up close up the slots behind them. A launcher that is dropped stays in the kit without its rounds.
+In a network game a seal says which of his own entries he took back.
+
+**Reticule and scope.** A turret's own spread while mounted; the size also follows the pitching head; explosives and equipment have no spread. A thermal scope (195) shows another scope model.
+
+**Gone.** `GetWeapon`, `GetCurWeapon` (`GetItemByIndex`, `GetItemAmmo`), `EmptyAmmoCountTotal` (in line), `GetItemIndex(SEAL_ITEM)` (`FindItemOfClass`), `SetCurItemState` (`ChangeItemState`),
+`CurItemHasFiremodeGraphic` (`CurItemShowsAmmo`, another rule); for good: `GetTotalEnc`, `TickFlashlight`, `GetFiremodeName`.
+
+## Which data it can load
+
+The kit reads no file itself. The item numbers are those of SOCOM 2's `weapons.rdr` (`EQUIP_ITEM` in `zweapon.h`); its weapons, ammunition, sounds (`.GUN_EMPTY`, `~LSR_DES_LOCK`) and character models fit.
+With SOCOM 1's data nobody has a weapon at all (`stage4-zWeapon.md`), and its archives do not load in this tree (`stage4-zAnim.md`). A SOCOM 1 number would now select:
+
+| SOCOM 1 | was | SOCOM 2 |
+| --- | --- | --- |
+| 1 to 3 | pistols | no type |
+| 181, 182, 183 | flashlight, binoculars, restraints | the F2000's HE, smoke and fragmentation grenades |
+| 184, 186 | old night vision, knife | nothing; the RPG's missile |
+| 187, 188 | detonator, double ammunition | nothing |
+
+New there: binoculars 190, night vision 191, detonator 193, double ammunition 194, thermal scope 195. Grenades 121 to 123, claymore 153, satchel 152, C4 151, MP bomb 154 and the M203's 171, 173, 175 keep their numbers.
+
+## Guesses
+
+- Names: the four words `m_primary_nvg_given` and so on (`zfts.h`), `m_velPitch` (`zentity.h`), `g_C4Spot`, `g_pC4Node`, `g_C4Pos`, the statics `parent_models`, `kick_on`, `wander_on`; the file's helpers.
+- `m_reload_pending` (the kit's bit 17): what follows the delay before a reload, the next round or a whole reload.
+
+## Quirks of the target kept in the source
+
+- `ItemShowsAmmo` wraps its index and then asks the item in the hand.
+- `PickupAmmo`: for a weapon of two slots the second search finds the same free slot again, so one free slot is enough; `CanPickupAmmoEntry` wants two.
+- `AdvanceLauncherReload`: only a missile looks for a loaded magazine; other grenades take the next index, which may leave the ten.
+- `UpdateNumItems` closes the slots up but does not lower the selection.
+- `WeaponIsM203Mode` and `CurWeaponIsM203Mode` always answer no: `GetItemByIndex` already gives the grenade, whose kind is not the launcher's. Their callers (`Reload` 0x2e23b0, `PitchAnim` 0x2e64f0, `CanDoAction` 0x2ecf70,
+  `UpdateAimDir` 0x3143a0) never take that way. `HasGrenadeLauncherAmmo` answers no in `CycleFireMode` for the same reason.
+- `SetItemByIndex` accepts slot 30, one too many. `FindNextGrenadeLauncherAmmo` does not use its index.
+- `ReParentToRifle` and `ReParentToPistol` work out kinds of items and drop them; `ChangeItemState` only asks whether the item is a gun.
+- `throw_min_speed` is 0, `do_adjust` and both `can_fire` are never changed. `l_offset` of `ThrowGrenadeOnDeath` is set and not read.
+
+Where the port differs (`SOCOM_PORT`): slot -1 is not read or written; no item, no ammunition and no launcher node are tested where the target faults; a magazine index stays below ten and a capacity of 0 ends the
+loop in `SetItemWithAmmo`; a mounted seal's grenade starts unturned (the target leaves the rotation unset).
+A box of more than eight entries: the pickup request has room for eight (`fts_net`); the target writes the ninth past it.
+
+## Interim, and who ends it
+
+- The trigger power after a player's throw (part 9), `CanThrow` (3), the detonator's `AllowCommand` (9): each has a comment in the source and stands in its part's list above. Nothing makes the launcher's body part
+  yet (3). `ThrowGrenadeOnDeath` and `ClearProjectiles` have no caller until `OnDeath` is done (3).
+- `m_reticle_distSq` is written by `UpdateColor` of the HUD, as in the target; without it no C4 could be placed.
+
+## Touched outside part 5
+
+No marks; behaviour as before unless said.
+- `zseal.h`: declarations of the nine functions that are gone taken out; `SetCurFireMode`, `InitItemModel` answer bool, `SetCurReticule(bool)` the reticule, `AdvanceLauncherReload` nothing; `FindGrenadeLauncherAmmo`
+  and `HasGrenadeLauncherAmmo` with the target's arguments; `SolveLobAim` no longer static; three const; new `ChangeItemState`, `GetCurIcon`. No member was moved.
+- `zweapon.h`: `EQUIP_ITEM` with SOCOM 2's numbers. `zfts.h`: the four words above. `zentity.h`: `m_velPitch` (+0x60), set by `TickAimPitch` (`seal_control.cpp`, 0x2cfbc0) and read by the reticule.
+- `seal.cpp`, `seal_sensors.cpp`, `seal_ai.cpp`, `seal_airesponse.cpp`, `seal_create.cpp`: `GetCurWeapon(&weapon, NULL)` is `GetCurItem()` (the grenade in a launcher's mode, as in the target);
+  `SetCurReticule(false)`. `seal.cpp`: the constructor sets `m_reticle_distSq` to 100000 and `m_recreated` to false (0x297e5c), which `FirstTickSetup` reads.
+- `hud_bitmapreticule.cpp`: `UpdateColor` asks with the C4's damage (0x4d6134) and writes the distance; the two reticule numbers. `hud_main.cpp`: the fire mode's picture and name by the grenade.
+  `hud_weaponsel.cpp`: `GetResolvedItem`. `thezoom.cpp`: `SetCurReticule(true)`. `znode.h`, `node_main.cpp`: comments.
+
+## The seams with parts 2 and 4
+
+Closed at the merge, each read at both ends in the instructions.
+- `CZKit::Reload` calls the body's `Reload(false)` (0x2fa230, 0x2fa324, 0x2fa434), `AdvanceLauncherReload` `Reload(true)` (0x2fa6f4): the pump after a shot. The argument has no default any more.
+- `CZKit::Recoil` ends with `AddRecoil(GetRecoilPct())` (0x2faba0); nothing else adds to `m_recoilParam`.
+- `RaiseBinoculars` and `LowerBinoculars` lost their last caller and are out of `seal_body.cpp`.
+- `PostChangeWeapon` has both arguments everywhere: the item left is none, but from the launcher (0x2b6fd0 to 0x2b7018, 0x2bf68c, 0x2bf6a8). `ChangeItemState` gives the launcher's part to `SetPartAsGear` untested, which tests it.
+- `SealItemOf` is gone. `HandleStunDamage` is called in `seal_env.cpp` only.
+- First values: every member and bit of `CZKit` that this part reads is set by its constructor, by `Init`, or left by the target's constructor too (the test runs the constructor over a filled kit); a respawn constructs the body anew.
+  Of the body's and the controller's, `m_recreated` had none. `m_velPitch` has none in the target either; `TickAimPitch` sets it before the reticule reads it.
+
+## Checks
+
+- `srcmarks.py --lane apache-proto --check gamez/zSeal`, with a row put in for the run: nothing open of this file's rows. `srcmarks.py --all`, both lanes, and `--check gamez/zSystem`: exit 0. `literals.py`: 1094, 0 off.
+  `strcmp.py`: each text that SOCOM 2 changed is followed. `audit docblocks`, `audit source-trace`, `guard provider`, `audit docs --strict`: ok.
+- `sweep.sh` over the whole of `src/` after the merge: 275 units, 0 failures; no symbol twice, none missing that `port/compat` does not have.
+- The 41 test hook sources, with and without the trace: `kit/hook_kit.cpp` line 329 names `SealItemOf` (with the trace only; it becomes `CZKit::GetSealItem(w->m_ID)`). `spawn/hook_spawn.cpp` failed before.
+- An emulated R5900 (untracked), the target's instructions against our compiled source: the kit, the body, the controller, the objects around them, the statics, the arguments, the calls with their arguments and the answer compared as raw words.
+  Only floats above 1e-20 may differ, single ones by 2e-6 of their size, vectors by 1e-6 of the longest component. The largest differences were 0 and 5.4e-07.
+  - Single calls: 152 functions, 60 and 40 random scenes each after the merge, and 40 with arguments out of range; more, up to 400, for those a test was sharpened for before it. `Reload` and `AdvanceLauncherReload` 1500 each, `Recoil` and
+    `ChangeItemState` 400: every instruction of the first two was run. 150 functions without a difference.
+  - Those that differ, and why: `SetItemWithAmmo` with rounds for more than ten magazines (the target writes on into the next slot; ours stops), without a capacity (the target never ends) or for slot -1; `PickupAmmo` with a box of nine entries (above).
+  - Sequences: 300 of ten kinds (throwing, placing, setting off, reloading, changing, dropping, picking up, modes, empty weapons, mixed), 7571 steps: 0 differ.
+  - A fault of ours that the last run found, corrected: `RemoveItemAndAmmo` with the index just behind the items left the last slot's magazines and ammunition, which the target empties.
+  - Where the target faults and ours does not (the port's tests above): 0x2f0d34, 0x2f5d5c, 0x2f82f8, 0x2f8e80, 0x2fa5f4, 0x2fbc74, 0x2fd51c, 0x2fdca4, 0x38e424, 0x38e43c, 0x38e440, 0x3900d4.
+  - Set by the test, not by the game's code: the constants of the start-up code on both sides (`zero`, the axes, `unit_nz`, the identities; `unit_nz` is not read by the kit), the controller's word +0x40c of the target 1, the guards of three
+    function statics (0x559750, 0x559754, 0x559758) cleared before each run of the target.
+  - Not compared: the rotation given to a mounted seal's launched grenade (the target leaves it unset); the trigger power after a player's throw (part 9).
+  - Controls: 152 functions, 15408 instructions, 9397 altered one at a time with the seeds of the coverage run, 563 not reached there. 1658 were noticed by nothing and 968 only by an exception; a second pass with 300 to 400 scenes
+    left 1802 of the two kinds, 1104 noticed by nothing. All were looked at. They are: a value that is computed and not used (the hand's point for C4, the kinds in `ReParentToRifle`, the index of `FindNextGrenadeLauncherAmmo`,
+    0x559744), the wrap of an index that is inside already, a store of what is there already, a bit set twice, limits beside numbers that never come (0xff, 0xfe, the types), -1 for an index that is always found, the number of items read from
+    the word beside it, saved registers, and answers of stand-ins that are left out of the log (`GetInstance`, `GetAiState` and the like).
+- Stand-ins on both sides, so not tested: the C library, `rand`, `new` and `delete`; `CAiMaps::GetLocation`; `GetAnim`, `Activate`, `ActivateArg`; `PartInSpace`, `FindPart`, `CSequence::Weight`; the cameras; `CEntity::GetNode`; the message queue and
+  the messages (`SendPickupAckMessage`, `SendMayIPickupMessage`, `SaveFireMessage`, `SendRemoteMsg`, `RequestNewBombState`); `GetMaterial`; `CNode`'s, `CWorld`'s and `CLightMap`'s functions; `Particle::SetLensTint`; `FindGear`; `CPickup`'s functions;
+  the compass; the statistics; `CSealCtrl`'s and `CSealCtrlAi`'s; `CSealUnit::Notify`, `AllowCommand`; the sounds; `PlacedExplosive`'s; `CZProjectile`'s `IsInRange`, `Set`, `GetInstance`, `SetProjectile`, the projectile list; the entries of the ammunition box;
+  `CZWeapon::Fire`, `GetWeapon`, `GetAmmo`, `GetDefaultAmmo`, `IsLegalAmmo`; of the body: `CanThrow`, `CanFire`, `CanDoAction`, `CanCrouch`, `IsReloading`, `IsThrowing`, `IsClimbing`, `IsReadyToFire`, `ChangeWeapon`, `ChangeToRifleMode`, `ChangeToPistolMode`,
+  `RePose`, `SetPartAsGear`, `Reload`, `AddRecoil`, `BeginThrowItem`, `PerformAction`, `SetCurZoomState`, `GetReticuleDi`, `GetAimDot`, `GetFP`, `GetFirepointPos`, the armour, the adrenaline, the MP bomb's functions.
+- Only read, not run: the static initialiser (0x54d620), the edits outside the file.
+
+## Open points
+
+- Not run in PCSX2: firing, reloading, changing, grenades, satchels and claymores, picking up and dropping were not played after this part.
+- Nobody can be seen to use a launcher until its body part is made (3), nor a turret (9).
 
 # Part 6: the script commands and the state FOLLOW (`seal_tasks`, `seal_aifollow`)
 

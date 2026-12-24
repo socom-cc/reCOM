@@ -1571,7 +1571,7 @@ int zdb::CNode::ScrollTexture(zdb::CNode *instance, float du, float dv, bool scr
 void zdb::CNode::SetDescendantRenderGroup(zdb::CNode* node, int group)
 {
 	/* the ELF unrolls two levels before the recursion. Callers: CCharacterType::Acquire (0x2832d0 (s2)) and
-	   CZKit::InitItemModel (0x2fe3d0 (s2)), not written yet. CVisual::VuNodeSetup takes the node's lens
+	   CZKit::InitItemModel (0x2fe3d0 (s2)). CVisual::VuNodeSetup takes the node's lens
 	   tint by the group.
 	   guess: that it is static (it tests the node for NULL) */
 	if (node == NULL)

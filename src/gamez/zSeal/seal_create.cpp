@@ -196,7 +196,7 @@ void CZSealBody::PostCreateSeal(CZSealBody *seal, CSealCtrl *controller)
 				strcpy(model, weapon->GetModelName());
 				strlen(model); /* ELF: the length is computed and dropped */
 				const char *where = "grenade";
-				SEAL_ITEM item = CZKit::GetSealItem(weapon->GetIDType());
+				SEAL_ITEM item = CZKit::GetSealItem(weapon->m_ID);
 
 				if (item == SEAL_ITEM::itemLauncher)
 					where = "launcher";
@@ -219,7 +219,7 @@ void CZSealBody::PostCreateSeal(CZSealBody *seal, CSealCtrl *controller)
 			index++;
 		}
 
-		kit->SetCurReticule();
+		kit->SetCurReticule(false);
 		kit->SetupExplosionDamage();
 #ifdef SOCOM_PORT
 		CZFTSWeapon *first = kit->m_item[0];

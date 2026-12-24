@@ -170,6 +170,84 @@ class CTargetMods;
 class CZAmmoPickupInstance;
 class PlacedExplosive;
 /* @socom-skeleton end forward */
+#include "gamez/zVideo/zvid.h" /* zVid.renderWidth (SetCurAccuracy) */
+#include "gamez/zVehicle/zvehicle.h" /* CTurret (a mounted seal's shots) */
+
+/* port: no symbols: what the target has in line in several functions of this file */
+/* an item that spends rounds: 0x2f3310, 0x2f2e2c, 0x2f8640, 0x2f8c34, 0x2fcd58, 0x2fce70 (s2) */
+static bool UsesAmmo(const CZWeapon *weapon)
+{
+	if (weapon == NULL)
+		return false;
+
+	switch (weapon->m_ID)
+	{
+	case EQUIP_ITEM::EQUIP_NONE:
+	case EQUIP_ITEM::EQUIP_END:
+	case EQUIP_ITEM::THERMAL_SCOPE:
+	case EQUIP_ITEM::DOUBLE_AMMO_LOAD:
+	case EQUIP_ITEM::LAW:
+	case EQUIP_ITEM::M203:
+	case EQUIP_ITEM::RPG_LAUNCHER:
+	case EQUIP_ITEM::DESIGNATOR:
+	case EQUIP_ITEM::DETONATOR:
+	case EQUIP_ITEM::BINOCULARS:
+		return false;
+
+	default:
+		return true;
+	}
+}
+
+/* one round out of an item's current magazine (nothing with infinite ammunition) */
+static void SpendRound(CZKit *kit, s32 index)
+{
+	if (kit->m_body->m_infiniteammo)
+		return;
+
+	s32 slot = kit->unwrap(index, kit->m_num_items);
+	kit->m_weaponinfoChanged = 1;
+#ifdef SOCOM_PORT
+	if (slot < 0) /* the ELF reads and writes before the arrays */
+		return;
+#endif
+
+	if (kit->m_reloads[slot][kit->m_currentmag[slot]] > 0)
+		kit->m_reloads[slot][kit->m_currentmag[slot]]--;
+}
+
+/* the first slot whose item is of a class (CZWeapon::IsPrimary, IsSecondary, IsRocketLauncher), -1 without one */
+static s32 FirstItemOf(const CZKit *kit, bool (*is_class)(EQUIP_ITEM))
+{
+	for (s32 i = 0; i < kit->m_num_items; i++)
+	{
+		if (kit->m_item[i] != NULL && is_class(kit->m_item[i]->m_ID))
+			return i;
+	}
+
+	return -1;
+}
+
+static inline CSealCtrl *KitCtrl(const CZKit *kit)
+{
+	return static_cast<CSealCtrl *>(kit->m_body->m_control);
+}
+
+/* the turret a seal is mounted on, NULL on anything else and without a mount */
+static CTurret *MountedTurret(const CZSealBody *body)
+{
+	CEntity *mounted = body->m_mounted;
+	return mounted != NULL && mounted->m_type == CEntity::ENT_TYPE_TURRET ? static_cast<CTurret *>(mounted) : NULL;
+}
+
+/* SetItemByIndex, SetCurItemByIndex and SetCurItemEnum: a magnifying zoom of the item now in the hand is dropped */
+static void DropWeaponZoom(CZKit *kit)
+{
+	if (!(kit->GetCurZoom() <= 1.01f /* 0x3f8147ae */))
+		KitCtrl(kit)->SetCameraZoom(1.0f, 0.5f);
+
+	kit->m_cur_zoom = 0;
+}
 /* @socom-skeleton decl Q222@unnamed@seal_kit_cpp@18CSavedFireModeInfo */
 namespace {
 class CSavedFireModeInfo
@@ -186,16 +264,24 @@ public:
 /* @socom-skeleton stub m_lase_delay__5CZKit */
 float CZKit::m_lase_delay = 16.0f;
 
-/* @socom-skeleton stub m_lase_dist_max__5CZKit */
 int CZKit::m_lase_dist_max = 10; /* 0x48cb14 (release), 4 bytes; the next words 0x48cb18 / 0x48cb1c (release) are SolveLobAim's own constants (0.0 target, 5.0 tolerance), not part of it */
 
-/* @socom-skeleton stub g_iNumSavedFireModes__22@unnamed@seal_kit_cpp@ */
+/* @socom-skeleton stub m_lase_dist_max__5CZKit */
+/* s2_proto: removed; (0x48cb14) not paired in the data map, but the same object, 0x55831c: defined above this fence */
+
+/* s2_proto 0x559740: new; the number of entries in use in g_arrSavedFireModeInfo */
 namespace {
 int g_iNumSavedFireModes;
 }
 
-/* @socom-skeleton stub recoil_constscl */
+/* @socom-skeleton stub g_iNumSavedFireModes__22@unnamed@seal_kit_cpp@ */
+/* s2_proto: removed; (0x48de44) not paired in the data map, but the same object, 0x559740: defined above this fence */
+
+/* s2_proto 0x559744: new; written by Recoil, read by nothing */
 static float recoil_constscl;
+
+/* @socom-skeleton stub recoil_constscl */
+/* s2_proto: removed; (0x48de48) not paired in the data map, but the same object, 0x559744: defined above this fence */
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static unsigned char MultiplayerMsgStrings[28];
@@ -226,22 +312,18 @@ CSavedFireModeInfo::CSavedFireModeInfo()
 
 /* @socom-skeleton stub sealSaveFireModes__Fv */
 /* release 0x2bf830: deviating; source unchanged; m_kit at +0x530 of the body (and CZKit's members 12 bytes further) */
+/* s2_proto 0x300150: deviating; the slots as they are, without unwrap */
 void sealSaveFireModes()
 {
-	/* 0x2afad0: CMPExitState::Init keeps the player's fire mode per kit slot with the slot's
-	   weapon id; the next network game's first kit tick restores the modes whose weapon is
-	   the same (CZKit::PreTick). */
-	CZSealBody *player = ftsGetPlayer();
-	CZKit *kit = &player->m_kit;
+	/* CMPExitState::Init keeps the player's fire mode per kit slot with the slot's weapon id; the
+	   next network game's first kit tick restores the modes whose weapon is the same
+	   (CZKit::FirstTickSetup). ELF quirk kept: the slot's item is not tested. */
+	CZKit *kit = &ftsGetPlayer()->m_kit;
 	g_iNumSavedFireModes = kit->m_num_items;
 	for (s32 i = 0; i < g_iNumSavedFireModes; i++)
 	{
 		CSavedFireModeInfo *info = &g_arrSavedFireModeInfo[i];
-		s32 idx = kit->unwrap(i, kit->m_num_items);
-		/* ELF quirk kept: when unwrap answers -1 the id byte is read through NULL (0x2afb48;
-		 * unreachable: i < count) */
-		CZFTSWeapon *item = idx != -1 ? kit->m_item[idx] : NULL;
-		info->m_item = (u8)item->m_ID;
+		info->m_item = (u8)kit->m_item[i]->m_ID;
 		info->m_firemode = kit->m_firemode[i];
 	}
 }
@@ -255,110 +337,51 @@ float CZKit::GetLaseDelay()
 
 /* @socom-skeleton stub SetCurItemState__5CZKitFUi */
 /* release 0x2bf6d0: deviating; SetWeaponInfoChanged inline (TriggerPowerReset) */
-void CZKit::SetCurItemState(unsigned int state)
-{
-	/* 0x2af990: raising (bit 3) the binoculars raises them, dropping it lowers them; a lit
-	 * flashlight's light map goes, a newly lit one comes. ELF returns 1 (callers drop it). */
-	s32 sel = m_selected_item;
-	EQUIP_ITEM id = m_item[sel]->m_ID;
-
-	if (id == EQUIP_ITEM::BINOCULARS && (m_itemstate[sel] & 8) == 0 && (state & 8) != 0)
-	{
-		m_body->RaiseBinoculars();
-	}
-	else if (id == EQUIP_ITEM::BINOCULARS && (m_itemstate[sel] & 8) != 0 && (state & 8) == 0)
-	{
-		m_body->LowerBinoculars();
-	}
-	else if (id == EQUIP_ITEM::FLASHLIGHT && (m_itemstate[sel] & 8) != 0)
-	{
-		zdb::CWorld::m_world->DeleteLightMap(m_lightMap);
-	}
-
-	m_itemstate[m_selected_item] = state;
-
-	if (m_item[m_selected_item]->m_ID == EQUIP_ITEM::FLASHLIGHT && (state & 8) != 0)
-		zdb::CWorld::m_world->AddLightMap(m_lightMap);
-
-	SetWeaponInfoChanged(); /* release: inlined (TriggerPowerReset) */
-}
+/* s2_proto: removed; ChangeItemState (0x2fc3f0) brings an item into the hand; the flashlight is gone and nothing raises the binoculars by the item's state (only the binoculars' and flashlight's branches ever did more; no caller outside this file) */
 
 /* @socom-skeleton stub SetCurItemEnum__5CZKitF10EQUIP_ITEM */
 /* release 0x2bf2c0: deviating; a weapon change request clears m_requested_from_pickup; a plain item without a fire mode cycles one; SetWeaponInfoChanged inline (TriggerPowerReset) */
+/* s2_proto 0x2ffa30: deviating; the slot by GetItemIndex; a launched grenade gives its launcher the grenade's id as fire mode (was slot + 3); ChangeItemState; the raise timing by the new item's kind; the primary fire mode kept; the reticule, the trigger power, a zoom and m_throwing reset; no encumbrance */
 bool CZKit::SetCurItemEnum(EQUIP_ITEM id)
 {
-	/* 0x2af610 (DetonateRemoteExplosives, HandleRemotePlaceExplosive): select the first slot
-	 * holding the item (none: nothing, 0; else 1 - CZSealState::IncrementalUpdateRemoteSeal
-	 * tests it). The HUD
-	 * weapon box is refreshed; a lit flashlight goes out. Launcher grenades select the first
-	 * grenade launcher in that grenade's fire mode (slot + 3; no launcher: the old item stays).
-	 * A rifle / pistol requests the weapon change unless already in hand, other items use the
-	 * "aimnodes" part; encumbrance and weapon info refreshed. ELF quirk kept: for a plain item
-	 * the throw raise timing follows the OLD item's type (the launcher path the launcher's). */
-	s32 slot = -1;
-
-	for (s32 i = 0; i < m_num_items; i++)
-	{
-		if (m_item[i] != NULL && m_item[i]->m_ID == id)
-		{
-			slot = i;
-			break;
-		}
-	}
+	/* (DetonateRemoteExplosives, HandleRemotePlaceExplosive, the network) selects the slot holding the
+	 * item; without one nothing, false. Launched grenades select the first grenade launcher in that
+	 * grenade's fire mode; without a launcher the old item stays. ELF quirk kept: m_HudUpdateWeapon is
+	 * set in that case too. */
+	s32 slot = GetItemIndex(id);
 
 	if (slot == -1)
 		return false;
 
 	s32 old = m_selected_item;
-	((CSealCtrl *)m_body->m_control)->m_HudUpdateWeapon = 1;
-
-	if (m_item[m_selected_item] != NULL && m_item[m_selected_item]->m_ID == EQUIP_ITEM::FLASHLIGHT
-		&& (m_itemstate[m_selected_item] & 8) != 0)
-		SetCurItemState(0);
+	KitCtrl(this)->m_HudUpdateWeapon = 1;
 
 	if (m_item[slot]->IsGrenadeLauncherAmmo())
 	{
-		m_selected_item = -1;
+		s32 launcher = -1;
 
 		for (s32 i = 0; i < m_num_items; i++)
 		{
-			if (m_item[i]->IsGrenadeLauncherWeapon())
+			if (m_item[i]->IsGrenadeLauncherWeapon()) /* ELF: no NULL test */
 			{
-				m_selected_item = i;
+				launcher = i;
 				break;
 			}
 		}
 
-		if (m_selected_item == -1)
-		{
-			m_selected_item = old;
+		if (launcher == -1)
 			return false;
-		}
 
-		CZFTSWeapon *launcher = m_item[m_selected_item];
-		s32 type = (s32)SealItemOf(launcher);
+		EQUIP_ITEM mode = m_item[slot]->m_ID;
+		m_selected_item = launcher;
+		ChangeItemState((u8)GetSealItem(m_item[old]->m_ID), (u8)GetSealItem(m_item[launcher]->m_ID), old, false);
 
-		if (type == 2)
-		{
-			if (m_body->m_item != SEAL_ITEM::itemPistol)
-				m_requested_item = 1, m_requested_from_pickup = 0; /* the release clears bit 13 with it */
-		}
-		else if (type == 1)
-		{
-			if (m_body->m_item != SEAL_ITEM::itemRifle)
-				m_requested_item = 1, m_requested_from_pickup = 0; /* the release clears bit 13 with it */
-		}
-		else
-		{
-			UseItemModel(type, "aimnodes");
-		}
-
-		if (SealItemOf(m_item[m_selected_item]) == SEAL_ITEM::itemThrowable)
+		if (GetSealItem(m_item[m_selected_item]->m_ID) == SEAL_ITEM::itemThrowable)
 			m_body->WepWaitOff();
 		else
 			m_body->WepWaitOn();
 
-		m_firemode[m_selected_item] = slot + 3;
+		m_firemode[m_selected_item] = (s32)(u8)mode;
 	}
 	else
 	{
@@ -366,66 +389,52 @@ bool CZKit::SetCurItemEnum(EQUIP_ITEM id)
 
 		if (m_item[old] != NULL)
 		{
-			s32 type = (s32)SealItemOf(m_item[slot]);
+			ChangeItemState((u8)GetSealItem(m_item[old]->m_ID), (u8)GetSealItem(m_item[slot]->m_ID), old, false);
 
-			if (type == 2)
-			{
-				if (m_body->m_item != SEAL_ITEM::itemPistol)
-					m_requested_item = 1, m_requested_from_pickup = 0; /* the release clears bit 13 with it */
-			}
-			else if (type == 1)
-			{
-				if (m_body->m_item != SEAL_ITEM::itemRifle)
-					m_requested_item = 1, m_requested_from_pickup = 0; /* the release clears bit 13 with it */
-			}
-			else
-			{
-				UseItemModel(type, "aimnodes");
-			}
-
-			if (SealItemOf(m_item[old]) == SEAL_ITEM::itemThrowable)
+			if (GetSealItem(m_item[slot]->m_ID) == SEAL_ITEM::itemThrowable)
 				m_body->WepWaitOff();
 			else
-			m_body->WepWaitOn();
+				m_body->WepWaitOn();
 		}
 
-		if (m_firemode[m_selected_item] == 0) /* the release picks a fire mode (0x2bf65c .. 0x2bf674 (release)) */
+		if (m_firemode[m_selected_item] == 0)
 			CycleFireMode();
 	}
 
-	SetWeaponInfoChanged(); /* release: inlined (0x2bf6a0 (release)) */
+	if (CZWeapon::IsPrimary(id))
+		m_primary_firemode = m_firemode[m_selected_item];
+
+	CSealCtrl *ctrl = KitCtrl(this);
+	ctrl->m_HudUpdateWeapon = 1;
+	SetCurReticule(false);
+	m_weaponinfoChanged = 1;
+	ctrl->m_throwing = 0;
+	ctrl->TriggerPowerReset();
+	DropWeaponZoom(this);
 	return true;
 }
 
 /* @socom-skeleton stub GetCurItemEnum__5CZKitCFv */
 /* release 0x2bf230: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2ff9e0: deviating; the slot by ResolveItemIndex: the launched grenade's in a launcher's grenade mode */
 EQUIP_ITEM CZKit::GetCurItemEnum() const
 {
-	/* 0x2af580: the selected item's id (its grenade slot's in a launcher grenade mode) */
-	CZFTSWeapon *weapon = m_item[m_selected_item];
-
-	if (weapon != NULL && weapon->IsGrenadeLauncherWeapon() && m_firemode[m_selected_item] > 3)
-		weapon = m_item[m_firemode[m_selected_item] - 3];
-
+	CZFTSWeapon *weapon = GetCurItem();
 	return weapon != NULL ? weapon->m_ID : EQUIP_ITEM::EQUIP_NONE;
 }
 
 /* @socom-skeleton stub GetItemIndex__5CZKitCF10EQUIP_ITEM */
 /* release 0x2bf1d0: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2ff920: deviating; the first slot of the item that has a loaded magazine, else the last slot of it */
 int CZKit::GetItemIndex(EQUIP_ITEM id) const
 {
-	/* 0x2af520: the first slot holding the item id, -1 without one */
-	for (s32 i = 0; i < m_num_items; i++)
-	{
-		if (m_item[i] != NULL && (u8)m_item[i]->m_ID == (u8)id)
-			return i;
-	}
-
-	return -1;
+	/* the same search as GetItemIndexWithAmmo (0x2fd800) */
+	return GetItemIndexWithAmmo(id);
 }
 
 /* @socom-skeleton stub GetAmmoIndex__5CZKitF10EQUIP_AMMOi */
 /* release 0x2bf080: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2ff800: deviating; compiler only; source unchanged */
 int CZKit::GetAmmoIndex(EQUIP_AMMO ammo, int count)
 {
 	/* 0x2af3d0: the first slot holding that ammo type whose magazines total the count; -1 */
@@ -449,20 +458,23 @@ int CZKit::GetAmmoIndex(EQUIP_AMMO ammo, int count)
 
 /* @socom-skeleton stub GetItemIndex__5CZKitF9SEAL_ITEM */
 /* release 0x2bf020: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further, CZFTSWeapon::m_type +0x1d4) */
-int CZKit::GetItemIndex(SEAL_ITEM type)
+/* s2_proto: removed; FindItemOfClass (0x2f0d80) */
+
+/* s2_proto 0x2ff6f0: new; an item the kit has rounds for; the first slot of the item decides */
+bool CZKit::HasItemWithAmmo(EQUIP_ITEM id)
 {
-	/* 0x2af370: the slot of the first item of that seal-item type, else -1 */
-	for (int i = 0; i < m_num_items; i++)
+	for (s32 i = 0; i < m_num_items; i++)
 	{
-		if (m_item[i] != NULL && (u8)SealItemOf(m_item[i]) == (u8)type)
-			return i;
+		if (m_item[i] != NULL && m_item[i]->m_ID == id)
+			return ItemHasAmmo(i);
 	}
 
-	return -1;
+	return false;
 }
 
 /* @socom-skeleton stub HasItem__5CZKitCF10EQUIP_ITEM */
 /* release 0x2befc0: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2ff7a0: deviating; compiler only; source unchanged */
 bool CZKit::HasItem(EQUIP_ITEM item) const
 {
 	/* 0x2af310: an item slot with that id */
@@ -475,38 +487,20 @@ bool CZKit::HasItem(EQUIP_ITEM item) const
 	return false;
 }
 
-/* s2_proto 0x2ff6f0: new; whether the kit has that item with a round for it. ELF quirk: the first of that number without one ends the search */
-bool CZKit::HasItemWithAmmo(EQUIP_ITEM item)
-{
-	for (s32 i = 0; i < m_num_items; i++)
-	{
-		if (m_item[i] == NULL || m_item[i]->m_ID != item)
-			continue;
-
-		for (s32 k = 0; k < 10; k++)
-		{
-			if (m_reloads[i][k] > 0)
-				return true;
-		}
-	}
-
-	return false;
-}
-
 /* @socom-skeleton stub HasSniperRifle__5CZKitFv */
 /* release 0x2bef40: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2ff680: deviating; the type is 0x65 (was 100); CurItemHasAmmo */
 bool CZKit::HasSniperRifle()
 {
-	/* 0x2af290: the selected item is a sniper rifle (ID type 100) with ammunition for its
-	 * fire mode */
+	/* the selected item is a sniper rifle with ammunition for its fire mode */
 	CZFTSWeapon *item = m_item[m_selected_item];
-	u32 type = item != NULL ? (u8)item->GetIDType() : 254;
-
-	return type == (u32)EQUIP_ITEM::EQUIP_SNIPER_RIFLE && ItemHasAmmo(m_selected_item, (FIREMODE)(u8)m_firemode[m_selected_item]);
+	EQUIP_ITEM type = item != NULL ? item->GetIDType() : EQUIP_ITEM::EQUIP_END;
+	return type == EQUIP_ITEM::EQUIP_SNIPER_RIFLE && CurItemHasAmmo();
 }
 
 /* @socom-skeleton stub __ct__5CZKitFv */
 /* release 0x2be9f0: deviating; the release's layout (2192 bytes); the new bits (13, 16), the lase sounds and their two instances cleared; the camera offset as ResetScreenOffsetXY (none outside a weapon zoom) */
+/* s2_proto 0x2ff300: deviating; the reload's delay and its flag, the C4 damage and the primary fire mode cleared; the reticule number is a byte; the screen offset from zoom state 5 */
 CZKit::CZKit()
 {
 	/* 0x2aedc0: no items, ammo, reloads or gear; zoom 0, selected item 0 (last -1),
@@ -596,11 +590,14 @@ CZKit::CZKit()
 	m_lasesnd_start_inst = NULL;
 	m_lasesnd_fin_inst = NULL;
 	m_unused = 0;
+	m_reload_delay = 0.0f; /* 0x2ff628 (s2) */
+	m_reload_pending = 0;
 	ResetScreenOffsetXY(); /* the release's tail is ResetScreenOffsetXY inline (0x2beeb4 .. 0x2bef08 (release)) */
 }
 
 /* @socom-skeleton stub __dt__5CZKitFv */
 /* release 0x2be980: deviating; source unchanged; m_items_avail at +0x824 (release) */
+/* s2_proto 0x2ff280: deviating; compiler only; source unchanged */
 CZKit::~CZKit()
 {
 	/* 0x2aed50: m_items_avail's storage is freed (the vector's own destructor) */
@@ -608,6 +605,7 @@ CZKit::~CZKit()
 
 /* @socom-skeleton stub NVG_Enabled__5CZKitCFv */
 /* release 0x2be960: deviating; source unchanged; m_body at +0x820 (release) */
+/* s2_proto 0x2ff260: deviating; compiler only; source unchanged */
 bool CZKit::NVG_Enabled() const
 {
 	/* 0x2aed30: the seal is in the night-vision zoom state */
@@ -616,6 +614,7 @@ bool CZKit::NVG_Enabled() const
 
 /* @socom-skeleton stub NVG_Enabled__5CZKitFb */
 /* release 0x2be900: deviating; source unchanged; CWorld's night-mission flag at the release's offset */
+/* s2_proto 0x2ff1f0: deviating; compiler only; source unchanged */
 void CZKit::NVG_Enabled(bool enable)
 {
 	/* 0x2aecd0: night vision goes on only in a night mission */
@@ -632,6 +631,7 @@ void CZKit::NVG_Enabled(bool enable)
 
 /* @socom-skeleton stub GetCurItemIDType__5CZKitFv */
 /* release 0x2be8c0: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2ff1b0: deviating; compiler only; source unchanged */
 EQUIP_ITEM CZKit::GetCurItemIDType()
 {
 	/* 0x2aec90: 0xfe without a selected item */
@@ -641,9 +641,11 @@ EQUIP_ITEM CZKit::GetCurItemIDType()
 	return m_item[m_selected_item]->GetIDType();
 }
 
-/* s2_proto 0x2f0f70: new; the kind of seal item a weapon's type is (CZFTSWeapon::m_type before) */
-SEAL_ITEM CZKit::GetSealItem(EQUIP_ITEM type)
+/* s2_proto 0x2f0f70: new; the kind of seal item a weapon is, by its type (CZFTSWeapon::m_type before) */
+SEAL_ITEM CZKit::GetSealItem(EQUIP_ITEM id)
 {
+	EQUIP_ITEM type = CZWeapon::GetIDType(id);
+
 	if (CZWeapon::IsPrimaryType(type))
 		return SEAL_ITEM::itemRifle;
 
@@ -675,15 +677,14 @@ int CZKit::GetPrimaryFireMode()
 /* s2_proto 0x2fe960: new; the damage of the C4's ammunition, 0 without C4 */
 void CZKit::SetupExplosionDamage()
 {
-	/* 0x2fe9e0 (s2), which PostCreateSeal calls, only jumps here; the ammunition by
-	 * GetItemAmmo there, whose index is the slot itself for a weapon without a launcher */
+	/* s2_proto 0x2fe9e0: new; only jumps here (PostCreateSeal calls it) */
 	m_explosion_damage = 0.0f;
 
 	for (s32 i = 0; i < m_num_items; i++)
 	{
 		if (m_item[i] != NULL && m_item[i]->m_ID == EQUIP_ITEM::C4)
 		{
-			m_explosion_damage = m_ammo[i]->GetExplosionDamage();
+			m_explosion_damage = GetItemAmmo(i)->GetExplosionDamage(); /* ELF: no NULL test */
 			break;
 		}
 	}
@@ -691,69 +692,29 @@ void CZKit::SetupExplosionDamage()
 
 /* @socom-skeleton stub GetCurItemType__5CZKitFv */
 /* release 0x2be890: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further, CZFTSWeapon::m_type +0x1d4) */
+/* s2_proto 0x2f0eb0: deviating; the kind by GetSealItem of the id */
 SEAL_ITEM CZKit::GetCurItemType()
 {
-	/* 0x2aec60 */
 	if (m_item[m_selected_item] == NULL)
 		return SEAL_ITEM::itemNone;
 
-	return SealItemOf(m_item[m_selected_item]);
-}
-
-/* s2_proto 0x2f0d80: new; the first item of that kind (SEAL_ITEM), -1 for none */
-int CZKit::FindItemOfClass(u8 kind)
-{
-	for (s32 i = 0; i < m_num_items; i++)
-	{
-		if (m_item[i] == NULL)
-			continue;
-
-		EQUIP_ITEM type = CZWeapon::GetIDType(m_item[i]->m_ID);
-		u8 own = 0;
-
-		if (CZWeapon::IsPrimaryType(type))
-			own = 1;
-		else if (CZWeapon::IsSecondaryType(type))
-			own = 2;
-		else if (CZWeapon::IsRocketLauncherType(type))
-			own = 4;
-		else if (type == EQUIP_ITEM::EQUIP_GRENADE || type == EQUIP_ITEM::EQUIP_EXPLOSIVE)
-			own = 3;
-
-		if (own == kind)
-			return i;
-	}
-
-	return -1;
-}
-
-/* s2_proto 0x2f0cf0: new; a launcher in hand (items 186 and 146) shows its round again: the node "projectile" of the fire point's. ELF quirk: that node is used untested */
-void CZKit::ShowProjectile()
-{
-	u8 id = (u8)m_item[m_selected_item]->m_ID;
-
-	if (id != 186 && id != 146)
-		return;
-
-	zdb::CNode *node = m_body->GetFirepointNode(NULL)->FindChild("projectile", true);
-
-	if (node != NULL)
-		node->SetActive(true);
+	return GetSealItem(m_item[m_selected_item]->m_ID);
 }
 
 /* @socom-skeleton stub Init__5CZKitFv */
 /* release 0x2be600: deviating; the designator's lock / miss loops (@9865 0x46b5a0 (release): "SND_LASER_DESIGNATOR_LOCK_LOOP" for "SND_BONE_BREAK_CRUNCH_01"; @9866 0x46b5c0 (release): "SND_LASER_DESIGNATOR_MISS_LOOP" for "SND_MAGNETIC_LOCK_DISENGAGE"); the player's lens tint reset (Particle::SetLensTint) and the weapon timer cleared in the player block; the second ClearTimer names the lase timer */
+/* s2_proto 0x2fefb0: deviating; SOCOM 2's four sounds; the effects of the lens off by Apply_LensEffects; the members get 0.0 (was -0.0); the swap slot hidden */
 void CZKit::Init()
 {
-	/* 0x2ae9e0 (CZSealBody ctor): the reload / click / lase sounds and the flashlight light
-	 * map; the player's view tint and fog reset (lens effects and NVG off); sniper drift,
+	/* (CZSealBody ctor): the reload / click / lase sounds and the flashlight's light map (nothing
+	 * lights it any more: SOCOM 2 has no flashlight); the player's view tint and fog reset (lens effects and NVG off); sniper drift,
 	 * rifle kick, heartbeat and laser designator cleared; the weapon timer cleared (twice). */
-	m_rldsnd = CSnd::GetSoundByName("SND_M4_A1_RELOAD");
-	m_clicksnd = CSnd::GetSoundByName("SND_GUN_EMPTY");
-	m_lasesnd_start = CSnd::GetSoundByName("SND_LASER_DESIGNATOR_LOCK_LOOP"); /* the release's string (0x46b5a0 (release)); the prototype's "SND_BONE_BREAK_CRUNCH_01" */
-	m_lasesnd_fin = CSnd::GetSoundByName("SND_LASER_DESIGNATOR_MISS_LOOP"); /* the release's string (0x46b5c0 (release)); the prototype's "SND_MAGNETIC_LOCK_DISENGAGE" */
+	m_rldsnd = CSnd::GetSoundByName(".M4A1_RLD");
+	m_clicksnd = CSnd::GetSoundByName(".GUN_EMPTY");
+	m_lasesnd_start = CSnd::GetSoundByName("~LSR_DES_LOCK");
+	m_lasesnd_fin = CSnd::GetSoundByName("~LSR_DES_MISS");
 	/* the flashlight light map (0x2aea34): placed at -0 (its UV translation and position, as
-	 * TickFlashlight's -at), ranges 20..100, UpdateBBox (slot 0x38), opacity 256, blend 0x49 */
+	 * SOCOM 1's TickFlashlight's -at), ranges 20..100, UpdateBBox (slot 0x38), opacity 256, blend 0x49 */
 	m_lightMap = new zdb::CLightMap;
 	m_lightMap->m_worldToUV.m_matrix[3][0] = -0.0f;
 	m_lightMap->m_worldToUV.m_matrix[3][1] = -0.0f;
@@ -776,35 +737,32 @@ void CZKit::Init()
 
 		if (player)
 		{
-			zdb::CCamera *camera = zdb::CWorld::m_world->m_camera;
-			zdb::CVisual::SetLensTint(CPnt4D(1.0f, 1.0f, 1.0f, 0.0f), 0.0f); /* the release: Particle's lens tint off (0x2be7bc (release)); SOCOM 2 keeps the tint in CVisual */
-			Particle::SetLensTint(false);
-			camera->m_fog_color = zdb::CVisual::m_basefog_color;
-			m_lensfx_enable = 0;
+			Apply_LensEffects(false, NULL);
 			m_nvg_enabled = 0;
 			CZWeapon::ClearTimer(NULL); /* the release clears the weapon timer here (0x2be81c (release)) */
 		}
 	}
 
-	/* ELF: the float members get the word 0x80000000 (-0.0f, 0x2aebf0) */
-	m_chill_parabola = -0.0f;
+	m_chill_parabola = 0.0f;
 	m_heartbeat_state = 0;
-	m_sniper_posx = -0.0f;
-	m_sniper_posy = -0.0f;
-	m_sniper_prev_posx = -0.0f;
-	m_sniper_prev_posx = -0.0f; /* ELF quirk: prev_posx twice, prev_posy kept */
-	m_firerifle_kick_movedist = -0.0f;
-	m_firerifle_kick_accum = -0.0f;
+	m_sniper_posx = 0.0f;
+	m_sniper_posy = 0.0f;
+	m_sniper_prev_posx = 0.0f;
+	m_sniper_prev_posx = 0.0f; /* ELF quirk: prev_posx twice, prev_posy kept */
+	m_firerifle_kick_movedist = 0.0f;
+	m_firerifle_kick_accum = 0.0f;
 	m_firerifle_kick_state = 0;
 	m_lase_mapname = NULL;
 	m_lase_anim = NULL;
-	m_lase_timer = -0.0f;
+	m_lase_timer = 0.0f;
 	m_lase_echo = 0;
 	CZWeapon::ClearTimer(&m_lase_timer); /* the release: once, the lase timer named (0x2be874 (release)) */
+	m_show_swap_slot = 0;
 }
 
 /* @socom-skeleton stub UnInit__5CZKitFv */
 /* release 0x2be530: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2fee90: deviating; compiler only; source unchanged */
 void CZKit::UnInit()
 {
 	/* 0x2ae910 (~CZSealBody): every item model instance that is not attached (no parent) is
@@ -827,12 +785,11 @@ void CZKit::UnInit()
 
 /* @socom-skeleton stub PostSetupItems__5CZKitFv */
 /* release 0x2be330: deviating; SetWeaponInfoChanged inline at the end (TriggerPowerReset; the detonator branch also sets the flag); m_kit at +0x530 of the body */
+/* s2_proto 0x2fe9f0: deviating; the detonator by SetupDetonator; the C4 damage; the MP bomb gear shown with a loaded satchel or MP bomb; no encumbrance and no trigger reset */
 void CZKit::PostSetupItems()
 {
-	/* 0x2ae730 (CZSealBody::OnMissionStart): armor from the kevlar items; a human seal (not
-	 * AI, not team bit 17) with claymores but no detonator gets one, and in single player one
-	 * the unit allows the claymore command; then the double ammo load, encumbrance, HUD
-	 * refresh. */
+	/* (CZSealBody::OnMissionStart): armor from the kevlar items; a human seal (not AI, not team
+	 * bit 17) gets the detonator he needs; the double ammo load; HUD refresh. */
 	if (HasItem(EQUIP_ITEM::KEVLAR_INSERT_ARMOR))
 		m_body->SetupKevlarInsertArmor();
 	else if (HasItem(EQUIP_ITEM::KEVLAR_ARMOR))
@@ -840,49 +797,46 @@ void CZKit::PostSetupItems()
 	else
 		m_body->SetupDefaultArmor();
 
-	CEntityCtrl *ctrl = m_body->m_control;
-	bool ai = ctrl != NULL && ((CSealCtrl *)ctrl)->IsAi();
+	CSealCtrl *ctrl = KitCtrl(this);
+	bool ai = ctrl != NULL && ctrl->IsAi();
 
 	if (!ai && (m_body->m_team & 0x20000) == 0)
-	{
-		if (m_body->m_kit.HasItem(EQUIP_ITEM::CLAYMORE) && !HasItem(EQUIP_ITEM::DETONATOR))
-		{
-			u32 slot = m_num_items;
-			CZWeapon *detonator = CZWeapon::m_listWeapons.GetWeapon(EQUIP_ITEM::DETONATOR);
+		SetupDetonator();
 
-			if (detonator != NULL && slot < 30)
-				SetItemByIndex(slot, detonator);
-
-			m_weaponinfoChanged = 1; /* the release sets it here too (0x2be440 (release)) */
-		}
-		else if (!theNetwork.m_bNetwork)
-		{
-			/* 0x2ae840: the fireteam (unchecked) asked about command 2 with the claymore id as
-			 * its data (vtable +0xc); allowed: the detonator as above */
-			CSealUnit *unit = CSealUnit::GetUnitByTeam(1);
-
-			if (unit->AllowCommand(m_body, CMD_DEPLOY, (void *)153) && !HasItem(EQUIP_ITEM::DETONATOR))
-			{
-				u32 slot = m_num_items;
-				CZWeapon *detonator = CZWeapon::m_listWeapons.GetWeapon(EQUIP_ITEM::DETONATOR);
-
-				if (detonator != NULL && slot < 30)
-					SetItemByIndex(slot, detonator);
-			}
-		}
-	}
-
-	ctrl = m_body->m_control;
+	ctrl = KitCtrl(this);
 
 	if (ctrl != NULL)
-		((CSealCtrl *)ctrl)->IsAi(); /* ELF: called, result dropped */
+		ctrl->IsAi(); /* ELF: called, result dropped */
 
 	Setup2XAmmo();
-	SetWeaponInfoChanged(); /* release: inlined (TriggerPowerReset) */
+	m_weaponinfoChanged = 1;
+	SetupExplosionDamage();
+	m_body->EnableMPBombGear((HasItem(EQUIP_ITEM::SATCHEL_CHARGE) && ItemHasAmmo(EQUIP_ITEM::SATCHEL_CHARGE))
+		|| (HasItem(EQUIP_ITEM::MPBOMB) && ItemHasAmmo(EQUIP_ITEM::MPBOMB)));
+}
+
+/* s2_proto 0x2fe5f0: new; the detonator for a kit with claymores, or, in single player, when the fireteam may be told to place one (in PostSetupItems and AddAmmo before) */
+void CZKit::SetupDetonator()
+{
+	if (m_body->m_kit.HasItem(EQUIP_ITEM::CLAYMORE) && !HasItem(EQUIP_ITEM::DETONATOR))
+	{
+		SetItem(m_num_items, EQUIP_ITEM::DETONATOR);
+		m_weaponinfoChanged = 1;
+	}
+	else if (!theNetwork.m_bNetwork)
+	{
+		CSealUnit *unit = CSealUnit::GetUnitByTeam(1);
+
+		/* interim (part 9): the target's AllowCommand takes TGT_CLAYMORE (18) here; ours still takes the item */
+		if (unit != NULL && unit->AllowCommand(m_body, CMD_DEPLOY, (void *)(uintptr_t)(u8)EQUIP_ITEM::CLAYMORE)
+			&& !HasItem(EQUIP_ITEM::DETONATOR))
+			SetItem(m_num_items, EQUIP_ITEM::DETONATOR);
+	}
 }
 
 /* @socom-skeleton stub Setup2XAmmo__5CZKitFv */
 /* release 0x2be1a0: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2fe7c0: deviating; the double ammo load is item 194 (was 188), the types 4, 31, 51, 81, 91 and 101 */
 void CZKit::Setup2XAmmo()
 {
 	/* 0x2ae5a0: with the double ammo load item, every gun's loaded mags are doubled
@@ -932,30 +886,23 @@ void CZKit::Setup2XAmmo()
 
 /* @socom-skeleton stub SetupBinocular__5CZKitFv */
 /* release 0x2be0f0: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2fe560: deviating; the binoculars are item 190 (was 182); SetItem */
 void CZKit::SetupBinocular()
 {
-	/* 0x2ae4f0 (InitAiBrain for enemies): binoculars are added to a kit without them while it
-	 * has room (30 items) */
-	for (s32 i = 0; i < m_num_items; i++)
-	{
-		if (m_item[i] != NULL && (u8)m_item[i]->m_ID == (u8)EQUIP_ITEM::BINOCULARS)
-			return;
-	}
-
-	CZWeapon *binocs = CZWeapon::m_listWeapons.GetWeapon(EQUIP_ITEM::BINOCULARS);
-
-	if (binocs != NULL && (u32)m_num_items < 30)
-		SetItemByIndex(m_num_items, binocs);
+	/* (InitAiBrain for enemies): binoculars for a kit without them */
+	if (!HasItem(EQUIP_ITEM::BINOCULARS))
+		SetItem(m_num_items, EQUIP_ITEM::BINOCULARS);
 }
 
 /* @socom-skeleton stub InitItemModel__5CZKitFPCcPCc */
 /* release 0x2bdf40: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
-void CZKit::InitItemModel(const char *model, const char *name)
+/* s2_proto 0x2fe3d0: deviating; a world model goes to render group 2 before it is cached; the instance casts light too; a "grenade" has no instance (NULL in the list), so the grenade part keeps its own node; answers whether there is a model */
+bool CZKit::InitItemModel(const char *model, const char *name)
 {
-	/* 0x2ae340: an instance (at the origin) of the cached or world model for an item, named
-	 * name, goes to the available item models (NULL without a model); a "grenade" instance
-	 * is hidden and becomes the grenade part's node. ELF: returns 1 with a model (the only
-	 * caller drops it). */
+	/* an instance (at the origin) of the cached or world model for an item, named name, goes to the
+	 * available item models (NULL without a model or for a grenade) */
+	CPnt3D pos = CPnt3D::zero;
+	CQuat rot = CQuat::identity;
 	zdb::CModel *found = static_cast<zdb::CModelVector&>(CCharacterModelCache::m_ModelCache).GetModel(model);
 
 	if (found == NULL)
@@ -963,91 +910,111 @@ void CZKit::InitItemModel(const char *model, const char *name)
 		found = zdb::CWorld::GetModel(model);
 
 		if (found != NULL)
+		{
+			zdb::CNode::SetDescendantRenderGroup(found, 2);
 			CCharacterModelCache::m_ModelCache.insert(CCharacterModelCache::m_ModelCache.end(), found);
+		}
 	}
 
 	if (found == NULL)
 	{
 		m_items_avail.insert(m_items_avail.end(), (zdb::CNode *)NULL);
-		return;
+		return false;
 	}
 
-	CPnt3D pos = CPnt3D::zero;
-	CQuat rot = CQuat::identity;
-	zdb::CNode *node = zdb::CNode::CreateInstance(found, &pos, &rot);
-	found->SetDynamicLight(true, false);
-	node->SetName(name);
+	found->SetDynamicLight(true, true);
+	zdb::CNode *node = NULL;
 
-	if (name != NULL && strcmp(name, "grenade") == 0)
+	if (name == NULL || strcmp(name, "grenade") != 0)
 	{
-		node->SetActive(false);
-		m_body->m_grenade->m_node = node;
+		node = zdb::CNode::CreateInstance(found, &pos, &rot);
+		node->SetName(name);
 	}
 
 	m_items_avail.insert(m_items_avail.end(), node);
+	return true;
 }
 
 /* @socom-skeleton stub ReParentToPistol__5CZKitFv */
 /* release 0x2bde50: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2fe060: deviating; the models of the first pistol, primary weapon and rocket launcher of the kit (were the first two items); each is its own part's node; the launcher's is hung under its part's parent */
 void CZKit::ReParentToPistol()
 {
-	/* 0x2ae250: as ReParentToRifle; when the first item is a pistol its model (slot 1) is
-	 * the pistol part's node and the rifle part gets none */
-	SEAL_ITEM first = m_item[0] != NULL ? SealItemOf(m_item[0]) : SEAL_ITEM::itemNone;
-	zdb::CNode *a = m_items_avail.size() > 1 ? m_items_avail[1] : NULL;
-	zdb::CNode *b = m_items_avail.size() > 2 ? m_items_avail[2] : NULL;
-	CZBodyPart *rpart = m_body->m_rifle;
-	CZBodyPart *ppart = m_body->m_pistol;
-	zdb::CNode *rifle = a;
-	zdb::CNode *pistol = b;
-
-	if (first == SEAL_ITEM::itemPistol)
-	{
-		rpart = NULL;
-		rifle = NULL;
-		ppart = m_body->m_rifle;
-		pistol = a;
-	}
+	/* as ReParentToRifle, but a kit without a primary weapon or pistol has no model for it (ELF: the
+	 * launcher's index is not tested in either) */
+	s32 primary = FirstItemOf(this, CZWeapon::IsPrimary);
+	s32 secondary = FirstItemOf(this, CZWeapon::IsSecondary);
+	s32 launcher = FirstItemOf(this, CZWeapon::IsRocketLauncher);
+	s32 count = (s32)m_items_avail.size();
+	zdb::CNode *rifle = primary + 1 < count && primary != -1 ? m_items_avail[primary + 1] : NULL;
+	zdb::CNode *pistol = secondary + 1 < count && secondary != -1 ? m_items_avail[secondary + 1] : NULL;
+	zdb::CNode *rocket = launcher + 1 < count ? m_items_avail[launcher + 1] : NULL;
+	CZBodyPart *lpart = m_body->m_weapons[(int)SEAL_ITEM::itemLauncher].m_part;
 
 	if (rifle != NULL)
 	{
 		rifle->SetActive(true);
-		rpart->m_node = rifle;
+		m_body->m_rifle->m_node = rifle;
 	}
 
 	if (pistol != NULL)
 	{
 		pistol->SetActive(true);
-		ppart->m_node = pistol;
+		m_body->m_pistol->m_node = pistol;
+	}
+
+	if (rocket != NULL && lpart != NULL)
+	{
+		rocket->SetActive(true);
+		lpart->m_node = rocket;
+		lpart->m_parent->m_node->DeleteChild(lpart->m_node);
+		lpart->m_parent->m_node->AddChild(lpart->m_node);
 	}
 }
 
 /* @socom-skeleton stub ReParentToRifle__5CZKitFv */
 /* release 0x2bdd90: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2fdd00: deviating; the models of the first primary weapon, pistol and rocket launcher of the kit (were the first two items); the launcher's is hung under its part's parent */
 void CZKit::ReParentToRifle()
 {
-	/* 0x2ae190: the first two item models (m_items_avail[1] / [2]) shown as the rifle and
-	 * pistol parts' nodes */
-	zdb::CNode *rifle = m_items_avail.size() > 1 ? m_items_avail[1] : NULL;
-	zdb::CNode *pistol = m_items_avail.size() > 2 ? m_items_avail[2] : NULL;
+	/* the item models of the kit's first primary weapon, pistol and rocket launcher shown as the nodes
+	 * of their parts. ELF quirk kept: without such an item the index is -1 and the first entry, the
+	 * model "null", stands for it. */
+	s32 primary = FirstItemOf(this, CZWeapon::IsPrimary);
+	s32 secondary = FirstItemOf(this, CZWeapon::IsSecondary);
+	s32 launcher = FirstItemOf(this, CZWeapon::IsRocketLauncher);
+	s32 count = (s32)m_items_avail.size();
+	zdb::CNode *rifle = primary + 1 < count ? m_items_avail[primary + 1] : NULL;
+	zdb::CNode *pistol = secondary + 1 < count ? m_items_avail[secondary + 1] : NULL;
+	zdb::CNode *rocket = launcher + 1 < count ? m_items_avail[launcher + 1] : NULL;
 	CZBodyPart *rpart = m_body->m_rifle;
 	CZBodyPart *ppart = m_body->m_pistol;
+	CZBodyPart *lpart = m_body->m_weapons[(int)SEAL_ITEM::itemLauncher].m_part;
 
-	if (rifle != NULL)
+	if (rifle != NULL && rpart != NULL)
 	{
 		rifle->SetActive(true);
 		rpart->m_node = rifle;
 	}
 
-	if (pistol != NULL)
+	if (pistol != NULL && ppart != NULL)
 	{
 		pistol->SetActive(true);
 		ppart->m_node = pistol;
+	}
+
+	if (rocket != NULL && lpart != NULL)
+	{
+		rocket->SetActive(true);
+		lpart->m_node = rocket;
+		lpart->m_parent->m_node->DeleteChild(lpart->m_node);
+		lpart->m_parent->m_node->AddChild(lpart->m_node);
 	}
 }
 
 /* @socom-skeleton stub UseItemModel__5CZKitFiPCc */
 /* release 0x2bdca0: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further, CZSealBody's further) */
+/* s2_proto 0x2fdc40: deviating; compiler only; source unchanged */
 void CZKit::UseItemModel(int type, const char *name)
 {
 	/* 0x2ae0a0: the selected item's model (m_items_avail[selected + 1], after "null")
@@ -1071,94 +1038,106 @@ void CZKit::UseItemModel(int type, const char *name)
 
 /* @socom-skeleton stub GetCurWeapon__5CZKitFPP11CZFTSWeaponPP6CZAmmo */
 /* release 0x2bdbb0: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
-void CZKit::GetCurWeapon(CZFTSWeapon **weapon, CZAmmo **ammo)
-{
-	/* 0x2adfb0: the selected slot's weapon and ammo; a grenade launcher in fire mode 4+
-	 * gives the launcher slot (fire mode - 3; the ELF indexes m_itemstate / m_item past
-	 * their ends, which lands on m_item / m_ammo) */
-	s32 index = m_selected_item;
-	s32 slot = unwrap(index, m_num_items);
-	*weapon = slot != -1 ? m_item[slot] : NULL;
-
-	if (ammo != NULL)
-		*ammo = m_ammo[index];
-
-	if (*weapon != NULL && (*weapon)->IsGrenadeLauncherWeapon() && m_firemode[index] > 3)
-	{
-		*weapon = m_item[m_firemode[index] - 3];
-
-		if (ammo != NULL)
-			*ammo = m_ammo[m_firemode[index] - 3];
-	}
-}
+/* s2_proto: removed; GetCurItem and GetCurItemAmmo give the weapon in the hand, a launcher's grenade in its mode */
 
 /* @socom-skeleton stub GetWeapon__5CZKitFiPP11CZFTSWeaponPP6CZAmmo */
 /* release 0x2bdac0: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
-void CZKit::GetWeapon(int index, CZFTSWeapon **weapon, CZAmmo **ammo)
+/* s2_proto: removed; GetItemByIndex and GetItemAmmo */
+
+/* s2_proto 0x2fdc30: new; the ammunition of the item in the hand */
+CZAmmo * CZKit::GetCurItemAmmo()
 {
-	/* 0x2adec0: the slot's weapon and ammo (wrapped); a launcher in a grenade mode gives the
-	 * grenade slot's (ELF: read through m_itemstate / m_item past their ends, which lands on
-	 * m_item / m_ammo) */
-	s32 slot = unwrap(index, m_num_items);
-	*weapon = slot != -1 ? m_item[slot] : NULL;
+	return GetItemAmmo(m_selected_item);
+}
 
-	if (ammo != NULL)
-		*ammo = m_ammo[index];
+/* s2_proto 0x2fdbe0: new; the ammunition of an item, of the launched grenade in a launcher's grenade mode */
+CZAmmo * CZKit::GetItemAmmo(int index)
+{
+	s32 slot = ResolveItemIndex(index, 0xff);
+	GetCurItem(); /* ELF: called, result dropped */
+	return slot != -1 ? m_ammo[slot] : NULL; /* ELF: no test; the word before m_ammo is the last item, NULL */
+}
 
-	if (*weapon != NULL && (*weapon)->IsGrenadeLauncherWeapon() && m_firemode[index] > 3)
+/* s2_proto 0x2fda90: new; the weapon that fires an item: for a launched missile the rocket launcher, for a launched grenade the primary weapon, else the item */
+CZFTSWeapon * CZKit::GetResolvedItem(int index)
+{
+	s32 slot = ResolveItemIndex(index, 0xff);
+
+	if (m_item[slot] != NULL && m_item[slot]->IsGrenadeLauncherAmmo())
 	{
-		*weapon = m_item[m_firemode[index] - 3];
-
-		if (ammo != NULL)
-			*ammo = m_ammo[m_firemode[index] - 3];
+		if (m_item[slot]->IsRocketLauncherAmmo())
+			slot = FirstItemOf(this, CZWeapon::IsRocketLauncher);
+		else
+			slot = FirstItemOf(this, CZWeapon::IsPrimary);
 	}
+
+	/* ELF: a slot -1 (no such weapon) reads the word before m_item, the last item state */
+	return slot != -1 ? m_item[slot] : NULL;
+}
+
+/* s2_proto 0x2fd8d0: new; the slot of an item, or in a launcher's grenade mode (an EQUIP_ITEM; 0xff: the item's own mode) the slot of that grenade */
+int CZKit::ResolveItemIndex(int index, u8 mode) const
+{
+	/* ELF quirk kept: an index equal to the count gives -1, and the words before m_firemode and m_item
+	 * are read for it (the last m_currentmag, the last item state: 0) */
+	s32 slot = unwrap(index, m_num_items);
+
+	if (mode == 0xff)
+		mode = slot != -1 ? (u8)m_firemode[slot] : 0;
+
+	CZFTSWeapon *weapon = slot != -1 ? m_item[slot] : NULL;
+
+	if (weapon != NULL && weapon->IsGrenadeLauncherWeapon() && mode >= 4)
+		slot = GetItemIndexWithAmmo((EQUIP_ITEM)mode);
+
+	return slot;
+}
+
+/* s2_proto 0x2fd800: new; the first slot of an item that has a loaded magazine, else the last slot of it, -1 without one */
+int CZKit::GetItemIndexWithAmmo(EQUIP_ITEM id) const
+{
+	s32 found = -1;
+
+	for (s32 i = 0; i < m_num_items; i++)
+	{
+		if (m_item[i] == NULL || m_item[i]->m_ID != id)
+			continue;
+
+		for (s32 j = 0; j < 10; j++)
+		{
+			if (m_reloads[i][j] > 0)
+				return i;
+		}
+
+		found = i;
+	}
+
+	return found;
 }
 
 /* @socom-skeleton stub FireCur__5CZKitFPC6CPnt3DPC6CPnt3DPC6CPnt3D */
 /* release 0x2bdaa0: deviating; source unchanged; m_selected_item at +0x814 (release) */
+/* s2_proto 0x2fd7e0: deviating; compiler only; source unchanged */
 CZProjectile * CZKit::FireCur(const CPnt3D *from, const CPnt3D *dir, const CPnt3D *vel)
 {
 	/* 0x2adea0: Fire with the selected item */
 	return Fire(m_selected_item, from, dir, vel);
 }
 
-/* the release's Fire twice computes the selected item's rounds left in its current mag (the
- * grenade slot's in a launcher grenade mode, WeaponIsGrenadeLauncherMode on the wrapped
- * slot) unless the item is the binoculars, knife, detonator, restraints or id 11
- * (0x2bcda4 .. 0x2bce74, 0x2bced4 .. 0x2bcfa4 (release)); file-local helper: -1 for those */
-static s32 KitRoundsLeftAfterShot(CZKit *kit)
-{
-	u32 id = (u8)kit->m_item[kit->m_selected_item]->m_ID;
-
-	if (id == (u32)EQUIP_ITEM::BINOCULARS || id - 186 < 2 || id == 183 || id == 11)
-		return -1;
-
-	s32 slot = kit->unwrap(kit->m_selected_item, kit->m_num_items);
-
-	if (kit->WeaponIsGrenadeLauncherMode(slot))
-	{
-		s32 g = kit->m_firemode[slot] - 3;
-		return kit->m_reloads[g][kit->m_currentmag[g]];
-	}
-
-	return kit->m_reloads[slot][kit->m_currentmag[slot]];
-}
-
 /* @socom-skeleton stub Fire__5CZKitFiPC6CPnt3DPC6CPnt3DPC6CPnt3D */
 /* release 0x2bc720: deviating; the threat arcs within 1100 (was 550); default ammo taken first, none: no shot; GetStance(true); the M203 round model for ids 171 .. 179; an emptied mag reloads the kit, the body's reload after the shot only with rounds left and not for the multi grenade launcher; new fuse / removal times (frag 5.1 / 3.1, flashbang 1.5 / 1.6, launcher HE 10 / 10.1, 175 and 179 added); Reload instead of the M203 reload blend; the fire point falls back to "firepoint" */
+/* s2_proto 0x2fc680: deviating; the weapon, its ammunition and the weapon that fires it by the new slot search; the reload by SetReloadDelay (was at once); tracers by the type and only for weapons that are not silenced; the models of launched grenades and turret grenades are the weapon's own; a mounted turret's fire anim at its barrel; the launcher's own fire sound; the missile on the launcher hidden; one network message for all projectiles of a shot; the sniper kick is ApplyRifleKick; SendRemoteMsg, and the grenade warning is for a bot's grenade */
 CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, const CPnt3D *vel)
 {
-	/* 0x2acd70 (HandleFireWeapon, TickExplosives): one round of the slot's weapon (its grenade
-	 * slot in a launcher grenade mode). The player's unit hears it; an enemy shot within 550
-	 * units and the weapon's sound radius of the player sets the HUD threat arcs; the
-	 * player's gun wiggles the camera. Launched grenades and the taser get their round
-	 * model, throwables their own model; rifle-class guns count tracer rounds. Bolt-action
-	 * weapons reload after the shot. The projectile turns along the shot, takes the model
-	 * (and the fire anim for grenades / launchers), and is added to the world. A scoped shot
-	 * kicks the sniper view (a burst of more than one drops to first person). Thrown grenades
-	 * get a pickup, all of them the fuse of their weapon;
-	 * the M203 plays its reload, other guns their fire anim (the muzzle flash) at the fire
-	 * point; the weapon fires the projectile; stats, recoil. */
+	/* (HandleFireWeapon, TickExplosives): one round of the slot's weapon (the grenade in a
+	 * launcher's grenade mode). The player's unit hears it; an enemy shot within 1100 units and
+	 * the weapon's sound radius of the player sets the HUD threat arcs; the player's gun wiggles
+	 * the camera. What is thrown or launched gets its model; some guns count tracer rounds. An
+	 * empty magazine, or a weapon that reloads after each shot, starts the delay of a reload (Tick
+	 * ends it). The projectile turns along the shot, takes the model and is added to the world. A
+	 * scoped shot kicks the sniper view (a burst of more than one drops to first person). Thrown
+	 * grenades get a pickup; the gun plays its fire anim at the fire point; the weapon fires the
+	 * projectile; stats, recoil. */
 	CEntityCtrl *ctrl = m_body->m_control;
 	bool player = ctrl != NULL && ((CSealCtrl *)ctrl)->IsPlayer();
 
@@ -1182,8 +1161,7 @@ CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, con
 
 		if (sq < 1210000.0f) /* the release's 1100 units (0x4993b480, 0x2bc848 (release)); the prototype's 550 */
 		{
-			s32 slot = unwrap(m_selected_item, m_num_items);
-			CZFTSWeapon *weapon = slot != -1 ? m_item[slot] : NULL;
+			CZFTSWeapon *weapon = GetItemByIndex(m_selected_item);
 
 			if (weapon != NULL && sq < weapon->m_soundradiusSq)
 			{
@@ -1236,15 +1214,9 @@ CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, con
 		}
 	}
 
-	s32 slot = unwrap(index, m_num_items);
-	CZFTSWeapon *weapon = slot != -1 ? m_item[slot] : NULL;
-	CZAmmo *ammo = m_ammo[index];
-
-	if (weapon != NULL && weapon->IsGrenadeLauncherWeapon() && m_firemode[index] > 3)
-	{
-		weapon = m_item[m_firemode[index] - 3];
-		ammo = m_ammo[m_firemode[index] - 3];
-	}
+	CZFTSWeapon *weapon = GetItemByIndex(index);
+	CZAmmo *ammo = GetItemAmmo(index);
+	CZFTSWeapon *gun = GetResolvedItem(index); /* what fires a launched grenade; else the weapon */
 
 	if (weapon == NULL)
 		return NULL;
@@ -1259,26 +1231,29 @@ CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, con
 
 	CZSealBody *body = m_body;
 	EQUIP_ITEM id = weapon->m_ID;
+	EQUIP_ITEM type = weapon->GetIDType();
 
 	if (theNetwork.m_bNetwork)
 	{
-		/* 0x2ad1d4: network fire messages: the MP bomb (154) says message 63; a thrown grenade
-		 * (121, 122, 123, 126) warns (35) when the player is someone else on the thrower's side
-		 * (team bit 0, else bit 8) */
-		u32 shift = (body->m_team & 1) != 0 ? 0 : 8;
-		u8 v = (u8)id;
+		/* network fire messages: the MP bomb; a grenade (frag, HE, 127, 128, smoke, flashbang)
+		 * thrown by a seal who is not this player, on his side */
+		if (id == EQUIP_ITEM::MPBOMB)
+		{
+			SendRemoteMsg(body, CMD_MP_BOMB_PLANTED, 0);
+		}
+		else if (id == EQUIP_ITEM::GRENADE || id == EQUIP_ITEM::HE_GRENADE || id == EQUIP_ITEM::RED_SMOKE_GRENADE
+			|| id == EQUIP_ITEM::CHEM_LIGHT || id == EQUIP_ITEM::SMOKE_GRENADE || id == EQUIP_ITEM::FLASHBANG)
+		{
+			CSealCtrl *thrower = static_cast<CSealCtrl *>(body->m_control);
 
-		if (v == 154)
-			PlayRemoteMsg(body, CMD_MP_BOMB_PLANTED);
-		else if ((v == 121 || v == 126 || v == 122 || v == 123) && ftsGetPlayer() != body
-			&& (ftsGetPlayer()->m_team & (1u << shift)) != 0)
-			PlayRemoteMsg(body, CMD_MP_GRENADE_THROWN);
+			if (!(thrower != NULL && thrower->IsPlayer()) && (ftsGetPlayer()->m_team & body->m_team) != 0)
+				SendRemoteMsg(body, CMD_MP_GRENADE_THROWN, 0);
+		}
 	}
 
 	zdb::CModel *model = NULL;
-	SEAL_ITEM type = SealItemOf(m_item[index]);
 
-	if (seal == m_body && (type == SEAL_ITEM::itemRifle || type == SEAL_ITEM::itemPistol) && id != EQUIP_ITEM::DESIGNATOR)
+	if (seal == m_body && (CZWeapon::IsPrimary(id) || CZWeapon::IsSecondary(id)) && id != EQUIP_ITEM::DESIGNATOR)
 	{
 		f32 wiggle = weapon->TargetMods((s32)m_body->GetStance(true))->GetWiggleReport(); /* release: true */
 
@@ -1291,43 +1266,31 @@ CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, con
 
 	u32 v = (u8)id;
 
-	if (SealItemOf(weapon) != SEAL_ITEM::itemThrowable)
-	{
-		if (v == 0xab || v - 0xac < 7 || v == 0xb3) /* the release: 171 .. 179 (175 and 179 added; 0x2bcd38 (release)) */
-			model = zdb::CWorld::GetModel("M203");
-		else if (v == 0xa1)
-			model = zdb::CWorld::GetModel("taser_bolt");
-		else if ((u8)id > 0x1d)
-			m_tracercount++;
-	}
-	else
-	{
+	if (type == EQUIP_ITEM::EQUIP_GRENADE || type == EQUIP_ITEM::EQUIP_TURRETED_LAUNCHER || weapon->IsGrenadeLauncherAmmo())
 		model = zdb::CWorld::GetModel(weapon->GetModelName());
-	}
 
-	/* the release: the selected item's mag (its grenade slot's in a launcher grenade mode)
-	 * emptied by this round reloads the kit, except for the binoculars, knife, detonator,
-	 * restraints and id 11 (0x2bcda4 .. 0x2bce7c (release)) */
-	if (KitRoundsLeftAfterShot(this) == 0)
-		Reload();
+	if ((type == EQUIP_ITEM::EQUIP_SMG || type == EQUIP_ITEM::EQUIP_ASSAULT_RIFLE || type == EQUIP_ITEM::EQUIP_MACHINEGUN
+			|| type == EQUIP_ITEM::EQUIP_HEAVYWEAPON || type == EQUIP_ITEM::EQUIP_TURRETED_WEAPON)
+		&& (CFlyoutMachine::m_use_tracer_anims || !CZFTSWeapon::IsSilenced(id)) && id != EQUIP_ITEM::EQUIP_NONE)
+		m_tracercount++;
 
-	/* the release reloads the body after the shot only while the mag has rounds, and not for
-	 * the multi grenade launcher's grenades (0x2bce84 .. 0x2bcfac (release)) */
-	if (weapon->m_reloadAfterShot)
+	/* the magazine in use emptied by this round: a reload after the weapon's delay; else, for a weapon that
+	 * reloads after each shot, the next round after its other delay (not while one runs already; the RPG
+	 * always). The multi grenade launcher does without (its grenades are launched, so weapon is never it) */
+	if (UsesAmmo(m_item[m_selected_item]) && GetAmmoCount(m_selected_item) == 0)
 	{
-		CZFTSWeapon *launcher = weapon->IsGrenadeLauncherAmmo() ? m_item[m_selected_item] : NULL;
-
-		if (!(launcher != NULL && launcher->m_ID == EQUIP_ITEM::MULTI_GRENADE_LAUNCHER) && KitRoundsLeftAfterShot(this) > 0)
-			m_body->Reload();
+		SetReloadDelay(weapon->GetReloadDelay(), false);
+	}
+	else if (weapon->m_reloadAfterShot && id != EQUIP_ITEM::MULTI_GRENADE_LAUNCHER)
+	{
+		if ((UsesAmmo(m_item[m_selected_item]) && GetAmmoCount(m_selected_item) > 0 && m_reload_delay == 0.0f)
+			|| id == EQUIP_ITEM::RPG)
+			SetReloadDelay(weapon->GetReloadDelayAfterShot(), true);
 	}
 
-	if (v == 0xb5 || v == 0xb)
+	if (id == EQUIP_ITEM::DESIGNATOR)
 		return NULL;
 
-	CQuat align;
-	align.Align(CPnt3D::unit_x, *dir);
-	CQuat rot;
-	m_body->m_quat.Mul(&align, &rot);
 	CZProjectile *projectile = CZWeapon::m_pProjectilelist->GetNextFreeProjectile();
 	seal = ftsGetPlayer();
 
@@ -1341,6 +1304,15 @@ CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, con
 
 	if (model != NULL)
 	{
+		CQuat align;
+		align.Align(CPnt3D::unit_x, *dir);
+		/* ELF: the rotation of a mounted seal's round is left unset (whatever the stack holds);
+		 * port: none */
+		CQuat rot = CQuat::identity;
+
+		if (m_body->m_mounted == NULL)
+			m_body->m_quat.Mul(&align, &rot);
+
 		projectile->GetInstance()->SetModel(model);
 		projectile->GetInstance()->SetActive(false);
 		projectile->GetInstance()->SetRotation(rot);
@@ -1352,6 +1324,7 @@ CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, con
 		{
 			projectile->GetInstance()->m_character = 1;
 			projectile->GetInstance()->m_is_character = 1;
+			projectile->GetInstance()->m_placed_explosive = 1;
 			zdb::CWorld::m_world->AddTextureAssetCharacter(zdb::_RenderPhase::CHARSETCOMMON, projectile->GetInstance());
 		}
 
@@ -1366,17 +1339,7 @@ CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, con
 		}
 		else
 		{
-			CZFTSWeapon *current;
-			GetWeapon(m_selected_item, &current, NULL);
-			CTargetMods *mods = current->TargetMods((s32)m_body->GetStance(true)); /* release: true (0x2bd254 (release)) */
-
-			if (m_firerifle_kick_movedist == 0.0f && m_body->m_control != NULL)
-				m_firerifle_kick_baseline = ((CSealCtrl *)m_body->m_control)->m_aimPitch;
-
-			f32 random = mods->GetFireRifle_KickRandomDist();
-			m_firerifle_kick_movedist = mods->GetFireRifle_KickBaseDist() + random * (f32)rand() * 4.656613e-10f;
-			m_firerifle_kick_state = 1;
-			m_firerifle_kick_accum = 0.0f;
+			ApplyRifleKick();
 		}
 	}
 
@@ -1388,6 +1351,7 @@ CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, con
 	 * PickupObject), smoke / gas / WP type 2, the flashbang type 3 (types 2 and 3 have no
 	 * PickupObject branch) */
 	f32 time = weapon->GetTimer(0);
+	weapon->GetTimer(1); /* ELF: called, result dropped */
 	CPickup *pickup = NULL;
 
 	if (v == 0x79 || v == 0x7e)
@@ -1397,52 +1361,70 @@ CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, con
 	else if (v == 0x7b)
 		pickup = CPickup::Create(m_body->m_id, (CPickup::PU_TYPE)3, projectile->GetInstance(), projectile);
 
-	CZAnim *fire = NULL;
-
-	if (v - 0xab < 3 || v == 0xae)
+	/* a launched grenade (171 to 175, 181 to 183) and a turret's one are fired by the M203, if there is
+	 * one, else by the weapon the grenade belongs to */
+	if (v - 0xab < 5 || v - 0xb5 < 3 || type == EQUIP_ITEM::EQUIP_TURRETED_LAUNCHER)
 	{
-		CZWeapon *m203 = CZWeapon::m_listWeapons.GetWeapon(EQUIP_ITEM::M203);
+		CZFTSWeapon *m203 = dynamic_cast<CZFTSWeapon *>(CZWeapon::m_listWeapons.GetWeapon(EQUIP_ITEM::M203));
 
 		if (m203 != NULL)
-		{
-			ZOOMSTATE zoom = m_body->m_zoomstate;
-			bool zoomed = !((int)zoom < (int)ZOOMSTATE::ZOOMSTATE_WEAPONDEF1 && zoom != ZOOMSTATE::ZOOMSTATE_BINOCS);
-			fire = m203->GetFireAnim(zoomed);
-			s32 sel = unwrap(m_selected_item, m_num_items);
-			s32 left;
-
-			if (!WeaponIsGrenadeLauncherMode(sel)) /* the release: the wrapped slot */
-			{
-				left = m_reloads[sel][m_currentmag[sel]];
-			}
-			else
-			{
-				s32 g = m_firemode[sel] - 3;
-				left = m_reloads[g][m_currentmag[g]];
-			}
-
-			/* the release reloads the kit (not the multi grenade launcher) where the prototype
-			 * pushed the M203 reload blend (0x2bd710 .. 0x2bd72c (release)) */
-			if (left > 0 && m_item[index]->m_ID != EQUIP_ITEM::MULTI_GRENADE_LAUNCHER)
-				Reload();
-		}
+			gun = m203;
 	}
-	else if (weapon->GetIDType() != EQUIP_ITEM::EQUIP_GRENADE && weapon->GetIDType() != EQUIP_ITEM::EQUIP_TURRETED_LAUNCHER)
+
+	CZAnim *fire = NULL;
+	CTurret *turret = MountedTurret(m_body);
+
+#ifdef SOCOM_PORT
+	/* ELF: not tested; a launched grenade without its launcher in the kit */
+	if (gun == NULL)
+		gun = weapon;
+#endif
+
+	if (type != EQUIP_ITEM::EQUIP_GRENADE && type != EQUIP_ITEM::EQUIP_TURRETED_LAUNCHER)
 	{
-		fire = weapon->GetFireAnim(m_body->m_zoomstate != ZOOMSTATE::ZOOMSTATE_3RDPERSON);
+		bool zoomed = (int)m_body->m_zoomstate > (int)ZOOMSTATE::ZOOMSTATE_3RDPERSON;
+
+		if (turret != NULL && turret->m_thermal && zoomed)
+			fire = gun->GetZoomTTAnim();
+		else
+			fire = gun->GetFireAnim(zoomed);
 	}
+
+	if (gun != weapon)
+		gun->PlayFireSound(from);
 
 	if (fire != NULL)
 	{
 		zdb::CNode *part = m_body->GetFirepointNode(NULL);
 		zdb::CNode *point = weapon->IsGrenadeLauncherAmmo() ? m_body->GetFirepointNode("firepoint_203") : NULL;
 
-		if (point == NULL) /* the release falls back to "firepoint" (0x2bd7e0 (release)) */
-			point = m_body->GetFirepointNode("firepoint");
+		if (point == NULL)
+			point = m_body->m_curr_firept;
 
-		/* 0x2adc24: node, fire point position and velocity, 0-terminated */
-		if (part != NULL && point != NULL && CZWeapon::m_allowFireAnimations)
-			fire->ActivateArg(3, 3, part, 5, &point->m_matrix.m_matrix[3][0], 6, vel, 0);
+		if (turret != NULL)
+		{
+			part = turret->m_barrel;
+			point = NULL;
+		}
+
+		/* node, fire point position (a turret's anim has none) and velocity, 0-terminated */
+		if (part != NULL && CZWeapon::m_allowFireAnimations)
+		{
+			if (point != NULL)
+				fire->ActivateArg(3, 3, part, 5, &point->m_matrix.m_matrix[3][0], 6, vel, 0);
+			else
+				fire->ActivateArg(3, 2, part, 6, vel, 0);
+		}
+	}
+
+	if (id == EQUIP_ITEM::RPG || id == EQUIP_ITEM::RPG_LAUNCHER)
+	{
+		/* the missile on the launcher is gone (ShowProjectile shows it again) */
+		zdb::CNode *launcher = m_body->GetFirepointNode(NULL);
+		zdb::CNode *missile = launcher != NULL ? launcher->FindChild("projectile", true) : NULL; /* ELF: the launcher is not tested */
+
+		if (missile != NULL)
+			missile->SetActive(false);
 	}
 
 	/* The model argument of both weapon Fire calls is NULL in the ELF (0x2adc90 / 0x2add64:
@@ -1455,8 +1437,8 @@ CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, con
 		if (weapon->IsDirectFire())
 			m_body->m_stats.Shot(*m_body);
 
-		if (theNetwork.m_bNetwork)
-			SaveFireMessage(m_body, dir); /* 0x2adda0: the shot goes out with its direction */
+		if (m_shot_index == 0 && theNetwork.m_bNetwork)
+			SaveFireMessage(m_body, dir); /* the shot goes out with its direction, a shotgun's once */
 	}
 	else
 	{
@@ -1466,10 +1448,10 @@ CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, con
 		 * (CAiSDeploy::Tick waits for its fuse) */
 		CSealCtrlAi *ai = static_cast<CSealCtrl *>(m_body->m_control)->GetSealCtrlAi();
 
-		if (ai != NULL && ai->AiStateIs(STATE_DEPLOY))
+		if (ai != NULL && ai->GetAiStateEnum() == STATE_DEPLOY)
 		{
 			/* the ELF's check-cast of the top state (NULL + 0x54 otherwise) cannot fail:
-			 * AiStateIs has just found STATE_DEPLOY on top */
+			 * the state on top has just been found to be STATE_DEPLOY */
 			CAiState *top = ai->GetAiState();
 			static_cast<CAiSDeploy *>(top)->m_projectile = projectile;
 		}
@@ -1478,13 +1460,11 @@ CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, con
 			m_body->m_stats.Shot(*m_body);
 	}
 
-	EQUIP_ITEM category = weapon->GetIDType();
-
-	if (CZWeapon::IsPrimary(category))
+	if (CZWeapon::IsPrimaryType(type))
 		m_body->m_stats.IncrPrimaryRoundsFired(1);
-	else if (CZWeapon::IsSecondary(category))
+	else if (CZWeapon::IsSecondaryType(type))
 		m_body->m_stats.IncrSecondaryRoundsFired(1);
-	else if (category == EQUIP_ITEM::EQUIP_GRENADE)
+	else if (type == EQUIP_ITEM::EQUIP_GRENADE)
 		m_body->m_stats.IncrGrenadesUsed(1);
 
 	projectile->m_pickup = pickup;
@@ -1497,6 +1477,7 @@ CZProjectile * CZKit::Fire(int index, const CPnt3D *from, const CPnt3D *dir, con
 
 /* @socom-skeleton stub CanChangeItem__5CZKitFv */
 /* release 0x2bc6b0: deviating; source unchanged; m_body at +0x820 (release) */
+/* s2_proto 0x2fc310: deviating; compiler only; source unchanged */
 bool CZKit::CanChangeItem()
 {
 	/* 0x2acc00: not while a shot is pending or firing, nor through binoculars or a scope */
@@ -1509,92 +1490,132 @@ bool CZKit::CanChangeItem()
 
 /* @socom-skeleton stub SetCurItemByIndex__5CZKitFi */
 /* release 0x2bc330: deviating; a weapon change request clears m_requested_from_pickup; SetWeaponInfoChanged inline (TriggerPowerReset) */
+/* s2_proto 0x2fbe50: deviating; the item already in the hand only refreshes the reticule; the night vision goes off with an item that does not keep it; the swap slot; the raise timing is for guns and launchers only; ChangeItemState; m_throwing reset; no encumbrance */
 void CZKit::SetCurItemByIndex(int index)
 {
-	/* 0x2ac8c0 (Swap1/Swap2, the weapon menu): select another item (wrapped): the flashlight
-	 * goes out / lights, throwables have no raise timing; a rifle or pistol requests the
-	 * weapon change (other items use the "aimnodes" part); encumbrance, a magnifying zoom
-	 * dropped, a fire mode chosen, the trigger power cleared, HUD and reticule refreshed. */
-	index = unwrap(index, m_num_items);
+	/* (Swap1/Swap2, the weapon menu, the throws): select another item (wrapped): only guns and launchers
+	 * have a raise timing; a gun or launcher requests the weapon change, other items use the "aimnodes"
+	 * part; HUD and reticule refreshed, the trigger power cleared, a magnifying zoom dropped, a fire
+	 * mode chosen. */
+	s32 slot = unwrap(index, m_num_items);
 
-	if (index == -1 || index == m_selected_item)
+	if (slot == -1)
 		return;
 
+	if (slot == m_selected_item)
+	{
+		SetCurReticule(false);
+		return;
+	}
+
+	if (m_body->m_zoomstate == ZOOMSTATE::ZOOMSTATE_NVG)
+	{
+		/* a night mission keeps the night vision, unless the mission says otherwise for the item's kind */
+		bool keep = zdb::CWorld::m_world != NULL ? zdb::CWorld::m_world->m_night_mission : false;
+		CZFTSWeapon *weapon = GetItemByIndex(slot);
+
+		if (theMission.m_primary_nvg_given && CZWeapon::IsPrimary(weapon->m_ID))
+			keep = theMission.m_primary_nvg != 0;
+		else if (theMission.m_secondary_nvg_given && CZWeapon::IsSecondary(weapon->m_ID))
+			keep = theMission.m_secondary_nvg != 0;
+
+		if (!keep)
+			m_body->SetCurZoomState(ZOOMSTATE::ZOOMSTATE_1STPERSON);
+	}
+
 	m_cur_zoom = 0;
-
-	if (m_item[m_selected_item]->m_ID == EQUIP_ITEM::FLASHLIGHT && (m_itemstate[m_selected_item] & 8) != 0)
-		SetCurItemState(0);
-
-	m_selected_item = index;
+	s32 old = m_selected_item;
+	m_show_swap_slot = index != old; /* the index as it was given */
+	m_selected_item = slot;
 
 	if (m_selected_item >= m_num_items)
 		m_selected_item = 0;
 
-	if (m_item[m_selected_item]->m_ID == EQUIP_ITEM::FLASHLIGHT)
-		SetCurItemState(8);
+	EQUIP_ITEM type = m_item[m_selected_item]->GetIDType();
 
-	if (SealItemOf(m_item[m_selected_item]) == SEAL_ITEM::itemThrowable)
-		m_body->WepWaitOff();
-	else
+	if (CZWeapon::IsPrimaryType(type) || CZWeapon::IsSecondaryType(type) || CZWeapon::IsRocketLauncherType(type))
 		m_body->WepWaitOn();
-
-	s32 type = (s32)SealItemOf(m_item[m_selected_item]);
-
-	if (type == 2)
-	{
-		if (m_body->m_item != SEAL_ITEM::itemPistol)
-			m_requested_item = 1, m_requested_from_pickup = 0; /* the release clears bit 13 with it */
-	}
-	else if (type == 1)
-	{
-		if (m_body->m_item != SEAL_ITEM::itemRifle)
-			m_requested_item = 1, m_requested_from_pickup = 0; /* the release clears bit 13 with it */
-	}
 	else
-	{
-		UseItemModel(type, "aimnodes");
-	}
+		m_body->WepWaitOff();
 
-	f32 range = 1.0f;
-	SetWeaponInfoChanged(); /* release: inlined (TriggerPowerReset) */
-	CZFTSWeapon *current = m_item[m_selected_item];
-
-	if (current != NULL)
-	{
-		u32 level = (u32)((s32)(s8)m_body->m_zoomstate - 4);
-
-		if (level < current->m_zoommode.size())
-			range = current->GetZoomRange(level);
-	}
-
-	if (range > 1.5f)
-		((CSealCtrl *)m_body->m_control)->SetCameraZoom(1.0f, 0.5f);
-
-	m_cur_zoom = 0;
+	ChangeItemState((u8)GetSealItem(m_item[old]->m_ID), (u8)GetSealItem(m_item[m_selected_item]->m_ID), old, false);
+	CSealCtrl *ctrl = KitCtrl(this);
+	ctrl->m_HudUpdateWeapon = 1;
+	SetCurReticule(false);
+	m_weaponinfoChanged = 1;
+	ctrl->m_throwing = 0;
+	ctrl->TriggerPowerReset();
+	DropWeaponZoom(this);
 
 	if (m_firemode[m_selected_item] == 0)
 		CycleFireMode();
+}
 
-	CSealCtrl *ctrl = (CSealCtrl *)m_body->m_control;
-	ctrl->m_trigger_power = 0.0f;
-	ctrl->m_HudUpdateWeapon = 1;
-	m_reticuletypeChanged = 1;
-	m_curitemreticule = GetReticuleByIndex(m_selected_item);
+/* s2_proto 0x2fc3f0: new; what the change to an item asks of the body: a gun or launcher is requested (PreTick changes to it), another item hung to the hand; first: the item the seal starts with is taken at once (SetCurItemState and FirstTickSetup before) */
+void CZKit::ChangeItemState(u8, u8 to, int, bool first)
+{
+	if (first)
+	{
+		if (GetSealItem(m_item[0]->m_ID) == SEAL_ITEM::itemRifle)
+		{
+			OBJ_ANIM &pistol = m_body->m_weapons[(int)SEAL_ITEM::itemPistol];
+			m_body->ChangeToRifleMode(true);
+			m_body->SetPartAsGear(pistol.m_part, pistol.m_gear);
+			m_body->RePose(SEAL_ITEM::itemRifle);
+		}
+		else
+		{
+			OBJ_ANIM &rifle = m_body->m_weapons[(int)SEAL_ITEM::itemRifle];
+			m_body->ChangeToPistolMode(true);
+			m_body->SetPartAsGear(rifle.m_part, rifle.m_gear);
+			m_body->RePose(SEAL_ITEM::itemPistol);
+		}
+
+		OBJ_ANIM &launcher = m_body->m_weapons[(int)SEAL_ITEM::itemLauncher];
+
+		m_body->SetPartAsGear(launcher.m_part, launcher.m_gear); /* no part, no gear: nothing (part 3 makes the part) */
+		return;
+	}
+
+	switch ((SEAL_ITEM)to)
+	{
+	case SEAL_ITEM::itemThrowable:
+		m_requested_item = 1;
+		m_requested_from_pickup = 0;
+		UseItemModel(to, "aimnodes");
+		break;
+
+	case SEAL_ITEM::itemLauncher:
+		m_requested_item = 1;
+		m_requested_from_pickup = 0;
+		break;
+
+	case SEAL_ITEM::itemPistol:
+	case SEAL_ITEM::itemRifle:
+		if ((u8)m_body->m_item != to)
+		{
+			m_requested_item = 1;
+			m_requested_from_pickup = 0;
+		}
+		break;
+
+	default:
+		UseItemModel(to, "aimnodes");
+		break;
+	}
 }
 
 /* @socom-skeleton stub GetCurNumMags__5CZKitFv */
 /* release 0x2bc220: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2fbd10: deviating; the grenade's slot by GetItemIndexWithAmmo */
 int CZKit::GetCurNumMags()
 {
-	/* 0x2ac7b0 (CHUD::SetupAmmoCount): the loaded mags of the selected item (of the grenade
-	 * slot in a launcher grenade mode) */
+	/* (CHUD::SetupAmmoCount): the loaded magazines of the item in the hand (of the grenade in a
+	 * launcher's grenade mode) */
 	s32 index = m_selected_item;
-	s32 slot = unwrap(index, m_num_items);
-	s32 wrapped = unwrap(slot, m_num_items);
-	CZFTSWeapon *weapon = wrapped != -1 ? m_item[wrapped] : NULL;
 
-	if (weapon != NULL && weapon->IsGrenadeLauncherWeapon() && m_firemode[slot] >= 4)
-		index = m_firemode[m_selected_item] - 3;
+	if (GrenadeLauncherFull())
+		index = GetItemIndexWithAmmo((EQUIP_ITEM)(u8)m_firemode[m_selected_item]);
 
 	s32 mags = 0;
 
@@ -1609,6 +1630,7 @@ int CZKit::GetCurNumMags()
 
 /* @socom-skeleton stub GetNumMags__5CZKitFi */
 /* release 0x2bc1d0: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2fbcd0: deviating; compiler only; source unchanged */
 int CZKit::GetNumMags(int item)
 {
 	/* 0x2ac760: the item's loaded mags (no range test) */
@@ -1625,263 +1647,233 @@ int CZKit::GetNumMags(int item)
 
 /* @socom-skeleton stub CycleFireMode__5CZKitFv */
 /* release 0x2bbff0: deviating; SetWeaponInfoChanged inline (TriggerPowerReset) */
+/* s2_proto 0x2fbaa0: deviating; no change through a magnifying zoom; a launcher steps through the kinds of its grenades by id; the primary fire mode kept; no trigger reset */
 void CZKit::CycleFireMode()
 {
-	/* 0x2ac590 (L3, the first tick, a new item without a mode): the next fire mode the
-	 * weapon has; past the last back to single (none for safety-only); a grenade launcher
-	 * then steps through its launched-grenade slots (modes 4+). HUD and reticule refresh. */
-	s32 sel = m_selected_item;
-
-	if (m_item[sel] == NULL)
-		return;
-
-	m_firemode[sel]++;
-
-	if ((s32)(u8)m_item[m_selected_item]->m_maxfiremode < m_firemode[m_selected_item])
+	/* (L3, the first tick, a new item without a mode): the next fire mode the weapon has; past the last
+	 * back to single (none for safety-only); a grenade launcher then steps through its kinds of
+	 * launched grenades (the mode is the grenade's id). HUD and reticule refresh. */
+	if (m_item[m_selected_item] != NULL && GetCurZoom() <= 1.01f /* 0x3f8147ae */)
 	{
-		if (!m_item[m_selected_item]->IsGrenadeLauncherWeapon())
+		m_firemode[m_selected_item]++;
+		CZFTSWeapon *weapon = m_item[m_selected_item];
+
+		if ((s32)(u8)weapon->m_maxfiremode < m_firemode[m_selected_item])
 		{
-			if (m_item[m_selected_item]->m_maxfiremode != FIREMODE::SAFETY)
+			if (weapon->IsGrenadeLauncherWeapon())
+			{
+				m_firemode[m_selected_item]--; /* the mode that FindNextGrenadeLauncherAmmo starts from */
+				m_firemode[m_selected_item] = FindNextGrenadeLauncherAmmo(m_selected_item);
+
+				if (m_firemode[m_selected_item] == 0 && HasGrenadeLauncherAmmo(m_selected_item))
+					CycleFireMode();
+			}
+			else if (m_item[m_selected_item]->m_maxfiremode != FIREMODE::SAFETY)
+			{
 				m_firemode[m_selected_item] = 1;
+			}
+		}
+
+		if (!m_item[m_selected_item]->HasFireMode(m_firemode[m_selected_item]))
+		{
+			CycleFireMode();
 		}
 		else
 		{
-			s32 from = m_firemode[m_selected_item] > 3 ? m_firemode[m_selected_item] - 3 : 0;
-			m_firemode[m_selected_item] = FindNextGrenadeLauncherAmmo(from);
-
-			if (m_firemode[m_selected_item] == 0)
-			{
-				bool loaded = false;
-
-				for (s32 i = 0; i < m_num_items; i++)
-				{
-					if (m_item[i]->IsGrenadeLauncherAmmo() && ItemHasAmmo(i))
-					{
-						loaded = true;
-						break;
-					}
-				}
-
-				if (loaded)
-					CycleFireMode();
-			}
+			m_weaponinfoChanged = 1;
+			m_reticuletypeChanged = 1;
+			m_curitemreticule = (s8)GetReticuleByIndex(m_selected_item);
 		}
 	}
 
-	sel = m_selected_item;
+#ifdef SOCOM_PORT
+	if (m_item[m_selected_item] == NULL) /* the ELF reads the id through NULL */
+		return;
+#endif
 
-	if (!m_item[sel]->HasFireMode(m_firemode[sel]))
-	{
-		CycleFireMode();
-	}
-	else
-	{
-		SetWeaponInfoChanged(); /* release: inlined (TriggerPowerReset) */
-		m_reticuletypeChanged = 1;
-		m_curitemreticule = GetReticuleByIndex(m_selected_item);
-	}
+	if (CZWeapon::IsPrimary(m_item[m_selected_item]->m_ID))
+		m_primary_firemode = m_firemode[m_selected_item];
+}
+
+/* s2_proto 0x2fba60: new; whether the kit has a grenade that an item's launcher takes */
+bool CZKit::HasGrenadeLauncherAmmo(int index)
+{
+	return FindGrenadeLauncherAmmo(0, GetResolvedItem(index), 0xff) >= 4;
 }
 
 /* @socom-skeleton stub FindNextGrenadeLauncherAmmo__5CZKitFi */
 /* release 0x2bbe60: deviating; with the M79 selected only grenade launcher grenades (IsGrenadeLauncherGrenade) with ammo count */
-int CZKit::FindNextGrenadeLauncherAmmo(int index)
+/* s2_proto 0x2fb920: deviating; by FindGrenadeLauncherAmmo, behind the slot of the grenade in use; the argument is not read (the target's callers give the selected item) */
+int CZKit::FindNextGrenadeLauncherAmmo(int)
 {
-	/* 0x2ac4a0: the fire mode (slot + 3) of the next launched-grenade slot from index with
-	 * loaded mags; none: 1 (0 for a weapon without fire modes) */
-	CZFTSWeapon *current = m_item[m_selected_item];
+	s32 from = 0;
+	u8 except = 0xff;
+	s32 mode = m_firemode[m_selected_item];
 
-	if (current != NULL && current->m_ID == EQUIP_ITEM::M79)
+	if (mode >= 4)
 	{
-		/* the release: the M79 takes only the grenade launcher's own grenades (ids 176-179,
-		 * IsGrenadeLauncherGrenade) with ammo (0x2bbe78 .. 0x2bbf10 (release)) */
-		for (; index < m_num_items; index++)
-		{
-			if (m_item[index]->IsLauncherAmmoOfKind(1) && ItemHasAmmo(index))
-				return index + 3;
-		}
-
-		return current->m_maxfiremode != FIREMODE::SAFETY;
+		from = GetItemIndexWithAmmo((EQUIP_ITEM)(u8)mode);
+		except = (u8)mode;
 	}
 
-	for (; index < m_num_items; index++)
+	return FindGrenadeLauncherAmmo(from, GetResolvedItem(m_selected_item), except);
+}
+
+/* s2_proto 0x2fb380: new; the id of the next loaded grenade behind a slot that a launcher takes, another one than `except`; none: 1 (0 for an item in the hand without fire modes); -1 for a weapon that launches nothing (FindNextGrenadeLauncherAmmo before) */
+int CZKit::FindGrenadeLauncherAmmo(int from, CZWeapon *weapon, u8 except)
+{
+	/* the ELF has the search five times, once for each kind of grenade. Quirk kept: it never looks at
+	 * slot 0, nor at the slots before the grenade in use (a launcher's cycle ends in mode 1 or 0) */
+	if (weapon == NULL)
+		return -1;
+
+	s32 kind;
+
+	if (weapon->m_ID == EQUIP_ITEM::M79)
+		kind = 1;
+	else if (weapon->m_ID == EQUIP_ITEM::MULTI_GRENADE_LAUNCHER || static_cast<CZFTSWeapon *>(weapon)->IsM203Weapon())
+		kind = 2;
+	else if (weapon->m_ID == EQUIP_ITEM::LAW)
+		kind = 3;
+	else if (weapon->m_ID == EQUIP_ITEM::RPG_LAUNCHER)
+		kind = 4;
+	else if (weapon->m_ID == EQUIP_ITEM::F2000)
+		kind = 5;
+	else
+		return -1;
+
+	for (s32 i = from + 1; i < m_num_items; i++)
 	{
-		if (m_item[index]->IsGrenadeLauncherAmmo())
-		{
-			for (s32 j = 0; j < 10; j++)
-			{
-				if (m_reloads[index][j] > 0)
-					return index + 3;
-			}
-		}
+		if (m_item[i] != NULL && m_item[i]->IsLauncherAmmoOfKind(kind) && ItemHasAmmo(i) && (u8)m_item[i]->m_ID != except)
+			return (s32)(u8)m_item[i]->m_ID;
 	}
 
-	return m_item[m_selected_item]->m_maxfiremode != FIREMODE::SAFETY;
+	return m_item[m_selected_item]->m_maxfiremode != FIREMODE::SAFETY ? 1 : 0;
 }
 
 /* @socom-skeleton stub GetMaxAmmoCount__5CZKitFi */
 /* release 0x2bbce0: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2fb1a0: deviating; the grenade's slot by GetItemIndexWithAmmo */
 int CZKit::GetMaxAmmoCount(int item)
 {
-	/* 0x2ac320: the item's magazine size (wrapped over the items); for a launcher in a
-	 * grenade fire mode the grenade's. ELF quirk kept: the grenade is m_item[fire mode - 3],
-	 * as in GetAmmoCount. */
-	s32 count = m_num_items;
+	/* the magazine size of the item (wrapped over the items), of the grenade in a launcher's grenade
+	 * mode; 0 without one */
+	s32 slot = unwrap(item, m_num_items);
 
-	if (item == count || count == 0)
-	{
-		item = -1;
-	}
-	else
-	{
-		while (item >= count)
-			item -= count;
+	if (WeaponIsGrenadeLauncherMode(slot))
+		slot = GetItemIndexWithAmmo((EQUIP_ITEM)(u8)m_firemode[slot]);
 
-		while (item < 0)
-			item += count;
-	}
-
-	s32 slot = unwrap(item, count);
-	s32 wrapped = unwrap(slot, m_num_items);
-	CZFTSWeapon *weapon = wrapped != -1 ? m_item[wrapped] : NULL;
-
-	if (weapon != NULL && weapon->IsGrenadeLauncherWeapon() && m_firemode[slot] >= 4)
-	{
-		CZFTSWeapon *grenade = m_item[m_firemode[item] - 3];
-		return grenade != NULL ? grenade->GetAmmoCapacity() : 0;
-	}
-
-	return m_item[item] != NULL ? m_item[item]->GetAmmoCapacity() : 0;
+	return slot != -1 && m_item[slot] != NULL ? m_item[slot]->GetAmmoCapacity() : 0;
 }
 
 /* @socom-skeleton stub GetCurMaxAmmoCount__5CZKitFv */
 /* release 0x2bbbb0: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2fb190: deviating; GetMaxAmmoCount of the selected item */
 int CZKit::GetCurMaxAmmoCount()
 {
-	/* 0x2ac1f0 (CHUD::SetupAmmoCount): the selected item's mag capacity (the grenade slot's
-	 * in a launcher grenade mode); 0 without an item */
-	s32 index = unwrap(m_selected_item, m_num_items);
-	s32 slot = unwrap(index, m_num_items);
-	s32 wrapped = unwrap(slot, m_num_items);
-	CZFTSWeapon *weapon = wrapped != -1 ? m_item[wrapped] : NULL;
+	/* (CHUD::SetupAmmoCount) */
+	return GetMaxAmmoCount(m_selected_item);
+}
 
-	if (weapon != NULL && weapon->IsGrenadeLauncherWeapon() && m_firemode[slot] >= 4)
-	{
-		CZFTSWeapon *grenade = m_item[m_firemode[index] - 3];
-		return grenade != NULL ? grenade->GetAmmoCapacity() : 0;
-	}
+/* s2_proto 0x2fb0c0: new; the rounds in all magazines of an item (wrapped over the items) */
+int CZKit::GetAmmoCountTotal(int item)
+{
+	/* ELF quirk kept: an index equal to the count, or no items, reads the ten words before m_reloads,
+	 * the last ammunition pointers */
+	s32 slot = unwrap(item, m_num_items);
+	s32 total = 0;
 
-	return m_item[index] != NULL ? m_item[index]->GetAmmoCapacity() : 0;
+	for (s32 i = 0; i < 10; i++)
+		total += m_reloads[slot][i];
+
+	return total;
 }
 
 /* @socom-skeleton stub EmptyAmmoCountTotal__5CZKitFi */
 /* release 0x2bbac0: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
-void CZKit::EmptyAmmoCountTotal(int index)
-{
-	/* 0x2ac100: every magazine of the slot emptied (the index wrapped; ELF quirk kept: an
-	 * index equal to the count, or no items, empties slot -1) */
-	s32 slot = unwrap(index, m_num_items);
-
-	for (int j = 0; j < 10; j++)
-		m_reloads[slot][j] = 0;
-}
+/* s2_proto: removed; inlined in RemoveItemAndAmmo, RemoveAmmo and FillAmmoPickupInstance */
 
 /* @socom-skeleton stub GetAmmoCount__5CZKitFi */
 /* release 0x2bb940: deviating; the launcher test is the item's own, not the selected item's */
+/* s2_proto 0x2fad60: deviating; 0 without an item; the grenade's slot by GetItemIndexWithAmmo; a rocket launcher's rounds are those of its missile */
 int CZKit::GetAmmoCount(int item)
 {
-	/* 0x2abf80: the rounds in the item's current mag (wrapped over the items). ELF quirk
-	 * kept: the launcher test is the selected item's, and then the item's fire mode picks
-	 * the grenade slot. */
-	s32 count = m_num_items;
+	/* the rounds in the current magazine of the item (wrapped over the items), of the grenade in a
+	 * launcher's grenade mode */
+	s32 slot = unwrap(item, m_num_items);
 
-	if (item == count || count == 0)
+	if (slot == -1 || m_item[slot] == NULL) /* ELF: -1 reads the word before m_item, the last item state */
+		return 0;
+
+	if (WeaponIsGrenadeLauncherMode(slot))
 	{
-		item = -1;
-	}
-	else
-	{
-		while (item >= count)
-			item -= count;
-
-		while (item < 0)
-			item += count;
-	}
-
-	s32 slot = unwrap(item, count); /* release: the item's own launcher test (0x2bb9c4 (release)); the prototype tested the selected item */
-	s32 wrapped = unwrap(slot, m_num_items);
-	CZFTSWeapon *weapon = wrapped != -1 ? m_item[wrapped] : NULL;
-
-	if (weapon != NULL && weapon->IsGrenadeLauncherWeapon() && m_firemode[slot] >= 4)
-	{
-		s32 g = m_firemode[item] - 3;
+		s32 g = GetItemIndexWithAmmo((EQUIP_ITEM)(u8)m_firemode[slot]);
+#ifdef SOCOM_PORT
+		if (g < 0) /* the ELF reads before the arrays */
+			return 0;
+#endif
 		return m_reloads[g][m_currentmag[g]];
 	}
 
-	return m_reloads[item][m_currentmag[item]];
-}
-
-/* @socom-skeleton stub GetCurAmmoCount__5CZKitFv */
-/* release 0x2bb820: deviating; the launcher test (WeaponIsGrenadeLauncherMode, inline) on the once-wrapped slot */
-int CZKit::GetCurAmmoCount()
-{
-	/* 0x2abed0: the rounds in the selected item's current mag (the grenade slot's in a
-	 * launcher grenade mode) */
-	s32 slot = unwrap(m_selected_item, m_num_items);
-
-	if (WeaponIsGrenadeLauncherMode(slot)) /* the release tests the wrapped slot, inline (0x2bb850 .. 0x2bb8c4 (release)) */
+	if (CZWeapon::IsRocketLauncher(m_item[slot]->m_ID))
 	{
-		s32 g = m_firemode[slot] - 3;
+		/* a launcher without a missile chosen: its fire mode is cycled to one, once or twice */
+		s32 old = m_selected_item;
+		m_selected_item = slot;
+		CycleFireMode();
+
+		if (!GetCurItem()->IsGrenadeLauncherWeapon())
+			CycleFireMode();
+
+		m_selected_item = old;
+		s32 g = slot;
+
+		if (m_firemode[slot] >= 4)
+			g = GetItemIndexWithAmmo((EQUIP_ITEM)(u8)m_firemode[slot]);
+
+		if (g < 0 || m_num_items < g)
+			return -1;
+
 		return m_reloads[g][m_currentmag[g]];
 	}
 
 	return m_reloads[slot][m_currentmag[slot]];
 }
 
+/* @socom-skeleton stub GetCurAmmoCount__5CZKitFv */
+/* release 0x2bb820: deviating; the launcher test (WeaponIsGrenadeLauncherMode, inline) on the once-wrapped slot */
+/* s2_proto 0x2fad50: deviating; GetAmmoCount of the selected item */
+int CZKit::GetCurAmmoCount()
+{
+	return GetAmmoCount(m_selected_item);
+}
+
 /* @socom-skeleton stub SetCurFireMode__5CZKitF8FIREMODE */
 /* release 0x2bb6c0: deviating; SetWeaponInfoChanged inline (TriggerPowerReset) */
-void CZKit::SetCurFireMode(FIREMODE mode)
+/* s2_proto 0x2fac70: deviating; the weapon by GetCurItem; ItemHasAmmo with the mode; the answer; no trigger reset */
+bool CZKit::SetCurFireMode(FIREMODE mode)
 {
-	/* 0x2abd80 (the AI's fire choice: AttackTick, SelectFireParams, ai::FIREMODE, CAiSDeploy):
-	 * the selected weapon's fire mode, when the weapon has it (a launcher's modes 4+ always)
-	 * and the item - or, for a launched-grenade mode of an M203 / launcher, its grenade slot
-	 * (mode - 3) - has ammo; the weapon info is redrawn either way. port: void (the ELF returns
-	 * 0 without a weapon, else 1; no port caller reads it) */
-	CZFTSWeapon *weapon = m_item[m_selected_item];
+	/* (the AI's fire choice, the network): the fire mode of the item in the hand, when the weapon has it
+	 * and rounds for it (a launcher's grenades, whose mode is their id, always). False without a weapon.
+	 * ELF quirk kept: in a launcher's grenade mode the weapon asked is the grenade. */
+	CZFTSWeapon *weapon = GetCurItem();
 
 	if (weapon == NULL)
-		return;
+		return false;
 
 	s32 m = (u8)mode;
-	bool set = false;
 
-	if (m >= 4 && weapon->IsGrenadeLauncherWeapon())
-	{
-		set = true;
-	}
-	else if (!((s32)(u8)weapon->m_maxfiremode < m))
-	{
-		s32 sel = m_selected_item;
-
-		if (sel < m_num_items)
-		{
-			s32 slot = unwrap(sel, m_num_items);
-			CZFTSWeapon *item = slot != -1 ? m_item[slot] : NULL;
-
-			if (item != NULL && (item->IsM203Weapon() || item->IsGrenadeLauncherWeapon()) && m >= 4)
-				set = ItemHasAmmo(m - 3);
-			else
-				set = ItemHasAmmo(sel);
-		}
-	}
-
-	if (set)
+	if ((m >= 4 && weapon->IsGrenadeLauncherWeapon())
+		|| (!((s32)(u8)weapon->m_maxfiremode < m) && ItemHasAmmo(m_selected_item, mode)))
 		m_firemode[m_selected_item] = m;
 
-	SetWeaponInfoChanged(); /* release: inlined (TriggerPowerReset) */
+	m_weaponinfoChanged = 1;
+	return true;
 }
 
 /* @socom-skeleton stub GetCurFireMode__5CZKitFv */
 /* release 0x2bb6a0: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2fac50: deviating; compiler only; source unchanged */
 FIREMODE CZKit::GetCurFireMode()
 {
 	/* 0x2abd60 */
@@ -1890,36 +1882,37 @@ FIREMODE CZKit::GetCurFireMode()
 
 /* @socom-skeleton stub GetCurItem__5CZKitCFv */
 /* release 0x2bb680: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2fac40: deviating; GetItemByIndex of the selected item: in a launcher's grenade mode the grenade (was the gun, which GetResolvedItem gives) */
 CZFTSWeapon * CZKit::GetCurItem() const
 {
-	/* 0x2abd40: the selected item slot (no range test) */
-	return m_item[m_selected_item];
+	return const_cast<CZKit *>(this)->GetItemByIndex(m_selected_item);
 }
 
 /* @socom-skeleton stub GetItemByIndex__5CZKitFi */
 /* release 0x2bb5e0: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2fac00: deviating; the slot by ResolveItemIndex: in a launcher's grenade mode the grenade */
 CZFTSWeapon * CZKit::GetItemByIndex(int index)
 {
-	/* 0x2abca0: the item at index wrapped over the items (unwrap inline) */
-	s32 slot = unwrap(index, m_num_items);
-	return slot != -1 ? m_item[slot] : NULL;
+	s32 slot = ResolveItemIndex(index, 0xff);
+	return slot != -1 ? m_item[slot] : NULL; /* ELF: no test; the word before m_item is the last item state */
 }
 
 /* @socom-skeleton stub Recoil__5CZKitFP11CZFTSWeapon */
 /* release 0x2bb1b0: deviating; GetStance(true); the kick follows the stance's kick count and end scale; the reticule grows by the fire dilation (with the weapon's accuracy slope past its burst minimum) instead of the knock; GetPosW inline */
+/* s2_proto 0x2fa820: deviating; a mounted seal's fire point is his turret's; no bump numbers */
 void CZKit::Recoil(CZFTSWeapon *weapon)
 {
 	/* 0x2ab910 (Fire): the player's pad rumbles; unscoped, a burst past two rounds kicks the
 	 * reticule up, the knock offset is held within the stance's max (y scaled by the aim
 	 * depth), the reticule grows by the knock within the size limits and the body recoils */
 	/* @socom-skeleton stub basebump_y$3108 */
-	static int basebump_y;
+	/* s2_proto: removed; written once and never read before */
 	/* @socom-skeleton stub randbump_y$3111 */
-	static int randbump_y;
+	/* s2_proto: removed; see basebump_y */
 	/* @socom-skeleton stub basebump_x$3114 */
-	static int basebump_x;
+	/* s2_proto: removed; see basebump_y */
 	/* @socom-skeleton stub randbump_x$3117 */
-	static int randbump_x;
+	/* s2_proto: removed; see basebump_y */
 	CEntityCtrl *ctrl = m_body->m_control;
 	bool player = ctrl != NULL && ((CSealCtrl *)ctrl)->IsPlayer();
 
@@ -1973,6 +1966,14 @@ void CZKit::Recoil(CZFTSWeapon *weapon)
 	CPnt3D aim = seal->m_aim_point;
 	CPnt3D fire;
 	seal->m_curr_firepos.Add(seal->GetPosW(), &fire);
+
+	if (m_body->m_mounted != NULL)
+	{
+		/* ELF quirk kept: the aim point too, so the depth below is 0 and the limit is not scaled */
+		m_body->m_mounted->GetFirePos(&fire);
+		aim = fire;
+	}
+
 	f32 za = camera->GetZ(&aim);
 	f32 zf = camera->GetZ(&fire);
 
@@ -1982,12 +1983,7 @@ void CZKit::Recoil(CZFTSWeapon *weapon)
 	f32 limitx = most * aspectx;
 	f32 limity = most * aspecty;
 
-	/* ELF: the bump statics are set once (10, 20, 15, 10) and never read */
-	basebump_y = 0x41200000;
-	randbump_y = 0x41a00000;
-	basebump_x = 0x41700000;
-	randbump_x = 0x41200000;
-	*(f32 *)&recoil_constscl = aspecty;
+	recoil_constscl = aspecty;
 
 	if (limity < m_retoffsety)
 		m_retoffsety = limity;
@@ -2012,112 +2008,149 @@ void CZKit::Recoil(CZFTSWeapon *weapon)
 
 /* @socom-skeleton stub Reload__5CZKitFv */
 /* release 0x2bad60: deviating; no reload while climbing (IsClimbing 0x2a5000 (release)), carrying (state 9), when CanDoAction(3) refuses (0x2afad0 (release)) or through the binoculars; SetWeaponInfoChanged inline */
+/* s2_proto 0x2f9f90: deviating; the grenade's slot by GetItemIndexWithAmmo; the sound at the seal; in a network game with respawns a primary weapon is refilled too, like a pistol, but the grenade launchers; no trigger reset */
 bool CZKit::Reload()
 {
-	/* 0x2ab530 (R3, an empty trigger): not airborne, dead, throwing or reloading. The next
-	 * loaded mag (the grenade slot's in a launcher grenade mode) after the current one is
-	 * put in with the reload anim and sound; none left: in a network game a pistol gets a
-	 * full mag. The HUD refreshes; true when reloading. */
+	/* (R3, an empty trigger): not airborne, dead, throwing, reloading, climbing, carrying (state 9), when
+	 * CanDoAction(3) refuses or through the binoculars. The next loaded magazine (the grenade's in a
+	 * launcher's grenade mode) after the current one is put in with the reload anim and sound; none left:
+	 * in a network game some weapons get a full one. The HUD refreshes; true when reloading (and with
+	 * rounds only in the magazine that is in). */
 	CZSealBody *body = m_body;
 
-	if (body == NULL || body->m_airborne || !body->m_isAlive || body->IsThrowing(false) || m_body->IsReloading())
+	if (body == NULL || body->m_airborne || !body->m_isAlive || body->IsThrowing(false) || m_body->IsReloading()
+		|| m_body->IsClimbing() || (s32)m_body->m_state == 9)
 		return false;
 
-	/* the release refuses also while climbing (CZSealBody::IsClimbing 0x2a5000 (release)),
-	 * while carrying (state 9), when CanDoAction(3) says no (0x2afad0 (release)) and through
-	 * the binoculars (0x2baddc .. 0x2bae38 (release)) */
-	if (m_body->IsClimbing() || (s32)m_body->m_state == 9 || !m_body->CanDoAction(3)
-		|| m_body->m_zoomstate == ZOOMSTATE::ZOOMSTATE_BINOCS)
+	if (!m_body->CanDoAction(3) || m_body->m_zoomstate == ZOOMSTATE::ZOOMSTATE_BINOCS)
 		return false;
 
 	s32 index = m_selected_item;
-	s32 slot = unwrap(index, m_num_items);
-	s32 wrapped = unwrap(slot, m_num_items);
-	CZFTSWeapon *weapon = wrapped != -1 ? m_item[wrapped] : NULL;
 
-	if (weapon != NULL && weapon->IsGrenadeLauncherWeapon() && m_firemode[slot] >= 4)
-		index = m_firemode[m_selected_item] - 3;
+	if (GrenadeLauncherFull())
+		index = GetItemIndexWithAmmo((EQUIP_ITEM)(u8)m_firemode[m_selected_item]);
 
-	bool loaded = false;
+#ifdef SOCOM_PORT
+	if (index < 0) /* the ELF reads before the arrays */
+		return false;
+#endif
 
-	if (index < m_num_items)
+	bool loaded = ItemHasAmmo(index);
+	bool refill = false;
+	s32 mag = 0;
+
+	if (loaded)
 	{
-		for (s32 j = 0; j < 10; j++)
-		{
-			if (m_reloads[index][j] > 0)
-			{
-				loaded = true;
-				break;
-			}
-		}
-	}
+		mag = m_currentmag[index] + 1;
 
-	if (!loaded)
-	{
-		if (!theNetwork.m_bNetwork || m_item[index]->GetIDType() != EQUIP_ITEM::EQUIP_PISTOL)
-			return false;
+		if (mag > 9)
+			mag = 0;
 
-		m_reloads[index][m_currentmag[index]] = m_item[index]->GetAmmoCapacity();
-
-		if (!m_body->Reload())
-			return false;
-
-		if (m_item[index]->m_reloadsound != NULL)
-			m_item[index]->m_reloadsound->PlaySound(NULL, 0xff);
-
-		SetWeaponInfoChanged(); /* release: inlined (0x2bb178 (release)) */
-		return true;
-	}
-
-	s32 mag = m_currentmag[index] + 1;
-
-	if (mag > 9)
-		mag = 0;
-
-	bool found = false;
-
-	while (mag != m_currentmag[index] && !found)
-	{
-		if (m_reloads[index][mag] < 1)
+		while (mag != m_currentmag[index] && m_reloads[index][mag] <= 0)
 		{
 			mag++;
 
 			if (mag > 9)
 				mag = 0;
 		}
-		else
+	}
+
+	if (!loaded || mag == m_currentmag[index])
+	{
+		if (theNetwork.m_bNetwork)
 		{
-			found = true;
+			CZFTSWeapon *item = m_item[index];
+			refill = item->GetIDType() == EQUIP_ITEM::EQUIP_PISTOL
+				|| (CZWeapon::IsPrimary(item->m_ID) && item->m_ID != EQUIP_ITEM::MULTI_GRENADE_LAUNCHER && item->m_ID != EQUIP_ITEM::M79
+					&& theMission.m_pNetGame->m_allow_respawn);
 		}
+
+		if (!refill)
+		{
+			if (!loaded)
+				return false;
+
+			m_weaponinfoChanged = 1;
+			return true;
+		}
+
+		mag = m_currentmag[index];
+		m_reloads[index][mag] = m_item[index]->GetAmmoCapacity();
 	}
 
-	if (found)
-	{
-		if (!m_body->Reload())
-			return false;
+	if (!m_body->Reload(false))
+		return false;
 
-		m_currentmag[index] = mag;
+	m_currentmag[index] = mag;
 
-		if (m_item[index]->m_reloadsound != NULL)
-			m_item[index]->m_reloadsound->PlaySound(NULL, 0xff);
-	}
-	else if (theNetwork.m_bNetwork && m_item[index]->GetIDType() == EQUIP_ITEM::EQUIP_PISTOL)
-	{
-		m_reloads[index][m_currentmag[index]] = m_item[index]->GetAmmoCapacity();
+	if (m_item[index]->m_reloadsound != NULL)
+		m_item[index]->m_reloadsound->PlaySound3D(m_body->GetPosW(), 1.0f, 0, NULL, 0xff);
 
-		if (!m_body->Reload())
-			return false;
-
-		if (m_item[index]->m_reloadsound != NULL)
-			m_item[index]->m_reloadsound->PlaySound(NULL, 0xff);
-	}
-
-	SetWeaponInfoChanged(); /* release: inlined (0x2bb0b8 (release)) */
+	m_weaponinfoChanged = 1;
 	return true;
+}
+
+/* s2_proto 0x2fa4f0: new; the next round after a shot (a pump or bolt; the next missile), when the delay of SetReloadDelay is over: a launcher goes on to its next magazine, nothing when that one is empty; the reload anim and the weapon's second reload sound (Fire before) */
+void CZKit::AdvanceLauncherReload()
+{
+	if (GrenadeLauncherFull())
+	{
+		s32 g = GetItemIndexWithAmmo((EQUIP_ITEM)(u8)m_firemode[m_selected_item]);
+#ifdef SOCOM_PORT
+		if (g < 0) /* the ELF reads and writes before the arrays */
+			return;
+#endif
+		/* ELF quirk kept: only a missile looks for a loaded magazine; the index of the others may leave
+		 * the ten */
+		s32 mag = m_currentmag[g] + 1;
+
+		if (m_item[g]->m_ID == EQUIP_ITEM::RPG && ItemHasAmmo(g))
+		{
+			if (mag > 9)
+				mag = 0;
+
+			while (mag != m_currentmag[g] && m_reloads[g][mag] <= 0)
+			{
+				mag++;
+
+				if (mag > 9)
+					mag = 0;
+			}
+		}
+
+		m_currentmag[g] = mag;
+
+		if (m_reloads[g][mag] == 0)
+			return;
+	}
+
+	CZFTSWeapon *weapon = m_item[m_selected_item];
+	m_body->Reload(true); /* the answer is not used */
+
+	if (weapon->m_reload_after_shot_sound != NULL)
+		weapon->m_reload_after_shot_sound->PlaySound3D(m_body->GetPosW(), 1.0f, 0, NULL, 0xff);
+}
+
+/* s2_proto 0x2fa780: new; starts the delay before a reload (-1: the weapon's own), shown by the HUD's timer; after_shot: AdvanceLauncherReload follows, else Reload (Tick) */
+void CZKit::SetReloadDelay(float delay, bool after_shot)
+{
+	if (delay == -1.0f)
+	{
+		CZFTSWeapon *weapon = GetCurItem(); /* ELF: not tested */
+		m_reload_delay = after_shot ? weapon->GetReloadDelayAfterShot() : weapon->GetReloadDelay();
+	}
+	else
+	{
+		m_reload_delay = delay;
+	}
+
+	CZWeapon::RegisterTimer_v2(&m_reload_delay, m_reload_delay, false);
+	m_reload_pending = after_shot;
 }
 
 /* @socom-skeleton stub TickReticule__5CZKitFf */
 /* release 0x2ba9f0: deviating; GetStance(true); the size starts at least at m_retmin; the goal capped at 0.25 x the target max; the size grows by the dilate-upon-movement step (not constrict x dT) */
+/* s2_proto 0x2f9c10: deviating; a mounted seal's speeds are his turret's; the size also grows with the speed the head pitches at; the goal is capped at 0.75 of the way from the least size to the greatest (was 0.25 x the greatest) */
 void CZKit::TickReticule(float dT)
 {
 	/* 0x2ab220: the player's reticule knock returns toward the centre; its size goal grows
@@ -2170,9 +2203,11 @@ void CZKit::TickReticule(float dT)
 	}
 
 	CZSealBody *body = m_body;
+	CEntity *mover = body->m_mounted != NULL ? body->m_mounted : body;
 	/* the squared lengths are (x x + y y) + z z (0x2ab3dc adda / madd) */
-	f32 goal = (body->m_velM.x * body->m_velM.x + body->m_velM.y * body->m_velM.y + body->m_velM.z * body->m_velM.z) * 0.0153846154f /* 0x3c7c0fc1 */
-		+ (body->m_velR.x * body->m_velR.x + body->m_velR.y * body->m_velR.y + body->m_velR.z * body->m_velR.z) * 5.29f * 30.0f;
+	f32 goal = (mover->m_velM.x * mover->m_velM.x + mover->m_velM.y * mover->m_velM.y + mover->m_velM.z * mover->m_velM.z) * 0.0153846154f /* 0x3c7c0fc1 */
+		+ (mover->m_velR.x * mover->m_velR.x + mover->m_velR.y * mover->m_velR.y + mover->m_velR.z * mover->m_velR.z) * 5.29f * 30.0f
+		+ mover->m_velPitch * mover->m_velPitch * 5.29f * 30.0f;
 
 	if (body->m_airborne)
 	{
@@ -2180,14 +2215,14 @@ void CZKit::TickReticule(float dT)
 			+ body->m_inAirHorizVel.z * body->m_inAirHorizVel.z) * 0.0153846154f /* 0x3c7c0fc1 */;
 	}
 
-	f32 cap = 0.25f * mods->GetTarget_Max(); /* the release caps the goal (0x2bac30 .. 0x2bac58 (release)) */
+	f32 cap = m_retmin + 0.75f * (m_retmax - m_retmin);
 
 	if (!(goal <= cap))
 		goal = cap;
 
 	if (goal < m_retmin)
 		m_retsizegoal = m_retmin;
-	else if (m_retmax < goal)
+	else if (!(goal <= m_retmax))
 		m_retsizegoal = m_retmax;
 	else
 		m_retsizegoal = goal;
@@ -2266,13 +2301,64 @@ f32 DynGrenadeComputeElevOfs(f32 power)
 const f32 throw_min_elev = 0.0f;
 const f32 throw_max_elev = 0.959931076f; /* 0x3f75be0b: 55 degrees */
 const f32 throw_min_speed = 0.0f;       /* @2331 0x475034; 0x48cb0c (release), TickExplosives' throw-speed floor (0x2ba51c (release)) */
+
+/* what TickExplosives and ThrowGrenadeOnDeath have in line for a player's throw (CDynGrenade::Initalize
+ * and its constructor 0x2d27c0 (s2), seal_control.cpp's): the 45 degree speed for the stance's reach from
+ * the hand's height; the elevation from the aim (0 to 55 degrees) plus 10 to 12 by the power; the speed
+ * from 5% (no power) to 100% of it; the flight time to the ground and so the reach; the throw turned from
+ * the hand toward the point that far ahead and elevated, and (ELF quirk kept) its speed becomes the hand's
+ * horizontal distance to that point, at most the 45 degree speed. Into world space. */
+void ThrowVelocity(CZSealBody *body, const CPnt3D &release, f32 reach, f32 power, CPnt3D *from, CPnt3D *vel)
+{
+	f32 height = release.y;
+	zdb::CNode *node = body->m_node;
+	f32 time = 0.0f;
+	f32 maxvel = DynGrenadeComputeMaxVel(reach, height, &time);
+	f32 elev = asinf(body->m_aim_goal.y);
+	throw_saturate(&elev, throw_min_elev, throw_max_elev);
+	elev += DynGrenadeComputeElevOfs(power);
+	f32 s = sinf(elev);
+	f32 c = cosf(elev);
+	f32 speed = 0.0500000008f /* 0x3d4ccccd */ * maxvel * (1.0f - power) + maxvel * power;
+	f32 r1;
+	f32 r2;
+	f32 t = ai::quadratic(0.5f * -98.0f, speed * s, height, r1, r2) ? throw_max(r1, r2) : 0.0f;
+	f32 dist = speed * c * t;
+	CPnt3D dir;
+	/* do_adjust (0x55825c (s2)) is set and never cleared */
+	speed = sqrtf(dist * dist + (release.x * release.x + release.z * release.z) + 2.0f * dist * release.z);
+	throw_saturate(&speed, throw_min_speed, maxvel);
+	dir.x = -release.x;
+	dir.y = 0.0f;
+	dir.z = -(dist + release.z);
+	dir.Normalize();
+	ai::elevate(dir, s, c);
+	node->m_matrix.Rotate(&dir, &dir, 1);
+	node->m_matrix.Transform(&release, from, 1);
+	dir.Scale(speed, vel);
+}
+
+/* the wall that HandleFireWeapon's C4 case found, which TickExplosives puts the charge on */
+/* the hit under the reticule; 0x5bf0a0 (s2), which the data map has from its second word on only */
+zdb::IntersectStruct g_C4Spot;
+/* s2_proto 0x559748: new; the node it hit */
+zdb::CNode *g_pC4Node;
+/* s2_proto 0x5bf0c0: new; the hit's point */
+CPnt3D g_C4Pos;
+}
+
+/* s2_proto 0x2f99a0: new; whether the delay before a reload runs */
+bool CZKit::IsReloadDelayActive()
+{
+	return !(m_reload_delay <= 0.0f);
 }
 
 /* release 0x2ba780: new; name: the user's decision, row 169 */
+/* s2_proto 0x2f99d0: deviating; source unchanged; GetAltitudes has no distance any more (ours takes one and does not read it) */
 zdb::IntersectStruct * CZKit::GetPlacementPos(bool liquid)
 {
 	/* TickExplosives (a claymore, satchel or MP bomb): the ground under the seal's right
-	 * hand: the hand's point in world space, every altitude hit within 14.3 below it
+	 * hand: the hand's point in world space, every altitude hit below it
 	 * (GetAltitudes), volumetric materials skipped and liquid ones unless asked for; the
 	 * highest hit at or below the hand, else the lowest hit; NULL without one */
 	CPnt3D hand = CPnt3D::zero;
@@ -2282,7 +2368,7 @@ zdb::IntersectStruct * CZKit::GetPlacementPos(bool liquid)
 	CPnt3D from;
 	hand.Add(m_body->GetPosW(), &from);
 	f32 top = from.y;
-	zdb::DiIntersect *di = zdb::CWorld::m_world->GetAltitudes(&from, 14.3000002f /* 0x4164cccd */);
+	zdb::DiIntersect *di = zdb::CWorld::m_world->GetAltitudes(&from, 0.0f);
 	zdb::IntersectStruct *below = NULL;
 	zdb::IntersectStruct *lowest = NULL;
 
@@ -2307,14 +2393,9 @@ zdb::IntersectStruct * CZKit::GetPlacementPos(bool liquid)
 	return below != NULL ? below : lowest;
 }
 
-/* s2_proto 0x2f99a0: new */
-bool CZKit::IsReloadDelayActive()
-{
-	return !(m_reload_delay <= 0.0f);
-}
-
 /* @socom-skeleton stub TickExplosives__5CZKitFf */
 /* release 0x2b9cd0: deviating; C4 probes 20 ahead (was 16), needs a hit node with a live node extension and is placed turned to the wall's normal on that node; claymores, satchels and the MP bomb go to GetPlacementPos's ground, refused below the seal's last altitude less 1 x the world scale, placed on the hit node; the throw's least speed 0.05 of the maximum (was 0.3); SetWeaponInfoChanged inline; IsCurrentBlend inline */
+/* s2_proto 0x2f9130: deviating; C4 goes on the wall that HandleFireWeapon found under the reticule (no probe from the hand) and that the charge can still break; the mine (158) is placed too; a throw leaves the trigger power; the AI's fire flags cleared are 0x04200000 */
 bool CZKit::TickExplosives(float dT)
 {
 	/* 0x2aa7a0 (Tick): a remote seal goes on (1). A local one with an item: a pending
@@ -2325,8 +2406,10 @@ bool CZKit::TickExplosives(float dT)
 	static float r_offset[3];
 	/* @socom-skeleton stub l_offset$3291 */
 	static float l_offset[3];
+	/* s2_proto 0x558320: new; true and never changed */
+	static bool can_fire = true;
 	/* @socom-skeleton stub can_fire$3296 */
-	static unsigned char can_fire = 1; /* set to 1 on first use (init$3297) and never changed */
+	/* s2_proto: removed; (0x48de74, its guard 0x48de78) not paired in the data map, but the same object, 0x558320: defined above this fence */
 	CEntityCtrl *ctrl = m_body->m_control;
 
 	if (ctrl != NULL && ((CSealCtrl *)ctrl)->IsRemote())
@@ -2346,7 +2429,8 @@ bool CZKit::TickExplosives(float dT)
 	{
 		EQUIP_ITEM id = m_item[m_selected_item]->m_ID;
 
-		if (id == EQUIP_ITEM::CLAYMORE || id == EQUIP_ITEM::SATCHEL_CHARGE || id == EQUIP_ITEM::MPBOMB)
+		if (id == EQUIP_ITEM::CLAYMORE || id == EQUIP_ITEM::SATCHEL_CHARGE || id == EQUIP_ITEM::MPBOMB
+			|| id == EQUIP_ITEM::PMN_MINE)
 			placed = true;
 		else if (id == EQUIP_ITEM::C4)
 			c4 = true;
@@ -2359,66 +2443,30 @@ bool CZKit::TickExplosives(float dT)
 
 	if (c4)
 	{
-		/* 0x2aa928: the right hand's point in world space (body rotation + position) */
-		CPnt3D hand = CPnt3D::zero;
-		CPnt3D offset = CPnt3D::zero;
-		m_body->PartInSpace(m_body->m_rhand, &offset, &hand, NULL);
-		m_body->m_quat.Apply(&hand, &hand, 1);
-		CPnt3D from;
-		hand.Add(m_body->GetPosW(), &from);
-		zdb::IntersectStruct *spot;
+		/* the wall under the reticule when the action began (HandleFireWeapon): its object must still be
+		 * one that the charge breaks; the material 1, an invisible DI, volumetric or liquid material:
+		 * not placed */
+		zdb::CNodeEx *ex = g_pC4Node != NULL ? g_pC4Node->m_nodeEx : NULL;
 
+		if (ex == NULL || !ex->IsAlive(m_explosion_damage))
+			return false;
+
+		u32 index = g_C4Spot.GetMaterial();
+		CMaterialEx *material = CMaterialExArray::m_materialex_list[index < CMaterialExArray::m_materialex_list.size() ? index : 0];
+
+		if (g_C4Spot.GetMaterial() == 1 || strcmp(material->m_name, "INVISIBLE_DI") == 0 || material->m_volumetric || material->m_liquid)
 		{
-			/* C4: a 20-unit level probe along the aim (16 in the prototype; characters
-			 * ignored); nothing hit, the material 1, an invisible DI, volumetric or liquid
-			 * material: not placed */
-			CPnt3D dir;
-			m_body->m_quat.Apply(&m_body->m_aim_goal, &dir, 1);
-			dir.Scale(20.0f, &dir); /* the release's 20 (0x2b9f24 (release)) */
-			dir.y = 0.0f;
-			CPnt3D to;
-			from.Add(&dir, &to);
-			zdb::CWorld *world = zdb::CWorld::m_world;
-			zdb::DiIntersect *di = world->m_diInt;
-			u32 characters = di->m_IntersectCharacters;
-			di->m_IntersectCharacters = 0;
-			spot = world->GetIntersect(&from, &to);
-			di->m_IntersectCharacters = characters;
-
-			if (spot == NULL)
-			{
 #ifdef SOCOM_PORT
-				SOCOM_PORT_TRACE("EXPL: C4 not placed: no wall within 20 of the hand (%.1f %.1f %.1f)", from.x, from.y, from.z);
+			SOCOM_PORT_TRACE("EXPL: C4 not placed: material %u %s", index, material->m_name);
 #endif
-				return false;
-			}
-
-			/* the release: only on a node whose extension is alive (0x2b9fd0 .. 0x2ba008 (release)) */
-			zdb::CNodeEx *ex = spot->m_node != NULL ? spot->m_node->m_nodeEx : NULL;
-
-			if (ex == NULL || !ex->IsAlive())
-				return false;
-
-			u32 index = spot->GetMaterial();
-			CMaterialEx *material = CMaterialExArray::m_materialex_list[index < CMaterialExArray::m_materialex_list.size() ? index : 0];
-
-			if (spot->GetMaterial() == 1 || strcmp(material->m_name, "INVISIBLE_DI") == 0 || material->m_volumetric || material->m_liquid)
-			{
-#ifdef SOCOM_PORT
-				SOCOM_PORT_TRACE("EXPL: C4 not placed: material %u %s", index, material->m_name);
-#endif
-				return false;
-			}
+			return false;
 		}
 
-		/* the release: turned so that its z axis follows the wall's normal and placed on the
-		 * hit node (both node arguments; 0x2ba0cc .. 0x2ba108 (release)) */
-		CPnt3D pos = spot->m_pos;
+		/* turned so that its z axis follows the wall's normal, on the node that was hit (both arguments) */
+		CPnt3D pos = g_C4Pos;
 		CQuat facing;
-		facing.Align(CPnt3D::unit_z, spot->m_norm);
-		HandleRemotePlaceExplosive(&pos, &facing, spot->m_node, spot->m_node);
-		(void)r_offset;
-		(void)l_offset;
+		facing.Align(CPnt3D::unit_z, g_C4Spot.m_norm);
+		HandleRemotePlaceExplosive(&pos, &facing, g_pC4Node, g_pC4Node);
 
 		if (m_last_selected >= 0)
 		{
@@ -2453,20 +2501,10 @@ bool CZKit::TickExplosives(float dT)
 
 	if (thrown)
 	{
-		/* the release reads the trigger power first (0x2ba200 (release), the controller
-		 * unchecked), before SetWeaponInfoChanged's TriggerPowerReset below clears it */
 		f32 power = ((CSealCtrl *)m_body->m_control)->m_trigger_power;
 		m_burst_count++;
 
-		if (!m_body->m_infiniteammo)
-		{
-			s32 slot = unwrap(m_selected_item, m_num_items);
-			SetWeaponInfoChanged(); /* release: inlined (0x2ba260 (release)) */
-
-			if (m_reloads[slot][m_currentmag[slot]] > 0)
-				m_reloads[slot][m_currentmag[slot]]--;
-		}
-
+		SpendRound(this, m_selected_item);
 		m_fire_delay = 0.0f;
 		/* 0x2aad5c: the release point: (2, 0, 0) in the throwing hand (the left one for the
 		 * left lean toss), in body space. ELF: both hands use r_offset. */
@@ -2492,47 +2530,19 @@ bool CZKit::TickExplosives(float dT)
 
 			if (thrower != NULL && ((CSealCtrl *)thrower)->IsPlayer())
 			{
-				/* the player: CDynGrenade::Initalize inlined. The 45 degree speed for the
-				 * stance's reach from the hand's height; the elevation from the aim (0 to 55
-				 * degrees) plus 10..12 by power; the speed from 30% (no power) to 100% of it;
-				 * the flight time to the ground and so the reach; the throw turned from the
-				 * hand toward the point that far ahead and elevated, and (ELF quirk kept) its
-				 * speed becomes the hand's horizontal distance to that point, at most the
-				 * 45 degree speed. Into world space, then thrown. */
-				f32 height = release.y;
-				zdb::CNode *node = m_body->m_node;
-				f32 time = 0.0f;
-				f32 maxvel = DynGrenadeComputeMaxVel(reach, height, &time);
-				f32 elev = asinf(m_body->m_aim_goal.y);
-				throw_saturate(&elev, throw_min_elev, throw_max_elev);
-				elev += DynGrenadeComputeElevOfs(power);
-				f32 s = sinf(elev);
-				f32 c = cosf(elev);
-				f32 speed = 0.0500000008f /* 0x3d4ccccd: the release's (0x2ba464 (release)); the prototype's 0.3 */ * maxvel * (1.0f - power) + maxvel * power;
-				f32 r1;
-				f32 r2;
-				f32 t = ai::quadratic(0.5f * -98.0f, speed * s, height, r1, r2) ? throw_max(r1, r2) : 0.0f;
-				f32 dist = speed * c * t;
-				CPnt3D dir;
-				/* do_adjust$localstatic5 is set on first use and never cleared */
-				speed = sqrtf(release.x * release.x + release.z * release.z + dist * dist + 2.0f * dist * release.z);
-				throw_saturate(&speed, throw_min_speed, maxvel);
-				dir.x = -release.x;
-				dir.y = 0.0f;
-				dir.z = -(dist + release.z);
-				dir.Normalize();
-				ai::elevate(dir, s, c);
-				node->m_matrix.Rotate(&dir, &dir, 1);
+				/* the player: where and how fast the grenade leaves the hand (ThrowVelocity) */
 				CPnt3D from;
-				node->m_matrix.Transform(&release, &from, 1);
-				dir.Scale(speed, &dir);
+				CPnt3D dir;
+				ThrowVelocity(m_body, release, reach, power, &from, &dir);
+				/* interim (part 9): the target clears the power in CSealCtrl::PreTick (0x2d13a0 (s2)), which still is
+				 * SOCOM 1's here and does not */
 				((CSealCtrl *)thrower)->TriggerPowerReset();
 #ifdef SOCOM_PORT
 				SOCOM_PORT_TRACE("GREN: throw params abort %.2f stand %.1f crouch %.1f toss power %.2f aim %.2f, stance %d, hand %.1f %.1f %.1f",
 					params.m_abort_threshold, params.max_distance_stand, params.max_distance_crouch, params.toss_power_threshold,
 					params.toss_aim_threshold, (s32)m_body->m_state, release.x, release.y, release.z);
-				SOCOM_PORT_TRACE("GREN: thrown by %s: power %.2f, reach %.1f, elevation %.1f deg, speed %.1f (45 deg %.1f), from %.1f %.1f %.1f, vel %.1f %.1f %.1f",
-					node->m_name != NULL ? node->m_name : "-", power, reach, elev * 57.29578f, speed, maxvel, from.x, from.y, from.z, dir.x, dir.y, dir.z);
+				SOCOM_PORT_TRACE("GREN: thrown by %s: power %.2f, reach %.1f, from %.1f %.1f %.1f, vel %.1f %.1f %.1f",
+					m_body->m_node->m_name != NULL ? m_body->m_node->m_name : "-", power, reach, from.x, from.y, from.z, dir.x, dir.y, dir.z);
 #endif
 				Fire(m_selected_item, &from, &dir, &CPnt3D::zero);
 			}
@@ -2551,7 +2561,7 @@ bool CZKit::TickExplosives(float dT)
 					fp.m_throwVec.x, fp.m_throwVec.y, fp.m_throwVec.z);
 #endif
 				Fire(m_selected_item, &from, &fp.m_throwVec, &CPnt3D::zero);
-				fp.m_flags &= 0xfdefffffu;
+				fp.m_flags &= 0xfbdfffffu;
 				fp.m_timeout = 0.0f;
 			}
 
@@ -2568,70 +2578,22 @@ bool CZKit::TickExplosives(float dT)
 
 /* @socom-skeleton stub TickFlashlight__5CZKitFf */
 /* release 0x2b9a20: deviating; source unchanged; GetPosW inline (+0x1c), sqrtf as an inline sqrt.s; CZKit's members further */
-void CZKit::TickFlashlight(float)
-{
-	/* 0x2aa4e0: the flashlight (item 181) switched on (item state 8): its light map is put at
-	 * the end of a 100-long ray from 12 over the body along the aim, or (something hit, the
-	 * body's node hidden for the test) at the hit, its range from the ray's length beyond the
-	 * hit (minimum 0.9 of it). ELF quirks kept: the range is that remainder; the projection's
-	 * translation is the negated position */
-	if (m_lightMap == NULL)
-		return;
-
-	s32 slot = m_selected_item;
-	CZFTSWeapon *item = m_item[slot];
-
-	if (item == NULL || (u8)item->m_ID != 181 || !(m_itemstate[slot] & 8))
-		return;
-
-	CPnt3D dir;
-	m_body->m_quat.Apply(&m_body->m_aim_goal, &dir, 1);
-	const CPnt3D *pos = m_body->GetPosW();
-	CPnt3D from(pos->x, pos->y + 12.0f, pos->z);
-	CPnt3D ray;
-	dir.Scale(100.0f, &ray);
-	CPnt3D at;
-	from.Add(&ray, &at);
-	zdb::CNode *node = m_body->GetNode();
-	bool active = node->SetActive(false);
-	zdb::IntersectStruct *hit = zdb::CWorld::m_world->GetIntersect(&from, &at);
-	m_body->GetNode()->SetActive(active);
-
-	if (hit != NULL)
-	{
-		const CPnt3D *hitPos = (const CPnt3D *)hit; /* the hit point leads the record */
-		CPnt3D rest;
-		at.Sub(hitPos, &rest);
-		f32 range = sqrtf(rest.x * rest.x + rest.y * rest.y + rest.z * rest.z);
-		m_lightMap->m_minRange = 0.9f * range;
-		m_lightMap->m_maxRange = range;
-		m_lightMap->m_maxRangeSq = range * range;
-		m_lightMap->m_invMaxRange = 1.0f / m_lightMap->m_maxRange;
-		m_lightMap->m_invDeltaRange = 1.0f / (m_lightMap->m_maxRange - m_lightMap->m_minRange);
-		m_lightMap->UpdateBBox(false);
-		at = *hitPos;
-	}
-
-	m_lightMap->m_worldToUV.m_matrix[3][0] = -at.x;
-	m_lightMap->m_worldToUV.m_matrix[3][1] = -at.y;
-	m_lightMap->m_worldToUV.m_matrix[3][2] = -at.z;
-	m_lightMap->SetPosition(at.x, at.y, at.z);
-}
+/* s2_proto: removed; no flashlight in SOCOM 2 (item 181 is the F2000's grenade now); nothing moves m_lightMap any more, Init still makes it */
 
 /* @socom-skeleton stub Apply_LensEffects__5CZKitFbP6CPnt3D */
 /* release 0x2b9820: deviating; the particles' lens tint follows (Particle::SetLensTint: off with white, on with the tint) */
+/* s2_proto 0x2f8fc0: deviating; the lens tint is CVisual's, off again within 0.25 s (was at once); the particles are tinted when the lens is off, not when it is on */
 void CZKit::Apply_LensEffects(bool enable, CPnt3D *tint)
 {
-	/* 0x2aa310: a lens tint (NVG, starlight scope) scales every visual's colour and the
-	   level's fog colour (no fog alpha); off restores white and the level's fog colour.
-	   On without a tint only marks the effect on. */
+	/* a lens tint (NVG, starlight scope) scales every visual's colour and the level's fog colour (no
+	   fog alpha); off restores white and the level's fog colour. On without a tint only marks the
+	   effect on. */
 	zdb::CCamera *camera = zdb::CWorld::m_world->m_camera;
 
 	if (!enable)
 	{
-		CPnt3D white(1.0f, 1.0f, 1.0f);
-		zdb::CVisual::SetLensTint(CPnt4D(white.x, white.y, white.z, 0.0f), 0.0f); /* the particles' tint: Particle's in the release (0x2b98ac (release)), CVisual's in SOCOM 2 */
-		Particle::SetLensTint(false);
+		zdb::CVisual::SetLensTint(CPnt4D(1.0f, 1.0f, 1.0f, 0.0f), 0.25f);
+		Particle::SetLensTint(true);
 		camera->m_fog_color = zdb::CVisual::m_basefog_color;
 		m_lensfx_enable = 0;
 		return;
@@ -2639,8 +2601,8 @@ void CZKit::Apply_LensEffects(bool enable, CPnt3D *tint)
 
 	if (tint != NULL)
 	{
-		zdb::CVisual::SetLensTint(CPnt4D(tint->x, tint->y, tint->z, 0.0f), 0.0f); /* the release: Particle's (0x2b9960 (release)) */
-		Particle::SetLensTint(true);
+		zdb::CVisual::SetLensTint(CPnt4D(tint->x, tint->y, tint->z, 0.0f), 0.0f);
+		Particle::SetLensTint(false);
 
 		CPnt4D base = zdb::CVisual::m_basefog_color;
 		camera->m_fog_color.x = tint->x * base.x;
@@ -2654,23 +2616,24 @@ void CZKit::Apply_LensEffects(bool enable, CPnt3D *tint)
 
 /* @socom-skeleton stub PreTick__5CZKitFf */
 /* release 0x2b9720: deviating; the first tick calls FirstTickSetup (ChangeItemModel removed); m_requested_from_pickup passed to ChangeWeapon as its third argument and cleared with m_requested_item */
+/* s2_proto 0x2f8e20: deviating; the kind of the weapon that GetResolvedItem gives; the reticule by SetCurReticule */
 void CZKit::PreTick(float)
 {
-	/* 0x2aa190 (WeaponsTick): the first tick puts the first item's model in hand (rifle or
-	 * pistol mode, the other holstered as gear) and selects a fire mode (network players get
-	 * their saved modes); later a requested item change plays the weapon change. */
+	/* (WeaponsTick): the first tick sets the kit up; later a requested item change plays the weapon
+	 * change. */
 	if (m_first)
 	{
 		FirstTickSetup(); /* the release: the first-tick block is its own function (0x2b973c (release)) */
 	}
 	else if (m_requested_item)
 	{
-		/* the release passes m_requested_from_pickup as ChangeWeapon's third argument
-		 * (0x2b9770 (release)) */
-		m_body->ChangeWeapon(m_body->m_item, SealItemOf(m_item[m_selected_item]), m_requested_from_pickup);
+		CZFTSWeapon *weapon = GetResolvedItem(m_selected_item);
+#ifdef SOCOM_PORT
+		if (weapon != NULL) /* the ELF reads the id through NULL */
+#endif
+		m_body->ChangeWeapon(m_body->m_item, GetSealItem(weapon->m_ID), m_requested_from_pickup);
 		m_requested_from_pickup = 0;
-		m_reticuletypeChanged = 1;
-		m_curitemreticule = GetReticuleByIndex(m_selected_item);
+		SetCurReticule(false);
 	}
 
 	m_requested_item = 0;
@@ -2679,126 +2642,96 @@ void CZKit::PreTick(float)
 
 /* @socom-skeleton stub Tick__5CZKitFf */
 /* release 0x2b9140: deviating; the empty-launcher cycle also needs a launcher mode; a slot with fire mode 0 cycles (only with an item) to the weapon's m_maxfiremode when it is 1..3 */
+/* s2_proto 0x2f8990: deviating; the player's kit hangs its models to their parts on the first tick; no flashlight; the delay before a reload (nothing else while it runs); the reload also with a pistol in a network game; the empty launcher cycles */
 void CZKit::Tick(float dT)
 {
-	/* 0x2a9c20 (CZSealBody::PostTick): the reticule, flashlight and laser designator; the
-	 * pickup request timer; placed / thrown explosives (false: nothing else this frame);
-	 * then a ready trigger fires the weapon (a pending raise is dropped), or an empty
-	 * direct-fire weapon on a pulled trigger clicks and reloads (or counts the empty
-	 * round). The fire delay runs down; an empty launcher grenade mode cycles on; a weapon
-	 * without a fire mode gets one. */
+	/* (CZSealBody::PostTick): the reticule and laser designator; the pickup request timer; the delay
+	 * before a reload, then the reload (nothing else while it runs); placed / thrown explosives (false:
+	 * nothing else this frame); then a ready trigger fires the weapon (a pending raise is dropped), or
+	 * an empty direct-fire weapon on a pulled trigger clicks and reloads (or counts the empty round).
+	 * The fire delay runs down; an empty launcher grenade mode cycles on; a weapon without a fire mode
+	 * gets one. */
+	static bool parent_models = true; /* 0x558324 (s2); guess: the name */
+
+	if (parent_models)
+	{
+		CEntityCtrl *ctrl = m_body->m_control;
+
+		if (ctrl != NULL && static_cast<CSealCtrl *>(ctrl)->IsPlayer())
+		{
+			parent_models = false;
+			ReParentToPistol();
+		}
+	}
+
 	TickReticule(dT);
-	TickFlashlight(dT);
 	TickLaserDesignator(dT);
 
-	if (m_pickupRequestWait > 0.0f)
+	if (!(m_pickupRequestWait <= 0.0f))
 		m_pickupRequestWait -= dT;
+
+	if (m_reload_delay != 0.0f)
+	{
+		m_reload_delay -= dT;
+
+		if (m_reload_delay < 0.0f)
+		{
+			if (m_reload_pending)
+				AdvanceLauncherReload();
+			else
+				Reload();
+
+			m_reload_delay = 0.0f;
+		}
+
+		return;
+	}
 
 	if (!TickExplosives(dT))
 		return;
 
 	bool fire = WillFireWeapon();
-	f32 power = ((CSealCtrl *)m_body->m_control)->m_trigger_power;
+	f32 power = static_cast<CSealCtrl *>(m_body->m_control)->m_trigger_power;
 	f32 delay = GetFireDelay();
-	s32 burst = 1;
+	s32 shots = GetShotsPerTrigger();
 
-	if (ItemHasAmmo(m_selected_item, (FIREMODE)m_firemode[m_selected_item]))
-	{
-		s32 mode = m_firemode[m_selected_item];
-
-		if (mode == 0)
-			burst = 0;
-		else if (mode == 1 || mode >= 4)
-			burst = 1;
-		else if (mode == 2)
-			burst = 3;
-		else if (mode == 3)
-			burst = 10000;
-		else
-			burst = 0;
-	}
-
-	f32 left = m_fire_delay;
-
-	if (!fire)
-	{
-		if (m_item[m_selected_item] != NULL)
-		{
-			bool rounds;
-
-			if (m_body->m_infiniteammo)
-			{
-				rounds = true;
-			}
-			else if (!WeaponIsGrenadeLauncherMode(m_selected_item))
-			{
-				EQUIP_ITEM id = GetCurItemEnum();
-
-				if (id == EQUIP_ITEM::KNIFE || id == EQUIP_ITEM::RESTRAINTS)
-					rounds = true;
-				else
-					rounds = m_reloads[m_selected_item][m_currentmag[m_selected_item]] > 0;
-			}
-			else
-			{
-				s32 g = m_firemode[m_selected_item] - 3;
-				rounds = m_reloads[g][m_currentmag[g]] > 0;
-			}
-
-			if (!rounds)
-			{
-				u32 id = (u8)m_item[m_selected_item]->m_ID;
-				bool empty = !(id == (u32)EQUIP_ITEM::BINOCULARS || id - 0xba < 2 || id == 0xb7 || id == 0xb);
-				u8 trigger = (u8)((CSealCtrl *)m_body->m_control)->m_trigger;
-
-				if (empty && m_item[m_selected_item]->IsDirectFire() && m_burst_count < burst && (trigger == 2 || trigger == 1))
-				{
-					if (m_clicksnd != NULL && m_burst_count < 2)
-						m_clicksnd->PlaySound(NULL, 0xff); /* vtable +0xc */
-
-					if (ItemHasAmmo(m_selected_item, (FIREMODE)m_firemode[m_selected_item])
-						|| (theNetwork.m_bNetwork && m_item[m_selected_item]->GetIDType() == EQUIP_ITEM::EQUIP_PISTOL))
-					{
-						Reload();
-					}
-					else
-					{
-						m_burst_count++;
-					}
-				}
-			}
-		}
-	}
-	else
+	if (fire)
 	{
 		HandleFireWeapon(m_selected_item, power, delay);
 
 		if (m_waiting_to_raise)
 			m_waiting_to_raise = 0;
 	}
+	else if (m_item[m_selected_item] != NULL && !CurMagHasAmmo() && UsesAmmo(m_item[m_selected_item])
+		&& m_item[m_selected_item]->IsDirectFire() && m_burst_count < shots)
+	{
+		u8 trigger = (u8)static_cast<CSealCtrl *>(m_body->m_control)->m_trigger;
 
-	left = m_fire_delay;
-	m_fire_delay = left - dT;
+		if (trigger == 1 || trigger == 2)
+		{
+			if (m_clicksnd != NULL && m_burst_count < 2)
+				m_clicksnd->PlaySound(NULL, 0xff);
 
-	if (left - dT <= 0.0f)
+			if (CurItemHasAmmo() || (theNetwork.m_bNetwork && m_item[m_selected_item]->GetIDType() == EQUIP_ITEM::EQUIP_PISTOL))
+				Reload();
+			else
+				m_burst_count++;
+		}
+	}
+
+	m_fire_delay -= dT;
+
+	if (m_fire_delay <= 0.0f)
 		m_fire_delay = 0.0f;
 
-	if (!CurItemHasAmmo())
-	{
-		s32 index = unwrap(m_selected_item, m_num_items);
-		s32 slot = unwrap(index, m_num_items);
-		CZFTSWeapon *weapon = slot != -1 ? m_item[slot] : NULL;
-		bool grenades = weapon != NULL && weapon->IsGrenadeLauncherWeapon() && m_firemode[index] >= 4;
-
-		if (!grenades && m_item[m_selected_item] != NULL && m_item[m_selected_item]->IsGrenadeLauncherWeapon()
-			&& m_firemode[m_selected_item] >= 4) /* the release's added test (0x2b9664 (release)) */
-			CycleFireMode();
-	}
+	if (!ItemHasAmmo(m_selected_item, (FIREMODE)m_firemode[m_selected_item]) && !WeaponIsGrenadeLauncherMode(m_selected_item)
+		&& m_item[m_selected_item] != NULL && m_item[m_selected_item]->IsGrenadeLauncherWeapon() && m_firemode[m_selected_item] >= 4)
+		CycleFireMode();
 
 	if ((u8)m_firemode[m_selected_item] == 0)
 	{
-		/* the release: only with an item; a weapon whose m_maxfiremode is 1..3 cycles until
-		 * that mode, any other one cycles once (0x2b9694 .. 0x2b96e8 (release)) */
+		/* only with an item; a weapon whose m_maxfiremode is 1..3 cycles until that mode, any other one
+		 * cycles once */
 		CZFTSWeapon *weapon = m_item[m_selected_item];
 
 		if (weapon != NULL)
@@ -2807,8 +2740,15 @@ void CZKit::Tick(float dT)
 
 			if (mode < 4 && mode > 0)
 			{
+#ifdef SOCOM_PORT
+				/* the ELF never leaves the loop when the cycle does not reach the mode (a magnifying
+				 * zoom, for which CycleFireMode does nothing) */
+				for (s32 i = 0; m_firemode[m_selected_item] != mode && i < 16; i++)
+					CycleFireMode();
+#else
 				while (m_firemode[m_selected_item] != mode)
 					CycleFireMode();
+#endif
 			}
 			else
 			{
@@ -2820,21 +2760,18 @@ void CZKit::Tick(float dT)
 
 /* @socom-skeleton stub WillFireWeapon__5CZKitFv */
 /* release 0x2b8c40: deviating; no printf("") (the empty string @7347 0x454128 removed); the trigger up stops the player's designator miss sound; in a network game a local seal may not throw or place a seventh live grenade or explosive (CZProjectileList::GetNumActiveExplosives) */
+/* s2_proto 0x2f8500: deviating; the shots by GetShotsPerTrigger; a turreted weapon fires before it is fully raised; the rounds by CurMagHasAmmo; a launched missile counts for the limit of six too; no round of a launcher's grenade left: no shot */
 bool CZKit::WillFireWeapon()
 {
-	/* 0x2a98a0 (Tick): the trigger is down (falling / down; up or rising end the burst), the
-	 * burst allows another round (single 1, burst 3, auto 10000, launcher 1; no ammo: 1), the
-	 * weapon is raised (a direct-fire weapon not fully up waits to raise), the body can fire,
-	 * the fire delay is over and the mag has rounds (infinite ammo, the knife and restraints
-	 * always; binoculars, the restraints/knife ids 0xb7/0xba/0xbb and the designator also
-	 * without). The prototype printed an empty string first (gone in the release). */
-	u8 trigger = (u8)((CSealCtrl *)m_body->m_control)->m_trigger;
+	/* (Tick): the trigger is down (falling / down; up or rising end the burst), the burst allows another
+	 * round, the weapon is raised (a direct-fire weapon not fully up waits to raise), the body can fire,
+	 * the fire delay is over and the magazine has rounds (or the item needs none). */
+	u8 trigger = (u8)static_cast<CSealCtrl *>(m_body->m_control)->m_trigger;
 
 	if (trigger == 0 || trigger == 3)
 	{
 		m_burst_count = 0;
-		/* the release: the trigger up ends the player's designator miss sound
-		 * (0x2b8c6c .. 0x2b8cb8, 0x2b8ccc .. 0x2b8d18 (release)) */
+		/* the trigger up ends the player's designator miss sound */
 		CEntityCtrl *ctrl = m_body->m_control;
 
 		if (ctrl != NULL && static_cast<CSealCtrl *>(ctrl)->IsPlayer() && m_lasesnd_fin_inst != NULL)
@@ -2847,27 +2784,11 @@ bool CZKit::WillFireWeapon()
 		return false;
 	}
 
-	s32 burst = 1;
+	s32 shots = GetShotsPerTrigger();
+	GetFireDelay(); /* ELF: called, result dropped */
+	bool down = trigger - 1u <= 1u || m_waiting_to_raise;
 
-	if (ItemHasAmmo(m_selected_item, (FIREMODE)m_firemode[m_selected_item]))
-	{
-		s32 mode = m_firemode[m_selected_item];
-
-		if (mode == 0)
-			burst = 0;
-		else if (mode == 1 || mode >= 4)
-			burst = 1;
-		else if (mode == 2)
-			burst = 3;
-		else if (mode == 3)
-			burst = 10000;
-		else
-			burst = 0;
-	}
-
-	GetFireDelay();
-	bool down = trigger - 1 <= 1 || m_waiting_to_raise;
-
+	/* ELF: the item is not tested before IsDirectFire */
 	if (down && !m_waiting_to_raise && m_body->m_fire.Weight() < 1.0f && m_item[m_selected_item]->IsDirectFire())
 	{
 		m_waiting_to_raise = 1;
@@ -2877,55 +2798,23 @@ bool CZKit::WillFireWeapon()
 	if (!down)
 		return false;
 
-	if (m_item[m_selected_item]->IsDirectFire() && m_body->m_fire.Weight() < 1.0f)
+	if (m_item[m_selected_item]->IsDirectFire() && m_body->m_fire.Weight() < 1.0f
+		&& m_item[m_selected_item]->GetIDType() != EQUIP_ITEM::EQUIP_TURRETED_WEAPON)
 		return false;
 
-	if (burst <= m_burst_count)
+	if (!(m_burst_count < shots) || !m_body->CanFire() || !(m_fire_delay <= 0.0f))
 		return false;
 
-	if (!m_body->CanFire())
+	if (!CurMagHasAmmo() && UsesAmmo(m_item[m_selected_item]))
 		return false;
 
-	if (m_fire_delay > 0.0f)
-		return false;
-
-	bool rounds = true;
-
-	if (!m_body->m_infiniteammo)
-	{
-		if (!WeaponIsGrenadeLauncherMode(m_selected_item))
-		{
-			EQUIP_ITEM id = GetCurItemEnum();
-
-			if (id == EQUIP_ITEM::KNIFE || id == EQUIP_ITEM::RESTRAINTS)
-				rounds = true;
-			else
-				rounds = m_reloads[m_selected_item][m_currentmag[m_selected_item]] > 0;
-		}
-		else
-		{
-			s32 g = m_firemode[m_selected_item] - 3;
-			rounds = m_reloads[g][m_currentmag[g]] > 0;
-		}
-	}
-
-	if (!rounds)
-	{
-		u32 id = (u8)m_item[m_selected_item]->m_ID;
-		bool empty = !(id == (u32)EQUIP_ITEM::BINOCULARS || id - 0xba < 2 || id == 0xb7 || id == 0xb);
-
-		if (empty)
-			return false;
-	}
-
-	/* the release: in a network game a local seal throwing or placing (no item, or a
-	 * grenade, explosive or launched grenade) may have at most 6 of them live
-	 * (0x2b9020 .. 0x2b9104 (release)) */
+	/* in a network game a local seal throwing, placing or launching (or with no item) may have at most 6
+	 * of these live */
 	CZFTSWeapon *item = m_item[m_selected_item];
-	u8 type = item != NULL ? (u8)item->GetIDType() : 0;
+	EQUIP_ITEM type = item != NULL ? item->GetIDType() : EQUIP_ITEM::EQUIP_END;
 
-	if (item == NULL || type == (u8)EQUIP_ITEM::EQUIP_GRENADE || type == (u8)EQUIP_ITEM::EQUIP_EXPLOSIVE
-		|| type == (u8)EQUIP_ITEM::EQUIP_LAUNCHED_GRENADE)
+	if (item == NULL || type == EQUIP_ITEM::EQUIP_GRENADE || type == EQUIP_ITEM::EQUIP_EXPLOSIVE
+		|| type == EQUIP_ITEM::EQUIP_LAUNCHED_GRENADE || type == EQUIP_ITEM::EQUIP_LAUNCHED_MISSILE)
 	{
 		CZProjectileList *list = CZWeapon::m_pProjectilelist;
 
@@ -2939,26 +2828,17 @@ bool CZKit::WillFireWeapon()
 		}
 	}
 
-	return true;
+	return !GrenadeLauncherFull() || CurItemHasAmmo();
 }
 
 /* @socom-skeleton stub GetFireDelay__5CZKitFv */
 /* release 0x2b8b10: deviating; in a launcher grenade mode (4 and up) the fire wait is the grenade slot's item's (not for the multi grenade launcher, 142) */
+/* s2_proto 0x2f8420: deviating; the item by GetCurItem, in a launcher's grenade mode the grenade (the multi grenade launcher's too) */
 float CZKit::GetFireDelay()
 {
-	/* 0x2a97d0: the weapon's fire wait (0.1 without one); safety 1 s, burst and auto 0.8x,
-	 * launcher modes 0.2x */
-	CZFTSWeapon *source = m_item[m_selected_item];
-
-	/* the release: a launcher grenade mode takes the grenade's wait (0x2b8b28 .. 0x2b8b70
-	 * (release)); ELF: the item id is read without a NULL test */
-	if (m_firemode[m_selected_item] >= 4 && source->m_ID != EQUIP_ITEM::MULTI_GRENADE_LAUNCHER)
-	{
-		s32 g = unwrap(m_firemode[m_selected_item] - 3, m_num_items);
-		source = g != -1 ? m_item[g] : NULL;
-	}
-
-	f32 wait = source != NULL ? source->m_firewait : 0.100000002f /* 0x3dcccccd */;
+	/* the weapon's fire wait (0.1 without one); safety 1 s, burst and auto 0.8x, anything else 0.2x */
+	CZFTSWeapon *weapon = GetCurItem();
+	f32 wait = weapon != NULL ? weapon->m_firewait : 0.100000002f /* 0x3dcccccd */;
 	s32 mode = m_firemode[m_selected_item];
 
 	if (mode == 0)
@@ -2973,32 +2853,67 @@ float CZKit::GetFireDelay()
 	return wait * 0.200000003f /* 0x3e4ccccd */;
 }
 
+/* s2_proto 0x2f8370: new; the rounds one pull of the trigger fires (in line in Tick and WillFireWeapon before): 1 without ammunition, in safety 0, single and launched grenades 1, burst 3, automatic 10000 */
+int CZKit::GetShotsPerTrigger()
+{
+	if (!CurItemHasAmmo())
+		return 1;
+
+	s32 mode = m_firemode[m_selected_item];
+
+	if (mode == 1 || mode >= 4)
+		return 1;
+
+	if (mode == 2)
+		return 3;
+
+	return mode == 3 ? 10000 : 0;
+}
+
 /* release 0x2b89a0: new; name: the user's decision, row 168 */
+/* s2_proto 0x2f7e70: deviating; the first item with ChangeItemState and SetCurItemByIndex, the second when there is no first; the scope and silencer nodes of the primary weapon; a recreated seal gets his fire mode back; the primary fire mode kept */
 void CZKit::FirstTickSetup()
 {
-	/* PreTick's first tick (the prototype's block there, with its ChangeItemModel): the first
-	 * item's mode (rifle in hand and the pistol holstered as gear, or the pistol drawn and the
-	 * rifle slung as gear), a fire mode cycled, then fire mode 2 (burst) for the first two
-	 * slots where their weapon has it (0x2b8a0c .. 0x2b8a48 (release)); network players get
-	 * their saved modes; m_first off */
-	if (m_item[0] != NULL)
+	/* PreTick's first tick: the first item (the second without one) taken at once; the parts of the
+	 * primary weapon's model shown that it has; fire mode 2 (burst) for the first two slots where their
+	 * weapon has it, or the fire mode a recreated seal had; network players get their saved modes;
+	 * m_first off */
+	for (s32 i = 0; i < 2; i++)
 	{
-		if (SealItemOf(m_item[0]) == SEAL_ITEM::itemRifle)
+		if (m_item[i] != NULL && m_item[i]->m_ID != EQUIP_ITEM::EQUIP_END)
 		{
-			m_body->ChangeToRifleMode(true);
-			m_body->SetPartAsGear(m_body->m_pistol, m_body->m_weapons[(int)SEAL_ITEM::itemPistol].m_gear);
-		}
-		else
-		{
-			m_body->ChangeToPistolMode(true);
-			m_body->SetPartAsGear(m_body->m_rifle, m_body->m_weapons[(int)SEAL_ITEM::itemRifle].m_gear);
+			u8 kind = (u8)GetSealItem(m_item[i]->m_ID);
+			ChangeItemState(kind, kind, 0, true); /* ELF quirk kept: it looks at the first item; with only a second one it reads NULL */
+			SetCurItemByIndex(i);
+			break;
 		}
 	}
 
-	CycleFireMode();
+	UpdateScopeModel();
+	s32 primary = FirstItemOf(this, CZWeapon::IsPrimary);
 
-	if (m_item[0] != NULL && m_item[0]->HasFireMode(2))
-		m_firemode[0] = 2;
+	if (primary != -1)
+	{
+		bool silenced = CZFTSWeapon::IsSilenced(m_item[primary]->m_ID);
+		zdb::CNode *silencer = m_body->m_weapons[(int)SEAL_ITEM::itemRifle].m_part->m_node->FindChild("silencer", true);
+
+		if (silencer != NULL)
+			silencer->SetActive(silenced);
+	}
+
+	if (m_body->m_recreated)
+	{
+		m_firemode[0] = m_primary_firemode;
+	}
+	else
+	{
+		CycleFireMode();
+
+		if (m_item[0] != NULL && m_item[0]->HasFireMode(2))
+			m_firemode[0] = 2;
+
+		m_primary_firemode = m_firemode[0];
+	}
 
 	if (m_item[1] != NULL && m_item[1]->HasFireMode(2))
 		m_firemode[1] = 2;
@@ -3031,11 +2946,17 @@ void CZKit::FirstTickSetup()
 		}
 	}
 
+	primary = FirstItemOf(this, CZWeapon::IsPrimary); /* ELF: the items are not tested for NULL this time */
+
+	if (primary != -1)
+		m_primary_firemode = m_firemode[primary];
+
 	m_first = 0;
 }
 
 /* @socom-skeleton stub DetonateRemoteExplosives__5CZKitFv */
 /* release 0x2b88a0: deviating; source unchanged; GetPosW inline (the body's position at +0x1c read directly, 0x2b8928 (release)); PlacedExplosive's members further (m_remote +0xb9) */
+/* s2_proto 0x2f7ce0: deviating; whether a charge is remote by PlacedExplosive::IsRemote */
 void CZKit::DetonateRemoteExplosives()
 {
 	/* 0x2a96c0 (HandleFireWeapon with the detonator): every remote charge this seal placed
@@ -3048,7 +2969,7 @@ void CZKit::DetonateRemoteExplosives()
 	{
 		PlacedExplosive *explosive = (PlacedExplosive *)*it;
 
-		if (explosive->m_shooterID == id && explosive->m_remote && explosive->IsInRange(m_body->GetPosW(), 500.0f))
+		if (explosive->m_shooterID == id && explosive->IsRemote() && explosive->IsInRange(m_body->GetPosW(), 500.0f))
 		{
 #ifdef SOCOM_PORT
 			SOCOM_PORT_TRACE("EXPL: detonator fires %s", explosive->m_weapon != NULL && explosive->m_weapon->m_name != NULL ? explosive->m_weapon->m_name : "-");
@@ -3063,13 +2984,12 @@ void CZKit::DetonateRemoteExplosives()
 
 /* @socom-skeleton stub HandlePlacingExlosive__5CZKitF10EQUIP_ITEMff */
 /* release 0x2b86d0: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further, m_infiniteammo +0xf84) */
+/* s2_proto 0x2f7bf0: deviating; the rounds by CurMagHasAmmo; the detonator and the restraints no longer go without */
 void CZKit::HandlePlacingExlosive(EQUIP_ITEM item, float a, float b)
 {
-	/* 0x2a94f0 (the action button on a charge spot, TickMPBomb): the explosive item is
-	 * selected (the previous slot remembered); a direct-fire item puts the previous one back.
-	 * When the body can fire, the fire delay is over and a charge is left (infinite ammo, a
-	 * grenade launcher magazine, the detonator 186 / item 183, or the slot's magazine), it is
-	 * fired (placed) through HandleFireWeapon */
+	/* (the action button on a charge spot, TickMPBomb): the explosive item is selected (the previous slot
+	 * remembered); a direct-fire item puts the previous one back. When the body can fire, the fire delay
+	 * is over and a charge is left, it is fired (placed) through HandleFireWeapon */
 	m_last_selected = m_selected_item;
 
 	if (!SetCurItemEnum(item))
@@ -3088,33 +3008,13 @@ void CZKit::HandlePlacingExlosive(EQUIP_ITEM item, float a, float b)
 		return;
 	}
 
-	if (!m_body->CanFire() || !(m_fire_delay <= 0.0f))
-		return;
-
-	bool ok;
-	s32 sel = m_selected_item;
-
-	if (m_body->m_infiniteammo)
-	{
-		ok = true;
-	}
-	else if (WeaponIsGrenadeLauncherMode(sel))
-	{
-		s32 gl = m_firemode[sel] - 3; /* ELF: the fire mode less 3 used as the slot */
-		ok = m_reloads[gl][m_currentmag[gl]] > 0;
-	}
-	else
-	{
-		u8 cur = (u8)GetCurItemEnum();
-		ok = cur == 186 || cur == 183 || m_reloads[sel][m_currentmag[sel]] > 0;
-	}
-
-	if (ok)
-		HandleFireWeapon(sel, a, b);
+	if (m_body->CanFire() && m_fire_delay <= 0.0f && CurMagHasAmmo())
+		HandleFireWeapon(m_selected_item, a, b);
 }
 
 /* @socom-skeleton stub FetchLaseTarget__5CZKitFv */
 /* release 0x2b8540: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further, m_aim_point +0x10f8) */
+/* s2_proto 0x2f7a50: deviating; compiler only; source unchanged */
 bool CZKit::FetchLaseTarget()
 {
 	/* 0x2a9360 (the designator's fire): the first lase target (AiMaps' name table 3) within
@@ -3152,6 +3052,7 @@ bool CZKit::FetchLaseTarget()
 }
 
 /* @socom-skeleton stub Timer_PlaceC4__FPvPv */
+/* s2_proto 0x2f7a30: deviating; compiler only; source unchanged */
 void Timer_PlaceC4(void *, void *firetime)
 {
 	/* 0x2a9340: the put-on-wall anim's callback (0.45 in): the kit's fire time (its user
@@ -3162,6 +3063,7 @@ void Timer_PlaceC4(void *, void *firetime)
 
 /* @socom-skeleton stub TickLaserDesignator__5CZKitFf */
 /* release 0x2b81a0: deviating; the player's lock loop plays while lasing and stops without a target, the miss sound stops on a target; no PlayErrorSound at the strike; ClearTimer names the lase timer */
+/* s2_proto 0x2f76c0: deviating; compiler only; source unchanged */
 void CZKit::TickLaserDesignator(float dT)
 {
 	/* 0x2a90a0: while the trigger is held (1) on the same lase target (in range, its anim
@@ -3258,22 +3160,19 @@ void CZKit::TickLaserDesignator(float dT)
 }
 
 /* release 0x2b7f40: new; name: the user's decision, row 167; its function-local statics 0x48de7c / guard 0x48de80 (98), 0x48de84 / 0x48de88 (0.85), 0x48de8c / 0x48de90 (12), 0x48de94 / 0x48de98 (0.025); its own constants 0x48cb18 (0.0, the target) and 0x48cb1c (5.0, the tolerance) */
+/* s2_proto 0x2f74b0: deviating; a member function; the numbers are file-level data (no guards), the unread 0.85 gone */
 void CZKit::SolveLobAim(CZSealBody *body, const CPnt3D *from, const CPnt3D *target, CPnt3D *dir, float speed)
 {
 	/* HandleFireWeapon (the player's launcher grenade): the aim is raised in steps of 0.025
 	 * (keeping it a unit vector) until a grenade at speed, under gravity 98, is no longer
 	 * below the target at its horizontal distance, or comes within 5 of its height; at most
-	 * 12 steps. The first argument (the body) is not read. ELF: the normalised offset is
-	 * computed and not used; the 0.85 static is never read. guess: the class (the call
-	 * passes the body, not the kit, in $a0: written static) */
-	static f32 gravity = 98.0f;
-	static f32 unused_scale = 0.850000024f; /* 0x3f59999a */
-	static s32 steps = 12;
-	static f32 step = 0.0250000004f; /* 0x3ccccccd */
-	static const f32 target_dy = 0.0f; /* 0x48cb18 (release) */
-	static const f32 tolerance = 5.0f; /* 0x48cb1c (release) */
+	 * 12 steps. The body is not read. ELF: the normalised offset is computed and not used. */
+	static f32 gravity = 98.0f; /* 0x558328 (s2) */
+	static s32 steps = 12; /* 0x55832c (s2) */
+	static f32 step = 0.0250000004f; /* 0x3ccccccd; 0x558330 (s2) */
+	static const f32 target_dy = 0.0f; /* 0x558334 (s2) */
+	static const f32 tolerance = 5.0f; /* 0x558338 (s2) */
 	(void)body;
-	(void)unused_scale;
 	CPnt3D delta;
 	target->Sub(from, &delta);
 	CPnt3D flat = delta;
@@ -3315,6 +3214,7 @@ void CZKit::SolveLobAim(CZSealBody *body, const CPnt3D *from, const CPnt3D *targ
 
 /* @socom-skeleton stub HandleFireWeapon__5CZKitFiff */
 /* release 0x2b7730: deviating; designator without a target: the player's finish sound once and the lasing loop stopped (no start sound per press); no claymore in deep water; C4 only on a live node extension; guns aim along m_aim_dir when GetAimDot <= 0.9; the player's launcher grenade lobbed by SolveLobAim (no +0.15); SetWeaponInfoChanged inline; the throw tests !IsReadyToFire (0x297df0 (release), seal_env.cpp) where the prototype tested IsThrowing(false); @6888 0x46b510 (release): the message now reads "Max Claymores Placed (4)" (was "Max Remote Explosives Placed [4]") */
+/* s2_proto 0x2f6830: deviating; the mine (158); C4 keeps the hit under the reticule, within 396 units' square, for TickExplosives; only a grenade (type 121) is thrown; a launcher's grenade by GetItemIndexWithAmmo; guns shoot from the fire point at the aim point (when the aim is within 0.9 of its goal, or prone), an AI or a mounted seal else along the aim, another seal not at all; a turret's fire point and direction; as many projectiles as the ammunition has */
 void CZKit::HandleFireWeapon(int index, float power, float delay)
 {
 	/* 0x2a8a00 (Tick on a ready trigger): the designator lases; scoped through binoculars
@@ -3373,9 +3273,7 @@ void CZKit::HandleFireWeapon(int index, float power, float delay)
 		{
 			/* the release: no claymore in water deeper than 0.32 x the world scale
 			 * (0x2b78c0 .. 0x2b790c (release)) */
-			f32 depth = m_body->m_inwater ? m_body->m_waterdepth : 0.0f;
-
-			if (!(depth <= 0.319999993f /* 0x3ea3d70a */ * zdb::CWorld::m_scale))
+			if (m_body->m_inwater && !(m_body->m_waterdepth <= 0.319999993f /* 0x3ea3d70a */ * zdb::CWorld::m_scale))
 				return;
 
 			m_body->PerformAction((AnimType)AnimTypes::PlaceClaymore, SEAL_STATE::stateStand);
@@ -3388,6 +3286,17 @@ void CZKit::HandleFireWeapon(int index, float power, float delay)
 			theMission.m_messenger.Add_Message("Max Claymores Placed (4)", 2, false, 0, 0.0f); /* the release's @6888 (0x46b510 (release), 0x2b78ac (release)); the prototype's "Max Remote Explosives Placed [4]" */
 		}
 	}
+	else if (id == EQUIP_ITEM::PMN_MINE)
+	{
+		/* not in deep water either; no limit to the number */
+		if (m_body->m_inwater && !(m_body->m_waterdepth <= 0.319999993f /* 0x3ea3d70a */ * zdb::CWorld::m_scale))
+			return;
+
+		m_body->PerformAction((AnimType)AnimTypes::PlaceClaymore, SEAL_STATE::stateStand);
+		m_waiting_to_fire = 1;
+		m_firetime = 1.3f;
+		m_burst_count++;
+	}
 	else if (id == EQUIP_ITEM::SATCHEL_CHARGE)
 	{
 		body->PerformAction((AnimType)AnimTypes::PlaceClaymore, SEAL_STATE::stateStand);
@@ -3397,13 +3306,28 @@ void CZKit::HandleFireWeapon(int index, float power, float delay)
 	}
 	else if (id == EQUIP_ITEM::C4)
 	{
-		/* the release: C4 only on a reticule target whose node extension is alive (a
-		 * breachable object, CNodeEx::IsAlive; 0x2b79ac .. 0x2b79dc (release)) */
+		/* C4 only on a reticule target that the charge breaks (a breachable object, CNodeEx::IsAlive) and that
+		 * is near; the ELF also computes the right hand's point in world space here and does not use it */
 		zdb::CNode *target = body->m_last_reticule.m_node;
 		zdb::CNodeEx *ex = target != NULL ? target->m_nodeEx : NULL;
 
-		if (ex == NULL || !ex->IsAlive())
+		if (ex == NULL || !ex->IsAlive(m_explosion_damage))
 			return;
+
+		zdb::IntersectStruct *di = body->GetReticuleDi();
+
+		if (di == NULL || !(body->m_reticle_distSq < 396.0f))
+		{
+			g_C4Spot.m_node = NULL;
+			g_C4Spot.m_pos = CPnt3D::zero;
+			g_C4Spot.m_norm = CPnt3D::zero;
+			g_C4Spot.m_poly = NULL;
+			return;
+		}
+
+		g_C4Spot = *di;
+		g_pC4Node = target;
+		g_C4Pos = di->m_pos;
 
 		/* C4 goes on a wall: the put-on-wall action whose callback (0.45 in) clears the fire
 		 * time; until then the fire time is 99 */
@@ -3434,11 +3358,13 @@ void CZKit::HandleFireWeapon(int index, float power, float delay)
 		m_firetime = 2.25f;
 		m_burst_count++;
 	}
-	else if (SealItemOf(m_item[index]) == SEAL_ITEM::itemThrowable)
+	else if (CZWeapon::GetIDType(id) == EQUIP_ITEM::EQUIP_GRENADE)
 	{
-		/* the release tests !IsReadyToFire() (0x297df0 (release), seal_env.cpp's new function)
-		 * where the prototype tested IsThrowing(false) (0x2b7adc (release)) */
-		if (power < body->GetDynamics()->m_throw_params.m_abort_threshold || !m_body->IsReadyToFire())
+		/* interim (part 3): the target also asks CZSealBody::CanThrow (0x28e770 (s2)), whether nothing stands in
+		 * front of the hand; not written yet, so a throw is not refused for that, as in SOCOM 1 */
+		bool ready = m_body->IsReadyToFire();
+
+		if (power < body->GetDynamics()->m_throw_params.m_abort_threshold || !ready)
 		{
 			((CSealCtrl *)m_body->m_control)->TriggerPowerReset();
 		}
@@ -3455,69 +3381,84 @@ void CZKit::HandleFireWeapon(int index, float power, float delay)
 	else
 	{
 		m_burst_count++;
-		s32 slot = unwrap(index, m_num_items);
-		s32 wrapped = unwrap(slot, m_num_items);
-		CZFTSWeapon *weapon = wrapped != -1 ? m_item[wrapped] : NULL;
-		bool launcher = weapon != NULL && weapon->IsGrenadeLauncherWeapon() && m_firemode[slot] >= 4;
-
-		if (launcher)
-		{
-			if (!m_body->m_infiniteammo)
-			{
-				s32 g = unwrap(m_firemode[index] - 3, m_num_items);
-				SetWeaponInfoChanged(); /* release: inlined (0x2b7cd4 (release)) */
-
-				if (m_reloads[g][m_currentmag[g]] > 0)
-					m_reloads[g][m_currentmag[g]]--;
-			}
-		}
-		else if (!m_body->m_infiniteammo)
-		{
-			s32 g = unwrap(index, m_num_items);
-			SetWeaponInfoChanged(); /* release: inlined (0x2b7c3c (release)) */
-
-			if (m_reloads[g][m_currentmag[g]] > 0)
-				m_reloads[g][m_currentmag[g]]--;
-		}
-
+		SpendRound(this, WeaponIsGrenadeLauncherMode(index) ? GetItemIndexWithAmmo((EQUIP_ITEM)(u8)m_firemode[index]) : index);
 		m_fire_delay = delay;
-		slot = unwrap(m_selected_item, m_num_items);
-		wrapped = unwrap(slot, m_num_items);
-		weapon = wrapped != -1 ? m_item[wrapped] : NULL;
-		launcher = weapon != NULL && weapon->IsGrenadeLauncherWeapon() && m_firemode[slot] >= 4;
 		CPnt3D from;
-		bool found = launcher ? m_body->GetFirepointPos(from, "firepoint_203") : m_body->GetFirepointPos(from, "firepoint");
+		bool lob = CurWeaponIsLauncherMode();
+		bool found;
+
+		if (lob)
+			found = m_body->GetFirepointPos(from, "firepoint_203");
+		else if (m_body->m_mounted != NULL)
+			found = m_body->m_mounted->GetFirePos(&from);
+		else
+			found = m_body->GetFP(from);
 
 		if (!found)
 			return;
 
-		/* the release aims along m_aim_dir while the aim is more than 0.9 off the body's
-		 * facing (GetAimDot), else along m_aim_goal (0x2b7de4 .. 0x2b7e44 (release)) */
-		CPnt3D dir = m_body->GetAimDot() <= 0.899999977f /* 0x3f666666 */ ? m_body->m_aim_dir : m_body->m_aim_goal;
+		CPnt3D dir;
 
-		if (launcher)
+		if (!(m_body->GetAimDot() <= 0.899999977f /* 0x3f666666 */) || m_body->m_state == 2)
+		{
+			/* from the fire point at the aim point, turned into the body's space */
+			m_body->m_aim_point.Sub(&from, &dir);
+			dir.Normalize();
+			CQuat back = m_body->m_quat;
+			back.vec.x = -back.vec.x;
+			back.vec.y = -back.vec.y;
+			back.vec.z = -back.vec.z;
+			back.Apply(&dir, &dir, 1);
+		}
+		else
+		{
+			CEntityCtrl *ctrl = m_body->m_control;
+			bool ai = ctrl != NULL && static_cast<CSealCtrl *>(ctrl)->IsAi();
+
+			if (!ai && m_body->m_mounted == NULL)
+				return; /* ELF quirk kept: the round is spent */
+
+			dir = m_body->m_aim_dir;
+		}
+
+		CZFTSWeapon *weapon = GetCurItem();
+		CZAmmo *ammo = GetCurItemAmmo();
+
+		if (lob)
 		{
 			CEntityCtrl *ctrl = m_body->m_control;
 
-			if (ctrl != NULL && ((CSealCtrl *)ctrl)->IsPlayer())
-			{
-				/* the release lobs the player's launcher grenade onto the reticule point
-				 * (SolveLobAim at the weapon's muzzle velocity, 0x2b7e88 .. 0x2b7ec0 (release))
-				 * where the prototype raised the aim by 0.15 */
-				CZFTSWeapon *current = NULL;
-				GetWeapon(m_selected_item, &current, NULL);
-				SolveLobAim(m_body, &from, &m_body->m_last_reticule.m_pos, &dir, current->GetMuzzleVelocity());
-			}
+			/* the player's launched grenade is lobbed onto the reticule point */
+			if (ctrl != NULL && static_cast<CSealCtrl *>(ctrl)->IsPlayer())
+				SolveLobAim(m_body, &from, &m_body->m_last_reticule.m_pos, &dir, weapon->GetMuzzleVelocity());
 		}
 
-		((CSealCtrl *)m_body->m_control)->PerturbAimVector(&dir);
-		m_body->m_quat.Apply(&dir, &dir, 1);
-		CZProjectile *shot = Fire(index, &from, &dir, &m_body->m_velW);
+		s32 count = ammo != NULL ? ammo->GetNumProjectilesFired() : 1;
+
+		for (m_shot_index = 0; m_shot_index < count; m_shot_index++)
+		{
+			CPnt3D shot = dir;
+
+			if (m_body->m_mounted != NULL)
+			{
+				/* the turret's own direction, which is a world one */
+				m_body->m_mounted->GetAimDir(&shot);
+				static_cast<CSealCtrl *>(m_body->m_control)->PerturbAimVector(&shot);
+			}
+			else
+			{
+				static_cast<CSealCtrl *>(m_body->m_control)->PerturbAimVector(&shot);
+				m_body->m_quat.Apply(&shot, &shot, 1);
+			}
+
+			Fire(index, &from, &shot, &m_body->m_velW);
+		}
 	}
 }
 
 /* @socom-skeleton stub IsZoomed__5CZKitFv */
 /* release 0x2b7700: deviating; source unchanged; m_body at +0x820 (release) */
+/* s2_proto 0x2f6800: deviating; compiler only; source unchanged */
 bool CZKit::IsZoomed()
 {
 	/* 0x2a89d0: binoculars or a weapon zoom */
@@ -3527,6 +3468,7 @@ bool CZKit::IsZoomed()
 
 /* @socom-skeleton body GetCurZoom__5CZKitFv */
 /* release 0x2b76a0: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2f67a0: deviating; compiler only; source unchanged */
 float CZKit::GetCurZoom()
 {
 	/* 0x2a8970: the selected weapon's zoom range for a weapon zoom state, else 1 */
@@ -3546,32 +3488,33 @@ float CZKit::GetCurZoom()
 
 /* @socom-skeleton stub UpdateCurItemReticule__5CZKitFv */
 /* release 0x2b75c0: deviating; the target mods of GetStance(true) */
+/* s2_proto 0x2f66a0: deviating; no spread for explosives, binoculars and armour either, and only for them and grenades (was: for everything past the explosives) */
 int CZKit::UpdateCurItemReticule()
 {
-	/* 0x2a8890 (BitmapReticule::HudTick): the reticule's spread limits from the selected
-	 * weapon's target mods for the stance (none: 0); returns the current reticule. ELF
-	 * quirk kept: the explosive category (151) counts as a firearm here. */
+	/* (BitmapReticule::HudTick): the reticule's spread limits from the selected weapon's target mods for
+	 * the stance (explosives, grenades, binoculars, armour: 0); returns the current reticule. */
 	EQUIP_ITEM type = EQUIP_ITEM::EQUIP_END;
 
 	if (m_item[m_selected_item] != NULL)
 		type = m_item[m_selected_item]->GetIDType();
 
-	if ((u8)type <= (u8)EQUIP_ITEM::EQUIP_EXPLOSIVE && type != EQUIP_ITEM::EQUIP_GRENADE)
+	if (type == EQUIP_ITEM::EQUIP_EXPLOSIVE || type == EQUIP_ITEM::EQUIP_GRENADE || type == EQUIP_ITEM::EQUIP_EQUIPMENT
+		|| type == EQUIP_ITEM::EQUIP_ARMOR)
+	{
+		m_retmin = 0.0f;
+		m_retmax = 0.0f;
+	}
+	else
 	{
 		/* ELF: __dynamic_cast of the item to CZFTSWeapon; every kit item is one */
 		CZFTSWeapon *weapon = m_item[m_selected_item];
 
 		if (weapon != NULL)
 		{
-			CTargetMods *mods = weapon->TargetMods((int)m_body->GetStance(true)); /* release: true (0x2b765c (release)) */
+			CTargetMods *mods = weapon->TargetMods((int)m_body->GetStance(true));
 			m_retmin = mods->GetTarget_Min();
 			m_retmax = mods->GetTarget_Max();
 		}
-	}
-	else
-	{
-		m_retmin = 0.0f;
-		m_retmax = 0.0f;
 	}
 
 	return m_curitemreticule;
@@ -3579,6 +3522,7 @@ int CZKit::UpdateCurItemReticule()
 
 /* @socom-skeleton stub CurReticuleTypeChanged__5CZKitFv */
 /* release 0x2b7560: deviating; source unchanged; m_body at +0x820 (release) */
+/* s2_proto 0x2f6640: deviating; compiler only; source unchanged */
 bool CZKit::CurReticuleTypeChanged()
 {
 	/* 0x2a8830: read and clear the reticule-changed bit; a change is a little adrenaline */
@@ -3595,14 +3539,22 @@ bool CZKit::CurReticuleTypeChanged()
 
 /* @socom-skeleton stub SetCurReticule__5CZKitFv */
 /* release 0x2b7510: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
-void CZKit::SetCurReticule()
+/* s2_proto 0x2f65c0: deviating; an argument: without force only another reticule than the current one is taken over; answers the reticule */
+int CZKit::SetCurReticule(bool force)
 {
-	/* 0x2a87e0 */
-	m_reticuletypeChanged = 1;
-	m_curitemreticule = GetReticuleByIndex(m_selected_item);
+	int reticule = GetReticuleByIndex(m_selected_item);
+
+	if (force || (s8)reticule != m_curitemreticule)
+	{
+		m_curitemreticule = (s8)reticule;
+		m_reticuletypeChanged = 1;
+	}
+
+	return reticule;
 }
 
 /* release 0x2b7500: new; name: the user's decision, row 166 */
+/* s2_proto 0x2f65b0: deviating; compiler only; source unchanged */
 int CZKit::GetCurReticule()
 {
 	/* the selected item's reticule (a tail call of GetReticuleByIndex); caller
@@ -3612,66 +3564,57 @@ int CZKit::GetCurReticule()
 
 /* @socom-skeleton stub GetReticuleByIndex__5CZKitFi */
 /* release 0x2b72d0: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2f6350: deviating; the weapon by GetResolvedItem; a zoom counts from 1.01; the binoculars are 7 (were 6) and the designator 9 (was 8); satchels and C4 have none; the F2000 like an M203; the item numbers' new limits */
 int CZKit::GetReticuleByIndex(int index)
 {
-	/* 0x2a85b0: the reticule for the item at index (wrapped over the items): binoculars 6,
-	 * a magnifying zoom (above 1.5x on the current item) 5, a grenade launcher 3 (an M203
-	 * in a fire mode below 5: 1), the designator 8, else by weapon id range (none: -1).
-	 * ELF quirk: the M203 fire mode is read at the raw index, not the wrapped one. */
-	s32 slot = unwrap(index, m_num_items);
-	CZFTSWeapon *weapon = slot != -1 ? m_item[slot] : NULL;
+	/* the reticule for the item at index: binoculars 7, a magnifying zoom (above 1.01x on the current
+	 * item) 5, a grenade launcher 3 (one under a rifle in a fire mode below 5: 1), satchels and C4 none,
+	 * the designator 9, else by the item's number (none: -1). ELF quirk kept: the fire mode is read at the
+	 * index as it was given. */
+	CZFTSWeapon *weapon = GetResolvedItem(index);
 	EQUIP_ITEM id = weapon != NULL ? weapon->m_ID : EQUIP_ITEM::EQUIP_NONE;
-	ZOOMSTATE zoom = m_body->m_zoomstate;
 
-	if (zoom == ZOOMSTATE::ZOOMSTATE_BINOCS)
-		return 6;
+	if (m_body->m_zoomstate == ZOOMSTATE::ZOOMSTATE_BINOCS)
+		return 7;
 
-	f32 range = 1.0f;
-	CZFTSWeapon *current = m_item[m_selected_item];
-
-	if (current != NULL)
-	{
-		u32 level = (u32)((s32)zoom - 4);
-
-		if (level < current->m_zoommode.size())
-			range = current->GetZoomRange(level);
-	}
-
-	if (!(range <= 1.5f)) /* c.le.s 0x2a867c */
+	if (!(GetCurZoom() <= 1.01f /* 0x3f8147ae */))
 		return 5;
 
 	if (weapon != NULL && weapon->IsGrenadeLauncherWeapon())
 	{
-		if (weapon->IsM203Weapon() && m_firemode[index] < 5)
+		if ((weapon->IsM203Weapon() || id == EQUIP_ITEM::F2000) && m_firemode[index] < 5)
 			return 1;
 
 		return 3;
 	}
 
+	if (id == EQUIP_ITEM::SATCHEL_CHARGE || id == EQUIP_ITEM::C4)
+		return -1;
+
 	if (id == EQUIP_ITEM::DESIGNATOR)
-		return 8;
+		return 9;
 
 	u8 v = (u8)id;
 
-	if (v <= 0x1d)
+	if (v >= 0x4 && v < 0x1f) /* pistols */
 		return 0;
 
-	if (v <= 0x4f)
+	if (v >= 0x1f && v < 0x51) /* submachine guns, assault rifles */
 		return 1;
 
-	if (v <= 0x59)
+	if (v >= 0x51 && v < 0x5b) /* shotguns */
 		return 2;
 
-	if (v <= 0x77)
+	if (v >= 0x5b && v < 0x79) /* machine guns, sniper rifles */
 		return 1;
 
-	if (v <= 0x8b)
+	if (v >= 0x79 && v < 0x8d) /* grenades */
 		return 4;
 
-	if (v >= 0x96 && v <= 0x9f)
+	if (v >= 0x97 && v < 0xbe) /* explosives and what is launched */
 		return 4;
 
-	if (v > 0xb3 && v < 0xfe)
+	if (v >= 0xbe && v < 0xfe)
 		return 0;
 
 	return -1;
@@ -3679,6 +3622,7 @@ int CZKit::GetReticuleByIndex(int index)
 
 /* @socom-skeleton stub GetItemName__5CZKitFi */
 /* release 0x2b7230: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2f62a0: deviating; the display name */
 char * CZKit::GetItemName(int item)
 {
 	/* 0x2a8510: the item's name (wrapped over the items; none: NULL) */
@@ -3700,31 +3644,16 @@ char * CZKit::GetItemName(int item)
 	if (item == -1)
 		return NULL;
 
-	return m_item[item]->GetName();
+	return const_cast<char *>(m_item[item]->GetDisplayName());
 }
 
 /* @socom-skeleton stub GetFiremodeGraphic__5CZKitFi */
 /* release 0x2b7100: deviating; an empty slot gives NULL (the item NULL-tested); the index wrapped twice (the first result unused) */
+/* s2_proto 0x2f6230: deviating; the index is a slot, only -1 is refused; no wrap */
 zdb::CTexHandle * CZKit::GetFiremodeGraphic(int item)
 {
-	/* 0x2a8440: a launcher grenade's icon (the HUD fire mode bitmap). ELF quirk kept: the
-	 * wrapped index is only tested, the item is read at the given one. */
-	s32 count = m_num_items;
-	s32 wrapped = -1;
-
-	if (item != count && count != 0)
-	{
-		wrapped = item;
-
-		while (wrapped >= count)
-			wrapped -= count;
-
-		while (wrapped < 0)
-			wrapped += count;
-	}
-
-	/* the release computes the same wrap once more and tests only that result (0x2b7110 .. 0x2b71dc (release)) */
-	if (wrapped == -1 || m_item[item] == NULL || !m_item[item]->IsGrenadeLauncherAmmo()) /* release: NULL test 0x2b71f4 (release) */
+	/* a launched grenade's icon (the HUD fire mode bitmap), NULL for anything else */
+	if (item == -1 || m_item[item] == NULL || !m_item[item]->IsGrenadeLauncherAmmo())
 		return NULL;
 
 	return m_item[item]->m_icontex;
@@ -3732,32 +3661,17 @@ zdb::CTexHandle * CZKit::GetFiremodeGraphic(int item)
 
 /* @socom-skeleton stub GetFiremodeName__5CZKitFi */
 /* release 0x2b7030: deviating; an empty slot gives NULL (the item NULL-tested) */
-char * CZKit::GetFiremodeName(int item)
+/* s2_proto: removed; no caller any more: the HUD takes GetItemName of the grenade's slot (0x4b9b68 (s2)) */
+
+/* s2_proto 0x2f60b0: new; the HUD icon of the item in the hand */
+zdb::CTexHandle * CZKit::GetCurIcon()
 {
-	/* 0x2a8370: a launcher grenade's name (the HUD fire mode text); same quirk as
-	 * GetFiremodeGraphic */
-	s32 count = m_num_items;
-	s32 wrapped = -1;
-
-	if (item != count && count != 0)
-	{
-		wrapped = item;
-
-		while (wrapped >= count)
-			wrapped -= count;
-
-		while (wrapped < 0)
-			wrapped += count;
-	}
-
-	if (wrapped == -1 || m_item[item] == NULL || !m_item[item]->IsGrenadeLauncherAmmo()) /* release: NULL test 0x2b70c4 (release) */
-		return NULL;
-
-	return m_item[item]->GetName();
+	return GetIcon(m_selected_item);
 }
 
 /* @socom-skeleton stub GetIcon__5CZKitFi */
 /* release 0x2b6f80: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2f6170: deviating; compiler only; source unchanged */
 zdb::CTexHandle * CZKit::GetIcon(int index)
 {
 	/* 0x2a82c0: the item's HUD icon (index wrapped over the items; NULL for none) */
@@ -3771,6 +3685,7 @@ zdb::CTexHandle * CZKit::GetIcon(int index)
 
 /* @socom-skeleton stub GetSelectedItemNum__5CZKitFv */
 /* release 0x2b6f70: deviating; source unchanged; m_selected_item at +0x814 (release) */
+/* s2_proto 0x2f60a0: deviating; compiler only; source unchanged */
 int CZKit::GetSelectedItemNum()
 {
 	/* 0x2a82b0 */
@@ -3779,6 +3694,7 @@ int CZKit::GetSelectedItemNum()
 
 /* @socom-skeleton stub GetNumItems__5CZKitCFv */
 /* release 0x2b6f60: deviating; source unchanged; m_num_items at +0x81c (release) */
+/* s2_proto 0x2f6090: deviating; compiler only; source unchanged */
 s32 CZKit::GetNumItems() const
 {
 	/* 0x2a82a0 */
@@ -3787,6 +3703,7 @@ s32 CZKit::GetNumItems() const
 
 /* @socom-skeleton stub SetBody__5CZKitFP10CZSealBody */
 /* release 0x2b6f50: deviating; source unchanged; m_body at +0x820 (release) */
+/* s2_proto 0x2f6080: deviating; compiler only; source unchanged */
 void CZKit::SetBody(CZSealBody *body)
 {
 	/* 0x2a8290 */
@@ -3794,6 +3711,7 @@ void CZKit::SetBody(CZSealBody *body)
 }
 
 /* @socom-skeleton stub SetItem__5CZKitFUi10EQUIP_ITEM */
+/* s2_proto 0x2f6010: deviating; compiler only; source unchanged */
 bool CZKit::SetItem(unsigned int index, EQUIP_ITEM id)
 {
 	/* 0x2a8220: the weapon list's item into a slot below 30 */
@@ -3808,6 +3726,7 @@ bool CZKit::SetItem(unsigned int index, EQUIP_ITEM id)
 
 /* @socom-skeleton stub SetItemAmmo__5CZKitFUiP6CZAmmoii */
 /* release 0x2b6df0: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2f5f20: deviating; compiler only; source unchanged */
 bool CZKit::SetItemAmmo(unsigned int index, CZAmmo *ammo, int count, int mags)
 {
 	/* 0x2a8130: the ammo (the weapon's default without one) and up to 10 mags of count.
@@ -3827,6 +3746,7 @@ bool CZKit::SetItemAmmo(unsigned int index, CZAmmo *ammo, int count, int mags)
 
 /* @socom-skeleton stub SetItemAmmo__5CZKitFUiP6CZAmmo */
 /* release 0x2b6d60: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2f5e80: deviating; compiler only; source unchanged */
 bool CZKit::SetItemAmmo(unsigned int index, CZAmmo *ammo)
 {
 	/* 0x2a80a0: full mags (the weapon's capacity and mag count) */
@@ -3838,32 +3758,43 @@ bool CZKit::SetItemAmmo(unsigned int index, CZAmmo *ammo)
 
 /* @socom-skeleton stub isSelectableItem__5CZKitFi */
 /* release 0x2b6c00: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2f5ca0: deviating; rocket launchers only with a missile and for a seal who can crouch; no C4, launcher class, thermal scope or empty items; armour from 202; the knife and the restraints are gone */
 bool CZKit::isSelectableItem(int index)
 {
-	/* 0x2a7f40: whether the weapon menu offers the item: not launcher grenades, armour
-	 * (ids 201 and up), satchels, the MP bomb, restraints, the knife or the double ammo
-	 * load; the detonator only while the seal has remote explosives placed */
+	/* whether the weapon menu offers the item: no launched grenades, no armour, nothing that is placed by
+	 * the action button; a rocket launcher only when it can be used; the detonator only while the seal has
+	 * remote explosives placed */
 	s32 item = unwrap(index, m_num_items);
 
 	if (item == -1)
 		return false;
 
-	CZFTSWeapon* weapon = m_item[item];
-	u8 id = (u8)weapon->m_ID;
+	CZFTSWeapon *weapon = m_item[item];
+#ifdef SOCOM_PORT
+	if (weapon == NULL) /* the ELF reads the id through NULL; SOCOM 2's pickups can leave a slot empty */
+		return false;
+#endif
+	EQUIP_ITEM id = weapon->m_ID;
 
 	if (weapon->IsGrenadeLauncherAmmo())
 		return false;
 
-	if (id >= 201)
+	if (CZWeapon::IsRocketLauncher(id) && !(HasGrenadeLauncherAmmo(item) && m_body->CanCrouch()))
 		return false;
 
-	switch ((EQUIP_ITEM)id)
+	if ((u8)id >= 0xca) /* the kevlar inserts (202) and up; ELF quirk kept: not the kevlar (201) */
+		return false;
+
+	switch (id)
 	{
 	case EQUIP_ITEM::DETONATOR:
 		return CZWeapon::m_pProjectilelist->GetNumRemoteExplosives(m_body->m_id) != 0;
+	case EQUIP_ITEM::M203:
+	case EQUIP_ITEM::EQUIP_NONE:
+	case EQUIP_ITEM::C4:
+	case EQUIP_ITEM::EQUIP_END:
+	case EQUIP_ITEM::THERMAL_SCOPE:
 	case EQUIP_ITEM::SATCHEL_CHARGE:
-	case EQUIP_ITEM::RESTRAINTS:
-	case EQUIP_ITEM::KNIFE:
 	case EQUIP_ITEM::MPBOMB:
 	case EQUIP_ITEM::DOUBLE_AMMO_LOAD:
 		return false;
@@ -3874,83 +3805,34 @@ bool CZKit::isSelectableItem(int index)
 
 /* @socom-skeleton stub ItemHasAmmo__5CZKitF10EQUIP_ITEM */
 /* release 0x2b6b50: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2f5b90: deviating; the slot by GetItemIndexWithAmmo */
 bool CZKit::ItemHasAmmo(EQUIP_ITEM item)
 {
-	/* 0x2a7e90 (the satchel / MP bomb actions): the first slot holding the item, -1 when
-	 * none, then ItemHasAmmo(int) inline. ELF quirk kept: without the item the inline test
-	 * runs for slot -1 (-1 < m_num_items) */
-	s32 slot = -1;
-
-	for (s32 i = 0; i < m_num_items; i++)
-	{
-		if (m_item[i] != NULL && m_item[i]->m_ID == item)
-		{
-			slot = i;
-			break;
-		}
-	}
-
-	return ItemHasAmmo(slot);
+	/* (the satchel / MP bomb actions): any slot of the item has a loaded magazine. ELF quirk kept: without
+	 * the item the test runs for slot -1, the ten ammunition pointers before the magazines */
+	return ItemHasAmmo(GetItemIndexWithAmmo(item));
 }
 
 /* @socom-skeleton stub CurItemHasAmmo__5CZKitFv */
 /* release 0x2b6a70: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2f5b70: deviating; ItemHasAmmo with the item's fire mode */
 bool CZKit::CurItemHasAmmo()
 {
-	/* 0x2a7db0: the selected item (its grenade slot in a launcher grenade mode) has a
-	 * loaded mag */
-	s32 index = m_selected_item;
-	u8 mode = (u8)m_firemode[index];
-
-	if (index >= m_num_items)
-		return false;
-
-	s32 slot = unwrap(index, m_num_items);
-	CZFTSWeapon *weapon = slot != -1 ? m_item[slot] : NULL;
-
-	if (weapon == NULL || (!weapon->IsM203Weapon() && !weapon->IsGrenadeLauncherWeapon()) || mode < 4)
-		return ItemHasAmmo(index);
-
-	return ItemHasAmmo(mode - 3);
+	return ItemHasAmmo(m_selected_item, (FIREMODE)m_firemode[m_selected_item]);
 }
 
 /* @socom-skeleton stub ItemHasAmmo__5CZKitFi8FIREMODE */
 /* release 0x2b6910: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2f5ae0: deviating; the slot by ResolveItemIndex */
 bool CZKit::ItemHasAmmo(int index, FIREMODE mode)
 {
-	/* 0x2a7c50: a launcher in a grenade mode checks that grenade slot (mode - 3), else the
-	 * slot's own mags */
-	if (index >= m_num_items)
-		return false;
-
-	s32 slot = unwrap(index, m_num_items);
-	CZFTSWeapon *weapon = slot != -1 ? m_item[slot] : NULL;
-
-	if (weapon != NULL && (weapon->IsM203Weapon() || weapon->IsGrenadeLauncherWeapon()) && (u8)mode > 3)
-	{
-		if ((s32)(u8)mode - 3 >= m_num_items)
-			return false;
-
-		for (s32 j = 0; j < 10; j++)
-		{
-			if (m_reloads[(u8)mode - 3][j] > 0)
-				return true;
-		}
-
-		return false;
-	}
-
-	for (s32 j = 0; j < 10; j++)
-	{
-		if (m_reloads[index][j] > 0)
-			return true;
-	}
-
-	return false;
+	/* a loaded magazine of the item, in a launcher's grenade mode of that grenade */
+	return index < m_num_items && ItemHasAmmo(ResolveItemIndex(index, (u8)mode));
 }
 
 /* @socom-skeleton stub ItemHasAmmo__5CZKitFi */
 /* release 0x2b68b0: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2f5a80: deviating; compiler only; source unchanged */
 bool CZKit::ItemHasAmmo(int index)
 {
 	/* 0x2a7bf0: a loaded mag */
@@ -3968,100 +3850,108 @@ bool CZKit::ItemHasAmmo(int index)
 
 /* @socom-skeleton stub CurWeaponIsM203Mode__5CZKitFv */
 /* release 0x2b6810: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2f5a70: deviating; WeaponIsM203Mode of the selected item */
 bool CZKit::CurWeaponIsM203Mode()
 {
-	/* 0x2a7b50: the selected slot's M203 weapon in a launcher fire mode (4 and up). ELF:
-	 * the selection is wrapped twice, the fire mode read at the once-wrapped index. */
-	s32 index = unwrap(m_selected_item, m_num_items);
-	s32 slot = unwrap(index, m_num_items);
-	CZFTSWeapon *weapon = slot != -1 ? m_item[slot] : NULL;
+	return WeaponIsM203Mode(m_selected_item);
+}
 
-	if (weapon == NULL || !weapon->IsM203Weapon() || m_firemode[index] < 4)
+/* s2_proto 0x2f5960: new; an item with an M203 (or a rocket launcher) in a launcher fire mode, 4 and up (CurWeaponIsM203Mode before) */
+bool CZKit::WeaponIsM203Mode(int index)
+{
+	/* ELF quirk kept: in that mode GetItemByIndex gives the launched grenade (without one in the kit, what lies
+	 * before the slots), not the gun, so the answer is never true */
+	index = unwrap(index, m_num_items);
+	CZFTSWeapon *weapon = GetItemByIndex(index);
+
+	if (weapon == NULL || !(weapon->IsM203Weapon() || weapon->IsRocketLauncher()))
 		return false;
 
-	return true;
+	return index != -1 && m_firemode[index] >= 4;
 }
 
 /* @socom-skeleton stub WeaponIsGrenadeLauncherMode__5CZKitFi */
 /* release 0x2b6710: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2f5860: deviating; the weapon by GetResolvedItem */
 bool CZKit::WeaponIsGrenadeLauncherMode(int index)
 {
-	/* 0x2a7a50: the slot's grenade launcher in a launcher fire mode (4 and up); the index is
-	 * wrapped (inline, then once more) */
+	/* an item's grenade launcher in a launcher fire mode (4 and up). ELF: an index that wraps to -1 reads
+	 * the word before m_firemode, the last m_currentmag */
 	index = unwrap(index, m_num_items);
-	s32 slot = unwrap(index, m_num_items);
-	CZFTSWeapon *weapon = slot != -1 ? m_item[slot] : NULL;
+	CZFTSWeapon *weapon = GetResolvedItem(index);
 
-	if (weapon == NULL || !weapon->IsGrenadeLauncherWeapon() || m_firemode[index] < 4)
+	if (weapon == NULL || !weapon->IsGrenadeLauncherWeapon())
 		return false;
 
-	return true;
+	return index != -1 && m_firemode[index] >= 4;
 }
 
 /* release 0x2b6670: new; name: the user's decision, row 165 */
+/* s2_proto 0x2f5850: deviating; WeaponIsGrenadeLauncherMode of the selected item */
 bool CZKit::GrenadeLauncherFull()
 {
-	/* the selected slot's grenade launcher in a launcher fire mode (4 and up): the selection
-	 * wrapped, then wrapped again for the item (as WeaponIsGrenadeLauncherMode on the
-	 * selected item); caller CZSealBody::Reload */
-	s32 index = unwrap(m_selected_item, m_num_items);
-	s32 slot = unwrap(index, m_num_items);
-	CZFTSWeapon *weapon = slot != -1 ? m_item[slot] : NULL;
+	return WeaponIsGrenadeLauncherMode(m_selected_item);
+}
 
-	if (weapon == NULL || !weapon->IsGrenadeLauncherWeapon() || m_firemode[index] < 4)
+/* s2_proto 0x2f5750: new; an item fired by a grenade launcher (IsGrenadeLauncherId) in a launcher fire mode, 4 and up */
+bool CZKit::WeaponIsLauncherMode(int index)
+{
+	index = unwrap(index, m_num_items);
+	CZFTSWeapon *weapon = GetResolvedItem(index);
+
+	if (weapon == NULL || !weapon->IsGrenadeLauncherId())
 		return false;
 
-	return true;
+	return index != -1 && m_firemode[index] >= 4;
+}
+
+/* s2_proto 0x2f5740: new; the same for the selected item */
+bool CZKit::CurWeaponIsLauncherMode()
+{
+	return WeaponIsLauncherMode(m_selected_item);
 }
 
 /* @socom-skeleton stub CurMagHasAmmo__5CZKitFv */
 /* release 0x2b64a0: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further, m_infiniteammo +0xf84) */
+/* s2_proto 0x2f55b0: deviating; the grenade's slot by GetItemIndexWithAmmo; the knife and the restraints are gone */
 bool CZKit::CurMagHasAmmo()
 {
-	/* 0x2a7880: infinite ammo, or rounds in the current mag (the grenade slot's in a launcher
-	 * grenade mode); the knife and restraints always */
+	/* infinite ammunition, or rounds in the current magazine (of the grenade in a launcher's grenade
+	 * mode) */
 	if (m_body->m_infiniteammo)
 		return true;
 
-	s32 index = unwrap(m_selected_item, m_num_items);
-	s32 slot = unwrap(index, m_num_items);
-	CZFTSWeapon *weapon = slot != -1 ? m_item[slot] : NULL;
-	bool launcher = weapon != NULL && weapon->IsGrenadeLauncherWeapon() && m_firemode[index] >= 4;
+	s32 index = m_selected_item;
 
-	if (launcher)
-	{
-		s32 g = m_firemode[m_selected_item] - 3;
-		return m_reloads[g][m_currentmag[g]] > 0;
-	}
+	if (GrenadeLauncherFull())
+		index = GetItemIndexWithAmmo((EQUIP_ITEM)(u8)m_firemode[m_selected_item]);
+	else
+		GetCurItemEnum(); /* ELF: called, result dropped */
 
-	CZFTSWeapon *current = m_item[m_selected_item];
-
-	if (current != NULL && current->IsGrenadeLauncherWeapon() && m_firemode[m_selected_item] > 3)
-		current = m_item[m_firemode[m_selected_item] - 3];
-
-	EQUIP_ITEM id = current != NULL ? current->m_ID : EQUIP_ITEM::EQUIP_NONE;
-
-	if (id == EQUIP_ITEM::KNIFE || id == EQUIP_ITEM::RESTRAINTS)
-		return true;
-
-	return m_reloads[m_selected_item][m_currentmag[m_selected_item]] > 0;
+#ifdef SOCOM_PORT
+	if (index < 0) /* the ELF reads before the arrays */
+		return false;
+#endif
+	return m_reloads[index][m_currentmag[index]] > 0;
 }
 
 /* @socom-skeleton stub SetCurAccuracy__5CZKitFv */
 /* release 0x2b6270: deviating; the spread size is the reticule size itself (not x5) and no longer grows past the weapon's burst minimum */
+/* s2_proto 0x2f5190: deviating; the screen's size is the video mode's (was 640 x 448); no size, no spread; a mounted seal's fire point is his turret's */
 void CZKit::SetCurAccuracy()
 {
 	/* 0x2a75a0 (CSealCtrl::PreTick): the body's aim spread from the reticule: the knock
-	 * offset (x, -y) and size (x5; scoped: the sniper drift, no size) as tangents of the
-	 * camera's FOV per screen pixel, scaled by the aim point's depth past the fire point; the
-	 * size grows past the weapon's burst count minimum by its accuracy slope */
+	 * offset (x, -y) and size (scoped: the sniper drift, no size) as tangents of the camera's
+	 * FOV per screen pixel, scaled by the aim point's depth past the fire point */
 	f32 offx = m_retoffsetx;
 	zdb::CCamera *camera = zdb::CWorld::m_world->m_camera;
 	f32 offy = m_retoffsety * -1.0f;
 	ZOOMSTATE zoom = m_body->m_zoomstate;
-	f32 size = m_retsize; /* release: not x5 (0x2b62c8 (release)) */
-	f32 fovx = 640.0f / camera->m_scrZ;
-	f32 fovy = (fovx * 448.0f) / 640.0f;
+	f32 size = m_retsize;
+	f32 width = (f32)(u32)zVid.renderWidth;
+	f32 height = (f32)(u32)zVid.renderHeight;
+	f32 fovx = width / camera->m_scrZ;
+	f32 fovy = (fovx * height) / width;
 
 	if ((int)zoom > (int)ZOOMSTATE::ZOOMSTATE_BINOCS || zoom == ZOOMSTATE::ZOOMSTATE_BINOCS)
 	{
@@ -4079,6 +3969,14 @@ void CZKit::SetCurAccuracy()
 	CPnt3D aim = player->m_aim_point;
 	CPnt3D fire;
 	player->m_curr_firepos.Add(player->GetPosW(), &fire);
+
+	if (m_body->m_mounted != NULL)
+	{
+		/* ELF quirk kept: the aim point too, so the depth stays 1 */
+		m_body->m_mounted->GetFirePos(&fire);
+		aim = fire;
+	}
+
 	f32 za = camera->GetZ(&aim);
 	f32 zf = camera->GetZ(&fire);
 	f32 depth = 1.0f;
@@ -4086,44 +3984,21 @@ void CZKit::SetCurAccuracy()
 	if (za - zf != 0.0f)
 		depth = za / (aspect * (za - zf));
 
-	/* in the release the size no longer grows with the burst (the weapon's accuracy slope;
-	 * the prototype's block 0x2a7740 .. 0x2a77a4 is gone) */
-
 	CZSealBody *body = m_body;
-	body->m_accuracy.FactorX = offx * depth * (tanf(fovx * 0.5f) / 320.0f);
-	body->m_accuracy.FactorY = offy * depth * (tanf(fovy * 0.5f) / 224.0f);
-	m_body->m_accuracy.Factor = size * (tanf(fovy * 0.5f) / 224.0f) * 0.707000018f /* 0x3f34fdf4 */;
+	f32 halfw = 0.5f * width;
+	f32 halfh = 0.5f * height;
+	body->m_accuracy.FactorX = halfw == 0.0f ? 0.0f : offx * depth * (tanf(0.5f * fovx) / halfw);
+	body->m_accuracy.FactorY = halfh == 0.0f ? 0.0f : offy * depth * (tanf(0.5f * fovy) / halfh);
+	body->m_accuracy.Factor = halfh == 0.0f ? 0.0f : 0.707000018f /* 0x3f34fdf4 */ * (size * (tanf(0.5f * fovy) / halfh));
 }
 
 /* @socom-skeleton stub GetTotalEnc__5CZKitFv */
 /* release 0x2b61a0: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
-s32 CZKit::GetTotalEnc()
-{
-	/* 0x2a74d0: per item 1..4 by its encumbrance class (light 1 .. very heavy 4) */
-	s32 total = 0;
-
-	for (s32 i = 0; i < m_num_items; i++)
-	{
-		if (m_item[i] == NULL)
-			continue;
-
-		u8 enc = (u8)m_item[i]->m_encumb;
-
-		if (enc == 0)
-			total += 1;
-		else if (enc == 1)
-			total += 2;
-		else if (enc == 2)
-			total += 3;
-		else if (enc == 3)
-			total += 4;
-	}
-
-	return total;
-}
+/* s2_proto: removed; the encumbrance no longer slows a seal: SetMoveWeaponEncumbMod, its only caller, is gone too (seal_env.cpp, part 4) */
 
 /* @socom-skeleton stub FireGrenade__5CZKitFPC6CPnt3DPC6CPnt3D */
 /* release 0x2b60d0: deviating; HandleRemotePlaceExplosive's two new node arguments passed NULL */
+/* s2_proto 0x2f50c0: deviating; compiler only; source unchanged */
 CZProjectile * CZKit::FireGrenade(const CPnt3D *from, const CPnt3D *dir)
 {
 	/* 0x2a7410: the selected item: an explosive (150) is placed at the point with the body's
@@ -4142,44 +4017,52 @@ CZProjectile * CZKit::FireGrenade(const CPnt3D *from, const CPnt3D *dir)
 
 /* @socom-skeleton stub HandleRemotePlaceExplosive__5CZKitFPC6CPnt3DPC5CQuat */
 /* release 0x2b5ae0: deviating; two node arguments (the node it was placed on, the node it rides on with the charge's matrix relative to it); C4's fuse 14.5 s (was 5); a slot without ammo uses the weapon's default ammo; SetWeaponInfoChanged inline (TriggerPowerReset) */
+/* s2_proto 0x2f48d0: deviating; the mine (158), remote-less, kept in CZWeapon's list of mines; a charge whose ammunition has a proximity distance holds its detonation; satchel and MP bomb hide the gear; the mission's timer is stopped by the bomb (was 30 s); any other item is placed too; in a network game the HUD shows only the player's own timer; the charge goes under the world node and cannot be hit by the seals' lines (m_placed_explosive) */
 PlacedExplosive * CZKit::HandleRemotePlaceExplosive(const CPnt3D *pos, const CQuat *rot, zdb::CNode *placed_on, zdb::CNode *attach_to)
 {
 	/* 0x2a6ed0 (TickExplosives): the selected charge placed at pos: a placed explosive whose
 	 * instance (an XRef of the weapon's model, a character node in the character texture
 	 * sets) stands there. Its fuse and removal time are the weapon's (GetTimer; a satchel's the mission's
-	 * satchel timer, none below 0); a claymore is remote (the detonator); the MP bomb sets the mission's win/loss timer to 30 (a network game asks
+	 * satchel timer, none below 0); a claymore is remote (the detonator); the MP bomb stops the mission's win/loss timer (a network game asks
 	 * for the bomb state instead). A pickup of the charge's kind (4 C4, 5 satchel, 6
-	 * claymore, 7 MP bomb); a timed charge of the player's team shows its timer on the HUD.
-	 * Listed with the placed explosives, one round taken, a remote charge selects the
-	 * detonator; an AI deploying keeps the charge. The HUD weapon box is refreshed. */
+	 * claymore and mine, 7 MP bomb); a timed charge of the player's team (network: the
+	 * player's own) shows its timer on the HUD. Listed with the placed explosives, one round
+	 * taken, a remote charge selects the detonator; an AI deploying keeps the charge. The HUD
+	 * weapon box is refreshed. */
 	bool remote = false;
 	bool timed = false;
 	PlacedExplosive *explosive = NULL;
 	CZFTSWeapon *weapon = m_item[m_selected_item];
 	zdb::CModel *model = zdb::CWorld::GetModel(weapon->GetModelName());
+	EQUIP_ITEM id = weapon->m_ID;
 
-	switch (weapon->m_ID)
+	if (id == EQUIP_ITEM::C4 || (id == EQUIP_ITEM::SATCHEL_CHARGE && weapon->GetTimer(0) != 9999999.0f))
+		timed = true;
+
+	if (id == EQUIP_ITEM::SATCHEL_CHARGE || id == EQUIP_ITEM::MPBOMB)
+		m_body->EnableMPBombGear(false);
+
+	if (id == EQUIP_ITEM::CLAYMORE)
+		remote = true;
+
+	/* a charge that goes off by itself waits until it is armed */
+	bool hold = false;
+	CZAmmo *charge = m_ammo[m_selected_item];
+
+#ifdef SOCOM_PORT
+	if (charge != NULL) /* the ELF reads the distance through NULL */
+#endif
+	hold = !(charge->GetProximityDistance() <= 0.0f);
+
+	if (id == EQUIP_ITEM::MPBOMB)
 	{
-	case EQUIP_ITEM::MPBOMB:
 		if (theNetwork.m_bNetwork)
 		{
 			CZBombState::RequestNewBombState(m_body->m_id, (CZBombState::EnumBombState)3, pos);
 			return NULL;
 		}
 
-		theMission.m_winlosstimer = 30.0f;
-		break;
-	case EQUIP_ITEM::C4:
-		timed = true;
-		break;
-	case EQUIP_ITEM::SATCHEL_CHARGE:
-		timed = weapon->GetTimer(0) != 9999999.0f;
-		break;
-	case EQUIP_ITEM::CLAYMORE:
-		remote = true;
-		break;
-	default:
-		return NULL;
+		theMission.m_winlosstimer = 9999999.0f;
 	}
 
 	if (model != NULL)
@@ -4217,8 +4100,10 @@ PlacedExplosive * CZKit::HandleRemotePlaceExplosive(const CPnt3D *pos, const CQu
 
 		node->m_character = 1;
 		node->m_is_character = 1;
+		node->m_placed_explosive = 1;
 		zdb::CWorld::m_world->AddTextureAssetCharacter((zdb::_RenderPhase)2, node);
 		node->SetActive(true);
+		zdb::CWorld::m_world->AddChild(node);
 		CPnt3D zero(0.0f, 0.0f, 0.0f);
 		explosive->m_isplayer = !(m_body->m_control != NULL && static_cast<CSealCtrl *>(m_body->m_control)->IsRemote());
 		explosive->m_fired_by_player = m_body == ftsGetPlayer();
@@ -4244,6 +4129,7 @@ PlacedExplosive * CZKit::HandleRemotePlaceExplosive(const CPnt3D *pos, const CQu
 			pickup = CPickup::Create(m_body->m_id, (CPickup::PU_TYPE)5, node, explosive);
 			break;
 		case EQUIP_ITEM::CLAYMORE:
+		case EQUIP_ITEM::PMN_MINE:
 			pickup = CPickup::Create(m_body->m_id, (CPickup::PU_TYPE)6, node, explosive);
 			break;
 		default: /* the MP bomb */
@@ -4255,23 +4141,19 @@ PlacedExplosive * CZKit::HandleRemotePlaceExplosive(const CPnt3D *pos, const CQu
 		{
 			explosive->m_echo = 1;
 
-			if ((ftsGetPlayer()->m_team & m_body->m_team) != 0)
+			if (theNetwork.m_bNetwork ? m_body == ftsGetPlayer() : (ftsGetPlayer()->m_team & m_body->m_team) != 0)
 				CZWeapon::RegisterTimer(&explosive->m_time, explosive->m_time, true);
 		}
 
 		explosive->m_pickup = pickup;
 		explosive->SetRemote(remote);
-		explosive->SetHoldDetonation(false);
+		explosive->SetHoldDetonation(hold);
 		CZWeapon::m_pProjectilelist->m_explosives.insert(CZWeapon::m_pProjectilelist->m_explosives.end(), 1, explosive);
 
-		if (!m_body->m_infiniteammo)
-		{
-			s32 slot = unwrap(m_selected_item, m_num_items);
-			SetWeaponInfoChanged(); /* release: inlined (0x2b5fbc (release)) */
+		if (m_item[m_selected_item]->m_ID == EQUIP_ITEM::PMN_MINE && (!theNetwork.m_bNetwork || explosive->m_isplayer))
+			CZWeapon::m_mine_list.Add(explosive);
 
-			if (m_reloads[slot][m_currentmag[slot]] > 0)
-				m_reloads[slot][m_currentmag[slot]]--;
-		}
+		SpendRound(this, m_selected_item);
 
 		if (remote)
 			SetCurItemEnum(EQUIP_ITEM::DETONATOR);
@@ -4279,10 +4161,10 @@ PlacedExplosive * CZKit::HandleRemotePlaceExplosive(const CPnt3D *pos, const CQu
 		/* 0x2a734c: an AI in STATE_DEPLOY keeps the charge in its deploy state */
 		CSealCtrlAi *ai = static_cast<CSealCtrl *>(m_body->m_control)->GetSealCtrlAi();
 
-		if (ai != NULL && ai->AiStateIs(STATE_DEPLOY))
+		if (ai != NULL && ai->GetAiStateEnum() == STATE_DEPLOY)
 		{
 			/* the ELF's check-cast of the top state (NULL + 0x54 otherwise) cannot fail:
-			 * AiStateIs has just found STATE_DEPLOY on top */
+			 * the state on top has just been found to be STATE_DEPLOY */
 			CAiState *top = ai->GetAiState();
 			static_cast<CAiSDeploy *>(top)->m_projectile = explosive;
 		}
@@ -4300,6 +4182,7 @@ PlacedExplosive * CZKit::HandleRemotePlaceExplosive(const CPnt3D *pos, const CQu
 
 /* @socom-skeleton stub FillWeaponEnum__5CZKitFiPP11CZFTSWeapon */
 /* release 0x2b5a50: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2f4840: deviating; compiler only; source unchanged */
 void CZKit::FillWeaponEnum(int index, CZFTSWeapon **weapon)
 {
 	/* 0x2a6e40 (DropItem): the slot's item (the index wrapped, unwrap inline). ELF quirk kept: an
@@ -4311,12 +4194,12 @@ void CZKit::FillWeaponEnum(int index, CZFTSWeapon **weapon)
 
 /* @socom-skeleton stub SetItemByIndex__5CZKitFiP8CZWeapon */
 /* release 0x2b58d0: deviating; SetWeaponInfoChanged inline (TriggerPowerReset) */
+/* s2_proto 0x2f45b0: deviating; no encumbrance; the reticule follows at once; the trigger power and m_throwing are reset only for the item in the hand; a zoom counts from 1.01 */
 void CZKit::SetItemByIndex(int index, CZWeapon *weapon)
 {
-	/* 0x2a6cd0: the weapon into a slot (index < 31: ELF quirk, slot 30 is past m_item),
-	 * fire mode 0, its associated gear; encumbrance and HUD refresh; replacing the selected
-	 * item drops a magnifying zoom; the controller's trigger power is cleared and its HUD
-	 * weapon update requested. */
+	/* the weapon into a slot (index < 31: ELF quirk, slot 30 is past m_item), fire mode 0, its associated
+	 * gear; HUD and reticule refresh; replacing the selected item ends a throw and drops a magnifying
+	 * zoom. */
 	if (weapon == NULL || index >= 31)
 		return;
 
@@ -4326,50 +4209,76 @@ void CZKit::SetItemByIndex(int index, CZWeapon *weapon)
 	m_item[index] = (CZFTSWeapon *)weapon;
 	m_firemode[index] = 0;
 	m_associatedgear[index] = ((CCharacterGearList &)CCharacterType::m_gear_list).FindGear(weapon->GetAssociatedGearName());
-	SetWeaponInfoChanged(); /* release: inlined (0x2b5968 (release)) */
+	bool current = m_selected_item == index;
+	CSealCtrl *ctrl = KitCtrl(this);
+	ctrl->m_HudUpdateWeapon = 1;
+	SetCurReticule(false);
+	m_weaponinfoChanged = 1;
 
-	if (m_selected_item == index)
+	if (current)
 	{
-		f32 range = 1.0f;
-		CZFTSWeapon *current = m_item[m_selected_item];
+		ctrl->m_throwing = 0;
+		ctrl->TriggerPowerReset();
+		DropWeaponZoom(this);
+	}
+}
 
-		if (current != NULL)
+/* s2_proto 0x2f4770: new; a weapon with its ammunition and rounds into a slot, the rounds spread over full magazines from the first; always true */
+bool CZKit::SetItemWithAmmo(int index, CZWeapon *weapon, CZAmmo *ammo, int rounds)
+{
+	if (!((u32)index < (u32)m_num_items))
+		m_num_items = index + 1;
+
+	SetItemByIndex(index, weapon);
+	m_ammo[index] = ammo;
+	m_currentmag[index] = 0;
+
+	if (weapon != NULL)
+	{
+		s32 capacity = weapon->GetAmmoCapacity();
+
+		/* ELF: no limit of ten magazines */
+		for (s32 i = 0; rounds > 0; i++)
 		{
-			u32 level = (u32)((s32)(s8)m_body->m_zoomstate - 4);
-
-			if (level < current->m_zoommode.size())
-				range = current->GetZoomRange(level);
+#ifdef SOCOM_PORT
+			if (i >= 10 || capacity <= 0)
+				break;
+#endif
+			m_reloads[index][i] = capacity < rounds ? capacity : rounds;
+			rounds -= capacity < rounds ? capacity : rounds;
 		}
-
-		if (!(range <= 1.5f)) /* c.le.s 0x2a6dc0 */
-			((CSealCtrl *)m_body->m_control)->SetCameraZoom(1.0f, 0.5f);
-
-		m_cur_zoom = 0;
 	}
 
-	CSealCtrl *ctrl = (CSealCtrl *)m_body->m_control;
-	ctrl->m_trigger_power = 0.0f;
-	ctrl->m_HudUpdateWeapon = 1;
+	return true;
 }
 
 /* @socom-skeleton stub CurItemHasFiremodeGraphic__5CZKitFv */
 /* release 0x2b5830: deviating; the detonator has no fire mode graphic either */
-bool CZKit::CurItemHasFiremodeGraphic()
-{
-	/* 0x2a6c40: an item that is not thrown, binoculars, the knife or restraints (the
-	 * unwrap's result is unused in the ELF) */
-	unwrap(m_selected_item, m_num_items);
-	CZFTSWeapon *item = m_item[m_selected_item];
+/* s2_proto: removed; CurItemShowsAmmo (0x2f44a0) is what the HUD asks now, with other items: no fire mode for grenades, explosives, armour and equipment */
 
-	if (item == NULL || SealItemOf(item) == SEAL_ITEM::itemThrowable)
+/* s2_proto 0x2f44b0: new; whether the HUD shows ammunition and fire mode: not for explosives, grenades, turret grenades, equipment and armour, nor without an item */
+bool CZKit::ItemShowsAmmo(int index)
+{
+	/* ELF quirk kept: the index is wrapped and not used, the item asked is always the one in the hand */
+	unwrap(index, m_num_items);
+	CZFTSWeapon *weapon = GetCurItem();
+
+	if (weapon == NULL)
 		return false;
 
-	EQUIP_ITEM id = item->m_ID;
-	return id != EQUIP_ITEM::BINOCULARS && id != EQUIP_ITEM::KNIFE && id != EQUIP_ITEM::RESTRAINTS
-		&& id != EQUIP_ITEM::DETONATOR; /* release: 187 tested last (0x2b589c (release)) */
+	EQUIP_ITEM type = weapon->GetIDType();
+	return type != EQUIP_ITEM::EQUIP_EXPLOSIVE && type != EQUIP_ITEM::EQUIP_GRENADE && type != EQUIP_ITEM::EQUIP_TURRETED_LAUNCHER
+		&& type != EQUIP_ITEM::EQUIP_EQUIPMENT && type != EQUIP_ITEM::EQUIP_ARMOR;
+}
+
+/* s2_proto 0x2f44a0: new; the same for the selected item */
+bool CZKit::CurItemShowsAmmo()
+{
+	return ItemShowsAmmo(m_selected_item);
 }
 
 /* @socom-skeleton stub WeaponInfoChanged__5CZKitFv */
+/* s2_proto 0x2f4460: deviating; compiler only; source unchanged */
 bool CZKit::WeaponInfoChanged()
 {
 	/* 0x2a6c00: read and clear the weapon-info bit (the HUD's ammo / fire mode refresh) */
@@ -4381,30 +4290,30 @@ bool CZKit::WeaponInfoChanged()
 	return changed;
 }
 
+/* s2_proto 0x2f4450: new; whether the HUD marks the slot swapped out of the hand (SetCurItemByIndex sets it) */
+bool CZKit::GetShowSwapSlot()
+{
+	return m_show_swap_slot;
+}
+
+/* s2_proto 0x2f4440: new; see GetShowSwapSlot */
+void CZKit::SetShowSwapSlot(bool show)
+{
+	m_show_swap_slot = show;
+}
+
 /* @socom-skeleton stub HandlePlaceMPBomb__5CZKitFPC6CPnt3D */
 /* release 0x2b5700: deviating; the satchel gear hidden before the HUD flag; the reticule type changed and taken for the new selection */
+/* s2_proto 0x2f43a0: deviating; the bomb leaves the kit by RemoveItemAndAmmo; the reticule by SetCurReticule */
 void CZKit::HandlePlaceMPBomb(const CPnt3D *pos)
 {
-	/* 0x2a6b30 (CZBombState: the bomb placed): the bomb model at the point (no pickup); the MP
-	 * bomb item (154) leaves its slot (item and ammo cleared, the ammo count emptied, the item
-	 * count updated); the HUD redraws the weapon box; the satchel gear is hidden */
+	/* (CZBombState: the bomb placed): the bomb model at the point (no pickup); the MP bomb leaves the kit;
+	 * the satchel gear is hidden; the HUD redraws the weapon box */
 	CZSealBody::CreateMPBombPickup(pos, true);
-	int index = GetItemIndex((EQUIP_ITEM)154);
-
-	if (index != -1)
-	{
-		s32 at = unwrap(index, m_num_items);
-		m_item[at] = NULL;
-		s32 slot = unwrap(at, m_num_items); /* the first unwrap's slot unwrapped again (0x2a6b8c) */
-		EmptyAmmoCountTotal(slot);
-		m_ammo[slot] = NULL;
-		UpdateNumItems();
-	}
-
-	m_body->EnableMPBombGear(false); /* release: first (0x2b578c (release)) */
-	static_cast<CSealCtrl *>(m_body->m_control)->m_HudUpdateWeapon = 1;
-	m_reticuletypeChanged = 1; /* release: 0x2b57c8 .. 0x2b57d8 (release) */
-	m_curitemreticule = GetReticuleByIndex(m_selected_item);
+	RemoveItemAndAmmo(EQUIP_ITEM::MPBOMB);
+	m_body->EnableMPBombGear(false);
+	KitCtrl(this)->m_HudUpdateWeapon = 1;
+	SetCurReticule(false);
 }
 
 /* the release's PickupMPBomb ends with this block (0x2b5688 .. 0x2b56d4 (release)), on both of its paths:
@@ -4419,14 +4328,15 @@ static void PickupMPBombDeadPlayer(CZSealBody *body)
 
 /* @socom-skeleton stub PickupMPBomb__5CZKitFv */
 /* release 0x2b5470: deviating; the old bomb anchor deleted only when there is one; at the end a dead player drops the bomb again (DropMPBomb) */
+/* s2_proto 0x2f40b0: deviating; the bomb's magazine is the first; the display name; the sound at the seal; the shack by CZNetGame::OnTerrTeam; without a shack the base anchor goes */
 void CZKit::PickupMPBomb()
 {
 	/* 0x2a6900 (CZBombState: this seal took the dropped bomb): the MP bomb (item 154, ammo 19,
 	 * one round) into the next slot; the player sees its name in the messenger; the reload
 	 * sound; the "grenade" item model; the bomb pickup is destroyed and its node forgotten; the
 	 * satchel gear is shown. The compass (the player's, or this seal's when it is the player):
-	 * the bomb anchor deleted, an ALL_YOUR_BASE anchor at the enemy side's bomb shack (team
-	 * 0x100: the SEALs' shack, else the terrorists'), type 2 when the player shares the seal's
+	 * the bomb anchor deleted, an ALL_YOUR_BASE anchor at the enemy side's bomb shack (a
+	 * terrorist's: the SEALs' shack, else the terrorists'), type 2 when the player shares the seal's
 	 * team, else 3, as the MP base anchor. Without a bomb pickup only the gear is shown. */
 	CPickup *pickup = CPickup::GetMPBomb();
 
@@ -4443,12 +4353,13 @@ void CZKit::PickupMPBomb()
 	SetItemByIndex(slot, weapon);
 	m_ammo[slot] = ammo;
 	AddAmmo(slot, 1);
+	m_currentmag[slot] = 0;
 
 	if (m_body->m_control != NULL && static_cast<CSealCtrl *>(m_body->m_control)->IsPlayer())
-		theMission.m_messenger.Add_Message(weapon->GetName(), 0, false, 0, 0.0f);
+		theMission.m_messenger.Add_Message(weapon->GetDisplayName(), 0, false, 0, 0.0f);
 
 	if (m_rldsnd != NULL)
-		m_rldsnd->PlaySound(NULL, 255);
+		m_rldsnd->PlaySound3D(m_body->GetPosW(), 1.0f, 0, NULL, 0xff);
 
 	InitItemModel(weapon->GetModelName(), "grenade");
 	CPickup::Destroy(pickup);
@@ -4465,22 +4376,29 @@ void CZKit::PickupMPBomb()
 		CZSealBody::m_compass.DeleteAnchor(seal->m_mpbomb_anchor); /* port: DeleteAnchor is declared a member; the ELF one is static */
 
 	seal->CompassAnchor_MPBomb(NULL);
-	zdb::CNode *shack = (m_body->m_team & 0x100) != 0 ? theMission.m_sealbombshack : theMission.m_terroristbombshack;
-	CCompassAnchor *anchor = CCompass::CreateAnchor(*(const CPnt3D *)&shack->m_matrix.m_matrix[3][0], "ALL_YOUR_BASE");
-	anchor->m_type = (m_body->m_team & seal->m_team) != 0 ? 2 : 3;
+	zdb::CNode *shack = CZNetGame::OnTerrTeam(m_body) ? theMission.m_sealbombshack : theMission.m_terroristbombshack;
+	CCompassAnchor *anchor = NULL;
+
+	if (shack != NULL)
+	{
+		anchor = CCompass::CreateAnchor(*(const CPnt3D *)&shack->m_matrix.m_matrix[3][0], "ALL_YOUR_BASE");
+		anchor->m_type = (m_body->m_team & seal->m_team) != 0 ? 2 : 3;
+	}
+
 	seal->CompassAnchor_MPBase(anchor);
 	PickupMPBombDeadPlayer(m_body);
 }
 
 /* @socom-skeleton stub PickupAmmo__5CZKitFP7CPickup */
 /* release 0x2b50f0: deviating; the box's entry functions (GetNumEntries / GetEntry / SetEntry); the pending test repeated in a network game; offline an emptied box is destroyed */
+/* s2_proto 0x2f3b30: deviating; whether an entry can be taken by CanPickupAmmoEntry; in a network game what the seal takes out of his own box is told to the others (SendPickupAckMessage) */
 void CZKit::PickupAmmo(CPickup *pickup)
 {
 	/* 0x2a6530 (HandlePickupAmmoInstance: an ammo box walked over): a pending network request
 	 * (m_current_requested_ammo) blocks until m_pickupRequestWait runs out; each entry of the
 	 * box goes through PickupAmmo(weapon, ammo, &count) and the entry is written back with the
 	 * rounds left. In a network game a box another seal dropped is asked for instead
-	 * (CanAddAmmo per entry, then SendMayIPickupMessage; port: at most 8 entries asked, the
+	 * (CanPickupAmmoEntry per entry, then SendMayIPickupMessage; port: at most 8 entries asked, the
 	 * packet's size). In the release the loop runs over the entries with a count (cleared
 	 * entries stay in the vectors until Compact), and offline an empty box goes away. */
 	if (m_pickupRequestWait <= 0.0f)
@@ -4517,6 +4435,9 @@ void CZKit::PickupAmmo(CPickup *pickup)
 	}
 
 	u32 owner = pickup->m_owner;
+	bool emptied = false;
+	AckUnion ack;
+	ack.m_bits = 0;
 
 	for (s32 i = 0; i < count; i++)
 	{
@@ -4527,26 +4448,7 @@ void CZKit::PickupAmmo(CPickup *pickup)
 			/* 0x2a66a4: a box dropped by another seal: each entry the kit can take is asked for
 			 * (packed item << 8 | ammo id; 255 without an item) and the kit waits 1 s for the
 			 * answer (m_current_requested_ammo). ELF: the ammo is not NULL-tested */
-			bool can = false;
-
-			if (weapon != NULL)
-			{
-				int index = GetItemIndex(weapon->m_ID);
-				can = CanAddAmmo(index != -1 ? index : m_num_items, rounds);
-			}
-			else
-			{
-				for (s32 k = 0; k < m_num_items; k++)
-				{
-					if (m_item[k]->IsLegalAmmo(ammo))
-					{
-						can = CanAddAmmo(k, rounds);
-						break;
-					}
-				}
-			}
-
-			if (can && num_asked < 8)
+			if (CanPickupAmmoEntry(weapon, ammo, rounds) && num_asked < 8)
 			{
 				u16 item = weapon != NULL ? (u8)weapon->m_ID : 255;
 				asked[num_asked++] = (u16)((item << 8) | (u8)ammo->m_ID);
@@ -4559,52 +4461,104 @@ void CZKit::PickupAmmo(CPickup *pickup)
 
 		PickupAmmo(weapon, ammo, &rounds);
 		box->SetEntry(i, weapon, ammo, rounds); /* release: 0x2b53ac (release) */
+
+		if (rounds == 0)
+		{
+			if (theNetwork.m_bNetwork)
+				emptied = true;
+
+			/* ELF quirk kept: one entry that is used up marks them all (the inner loop tests this entry's
+			 * rounds, not the other's) */
+			for (s32 j = 0; j < count && j < 8; j++)
+				ack.m_bits |= (u8)(1 << j);
+		}
 	}
 
 	/* the release destroys an emptied box offline (0x2b53d0 .. 0x2b53f0 (release)) */
 	if (!theNetwork.m_bNetwork && box->GetNumEntries() == 0)
 		CPickup::Destroy(pickup);
 
+	if (emptied)
+		SendPickupAckMessage(8, pickup->GetId(), (s32)m_body->m_id, ack);
+
 	if (theNetwork.m_bNetwork && num_asked > 0)
 		SendMayIPickupMessage(num_asked, pickup->GetId(), asked, (s32)m_body->m_id, owner);
 }
 
+/* port: no symbols: what PickupAmmo and CanPickupAmmoEntry have in line, twice each: the first of the slots 2 to 4 that a
+ * new item may take, `except` left out; -1 for none. Free are one whose item spends rounds and has none left, one with
+ * the "none" item, and for a slot past the count the count itself (the item goes behind the others). ELF quirk kept: the
+ * slot equal to the count is not free (it is empty, which none of the tests takes), so a kit of four full slots takes nothing */
+static s32 FreePickupSlot(CZKit *kit, s32 except)
+{
+	for (s32 i = 2; i < 5; i++)
+	{
+		if (i == except)
+			continue;
+
+		if (kit->m_num_items < i)
+			return kit->m_num_items;
+
+		CZFTSWeapon *item = kit->m_item[i];
+
+		if (!kit->ItemHasAmmo(i) && UsesAmmo(item))
+			return i;
+
+		if (item != NULL && item->m_ID == EQUIP_ITEM::EQUIP_NONE)
+			return i;
+	}
+
+	return -1;
+}
+
+/* the slot CanPickupAmmoEntry finds for a weapon; one that costs two slots needs a second free one */
+static s32 PickupSlotFor(CZKit *kit, CZWeapon *weapon)
+{
+	s32 slot = FreePickupSlot(kit, -1);
+
+	if (static_cast<CZFTSWeapon *>(weapon)->GetSlotCost() == 2 && (slot == 0 || FreePickupSlot(kit, slot) == -1))
+		return -1;
+
+	return slot;
+}
+
 /* @socom-skeleton stub PickupAmmo__5CZKitFP11CZFTSWeaponP6CZAmmoPi */
 /* release 0x2b4ec0: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2f3230: deviating; a new item takes one of the slots 2 to 4 (was always the next one) and is left when there is none; the sound at the seal; the display name; the gear of satchel or MP bomb shown */
 void CZKit::PickupAmmo(CZFTSWeapon *weapon, CZAmmo *ammo, int *rounds)
 {
-	/* 0x2a6300 (PickupAmmo(CPickup *)): an item entry (grenades...) adds its rounds to the slot
-	 * holding the same item id, else takes the next free slot (the item, its ammo, the rounds,
-	 * its model under "grenade"); a gun's ammo goes into every slot whose gun takes it (the
-	 * slot's ammo becomes the box's). *rounds = what is left. Anything taken plays the reload
-	 * sound and, for the player, names the ammo in the message queue (unless the last message
-	 * already does). */
+	/* (PickupAmmo(CPickup *)): an item entry (grenades...) adds its rounds to the slot holding the same
+	 * item, else takes a free slot (the item, its ammunition, the rounds, a "grenade" without a model); a
+	 * gun's ammunition goes into every slot whose gun takes it (the slot's ammunition becomes the box's).
+	 * *rounds = what is left. Anything taken plays the reload sound and, for the player, names the
+	 * ammunition in the message queue (unless the last message already does). */
 	s32 before = *rounds;
 
-	if (weapon != NULL)
+	if (weapon != NULL && weapon->m_ID != EQUIP_ITEM::EQUIP_NONE)
 	{
-		s32 count = m_num_items;
-		s32 slot = -1;
-
-		for (s32 i = 0; i < count; i++)
-		{
-			if (m_item[i] != NULL && (u8)m_item[i]->m_ID == (u8)weapon->m_ID)
-			{
-				slot = i;
-				break;
-			}
-		}
+		s32 slot = GetItemIndex(weapon->m_ID);
 
 		if (slot != -1)
 		{
-			*rounds = AddAmmo(slot, *rounds);
+			*rounds = AddAmmo(slot, before);
 		}
 		else
 		{
-			SetItemByIndex(count, weapon);
-			m_ammo[count] = ammo;
-			*rounds = AddAmmo(count, *rounds);
-			InitItemModel(weapon->GetModelName(), "grenade");
+			/* ELF quirk kept: for a weapon that costs two slots the search for the second one leaves no slot
+			 * out and finds the same again, so one free slot is enough here (CanPickupAmmoEntry wants two); only
+			 * an empty kit, whose free slot is 0, cannot take it */
+			slot = FreePickupSlot(this, -1);
+
+			if (slot == 0 && weapon->GetSlotCost() == 2)
+				slot = -1;
+
+			if (slot != -1)
+			{
+				SetItemByIndex(slot, weapon);
+				m_ammo[slot] = ammo;
+				*rounds = AddAmmo(slot, *rounds);
+				InitItemModel(weapon->GetModelName(), "grenade");
+			}
 		}
 	}
 	else
@@ -4627,20 +4581,46 @@ void CZKit::PickupAmmo(CZFTSWeapon *weapon, CZAmmo *ammo, int *rounds)
 #endif
 
 	if (m_rldsnd != NULL)
-		m_rldsnd->PlaySound(NULL, 255);
+		m_rldsnd->PlaySound3D(m_body->GetPosW(), 1.0f, 0, NULL, 0xff);
 
 	CEntityCtrl *ctrl = m_body->m_control;
 
 	if (ctrl != NULL && static_cast<CSealCtrl *>(ctrl)->IsPlayer())
 	{
-		/* 0x2a64b4: the ammo's name in the ammo messenger, unless it is the newest line */
-		if (strcasecmp(theMission.m_ammoMessenger.LastMessage(), ammo->GetName()) != 0) /* ammo unchecked (0x2a64c4) */
-			theMission.m_ammoMessenger.Add_Message(ammo->GetName(), 0, false, 0, 0.0f);
+		/* the ammunition is not tested */
+		if (strcasecmp(theMission.m_ammoMessenger.LastMessage(), ammo->GetDisplayName()) != 0)
+			theMission.m_ammoMessenger.Add_Message(ammo->GetDisplayName(), 0, false, 0, 0.0f);
 	}
+
+	m_body->EnableMPBombGear((HasItem(EQUIP_ITEM::SATCHEL_CHARGE) && ItemHasAmmo(EQUIP_ITEM::SATCHEL_CHARGE))
+		|| (HasItem(EQUIP_ITEM::MPBOMB) && ItemHasAmmo(EQUIP_ITEM::MPBOMB)));
+}
+
+/* s2_proto 0x2f2d70: new; whether PickupAmmo would take something of a box's entry (in line in PickupAmmo(CPickup *) before, with every item past the kit's own allowed) */
+bool CZKit::CanPickupAmmoEntry(CZWeapon *weapon, CZAmmo *ammo, int rounds)
+{
+	if (weapon != NULL && weapon->m_ID != EQUIP_ITEM::EQUIP_NONE)
+	{
+		s32 slot = GetItemIndex(weapon->m_ID);
+
+		if (slot != -1)
+			return CanAddAmmo(slot, rounds);
+
+		return PickupSlotFor(this, weapon) != -1;
+	}
+
+	for (s32 i = 0; i < m_num_items; i++)
+	{
+		if (m_item[i] != NULL && m_item[i]->IsLegalAmmo(ammo))
+			return CanAddAmmo(i, rounds);
+	}
+
+	return false;
 }
 
 /* @socom-skeleton stub CanAddAmmo__5CZKitFii */
 /* release 0x2b4d20: deviating; source unchanged; members at the release's offsets (CZKit's 12 bytes further) */
+/* s2_proto 0x2f2bb0: deviating; the double ammo load is item 194 (was 188), the types are 4, 31, 51, 81, 91 and 101 */
 bool CZKit::CanAddAmmo(int index, int)
 {
 	/* 0x2a6160 (find_closest_ammo, PickupAmmo): whether the item's magazines have room: none
@@ -4694,6 +4674,7 @@ bool CZKit::CanAddAmmo(int index, int)
 
 /* @socom-skeleton stub AddAmmo__5CZKitFii */
 /* release 0x2b4a50: deviating; SetWeaponInfoChanged inline at the end (TriggerPowerReset) */
+/* s2_proto 0x2f29d0: deviating; the detonator by SetupDetonator; no trigger reset; the item numbers as in CanAddAmmo */
 int CZKit::AddAmmo(int slot, int rounds)
 {
 	/* 0x2a5eb0 (PickupAmmo): the rounds fill the slot's magazines in order up to the gun's
@@ -4750,44 +4731,42 @@ int CZKit::AddAmmo(int slot, int rounds)
 		}
 	}
 
-	if (m_body->m_kit.HasItem(EQUIP_ITEM::CLAYMORE) && !HasItem(EQUIP_ITEM::DETONATOR))
-	{
-		u32 index = m_num_items;
-		CZWeapon *detonator = CZWeapon::m_listWeapons.GetWeapon(EQUIP_ITEM::DETONATOR);
-
-		if (detonator != NULL && index < 30)
-			SetItemByIndex(index, detonator);
-
-		m_weaponinfoChanged = 1; /* release: set here too (0x2b4c4c (release)), then SetWeaponInfoChanged below */
-	}
-	else if (!theNetwork.m_bNetwork)
-	{
-		/* 0x2a60ac: as in PostSetupItems, the fireteam (unchecked) asked about command 2 */
-		CSealUnit *unit = CSealUnit::GetUnitByTeam(1);
-
-		if (unit->AllowCommand(m_body, CMD_DEPLOY, (void *)153) && !HasItem(EQUIP_ITEM::DETONATOR))
-		{
-			u32 index = m_num_items;
-			CZWeapon *detonator = CZWeapon::m_listWeapons.GetWeapon(EQUIP_ITEM::DETONATOR);
-
-			if (detonator != NULL && index < 30)
-				SetItemByIndex(index, detonator);
-		}
-	}
-
-	SetWeaponInfoChanged(); /* release: inlined (0x2b4ce8 (release)) */
+	SetupDetonator();
+	m_weaponinfoChanged = 1;
 	return rounds;
+}
+
+/* port: no symbols: what FillAmmoPickupInstance and RemoveItemAndAmmo end with: the count is the last used slot + 1; a
+ * selection left on an empty or missing slot goes back to slot 0, which is raised, and the HUD redraws */
+static void CountItems(CZKit *kit)
+{
+	s32 last = -1;
+
+	for (s32 i = 0; i < 30; i++)
+	{
+		if (kit->m_item[i] != NULL)
+			last = i;
+	}
+
+	kit->m_num_items = last + 1;
+
+	if (kit->m_num_items < kit->m_selected_item || kit->m_item[kit->m_selected_item] == NULL)
+	{
+		kit->m_selected_item = 0;
+		kit->m_body->WepWaitOn();
+		kit->m_weaponinfoChanged = 1;
+	}
 }
 
 /* @socom-skeleton stub FillAmmoPickupInstance__5CZKitFP20CZAmmoPickupInstancei */
 /* release 0x2b4790: deviating; one CZAmmoPickupInstance::AddEntry per slot (the 40-byte box); SetWeaponInfoChanged inline (TriggerPowerReset) */
+/* s2_proto 0x2f26b0: deviating; guns by their number (a rocket launcher goes into the box); a launcher stays in the kit without its rounds; the items close up; a new selection is raised */
 void CZKit::FillAmmoPickupInstance(CZAmmoPickupInstance *box, int index)
 {
-	/* 0x2a5bb0 (DropAmmo): the slot (every slot for -1) goes into the box: one entry with the
-	 * item (NULL for a gun: rifle / pistol keep the item), the ammo and the rounds of all its
-	 * magazines (with ammo only); the slot loses its ammo (and a non-gun its item) and its
-	 * magazines are emptied (the slot index wrapped by unwrap). Then the item count is redone
-	 * and an empty or out-of-range selection goes to 0 (UpdateNumItems inline). */
+	/* (DropAmmo): the slot (every slot for -1) goes into the box: one entry with the item (NULL for a gun:
+	 * rifle and pistol keep the item), the ammunition and the rounds of all its magazines (with ammunition
+	 * only); the slot loses its ammunition (and a non-gun its item, but a launcher) and its magazines are
+	 * emptied. Then the items close up and an empty or out-of-range selection goes to 0. */
 	for (s32 i = 0; i < m_num_items; i++)
 	{
 		if (index != -1 && index != i)
@@ -4798,49 +4777,31 @@ void CZKit::FillAmmoPickupInstance(CZAmmoPickupInstance *box, int index)
 		if (weapon == NULL)
 			continue;
 
-		if (SealItemOf(weapon) == SEAL_ITEM::itemRifle || SealItemOf(weapon) == SEAL_ITEM::itemPistol)
+		if (CZWeapon::IsPrimary(weapon->m_ID) || CZWeapon::IsSecondary(weapon->m_ID))
 			weapon = NULL;
 
 		CZAmmo *ammo = m_ammo[i];
-		s32 slot = unwrap(i, m_num_items);
-		s32 rounds = 0;
-
-		for (s32 j = 0; j < 10; j++)
-			rounds += m_reloads[slot][j];
+		s32 rounds = GetAmmoCountTotal(i);
 
 		if (ammo != NULL)
-			box->AddEntry(weapon, ammo, rounds); /* release: the box's AddEntry (0x2b48d4 (release)) where the prototype appended to the three vectors */
+			box->AddEntry(weapon, ammo, rounds);
 
 		m_ammo[i] = NULL;
 
-		if (weapon != NULL)
+		if (weapon != NULL && !weapon->IsGrenadeLauncherWeapon())
 			m_item[i] = NULL;
 
-		slot = unwrap(i, m_num_items); /* never -1 here: i < m_num_items (0x2a5d5c, no test) */
-
 		for (s32 j = 0; j < 10; j++)
-			m_reloads[slot][j] = 0;
+			m_reloads[i][j] = 0;
 	}
 
-	s32 last = -1;
-
-	for (s32 i = 0; i < 30; i++)
-	{
-		if (m_item[i] != NULL)
-			last = i;
-	}
-
-	m_num_items = last + 1;
-
-	if (m_num_items < m_selected_item || m_item[m_selected_item] == NULL)
-	{
-		m_selected_item = 0;
-		SetWeaponInfoChanged(); /* release: inlined, with its TriggerPowerReset (0x2b4a0c (release)) */
-	}
+	UpdateNumItems();
+	CountItems(this);
 }
 
 /* @socom-skeleton stub RemoveAmmo__5CZKitFi */
 /* release 0x2b4660: deviating; source unchanged; CZKit's members 12 bytes further */
+/* s2_proto 0x2f2570: deviating; compiler only; source unchanged */
 void CZKit::RemoveAmmo(int index)
 {
 	/* 0x2a5a80 (network: a remote seal's pickups): the slot's magazines emptied and its ammo
@@ -4854,65 +4815,93 @@ void CZKit::RemoveAmmo(int index)
 	m_ammo[slot] = NULL;
 }
 
+/* s2_proto 0x2f2480: new; an item with its ammunition out of the kit, the slot by GetItemIndex; nothing without it */
+void CZKit::RemoveItemAndAmmo(EQUIP_ITEM id)
+{
+	s32 slot = GetItemIndex(id);
+
+	if (slot != -1)
+		RemoveItemAndAmmo(slot);
+}
+
 /* @socom-skeleton stub RemoveItemAndAmmo__5CZKitFi */
 /* release 0x2b4410: deviating; SetWeaponInfoChanged inline (TriggerPowerReset) */
+/* s2_proto 0x2f2220: deviating; the items behind it close up (UpdateNumItems); a new selection is raised; no trigger reset */
 void CZKit::RemoveItemAndAmmo(int index)
 {
-	/* 0x2a5830 (RemoteDropMPBomb, network pickups): the slot's item, magazines and ammo go;
-	   the item count becomes the last used slot + 1 and a selection left on an empty or
-	   missing slot goes back to slot 0 (the HUD's weapon box redrawn). ELF: no -1 tests (slot
-	   -1 writes the word before m_item) */
+	/* (RemoteDropMPBomb, network pickups): the slot's item, magazines and ammunition go, the items behind
+	   it close up. ELF: no -1 test (slot -1 writes the word before m_item), and the selection does not
+	   follow the item it was on */
 	s32 slot = unwrap(index, m_num_items);
-	m_item[slot] = NULL;
-	s32 at = unwrap(slot, m_num_items);
-	s32 mags = unwrap(at, m_num_items);
+#ifdef SOCOM_PORT
+	if (slot != -1)
+#endif
+		m_item[slot] = NULL;
 
-	for (s32 i = 0; i < 10; i++)
-		m_reloads[mags][i] = 0;
-
-	m_ammo[at] = NULL;
-
-	s32 last = -1;
-
-	for (s32 i = 0; i < 30; i++)
-	{
-		if (m_item[i] != NULL)
-			last = i;
-	}
-
-	m_num_items = last + 1;
-
-	if (m_num_items < m_selected_item || m_item[m_selected_item] == NULL)
-	{
-		m_selected_item = 0;
-		SetWeaponInfoChanged(); /* release: inlined (0x2b45c4 (release)) */
-	}
+	RemoveAmmo(slot); /* ELF quirk kept: -1 (the index just behind the items) is the last slot there */
+	UpdateNumItems();
+	CountItems(this);
 }
 
 /* @socom-skeleton stub UpdateNumItems__5CZKitFv */
 /* release 0x2b4370: deviating; SetWeaponInfoChanged inline (TriggerPowerReset) */
+/* s2_proto 0x2f2070: deviating; another function: the slots close up over the empty ones (the item states, items, ammunition, magazines, fire modes, gear and models one down); the count and the selection stay, which its callers set */
 void CZKit::UpdateNumItems()
 {
-	/* 0x2a57b0: past the last used slot; an empty or out-of-range selection goes to 0 */
-	s32 last = -1;
+	s32 i = 0;
 
-	for (s32 i = 0; i < 30; i++)
+	while (i < m_num_items)
 	{
-		if (m_item[i] != NULL)
-			last = i;
-	}
+		bool gap = false;
 
-	m_num_items = last + 1;
+		if (m_item[i] == NULL)
+		{
+			for (s32 j = i; j < m_num_items; j++)
+			{
+				if (m_item[j] != NULL)
+				{
+					gap = true;
+					break;
+				}
+			}
+		}
 
-	if (m_num_items < m_selected_item || m_item[m_selected_item] == NULL)
-	{
-		m_selected_item = 0;
-		SetWeaponInfoChanged(); /* release: inlined (0x2b43f4 (release)) */
+		if (!gap)
+		{
+			i++;
+			continue;
+		}
+
+		for (s32 j = i; j < m_num_items; j++)
+		{
+			if (j + 1 >= 30)
+				continue;
+
+			m_itemstate[j] = m_itemstate[j + 1];
+			m_item[j] = m_item[j + 1];
+			m_ammo[j] = m_ammo[j + 1];
+
+			for (s32 k = 0; k < 10; k++)
+				m_reloads[j][k] = m_reloads[j + 1][k];
+
+			m_currentmag[j] = m_currentmag[j + 1];
+			m_firemode[j] = m_firemode[j + 1];
+			m_associatedgear[j] = m_associatedgear[j + 1];
+			m_iteminuse[j] = m_iteminuse[j + 1];
+
+			/* the models: entry 0 is the model "null", so an item's is one further */
+			if ((u32)(j + 2) < (u32)m_items_avail.size())
+			{
+				m_items_avail[j + 1] = m_items_avail[j + 2];
+				m_items_avail[j + 2] = NULL;
+			}
+		}
 	}
 }
 
 /* @socom-skeleton stub PendingPickupHandled__5CZKitFv */
 /* release 0x2b4340: deviating; source unchanged; m_current_requested_ammo is bit 14 (was 13), m_pickupRequestWait at +0x88c (release) */
+/* s2_proto 0x2f2040: deviating; compiler only; source unchanged */
 void CZKit::PendingPickupHandled()
 {
 	/* 0x2a5780: the pickup request is answered */
@@ -4922,21 +4911,15 @@ void CZKit::PendingPickupHandled()
 
 /* @socom-skeleton stub SetWeaponInfoChanged__5CZKitFv */
 /* release 0x2b4310: deviating; the controller's trigger power is reset too (TriggerPowerReset) */
+/* s2_proto 0x2f2020: deviating; only the flag: the trigger power is no longer reset here */
 void CZKit::SetWeaponInfoChanged()
 {
-	/* 0x2a5760 */
 	m_weaponinfoChanged = 1;
-#ifdef SOCOM_PORT
-	/* port: the release calls through the controller unchecked (0x2b4328 (release)); a kit
-	 * without a body or controller would write into low memory there */
-	if (m_body == NULL || m_body->m_control == NULL)
-		return;
-#endif
-	static_cast<CSealCtrl *>(m_body->m_control)->TriggerPowerReset(); /* release: 0x2b432c (release) */
 }
 
 /* @socom-skeleton stub IsUsingScope__5CZKitFv */
 /* release 0x2b42f0: deviating; source unchanged; m_body at +0x820 (release) */
+/* s2_proto 0x2f2000: deviating; compiler only; source unchanged */
 bool CZKit::IsUsingScope()
 {
 	/* 0x2a5740: a weapon zoom */
@@ -4945,6 +4928,7 @@ bool CZKit::IsUsingScope()
 
 /* @socom-skeleton stub IsUsingItem__5CZKitF10EQUIP_ITEM */
 /* release 0x2b4220: deviating; source unchanged; CZKit's members 12 bytes further */
+/* s2_proto 0x2f1f30: deviating; the binoculars are item 190 (was 182), the old night vision goggles 191 (was 184) */
 bool CZKit::IsUsingItem(EQUIP_ITEM item)
 {
 	/* 0x2a5670: binoculars = the binocular or a weapon zoom, the old NVG id = the NVG zoom,
@@ -4969,19 +4953,20 @@ bool CZKit::IsUsingItem(EQUIP_ITEM item)
 
 /* @socom-skeleton stub IsUsingItem__5CZKitFi */
 /* release 0x2b40e0: deviating; source unchanged; CZKit's members 12 bytes further */
+/* s2_proto 0x2f1e10: deviating; the types 190 and 191 (were 182, 184); a launched weapon's type counts by the item's state, the launchers' (0x91) too */
 bool CZKit::IsUsingItem(int index)
 {
 	/* 0x2a5530: by the slot's item id: binoculars / NVG by the zoom, weapons and the other
 	 * selectable items when selected, anything else by its item state bit 3 */
 	u8 id = (u8)m_item[index]->GetIDType();
 
-	if (id == 0xb6)
+	if (id == (u8)EQUIP_ITEM::BINOCULARS)
 	{
 		ZOOMSTATE zoom = m_body->m_zoomstate;
 		return !(zoom != ZOOMSTATE::ZOOMSTATE_BINOCS && (int)zoom < (int)ZOOMSTATE::ZOOMSTATE_WEAPONDEF1);
 	}
 
-	if (id == 0xb8)
+	if (id == (u8)EQUIP_ITEM::OLD_NVG_ID)
 		return m_body->m_zoomstate == ZOOMSTATE::ZOOMSTATE_NVG;
 
 	if (id == (u8)EQUIP_ITEM::EQUIP_PISTOL || id == (u8)EQUIP_ITEM::EQUIP_SMG || id == (u8)EQUIP_ITEM::EQUIP_ASSAULT_RIFLE
@@ -4996,6 +4981,7 @@ bool CZKit::IsUsingItem(int index)
 
 /* @socom-skeleton stub SniperTick__5CZKitFfR11CTargetMods */
 /* release 0x2b3bd0: deviating; the scope wander stops when the x limit is 0 (no division by it) */
+/* s2_proto 0x2f1940: deviating; the rifle kick and the scope wander each behind a switch, both on */
 void CZKit::SniperTick(float dT, CTargetMods &mods)
 {
 	/* 0x2a5040 (CZSealBody::Tick, scoped or with binoculars): the adrenaline (1 without
@@ -5056,7 +5042,13 @@ void CZKit::SniperTick(float dT, CTargetMods &mods)
 		}
 	}
 
-	if (m_firerifle_kick_state == 1)
+	static bool kick_on = true; /* 0x558310 (s2); guess: the name */
+	static bool wander_on = true; /* 0x558314 (s2); guess: the name */
+
+	if (!kick_on)
+	{
+	}
+	else if (m_firerifle_kick_state == 1)
 	{
 		if (!(m_firerifle_kick_movedist <= 0.0f))
 		{
@@ -5099,6 +5091,9 @@ void CZKit::SniperTick(float dT, CTargetMods &mods)
 			}
 		}
 	}
+
+	if (!wander_on)
+		return;
 
 	f32 limit = mods.GetSniper_DistLimit_PosX();
 	limit = 0.800000012f /* 0x3f4ccccd */ * limit * a + 0.200000003f /* 0x3e4ccccd */ * limit;
@@ -5155,8 +5150,24 @@ void CZKit::SniperTick(float dT, CTargetMods &mods)
 
 }
 
+/* s2_proto 0x2f1880: new; a scoped shot's kick begins: the baseline is the aim pitch, the distance the stance's (Fire before, which kept the baseline of a kick that still ran) */
+void CZKit::ApplyRifleKick()
+{
+	CTargetMods *mods = GetCurItem()->TargetMods((s32)m_body->GetStance(true)); /* ELF: not tested */
+	CSealCtrl *ctrl = KitCtrl(this);
+
+	if (ctrl != NULL)
+		m_firerifle_kick_baseline = ctrl->m_aimPitch;
+
+	f32 random = mods->GetFireRifle_KickRandomDist();
+	m_firerifle_kick_movedist = mods->GetFireRifle_KickBaseDist() + random * ((f32)rand() * 4.656613e-10f);
+	m_firerifle_kick_state = 1;
+	m_firerifle_kick_accum = 0.0f;
+}
+
 /* @socom-skeleton stub InitializeSniperKick__5CZKitFv */
 /* release 0x2b3ba0: deviating; source unchanged; CZKit's members 12 bytes further, CSealCtrl::m_aimPitch at +0x134 (release) */
+/* s2_proto 0x2f1840: deviating; compiler only; source unchanged */
 void CZKit::InitializeSniperKick()
 {
 	/* 0x2a5010: the kick baseline is the controller's aim pitch (CSealCtrl +0x130) */
@@ -5171,6 +5182,7 @@ void CZKit::InitializeSniperKick()
 
 /* @socom-skeleton stub Binocs_Enabled__5CZKitFb */
 /* release 0x2b3b30: deviating; turning the binoculars off resets the controller's trigger power (TriggerPowerReset) */
+/* s2_proto 0x2f17d0: deviating; compiler only; source unchanged */
 void CZKit::Binocs_Enabled(bool enable)
 {
 	/* 0x2a4ff0 */
@@ -5182,6 +5194,7 @@ void CZKit::Binocs_Enabled(bool enable)
 
 /* @socom-skeleton stub IsUsingBinocs__5CZKitFv */
 /* release 0x2b3b10: deviating; source unchanged; m_body at +0x820 (release) */
+/* s2_proto 0x2f17b0: deviating; compiler only; source unchanged */
 bool CZKit::IsUsingBinocs()
 {
 	/* 0x2a4fd0 */
@@ -5190,6 +5203,7 @@ bool CZKit::IsUsingBinocs()
 
 /* @socom-skeleton stub ScreenOffsetX__5CZKitFv */
 /* release 0x2b3b00: deviating; source unchanged; m_screenoffset_x at +0x50 (release) */
+/* s2_proto 0x2f17a0: deviating; compiler only; source unchanged */
 float CZKit::ScreenOffsetX()
 {
 	/* 0x2a4fc0 */
@@ -5198,6 +5212,7 @@ float CZKit::ScreenOffsetX()
 
 /* @socom-skeleton stub ScreenOffsetY__5CZKitFv */
 /* release 0x2b3af0: deviating; source unchanged; m_screenoffset_y at +0x54 (release) */
+/* s2_proto 0x2f1790: deviating; compiler only; source unchanged */
 float CZKit::ScreenOffsetY()
 {
 	/* 0x2a4fb0 */
@@ -5206,6 +5221,7 @@ float CZKit::ScreenOffsetY()
 
 /* @socom-skeleton stub IncrScreenOffsetY__5CZKitFf */
 /* release 0x2b3ae0: deviating; source unchanged; m_screenoffset_y at +0x54 (release) */
+/* s2_proto 0x2f1780: deviating; compiler only; source unchanged */
 void CZKit::IncrScreenOffsetY(float dy)
 {
 	/* 0x2a4fa0 */
@@ -5214,6 +5230,7 @@ void CZKit::IncrScreenOffsetY(float dy)
 
 /* @socom-skeleton stub ResetScreenOffsetXY__5CZKitFv */
 /* release 0x2b3a90: deviating; the camera takes the sniper sway only in a weapon zoom (zoom state 4 and up) of a kit with a body, else no offset */
+/* s2_proto 0x2f1730: deviating; compiler only; source unchanged */
 void CZKit::ResetScreenOffsetXY()
 {
 	/* 0x2a4f70: the view bob offsets clear; the camera takes the sniper sway */
@@ -5234,6 +5251,7 @@ void CZKit::ResetScreenOffsetXY()
 }
 
 /* release 0x2b3a80: new; name: the user's decision (sheet 2 row 459); written ahead by zSeal part A (DecrZoomState calls it) */
+/* s2_proto 0x2f1720: deviating; compiler only; source unchanged */
 void CZKit::ClearSniperKick()
 {
 	/* the two words at +0x18 / +0x1c (release): m_retoffsetx / m_retoffsety in the release's
@@ -5244,6 +5262,7 @@ void CZKit::ClearSniperKick()
 }
 
 /* release 0x2b3a50: new; name: the user's decision (sheet 2 row 458) */
+/* s2_proto 0x2f16f0: deviating; compiler only; source unchanged */
 zdb::CNode * CZKit::GetItemModel(int index)
 {
 	/* entry index + 1 of m_items_avail (the item models, InitItemModel), NULL past the count
@@ -5257,6 +5276,7 @@ zdb::CNode * CZKit::GetItemModel(int index)
 }
 
 /* release 0x2b3a20: new; name: the user's decision (sheet 2 row 457) */
+/* s2_proto 0x2f16c0: deviating; compiler only; source unchanged */
 void CZKit::ClearItemModel(int index)
 {
 	/* entry index + 1 of m_items_avail to NULL when below the count; callers
@@ -5268,9 +5288,198 @@ void CZKit::ClearItemModel(int index)
 }
 
 /* release 0x2b3a00: new; name: the user's decision (sheet 2 row 456) */
+/* s2_proto 0x2f1620: deviating; the list is filled with NULL up to the entry (was unchecked) */
 void CZKit::SetItemModel(int index, zdb::CNode *node)
 {
-	/* entry index + 1 of m_items_avail, unchecked (0x2b3a08 (release)); callers
-	 * CZSealBody::PickupItem, RemotePickupItem */
+	/* entry index + 1 of m_items_avail; callers CZSealBody::PickupItem, RemotePickupItem */
+	while ((u32)(index + 1) >= (u32)m_items_avail.size())
+		m_items_avail.insert(m_items_avail.end(), (zdb::CNode *)NULL);
+
 	m_items_avail[index + 1] = node;
 }
+
+/* s2_proto 0x2f1070: new; a seal who dies with a grenade or launched round in the throw lets it go without power (CZSealBody::OnDeath); launchers fall back to no fire mode */
+void CZKit::ThrowGrenadeOnDeath()
+{
+	/* TickExplosives' throw once more, with statics of its own. Not for the explosives that are placed. */
+	static f32 r_offset[3];
+	static f32 l_offset[3];
+	static bool can_fire = true; /* 0x55833c (s2) */
+
+	for (s32 i = 0; i < m_num_items; i++)
+	{
+		if (m_firemode[i] >= 4)
+			m_firemode[i] = 0;
+	}
+
+	if (!m_waiting_to_fire)
+		return;
+
+	m_waiting_to_fire = 0;
+	m_firetime = 0.0f;
+	EQUIP_ITEM id = m_item[m_selected_item]->m_ID; /* ELF: not tested */
+
+	if (id == EQUIP_ITEM::CLAYMORE || id == EQUIP_ITEM::SATCHEL_CHARGE || id == EQUIP_ITEM::MPBOMB || id == EQUIP_ITEM::C4
+		|| id == EQUIP_ITEM::PMN_MINE)
+		return;
+
+	m_burst_count++;
+	SpendRound(this, m_selected_item);
+	m_fire_delay = 0.0f;
+	r_offset[0] = 2.0f;
+	r_offset[1] = 0.0f;
+	r_offset[2] = 0.0f;
+	l_offset[0] = 2.0f; /* ELF: set and not read, both hands use r_offset */
+	l_offset[1] = 0.0f;
+	l_offset[2] = 0.0f;
+	CZBodyPart *hand = m_body->m_rhand;
+
+	if (m_body->IsCurrentBlend((AnimType)AnimTypes::TossGrenadePeekLeft))
+		hand = m_body->m_lhand;
+
+	CPnt3D release = CPnt3D::zero;
+	m_body->PartInSpace(hand, reinterpret_cast<const CPnt3D *>(r_offset), &release, NULL);
+
+	if (!can_fire)
+		return;
+
+	const THROW_PARAMS &params = m_body->GetDynamics()->m_throw_params;
+	f32 reach = m_body->m_state == 0 ? params.max_distance_stand : params.max_distance_crouch;
+	CEntityCtrl *thrower = m_body->m_control;
+
+	if (thrower != NULL && static_cast<CSealCtrl *>(thrower)->IsPlayer())
+	{
+		CPnt3D from;
+		CPnt3D dir;
+		ThrowVelocity(m_body, release, reach, 0.0f, &from, &dir);
+		Fire(m_selected_item, &from, &dir, &CPnt3D::zero);
+	}
+	else if (thrower != NULL && static_cast<CSealCtrl *>(thrower)->IsAi())
+	{
+		CSealCtrlAi *ai = static_cast<CSealCtrl *>(thrower)->GetSealCtrlAi();
+		AI_FIREPARAMS &fp = ai->m_fire_params;
+		CPnt3D from;
+		m_body->m_node->m_matrix.Transform(&release, &from, 1);
+		ai->UpdateThrowFireParams(fp, true);
+		Fire(m_selected_item, &from, &fp.m_throwVec, &CPnt3D::zero);
+		fp.m_flags &= 0xfbdfffffu;
+		fp.m_timeout = 0.0f;
+	}
+
+	if (m_last_selected >= 0)
+	{
+		SetCurItemByIndex(m_last_selected);
+		m_last_selected = -1;
+	}
+}
+
+/* s2_proto 0x2f1010: new; the seal's claymores and mines are taken away */
+void CZKit::ClearProjectiles()
+{
+	if (CZWeapon::m_pProjectilelist != NULL)
+	{
+		CZWeapon::m_pProjectilelist->Clear(m_body->m_id, EQUIP_ITEM::CLAYMORE);
+		CZWeapon::m_pProjectilelist->Clear(m_body->m_id, EQUIP_ITEM::PMN_MINE);
+	}
+}
+
+/* s2_proto 0x2f0d80: new; the first slot whose item is of a kind (a SEAL_ITEM, by GetSealItem), -1 without one (GetItemIndex(SEAL_ITEM) before) */
+int CZKit::FindItemOfClass(u8 kind)
+{
+	for (s32 i = 0; i < m_num_items; i++)
+	{
+		if (m_item[i] != NULL && (u8)GetSealItem(m_item[i]->m_ID) == kind)
+			return i;
+	}
+
+	return -1;
+}
+
+/* s2_proto 0x2f0cf0: new; the missile on a rocket launcher shown again (Fire hides it) */
+void CZKit::ShowProjectile()
+{
+	EQUIP_ITEM id = m_item[m_selected_item]->m_ID; /* ELF: not tested */
+
+	if (id != EQUIP_ITEM::RPG && id != EQUIP_ITEM::RPG_LAUNCHER)
+		return;
+
+	zdb::CNode *launcher = m_body->GetFirepointNode(NULL);
+#ifdef SOCOM_PORT
+	if (launcher == NULL) /* the ELF calls through NULL */
+		return;
+#endif
+	zdb::CNode *missile = launcher->FindChild("projectile", true);
+
+	if (missile != NULL)
+		missile->SetActive(true);
+}
+
+/* s2_proto 0x2f0a30: new; the scope of a sniper rifle's model: the thermal one with the thermal scope in the kit, else the plain one */
+void CZKit::UpdateScopeModel()
+{
+	bool thermal = HasItem(EQUIP_ITEM::THERMAL_SCOPE);
+	s32 slot = FirstItemOf(this, CZWeapon::IsPrimary);
+
+	if (slot == -1 || m_item[slot]->GetIDType() != EQUIP_ITEM::EQUIP_SNIPER_RIFLE)
+		return;
+
+	zdb::CNode *rifle = m_body->m_weapons[(int)SEAL_ITEM::itemRifle].m_part->m_node;
+	zdb::CNode *scope = rifle->FindChild("scope", true);
+	zdb::CNode *thermal_scope = rifle->FindChild("thermal_scope", true);
+
+	if (scope != NULL)
+		scope->SetActive(!thermal);
+
+	if (thermal_scope != NULL)
+		thermal_scope->SetActive(thermal);
+}
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x2f7e00: new; std::vector<CZProjectile*>::~vector, for the unused local in DetonateRemoteExplosives */
+/* s2_proto 0x521d58: new; the string "scope" */
+/* s2_proto 0x521d60: new; the string "thermal_scope" */
+/* s2_proto 0x521d70: new; the string "silencer" */
+/* s2_proto 0x521d80: new; the string "projectile" */
+/* s2_proto 0x521d90: new; the string "grenade" */
+/* s2_proto 0x521db0: new; the string "Max Claymores Placed (4)" */
+/* s2_proto 0x521dd0: new; the string "firepoint_203" */
+/* s2_proto 0x521df0: new; the string "aimnodes" */
+/* s2_proto 0x521e00: deviating; the string ".M4A1_RLD" (was "SND_M4_A1_RELOAD") */
+/* s2_proto 0x521e20: new; the string "~LSR_DES_LOCK" */
+/* s2_proto 0x521e30: new; the string "~LSR_DES_MISS" */
+/* s2_proto 0x521e40: deviating; compiler only; the string "flash_lightmap" */
+/* s2_proto 0x55825c: new; the "do adjust" of the throw (true, never cleared), which TickExplosives and ThrowGrenadeOnDeath read (ThrowVelocity) */
+/* s2_proto 0x55830c: new; the least speed of a throw, 0 (0x48cb0c (release)): throw_min_speed */
+/* s2_proto 0x558310: new; SniperTick: the rifle kick is on */
+/* s2_proto 0x558314: new; SniperTick: the scope wander is on */
+/* s2_proto 0x558324: new; Tick: the models are not hung on their parts yet */
+/* s2_proto 0x558328: new; SolveLobAim: the gravity, 98.0 */
+/* s2_proto 0x55832c: new; SolveLobAim: 12 steps */
+/* s2_proto 0x558330: new; SolveLobAim: the step, 0.025 */
+/* s2_proto 0x558334: new; SolveLobAim: the height aimed at, 0 */
+/* s2_proto 0x558338: new; SolveLobAim: the tolerance, 5.0 */
+/* s2_proto 0x55833c: new; can_fire of ThrowGrenadeOnDeath, true */
+/* s2_proto 0x558a6c: new; CZWeapon::m_allowFireAnimations, defined in zwep_weapon.cpp; Fire and PreFireProjectile read it */
+/* s2_proto 0x559738: new; std::__nInit (0x48de3c (release)) */
+/* s2_proto 0x55973c: new; std::__wInit (0x48de40 (release)) */
+/* s2_proto 0x559750: deviating; compiler only; the guard of l_offset in TickExplosives */
+/* s2_proto 0x559754: new; the guard of r_offset in ThrowGrenadeOnDeath */
+/* s2_proto 0x559758: new; the guard of l_offset in ThrowGrenadeOnDeath */
+/* s2_proto 0x5bf0a4: new; m_pos.y of the hit under the reticule (g_C4Spot, 0x5bf0a0 (s2)) */
+/* s2_proto 0x5bf0a8: new; m_pos.z of it */
+/* s2_proto 0x5bf0ac: new; m_node of it */
+/* s2_proto 0x5bf0b0: new; m_norm.x of it */
+/* s2_proto 0x5bf0b4: new; m_norm.y of it */
+/* s2_proto 0x5bf0b8: new; m_norm.z of it */
+/* s2_proto 0x5bf0bc: new; m_poly of it */
+/* s2_proto 0x5bf0c4: new; y of the point the charge goes to (g_C4Pos, 0x5bf0c0 (s2)) */
+/* s2_proto 0x5bf0c8: new; z of it */
+/* s2_proto 0x5bf0f0: new; r_offset of ThrowGrenadeOnDeath, 2.0 in x */
+/* s2_proto 0x5bf0f4: new; its y */
+/* s2_proto 0x5bf0f8: new; its z */
+/* s2_proto 0x5bf100: new; l_offset of ThrowGrenadeOnDeath, 2.0 in x, set and not read */
+/* s2_proto 0x5bf104: new; its y */
+/* s2_proto 0x5bf108: new; its z */
+/* s2_proto: removed; the strings 0x46b4d8 "grenade" (0x521d90 (s2)), 0x46b4f0 "firepoint_203" (0x521dd0 (s2)), 0x46b500 "firepoint" (no fall-back in Fire any more), 0x46b510 "Max Claymores Placed (4)" (0x521db0 (s2)), 0x46b540 "aimnodes" (0x521df0 (s2)), 0x46b550 "M203", 0x46b558 "taser_bolt", 0x46b588 "SND_GUN_EMPTY" (0x521e10 (s2), ".GUN_EMPTY"), 0x46b5a0 "SND_LASER_DESIGNATOR_LOCK_LOOP" (0x521e20 (s2), "~LSR_DES_LOCK"), 0x46b5c0 "SND_LASER_DESIGNATOR_MISS_LOOP" (0x521e30 (s2), "~LSR_DES_MISS") (release) */
+/* s2_proto: removed; objects that the data map does not pair: 0x48cb0c throw_min_speed (0x55830c (s2)), 0x48cb1c SolveLobAim's tolerance (0x558338 (s2)), 0x48de3c, 0x48de40 the stream initialisers (0x559738, 0x55973c (s2)) (release) */
+/* s2_proto: removed; gone for good: 0x48de4c basebump_y, 0x48de54 randbump_y, 0x48de5c basebump_x, 0x48de64 randbump_x with their guards 0x48de50, 0x48de58, 0x48de60, 0x48de68; SolveLobAim's statics 0x48de7c, 0x48de84, 0x48de8c, 0x48de94 with their guards 0x48de80, 0x48de88, 0x48de90, 0x48de98 (release): file-level data now (0x558328 to 0x558330 (s2)), the unread 0.85 dropped */

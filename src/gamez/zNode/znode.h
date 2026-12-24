@@ -282,8 +282,8 @@ public:
 		u16 m_modified : 1;
 		u16 m_character : 1;
 		/* SOCOM 2: four new flags, bits 3 and 5 to 7 (m_character_infov is bit 4 now). guess: the names */
-		u16 m_placed_explosive : 1; /* set at 0x2f4b8c (CSealCtrlRemote::HandleRemotePlaceExplosive) and 0x2fd154
-		                               (CZKit::Fire), read at 0x3850d0 and 0x385128 (s2): zSeal's and zWeapon's, not written yet */
+		u16 m_placed_explosive : 1; /* set at 0x2f4b8c (CZKit::HandleRemotePlaceExplosive) and 0x2fd154
+		                               (CZKit::Fire), read at 0x3850d0 and 0x385128 (s2) (CZProjectile::HandleDetonateExplosion) */
 		u16 m_character_infov : 1;
 		u16 m_shadow : 1;          /* moved here from the parameters: CWorld::AddChild gives the node a shadow map,
 		                              CPipe::RenderWorld and CWorld::DeleteChild ask it */

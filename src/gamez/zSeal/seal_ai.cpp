@@ -6520,7 +6520,8 @@ bool AI_FIREPARAMS::setup(CZKit *kit, const CPnt3D *targetPos, const CPnt3D *tar
 		return false;
 
 	reset();
-	kit->GetCurWeapon(&m_weapon, &m_ammo);
+	m_weapon = kit->GetCurItem();
+	m_ammo = kit->GetCurItemAmmo();
 	m_targetPos = *targetPos;
 	m_targetVel = targetVel != NULL ? *targetVel : CPnt3D::zero;
 	m_flags = flags | 0x10000;

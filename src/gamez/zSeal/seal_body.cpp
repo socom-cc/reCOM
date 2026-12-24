@@ -2687,7 +2687,7 @@ bool CZSealBody::CheckAnim()
 	s16 type = (s16)top->Representative()->m_animType;
 
 	if (type == (s16)AnimType::animTypeProneRifle2Pistol || type == (s16)AnimType::animTypeCrouchRifle2Pistol || type == (s16)AnimType::animTypeRifle2Pistol)
-		PostChangeWeapon(reversed ? SEAL_ITEM::itemRifle : SEAL_ITEM::itemPistol);
+		PostChangeWeapon(reversed ? SEAL_ITEM::itemRifle : SEAL_ITEM::itemPistol, SEAL_ITEM::itemNone);
 	else if (type == (s16)AnimType::animTypeStand2Ladder)
 		ClearStaleWallHit(false);
 
@@ -4154,75 +4154,11 @@ CZBodyAnimBlend * CZSealBody::PushVictoryDance(int variant)
 
 /* @socom-skeleton stub RaiseBinoculars__10CZSealBodyFv */
 /* release 0x27f310: deviating; source unchanged; m_lookitem at the release's offset */
-/* s2_proto: removed; the binoculars are a zoom of the weapon in hand. Interim: CZKit::SetCurItemState (seal_kit.cpp, part 5) still calls it */
-CZBodyAnimBlend * CZSealBody::RaiseBinoculars()
-{
-	/* 0x273890: unless already up (anims 59-61 on top), the stance's binocular anim (59
-	 * standing, 60 crouched, 61 prone) is pushed twice (first with the flag, then without; the
-	 * top one is marked m_ctrl 2); the look-item sequence starts (0.01 s up, 200 s hold, 0.01 s
-	 * down) with the binoculars as its item, shown. Other states: none */
-	s16 top = (s16)m_blends.Top()->m_animType;
-
-	if (top == (s16)AnimType::animTypeStand2Binocular || top == (s16)AnimType::animTypeCrouch2Binocular || top == (s16)AnimType::animTypeProne2Binocular)
-		return NULL;
-
-	CZBodyAnimBlend *blend = NULL;
-
-	switch ((s8)m_state)
-	{
-	case 0:
-		PushBlend(AnimType::animTypeStand2Binocular, 0, true);
-		blend = PushBlend(AnimType::animTypeStand2Binocular, 0, false);
-		break;
-	case 1:
-		PushBlend(AnimType::animTypeCrouch2Binocular, 1, true);
-		blend = PushBlend(AnimType::animTypeCrouch2Binocular, 1, false);
-		break;
-	case 2:
-		PushBlend(AnimType::animTypeProne2Binocular, 2, true);
-		blend = PushBlend(AnimType::animTypeProne2Binocular, 2, false);
-		break;
-	default:
-		break;
-	}
-
-	if (blend == NULL)
-		return NULL;
-
-	blend->m_ctrl = 2;
-	m_lookitem.Start(0.01f, 200.0f, 0.01f);
-
-	if (m_lookitem.m_binocs != NULL)
-	{
-		m_lookitem.m_item = m_lookitem.m_binocs;
-		m_lookitem.m_item->m_node->SetActive(true);
-	}
-
-	return blend;
-}
+/* s2_proto: removed; the binoculars are a zoom of the weapon in hand, no anims lift them */
 
 /* @socom-skeleton stub LowerBinoculars__10CZSealBodyFv */
 /* release 0x27f280: deviating; source unchanged; m_lookitem at the release's offset */
-/* s2_proto: removed; as RaiseBinoculars, with the same caller */
-CZBodyAnimBlend * CZSealBody::LowerBinoculars()
-{
-	/* 0x273800: binoculars up (the top blend marked 2 with anim 59-61): it is popped (its mark
-	 * cleared) and the look-item sequence cleared; the popped blend, else NULL */
-	CZBodyAnimBlend *top = m_blends.Top();
-
-	if (top->m_ctrl != 2)
-		return NULL;
-
-	s16 anim = (s16)top->m_animType;
-
-	if (anim != (s16)AnimType::animTypeStand2Binocular && anim != (s16)AnimType::animTypeCrouch2Binocular && anim != (s16)AnimType::animTypeProne2Binocular)
-		return NULL;
-
-	CZBodyAnimBlend *blend = PopBlend();
-	blend->m_ctrl = 0;
-	m_lookitem.Clear();
-	return blend;
-}
+/* s2_proto: removed; as RaiseBinoculars */
 
 /* @socom-skeleton stub AbortPeek__10CZSealBodyFv */
 /* release 0x27f240: deviating; ClearToBase is called (was inline: its new pop limit and remote landing case) */
@@ -5266,9 +5202,9 @@ void CZSealBody::FinishWeaponChange()
 
 	/* SOCOM 2: 8 and 10 come from the launcher */
 	if (event == 5)
-		PostChangeWeapon(SEAL_ITEM::itemRifle);
+		PostChangeWeapon(SEAL_ITEM::itemRifle, SEAL_ITEM::itemNone);
 	else if (event == 6)
-		PostChangeWeapon(SEAL_ITEM::itemPistol);
+		PostChangeWeapon(SEAL_ITEM::itemPistol, SEAL_ITEM::itemNone);
 	else if (event == 8)
 		PostChangeWeapon(SEAL_ITEM::itemRifle, SEAL_ITEM::itemLauncher);
 	else if (event == 10)

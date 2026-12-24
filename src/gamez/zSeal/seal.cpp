@@ -635,6 +635,7 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	m_fling_damage = 0.0f;
 	m_fling_radius = 0.0f;
 	m_do_drop_weapons = true;
+	m_recreated = false; /* SOCOM 2 (0x297e5c (s2)): CZKit::FirstTickSetup reads it; ReCreate sets it after this */
 	m_inAirHorizVel = CPnt3D::zero;
 	m_aim_dir = CPnt3D::unit_nz;
 	m_aim_goal = CPnt3D::unit_nz;
@@ -884,6 +885,7 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	m_hudwashit = false;
 	m_HudUpdateViewCone = false;
 	m_movespeedmod = 1.0f;
+	m_reticle_distSq = 100000.0f; /* SOCOM 2: the reticule is on nothing near (BitmapReticule::UpdateColor) */
 	m_killer_index = 255; /* the release's "no one" (0x25e7b8 (release); was -1); HandleKiller ignores 255 */
 	m_killer_weapon_index = -1; /* 0x25e7c0 (release); the prototype left it unset */
 	m_lastkiller_id = 255; /* 0x25e7c8 (release); was -1 */
@@ -1798,7 +1800,7 @@ void CZSealBody::Tick(float dT)
 		m_velR.y = theCharacterDynamics.m_turn_maxRate * pre_thr_lr;
 
 	CZFTSWeapon *weapon;
-	m_kit.GetCurWeapon(&weapon, NULL);
+	weapon = m_kit.GetCurItem();
 	bool player = m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsPlayer();
 
 	if (weapon != NULL && player)
@@ -4785,7 +4787,7 @@ void CZSealBody::SetCurZoomState(ZOOMSTATE zoom)
 	case ZOOMSTATE::ZOOMSTATE_WEAPONDEF8:
 	{
 		CZFTSWeapon *weapon = NULL;
-		m_kit.GetCurWeapon(&weapon, NULL);
+		weapon = m_kit.GetCurItem();
 		u32 index = (u32)((int)m_zoomstate - 4);
 
 		if (weapon != NULL && index < weapon->m_zoommode.size())
@@ -4821,7 +4823,7 @@ ZOOMSTATE CZSealBody::IncrZoomState()
 		if (!zdb::CWorld::m_world->m_night_mission)
 		{
 			CZFTSWeapon *weapon = NULL;
-			m_kit.GetCurWeapon(&weapon, NULL);
+			weapon = m_kit.GetCurItem();
 			zoom = ZOOMSTATE::ZOOMSTATE_BINOCS;
 
 			if (weapon != NULL && weapon->m_zoommode.size() >= 2)
@@ -4836,7 +4838,7 @@ ZOOMSTATE CZSealBody::IncrZoomState()
 	case ZOOMSTATE::ZOOMSTATE_BINOCS:
 	{
 		CZFTSWeapon *weapon = NULL;
-		m_kit.GetCurWeapon(&weapon, NULL);
+		weapon = m_kit.GetCurItem();
 
 		if (weapon != NULL && weapon->m_zoommode.size() > 1)
 			zoom = ZOOMSTATE::ZOOMSTATE_WEAPONDEF1;
@@ -4852,7 +4854,7 @@ ZOOMSTATE CZSealBody::IncrZoomState()
 	case ZOOMSTATE::ZOOMSTATE_WEAPONDEF7:
 	{
 		CZFTSWeapon *weapon = NULL;
-		m_kit.GetCurWeapon(&weapon, NULL);
+		weapon = m_kit.GetCurItem();
 
 		if (weapon != NULL && (u32)((int)m_zoomstate - 3) < weapon->m_zoommode.size())
 			zoom = (ZOOMSTATE)((int)m_zoomstate + 1);
@@ -4897,7 +4899,7 @@ ZOOMSTATE CZSealBody::DecrZoomState()
 	case ZOOMSTATE::ZOOMSTATE_WEAPONDEF8:
 	{
 		CZFTSWeapon *weapon = NULL;
-		m_kit.GetCurWeapon(&weapon, NULL);
+		weapon = m_kit.GetCurItem();
 
 		if (weapon != NULL)
 		{

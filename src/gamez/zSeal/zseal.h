@@ -500,7 +500,8 @@ public:
 
 	/* unwrap__5CZKitFii 0x2a5a00 (no source owner yet; written inline here): index wrapped into
 	 * [0, count); -1 when index equals count or there are no items */
-	int unwrap(int index, int count)
+	/* 0x2fc370 (s2): compiler only; source unchanged */
+	int unwrap(int index, int count) const
 	{
 		if (index == count || count == 0)
 			return -1;
@@ -531,7 +532,7 @@ public:
 	u32 m_current_requested_ammo : 1; /* release: bit 13 -> 14 (PickupAmmo 0x2b50f0, PendingPickupHandled 0x2b4340 (release)) */
 	u32 m_heartbeat_enabled : 1; /* release: bit 14 -> 15 (+1 bit 7: the ctor sets it, 0x2bee28 (release); CZSealBody::Tick tests it) */
 	u32 m_auto_aim_active : 1; /* +0x2 (s2): release: new member, bit 16 (+2 bit 0); CZSealBody::CheckDIShoot sets it with m_auto_aim_point (0x2a7c70 (release)), CHUD::Off clears it (0x3d879c (release)), DrawAutoReticle draws while it is set (0x3f0150 (release)); the ctor clears it (0x2bee3c (release)). name: the user's decision, row M180 */
-	u32 m_reload_pending : 1; /* bit 17, new: reload once m_reload_delay has run down (SetReloadDelay sets it, Tick answers it). guess: the name */
+	u32 m_reload_pending : 1; /* bit 17, new: what follows when m_reload_delay has run down: set, the next round (AdvanceLauncherReload); clear, a whole reload (SetReloadDelay sets it, Tick answers it). guess: the name */
 	u32 m_unused : 14;
 	u8 m_show_swap_slot; /* +0x4 (s2): new (SetShowSwapSlot, GetShowSwapSlot; Init and SetCurItemByIndex clear it); the name after them */
 
@@ -619,12 +620,10 @@ public:
 	f32 m_pickupRequestWait; /* +0x8a0 (s2): release: +0x878 -> +0x88c (the ctor 0x2bed94 (release)); CZKit is 2192 bytes (was 2172) */
 	/* @socom-skeleton decl 5CZKit */
 public:
-	void SetCurItemState(unsigned int);
 	bool SetCurItemEnum(EQUIP_ITEM); /* bool: 0x2af610 returns 0/1; IncrementalUpdateRemoteSeal tests it */
 	EQUIP_ITEM GetCurItemEnum() const;
 	int GetItemIndex(EQUIP_ITEM) const;
 	int GetAmmoIndex(EQUIP_AMMO, int); /* 0x2af3d0: the slot or -1 */
-	int GetItemIndex(SEAL_ITEM);
 	bool HasItem(EQUIP_ITEM) const; /* 0x2af310: 0/1 */
 	bool HasSniperRifle(); /* 0x2af290 returns 0/1 */
 	CZKit();
@@ -637,12 +636,10 @@ public:
 	void PostSetupItems();
 	void Setup2XAmmo();
 	void SetupBinocular();
-	void InitItemModel(const char *, const char *);
+	bool InitItemModel(const char *, const char *); /* 0x2fe3d0 (s2): 0/1 */
 	void ReParentToPistol();
 	void ReParentToRifle();
 	void UseItemModel(int, const char *);
-	void GetCurWeapon(CZFTSWeapon **, CZAmmo **);
-	void GetWeapon(int, CZFTSWeapon **, CZAmmo **);
 	CZProjectile * FireCur(const CPnt3D *, const CPnt3D *, const CPnt3D *);
 	CZProjectile * Fire(int, const CPnt3D *, const CPnt3D *, const CPnt3D *);
 	bool CanChangeItem(); /* 0x2acc00: 0/1 */
@@ -653,17 +650,15 @@ public:
 	int FindNextGrenadeLauncherAmmo(int); /* 0x2ac4a0: a fire mode */
 	int GetMaxAmmoCount(int);
 	int GetCurMaxAmmoCount();
-	void EmptyAmmoCountTotal(int);
 	int GetAmmoCount(int);
 	int GetCurAmmoCount();
-	void SetCurFireMode(FIREMODE);
+	bool SetCurFireMode(FIREMODE); /* 0x2fac70 (s2): whether the item has the mode */
 	FIREMODE GetCurFireMode();
 	CZFTSWeapon * GetItemByIndex(int);
 	void Recoil(CZFTSWeapon *);
 	bool Reload(); /* 0x2ab530: 0/1 */
 	void TickReticule(float);
 	bool TickExplosives(float); /* 0x2aa7a0: 0/1 */
-	void TickFlashlight(float);
 	void Apply_LensEffects(bool, CPnt3D *);
 	void PreTick(float);
 	void Tick(float);
@@ -678,11 +673,10 @@ public:
 	float GetCurZoom();
 	int UpdateCurItemReticule();
 	bool CurReticuleTypeChanged();
-	void SetCurReticule();
+	int SetCurReticule(bool force); /* 0x2f65c0 (s2): an argument */
 	int GetReticuleByIndex(int);
 	char * GetItemName(int);
 	zdb::CTexHandle * GetFiremodeGraphic(int);
-	char * GetFiremodeName(int);
 	zdb::CTexHandle * GetIcon(int);
 	int GetSelectedItemNum();
 	void SetBody(CZSealBody *);
@@ -698,11 +692,9 @@ public:
 	bool WeaponIsGrenadeLauncherMode(int); /* 0x2a7a50: 0/1 */
 	bool CurMagHasAmmo(); /* 0x2a7880: 0/1 */
 	void SetCurAccuracy();
-	int GetTotalEnc();
 	CZProjectile * FireGrenade(const CPnt3D *, const CPnt3D *);
 	PlacedExplosive * HandleRemotePlaceExplosive(const CPnt3D *, const CQuat *, zdb::CNode *, zdb::CNode *); /* release: two node arguments ($a3: placed on, $t0: attached to; 0x2b5af8, 0x2b5b28 (release)) */
 	void FillWeaponEnum(int, CZFTSWeapon **);
-	bool CurItemHasFiremodeGraphic();
 	bool WeaponInfoChanged();
 	void HandlePlaceMPBomb(const CPnt3D *);
 	void PickupMPBomb();
@@ -736,17 +728,18 @@ public:
 	/* the release's new members of seal_kit.cpp (zSeal part C) */
 	bool GrenadeLauncherFull(); /* release: new (0x2b6670 (release)); name: the user's decision, row 165 */
 	int GetCurReticule(); /* release: new (0x2b7500 (release)); name: the user's decision, row 166 */
-	static void SolveLobAim(CZSealBody *, const CPnt3D *, const CPnt3D *, CPnt3D *, float); /* release: new (0x2b7f40 (release)); name: the user's decision, row 167; static is a guess (HandleFireWeapon passes the body in $a0) */
+	void SolveLobAim(CZSealBody *, const CPnt3D *, const CPnt3D *, CPnt3D *, float); /* release: new (0x2b7f40 (release)); name: the user's decision, row 167; SOCOM 2 passes the kit in $a0 (0x2f74b0 (s2)) */
 	void FirstTickSetup(); /* release: new (0x2b89a0 (release)); name: the user's decision, row 168 */
 	zdb::IntersectStruct * GetPlacementPos(bool); /* release: new (0x2ba780 (release)); name: the user's decision, row 169 */
 	static float GetLaseDelay(); /* release: new (0x2bf820 (release)); name: the user's decision (sheet 2 row 371) */
 	/* SOCOM 2's new functions (seal_kit.cpp, part 5; s2); as in CZSealBody */
 public:
+	/* s2_proto 0x2f0a20: new; the damage of the player's C4 (SetupExplosionDamage) */
 	float GetC4Damage() const { return m_explosion_damage; } /* 0x2f0a20 */
 	void UpdateScopeModel(); /* 0x2f0a30 */
 	void ShowProjectile(); /* 0x2f0cf0 */
 	int FindItemOfClass(u8); /* 0x2f0d80: a type of CZWeapon::GetIDType; the index, -1 for none */
-	static SEAL_ITEM GetSealItem(EQUIP_ITEM); /* 0x2f0f70: no this */
+	static SEAL_ITEM GetSealItem(EQUIP_ITEM); /* 0x2f0f70: of an item id; no this */
 	void ClearProjectiles(); /* 0x2f1010 */
 	void ThrowGrenadeOnDeath(); /* 0x2f1070 */
 	void ApplyRifleKick(); /* 0x2f1880 */
@@ -756,21 +749,23 @@ public:
 	bool GetShowSwapSlot(); /* 0x2f4450 */
 	bool CurItemShowsAmmo(); /* 0x2f44a0 */
 	bool ItemShowsAmmo(int); /* 0x2f44b0 */
+	void ChangeItemState(u8, u8, int, bool); /* 0x2fc3f0 */
+	zdb::CTexHandle * GetCurIcon(); /* 0x2f60b0 */
 	bool SetItemWithAmmo(int, CZWeapon *, CZAmmo *, int); /* 0x2f4770: the index, both, the magazines */
 	bool CurWeaponIsLauncherMode(); /* 0x2f5740 */
 	bool WeaponIsLauncherMode(int); /* 0x2f5750 */
 	bool WeaponIsM203Mode(int); /* 0x2f5960 */
 	int GetShotsPerTrigger(); /* 0x2f8370 */
 	bool IsReloadDelayActive(); /* 0x2f99a0 */
-	CZBodyAnimBlend *AdvanceLauncherReload(); /* 0x2fa4f0 */
+	void AdvanceLauncherReload(); /* 0x2fa4f0 */
 	void SetReloadDelay(float, bool); /* 0x2fa780 */
 	int GetAmmoCountTotal(int); /* 0x2fb0c0 */
-	u8 FindGrenadeLauncherAmmo(int, CZWeapon *, u8); /* 0x2fb380: an EQUIP_ITEM, read as a byte */
-	bool HasGrenadeLauncherAmmo(); /* 0x2fba60 */
+	int FindGrenadeLauncherAmmo(int, CZWeapon *, u8); /* 0x2fb380: an item id, 0 for none */
+	bool HasGrenadeLauncherAmmo(int); /* 0x2fba60 */
 	void SetPrimaryFireMode(int); /* 0x2fbcb0 */
 	int GetPrimaryFireMode(); /* 0x2fbcc0 */
-	int GetItemIndexWithAmmo(EQUIP_ITEM); /* 0x2fd800: -1 for none */
-	int ResolveItemIndex(int, u8); /* 0x2fd8d0: -1 for the item in hand; 0xff: not turned away for its mode */
+	int GetItemIndexWithAmmo(EQUIP_ITEM) const; /* 0x2fd800: -1 for none */
+	int ResolveItemIndex(int, u8) const; /* 0x2fd8d0: -1 for the item in hand; 0xff: not turned away for its mode */
 	CZFTSWeapon *GetResolvedItem(int); /* 0x2fda90 */
 	CZAmmo *GetItemAmmo(int); /* 0x2fdbe0 */
 	CZAmmo *GetCurItemAmmo(); /* 0x2fdc30 */
@@ -1518,8 +1513,6 @@ public:
 	CZBodyAnimBlend * FlingBody(); /* SOCOM 2: what FlingBodyDelayed left */
 	void FlingBodyDelayed(const CPnt3D *, float, float); /* 0x2bbc30 (s2) */
 	CZBodyAnimBlend * Jump();
-	CZBodyAnimBlend * RaiseBinoculars();
-	CZBodyAnimBlend * LowerBinoculars();
 	CZBodyAnimBlend * AbortPeek();
 	SEAL_STATE PeekBaseState();
 	SEAL_STATE BaseState();
@@ -1622,7 +1615,7 @@ public:
 	bool CanChangeItem(); /* 0x299360: 0/1 */
 	bool CanUseBodyCarry(CZSealBody *); /* 0x299170: PerformProximityActions tests v0 */
 	void AimWeapon();
-	bool Reload(bool pump = false); /* release: returns 0/1 (0x2a58c0 (release)); was the pushed blend. SOCOM 2: pump: a shotgun is pumped, not loaded (guess: the name). port: the default for the callers of part 5 */
+	bool Reload(bool pump); /* release: returns 0/1 (0x2a58c0 (release)); was the pushed blend. SOCOM 2: pump: a shotgun is pumped, not loaded (guess: the name) */
 	bool CanFire(); /* 0x298ad0: 0/1 */
 	bool IsThrowing(bool); /* 0x298a10: 0/1 */
 	bool IsReloading(); /* 0x298930: 0/1 */
@@ -1630,7 +1623,7 @@ public:
 	void ChangeToPistolMode(bool);
 	void ChangeToRifleMode(bool);
 	bool ChangeWeapon(SEAL_ITEM, SEAL_ITEM, bool); /* 0x297060: 0/1; release: the third argument, the kit's m_requested_from_pickup (0x2a3784, CZKit::PreTick 0x2b9770 (release)) */
-	void PostChangeWeapon(SEAL_ITEM, SEAL_ITEM from = (SEAL_ITEM)0); /* the item changed from: only the launcher counts. port: the default for the callers of part 2 */
+	void PostChangeWeapon(SEAL_ITEM, SEAL_ITEM); /* to, from: of the second only the launcher counts */
 	void UpdateHealth(DAMAGE_LOCATION, SEAL_DEATH_TYPE);
 	bool GetHudHitFlag(); /* 0x2941d0: test and clear m_hudwashit */
 	bool HudUpdateViewCone(); /* 0x2941a0: 0/1 in v0 */
@@ -1831,13 +1824,6 @@ public:
 inline CZSealBody *SealOfEntity(CEntity *ent)
 {
 	return ent != NULL && ent->m_type == CEntity::ENT_TYPE_SEAL ? static_cast<CZSealBody *>(ent) : NULL;
-}
-
-/* a weapon's kind of seal item: SOCOM 2's CZFTSWeapon has no m_type, CZKit::GetCurItemType (0x2f0eb0 (s2)) works it out from
- * the weapon's type */
-inline SEAL_ITEM SealItemOf(CZFTSWeapon *weapon)
-{
-	return CZKit::GetSealItem(weapon->GetIDType());
 }
 
 /* DWARF UnitPointData (20 bytes, orders.cpp): a unit's point-out (hand signal) state for its

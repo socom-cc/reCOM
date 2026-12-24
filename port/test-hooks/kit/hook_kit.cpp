@@ -326,7 +326,7 @@ void kitlist(CZSealBody *body, int frame, const char *why)
             continue;
 
         SOCOM_PORT_TRACE("HOOK:   slot %d %s id %d type %d zooms %d mag %d mags %d/%d/%d selectable %d",
-            i, itemname(w), (int)(u8)w->m_ID, (int)SealItemOf(w), (int)w->m_zoommode.size(),
+            i, itemname(w), (int)(u8)w->m_ID, (int)CZKit::GetSealItem(w->m_ID), (int)w->m_zoommode.size(),
             k.m_reloads[i][k.m_currentmag[i]], k.m_reloads[i][0], k.m_reloads[i][1], k.m_reloads[i][2],
             (int)k.isSelectableItem(i));
     }

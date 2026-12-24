@@ -527,7 +527,8 @@ int CAiSNoAmmo::Tick(float, CSealCtrlAi *ai)
 	u32 phase = m_substate;
 	CZFTSWeapon *weapon = NULL;
 	CZAmmo *ammo = NULL;
-	body->m_kit.GetWeapon(0, &weapon, &ammo);
+	weapon = body->m_kit.GetItemByIndex(0);
+	ammo = body->m_kit.GetItemAmmo(0);
 
 	switch (phase)
 	{

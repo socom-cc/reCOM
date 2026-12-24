@@ -2383,8 +2383,7 @@ void CSealCtrlAi::UpdateViewCone()
 	CZSealBody* seal = static_cast<CZSealBody *>(m_entity);
 	f32 zoom = 1.0f;
 	CZFTSWeapon* weapon = NULL;
-	CZAmmo* ammo;
-	seal->m_kit.GetCurWeapon(&weapon, &ammo);
+	weapon = seal->m_kit.GetCurItem();
 
 	if (weapon != NULL)
 	{

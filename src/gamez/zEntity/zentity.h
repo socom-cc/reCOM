@@ -159,7 +159,8 @@ public:
 	CPnt3D m_velW; // World-relative velocity /* release: moved from +0x2c to +0x38 (UpdateNextPosition 0x1f3790 (release)) */
 	CPnt3D m_velR; // Angular-relative velocity? /* release: moved from +0x38 to +0x44 (the prototype's padding before the 16-aligned m_quat; ComputeNextPosition 0x1f383c (release)) */
 	CQuat m_quat; // Rotation /* +0x50 in both, and every later member unchanged */
-	CPnt3D m_next_velw; // Model-relative wish velocity /* SOCOM 2: moved from +0x60 to +0x64; what the four bytes at +0x60 are is open (the constructor leaves them, no reader found) */
+	f32 m_velPitch; // Speed the head pitches at /* SOCOM 2: new, +0x60: radians per second, CSealCtrl::TickAimPitch (0x2cfbc0 (s2)) stores it, CZKit::TickReticule (0x2f9d1c (s2)) reads it; the constructor leaves it. guess: the name */
+	CPnt3D m_next_velw; // Model-relative wish velocity /* SOCOM 2: moved from +0x60 to +0x64 */
 	CQuat m_next_quat; // Next wish rotation
 	CMatrix m_next_matrix; // Next wish transformation
 	

@@ -672,7 +672,7 @@ void CWeaponSel::OnClose()
 	m_selectionback[3].On();
 	m_openstate = 6;
 	m_parent->m_usehudret = false;
-	owner->m_kit.SetCurReticule();
+	owner->m_kit.SetCurReticule(false);
 	m_hotswapL1text.Off();
 	m_hotswapL2text.Off();
 	m_weaponname.Off();
@@ -1344,7 +1344,7 @@ void CWeaponSel::PlaceWeaponText()
 		m_magcount.Load(0.800000012f /* 0x3f4ccccd */, tempstr, m_myfont, ix, (s32)(y + 14.0f));
 	}
 
-	CZFTSWeapon* weapon = kit->GetItemByIndex(m_current_item);
+	CZFTSWeapon* weapon = kit->GetResolvedItem(m_current_item);
 
 	if (weapon->m_ID == EQUIP_ITEM::DESIGNATOR)
 	{

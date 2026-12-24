@@ -342,7 +342,7 @@ void CameraZoom::OnGoal()
 	if (!m_iszoom)
 		return;
 
-	m_seal->m_kit.SetCurReticule();
+	m_seal->m_kit.SetCurReticule(true);
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("ZOOM: camera zoom %.2f reached", m_goal);
 #endif

@@ -76,7 +76,7 @@ In `CreateVisuals` two w components that the target leaves unset are 0 in ours.
   (0x27e660) included; that function's calls came with `zRender`.
 - `zTexture` (`ztex.h`): the two declarations of `FreeStorage`.
 - `zSeal` (`seal_kit.cpp`): `CZKit::Init` and `Apply_LensEffects` set the colour in `CVisual` and the switch in
-  `Particle`. They still do what the release does; no mark.
+  `Particle`; no mark. (What SOCOM 2 does there came with `stage4-zSeal.md`, part 5.)
 
 ## Checks
 
@@ -110,7 +110,7 @@ In `CreateVisuals` two w components that the target leaves unset are 0 in ours.
 
 - `zAnim`: `zAnimParticleSourceTick` (0x1e30d0) sets `m_tint_index` (flag 0x100000) and `m_perturb_local`
   (flag 0x80000); `zAnimTrueColorScaleTick` (0x1e0bf0) and `zAnimScaleColorTick` (0x1e0e80) are to be written.
-- `zSeal`: in SOCOM 2 `Apply_LensEffects` (0x2f8fc0) fades to white in 0.25 s when the effects go off, and
+- `zSeal` (done, `stage4-zSeal.md` part 5): in SOCOM 2 `Apply_LensEffects` (0x2f8fc0) fades to white in 0.25 s when the effects go off, and
   the particles' switch is on then and off when they go on. `Init` does not set it. An exactly
   white tint is the neutral one in SOCOM 2 and is switched off by the next `TickLensTint`; the release drew grey with it.
 - `zVisual`: its own use of the colour scales is still the release's.

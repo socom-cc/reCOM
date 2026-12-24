@@ -1436,6 +1436,7 @@ void CSealCtrl::TickAimPitch(float dT, float pitch)
 	CZSealBody *body = static_cast<CZSealBody *>(m_entity);
 	CharacterDynamics *dyn = body->GetDynamics();
 	bool prone = body->m_state == 2;
+	f32 before = m_aimPitch;
 	f32 max;
 	f32 min;
 
@@ -1504,6 +1505,7 @@ void CSealCtrl::TickAimPitch(float dT, float pitch)
 		aim_recentre_state = 0;
 
 	body->RotateHead(m_aimPitch, 0.0f);
+	body->m_velPitch = (before - m_aimPitch) / dT; /* SOCOM 2, the end of 0x2cfbc0 (s2): CZKit::TickReticule reads it */
 #ifdef SOCOM_PORT
 	{
 		static s32 traced;

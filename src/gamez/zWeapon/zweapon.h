@@ -47,17 +47,15 @@ enum class ENCUMBRANCE : unsigned char /* DWARF byte_size 1 */
 
 enum class EQUIP_ITEM : unsigned char /* DWARF byte_size 1; zai.h declares it opaquely */
 {
-	/* SOCOM 2: the types (EQUIP_*), which GetIDType returns, have new values and there are four more; MELEE is gone. The items
-	   keep SOCOM 1's numbers, but BINOCULARS and OLD_NVG_ID, which GetWeaponId returns: its data gives the numbers, and some
-	   numbers name another item there (186 is a missile). guess: the four new names, after the texts of GetIDTypeName */
+	/* SOCOM 2: the types (EQUIP_*), which GetIDType returns, have new values and there are four more; MELEE is gone. Of the items
+	   the pistols 14 to 16, BINOCULARS and OLD_NVG_ID (which GetWeaponId returns), DETONATOR, DOUBLE_AMMO_LOAD and the new ones have
+	   the numbers of its data (weapons.rdr's ID); TASER, F18_MISSILE and the names with nothing in the data keep SOCOM 1's. The flashlight,
+	   the restraints, the old designator and the knife are gone. guess: the new items' names, after the data's InternalName, and the four new names, after the texts of GetIDTypeName */
 	EQUIP_NONE = 0xff,
 
 	// Pistols
 	EQUIP_PISTOL = 4,
-	GLOCK18 = 1,
-	MARK23,
-	MARK23SD,
-	FIVE_SEVEN,
+	FIVE_SEVEN = 4,
 	BERETTA,
 	P226,
 	DESERT_EAGLE,
@@ -65,6 +63,9 @@ enum class EQUIP_ITEM : unsigned char /* DWARF byte_size 1; zai.h declares it op
 	CHINESE_TYPE_59,
 	CROATIAN_HS95,
 	DESIGNATOR,
+	GLOCK18 = 14, /* 1 to 3 in SOCOM 1 */
+	MARK23,
+	MARK23SD,
 
 	// SMGs
 	EQUIP_SMG = 31,
@@ -90,6 +91,7 @@ enum class EQUIP_ITEM : unsigned char /* DWARF byte_size 1; zai.h declares it op
 	M14,
 	M4A1_CARBINE_M203,
 	M4A1_CARBINE_SILENCED,
+	F2000,
 
 	// Shotguns
 	EQUIP_SHOTGUN = 81,
@@ -122,6 +124,8 @@ enum class EQUIP_ITEM : unsigned char /* DWARF byte_size 1; zai.h declares it op
 	PHOS_GRENADE,
 	TEARGAS_GRENADE,
 	HE_GRENADE,
+	RED_SMOKE_GRENADE,
+	CHEM_LIGHT,
 
 	// Heavy weapons
 	EQUIP_HEAVYWEAPON = 141,
@@ -131,6 +135,8 @@ enum class EQUIP_ITEM : unsigned char /* DWARF byte_size 1; zai.h declares it op
 	
 	// Launchers
 	EQUIP_LAUNCHER = 145,
+	LAW = 145,
+	RPG_LAUNCHER,
 
 	// Explosives
 	EQUIP_EXPLOSIVE = 151,
@@ -140,6 +146,8 @@ enum class EQUIP_ITEM : unsigned char /* DWARF byte_size 1; zai.h declares it op
 	MPBOMB,
 	F18_MISSILE,
 	EXPLODING_BARREL,
+	SATCHEL_EXPLOSION,
+	PMN_MINE,
 
 	// Melee weapons
 	TASER = 161,
@@ -158,17 +166,16 @@ enum class EQUIP_ITEM : unsigned char /* DWARF byte_size 1; zai.h declares it op
 
 	// Launched missiles
 	EQUIP_LAUNCHED_MISSILE = 185,
+	LAW_HEAT = 185,
+	RPG,
 
 	// Equipment
 	EQUIP_EQUIPMENT = 190,
-	FLASHLIGHT = 181,
 	BINOCULARS = 190,
-	RESTRAINTS = 183,
 	OLD_NVG_ID = 191,
-	OLD_DESIGNATOR = 185,
-	KNIFE,
-	DETONATOR,
-	DOUBLE_AMMO_LOAD,
+	DETONATOR = 193, /* 187 in SOCOM 1 */
+	DOUBLE_AMMO_LOAD, /* 188 in SOCOM 1 */
+	THERMAL_SCOPE,
 
 	// Armor
 	EQUIP_ARMOR = 201,

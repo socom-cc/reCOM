@@ -1059,7 +1059,7 @@ void CHUD::ZoomOut()
 	if (seal == NULL)
 		return;
 
-	seal->m_kit.SetCurReticule();
+	seal->m_kit.SetCurReticule(false);
 
 	if (item != NULL)
 	{
@@ -1127,7 +1127,7 @@ void CHUD::ZoomIn()
 	if (seal == NULL)
 		return;
 
-	seal->m_kit.SetCurReticule();
+	seal->m_kit.SetCurReticule(false);
 	CZFTSWeapon* item = seal->m_kit.GetCurItem();
 
 	if (item != NULL && item->m_ID == EQUIP_ITEM::DESIGNATOR)
@@ -1321,7 +1321,7 @@ void CHUD::SetupFiremode(CZSealBody *seal)
 	if (kit == NULL || kit->GetCurItem() == NULL)
 		return;
 
-	if (!kit->CurItemHasFiremodeGraphic() || !(kit->GetCurZoom() <= 1.5f)) /* ELF: c.le.s */
+	if (!kit->CurItemShowsAmmo() || !(kit->GetCurZoom() <= 1.5f)) /* ELF: c.le.s */
 	{
 		m_firemode.SetUV(0.0f, 0.0f, 0.0f, 0.0f);
 		m_firemode.Load(0.0f, 0.0f, 0.0f, 0.0f, m_firemodetex);
@@ -1367,10 +1367,12 @@ void CHUD::SetupFiremode(CZSealBody *seal)
 		}
 		else if (mode > FIREMODE::AUTOFIRE)
 		{
-			zdb::CTexHandle *icon = kit->GetFiremodeGraphic((int)mode - 3);
+			/* SOCOM 2: the mode is the launched grenade's item number */
+			int grenade = kit->GetItemIndexWithAmmo((EQUIP_ITEM)(u8)mode);
+			zdb::CTexHandle *icon = kit->GetFiremodeGraphic(grenade);
 			m_firemode.SetUV(0.0500000008f /* 0x3d4ccccd */, 0.0f, 1.0f, 1.0f);
 			m_firemode.Load(left, top + 16.0f, icon);
-			const char *name = kit->GetFiremodeName((int)mode - 3);
+			const char *name = grenade != -1 ? kit->GetItemName(grenade) : NULL;
 
 			if (name != NULL)
 				m_firemodename.Load(0.800000012f /* 0x3f4ccccd */, name, m_myfont, (s32)(textx + 0.5f), (s32)texty);

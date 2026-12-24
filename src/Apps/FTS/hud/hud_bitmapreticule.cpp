@@ -589,7 +589,12 @@ void BitmapReticule::HudTick(float dT)
 		if (!hud->m_usehudret || !hud->m_hudretchanged)
 		{
 			if (seal->m_kit.CurReticuleTypeChanged())
-				ChangeReticule(seal->m_kit.UpdateCurItemReticule());
+			{
+				/* interim: this HUD still has SOCOM 1's numbers; SOCOM 2's kit gives the binoculars 7 (6 here)
+				 * and the designator 9 (8 here) */
+				int reticule = seal->m_kit.UpdateCurItemReticule();
+				ChangeReticule(reticule == 7 ? 6 : reticule == 9 ? 8 : reticule);
+			}
 		}
 		else
 		{
@@ -651,6 +656,8 @@ void BitmapReticule::UpdateColor()
 	if (seal == NULL || !seal->m_isAlive)
 		return;
 
+	seal->m_reticle_distSq = 100000.0f; /* SOCOM 2, 0x4d6078 (s2): what C4 can be put on, below */
+
 	if (m_rettype == 5)
 	{
 		r = SCOPED_RED;
@@ -666,13 +673,29 @@ void BitmapReticule::UpdateColor()
 		bool visible = false;
 		bool friendly = false;
 		CZFTSWeapon* item = seal->m_kit.GetCurItem(); /* release: new (0x3ef3b8 (release)) */
+		zdb::IntersectStruct* di = seal->GetReticuleDi();
+
+		/* SOCOM 2, 0x4d6134 .. 0x4d6334 (s2): the squared distance from the seal's middle to an object under the
+		 * reticule that his C4 would break */
+		if (di != NULL && di->m_node != NULL && di->m_node->m_nodeEx != NULL
+			&& di->m_node->m_nodeEx->IsAlive(seal->m_kit.GetC4Damage()))
+		{
+			CPnt3D at = CPnt3D::zero;
+			CPnt3D zero = CPnt3D::zero;
+			CPnt3D d;
+			seal->PartInSpace(seal->GetRootPart(), &zero, &at, NULL);
+			seal->m_quat.Apply(&at, &at, 1);
+			at.Add(seal->GetPosW(), &at);
+			di->m_pos.Sub(&at, &d);
+			seal->m_reticle_distSq = d.x * d.x + d.y * d.y + d.z * d.z;
+		}
 
 		if (item != NULL && (u8)item->m_ID == 151)
 		{
 			zdb::CNode* node = seal->m_last_reticule.m_node;
 			zdb::CNodeEx* ext = node != NULL ? node->m_nodeEx : NULL;
 
-			if (ext != NULL && ext->IsAlive())
+			if (ext != NULL && ext->IsAlive(seal->m_kit.GetC4Damage()))
 			{
 				r = color_alive.x;
 				g = color_alive.y;

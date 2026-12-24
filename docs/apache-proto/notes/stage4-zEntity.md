@@ -93,7 +93,7 @@ gets 60 (was 60 more), and without a point nothing happens. The type is a whole 
   clears `m_check_player_collision` and `m_can_be_pushed` for the port, because the release left them to the heap. `CEntity`'s constructor
   sets both now, so these two lines have to go when zSeal is worked. Until then the new default does not reach a seal, and only a
   seal reads the flags.
-- zSeal, about pickups: `PickupAmmo` (0x2f3ff8) also acknowledges own entries that were taken; `CanPickupNetItem` (0x2d9548) calls
+- zSeal, about pickups: `CanPickupNetItem` (0x2d9548) calls
   `CleanupAmmoPickup` once more; `CreateNetAmmoPickup` (0x2d97c0) keeps the drop animation in the box; `CAiSGrenade` (0x29c74c) and
   `CAiSPickup` (0x329568) compare `GetId()`, ours `m_id`; `PlantSatchel` (0x2da530) makes a pickup of type 9; `SensorTick` (0x300e10)
   writes the rate too.
