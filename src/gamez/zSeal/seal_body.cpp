@@ -980,17 +980,7 @@ bool CZSealBody::IsChangingStance()
 }
 
 /* release 0x287500: new; name: the user's decision, row 147 */
-/* SOCOM 2: removed; with its message. Kept for DMENetInitPacketHandler (fts_remote.cpp, zFTS), which still calls it */
-int CZSealBody::DMENetInit(s16 value, u8 arg, CPnt3D *vec)
-{
-	/* 0x287500 (release): empty, returns 0; the receiver of the DMENetInit message
-	 * (DMENetInitPacketHandler 0x205e10 (release), zFTS). guess: the parameter types, from the
-	 * handler's loads (lh, lbu, a vector on its stack) */
-	(void)value;
-	(void)arg;
-	(void)vec;
-	return 0;
-}
+/* SOCOM 2: removed; with its message (it did nothing) */
 
 /* release 0x287470: new; name: the user's decision, row 146 */
 /* s2_proto 0x2c4d90: deviating; source unchanged; IsCurrentBlend is called (was inline) */
@@ -5674,27 +5664,26 @@ CZBodyAnimBlend * CZSealBody::AlignToRestrainBuddy(CZSealBody *buddy)
 
 /* @socom-skeleton stub RestrainBuddy__10CZSealBodyFP10CZSealBody */
 /* release 0x279ff0: deviating; only an AI victim that can push the restrained state (CanPushAiState); the push is not critical and sets option bit 31 too; the victim's cached position refreshed and its root stops blending; the restrainer's top stops homing and it cuts with ClearToBase (was ClearStack(1, true)); BodySetState virtual */
-/* s2_proto 0x2b55d0: deviating; the captive is pushed into the hostage state with this seal as its captor (interim: still SOCOM 1's restrained state, below); no camera callback; whether it can is asked of CanRestrain; the items were dropped at the surrender */
+/* s2_proto 0x2b55d0: deviating; the captive is pushed into the hostage state, phase 3, with this seal as its captor; no camera callback; whether it can is asked of CanRestrain; the items were dropped at the surrender */
 CZBodyAnimBlend * CZSealBody::RestrainBuddy(CZSealBody *victim)
 {
 	/* 0x26eb70 (ExecuteAction_ApplyRestraint): the victim gets the "Restrained anim set" (also
 	 * its default set), is no longer restrainable; an AI victim keeps that set
-	 * (m_nobindanimset) and is pushed into STATE_RESTRAINED (critical) with the restrainer's
-	 * team; its blends go down to the base, it plays anim 26 and ReceiveRestraints (state 2),
+	 * (m_nobindanimset) and is pushed into the hostage state, phase 3, with this seal as its
+	 * captor; its blends go down to the base, it plays anim 26 and ReceiveRestraints (state 2),
 	 * is linked with the restrainer, restrained, drops its items, hangs its root on the
 	 * restrainer's root and moves onto the restrainer's node. The restrainer's blends go down
 	 * to the base, it plays ApplyRestraints (state 0, the controller told). v0 = the
 	 * ApplyRestraints blend (the top without a victim). CheckAnim ends it (DetachBody).
 	 * ELF quirk kept: the victim's controller is not NULL-tested. Port deviation: a top state
-	 * that is not STATE_RESTRAINED, which the ELF writes through NULL, is skipped. */
+	 * that is not STATE_HOSTAGE, which the ELF writes through NULL, is skipped. */
 	if (victim == NULL)
 		return m_blends.Top();
 
-	/* the release (0x27a024 (release)): only an AI victim that can take the restrained state.
-	 * interim: SOCOM 2 asks CanRestrain(3) (0x298ce0 (s2)), which needs its state masks (part 8) */
+	/* the release (0x27a024 (release)): only an AI victim that can take the restrained state */
 	CSealCtrlAi *ai = static_cast<CSealCtrl *>(victim->m_control)->GetSealCtrlAi(); /* not NULL-tested, as the ELF */
 
-	if (ai == NULL || !ai->CanPushAiState(STATE_RESTRAINED))
+	if (ai == NULL || !ai->CanRestrain(3))
 		return m_blends.Top();
 
 	AnimSet *restrained = NULL;
@@ -5718,22 +5707,13 @@ CZBodyAnimBlend * CZSealBody::RestrainBuddy(CZSealBody *victim)
 	{
 		ai->m_nobindanimset = 1;
 
-		/* interim, until the state masks and the hostage state's phases are SOCOM 2's (part 8): there PushHostageState(3, 0)
-		 * (0x298a60 (s2)) and SetCaptor(this, 1) on the state (0x3353a0 (s2)) */
-		if (ai->PushAiState(STATE_RESTRAINED, false)) /* the release: not critical (was true) */
+		if (ai->PushHostageState(3, 0) != NULL)
 		{
-			/* 0x26ecb8: the top state is not NULL-tested; one that is not STATE_RESTRAINED
-			 * the ELF writes through NULL (port: skipped, a NULL write GCC -O3 turns into a
-			 * trap; always STATE_RESTRAINED right after the push) */
+			/* ELF: a top state of another type is written through NULL (port: skipped) */
 			CAiState *state = ai->GetAiState();
 
-			if (state->m_state == STATE_RESTRAINED)
-			{
-				state->m_option_flags |= 0x80000000; /* release (0x27a18c (release)): option bit 31 too */
-				state->m_option_flags |= 2;
-				static_cast<CAiSRestrained *>(state)->m_team = m_team; /* +0x28 the restrainer's team */
-				state->m_setup = 1;
-			}
+			if (state->m_state == STATE_HOSTAGE)
+				static_cast<CAiSHostage *>(state)->SetCaptor(this, true);
 		}
 	}
 
@@ -5744,7 +5724,6 @@ CZBodyAnimBlend * CZSealBody::RestrainBuddy(CZSealBody *victim)
 	m_carry = victim;
 	victim->m_restrained = 1;
 	victim->m_restrainable = 0;
-	victim->DropAllItems(); /* interim: gone in SOCOM 2, where only who has surrendered (delayed_dropitems) or a hostage gets here */
 	victim->GetRootPart()->m_parent = GetRootPart();
 	CPnt3D *pos = (CPnt3D *)&GetNode()->m_matrix.m_matrix[3][0];
 	victim->GetNode()->SetPosition(pos->x, pos->y, pos->z);
@@ -5904,66 +5883,7 @@ void CZSealBody::AdrenalineIncr(float incr)
 
 /* @socom-skeleton stub FindValidReticleGotoLoc__10CZSealBodyFPi */
 /* release 0x2798d0: deviating; source unchanged; GetPosW reads CEntity's cached m_posW (zEntity); m_aim_point at the release's offset */
-/* s2_proto: removed; its callers look for the place themselves. Interim: the orders menu (orders.cpp, Apps/FTS) still calls it */
-bool CZSealBody::FindValidReticleGotoLoc(int *loc)
-{
-	/* 0x26e700 (the orders menu's moving orders): a walkable cell at the aim point - walking
-	 * back towards the seal 10 units a step (at most 100 steps, one more once within 15 of the
-	 * seal) past cells off the map, of soil 0 / 8 / 9 / 10, linked (a cell link), or whose centre is above
-	 * the point. *loc = the last point's cell, packed ((map id << 26) | (x << 13) | y). ELF:
-	 * always 1 (the last point's cell even when none was valid) */
-	*loc = 0;
-	CPnt3D aim = m_aim_point;
-	CPnt3D pos = *GetPosW();
-	CPnt3D dir;
-	aim.Sub(&pos, &dir);
-	dir.Normalize();
-	dir.Scale(10.0f, &dir);
-	CPnt3D point = aim;
-	point.Sub(&dir, &point);
-	s32 tries = 100;
-
-	while (true)
-	{
-		CAiMapLoc cell;
-		bool valid = false;
-
-		if (AiMaps.GetLocation(&point, cell))
-		{
-			CAiCell *c = AiMaps.GetCell(cell);
-
-			if (c != NULL)
-			{
-				u32 soil = c->m_soil;
-
-				if (soil != 0 && soil != 10 && soil != 8 && soil != 9 && !c->m_link)
-				{
-					CPnt3D centre;
-					AiMaps.GetCellCenter(cell, &centre);
-
-					if (centre.y <= point.y)
-						valid = true;
-				}
-			}
-		}
-
-		if (valid)
-			break;
-
-		if (tries-- <= 0)
-			break;
-
-		point.Sub(&dir, &point);
-
-		if ((f32)fabs(point.z - pos.z) + (f32)fabs(point.x - pos.x) < 15.0f)
-			tries = 1;
-	}
-
-	CAiMapLoc last;
-	AiMaps.GetLocation(&point, last);
-	*loc = (s32)(((u32)last.m_mapid << 26) | ((u32)last.x << 13) | (u32)last.y);
-	return true;
-}
+/* s2_proto: removed; its callers look for the place themselves; SOCOM 1's orders menu has it as a helper (orders.cpp) */
 
 /* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
 /* s2_proto 0x2b59f0: new; library instance; std::vector<AnimSet*>: iterator operator!= */

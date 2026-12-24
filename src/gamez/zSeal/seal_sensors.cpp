@@ -362,7 +362,7 @@ private:
 
 /* @socom-skeleton stub PreTick__11CSealCtrlAiFfPv */
 /* release 0x2c4910: deviating; every 1.5 s outside a network game: the awake AIs of the player's target list that may snooze (not nosnooze, not in ladder mode 7, not seen in the player's view cone, outside the bubbles of 400 around the player and the leader of unit 3, 300 above / 50 below) sorted by distance, and the snoozing ones beyond 200 not in view sorted too; the nearest snoozers wake while the awake are under the limit (active_limit lowered by the nosnooze AIs over the mission's nosnooze_limit), then the farthest awake snooze down to it; the aware counters refreshed 3 frames later; the old pass, its radii and debug dumps gone */
-/* s2_proto 0x3031e0: deviating; an AI of a group stays awake as a nosnooze one does; the leader's bubble gives a distance only when there is a leader, and a point above or below a bubble gives its own; the frame's counts of the pool are cleared in PostTick; at the end the groups' tick (interim (part 8)) */
+/* s2_proto 0x3031e0: deviating; an AI of a group stays awake as a nosnooze one does; the leader's bubble gives a distance only when there is a leader, and a point above or below a bubble gives its own; the frame's counts of the pool are cleared in PostTick; at the end the groups' tick */
 bool CSealCtrlAi::PreTick(float dT, void *)
 {
 	/* 0x2b3880 (task ai_pre_tick): see the mark (the release's pass). Then the per-frame
@@ -441,7 +441,7 @@ bool CSealCtrlAi::PreTick(float dT, void *)
 					awakeCount++;
 
 					/* a nosnooze AI, one in ladder mode or one of a group is counted and stays awake */
-					if (ai->m_nosnooze || ai->m_mode == 7 || ai->m_group != 0 /* interim (part 8): ai->GetGroup() != NULL */)
+					if (ai->m_nosnooze || ai->m_mode == 7 || ai->GetGroup() != NULL)
 					{
 						nosnooze_count++;
 						continue;
@@ -553,7 +553,7 @@ bool CSealCtrlAi::PreTick(float dT, void *)
 	aiSnoozingCount = 0;
 	aiSleepingCount = 0;
 	aiActiveCount = 0;
-	/* interim (part 8): CAiGroup::TickAll(dT) (0x33f9f0 (s2)) here; there are no groups yet */
+	CAiGroup::TickAll(dT); /* SOCOM 2: the groups' frame (0x303cd4 (s2)) */
 	return false;
 }
 
@@ -1041,12 +1041,7 @@ static void fetch_pickup(CSealCtrlAi *ai, CPickup *p)
 	CAiState *state = ai->GetAiState();
 	CAiSPickup *top = state != NULL && state->m_state == STATE_PICKUP ? static_cast<CAiSPickup *>(state) : NULL;
 
-	/* unchecked, as the ELF: the new state is on top. Interim (part 8): the target's one call, top->SetPickup(p, 1); the
-	 * state still has SOCOM 1's members */
-	top->m_pickup = p;
-	top->m_pickup_id = p->m_id;
-	top->m_take = 1;
-	top->m_setup = 1;
+	top->SetPickup(p, 1); /* unchecked, as the ELF: the new state is on top */
 }
 
 /* s2_proto 0x301f90: new; whether the ammo box is of no use to him: only a satchel charge (152) is, which he has none of or none left of. He goes to fetch that. Quirk kept: true ends SensePickups' walk, so a box he does not want hides what comes behind it */
@@ -1717,80 +1712,17 @@ void CSealCtrlAi::EnemyCallout(CEntity *ent, CEntity *listener)
 
 /* @socom-skeleton stub SensorTick__11CSealCtrlAiFf */
 /* release 0x2c14a0: deviating; source unchanged; the event queue's offsets (CSealCtrlAi's layout) */
-/* s2_proto 0x300830: deviating; the targets, then the current target is asked whether it is valid and the answer dropped. Interim (part 8): the events' sight lines first, while HandleEvent still asks for them; SOCOM 2 has none */
+/* s2_proto 0x300830: deviating; the targets, then the current target is asked whether it is valid and the answer dropped. No events' sight lines */
 void CSealCtrlAi::SensorTick(float dT)
 {
-	/* 0x2b0d20: events that asked for a sight line read it here (visibility under 0.25:
-	 * state 1 / data 16, else state 3), then the targets (CSealCtrl::SensorTick) */
-	if (m_eventQueue.m_diRequested)
-	{
-		for (std::list<CAiEventHandle>::iterator i = m_eventQueue.begin(); i != m_eventQueue.end(); ++i)
-		{
-			if ((u8)i->m_state != 2)
-				continue;
-
-			CDiPool::dir* d = (CDiPool::dir *)i->m_data;
-
-			if (d == NULL || d->m_state != 4)
-				continue;
-
-			f32 v = ComputeVisibility(_diPool.Take(d), (zdb::CNode *)NULL);
-			i->m_data = 0;
-
-			if (v < 0.25f)
-			{
-				i->m_state = 1;
-				i->m_data = 16;
-			}
-			else
-			{
-				i->m_state = 3;
-			}
-		}
-
-		m_eventQueue.m_diRequested = false;
-	}
-
+	/* 0x2b0d20: the targets (CSealCtrl::SensorTick) */
 	CSealCtrl::SensorTick(dT);
 	(void)m_target.IsTargetValid();
 }
 
 /* @socom-skeleton stub RegisterCanSee__11CSealCtrlAiFRiPC6CPnt3D */
 /* release 0x2c12c0: deviating; source unchanged; GetTargetPosW's vtable slot (+0x30, was +0x2c: CEntity's new slots) and the pool's address */
-/* s2_proto: removed; an event is seen or not by where it is, no sight line is asked for. Interim (part 8): HandleEvent still calls it */
-bool CSealCtrlAi::RegisterCanSee(int &handle, const CPnt3D *pos)
-{
-	/* 0x2b0b40 (HandleEvent): a sight line from the seal's target point to pos is queued in
-	 * the pool (a special request, no target node) or the queued one moved there; handle
-	 * keeps the request (SensorTick reads it). Always 1. */
-	CEntity *me = m_entity;
-	CPnt3D tail;
-	me->GetTargetPosW(&tail);
-	CDiPool::dir *d = (CDiPool::dir *)handle;
-
-	if (d == NULL)
-	{
-		d = _diPool.Alloc();
-
-		if (d != NULL)
-		{
-			d->Set(&tail, pos, me, NULL, NULL);
-			d->m_special = 1;
-			_diPool.m_active.push_back(d);
-			handle = (int)d;
-		}
-	}
-	else
-	{
-		d->m_tail = tail;
-		d->m_tip = *pos;
-		d->m_node = NULL;
-		d->m_special = 1;
-		d->m_target = NULL;
-	}
-
-	return true;
-}
+/* s2_proto: removed; an event is seen or not by where it is, no sight line is asked for */
 
 /* release 0x2c0e40: new; name: the user's decision (sheet 2 row 373, SampleCellCover); over the cell and its eight walkable neighbours (CAiMap::GetNeighbor, inline in the release): the mean of 0.25 x (m_shadow + 1) into *shade and the share of m_inside cells into *inside; nothing written without the map or the cell */
 /* s2_proto 0x33cdd0: deviating; compiler only; GetNeighbor in line with CAiMap::GetMapId, GetCell and CAiCell::IsWalkable called */

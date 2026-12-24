@@ -121,6 +121,7 @@ public:
 
 	static CMatrix m_stack[64];
 	static CMatrix* m_top;   /* 0x474e7c: the current matrix; starts one below m_stack (0x4d7920) */
+	static CMatrix* Top() { return m_top; } /* 0x3334d0 (s2) */
 	static int m_pointer;    /* 0x474e78: the depth as an index (+1 / -1 per push / pop), starts at -1 */
 
 	/* One byte (no DWARF; the name is the port's): set when this object pushed a matrix. The

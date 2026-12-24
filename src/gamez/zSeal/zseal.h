@@ -316,10 +316,7 @@ enum class SEAL_VALVE
 	VALVE_ALIVE,
 	VALVE_AWARE,
 	VALVE_MAX,
-	VALVE_ERROR,
-	/* interim (parts 8, 9): SOCOM 1's hold-fire and shot-at valves (its numbers were HOLDFIRE 0, SHOTAT 1, ALIVE 2, AWARE 3) */
-	VALVE_HOLDFIRE,
-	VALVE_SHOTAT
+	VALVE_ERROR
 };
 
 enum class AiSig
@@ -1392,7 +1389,6 @@ public:
 	bool IsJumping() const; /* 0x287350 (release); row 144 */
 	bool IsLandingFromFall() const; /* 0x2873e0 (release); row 145 */
 	bool IsFalling() const; /* 0x287470 (release); row 146 */
-	int DMENetInit(s16, u8, CPnt3D *); /* 0x287500 (release); row 147 (empty, returns 0) */
 	bool IsBlendInStack(AnimType); /* 0x288720 (release); row 148 */
 	bool AddWeapon(SEAL_ITEM); /* bool: 0x256e90 */
 	void UpdateLODFlags();
@@ -1523,7 +1519,6 @@ public:
 	CZBodyAnimBlend * RestrainBuddy(CZSealBody *);
 	bool Action(AnimType, int, CZBodyPart *, int); /* SOCOM 2: the action node's and the result parent's part numbers around the part itself */
 	CAiDecay * Adrenaline();
-	bool FindValidReticleGotoLoc(int *); /* 0x26e700: v0 = 1 */
 	CharacterDynamics * GetDynamics();
 	AnimType GpAnim(AnimType, SEAL_ITEM);
 	AnimType FPAnim(AnimType, SEAL_ITEM); /* 0x2c9280 (s2) */
@@ -1994,7 +1989,7 @@ public:
 	CPnt3D m_look_bias; /* +0x40 (s2) */
 	u32 m_look_flags; /* +0x4c (s2) */
 
-	Rfloat m_scan_angle; /* +0x50 (s2) */
+	f32 m_scan_angle; /* +0x50 (s2): the greatest angle to either side */
 	CAiTimer m_scan_timer; /* +0x54 (s2) */
 	f32 m_scan_limits; /* +0x60 (s2) */
 
@@ -2139,7 +2134,7 @@ public:
 	void ModifyLookFlags(unsigned int, unsigned int);
 	void SetScanAngle(float);
 	void SetScanRate(float);
-	void SetDefaultLookParams(AI_LOOK);
+	void SetDefaultLookParams(AI_LOOK, bool typeChanged); /* 0x334970 (s2): the type of the look is another than before */
 	bool SetLookPosW(AI_LOOK, const CPnt3D *); /* 0x2e4600: 0 under a higher look */
 	bool SetLookDirW(AI_LOOK, const CPnt3D *, bool);
 	bool SetLookDirW(AI_LOOK, CAiMap::DIR);
@@ -2201,9 +2196,9 @@ public:
 	/* SOCOM 2's new functions of the later parts (s2); as in CZSealBody */
 	bool IsActionButtonDown(); /* 0x2d0160 */
 	static void SetControlsEnabled(bool); /* 0x2d3910: no this; its readers: PreTick, Tick and PostTick */
-	float GetLookDot(); /* 0x3343a0 (part 8) */
-	bool LookAtCell(AI_LOOK, const CAiMapLoc *); /* 0x334720 (part 8) */
-	bool SetLookTarget(AI_LOOK, CEntity *); /* 0x334840 (part 8) */
+	float GetLookDot(); /* 0x3343a0 (s2) */
+	bool LookAtCell(AI_LOOK, const CAiMapLoc *); /* 0x334720 (s2) */
+	bool SetLookTarget(AI_LOOK, CEntity *); /* 0x334840 (s2) */
 	static float GetSightingScore(CEntity *, const CTarget *); /* 0x33d150: no this */
 };
 
@@ -2371,7 +2366,7 @@ extern CAiRange look_range; /* seal_ai.cpp's (0x51ff40 (release)) */
 extern CAiRange sleep_range; /* seal_ai.cpp's (0x5be3f0 (s2)) */
 extern float ai_skill_scale; /* seal_ai.cpp's (0x48ca08 (release)) */
 extern float ai_skill_scale_inv; /* seal_ai.cpp's (0x48ca0c (release)): 1 / ai_skill_scale; CAiSScript::Tick reads it */
-extern float avoid_time; /* seal_ai.cpp's (0x48cee4 (release)): 25.0; CAiStuck::UpdateSeal, CAiSAvoid::InitAvoid read it */
+extern float avoid_time; /* seal_ai.cpp's (0x48cee4 (release)): 25.0; CAiStuck::UpdateSeal reads it */
 
 /* A new type of the release: the record of CSealCtrlAi +0x28c (release) (112 bytes, +0x28c .. +0x2fc):
  * LookAroundTick 0x260430 (release) counts the map cells visible in the eight directions from
@@ -2444,7 +2439,7 @@ public:
  * record of CSealCtrlAi::LookAhead (defined in seal_ai.cpp) */
 struct PATH_LOOKAHEAD;
 CZSealBody *FindSealAtLoc(CZSealBody *body, const CAiMapLoc *loc); /* release 0x26eb20, new; name: the user's decision (sheet 2 row 343) */
-CZSealBody *FindSealInRange(CZSealBody *body, float *range, u32 mask, bool on = true, bool visible = false); /* SOCOM 2: on: a seal that shares a bit of the mask, else one that does not; visible: only one in sight. Interim (part 8): the two defaults. */ /* release 0x26ecb0, new; name: the user's decision (sheet 2 row 344) */
+CZSealBody *FindSealInRange(CZSealBody *body, float *range, u32 mask, bool on, bool visible); /* SOCOM 2: on: a seal that shares a bit of the mask, else one that does not; visible: only one in sight */ /* release 0x26ecb0, new; name: the user's decision (sheet 2 row 344) */
 
 /* The wait and hold times of a trigger (24 bytes; the AI's, the squirming seal's): CAiTrigger with a setter. SOCOM 2, new;
  * name: the user's decision */
@@ -2561,15 +2556,10 @@ public:
 	CPnt3D m_aim; /* +0x6c4 (s2): new: the point or the direction to aim along. guess: the name */
 	u8 m_aim_type; /* +0x6d0 (s2): new: 0 none, 1 a point, 2 a direction. guess: the name */
 
-	/* interim: SOCOM 2 dropped these; the functions of the parts named still use them and take them out with their own rewrite */
-	bool m_holdCover; /* part 8: seal_airesponse.cpp sets it, nothing reads it any more */
-	CValve* m_valve_holdfire; /* "<node>_valve_holdfire": m_hold_fire in SOCOM 2; SetHoldFire and InitAiBrain write both until every reader has changed */
-	CValve* m_valve_shotat; /* "<node>_valve_shotat" */
-
 	SEAL_AI_PARAMS(); /* 0x33da50 (s2), seal_aiparams.cpp */
 };
 
-/* new in SOCOM 2: a group of AI seals that a script lets act together (the command ai::GROUP), seal_aigroup.cpp (part 8). The class
+/* new in SOCOM 2: a group of AI seals that a script lets act together (the command ai::GROUP), seal_aigroup.cpp. The class
  * names by the RTTI names, the members and the functions by the user's decisions (notes/placement-discussion.md) */
 class CSndInstance;
 class CZAnim;
@@ -2593,8 +2583,8 @@ public:
 		s32 m_member_idx; /* +0x4 (s2): into the group's m_members, -1 for none */
 		f32 m_time; /* +0x8 (s2): the start on the entry's clock */
 		u8 m_state; /* +0xc (s2): ACTION_STATE */
-		virtual ~action() {} /* 0x33ecc0 */
-		virtual u8 Tick(float, CSealCtrlAi *); /* 0x33df90: done at once */
+		virtual ~action() { Stop(); } /* 0x33ecc0: the base's Stop, for every kind (ELF): the animation or the sound goes on */
+		virtual u8 Tick(float, CSealCtrlAi *); /* 0x33df90: done at once; the group's clock and the member. The state */
 		virtual void Stop(); /* 0x33dd10 */
 	};
 	class act_camera : public action /* 48 bytes, table 0x554eb0 (s2) */
@@ -2656,7 +2646,7 @@ public:
 	~CAiGroup(); /* 0x33e910 */
 	void Start(); /* 0x33e3d0 */
 	bool Tick(); /* 0x33dfa0: 1 when done */
-	void TickEntry(); /* 0x33dd20 */
+	u8 TickEntry(); /* 0x33dd20: ENTRY_STATE, 0 for none */
 	bool AddMember(CSealCtrlAi *); /* 0x33e6f0 */
 	void RemoveMember(CSealCtrlAi *); /* 0x33e580 */
 	void SetMemberLoc(u32, const CAiMapLoc &); /* 0x33e480 */
@@ -2666,8 +2656,7 @@ public:
 	void StopEntries(); /* 0x33eaa0 */
 	void AddCamera(const pos_ref *, const pos_ref *, float); /* 0x33ed30: the time last, here and below */
 	void AddZAnim(int, const char *, float); /* 0x33ee30: the member's index first, here and below */
-	/* part 8 declares `void AddAnim(int, s16, float, float)` (0x33eee0: the anim type, the duration, the time) with its body: until
-	 * it has its mark, the check of the marks takes it for CBody's removed AddAnim */
+	void AddAnim(int, s16, float, float); /* 0x33eee0: the anim type, the duration, the time */
 	void AddSound(int, const char *, float); /* 0x33ef90 */
 	void AddSound(const char *, float); /* 0x33ebf0 */
 
@@ -2681,6 +2670,7 @@ public:
 	static void ResetIds(); /* 0x33f9e0 */
 	static std::list<CAiGroup *> m_groups; /* 0x5c1f10 (s2) */
 	static u32 m_next_id; /* 0x558970 (s2) */
+	static CAiGroup *m_current; /* 0x559814 (s2): the one whose Tick runs. guess: the name */
 	static f32 m_dt; /* 0x559818 (s2) */
 };
 
@@ -2772,7 +2762,6 @@ public:
 	void InitAiBrain();
 	void UpdateEventMask();
 	bool AnimIsPlaying(AnimType); /* 0x269800 */
-	bool PlayAnim(const char *, SEAL_STATE); /* 0x2696e0: 1 when pushed */
 	bool PlayAnim(AnimType, SEAL_STATE); /* 0x2695d0 */
 	void SetSnoozing(bool);
 	void SetSleeping(bool);
@@ -2786,12 +2775,7 @@ public:
 	void AllStop(bool);
 	void IdleTick(float);
 	/* SetDebug, Debug and Output: removed in the release (seal_ai.cpp's removed marks) */
-	bool SetValve(SEAL_VALVE, unsigned int); /* bool: 0x264050 returns whether the value changed */
 	void SelectFireParams();
-	unsigned char CanAttack(CEntity *e) /* 0x2639e0: not a no-shoot entity, and not entity type 3 */
-	{
-		return e != NULL && !e->m_noshoot && (u8)e->m_type != 3;
-	}
 	void SetSprayTimer(float);
 	bool IsAttackTimerDone(f32); /* 0x2a4b50 (s2), new */
 	unsigned char AttackTick(float, bool);
@@ -2813,7 +2797,6 @@ public:
 	bool SetRoute(const CAiPath &); /* 0x2a2970 (s2), new */
 	void SetRouteSearchLimit(unsigned int limit) { m_path.m_search_limit = limit; }
 	CValve * GetValve(SEAL_VALVE) const; /* 0x260e30 */
-	unsigned char SetHoldFire(bool);
 	void AnimSignal(CZAnim *, AI_SIGNAL);
 	bool ActivateEx(SEAL_TASK, bool, ...); /* whether the anim started */
 	bool SetDoReaction(bool, s8 type); /* SOCOM 2: the reaction (-1: drawn), and whether one is asked for; was the weights */
@@ -2836,25 +2819,23 @@ public:
 	bool OnSeeCorpse(CEntity *); /* 0x2608c0 (release), new */
 	void SetAiEvent(CAiEvent::EVENT, float, const CPnt3D *);
 	void EventTick(float);
-	bool HandleEvent(const CAiEvent *); /* 0x2dcd60: true when the event was taken */
+	bool HandleEvent(const CAiEvent *, float); /* 0x2dcd60: true when the event was taken; SOCOM 2: the squared distance to it */
+	bool HandleHeardEvent(const CAiEvent *, CZSealBody *, bool, float); /* 0x32ccf0 (s2), new: a voice */
+	static float GetHearingAttenuation(const CAiMapLoc &, const CAiMapLoc &, const CPnt3D *, const CPnt3D *, float); /* 0x32e5c0 (s2), new */
 	bool SetFollowMaster(CZSealBody *); /* 0x3308f0 (s2): whether he was taken; the rest of the follow code is CAiSFollow's */
 	CZSealBody * GetFollowMaster(bool head); /* 0x330710 (s2): head: the first of the chain */
 	void FollowTick(float);
 	CAiState * GetAiState(); /* 0x2dbd70: the top of the stack, else the shared CAiSUnknown */
 	CAiState * GetAiState() const; /* 0x2dbd20 */
-	CAiState * FindAiState(AI_STATE) const; /* 0x2dbc30: the stacked state of that type or NULL; the release 0x2ef5f0 returns whether one is stacked (state mask) */
-	bool HasFlags(AI_STATE, u32) const; /* release 0x2ef4f0, new (zSeal part G) */
-	CAiState * GetPrevState(); /* release 0x2ef9c0, new (zSeal part G) */
-	static u32 GetStateMask(AI_STATE); /* release 0x2eebd0, new (zSeal part G) */
-	static bool DeleteIfAvoidState(CAiState *); /* release 0x2ee9e0, new (zSeal part G) */
-	void ClearAiState(bool);
-	bool CanPushAiState(AI_STATE, u32 flags = 0); /* 0x2db7c0 returns 0/1; release 0x2ef610: a flags word (bit 0 the same type as the top allowed, bit 1 the stack's mask not asked); port: the default 0 is what every release caller of it passes */
-	bool SetAiState(AI_STATE, u32 flags); /* 0x2db580 returns 0/1; release 0x2ef2e0: the second argument is CanPushAiState's flags word (every release caller passes 0) */
-	bool PushAiState(AI_STATE, u32 flags); /* 0x2db390 returns 0/1; release 0x2ef150: the second argument is CanPushAiState's flags word (the prototype's bool refused a duplicate top) */
-	void PopAiState();
-	bool PopToAiState(AI_STATE); /* 0x2dafa0: whether that state is on top afterwards */
-	AI_STATE PopAiState(AI_STATE); /* 0x2dadf0 returns the top state's type afterwards */
-	void UpdateStackFlags(bool);
+	CAiState * FindAiState(AI_STATE) const; /* 0x32a150 (s2): the first of that type from the top, or NULL */
+	bool ClearAiState(bool); /* 0x32a0c0 (s2): whether they were cleared */
+	bool CanPushAiState(AI_STATE, u32 flags = 0); /* 0x329ec0 (s2): flags: 1 the same type as the top allowed, 2 the stack's mask not asked, 4 also for a sleeper */
+	bool SetAiState(AI_STATE, u32 flags); /* 0x329d90 (s2): CanPushAiState's flags */
+	bool PushAiState(AI_STATE, u32 flags); /* 0x329df0 (s2) */
+	AI_STATE PopAiState(); /* 0x329e90 (s2): the type then on top */
+	bool PopToAiState(CAiState *, bool pop); /* 0x329e50 (s2) */
+	bool PopToAiState(AI_STATE, bool pop = false); /* 0x329e70 (s2): whether that state was reached; pop: it goes too */
+	AI_STATE PopAiState(AI_STATE); /* 0x329ea0 (s2): the type then on top */
 	void StateTick(float);
 	void ActivateSeq(const char *, unsigned int);
 	static bool PreTick(float, void *);
@@ -2865,7 +2846,6 @@ public:
 	void SensorPreTick(float);
 	void EnemyCallout(CEntity *, CEntity *); /* release 0x2c1610: the entity seen (was its CTarget); a NULL listener calls at random */
 	void SensorTick(float);
-	bool RegisterCanSee(int &, const CPnt3D *); /* 0x2b0b40 returns 1 */
 	static float aiAccuracyAngle;
 	static int aiActiveCount; /* aiActiveCount__11CSealCtrlAi 0x475d54: AIs awake this frame */
 	static int aiSleepingCount; /* 0x475d58 */
@@ -2916,10 +2896,10 @@ public:
 	bool GiveItem(EQUIP_ITEM); /* 0x2b0db0 */
 	/* part 8: seal_aistate.cpp, seal_aievent.cpp, seal_aifollow.cpp, seal_airesponse.cpp, seal_aigroup.cpp, seal_aiturret.cpp */
 	bool PushPlan(const CAiMapLoc *, u32, int, int); /* 0x325040: the place, more flags, two numbers of the plan (+0x110, +0x114), -1 for none */
+	bool GetValidLoc(const CPnt3D *, CAiMapLoc *); /* 0x325670 */
 	bool PushHidePlan(const CPnt3D *, u32, int, int); /* 0x325190 */
 	bool PushHidePlanGrenade(const CPnt3D *, u32, int, int); /* 0x325330 */
 	bool PushHidePlanThreat(const CPnt3D *, u32, int, int); /* 0x3254d0 */
-	bool GetValidLoc(const CPnt3D *, CAiMapLoc *); /* 0x325670 */
 	CPnt3D *GetLeashPosW(CPnt3D *); /* 0x329d10: NULL without one */
 	bool HandleHeardEvent(float, const CPnt3D *, CEntity *, bool); /* 0x32ccf0 */
 	static float GetHearingAttenuation(const CAiMapLoc *, const CAiMapLoc *, const CPnt3D *, const CPnt3D *, float); /* 0x32e5c0: no this */
@@ -3292,11 +3272,11 @@ public:
 	 * 3 take, 4 wait until m_time, 5 done */
 	CPickup *m_pickup; /* +0x58 (s2) */
 	u32 m_pickup_id;   /* +0x5c (s2): the pickup's m_id when chosen (a reused pickup ends the state) */
-	u8 m_take : 1;     /* interim (part 8), +0x30 bit 0: pick it up (else only walk there); no such member in SOCOM 2 */
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
 	virtual int Tick(float, CSealCtrlAi *);
+	/* s2_proto 0x32ca20: deviating; compiler only; the base with its own stack */
 	virtual ~CAiSPickup() {}
-	void SetPickup(CPickup *, u32); /* 0x329740 (s2), new (part 8): the pickup, more flags */
+	void SetPickup(CPickup *, u32); /* 0x329740 (s2), new: the pickup, more flags */
 };
 /* @socom-skeleton end 10CAiSPickup */
 /* @socom-skeleton decl 10CAiSReload */
@@ -3304,16 +3284,14 @@ class CAiSReload : public CAiState
 {
 public:
 	/* port: no DWARF record; 48 bytes (CAiState::Create 0x2dc718), 96 in SOCOM 2; layout from Tick 0x2e8030;
-	 * names invented. SOCOM 2 overrides PostTick (0x33a8b0 (s2)): with part 8 */
-	s8 m_old_stance; /* +0x58 (s2): the stance when the reload began */
-	u8 m_cry : 1; /* +0x59 (s2) bit 0: call out the reload (7%) */
-	u8 m_prone : 1; /* bit 1: a standing AI goes prone rather than crouching (25%) */
-	u8 m_evade : 1; /* bit 2: moving to an evade spot first */
-	u8 m_unused : 5;
+	 * names invented. m_option_flags: 1 call out the reload, 2 prone rather than a crouch, 4 on the way to a cell out of sight */
+	s16 m_old_stance; /* +0x58 (s2): the stance when the reload began (a half word written; nothing reads it) */
 	CAiMapLoc m_evade_loc; /* +0x5c (s2): the cell to reload in (SOCOM 1: a word nothing read). guess: the name */
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
 	virtual int Tick(float, CSealCtrlAi *);
 	virtual bool CanAttack() const { return false; } /* ELF: move v0,zero */
+	virtual int PostTick(float, CSealCtrlAi *, CAiState *); /* 0x33a8b0 (s2) */
+	/* s2_proto 0x33ba70: deviating; compiler only; the base with its own stack */
 	virtual ~CAiSReload() {}
 };
 /* @socom-skeleton end 10CAiSReload */
@@ -3323,6 +3301,7 @@ class CAiSUnknown : public CAiState
 public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
 	virtual int Tick(float, CSealCtrlAi *);
+	/* s2_proto 0x32c7b0: deviating; compiler only; the base with its own stack */
 	virtual ~CAiSUnknown() {}
 };
 /* @socom-skeleton end 11CAiSUnknown */
@@ -3404,6 +3383,7 @@ public:
 	static bool CheckLineOfFire(const CEntity *, const CTarget *, float); /* 0x2e96d0 returns 0/1 */
 	static void PushLineColor(const CPnt3D &);
 	static void PopLineColor();
+	static void SetLineColor(u32); /* 0x3338b0 (s2), new */
 	static void SetLineOpacity(float); /* static: 0x2e3320 uses no this */
 	static float GetLineOpacity();
 	static void SetLineFuncOpacity(float, float);
@@ -3411,6 +3391,8 @@ public:
 	static void MoveTo(const CPnt3D &);
 	static void LineTo(const CPnt3D &);
 	static void DrawLine(ai::LINE_TYPE, const CPnt3D *, const CPnt3D *); /* static: CTurret::Tick 0x37b350 passes no object */
+	static bool IsLineTypeOn(ai::LINE_TYPE); /* 0x333620 (s2), new */
+	static void DrawDiamond(ai::LINE_TYPE, const CPnt3D *, float, float); /* 0x332aa0 (s2), new */
 	template <class T> static void DrawFunc(ai::LINE_TYPE, float, float, unsigned int, T); /* DrawFunc<CDynGrenade> 0x2889a0 (seal_control.cpp) */
 	static CPickup * find_closest_ammo(const CPnt3D *, CZKit *, CZWeapon *, float);
 	static CAiPath *_plan_path; /* _plan_path__2ai 0x475748: the path PathPlanBegin opened */
@@ -3425,6 +3407,8 @@ public:
 	{
 		PNT3D m_color; /* release: new member; +0: DrawLine / LineTo draw with it (0x2f80c4, 0x2f8224 (release)) */
 		PNT3D m_saved; /* release: new member; +0xc: PushLineColor saves m_color here, PopLineColor restores it (0x2f8430, 0x2f83d4 (release)) */
+		/* s2_proto 0x3334e0: new; the current colour */
+		const PNT3D *GetColor() const { return &m_color; }
 		color_stack() { m_saved.x = 1.0f; m_saved.y = 0.0f; m_saved.z = 0.0f; m_color = m_saved; } /* inline in __sinit_seal_ailines.cpp */
 	};
 	static color_stack ai_line_color;
@@ -3475,8 +3459,10 @@ void ParentRifleToRHandCallback(void *, void *); /* 0x2e1790 (part 4) */
 void ParentRifleToRHand(CZSealBody *); /* 0x2e16f0 (part 4) */
 void ParentPistolToRHand(CZSealBody *); /* 0x2e1900 (part 4) */
 void CheckClimbRequest(CLIMB_REQUEST *, CZSealBody *); /* 0x2ea4c0 (part 4) */
-void AcquireResponseHandles(); /* 0x3399f0 (part 8) */
-void ReleaseResponseHandles(); /* 0x339990 (part 8) */
+void AcquireResponseHandles(); /* 0x3399f0 (s2) */
+void ReleaseResponseHandles(); /* 0x339990 (s2) */
+extern s32 g_RushMax; /* 0x5595ec (s2) */
+extern s32 g_RushCount; /* 0x5595e8 (s2) */
 
 bool SealRegisterCommands(); /* SOCOM 2, seal_create.cpp (0x2d57d0 (s2)) */
 int CountNodes(zdb::CNode *); /* 0x2d5310 (s2) */

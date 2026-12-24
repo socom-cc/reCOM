@@ -872,7 +872,7 @@ def inlined_without_fence(tree: Tree, row, live_names, own_files) -> list[tuple[
     """(file, line, 0-based mark line) of a removed function's definitions when it never had a fence and was inlined.
 
     Every definition must be inline, in the module's files, with a ``removed; inlined`` mark
-    directly above it, and no other function of the class may share the name; else an empty list
+    directly above it (in a header of another module the mark must name ``Class::name`` too), and no other function of the class may share the name; else an empty list
     (then its uses are findings).
     """
     name, cls = split_symbol(row["prototype_symbol"])
@@ -881,8 +881,13 @@ def inlined_without_fence(tree: Tree, row, live_names, own_files) -> list[tuple[
     result = []
     for rel, line, kind in definitions(tree, name, cls):
         above = mark_above(tree, rel, line)
-        if (rel not in own_files or kind == "out-of-line" or not above or above[1] != "removed"
-                or not re.search(r"\binlined\b", tree.lines(rel)[above[0]].split("*/")[0])):
+        if kind == "out-of-line" or not above or above[1] != "removed":
+            return []
+        mark = tree.lines(rel)[above[0]].split("*/")[0]
+        if not re.search(r"\binlined\b", mark):
+            return []
+        if rel not in own_files and not (cls and rel.endswith(HEADER_SUFFIXES)
+                                         and re.search(re.escape(f"{cls}::{name}") + r"\b", mark)):
             return []
         result.append((rel, line, above[0]))
     return result
@@ -1124,6 +1129,17 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
         above = mark_above(tree, file, int(line)) if file == rel else None
         return bool(above and above[0] == number)
 
+    def lent_inline(line: str, rel: str, number: int):
+        """Another module's removed function that never had a fence and stays inline under this mark, which names it."""
+        for r in rows:
+            if r["class"] != "removed" or r in mine or tree.fences.get(r["prototype_symbol"]) or not not_at_base(r["prototype_symbol"]):
+                continue
+            name, scope = split_symbol(r["prototype_symbol"])
+            if name and scope and f"{scope}::{name}" in line and any(
+                    (file, above) == (rel, number) for file, _, above in inlined_without_fence(tree, r, live_names, own_files)):
+                return r
+        return None
+
     def address_free(row) -> bool:
         return norm(row["release_address"]) not in by_release
 
@@ -1164,6 +1180,10 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
                     # inline in another module's file: its mark stands there, and that module's check accepts it
                     if above and above[1] == "deviating" and above[2] == norm(release):
                         notes.append(f"{label}: defined and marked in another module's file, {where}")
+                        counts["deviating"] += 1
+                        continue
+                    if above and above[1] == "deviating" and names_instance(tree, rel, above[0], symbol, release):
+                        notes.append(f"{label}: an instance of another module's template, named in the mark at {rel}:{above[0] + 1}")
                         counts["deviating"] += 1
                         continue
                     above = None
@@ -1282,8 +1302,11 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
             elif kind == "removed":
                 if not any(r["class"] == "removed" for r in above_rows) and (rel, number) not in marks_above:
                     named = fenceless_named(line, "removed")
+                    owned = None if named else lent_inline(line, rel, number)
                     if named:
                         notes.append(f"{data_label(named)}: data without a fence: marked at {where}")
+                    elif owned:
+                        notes.append(f"{owned['prototype_symbol']}: owned by {owned['owner_file']}, inlined and marked at {where}")
                     else:
                         findings.append(f"{where}: a removed mark not under the fence of a removed row")
             elif row is None:

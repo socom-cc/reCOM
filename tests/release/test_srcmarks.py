@@ -740,6 +740,44 @@ def test_a_removed_function_without_a_fence_may_stay_inline_under_its_mark(tmp_p
         assert code == 1 and any(f.startswith("__ct__4CTagFi: removed, but") for f in result["findings"])
 
 
+def test_a_removed_function_without_a_fence_inline_in_another_modules_header(tmp_path, capsys, monkeypatch):
+    gone = ("-", "removed", "0x2f7180", "Holds__4CTagFi")
+    monkeypatch.setattr(sys.modules[__name__], "EXTRA_ROWS", [*EXTRA_ROWS, gone])
+    head = "class CTag\n{\npublic:\n%s\tbool Holds(int n)\n\t{\n\t\treturn n == 1;\n\t}\n};\n"
+    use = {"src/gamez/zValve/tag.cpp": "void UseTag(CTag* tag)\n{\n\ttag->Holds(1);\n}\n"}
+    good = "\t/* release: removed; inlined; CTag::Holds, zValve's in the map */\n"
+    path = "src/gamez/zOther/tag.h"
+    code, result = fenceless_check(tmp_path / "a", capsys, files={**use, path: head % good})
+    assert (code, result["findings"]) == (0, [])
+    assert any(f"defined inline at {path}:5" in n for n in result["notes"])
+    # the other module's own check takes that mark, but not a stray one
+    def other(tmp):
+        root, base = tmp / "root", tmp / "base"
+        with (root / srcmarks.MODULES).open("a", encoding="utf-8") as handle:
+            handle.write("gamez/zOther\tpilot\tnote.md\t2026-12-24\n")
+        srcmarks.main(["--check", "gamez/zOther", "--json", "--root", str(root), "--base-dir", str(base)])
+        return [f for f in json.loads(capsys.readouterr().out)["modules"]["gamez/zOther"]["findings"] if "removed mark" in f]
+    assert other(tmp_path / "a") == []
+    fenceless_check(tmp_path / "c", capsys, files={**use, path: good + "int g_iStray;\n" + head % ""})
+    assert len(other(tmp_path / "c")) == 1
+    # without the mark, without the word, or a mark that does not name the function; or the body in a .cpp
+    for number, files in enumerate(({path: head % ""}, {path: head % good.replace("inlined; ", "")},
+                                    {path: head % good.replace("CTag::Holds", "the tag")}, {path[:-1] + "cpp": head % good})):
+        code, result = fenceless_check(tmp_path / str(number), capsys, files={**use, **files})
+        assert code == 1 and any(f.startswith("Holds__4CTagFi: removed, but") for f in result["findings"])
+
+
+def test_an_instance_of_another_modules_template_named_in_its_mark(tmp_path, capsys, monkeypatch):
+    row = ("0x30e200", "deviating", "0x2f7180", "near_to<i>__FRCiRCi")
+    monkeypatch.setattr(sys.modules[__name__], "EXTRA_ROWS", [*EXTRA_ROWS, row])
+    path, body = "src/gamez/zOther/near.h", "template<typename T>\nbool near_to(const T& a, const T& b)\n{\n\treturn a == b;\n}\n"
+    code, result = fenceless_check(tmp_path / "a", capsys, files={path: "/* release 0x30e300: deviating; the float instance; the int one 0x30e200 */\n" + body})
+    assert not [f for f in result["findings"] if f.startswith("near_to<i>")]
+    assert any("an instance of another module's template" in n for n in result["notes"])
+    code, result = fenceless_check(tmp_path / "b", capsys, files={path: "/* release 0x30e300: deviating; the float instance */\n" + body})
+    assert code == 1 and any(f.startswith("near_to<i>") and "without a mark" in f for f in result["findings"])
+
+
 def test_a_removed_constructor_the_source_never_wrote_may_be_asked_of_the_compiler(tmp_path, capsys, monkeypatch):
     gone = ("-", "removed", "0x2f7180", "__ct__4CTagFv")
     monkeypatch.setattr(sys.modules[__name__], "EXTRA_ROWS", [*EXTRA_ROWS, gone])

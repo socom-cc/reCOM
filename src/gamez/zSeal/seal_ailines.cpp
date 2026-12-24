@@ -45,35 +45,19 @@
 #include "gamez/zRender/zrender.h" /* RenderLineWorld, CStack */
 /* @socom-skeleton end include */
 
-/* _TransformPoint 0x29b630 (seal_env.cpp's unit; vf4-vf7 hold the matrix the caller loaded):
-   a point times the matrix stack's top, row vectors. port: file-local, written out */
-static void ai_line_transform(const CPnt4D *in, CPnt4D *out)
-{
-	const CMatrix *m = CStack::m_top;
-	f32 x = in->x;
-	f32 y = in->y;
-	f32 z = in->z;
-	f32 w = in->w;
-	out->x = m->m_matrix[0][0] * x + m->m_matrix[1][0] * y + m->m_matrix[2][0] * z + m->m_matrix[3][0] * w;
-	out->y = m->m_matrix[0][1] * x + m->m_matrix[1][1] * y + m->m_matrix[2][1] * z + m->m_matrix[3][1] * w;
-	out->z = m->m_matrix[0][2] * x + m->m_matrix[1][2] * y + m->m_matrix[2][2] * z + m->m_matrix[3][2] * w;
-	out->w = m->m_matrix[0][3] * x + m->m_matrix[1][3] * y + m->m_matrix[2][3] * z + m->m_matrix[3][3] * w;
-}
-
-/* the inline part DrawLine and LineTo share: both points (w 1) through the stack's top, both
-   ends in the colour stack's front colour with the line opacity */
+/* port: in line in DrawLine, LineTo and DrawDiamond: both points (w 1) through the stack's top, both
+   ends in the current colour with the line opacity */
 static void ai_line_render(const CPnt3D *from, const CPnt3D *to)
 {
 	CPnt4D p0(from->x, from->y, from->z, 1.0f);
 	CPnt4D p1(to->x, to->y, to->z, 1.0f);
-	const PNT3D &color = ai::ai_line_color.m_color; /* release: the current colour (was the list's front) */
-	CPnt4D c0(color.x, color.y, color.z, ai::ai_line_opacity);
-	CPnt4D c1(color.x, color.y, color.z, ai::ai_line_opacity);
-	CPnt4D w0;
-	CPnt4D w1;
-	ai_line_transform(&p0, &w0);
-	ai_line_transform(&p1, &w1);
-	RenderLineWorld(w0, w1, c0, c1);
+	const PNT3D *color = ai::ai_line_color.GetColor();
+	CPnt4D c0(color->x, color->y, color->z, ai::ai_line_opacity);
+	CPnt4D c1(color->x, color->y, color->z, ai::ai_line_opacity);
+	const CMatrix *top = CStack::Top();
+	top->Transform(&p0, &p0, 1);
+	top->Transform(&p1, &p1, 1);
+	RenderLineWorld(p0, p1, c0, c1);
 }
 
 /* @socom-skeleton stub ai_line_opacity__2ai */
@@ -90,20 +74,25 @@ float ai::ai_line_opacity_end = 1.0f;
 std::__nInit std::__msl_ios_base_ninit;
 
 /* @socom-skeleton stub __msl_ios_base_winit__3std */
+/* s2_proto: removed; one of the two is left, 0x5597e8 */
 std::__wInit std::__msl_ios_base_winit;
 #endif
 
 /* @socom-skeleton stub ai_line_stack__2ai */
+/* s2_proto: removed; (0x48e29c) at another place */
+/* s2_proto 0x5597ec: new; ai_line_stack */
 CStack ai::ai_line_stack(CMatrix::identity); /* __sinit_seal_ailines.cpp 0x46db18: built pushed, the
                                                 identity copied to the new top (m_stack[0]): the
                                                 matrix the AI lines use outside rendering. Popped
                                                 by ~CStack at exit only. */
 
 /* @socom-skeleton stub ai_line_mask__2ai */
+/* s2_proto: removed; (0x48e2a0) at another place */
+/* s2_proto 0x5597f0: new; ai_line_mask */
 int ai::ai_line_mask;
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
-static unsigned char MultiplayerMsgStrings[28];
+static CSTable MultiplayerMsgStrings(0, 0x400); /* 0x5c1b70 (s2) */
 
 /* @socom-skeleton stub ai_line_pos__2ai */
 float ai::ai_line_pos[3];
@@ -129,6 +118,15 @@ void ai::PopLineColor()
 {
 	/* 0x2e3340 */
 	ai_line_color.m_color = ai_line_color.m_saved;
+}
+
+/* s2_proto 0x3338b0: new; the lines' colour from 0xrrggbb; the one before is kept for PopLineColor */
+void ai::SetLineColor(u32 rgb)
+{
+	ai_line_color.m_saved = ai_line_color.m_color;
+	ai_line_color.m_color.x = 0.00392156886f /* 0x3b808081 */ * (f32)(s32)((rgb >> 16) & 0xff);
+	ai_line_color.m_color.y = 0.00392156886f /* 0x3b808081 */ * (f32)(s32)((rgb >> 8) & 0xff);
+	ai_line_color.m_color.z = 0.00392156886f /* 0x3b808081 */ * (f32)(s32)(rgb & 0xff);
 }
 
 /* @socom-skeleton stub SetLineOpacity__2aiFf */
@@ -173,6 +171,7 @@ void ai::MoveTo(const CPnt3D &pos)
 
 /* @socom-skeleton stub LineTo__2aiFRC6CPnt3D */
 /* release 0x2f81a0: deviating; source unchanged; the colour is ai_line_color's current one (read directly, was the list's front node) */
+/* s2_proto 0x333650: deviating; source unchanged; the points through CMatrix::Transform (0x255040 (s2)), was written out */
 void ai::LineTo(const CPnt3D &pos)
 {
 	/* 0x2e3110: a line from the pen to the point (no mask test); the pen moves there */
@@ -185,11 +184,55 @@ void ai::LineTo(const CPnt3D &pos)
 
 /* @socom-skeleton stub DrawLine__2aiFQ22ai9LINE_TYPEPC6CPnt3DPC6CPnt3D */
 /* release 0x2f8030: deviating; source unchanged; the colour is ai_line_color's current one (read directly, was the list's front node) */
+/* s2_proto 0x333510: deviating; source unchanged; the points through CMatrix::Transform (0x255040 (s2)), was written out */
 void ai::DrawLine(ai::LINE_TYPE type, const CPnt3D *from, const CPnt3D *to)
 {
 	/* 0x2e2f90 (CTurret::Tick): a line of a type (0: always) the mask lets through */
-	if ((u32)type != 0 && (ai_line_mask & (s32)type) == 0)
+	if (!IsLineTypeOn(type))
 		return;
 
 	ai_line_render(from, to);
 }
+
+/* s2_proto 0x333620: new; whether lines of a type are drawn: type 0 always, the others by the mask (nothing sets it) */
+bool ai::IsLineTypeOn(ai::LINE_TYPE type)
+{
+	return (u32)type == 0 || (ai_line_mask & (s32)type) != 0;
+}
+
+/* s2_proto 0x332aa0: new; twelve lines, two pyramids on one square: `width` wide (-1: as high), `height` high, around a point.
+ * Name: the map's. ELF quirk: two of the four lines around the square are its diagonals */
+void ai::DrawDiamond(ai::LINE_TYPE type, const CPnt3D *pos, float height, float width)
+{
+	if (!IsLineTypeOn(type))
+		return;
+
+	if (width == -1.0f)
+		width = height;
+
+	f32 w = 0.5f * width;
+	f32 h = 0.5f * height;
+	CPnt3D top(pos->x, pos->y + h, pos->z);
+	CPnt3D bottom(pos->x, pos->y - h, pos->z);
+	CPnt3D a(pos->x - w, pos->y, pos->z - w);
+	CPnt3D b(pos->x + w, pos->y, pos->z - w);
+	CPnt3D c(pos->x - w, pos->y, pos->z + w);
+	CPnt3D d(pos->x + w, pos->y, pos->z + w);
+	ai_line_render(&a, &top);
+	ai_line_render(&b, &top);
+	ai_line_render(&c, &top);
+	ai_line_render(&d, &top);
+	ai_line_render(&a, &bottom);
+	ai_line_render(&b, &bottom);
+	ai_line_render(&c, &bottom);
+	ai_line_render(&d, &bottom);
+	ai_line_render(&a, &b);
+	ai_line_render(&b, &c);
+	ai_line_render(&c, &d);
+	ai_line_render(&d, &a);
+}
+
+/* The rest of this unit in SOCOM 2 */
+/* s2_proto 0x3334d0: new; CStack::Top (zrender.h): the current matrix */
+/* s2_proto 0x5588b0: deviating; compiler only; the literal 1 of SetLineFuncOpacity */
+/* s2_proto 0x5597e8: new; the library object that is left of the two 0x48e294, 0x48e298 */

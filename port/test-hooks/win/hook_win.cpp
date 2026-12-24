@@ -876,7 +876,7 @@ void script(CZSealBody *player)
             CAiState *s = ai != NULL ? ai->GetAiState() : NULL;
             SOCOM_PORT_TRACE("HOOK: tick %u Snow3 top state %d restrained %d", g_reads, s != NULL ? (int)s->m_state : -1, (int)snow3->m_restrained);
 
-            if (s != NULL && s->m_state != STATE_RESTRAINED)
+            if (s != NULL && s->m_state != STATE_HOSTAGE)
             {
                 CPnt3D p = *snow3->GetPosW();
                 const float *m = snow3->m_node->m_matrix.m_matrix[2];

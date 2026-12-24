@@ -658,55 +658,6 @@ unsigned char CAiMaps::CanSeeLine(const CAiMapLoc &from, const CAiMapLoc &to, CA
 	return map != NULL ? map->CanSeeLine(from, to, blocked) : false;
 }
 
-/* port: the release's visibility walk (0x1a8f20, 0x1a8fe0 (release)) and the form of ComputeLineVisibility between two cells
- * on it, for HandleEvent and CSealCtrl::ComputeVisibility until they are SOCOM 2's. In SOCOM 2 HandleEvent takes the form
- * with a height below, and ComputeVisibility is gone */
-struct OldVisLineRecord
-{
-	f32 m_cover;
-	u8 m_blocked;
-};
-
-static bool old_vis_line_callback(const MAP_LINEWALK_STRUCT &walk, void *data)
-{
-	OldVisLineRecord *vis = static_cast<OldVisLineRecord *>(data);
-	u32 soil = walk.m_cell->m_soil;
-
-	if (soil == 0 || soil == 8 || soil == 10)
-		vis->m_blocked = 1;
-
-	if (!(walk.m_dist <= 30.0f))
-	{
-		if (soil == 12)
-			vis->m_cover += 0.300000012f /* 0x3e99999a */;
-		else if (soil == 4)
-			vis->m_cover += 0.5f;
-		else if (soil == 5)
-			vis->m_cover += 0.98000002f /* 0x3f7ae148 */;
-	}
-
-	return vis->m_cover < 1.0f;
-}
-
-/* port: see OldVisLineRecord. 1 off the map set and across maps, as in the release */
-float CAiMaps::ComputeLineVisibility(const CAiMapLoc &from, const CAiMapLoc &to, bool ignore_blocked)
-{
-	CAiMap *map = from.m_mapid == to.m_mapid ? GetMapByIndex(from.m_mapid) : NULL;
-
-	if (map == NULL)
-		return 1.0f;
-
-	OldVisLineRecord vis = { 0.0f, 0 };
-	map->WalkLine(from, to, old_vis_line_callback, &vis, 0.200000003f /* 0x3e4ccccd */);
-
-	if (!ignore_blocked && vis.m_blocked)
-		return 0.0f;
-
-	f32 v = vis.m_cover;
-	saturate<f32>(v, 0.0f, 1.0f);
-	return 1.0f - v;
-}
-
 /* @socom-skeleton stub ComputeLineVisibility__7CAiMapsFRC9CAiMapLocRC9CAiMapLoc */
 /* release 0x199c00: deviating; a third argument passed on; across maps both ends' lines are walked to the other end's position (new 0x1a8e90 (release)) and 1 returned */
 /* s2_proto 0x1d6590: deviating; from a height over a cell to a point, across the maps, through the walk between points; 1 without the cell */

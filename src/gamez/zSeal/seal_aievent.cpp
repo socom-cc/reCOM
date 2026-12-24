@@ -34,7 +34,8 @@ class CAiCell;
 /* @socom-skeleton end forward */
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
-static unsigned char MultiplayerMsgStrings[28];
+/* s2_proto 0x5c1a80: deviating; a CSTable of 1024 bytes */
+static CSTable MultiplayerMsgStrings(0, 0x400);
 
 /* port: file-local helpers for sequences the ELF inlines in this file */
 
@@ -56,6 +57,15 @@ static bool ev_target_stale(CSealCtrlAi *ai, f32 t)
 		return false;
 
 	return !(ai->m_target.GetTimeSinceLastSighting() <= t);
+}
+
+/* whether something heard with this strength (GetHearingAttenuation) is noticed: a draw */
+static bool ev_heard(f32 strength)
+{
+	if (strength <= 0.0f)
+		return false;
+
+	return 0.0f + 1.0f * ev_rand01() <= strength;
 }
 
 /* the target is valid and visible */
@@ -101,30 +111,13 @@ static void ev_take(CSealCtrlAi *ai, const CAiEvent *ev, f32 duration, const CPn
 
 	if (pos != NULL)
 		ai->m_event.m_pos = *pos;
-
-	/* the release has no Debug line here (HandleEvent 0x2f0bd0 (release); strings @3243 .. @3250 removed) */
 }
 
-/* the AI map cell of a location is inside (VOICE, as the release inlines it: the map by
- * index, IsValidLoc 0x2f2f50 (release), the row 0x2f2f30 (release), the row's cell) */
-static bool IsValidLoc(const CAiMap *map, const CAiMapLoc &loc);
-
-static bool ev_cell_inside(const CAiMapLoc &loc)
-{
-	CAiMap *map = AiMaps.GetMapByIndex(loc.m_mapid);
-
-	if (map == NULL)
-		return false;
-
-	CAiCell *cell = IsValidLoc(map, loc) ? map->GetCell(loc) : NULL;
-	return cell != NULL && cell->m_inside;
-}
-
-/* STATE_EVENT pushed (unique) with the event's type and position, the source at the origin;
+/* STATE_EVENT pushed with the event's type and position, the source at the origin;
  * NULL when refused */
 static CAiSEvent *ev_push(CSealCtrlAi *ai, const CAiEvent *ev, s8 type)
 {
-	if (!ai->PushAiState(STATE_EVENT, 0)) /* the release's flags 0 (HandleEvent's pushes, zSeal part G: the prototype's unique `true`) */
+	if (!ai->PushAiState(STATE_EVENT, 0))
 		return NULL;
 
 	CAiState *top = ai->GetAiState();
@@ -138,6 +131,7 @@ static CAiSEvent *ev_push(CSealCtrlAi *ai, const CAiEvent *ev, s8 type)
 
 /* @socom-skeleton stub SetAiEvent__11CSealCtrlAiFQ28CAiEvent5EVENTfPC6CPnt3D */
 /* release 0x2f33c0: deviating; source unchanged; the controller's last event at +0x538 (release) */
+/* s2_proto 0x32e9b0: deviating; compiler only; the members' places */
 void CSealCtrlAi::SetAiEvent(CAiEvent::EVENT event, float duration, const CPnt3D *pos)
 {
 	/* 0x2deff0: the AI's own event (what it looks at, EventTick) */
@@ -148,15 +142,15 @@ void CSealCtrlAi::SetAiEvent(CAiEvent::EVENT event, float duration, const CPnt3D
 
 /* @socom-skeleton stub EventTick__11CSealCtrlAiFf */
 /* release 0x2f30e0: deviating; no target look here any more (the AIL_TARGET block gone); the hearing factor scaled by the skill scale 0x48ca08 (release); the event look is AI_LOOK 4 (was AIL_EVENT 3); the target tests by IsTargetValid */
+/* s2_proto 0x32e790: deviating; HandleEvent is told how far away the event is (squared); the look at the own event is not cleared any more when that has run out (it lasts as long as its own time) */
 void CSealCtrlAi::EventTick(float dT)
 {
 	/* 0x2debc0 (SensorPreTick): the AI's own event counts down; every other frame (by the
-	 * seal id's parity) the target look is kept up (cleared once the target is dead or unseen
-	 * for 3 s; the target itself while seen or for 2 s, else its last position); then the
-	 * events it hears (the in-use ones with its event mask, then - not asleep - the
-	 * persistent ones) go to HandleEvent until one is taken; without a seen target the AI
-	 * looks at its own event until that runs out. */
+	 * seal id's parity) the events it hears (the in-use ones with its event mask, then - not
+	 * asleep - the persistent ones) go to HandleEvent until one is taken; without a seen target
+	 * the AI looks at its own event until that runs out. */
 	/* @socom-skeleton stub do_every_other$2058 */
+	/* s2_proto 0x5587fc: deviating; the same number; set by the linker, no guard */
 	static unsigned char do_every_other = 1;
 	CEntity *body = m_entity;
 	m_event.Tick(dT);
@@ -181,7 +175,7 @@ void CSealCtrlAi::EventTick(float dT)
 
 		while ((ev = CAiEvent::GetNextEvent(pos, it, hearing)) != NULL)
 		{
-			if (HandleEvent(ev))
+			if (HandleEvent(ev, it.m_distSq))
 			{
 				handled = true;
 				break;
@@ -202,85 +196,185 @@ void CSealCtrlAi::EventTick(float dT)
 
 		while ((ev = CAiEvent::GetNextEvent(pos, it, hearing)) != NULL)
 		{
-			if (HandleEvent(ev))
+			if (HandleEvent(ev, it.m_distSq))
 				break;
 		}
 	}
 
-	if (seen)
-		return;
-
-	if (m_event.m_duration != CAiEvent::NoExpire && m_event.m_duration <= 0.0f)
-		ClearLook(AIL_EVENT); /* release: look 4 (AIL_EVENT 3 in the prototype) */
-	else
+	if (!seen && !(m_event.m_duration != CAiEvent::NoExpire && m_event.m_duration <= 0.0f))
 		SetLookPosW(AIL_EVENT, &m_event.m_pos);
 }
 
 /* @socom-skeleton stub CanHearAttenuatedExplosionEvent__FP7CAiCellP7CAiCellff */
 /* release 0x2f2fa0: deviating; not heard when either cell is missing (0x2f2fa8 (release)) */
-bool CanHearAttenuatedExplosionEvent(CAiCell *from, CAiCell *to, float distSq, float rangeSq)
+/* s2_proto: removed; every noise is weighed by GetHearingAttenuation (0x32e5c0 (s2)) */
+
+/* s2_proto 0x32e5c0: new; how loud something at `there` is at `here`, 1 near to 0 at the end of its range (squared): the
+ * distance without the height, scaled by what lies between: on one map 0.75 without a clear line of cells and half when only
+ * one of the two is inside, else half when one is inside, and next to nothing when over 15 in height apart. Name: the map's.
+ * ELF quirk: the scales make the distance less, so a wall lets one hear better */
+float CSealCtrlAi::GetHearingAttenuation(const CAiMapLoc &here, const CAiMapLoc &there, const CPnt3D *pos, const CPnt3D *from, float rangeSq)
 {
-	/* 0x2dea90: the squared distance counts 16 times when both cells are inside (1 times
-	 * within 200), 4 times when one is; heard by chance (a draw under the range left) */
-	if (from == NULL || to == NULL)
-		return false;
+	f32 dx = pos->x - from->x;
+	f32 dz = pos->z - from->z;
+	f32 distSq = dz * dz + (dx * dx + 0.0f);
+	f32 height = fabsf(pos->y - from->y);
 
-	bool in1 = from != NULL ? from->m_inside != 0 : false;
-	bool in2 = to != NULL ? to->m_inside != 0 : false;
+	if (!(distSq < rangeSq))
+		return 0.0f;
+
 	f32 scale = 1.0f;
+	CAiMap *map = AiMaps.GetMapByLoc(here);
+	bool in1 = map != NULL ? map->IsInside(here) : false;
+	map = AiMaps.GetMapByLoc(there);
+	bool in2 = map != NULL ? map->IsInside(there) : false;
 
-	if (in1 && in2)
+	if (here.m_mapid == there.m_mapid)
 	{
-		if (!(distSq <= 40000.0f))
-			scale = 16.0f;
+		if (!AiMaps.CanSeeLine(here, there, NULL))
+			scale *= 0.75f;
+
+		if (in1 != in2)
+			scale *= 0.5f;
 	}
-	else if (in1 || in2)
+	else
 	{
-		scale = 4.0f;
+		if (in1 || in2)
+			scale *= 0.5f;
+
+		if (!(height <= 15.0f))
+			scale *= 0.0500000008f /* 0x3d4ccccd */;
 	}
 
-	f32 left = (rangeSq - distSq * scale) / rangeSq;
-
-	if (left <= 0.0f)
-		return false;
-
-	return 0.0f + 1.0f * ev_rand01() <= left;
+	return (rangeSq - distSq * scale) / rangeSq;
 }
 
 /* release 0x2f2f50: new; CAiMap::IsValidLoc (name: the user's decision, sheet 2 row 360), an inline of CAiMap emitted out of line (port: file-local here, CAiMap's header not touched): the location's row below the map's row count (+0x1c) and its column below the column count (+0x18) */
-static bool IsValidLoc(const CAiMap *map, const CAiMapLoc &loc)
-{
-	s32 y = (u16)loc.y;
-	return y >= 0 && (u32)y < map->m_ny && loc.x < map->m_nx;
-}
+/* SOCOM 2: removed; its user, the case VOICE of HandleEvent, asks CAiMap::IsInside in GetHearingAttenuation */
 
 /* release 0x2f2f30: new; MW's non-const operator[] of CAiMap's scanline vector (sheet 2 row 359, compiler-made; the prototype had only the const one, 0x197020), called by HandleEvent: the port's std::vector stands for it (no definition) */
+/* SOCOM 2: removed; library code of the scan lines' vector, in line */
+
+/* s2_proto 0x32ccf0: new; a voice event (SOCOM 1's case VOICE of HandleEvent, and its cases SURRENDER and GETDOWN) by its kind, the event's user data (a CAiEvent::EVENT, PostSoundEvent): 2 to 4, a team mate who is shot at: the one who hears it shares his awareness and is under fire himself from the same shooter; 0, a team mate's: he looks there for 1.5 s; 1, an order to give up: a player's own man repeats it, an enemy loses courage. True when the event is taken. Name: the map's */
+bool CSealCtrlAi::HandleHeardEvent(const CAiEvent *ev, CZSealBody *seal, bool friendly, float distSq)
+{
+	/* 0x558808 (s2), new: the courage an order to give up takes from one who knows nothing yet. guess: the name */
+	static f32 courageDrop = 0.800000012f /* 0x3f4ccccd */;
+	/* s2_proto 0x55880c: new; and what it takes more the nearer it is. guess: the name */
+	static f32 courageDropNear = 1.0f;
+	/* s2_proto 0x558810: new; the part of it without a clear line of cells. guess: the name */
+	static f32 courageDropHidden = 0.5f;
+	CZSealBody *body = static_cast<CZSealBody *>(m_entity);
+	s8 kind = (s8)ev->m_userdata;
+	bool taken = false;
+	CAiMapLoc there;
+	AiMaps.GetLocation(&ev->m_pos, there); /* ELF: off the map `there` stays unset; it is read by kind 1 only */
+
+	switch (kind)
+	{
+	case CAiEvent::AIE_POINT:
+	case CAiEvent::AIE_ENTITY:
+	case CAiEvent::AIE_VOICE:
+	{
+		if (seal == NULL)
+			break;
+
+		if (!ev_target_stale(this, 3.0f) || !friendly)
+			break;
+
+		if (!ev_heard(GetHearingAttenuation(body->m_mapLocValid, seal->m_mapLocValid, body->GetPosW(), &ev->m_pos, ev->m_rangeSq)))
+			break;
+
+#ifdef SOCOM_PORT
+		if (seal->m_control == NULL) /* ELF: read through NULL */
+			break;
+#endif
+		CSealCtrlAi *ally = static_cast<CSealCtrl *>(seal->m_control)->GetSealCtrlAi();
+
+		if (ally != NULL && ally->m_underfire_shooter != NULL)
+		{
+			AcquireAiAware(ally);
+			SetUnderFire(0.0f, ally->m_underfire_shooter);
+			taken = true;
+		}
+
+		break;
+	}
+
+	case CAiEvent::AIE_UNKNOWN:
+		if (friendly)
+		{
+			m_event.m_type = CAiEvent::AIE_POINT;
+			m_event.m_duration = 1.5f;
+			m_event.m_pos = ev->m_pos;
+			taken = true;
+		}
+
+		break;
+
+	case CAiEvent::AIE_GENERIC:
+		if (friendly)
+		{
+			if (!m_navyseal)
+				break;
+
+#ifdef SOCOM_PORT
+			if (seal == NULL) /* ELF: read through NULL (an owner that is no seal) */
+				break;
+#endif
+			if (seal->m_control != NULL && static_cast<CSealCtrl *>(seal->m_control)->IsPlayer())
+				PlayAiSound(CHRSND_INTIMIDATE, kind, 1.0f);
+
+			break;
+		}
+
+		{
+			f32 drop = courageDrop * (1.0f - m_aware.m_value);
+
+			if (!(ev->m_rangeSq <= 0.0f))
+				drop += (1.0f - distSq / ev->m_rangeSq) * courageDropNear;
+
+			if (!AiMaps.CanSeeLine(body->m_mapLocValid, there, NULL))
+				drop *= courageDropHidden;
+
+			m_courage.m_value -= drop; /* may fall below 0 */
+		}
+
+		break;
+
+	default:
+		break;
+	}
+
+	return taken;
+}
 
 /* @socom-skeleton stub HandleEvent__11CSealCtrlAiFPC8CAiEvent */
 /* release 0x2f0bd0: deviating; no Output / Debug lines (@3243 .. @3250: 0x4579d0, 0x4579f0, 0x457a10, 0x457a40, 0x457a60, 0x457aa8, 0x457ab0, 0x457ac0, removed); the auto sighting needs the same map and is a draw under 0.05 x the line's visibility (CAiMaps::ComputeLineVisibility) instead of a clear line; the top state's CanAccept (vtable +0x30) may refuse the event; the target tests by IsTargetValid with new times; ENTITY only within 15 in height, a SEAL takes it as its own event (2 s), an AI looks only along a clear line from the owner (EVENT options 8 and bit 31 only for an unknown owner, neither for a known one; 1-3 s), an enemy player's event is not marked; VOICE handled (new: heard within the event's range, halved by walls (0x2f2f30 / 0x2f2f50 new); a team mate's shares awareness and makes the AI look where he looks; an enemy's makes it aware); DOOR and LIGHTSOFF one case (options 0xa, awareness 1); WEPHIT stale after 3 s, flinch below awareness 2, m_wait 0; CORPSE through OnSeeCorpse 0x2608c0 (release); HELPATTACK pursues 15 s; the rest stale after 5 s; pushes with option bit 31 (jump table @3256 0x46e990 (release)) */
-bool CSealCtrlAi::HandleEvent(const CAiEvent *ev)
+/* s2_proto 0x32d070: deviating; the types' new numbers and the squared distance as an argument; friendly is one who is no enemy (IsEnemy); an event off the map is marked and refused, seen or heard; a visible one must lie in the view cone and be noticed by a draw under 0.1 x the line's visibility, with no memory of it (no states of the handle, no sight line asked for); ENTITY: neither a clear line nor CanPushAiState is asked, the state's options always 0x10 and, for an owner not known, 0xa, and one who cannot be pushed takes the event as his own for 2 s; VOICE in HandleHeardEvent (SURRENDER and GETDOWN with it); GENERIC joins DOOR and LIGHTS, options 0xa; EXPLOSION and WEPHIT are heard by GetHearingAttenuation, WEPHIT puts under fire (no state, no valve); HELPME: hold fire is a bit, the target must be of another team */
+bool CSealCtrlAi::HandleEvent(const CAiEvent *ev, float distSq)
 {
 	/* 0x2dcd60 (EventTick): one event the AI hears. Not its own, not one it has seen, not of a
-	 * lower type than its own live event. A visible event is first looked for (the seal's
-	 * event handle: seen at once within 100 in front with a clear map line, else a sight line
-	 * is asked for when it lies in the view cone; until seen the event is not taken). Then
-	 * by type (jump table 0x457ae0); `friendly` is an owner of the seal's team. The release
-	 * (0x2f0bd0 (release)): see the mark above. */
+	 * lower type than its own live event. A visible event must be in view and noticed. Then
+	 * by type (jump table 0x525210 (s2)); `friendly` is an owner who is no enemy. */
 	/* @socom-skeleton stub event_autosee$2130 */
-	static float event_autosee = 10000.0f;
+	/* s2_proto: removed; no distance within which a visible event is seen by itself */
 	/* @socom-skeleton stub awareDecrementUnit$2247 */
-	static float awareDecrementUnit = 0.200000003f /* 0x3e4ccccd */;
+	/* s2_proto: removed; see courageDrop in HandleHeardEvent */
 	/* @socom-skeleton stub hearReductionHit$2255 */
-	static float hearReductionHit = 0.5f;
+	/* s2_proto: removed; see courageDropHidden in HandleHeardEvent */
 	/* @socom-skeleton stub maxHelpTargetRange$2270 */
+	/* s2_proto 0x558804: deviating; the same number; set by the linker, no guard */
 	static float maxHelpTargetRange = 90000.0f;
+	/* s2_proto 0x558800: new; the chance to notice a visible event in full view. guess: the name */
+	static f32 seeEventChance = 0.100000002f /* 0x3dcccccd */;
 	CZSealBody *body = static_cast<CZSealBody *>(m_entity);
 
 	if (ev->m_owner == (s32)body->m_id)
 		return false;
 
 	s8 type = (s8)ev->m_type;
-	bool marked = type == CAiEvent::AIE_ENTITY ? false : (ev->m_bits.m_vec[body->m_index >> 5] & (1u << (body->m_index & 0x1f))) != 0;
+	bool marked = ev->m_type == CAiEvent::AIE_ENTITY ? false : (ev->m_bits.m_vec[body->m_index >> 5] & (1u << (body->m_index & 0x1f))) != 0;
 	bool visible = ev->m_visible != 0;
 
 	if (marked)
@@ -292,82 +386,42 @@ bool CSealCtrlAi::HandleEvent(const CAiEvent *ev)
 		return false;
 
 	CEntity *owner = CEntity::m_list.GetEntityById(ev->m_owner);
-	CZSealBody *seal = owner != NULL && owner->m_type == 2 ? static_cast<CZSealBody *>(owner) : NULL; /* release: the owner as a seal (0x2f0d38 (release)) */
-	bool friendly = owner != NULL && (body->m_team & owner->m_team) != 0;
+	CZSealBody *seal = owner != NULL && owner->m_type == 2 ? static_cast<CZSealBody *>(owner) : NULL;
+	bool friendly = owner != NULL && !IsEnemy(owner);
 	CAiMapLoc here = body->m_mapLocValid;
 	CAiMapLoc there;
 	bool on_map = AiMaps.GetLocation(&ev->m_pos, there);
 
+	if (!on_map)
+	{
+		if (type == CAiEvent::AIE_ENTITY)
+			return false;
+
+		CEntity::m_list.GetEntityById(ev->m_owner); /* ELF: the answer is dropped */
+		ev_mark(ev, body->m_index, true);
+		return false;
+	}
+
 	if (visible)
 	{
-		CAiEventHandle *handle = m_eventQueue.Create(ev->m_id);
-		CPnt3D d;
-		ev->m_pos.Sub(body->GetPosW(), &d);
-		const CMatrix &m = body->m_node->m_matrix;
-		f32 distSq = d.x * d.x + d.y * d.y + d.z * d.z;
-		f32 front = -m.m_matrix[2][0] * d.x + -m.m_matrix[2][1] * d.y + -m.m_matrix[2][2] * d.z;
+		m_eventQueue.Create(ev->m_id); /* ELF: the answer is dropped */
+		bool noticed = false;
 
-		if (!on_map)
+		if (m_view_cone.ContainsPoint(&m_view_cone.m_cone_pos, &m_view_cone.m_cone_dir, &ev->m_pos))
 		{
-			ev_mark(ev, body->m_index, true);
-			return false;
+			f32 chance = AiMaps.ComputeLineVisibility(here, &ev->m_pos, 15.0f, false) * seeEventChance;
+
+			if (0.0f + 1.0f * ev_rand01() <= chance)
+				noticed = true;
 		}
 
-		bool wait = true;
-
-		switch ((u8)handle->m_state)
-		{
-		case 0:
-			/* the release: on the same map, a draw under 0.05 x the line's visibility
-			 * (0x2f0f64 .. 0x2f1054 (release)) */
-			if (distSq < event_autosee && here.m_mapid == there.m_mapid)
-			{
-				f32 chance = 0.0500000008f /* 0x3d4ccccd */ * AiMaps.ComputeLineVisibility(here, there, false);
-
-				if (!(front <= 0.0f) && 0.0f + 1.0f * ev_rand01() <= chance)
-				{
-					handle->m_state = 3;
-					ev_mark(ev, body->m_index, true);
-					wait = false;
-				}
-			}
-
-			if ((u8)handle->m_state == 0 && m_view_cone.ContainsPoint(&m_view_cone.m_cone_pos, &m_view_cone.m_cone_dir, &ev->m_pos)
-				&& RegisterCanSee(*(int *)&handle->m_data, &ev->m_pos))
-			{
-				handle->m_state = 2;
-				m_eventQueue.m_diRequested = true;
-			}
-
-			break;
-		case 1:
-			if ((s32)handle->m_data > 0)
-				handle->m_data--;
-			else
-				handle->m_state = 0;
-
-			break;
-		case 2:
-			RegisterCanSee(*(int *)&handle->m_data, &ev->m_pos);
-			break;
-		case 3:
-			ev_mark(ev, body->m_index, true);
-			wait = false;
-			break;
-		default:
-			break;
-		}
-
-		if (wait)
+		if (!noticed)
 			return false;
 	}
-	else
-	{
-		ev_mark(ev, body->m_index, true);
-	}
 
-	/* the release: the top state may refuse the event (CAiState::CanAccept, vtable +0x30;
-	 * 0x2f1178 .. 0x2f11a8 (release)) */
+	ev_mark(ev, body->m_index, true);
+
+	/* the top state may refuse the event */
 	if (!GetAiState()->CanAccept(this, ev, seal, friendly))
 		return false;
 
@@ -377,11 +431,10 @@ bool CSealCtrlAi::HandleEvent(const CAiEvent *ev)
 	{
 	case CAiEvent::AIE_ENTITY:
 		/* an enemy entity within 15 in height, while the AI has no fresh target (1.5 s): a
-		 * SEAL takes it as its own event for 2 s; an AI that sees the owner's cell from its
-		 * own goes to look (STATE_EVENT, looks of 1-3 s); an enemy player's event stays
-		 * unmarked */
+		 * SEAL takes it as its own event for 2 s; an AI goes to look (STATE_EVENT); an enemy
+		 * player's event stays unmarked (an ENTITY is never marked) */
 		if (friendly)
-			return false;
+			break;
 
 		taken = true;
 
@@ -398,7 +451,6 @@ bool CSealCtrlAi::HandleEvent(const CAiEvent *ev)
 			break;
 		}
 
-		if (CanPushAiState(STATE_EVENT, 0) && AiMaps.CanSeeLine(seal->m_mapLocValid, body->m_mapLocValid, NULL))
 		{
 			CAiSEvent *st = ev_push(this, ev, type);
 
@@ -406,14 +458,17 @@ bool CSealCtrlAi::HandleEvent(const CAiEvent *ev)
 			{
 				CTarget *t = body->m_targets.FindTarget(seal);
 
-				/* option 8 only together with bit 31, for an owner the AI does not know; a
-				 * known owner sets neither (0x2f1450 -> 0x2f1488 (release)) */
+				/* 8 and 2 only for an owner the AI does not know */
 				if (t == NULL || !t->m_known)
-					st->m_option_flags |= 0x80000000 | 8;
+					st->m_option_flags |= 0x80000000 | 0xa;
 
+				st->m_option_flags |= 0x80000000 | 0x10;
 				st->m_look_time.m_min = 1.0f;
 				st->m_look_time.m_range = 2.0f;
-				st->m_setup = 1;
+			}
+			else
+			{
+				ev_take(this, ev, 2.0f, NULL);
 			}
 		}
 
@@ -422,127 +477,22 @@ bool CSealCtrlAi::HandleEvent(const CAiEvent *ev)
 		break;
 
 	case CAiEvent::AIE_VOICE:
-	{
-		/* the release's new case (0x2f1530 (release)): a seal's voice, while the AI has no fresh
-		 * target (3 s), heard within the event's range, halved by a wall between (both on
-		 * one map: one cell inside, the other not; else once for each cell inside) */
-		if (seal == NULL)
-			break;
-
-		if (!ev_target_stale(this, 3.0f))
-			break;
-
-		f32 range = sqrtf(ev->m_rangeSq);
-		bool in1 = ev_cell_inside(body->m_mapLocValid);
-		bool in2 = ev_cell_inside(seal->m_mapLocValid);
-		bool same = body->m_mapLocValid.m_mapid == seal->m_mapLocValid.m_mapid;
-		CPnt3D d;
-		body->GetPosW()->Sub(&ev->m_pos, &d);
-		f32 distSq = d.x * d.x + d.y * d.y + d.z * d.z;
-
-		if (same)
-		{
-			if (in1 != in2)
-				range *= 0.5f;
-		}
-		else
-		{
-			if (in1)
-				range *= 0.5f;
-
-			if (in2)
-				range *= 0.5f;
-		}
-
-		if (!(distSq < range * range))
-			break;
-
-		CSealCtrlAi *ally = static_cast<CSealCtrl *>(seal->m_control)->GetSealCtrlAi(); /* ELF: the control is not NULL-tested */
-
-		if (friendly && ally != NULL)
-		{
-			/* a team mate: share his awareness; look where he looks (option 3, his target)
-			 * or go to the spot (option 2), for longer the nearer and the less aware he is */
-			AcquireAiAware(ally);
-			taken = true;
-
-			if (!ev_target_stale(this, 3.0f))
-				break;
-
-			if (!PushAiState(STATE_EVENT, 0))
-				break;
-
-			CAiState *top = GetAiState();
-			CAiSEvent *st = top->m_state == STATE_EVENT ? static_cast<CAiSEvent *>(top) : NULL;
-
-			if (ev_target_stale(ally, 3.0f))
-			{
-				st->m_option_flags |= 0x80000000 | 2;
-				st->m_type = type;
-				st->m_pos = ev->m_pos;
-				st->m_vec = CPnt3D::zero;
-			}
-			else
-			{
-				st->m_option_flags |= 0x80000000 | 3;
-				st->m_type = type;
-				st->m_pos = ev->m_pos;
-				CEntity *aim = ally->m_target.m_target.m_ent;
-				st->m_vec = aim != NULL ? *aim->GetPosW() : CPnt3D::zero;
-			}
-
-			f32 near = 1.0f;
-
-			if (!(ev->m_rangeSq <= 0.0f))
-			{
-				CPnt3D e;
-				ev->m_pos.Sub(body->GetPosW(), &e);
-				near = (e.x * e.x + e.y * e.y + e.z * e.z) / ev->m_rangeSq;
-			}
-
-			f32 t = near * (2.0f - (f32)(u32)ally->GetAiAware());
-			st->m_look_time.m_min = 0.25f;
-			st->m_look_time.m_range = t - 0.25f;
-			st->m_wait = 0.25f;
-			st->m_time = t;
-			st->m_setup = 1;
-			break;
-		}
-
-		/* an enemy (or a seal without an AI): fully aware of the spot, and without a fresh
-		 * target the AI goes to look (1-3 s) */
-		SetAiAware((AI_AWARE)3, &ev->m_pos);
-		taken = true;
-
-		if (ev_target_stale(this, 3.0f))
-		{
-			CAiSEvent *st = ev_push(this, ev, type);
-
-			if (st != NULL)
-			{
-				st->m_look_time.m_min = 1.0f;
-				st->m_look_time.m_range = 2.0f;
-				st->m_setup = 1;
-			}
-		}
+		taken = HandleHeardEvent(ev, seal, friendly, distSq);
 		break;
-	}
 
 	case CAiEvent::AIE_EXPLOSION:
-		/* heard through the cells (inside walls muffle it): fully aware; without a fresh
-		 * target the AI goes to look, ending when it sees the target or comes under fire */
-		if (!on_map || friendly)
+		/* heard (the less the farther): fully aware; without a fresh target the AI goes to
+		 * look, ending when it sees the target or comes under fire */
+		if (friendly)
 			break;
-		{
-			CPnt3D d;
-			body->GetPosW()->Sub(&ev->m_pos, &d);
-			f32 distSq = d.x * d.x + d.y * d.y + d.z * d.z;
-			CAiCell *c1 = AiMaps.GetCell(there);
-			CAiCell *c2 = AiMaps.GetCell(here);
 
-			if (!CanHearAttenuatedExplosionEvent(c1, c2, distSq, ev->m_rangeSq))
-				break;
-		}
+		AiMaps.GetCell(there); /* ELF: only the other one is tested */
+
+		if (AiMaps.GetCell(here) == NULL)
+			break;
+
+		if (!ev_heard(GetHearingAttenuation(here, there, body->GetPosW(), &ev->m_pos, ev->m_rangeSq)))
+			break;
 
 		SetAiAware((AI_AWARE)3, &ev->m_pos);
 		taken = true;
@@ -553,7 +503,8 @@ bool CSealCtrlAi::HandleEvent(const CAiEvent *ev)
 
 			if (st != NULL)
 			{
-				st->m_option_flags |= 0x80000000 | 6; /* release: bit 31 too */
+				st->m_react_wait = 3.0f;
+				st->m_option_flags |= 0x80000000 | 6;
 				st->m_look_time.m_min = 3.0f;
 				st->m_look_time.m_range = 7.0f;
 				st->m_setup = 1;
@@ -566,11 +517,11 @@ bool CSealCtrlAi::HandleEvent(const CAiEvent *ev)
 		SetAiAware((AI_AWARE)2, NULL);
 		break;
 
+	case CAiEvent::AIE_GENERIC:
 	case CAiEvent::AIE_DOOR:
 	case CAiEvent::AIE_LIGHTS:
-		/* the release: DOOR joins LIGHTSOFF (0x2f1ec4 (release)): an enemy AI without a fresh
-		 * target (3 s) is startled and goes to the spot (options 8 and 2, looks of
-		 * 0.25-1 s), aware 1 (was 2, and always) */
+		/* an enemy AI without a fresh target (3 s) is startled and goes to the spot (options 8
+		 * and 2, looks of 0.25-1 s), aware 1 */
 		if (m_navyseal)
 			break;
 
@@ -582,10 +533,9 @@ bool CSealCtrlAi::HandleEvent(const CAiEvent *ev)
 
 			if (st != NULL)
 			{
-				st->m_option_flags |= 0x80000000 | 8;
+				st->m_option_flags |= 0x80000000 | 0xa;
 				st->m_look_time.m_min = 0.25f;
 				st->m_look_time.m_range = 0.75f;
-				st->m_option_flags |= 0x80000000 | 2;
 				st->m_setup = 1;
 			}
 		}
@@ -594,48 +544,24 @@ bool CSealCtrlAi::HandleEvent(const CAiEvent *ev)
 		break;
 
 	case CAiEvent::AIE_WEPHIT:
-		/* a round landed near: the valve, and without a fresh target an attackable shooter
-		 * becomes hostile and is looked for (flinching while not yet aware) */
+		/* a round landed near, and is heard: under fire from the shooter */
 		if (friendly)
 			break;
 
-		GetAiAware(); /* ELF: the answer is dropped */
-		SetValve(SEAL_VALVE::VALVE_SHOTAT, 2);
-
-		if (ev_target_stale(this, 3.0f) && owner != NULL && CanAttack(owner)) /* release: 3 s (was 0.5) */
+		if (ev_heard(GetHearingAttenuation(here, there, body->GetPosW(), &ev->m_pos, ev->m_rangeSq)))
 		{
-			CTarget *t = body->m_targets.FindTarget(owner);
-
-			if (t != NULL)
-				t->m_hostile = 1;
-
-			if (PushAiState(STATE_EVENT, 0)) /* flags 0 (the prototype's unique `true`) */
-			{
-				CAiState *top = GetAiState();
-				CAiSEvent *st = top->m_state == STATE_EVENT ? static_cast<CAiSEvent *>(top) : NULL;
-				const CPnt3D *src = owner->GetPosW();
-				st->m_type = type;
-				st->m_pos = ev->m_pos;
-				st->m_vec = src != NULL ? *src : CPnt3D::zero;
-				st->m_option_flags |= 0x80000000 | 1; /* release: bit 31 too */
-				st->m_wait = 0.0f; /* release: new (0x2f2254 (release)) */
-
-				if (GetAiAware() < 2) /* release: below 2 (was 3) */
-					st->m_option_flags |= 0x80000000 | 4;
-
-				st->m_setup = 1;
-			}
-
-			SetAiAware((AI_AWARE)3, owner->GetPosW());
+			SetUnderFire(0.0f, owner);
+			taken = true;
 		}
 
-		taken = true;
 		break;
 
 	case CAiEvent::AIE_WEPFIRE:
 		/* gunfire: an enemy's makes the AI fully aware and look there for 1-4 s (unless it
 		 * already is and has a fresh target); a team mate's draws the look to what the shooter
 		 * aims at (its AI's target, else its aim point) for 0.3-0.5 s */
+		taken = true;
+
 		if (!friendly)
 		{
 			if (ev_target_stale(this, 1.0f) || GetAiAware() < 3)
@@ -649,27 +575,23 @@ bool CSealCtrlAi::HandleEvent(const CAiEvent *ev)
 			if (t != NULL)
 				t->m_hostile = 1;
 
-			taken = true;
 			break;
 		}
 
-		/* the release: a team mate's only while the AI's own target is stale (3 s; it was: while
-		 * it has a living target) */
 		if (!ev_target_stale(this, 3.0f))
-		{
-			taken = true;
 			break;
-		}
 
 		{
+#ifdef SOCOM_PORT
+			CSealCtrlAi *ally = seal != NULL && seal->m_control != NULL ? static_cast<CSealCtrl *>(seal->m_control)->GetSealCtrlAi() : NULL; /* ELF: the control is not NULL-tested */
+#else
 			CSealCtrlAi *ally = seal != NULL ? static_cast<CSealCtrl *>(seal->m_control)->GetSealCtrlAi() : NULL;
-			CEntity *aim = ally != NULL ? ally->m_target.m_target.m_ent : NULL;
+#endif
 
-			/* the ally's CAiTarget::IsTargetValid (0x2f2538 (release)) */
 			if (ally != NULL && ally->m_target.IsTargetValid())
 			{
 				SetAiAware((AI_AWARE)3, NULL);
-				const CPnt3D *p = aim->GetPosW();
+				const CPnt3D *p = ally->m_target.m_target.m_ent->GetPosW();
 				ev_take(this, ev, 0.300000012f /* 0x3e99999a */ + 0.199999989f /* 0x3e4ccccc */ * ev_rand01(), p);
 			}
 			else
@@ -681,142 +603,54 @@ bool CSealCtrlAi::HandleEvent(const CAiEvent *ev)
 			}
 		}
 
-		taken = true;
 		break;
 
 	case CAiEvent::AIE_CORPSE:
-		/* a body: a team mate's may be investigated (STATE_CORPSE) by an enemy AI that is not
-		 * holding cover, has no sniper rifle and does not guard a region; always aware and
-		 * looking there for 1-2 s */
-		/* the release (0x2f26f0 .. 0x2f27a8 (release)): the corpse block is
-		 * CSealCtrlAi::OnSeeCorpse 0x2608c0 (release), given the owner as a seal (NULL for
-		 * another entity), which tests the team and pushes an EVENT; CAiSCorpse is gone */
+		/* a body: OnSeeCorpse (given the owner as a seal, NULL for another entity) may push an
+		 * EVENT; always aware and looking there for 1-2 s */
 		OnSeeCorpse(seal);
 		SetAiAware((AI_AWARE)2, NULL);
 		ev_take(this, ev, 1.0f + 1.0f * ev_rand01(), NULL);
-		return true;
-
-	case CAiEvent::AIE_SURRENDER:
-	case CAiEvent::AIE_GETDOWN:
-		if (!friendly)
-		{
-			/* an enemy's call: courage drops by 0.2 per awareness level below 4, more when
-			 * the AI faces away, less with distance and (by half) without a clear map line */
-			f32 drop = 0.0f;
-
-			for (s32 a = (u8)GetAiAware(); a < 4; a++)
-				drop += awareDecrementUnit;
-
-			CPnt3D d;
-			ev->m_pos.Sub(body->GetPosW(), &d);
-			CPnt3D flat = d;
-			flat.y = 0.0f;
-			flat.Normalize();
-			const CMatrix &m = body->m_node->m_matrix;
-			CPnt3D fwd;
-			fwd.x = -m.m_matrix[2][0];
-			fwd.y = -m.m_matrix[2][1];
-			fwd.z = -m.m_matrix[2][2];
-			fwd.y = 0.0f;
-			fwd.Normalize();
-			drop += (1.0f - (fwd.x * flat.x + fwd.y * flat.y + fwd.z * flat.z)) / 3.0f;
-			ev->m_pos.Sub(body->GetPosW(), &d);
-			f32 far = (d.x * d.x + d.y * d.y + d.z * d.z) / ev->m_rangeSq;
-			f32 hidden = 0.0f;
-			CAiMapLoc me = body->m_mapLocValid;
-
-			if (on_map && !AiMaps.CanSeeLine(me, there, NULL))
-				hidden = hearReductionHit;
-
-			f32 courage = m_courage.m_value - drop * (1.0f - far) * (1.0f - hidden);
-
-			if (courage < 0.0f)
-				courage = 0.0f;
-
-			m_courage.m_value = courage;
-			break;
-		}
-
-		/* a team mate's (SEALs only; the caller is neither an AI nor a remote player): the AI
-		 * answers and passes the order on (150 around it, 0.5 s) */
-		if (!m_navyseal)
-			break;
-
-		{
-			CSealCtrl *ctrl = static_cast<CSealCtrl *>(seal->m_control); /* ELF quirk kept: seal not NULL-tested */
-
-			if (ctrl != NULL && ctrl->IsAi())
-				break;
-
-			if (ctrl != NULL && ctrl->IsRemote())
-				break;
-		}
-
-		if (type == CAiEvent::AIE_GETDOWN)
-			PlayAiSound(CHRSND_INTIMIDATE);
-		else if (type == CAiEvent::AIE_SURRENDER)
-			PlayAiSound(CHRSND_INTIMIDATE);
-
-		{
-			CAiEvent *relay = CAiEvent::Acquire();
-			relay->m_type = type;
-			relay->m_duration = 0.5f;
-			relay->m_rangeSq = 22500.0f;
-			relay->m_visible = 0;
-			relay->m_pos = *body->GetPosW();
-			relay->m_owner = body->m_id;
-			CAiEvent::Create(relay);
-		}
-
+		taken = true;
 		break;
 
 	case CAiEvent::AIE_HELPME:
-		/* a team mate asks for help with its target (the event's userdata, an entity id):
-		 * without a valve block and a fresh target of its own the AI takes that target when
-		 * it is within 300 and pursues it (10 s; the release 15 s) */
+		/* a team mate asks for help with its target (the event's user data, an entity id): one
+		 * who may fire and has no fresh target of its own takes that target when it is an enemy
+		 * within 300 and pursues it for 15 s */
 		if (!friendly)
 			break;
 
-		{
-			CValve *valve = GetValve(SEAL_VALVE::VALVE_HOLDFIRE);
-			u16 blocked = valve != NULL ? (u16)valve->m_value : 0;
+		taken = true;
 
-			if (blocked != 0)
-			{
-				taken = true;
-				break;
-			}
-		}
+		if (m_hold_fire)
+			break;
 
 		if (ev_target_stale(this, 3.0f))
 		{
-			m_target.GetTimeSinceLastSighting(); /* ELF: the answer is dropped (the argument of the removed log line, 0x2f2ce4 (release)) */
+			m_target.GetTimeSinceLastSighting(); /* ELF: the answer is dropped */
 			CEntity *e = CEntity::m_list.GetEntityById(ev->m_userdata);
 			CTarget *t = body->m_targets.FindTarget(e);
 
-			if (t == NULL)
-				return true;
-
-			if (t->m_distSq < maxHelpTargetRange)
+			if (t != NULL && (body->m_team & e->m_team) == 0 && t->m_distSq < maxHelpTargetRange)
 			{
 				SetTarget(t);
 
-				if (PushAiState(STATE_PURSUE, 0)) /* flags 0 (the prototype's unique `true`) */
+				if (PushAiState(STATE_PURSUE, 0))
 				{
 					CAiState *top = GetAiState();
 					CAiSPursue *st = top->m_state == STATE_PURSUE ? static_cast<CAiSPursue *>(top) : NULL;
-					st->m_duration = 15.0f; /* release: 15 (was 10) */
+					st->m_duration = 15.0f;
 					st->m_setup = 1;
 				}
 			}
 		}
 
-		taken = true;
 		break;
 
 	default:
-		/* UNKNOWN, GENERIC, POINT (and any other): an enemy AI without a fresh target (5 s;
-		 * was 0.5) goes to look */
+		/* UNKNOWN, POINT (and any other): an AI without a fresh target (5 s) goes to look at
+		 * an enemy's */
 		if (friendly)
 			break;
 
@@ -841,3 +675,7 @@ bool CSealCtrlAi::HandleEvent(const CAiEvent *ev)
 
 	return taken;
 }
+
+/* The rest of this unit in SOCOM 2 */
+/* s2_proto 0x525210: deviating; HandleEvent's jump table: 13 types */
+/* s2_proto: removed; objects: 0x48e170, 0x48e178, 0x48e180 the statics marked removed above; 0x48e16c, 0x48e174, 0x48e17c, 0x48e184, 0x48e18c the guards */

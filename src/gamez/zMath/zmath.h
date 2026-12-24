@@ -101,7 +101,7 @@ T& _decay(T& value, const T& goal, float rate, float dT)
 
 /* _close_enough<f> 0x19d950, _close_enough<i> 0x26c8d0: |value - target| <= eps (was a
  * provisional close_enough with the wrong test and no callers) */
-/* s2_proto 0x1cd010: deviating; compiler only; the float instance; the compares merged */
+/* s2_proto 0x1cd010: deviating; compiler only; the float instance; the compares merged; the int instance (0x2b2d80, seal_ai.cpp's) the same */
 template<typename T>
 bool _close_enough(const T& value, const T& target, const T& eps)
 {

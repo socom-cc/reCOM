@@ -1161,7 +1161,7 @@ bool SetupActionCommand(CZSealBody *source, CSealUnit *, CNodeAction *action, CA
 
 /* @socom-skeleton stub AddBreachMember__FP10CAiSBreachP11CSealCtrlAi */
 /* release 0x2e63e0: deviating; pushed with false; the member's hold fire lifted, its former state kept in the state (bit 29); CAiState's release layout in the copy */
-/* s2_proto 0x320780: deviating; the member's hold fire by its bit (was the valve; interim: SetHoldFire writes both, until part 7's readers have changed); its state copied by CAiState's own operator (0x3209c0) */
+/* s2_proto 0x320780: deviating; the member's hold fire by its bit (was the valve); its state copied by CAiState's own operator (0x3209c0) */
 void AddBreachMember(CAiSBreach *breach, CSealCtrlAi *ai)
 {
 	/* 0x2d3540 (OnCommand's breach orders): the AI pushes STATE_BREACH filled from the unit's
@@ -1209,7 +1209,8 @@ void AddBreachMember(CAiSBreach *breach, CSealCtrlAi *ai)
 
 	/* the release (0x2e65b8 .. 0x2e65f4 (release)): the member's hold fire is lifted and its
 	 * former state kept in the breach state's bit 29 (m_unk_1c_29) */
-	state->m_unk_1c_29 = ai->SetHoldFire(false) != 0;
+	state->m_unk_1c_29 = ai->m_hold_fire;
+	ai->m_hold_fire = 0;
 	state->m_setup = 1;
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("BREACH: %s joins (place %u, leader %s, opener %s, %u on the way)", ai->m_entity->m_node->m_name,

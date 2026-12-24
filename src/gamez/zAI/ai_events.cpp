@@ -130,8 +130,6 @@ const char * CAiEvent::GetEventString(CAiEvent::EVENT event)
 	case AIE_LIGHTS: return "LIGHTS";
 	case AIE_DOOR: return "DOOR";
 #ifdef SOCOM_PORT
-	case AIE_SURRENDER: return "SURRENDER"; /* for zSeal's traces */
-	case AIE_GETDOWN: return "GETDOWN";
 #endif
 	default: return "UNKNOWN";
 	}
@@ -479,7 +477,7 @@ u32 CAiEvent::MakeMaskEx(CAiEvent::EVENT first, ...)
 }
 
 /* @socom-skeleton stub Create__9CAiEventQFUi */
-/* s2_proto 0x1afaf0: deviating; a handle is the event's id alone (4 bytes); ours keeps the state and data zSeal's HandleEvent still wants */
+/* s2_proto 0x1afaf0: deviating; a handle is the event's id alone (4 bytes) */
 CAiEventHandle * CAiEventQ::Create(unsigned int id)
 {
 	/* 0x17f080: the seal's handle of the event with that id, a new one (state 0, no data)
@@ -492,8 +490,6 @@ CAiEventHandle * CAiEventQ::Create(unsigned int id)
 
 	CAiEventHandle handle;
 	handle.m_id = (u16)id;
-	handle.m_state = 0;
-	handle.m_data = 0;
 	push_back(handle);
 	return &back();
 }

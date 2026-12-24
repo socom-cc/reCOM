@@ -124,6 +124,67 @@
 class CMD_TABLE;
 class RecoTuple;
 class TEAM_TABLE;
+/* interim (Apps/FTS/game): was CZSealBody::FindValidReticleGotoLoc (seal_body.cpp; 0x2798d0 (release)), which SOCOM 2 does not have; only this menu asks it */
+static bool reticle_goto_loc(CZSealBody *seal, int *loc)
+{
+	/* 0x26e700 (the orders menu's moving orders): a walkable cell at the aim point - walking
+	 * back towards the seal 10 units a step (at most 100 steps, one more once within 15 of the
+	 * seal) past cells off the map, of soil 0 / 8 / 9 / 10, linked (a cell link), or whose centre is above
+	 * the point. *loc = the last point's cell, packed ((map id << 26) | (x << 13) | y). ELF:
+	 * always 1 (the last point's cell even when none was valid) */
+	*loc = 0;
+	CPnt3D aim = seal->m_aim_point;
+	CPnt3D pos = *seal->GetPosW();
+	CPnt3D dir;
+	aim.Sub(&pos, &dir);
+	dir.Normalize();
+	dir.Scale(10.0f, &dir);
+	CPnt3D point = aim;
+	point.Sub(&dir, &point);
+	s32 tries = 100;
+
+	while (true)
+	{
+		CAiMapLoc cell;
+		bool valid = false;
+
+		if (AiMaps.GetLocation(&point, cell))
+		{
+			CAiCell *c = AiMaps.GetCell(cell);
+
+			if (c != NULL)
+			{
+				u32 soil = c->m_soil;
+
+				if (soil != 0 && soil != 10 && soil != 8 && soil != 9 && !c->m_link)
+				{
+					CPnt3D centre;
+					AiMaps.GetCellCenter(cell, &centre);
+
+					if (centre.y <= point.y)
+						valid = true;
+				}
+			}
+		}
+
+		if (valid)
+			break;
+
+		if (tries-- <= 0)
+			break;
+
+		point.Sub(&dir, &point);
+
+		if ((f32)fabs(point.z - pos.z) + (f32)fabs(point.x - pos.x) < 15.0f)
+			tries = 1;
+	}
+
+	CAiMapLoc last;
+	AiMaps.GetLocation(&point, last);
+	*loc = (s32)(((u32)last.m_mapid << 26) | ((u32)last.x << 13) | (u32)last.y);
+	return true;
+}
+
 /* @socom-skeleton end forward */
 
 /* the throwables' and explosives' names in the deploy orders, on the screen and spoken: SOCOM 1's CZWeapon::GetWeaponUIName and
@@ -959,7 +1020,7 @@ void OrdersMenu::RefreshContext(CMD_TABLE *cmd)
 		int aim = 0;
 		bool crosshairs = false;
 
-		if (player->FindValidReticleGotoLoc(&aim))
+		if (reticle_goto_loc(player, &aim))
 		{
 			count++;
 			crosshairs = true;
@@ -1360,7 +1421,7 @@ void OrdersMenu::SetupTuples(int col)
 				int aim = 0;
 				bool crosshairs = false;
 
-				if (ftsGetPlayer()->FindValidReticleGotoLoc(&aim))
+				if (reticle_goto_loc(ftsGetPlayer(), &aim))
 				{
 					count++;
 					crosshairs = true;
@@ -2270,16 +2331,15 @@ void OrdersMenu::HandleRecoCmd(int, int subject, int verb, int object, char *tex
 
 	s32 eventType = 0;
 
-	if (col == 0 && recoSurrenderSubjectNum == tuple->snum)
-		eventType = CAiEvent::AIE_SURRENDER;
-
-	if (col == 0 && recoGetDownSubjectNum == tuple->snum)
-		eventType = CAiEvent::AIE_GETDOWN;
+	/* SOCOM 2 knows one kind of voice event for both orders */
+	if (col == 0 && (recoSurrenderSubjectNum == tuple->snum || recoGetDownSubjectNum == tuple->snum))
+		eventType = CAiEvent::AIE_VOICE;
 
 	if (eventType != 0)
 	{
 		CAiEvent *ev = CAiEvent::Acquire();
 		ev->m_type = eventType;
+		ev->m_userdata = CAiEvent::AIE_GENERIC; /* CSealCtrlAi::HandleHeardEvent: an order to give up */
 		ev->m_duration = 0.5f;
 		ev->m_rangeSq = 22500.0f;
 		ev->m_visible = 0;

@@ -17,12 +17,14 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
-static unsigned char MultiplayerMsgStrings[28];
+/* s2_proto 0x5c1ab0: deviating; a CSTable of 1024 bytes */
+static CSTable MultiplayerMsgStrings(0, 0x400);
 
 /* @socom-skeleton stub m_list__8CAiDodge */
 CAiDodge::CList CAiDodge::m_list;
 
 /* @socom-skeleton stub Destroy__8CAiDodgeFv */
+/* s2_proto 0x32ea00: deviating; compiler only; the list's erase is a function of its own, the count comes first */
 void CAiDodge::Destroy()
 {
 	/* 0x2df040 (CMission::Close, ReOpen_Unload1): every dodge leaves the list and is deleted
@@ -38,3 +40,11 @@ void CAiDodge::Destroy()
 			operator delete(dodge);
 	}
 }
+
+/* The rest of this unit in SOCOM 2 */
+/* s2_proto 0x5c1aa0: deviating; compiler only; the record of MultiplayerMsgStrings' end */
+/* s2_proto 0x5c1ad0: new; the record of CAiDodge::m_list's end */
+/* s2_proto 0x5c1ae0: new; CAiDodge::m_list, was 0x521f80: the count; 0x5c1ae4 its end, 0x5c1ae8 its first */
+/* s2_proto 0x5c1ae4: new; the end of CAiDodge::m_list */
+/* s2_proto 0x5c1ae8: new; the first of CAiDodge::m_list */
+/* s2_proto: removed; objects: 0x521f40 the older record */

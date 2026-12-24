@@ -974,7 +974,7 @@ _zanim_cmd_hdr* CTFireMode::Parse(_zrdr* reader)
 
 /* @socom-skeleton body Begin__10CTFireModeFP14_zanim_cmd_hdr */
 /* release 0x2ce9a0: deviating; the trigger timer summed in float; no SetCurFireMode; CAiTrigger at the release's offset */
-/* s2_proto 0x311f40: deviating; m_hold_fire is cleared in line (interim: SetHoldFire, until every reader of the valve has changed: parts 8, 9) */
+/* s2_proto 0x311f40: deviating; m_hold_fire is cleared in line */
 void CTFireMode::Begin(_zanim_cmd_hdr* header)
 {
 	/* 0x2bd1a0: the seal takes the weapon the hint names (ChooseWeapon); a given trigger timing
@@ -1005,7 +1005,7 @@ void CTFireMode::Begin(_zanim_cmd_hdr* header)
 		trigger.m_timer = trigger.m_marker + dn; /* the release (0x2ceae8 (release)): a float sum (was through double) */
 	}
 
-	ai->SetHoldFire(false);
+	ai->m_hold_fire = 0;
 	/* the release: the required fire mode is no longer set on the kit (0x2bd32c .. 0x2bd370,
 	 * removed) */
 }
@@ -1563,7 +1563,7 @@ _zanim_cmd_hdr* CTGroup::Parse(_zrdr* reader)
 void CTGroup::Begin(_zanim_cmd_hdr* header)
 {
 	TASK_GROUP *task = reinterpret_cast<TASK_GROUP *>(header);
-	CAiGroup *group = NULL; /* interim (part 8): CAiGroup::Create(task->m_members), 0x33fa70 (s2), and all its functions below have no body yet; without a group Tick is done at once */
+	CAiGroup *group = CAiGroup::Create(task->m_members);
 
 	if (group == NULL)
 		return;
@@ -1627,9 +1627,7 @@ void CTGroup::Begin(_zanim_cmd_hdr* header)
 					data += 4;
 				}
 
-				/* interim (part 8, whose header text names the function): group->AddAnim((u8)word, (s16)type, loop, wait) */
-				(void)type;
-				(void)loop;
+				group->AddAnim((u8)word, (s16)type, loop, wait);
 				break;
 			}
 			case 0x200:
@@ -1692,9 +1690,9 @@ void CTGroup::Begin(_zanim_cmd_hdr* header)
 /* s2_proto 0x30ef10: new; done when the group is no more; the frame's time is used up */
 bool CTGroup::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
-	/* interim (part 8): return CAiGroup::Find(task->m_group) == NULL, 0x33f8c0 (s2); Begin makes no group yet */
+	TASK_GROUP *task = reinterpret_cast<TASK_GROUP *>(header);
 	*dT = 0.0f;
-	return true;
+	return CAiGroup::Find(task->m_group) == NULL;
 }
 
 /* s2_proto 0x30ee00: new; the group goes on without the script */
@@ -2204,7 +2202,6 @@ bool CTMacro::Tick(_zanim_cmd_hdr* header, f32* dT)
 			CAiSScript *script = state->m_state == STATE_SCRIPT ? static_cast<CAiSScript *>(state) : NULL; /* ELF: NULL is written through */
 			script->m_anim = handle;
 			script->m_critical = critical;
-			script->m_setup = 1; /* interim (part 8): the target leaves it to the push */
 		}
 
 		ai->m_nobindanimset = nobind;
@@ -3987,11 +3984,6 @@ bool CTState::Tick(_zanim_cmd_hdr* header, f32* dT)
 		return true;
 	}
 
-	/* interim (part 8): the state is SOCOM 1's RESTRAINED here still, and UseVehicle (0x340940 (s2)) not written: nothing is
-	 * pushed. The target: the entity's id to ai->UseVehicle, and the time to CAiSUseVehicle::SetUseTime (0x340840 (s2)) */
-	if (state == STATE_USEVEHICLE)
-		return true;
-
 	if (!ai->PushAiState((AI_STATE)state, 0))
 		return true;
 
@@ -4006,6 +3998,18 @@ bool CTState::Tick(_zanim_cmd_hdr* header, f32* dT)
 			act->SetAction(ai, action, task->m_flags);
 		else
 			act->m_setup = 0;
+	}
+	else if (state == STATE_USEVEHICLE)
+	{
+		/* ELF quirk: UseVehicle pushes a second one, which gets the turret; the one pushed above ends when it comes up again: it has none */
+		CEntity *vehicle = CEntity::m_list.GetEntity(task->m_names);
+
+		if (vehicle != NULL && ai->UseVehicle(vehicle->m_id))
+		{
+			top = ai->GetAiState();
+			CAiSUseVehicle *use = top != NULL && top->m_state == STATE_USEVEHICLE ? static_cast<CAiSUseVehicle *>(top) : NULL;
+			use->SetUseTime(task->m_time);
+		}
 	}
 	else if (state == STATE_FOLLOW)
 	{

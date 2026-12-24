@@ -12,10 +12,10 @@ Addresses are SOCOM 2's unless tagged.
 | 5 | `seal_kit` | written and checked 2026-12-23 |
 | 6 | `seal_tasks`, `seal_aifollow` | written and checked 2026-12-23 |
 | 7 | `seal_ai` | written and checked 2026-12-24 |
-| 8 | `seal_aistate`, `seal_aigroup`, `seal_airesponse`, `seal_aievent`, `seal_aiscan`, `seal_ailines`, `seal_aiturret`, `seal_aimoves` | SOCOM 1's |
+| 8 | `seal_aistate`, `seal_aigroup`, `seal_airesponse`, `seal_aievent`, `seal_aiscan`, `seal_ailines`, `seal_aiturret`, `seal_aimoves` | written 2026-12-24, with the turning round of the Ticks in the whole module |
 | 9 | `seal_unit`, `seal_control`, `seal_sensors`, `ai_target` | written and checked 2026-12-24 |
 
-The module has no row in `stage4-modules.tsv` until all nine parts are merged; the coordinator adds it.
+All nine parts are merged since 2026-12-24.
 
 Second agent (part 1, 2026-12-23): one fault, shown by running: a freed hostage who was told to hold a second time went on following (SOCOM 1's step back to the restrained state was
 dropped, the new hostage state cannot be reached yet); corrected (interim, `OnCommand`; `t1` shows that one call
@@ -30,14 +30,10 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 
 **All parts**
 - `m_movespeedmod` is gone (parts 4 and 9): damage and load do not slow a seal in SOCOM 2. (`m_encumbmod`, `m_damagemod`, `m_retmods` went with part 4.)
-- Hold fire is a bit of the AI (`m_hold_fire`), not a valve. `SetHoldFire` and `InitAiBrain` write both; `seal_ai` makes and sets `m_valve_holdfire` still, and nobody decides by it any more.
-  `m_valve_shotat` and the two enumerators go with them.
-  A script that sets "<node>_valve_holdfire" by name changes the valve only, while `AllowCommand` reads the bit.
+- Hold fire is a bit of the AI (`m_hold_fire`); the valves "<node>_valve_holdfire" and "..._shotat" are gone, and a script of SOCOM 1 that sets one by name changes nothing.
 - `PlayRemoteMsg(seal, message)` is still called straight by zFTS's message handler; the target calls `SendRemoteMsg` (0x31d1a0), which is written.
 
 **Part 2** (`seal_body`, `seal_anim`, `seal_dyn`): done but for these points, which wait for others (more under "Part 2", "Interim").
-- `RestrainBuddy` uses `PushHostageState(3, 0)`: only TOGETHER with the state masks (part 8): with our mask of state 23 a FOLLOW cannot be pushed over the hostage state, and he never follows
-  again. Then `PopToAiState(STATE_RESTRAINED)` in `OnCommand`'s HOLDPOS (`seal_command.cpp`, interim) goes too, and the question before it is `CanRestrain(3)` (0x298ce0).
 - `ReadMotionRdr` (zAnim) still calls `AddBlendable`, which repeats what `Load` did.
 - `m_lateral`, `m_blend_overlay` and `m_use_vel_y` are written into the shared records and stay for the session, as in the target.
 - `MixAnims` gives an active anim no type at the ends of the range (the target's). Who reads `m_animType` must bear -1.
@@ -54,36 +50,14 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 
 **Part 7** (`seal_ai`): done; what stands in it until others are done is listed in its section ("Interim, and who ends it") and below, under the part that ends it.
 
-**Part 8** (states, groups, responses, events, scans, lines, turret, moves)
-- `GetStateMask` (`UpdateStackFlags` 0x32b4d0, jump table 0x525030) is still the release's. States 0, 1, 2, 8 to 13 and 17 are equal, 7 is another state (0x188d0040), all others have bit 24 (PLAN) in
-  the target; more than that: 4 0x19044bc6, 6 0x19874a8e, 16 0x1ffe48c6, 19 0x31040800, 22 0x390449c2, 23 0x190f4bc0, 25 0x391c4942. Together with `RestrainBuddy` (part 2). The
-  function also sets the stack flag 0x10 for a leash (0x32b610). (`stage4-zSeal-1/checker/tree/build/apache-proto/stage4-zSeal-1/emu/masks.py` prints all 30.)
-- OVERWATCH in `OnCommand` (`seal_command.cpp`) does everything but `PushPlan(&loc, 5, -1, -1)` (0x325040): a plan goes on the hold state's own stack, which nothing runs yet, and
-  `CAiState::Create` makes a corpse for its number. Needed: `CAiSPlan` with `AppendLoc` (0x3260a0), `Dist` (0x325e04), `AbortPathPlan` (0x3261ec), `SetPlanner` (0x325f00); the
-  nested stacks' tick; `CAiState::Signal` (0x32b010). Then the call goes in where the comment stands.
-- `CAiSHostage::Tick`: phase 2 stands and holds, phase 3 is the restrained one; no going back to RESTRAINED. Its sounds 69 and 68 (0x3352a8, 0x3352f0). `CAiSRestrained` goes with it.
-- `HandleEvent` (0x32d430): `ComputeLineVisibility(here, &event->m_pos, 15.0f, false)`. The events of the orders to surrender and to get down. The event handle has 4 bytes;
-  `CAiEventHandle::m_state`, `m_data` and `CAiEventQ`'s requests are interim, `m_event_time` too.
-- `STATE_SHOTAT` calls an `AddNoise` that the target has for one other caller only. `CAiSPathRecover::OnSignal` (0x337930): search depth 10, ours 5.
-- `CAiSHold::Tick` (0x33951c), `CAiHidePlanner::is_goal` (0x32c5fc): lines with heights. `CAiSGrenade` (0x29c74c), `CAiSPickup` (0x329568) compare `GetId()`; `CAiSPickup::m_take` is interim.
-- `m_scan_angle` is one number in SOCOM 2 (the header has a range still), with `SetDefaultLookParams`' (0x334970) second bool. `CAiGroup` and its enumerations are declared, all but `AddAnim` (0x33eee0; the comment in the class says why).
-- `ScanTick`: `SetLookDir` takes radians a second (part 4); SOCOM 1's turns are multiplied in `seal_aiscan.cpp` (interim).
-- From part 7: **all state Ticks turn round together**: the target's answer `m_result` (not 0: done), ours "goes on". Those of `seal_ai.cpp` answer through `EndStateTick`, and in three places directly (the list is in the section of part 7).
-- From part 7: where the comments in `seal_ai.cpp` stand: `AcquireDatabaseHandles` starts the rush again, `g_RushMax = 4` (0x2b1e54) and `g_RushCount = 0` (0x2b1e64), without which a rush cut off by the end of a mission stays counted; `SetUnderFire` ends with `CAiGroup *group = GetGroup(); if (group) group->Release();` (0x2afcfc, 0x2afd10).
-- From part 7: `CheckUseVehicle` (0x3409e0) belongs into `PreTick` behind the throttles; the group calls into `InitAiBrain`, `SetUnderFire`, `AcquireDatabaseHandles` and `ReleaseDatabaseHandles`; `CAiSGrenade::Tick`'s phase 3 plans by `PushPlan` or `PushHidePlanGrenade`; the lines of type 0x20 in `PostTick`;
-  `PushHostageState(3, 0)` in `InitAiBrain`. `CAiSBreach::Tick` posts its sound with `GetEventRadius`. `m_holdCover` is set in `seal_airesponse.cpp` and read by nobody. The states write `m_speed` straight, past `SetSpeed`. With their last users here go `CanAttack(CEntity *)`, `PlayAnim(const char *)`, `SetValve`,
-  the two default arguments of `FindSealInRange`, `STATE_RESTRAINED`, `STATE_CORPSE`.
-- The mode 8 (`AIM_UNKNOWN`) of an empty stack; `AIL_GROUP`, `AIL_VEHICLE`, `CAiSUseVehicle`.
-- From part 6: `CAiState::Tick` answers `m_result` in the target, ours "goes on" (`CAiSFollow::Tick`, two places); the line to the goal (0x5c1b20) that `CAiSFollow::Tick` draws; `CTState::Tick`'s push of "use vehicle" (`UseVehicle` 0x340940, `SetUseTime` 0x340840); `ai::GROUP`: `CAiGroup::Create` (0x33fa70), `AddAnim` (0x33eee0)
-  and `Find` (0x33f8c0), until then a group is done at once and nobody is moved; `m_setup = 1` in `CTMacro::Tick`; `SetDefaultLookParams`' second argument in `SetLookTarget`.
-- From part 3: `CAiSHostage::Tick` counts the restraint (0x33516c, `IncrRestrained`, `IncrHostagesRestrained`); the line in `ExecuteAction_ApplyRestraint` (`seal.cpp`) goes then.
+**Part 8** (states, groups, responses, events, scans, lines, turret, moves): done.
 
 **Part 9** (`seal_unit`, `seal_control`, `seal_sensors`, `ai_target`): done but for these points, which wait for others (more under "Part 9", "Interim").
-- `FindValidReticleGotoLoc` is gone in the target; its last caller is the orders menu (`orders.cpp`, 962 and 1363; Apps/FTS), its body stands in `seal_body.cpp`. The menu still offers SOCOM 1's orders `CMD_BREACHBANGCLEAR` to `CMD_MP_SOP7`: `orders_target` there turns them into
+- `FindValidReticleGotoLoc` is gone in the target; its last caller is the orders menu (`orders.cpp`, Apps/FTS), which has the body as its own helper `reticle_goto_loc` until it is SOCOM 2's. The menu still offers SOCOM 1's orders `CMD_BREACHBANGCLEAR` to `CMD_MP_SOP7`: `orders_target` there turns them into
   SOCOM 2's; the enumerators in `zai.h` go with it.
 - `ActionAvailable` sets bits 18 to 21 (C4, man and leave a turret, victory dance); the HUD's `CActionTxtrMachine` has 18 entries and shows none of them (Apps/FTS). The button does what the HUD has selected, so the HUD's tick selects these four without a picture (`hud_actionbitmap.cpp`, interim), at the
   places of the target's list (0x4dfa90): 19, 20, 11, 10, 12, 7, 16, 1, 2, 13, 18, 17, 3, 4, 5, 6, 8, 9, 14, 15, 21.
-- Turrets: the player's button calls `UseTurret` and `DismountTurret` (0x2ceb30, 0x2cebc0). The AI's state (`CTurret::AimAt` called at 0x340608; 8) and the network's answer (zFTS) are still to come.
+- Turrets: the player's button calls `UseTurret` and `DismountTurret` (0x2ceb30, 0x2cebc0). The network's answer (zFTS) is still to come.
 - `UpdateLocalSeal`'s second argument, the bodies of `SetRadioChannel` (0x239a70) and `GetTauntString`: zFTS. `m_open_orders` is set by the action button; its reader (0x4f3e04) and the place that clears it (0x4f3f7c) are the orders menu's (Apps/FTS).
 
 **Others, because of part 1**
@@ -260,9 +234,8 @@ With SOCOM 1's weapon records (no "RecoilPct") the body is not kicked. With an a
 ## Interim
 
 Every place says `interim` and names the part that ends it; the lists above have them by part.
-- `RestrainBuddy`: the push of STATE_RESTRAINED, the question `CanPushAiState(STATE_RESTRAINED)` for `CanRestrain(3)`, and `DropAllItems` (in the target only one who has surrendered gets here).
 - The turret (`DismountTurret`, four places). The fall, the ladder slide, `ApplyVerticalAnim`, the ladder's kinds of `ReplayPushBlend`, `Jump`'s tests, `GetRootPos` and `PostChangeWeapon`'s second argument are settled ("Part 4", "The seam with part 2").
-- Kept for callers of other parts: `GetAnimByType`, `LoopTime`, `m_take_snapshot`, `GetTerrainMotionFactor()` (7), `FindValidReticleGotoLoc`, `DMENetInit`. The other helpers that part 1 named are gone.
+- Kept for callers of other parts: `GetAnimByType`, `LoopTime`, `m_take_snapshot`, `GetTerrainMotionFactor()` (7). `FindValidReticleGotoLoc` and `DMENetInit` went when the parts were joined. The other helpers that part 1 named are gone.
 
 ## Guesses
 
@@ -382,8 +355,7 @@ the launcher gear and the anim sets "launcher" and "turret"; the compass picture
 
 ## Interim, and who ends it
 
-- Part 7: done (2026-12-24): the stuck record's levels, `UpdateCell`'s fourth argument, `CreepTick`'s second one, the word +0x270.
-- Part 8: `ExecuteAction_ApplyRestraint` counts the restraint; the target leaves it to `CAiSHostage::Tick` (0x33516c).
+- Part 7 and part 8: done (2026-12-24).
 - zFTS: `CZTurretState::RequestTurret` (0x23e540) and `UpdateLocalTurret` (0x23e550): in a network game nobody gets a turret. `CMission::Read` (0x2237f0) and the four words of the night vision. `UnpackStats` (`fts_net_seal.cpp`) has SOCOM 1's packed stats.
   `NetworkPlayerCreate` takes the type's name and the team from where SOCOM 1 had them (the target: the net game's +0x124, the static 0x5593f4). `CMission::DecrementTeamValves` has no caller left. The numbers of a compass mark (below) come from zFTS as well.
 - Apps/FTS: a compass mark has 36 types in SOCOM 2 (10 "ABLE", 11 "BRAVO", 9 hostile, letters from 12), ours 34. All types from 8 on move together, in the pictures, the maps' numbers and zFTS; so ours keeps 8 and 9 for the two, and the hostile mark is made with type 0 and switched off.
@@ -810,8 +782,178 @@ Every place says `interim` and names the part that ends it; the lists above have
 
 - Not run in PCSX2: neither the followers in the game nor a script of SOCOM 2.
 - The two test hooks above.
-- `AcquireRemoteAi` (`seal_ai.cpp`) sets the master of a remote follower as before; `StateTick`'s new leash (0x329b3c calls `SetFollowMaster(m_leash)` and pushes FOLLOW) is part 8's.
 
+
+# Part 8: the states of an AI, their stack, its responses, groups, events, looks, lines and the gun (`seal_aistate`, `seal_airesponse`, `seal_aigroup`, `seal_aievent`, `seal_aiscan`, `seal_ailines`, `seal_aiturret`, `seal_aimoves`)
+
+Second agent (part 8): pending.
+
+Every deviating and new function of the eight files, and the seven states of `seal_ai.cpp`, was read in the instructions of `s2_proto.elf`. Ghidra read-only.
+
+## What SOCOM 2 changed
+
+**A Tick's answer.** 0 is "goes on", anything else is "done" (`CAiState::RESULT`); SOCOM 1's sense was the other one. `Tick` does not ask `m_setup` itself: `CAiStateStack::Update` (0x32bff0) does, and `EndTick` answers it. Who pushes a state need not set `m_setup`: the signal "pushed" does
+(`CAiStateStack::Signal`, 0x32b230 to 0x32b23c), after the reset's own signal.
+
+**A stack in every state.** A state has a stack of its own (`m_stack`). While something is on it, that is ticked and the state gets `PostTick`. What goes on it is nearly always a plan.
+
+**PLAN** (`CAiSPlan`, 24): the way to one or more places, or with a planner to a cell that sees or does not see a place (`CAiHidePlanner`). It walks the way itself (option 4) or leaves it to the state below. At its end it sets the phase of its parent (`m_success_step`, `m_fail_step`; -1: none). So HOLD, SHOTAT, RELOAD, EVENT, FLEE, PICKUP,
+HOSTAGE, RUSH, TARGETING and USEVEHICLE no longer plan themselves.
+
+**What may cover what** is a mask of each state (`GetStateMask`, jump table 0x525030), all 30 as in the target.
+
+**The leash.** Who is further from his leash (a point or an entity) than its length goes back or follows (0x329b3c), when the state lets him.
+
+**The states one by one.** HOLD looks for a place that sees the ordered one and says so when there is none; its anim keeps it in its last phase. GOTO can teleport, has three speeds of its own, and ends where the unit points out a direction. BREACH counts its men and asks valves in a new order. HOSTAGE has seven phases: kneeling, standing, freed (3),
+looking round (5), hiding from an enemy he sees (6); the restrained one is a phase, no state. SHOTAT hides by a plan, then steps up to three cells from the shots. RELOAD hides from a target too, and goes on while it walks. NOAMMO: who is no SEAL and finds nothing gives up. RUSH: no more than `g_RushMax` at a time. PATHRECO steps back from a
+wall. EVENT looks, goes there, looks round, goes back, and pops itself.
+
+**Events** (`seal_aievent`). Hearing is weighed by walls and by the difference in height (`GetHearingAttenuation` 0x32e5c0); each kind of sound has its handler in one function (`HandleHeardEvent` 0x32ccf0). `HandleEvent` gets the squared distance. The courage falls by three steps (near, hidden, else). The event handle holds an id
+alone; nobody waits for a line of sight any more.
+
+**Groups** (`seal_aigroup`, class `CAiGroup`, new). A script makes a group, puts members with places in it and entries of actions (camera, sound, anim, zanim, the like) with their times. The group sends the members to their places, waits until all hold, then plays entry by entry, and is deleted at its end.
+
+**Looks.** `m_scan_angle` is one angle, all speeds are radians a second. `GetLookDot`, `LookAtCell`; `SetDefaultLookParams` is told whether the kind of look changed.
+
+**The gun** (`seal_aiturret`, new). USEVEHICLE: a plan to a cell beside the turret, `Mount`, then it turns the turret to what is aimed at, or to a direction drawn every 3 s, until its use time runs out. A gunner (role 2) takes any free turret within 500 (`CheckUseVehicle`), a script orders it (`ai::STATE` "usevehicle").
+
+**Lines.** One function says whether a kind of line is shown (`IsLineTypeOn`, `ai_line_mask`). Nobody writes that mask, neither in the target (searched) nor in ours: only kind 0 is ever drawn.
+
+## The states: who enters, who ends
+
+"Push" is `PushAiState` or `PushPlan`. The enemy's or the teammate's base is HOLD (`SetGoalState`); it is never popped, it is changed. All answer in SOCOM 2's sense: 0 goes on, anything else is done.
+
+| No. | State | Entered by (target) | Ended by |
+| --- | --- | --- | --- |
+| 1 | SCRIPT | `ActivateEx`, `CTMacro::Tick`, `PostTick`, `InitAiBrain` (`SetAiState`) | its anim no longer runs; the wait for a response sequence by that sequence or the response's end (`StateTick`) |
+| 2 | HOLD | `OnCommand`, `CAiGroup::AddMember`, a script, the base | option 4 (`m_time`); else an order, a script. Phase 8 (anim or hand signal) never ends (target) |
+| 3 | AVOID | `CheckStuck` | its times (0, 0.25, 2 s), the other one dead or gone; phase 5 by the other's own AVOID |
+| 4 | DEPLOY | `DeployItem`, `CTFireWeapon`, `OnCommand`, BREACH | the throw or the shot, its failure |
+| 5 | LASING | a script by number only | plain `CAiState`: the base Tick answers "done", so with its first tick |
+| 6 | SURRENDER | `DoReaction` | phases by time and anim; phase 5 waits for whoever restrains him (`RestrainBuddy`, which puts HOSTAGE on top) |
+| 7 | USEVEHICLE | `UseVehicle` (scripts, `CheckUseVehicle`) | no turret, no way, the use time; without one (`CheckUseVehicle`) his death or a state over it, after which he goes there again |
+| 8 | GOTO | `OnCommand`, `CAiGroup::Tick`, a script | the route's end, no route, the player 90 cells behind; option 0x80 at once |
+| 9 | FOLLOW | `OnCommand`, `AcquireRemoteAi`, the leash | the master gone; an order |
+| 10 | BREACH | `AddBreachMember` (`IssueCommand`) | each wait by a count or value of the valves, or the opener's DEPLOY / ACTION; a time limit |
+| 11 | ACTION | `OnCommand`, `PathFollowTick`, BREACH | the action's anim or its valve |
+| 12 | PURSUE | `HandleEvent`, `AttackTick`, RUSH, `CTPursue`, GOTO (option 0x100) | its timer, the target lost |
+| 13 | ANIMATE | GRENADE, a script | the anim |
+| 14 | CQB | `SensorPreTick` | 2.5 s after the blow, 1 s without one |
+| 15 | FLEE | `DoReaction` | the route's end; no region: a new reaction, then cover for 5 s, or 3 s. A target it sees but no cover: it asks again each frame until the target is no longer valid (target) |
+| 16 | PATHRECO | `CheckStuck`, `PathFollowTick` | its phases; more than 15 tries |
+| 17 | RESCUED | `CSealCtrlAi::PostTick` (0x2ad988, `SetAiState`) | its route or time |
+| 18 | SUSPENDED | `SetAiEnabled`, `SetSnoozing`, `AnimSignal`, RESCUED | a pop by who suspended him (`SetAiEnabled(true)`, `SetSnoozing(false)`) |
+| 19 | SHOTAT | `CSealCtrlAi::Tick` | hidden, or dodged (2.5 s) and back; a reaction at once |
+| 20 | RELOAD | `AttackTick` | the reload's end (`PostTick`: the weapon ready again) |
+| 21 | NOAMMO | `AttackTick` | the box taken; nothing found: no SEAL gives up, a SEAL asks again (target) |
+| 22 | PICKUP | `SensePickup`: `CheckAmmoPickup`, `CheckWeaponPickup`; a script | the pickup gone, no way, 3 s after it |
+| 23 | HOSTAGE | `PushHostageState` | nobody: base of a hostage. FOLLOW goes over it |
+| 24 | PLAN | `PushPlan` and its kin, TARGETING | the way found (AIRES_ROUTED), walked, or failed. A path that never leaves the queue would hold it: the planner always answers (`stage4-zAI.md`) |
+| 25 | EVENT | `HandleEvent`, `OnSeeCorpse`, `SensePickup` | pops itself in phase 9; `m_time` |
+| 26 | TARGETING | `AttackTick` | `m_time`, or no target for 3 s |
+| 27 | GRENADE | `SensePickup` | its anim and dodge |
+| 28 | STUNNED | `OnStunDamage` | the anim, or its time without one |
+| 29 | RUSH | `DoReaction`, a script | the seal dead, gone or of his team, `m_time`; else PURSUE goes over it. Phase 0 waits for a place among `g_RushMax`: `OnSignal` gives each place back |
+
+`CAiSUnknown` (0) is never pushed; it answers for an empty stack.
+
+**Shown by running: an enemy who hears steps goes to look.** An ENTITY event through `HandleEvent`, the real stack, `Signal` and up to 90 frames of `StateTick`, on both sides: 600 events, 49 taken, 0 differ. 15 of the 49 lives last 60 frames and more; phases look (1), wait (7), plan (3), there (5), wait (7), the look on the event (`AIL_EVENT`) in all of
+phases 3 to 8. 18 ended with their first Tick, on both sides, all because the time given to the event was used up or the target was seen (option 0x10), none because of `m_setup`.
+
+## Which data it can load
+
+- Responses (`g_ResponseAnims`, `PickRandomResponse`): the anim types of SOCOM 2 (`AnimTypes`, `-1` where the data has none). With SOCOM 1's data they are not there: an AI who hears or sees something reacts without the anim, and the state goes on at once. The same for "Surrender loop" and the cower and cough of a stun.
+- Groups: SOCOM 1's data has none. Six `ai::GROUP` records are in SOCOM 2's.
+- Turrets: roles and "usevehicle" stand in SOCOM 2's AI parameters and scripts only.
+- The numbers of states in compiled scripts are SOCOM 2's.
+
+## Interim
+
+Nothing of this part. Its last points went with the turning round ("The turning round" below).
+
+## The turning round
+
+All states answer in SOCOM 2's sense since then, those of `seal_ai.cpp` too. Every answer of a `Tick` and a `PostTick` in `src` and `port` was looked up: only `CAiStateStack::Update` (0x32bff0) reads them, and `m_popped_result` hands the last one on. With it, by the target's instructions:
+
+- `CAiSAction` in SOCOM 2's shape (0x3243c0, 0x324c80): it walks to the stand place, looks along the action's direction, then plays the anim or runs the valve.
+- GRENADE: the look behind the thrower and the way behind cover are plans on its own stack. DEPLOY, PURSUE, ANIMATE and RESCUED only change the answer.
+- Gone: the state 30, RESTRAINED (`CAiSRestrained`) and CORPSE; the events 14 and 15; the valves "holdfire" and "shotat" with `SetHoldFire`; the line of sight an event asked for (`SensorTick`'s block, `RegisterCanSee`, three members, SOCOM 1's `ComputeLineVisibility` between two cells with its
+  records); `InitAvoid`. `HandleEvent` (0x32d070) calls `CAiEventQ::Create` at 0x32d34c, its only caller, and drops the answer; a handle is the id alone.
+- Called now: `AcquireResponseHandles`, `ReleaseResponseHandles`, `CAiGroup::ResetIds` and `DeleteAll`, `SetGroup(NULL)`, `CheckUseVehicle`, `PushHostageState(3, 0)` for a network game's hostages, `SealJoinUnit` with unit 17 tested for NULL (0x2b0cd0).
+- Found by the test with missing points: `SetAimPointW(NULL)` (0x340c90) aims straight ahead (0, 0, -1), ours aimed at nothing (0, 0, 0). Corrected.
+
+## Guesses
+
+Names of my own; the ones of the map and of `approved-names.tsv` first.
+- `seal_airesponse`: `g_ResponseSounds`, `RESPONSE_TYPE`, `g_ResponseAnims`, `g_ResponseAnimsInit`, `hideTime`, `reloadTime`, `g_HoldLook`, `coverIgnoreBlocked`, `cautiousSpeed`, `investigateSpeed`, `investigateLimit`, `investigateDist`, `arrivedScan`, `arrivedTime`, `fleeProximity`, `g_OpenCellDepth`, `stepBack`, `stepBackTime`, `maxTries`, `g_RushMax`, `g_RushCount`.
+- `seal_aistate`: `moveSpeed`, `runSpeed`, `stealthSpeed`, `arriveScale`, `SetPhase`, `EndTick`, the members of `CAiSPlan`, `CAiHidePlanner` and the leash. `seal_aievent`: `courageDrop`, `courageDropNear`, `courageDropHidden`, `seeEventChance`. `seal_aigroup`: `m_current`, `m_dt`. `seal_aiscan`: `swingScale`, `firstSide`, `scanHeight`.
+  `seal_aifollow`: `goalLift`. `seal_aiturret`: `useVehicleRange`.
+- What several rows of the map have as "a function of the same name" was paired by its instructions; no pair was found wrong.
+
+## Quirks of the target kept in the source
+
+- A state may pop itself in its Tick (EVENT). The target goes on with the freed one: it reads its `m_result` and `m_setup`. The port counts the time, answers 0 like the target and stops there.
+- `DismountTurret(false)` is refused while he still steps up to the gun. If his use time runs out in that second, the state ends and he stays on the gun until he dies or is knocked down (no gunner without a time; seen in the runs on both sides: eight of 660 stories). One who is covered by another state then goes on: his state comes back, finds him mounted, ends and dismounts.
+- In a network game `UseTurret` answers yes when it has only asked for the turret (`RequestTurret`): the state is then in its phase on the gun without a gun, until its use time or, without one, until another state covers it.
+- PICKUP: `PickupObject` answers yes for a live grenade only, so anything else is taken again in every tick until it is gone.
+- PATHRECO with no open direction walks to the word before the array. HOLD's phase 8. GOTO ends when the unit points.
+- The members 0 and 1 of a group are written through NULL when they get a place before a third one is there (the port makes room). One without a place of his own goes to cell 0.
+- `CTState` pushes USEVEHICLE and then calls `UseVehicle`, which pushes it again: the lower one ends when it comes up.
+- A wall makes one hear better: the scale is put on the distance. `DrawDiamond`: two of the four sides are the diagonals. The line to a follower's goal starts and ends at the same point.
+- `LookAtCell` for one's own cell and `SetLookTarget` for no entity look at nothing and answer yes.
+- After a new plan is pushed the target asks the type of the top and writes through NULL when it is another; ours does not ask.
+
+Port only: no map, no unit, no control, no valve where the target reads through NULL (each place says so); FLEE goes to the cover it found (the target to a word of the stack that nobody set).
+
+## Touched outside part 8
+
+- With a mark: `seal_aifollow.cpp` `Tick` (the sense, the line to the goal), `seal_tasks.cpp` `CTState::Tick`, `CTGroup::Begin` and `Tick`, `CTMacro::Tick`.
+- Without: `seal_command.cpp` (HOLDPOS no longer pops to RESTRAINED; OVERWATCH pushes its plan), `seal_body.cpp` (`RestrainBuddy`: `CanRestrain(3)`, `PushHostageState(3, 0)`, `SetCaptor(this, true)`), `seal_control.cpp` (`m_scan_angle` in the constructor),
+  `seal_sensors.cpp` (`CAiGroup::TickAll` in `PreTick`, 0x303cd4), `orders.cpp` (the orders to surrender and to get down are voices, with `m_userdata` GENERIC), `zrender.h` (`CStack::Top`).
+- `zai.h`: the states' classes, `CAiState::RESULT`, `STATE_PLAN`. `zseal.h`: `CAiGroup::AddAnim`, `m_scan_angle`, `HandleEvent`'s second argument, `HandleHeardEvent`, `GetHearingAttenuation`, `ai::IsLineTypeOn`, `SetLineColor`, `UseVehicle`, `UseTurret(CEntity *)`, `CSealStats::m_num_hostages_restrained`.
+- `seal.cpp` (`ExecuteAction_ApplyRestraint`): no count any more; `CAiSHostage::Tick` counts it (0x33516c), once at each restraint.
+- At a restraint the team valves are no longer counted anew and `m_noshoot` stays (the target does both when he surrenders).
+- With the turning round: `seal_ai.cpp` (above), `seal_sensors.cpp` (`SensorTick`, `PreTick` asks `GetGroup()`), `seal_command.cpp`, `seal_tasks.cpp`, `seal_unit.cpp` (`m_hold_fire` written in place), `seal_body.cpp` (comments), `zAI/zai.h`, `ai_events.cpp` (two names, `Create`), `ai_maps.cpp`
+  (the old line of sight), the test hook `win/hook_win.cpp` (HOSTAGE for RESTRAINED).
+
+## Checks
+
+All tests run both sides in the emulator and compare the raw words of the seal, the controller, the states with their stacks, the units, and what the stand-ins were called with. The source is the one after the turning round; where it is older it says so.
+"Real" are the functions of parts 3, 7, 8 and 9 on both sides in the lives, the events and the ways; the anims, the path's search, sounds, the maps, the kit and the network are stand-ins there.
+
+- **Lives of states** (`s8`): a state is pushed by `PushAiState` with drawn parameters, 10 to 70 frames of `StateTick` with other states pushed over it and popped, the world changing between (place, target seen, path done, the shooter dead). 250 over all states, then 50 for each of 25 states, 120 for RESCUED and BREACH with a unit 17: 0 differ, no float differs.
+  About one in ten stops on both sides at the same place, where the target reads through a NULL (a valve, an action, a unit the test did not give); of RESCUED and BREACH one in three.
+- **A hostage told to hold** (`q8 hold`): the whole frame (`PreTick`, `Tick`, `PostTick`). The order puts him in HOSTAGE, kneeling (2), and he stays there, looking round (5), for 12 seconds; FOLLOW takes him out of unit 17 behind the player; in the zone he is RESCUED and back in unit 17. 40 stories, 0 differ: 38 held, 25 went the whole way, the others stopped on both sides at a cell whose
+  action the test's map does not have (0x2a7420). HOSTAGE stays below FOLLOW for good, in the target too.
+- **From restrained to rescued** (`q8 tied`): `PushHostageState(3, 0)`, `SetCaptor`, up from the ground, then the same way. 40 stories, 25 whole; one differs, in the last bit of one throttle (7.5e-9 of 0.079).
+- **Hit, stunned, killed, brought back** (`q8 hit`): `OnWeaponHit`, SHOTAT, `OnStunDamage`, STUNNED, `OnDeath`, `PostMortemPreTick`, `InitAiBrain` with `m_has_respawned`, 20 frames. 40 stories, 0 differ (largest 6e-8), 35 whole: the stack is empty when he is dead and when he is back.
+- **Events** (`s8`, EV): `HandleEvent`, the real stack, `Signal` and up to 90 frames. 700 events of all types, 40 taken, 0 differ; 19 of the 40 lives last 60 frames and more, the others end in a phase of their own. An ENTITY event is an enemy who hears steps: see above (600 more before the turning round). 150 lives of EVENT with other states over it: 0 differ.
+- Single calls (`t8`): each function of the eight files, 60 stories with missing points and places drawn too, and before the turning round 100 to 200 without: 0 differ but for `StateTick`, where a state that popped itself is written to by the target (below, two of 60). ACTION, DEPLOY, GRENADE, ANIMATE, PURSUE, RESCUED with every phase drawn, 200 to 300 stories each, once more with missing points, and `SetUnderFire`, `ReleaseDatabaseHandles`, `UpdateEventMask`: 0 differ.
+  Not reached by anything: the calls at a fraction of an anim in `CAiSAnimate::Tick` (0x29c450 to 0x29c504; only GRENADE's phases 4 and 5 hang one in, and nothing chooses those) and the four callbacks of GRENADE; read only.
+- **The gun** (`m8`): `CheckUseVehicle` or `UseVehicle`, the way, the real `UseTurret`, `MountTurret`, `DismountTurret`, frames on the gun, another state over it, the time out, his death. 660 stories, 0 differ: mounted 96 times, covered on the gun 26 times, dismounted 37 times, dead on it 31 times, each time the seal is off and the gun free afterwards.
+- **A restraint** (`r23`): `CanRestrain(3)`, `PushHostageState(3, 0)` and what `SetCaptor` writes, over HOLD, FOLLOW, SURRENDER and HOSTAGE, then up to 120 frames, a FOLLOW over it, a second try. 240 stories, 0 differ: 189 restrained, each counted once for the captor (`+0x26` 150, `+0x28` 39), a second restraint refused.
+- **The leash** (`l8`): `StateTick` and `UpdateStackFlags` with HOLD or GOTO outside the radius, about a point and about an entity, 200 and 150 single calls; 200 lives of HOLD, GOTO, SHOTAT, FOLLOW and RELOAD on a leash. The lives: 0 differ. The calls: he is taken back, FOLLOW is pushed behind the entity, the flag goes. A hostage's change of teams: 150 calls with drawn masks (before the turning round), 0 differ.
+  In one of the 350 calls something differs: EVENT was drawn into the stack of another state, where no code puts it, and took its owner with it (the target goes on writing into the freed states).
+- **`CAiState::Create`** (`c8`): every number from 0 to 30 with three patterns of memory: number, table, every member: the same. The planners of the three `PushHidePlan`: 293, table and members the same.
+- Groups (`g8`, before the turning round): stories of `Create`, members, entries and up to the group's end, 0 differ but for the documented guard (the target writes through NULL there).
+- Memory of the states full of 0xcc or 0x33 before the constructor (`UNS`): words the target leaves as they are and ours sets to 0 (`src/` has them in the constructor; the word is in brackets where somebody reads it before a write):
+  all states `m_result`, `m_unk_18`, `m_unk_18_0`, `m_stack.m_result`, `m_stack.m_time`; AVOID its goal, `m_dir`, `m_timer`, `m_unk_28`; FLEE and NOAMMO and USEVEHICLE `m_loc`; FOLLOW all of its members but the options (`m_timer` is counted down from what is there: target); GOTO `m_unk_70`; HOLD `m_anim`, `m_lookPos`; RELOAD `m_evade_loc`, `m_old_stance`;
+  SCRIPT `m_response`; SHOTAT `m_anim`, `m_moving`, `m_pos`, `m_shooter` (`m_pos` is read at the first frame; its pusher `CSealCtrlAi::Tick` sets it, a bare push does not).
+- Set by the tests on both sides, not by the game: he never snoozes or sleeps in the ways, the zone is there and the last path done when the story says so; `ftsGetPlayer` is one seal; `expf`, `acosf`, `asinf`, `atan2f`, two vector functions of the SDK and the compiler's `double` helpers are the host's.
+  `ai::AddNoise` (sounds heard at a distance) and `CSealStats::Rescue` are counted by their call only. Never compared: a turret's own code (`gamez/zVehicle`), the anim system, sounds, the kit, the network.
+- **Controls**: each instruction that decides, computes, loads or stores and was reached was altered in up to three ways, with the seeds of the run that reached it. The eight files (before the turning round): 11896 instructions, 9227 noticed.
+  The converted functions of `seal_ai.cpp`: 1926 instructions, 1402 noticed (ACTION 394 of 488, DEPLOY 315 of 471, GRENADE 272 of 396, PURSUE 179 of 241, RESCUED, ANIMATE, GRENADE's `PostTick`, `SetUnderFire` and `UpdateEventMask` 242 of 330). The quiet ones were sorted by their instruction:
+  the target itself stops (no notice by the rules of the test); registers saved and restored; the address of a global object whose member is called, of a local that is only handed on; a value moved to where it is already, bits set or cleared that are so already, a word taken twice; masks above the 32-bit word (`li -1; dsll32`); the low halves of float constants (inside the tolerance);
+  values written again before anybody reads them (`ClearLook` in the ends of states, the table of `CAiPlanner` before `CAiHidePlanner`'s, the leash's place where only "is there one" is asked); limits that no drawn value lies between; branches whose two ways meet again (`CAiSRush::OnSignal` 0x336d98); guards of static data already made; a result nobody reads.
+  In GRENADE besides: phases 2, 4 and 5, which nothing chooses in the target (the going for the grenade, the fuse, its limits; 38 of the 124 quiet ones), and how far to run, a limit in cells for the plans: of ten of these instructions the lives notice six; not the margin of two cells (0x29ce3c, 0x29ce4c), nor 0x29c988 and 0x29ca5c. By reading: such a limit shows only where a cell lies between the two values. In `UpdateEventMask`: the lists of types, made once per run; the masks themselves are compared.
+  Two groups were quiet because the comparison did not look: the object `CAiState::Create` answers and the new planner. It looks now (`t8`, `c8`): of these four functions 456 were altered; quiet are, but for the kinds above, the bound 0x1e of the jump table and three sizes handed to `new` (compared with the layout).
+- `sweep.sh`: 18 directories, 185 units, 0 fail. `literals.py`: none off. Every member with an offset against the compiler's layout: nothing new to explain. Strings (`strcmp`, before the turning round): two lines, `Create` and `__sinit_seal_aistate`, both words of the type records whose pointers happen to read as text; no text differs.
+  `srcmarks.py --all`: 0 findings in both lanes; `--check gamez/zSeal` with a temporary row: 393, all of them rows of `seal_ai.cpp` or uses of a removed function's name by another function (see part 7). The hooks compile with and without the trace but for `hook_spawn.cpp`, which reads two private members of `CDynTexList` (not of this module).
+
+## Open points
+
+- Not run in PCSX2.
+- `seal.cpp` 4333 still says that the levels of `CAiStuck` are SOCOM 1's; they are SOCOM 2's now and the test there is right (part 3's comment).
 
 # Part 9: the units, the player's control, the senses, an AI's target (`seal_unit`, `seal_control`, `seal_sensors`, `ai_target`)
 
@@ -876,11 +1018,7 @@ The windows that decide who scans, looks around or falls asleep are a task of th
 - The own body in first person: `SetCurZoomState` (`seal.cpp`) hides it as SOCOM 1 does; what hides it in the target is Apps/FTS's. `DismountTurret` fades the body in (`SetFade`), and with the turret's button that can happen now, so `CZSealBody::PreTick` keeps the player's opacity at 0
   while a fade runs outside third person (one step, marked; read, not run: `seal.cpp` was not in this part's emulator). It goes with the other.
 - `CSealCtrl::PlayAiSound` keeps `(sound, bool)` and no answer until part 7 has its three arguments. The body it gets then: he speaks when `chance >= 1.0` or `rand() * 4.656613e-10 <= chance`, `PlayAt` answers, `PostSoundEvent(event)`. `SealSays` (`seal_unit.cpp`) answers true for it; `EnemyCallout` draws against the chance 0 itself.
-- `CSealCtrlAi::PreTick`, two calls of part 8's `CAiGroup`, both read in the target: `GetGroup` (0x3034bc, after `m_nosnooze` and the mode 7: who has a group stays awake), ours asks `m_group != 0`; and `TickAll(dT)` (0x303cd4, the last thing it does, after the three counts of the frame are cleared), ours has a comment there.
-- The sight lines of the events (8), which SOCOM 2 does not have: `CSealCtrlAi::SensorTick` reads and clears `m_eventQueue.m_diRequested`, and of each event handle reads `m_state` (waits for 2) and `m_data` (the pool's request) and writes both (1 and 16 for "not seen", 3 for "seen", `m_data` 0). `RegisterCanSee` fills the handle's word it is given.
-  Only `HandleEvent` in `seal_aievent.cpp` starts this. When part 8 has no writer left, the block in `SensorTick`, `RegisterCanSee` and the three members go together; what remains of `SensorTick` is the target's (0x300830).
 - `SensePickup`, `CheckWeaponPickup` and `CheckAmmoPickup` write the state's members (7, 8: `SetPickup`).
-- `AddBreachMember` copies the hold fire bit, `SetHoldFire` still writes the valve too (7).
 - The voice channel (`SetRadioChannel`), the turned-off sending in `UpdateLocalSeal`'s second argument, `GetTauntString`: zFTS.
 - `sleep_range` and `GetTopUnit` are defined in `seal_ai.cpp` (7).
 
@@ -919,7 +1057,7 @@ The windows that decide who scans, looks around or falls asleep are a task of th
   `fts_network.cpp`, `seal.cpp` (two) and `seal_tasks.cpp`. `port/compat/lobby_offline.cpp`: `GetTauntString` gives no text.
 - `seal.cpp` (3): `m_movespeedmod` out of the constructor and of `zseal.h`; the interim step in `PreTick` ("Interim"); the comment at `CurrentPickupSecondary` (the controller holds ids in the target too: 0x28a090 and 0x28a0a0 end in `FindNetPickup`).
 - `Apps/FTS/game/orders.cpp`: `orders_target` turns the menu's orders into SOCOM 2's order, target and data.
-- `zAI/zai.h`: `CAiState`'s constructor sets the new members too (0x31f730; `m_ticked` and `m_unk_0c_1` start as 1 there, which part 8 has to join with `UpdateStackFlags`).
+- `zAI/zai.h`: `CAiState`'s constructor sets the new members too (0x31f730; `m_ticked` and `m_unk_0c_1` start as 1 there).
 - `seal_kit.cpp`: the detonator asks `AllowCommand` with `TGT_CLAYMORE`; `TickExplosives` no longer clears the trigger power (`PreTick` does, 0x2d13a0). `seal_ai.cpp`: `SetTarget` with one argument; the sum that `GetTimeVisible` was, in place (7). `zVehicle/veh_turret.cpp`: `UpdateTarget` and `SetTarget` with one argument, `Alloc`.
 
 ## Checks
@@ -991,12 +1129,7 @@ The weapon is never a thrown item, a launcher or a satchel. No bursts for pistol
 
 ## Interim, and who ends it
 
-- **How a Tick answers (part 8).** In the target a state's Tick answers `m_result` (not 0: done); `CSealCtrlAi::StateTick` in our tree still wants "goes on" (not 0). In SOCOM 1's sense answer: `EndStateTick` (static helper) and through it `CAiSDeploy::Tick`, `CAiSGrenade::Tick`, `CAiSAnimate::Tick` and `CAiSPursue::Tick`;
-  directly `CAiSGrenade::Tick` (its first return, a state that is not set up), `CAiSPursue::Tick` (its first return) and `CAiSRescued::Tick` (its last line). `CAiSAction::Tick`, part 8's, stands in this file too. Each place says `interim (part 8)`. `m_result` itself is written as in the target.
-- **Part 8:** `CAiSGrenade::Tick`, phase 3 plans SOCOM 1's way to a hiding place (the target: `PushPlan(look, 0xc, -1, -1)`, else `PushHidePlanGrenade`). `CheckUseVehicle` (0x3409e0) in `PreTick`, after the throttles. `SetGroup(NULL)` in `InitAiBrain`, `GetGroup()` and `CAiGroup::Release` in `SetUnderFire`,
-  `CAiGroup::ResetIds` and `DeleteAll`, `AcquireResponseHandles` and `ReleaseResponseHandles` in `AcquireDatabaseHandles` and `ReleaseDatabaseHandles`; in the first also the rush's two words, 0x5595ec = 4 (0x2b1e54: how many may rush at a time) and 0x5595e8 = 0 (0x2b1e64: how many do), which only the new `CAiSRush` (0x336370, 0x336bb0) reads: without the second a rush that a mission's end cuts off stays counted. The lines of type 0x20 in `PostTick`. `PushHostageState(3, 0)` in `InitAiBrain`
-  for `STATE_RESTRAINED` (with the state masks), the restrained state in `Tick`'s mask of a reaction. The event types `AIE_SURRENDER` and `AIE_GETDOWN` in the masks of `UpdateEventMask`, as long as `CAiEvent` keeps the two. Kept for its files: `CanAttack(CEntity *)` (`HandleEvent` asks it; where this file asked it the target only asks the kind, not `m_noshoot`), `PlayAnim(const char *)`, `FindSealInRange`'s two default arguments, the enumerator's name of state 7. Its states write `m_speed` past `SetSpeed`: `SetAnimSet` takes the speed that is there for the one asked for.
-- **Part 8, in its files and the last readers of others:** `SetHoldFire`, `SetValve`, `m_valve_holdfire` and `m_valve_shotat` (made in `Initalize`, counted down in `PreTick`, set by the two hit functions), `m_holdCover` (`seal_airesponse.cpp` sets it, nothing reads it).
+- What waited for part 8 (the answers of the Ticks, the group and response calls, the rush's two words, GRENADE's plans, the hold fire and shotat valves) is in the tree since part 8.
 - **Apps/FTS:** `aiDeployList`, which only the orders menu (`orders.cpp`) reads now.
 - **Apps/FTS and zFTS:** the numbers of the anchors ABLE and BRAVO in `InitAiBrain`: 10 and 11 in the target (0x2b09f0, 0x2b0a08), 8 and 9 here; all compass types from 8 on move together (part 3's `Interim`).
 
@@ -1069,5 +1202,6 @@ New and marked: `seal_airesponse.cpp` `IsInEventState` 0x339b40; `seal_aiturret.
 ## Open points
 
 - Not run in PCSX2.
-- What waits for others: under "Interim, and who ends it". Until part 8 is there, no AI runs from a grenade by a plan, and a rush's count is not reset.
+- What waits for others: under "Interim, and who ends it".
 - `s_suspended_ticks` (0x558024: a suspended AI runs its later ticks while the AI is switched off as a whole) and 0x559638 (`OnStunDamage`: a team-mate is stunned too) are read and never written.
+

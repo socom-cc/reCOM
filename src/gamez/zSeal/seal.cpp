@@ -4330,8 +4330,8 @@ void CZSealBody::PostComputeNextPosition(float dT)
 		if (AiMaps.GetCellRepelParams(m_mapLoc, &next_posw, radius, repel, depth, repel_loc))
 		{
 			/* an AI held up by another seal gets no push; another AI reports the first cell that pushed and is pushed; any
-			 * other seal is pushed. interim (part 7): SOCOM 2 numbers the levels anew (1 a seal, 2 a cell, 4 a wall: 0x299de0,
-			 * 0x299f70, 0x29a090 (s2)) and tests 1 here; UpdateCell has a flag more, 0 here */
+			 * other seal is pushed. SOCOM 2 numbers the levels anew (1 a seal, 2 a cell, 4 a wall: 0x299de0,
+			 * 0x299f70, 0x29a090 (s2)); UpdateCell has a flag more, 0 here */
 			CSealCtrlAi *repel_ai = ctrl->GetSealCtrlAi();
 			bool push = repel_ai == NULL;
 
@@ -4999,7 +4999,7 @@ bool CZSealBody::ExecuteAction_CQBAttack(CZSealBody *victim)
 
 /* @socom-skeleton stub ExecuteAction_ApplyRestraint__10CZSealBodyFP10CZSealBody */
 /* release 0x253530: deviating; the round's stats count the restraint (m_stats, was m_mp_stats); the seal first aligns with AlignToRestrainBuddy (0x27a420 (release), seal_body.cpp), which restrains from its blend's callback */
-/* s2_proto 0x28c0c0: deviating; does not count the restraint (CAiSHostage's Tick 0x334e80 does; ours counts it here until part 8, interim) */
+/* s2_proto 0x28c0c0: deviating; does not count the restraint (CAiSHostage's Tick 0x334e80 does) */
 void CZSealBody::ExecuteAction_ApplyRestraint(CZSealBody *victim)
 {
 	/* 0x24ed10 (OnActionButton, restraint 0x800): the seal aligns with the victim, the blend's callback restrains him.
@@ -5008,8 +5008,6 @@ void CZSealBody::ExecuteAction_ApplyRestraint(CZSealBody *victim)
 		return;
 
 	AlignToRestrainBuddy(victim); /* 0x25354c (release) */
-	/* interim, SOCOM 1's: CAiSHostage::Tick (0x33516c (s2), zSeal part 8) counts it through IncrRestrained */
-	m_stats.m_num_restrained++;
 }
 
 /* @socom-skeleton stub ExecuteDelayedAction_Climb__10CZSealBodyFv */

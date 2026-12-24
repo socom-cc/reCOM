@@ -200,8 +200,7 @@ CSealCtrl::CSealCtrl() : CEntityCtrl(4)
 	 * m_scan_angle (kept zeroed: the memory of an object is not cleared in this build) */
 	m_look_rate.m_min = 0.0f;
 	m_look_rate.m_range = 0.0f;
-	m_scan_angle.m_min = 0.0f;
-	m_scan_angle.m_range = 0.0f;
+	m_scan_angle = 0.0f;
 	SealCtrlResetTimer(m_scan_timer);
 	m_view_cone.m_height = 1.0f;
 	m_view_cone.m_radius = 1.0f;

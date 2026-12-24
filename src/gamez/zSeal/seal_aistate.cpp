@@ -104,39 +104,21 @@
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static unsigned char MultiplayerMsgStrings[28];
 
+/* s2_proto 0x5597a8: new; the frame time the states tick with (CAiStateStack::Update sets it) */
+f32 CAiStateStack::m_dT;
+/* s2_proto 0x5597ac: new; the result of the state popped last */
+s32 CAiStateStack::m_popped_result;
+/* s2_proto 0x5597b0: new; its type */
+u8 CAiStateStack::m_popped_type;
+
 /* @socom-skeleton stub _unknown */
 static CAiSUnknown _unknown; /* 0x509870 (40 bytes): the state an empty stack reports; state 0 */
 
-/* port: file-local helper for the pop sequence the ELF inlines in StateTick 0x2da980,
- * PopAiState(AI_STATE) 0x2dadf0 and ClearAiState 0x2dba40: the top state gets signal 1 and
- * is deleted, the state under it gets signal 3. Returns the new top (NULL when the stack is
- * empty). The release (StateTick 0x2ee660, PopAiState 0x2eed60 / 0x2ef020, PopToAiState
- * 0x2eeeb0, ClearAiState 0x2ef830 (release)) no longer sets the body's order flag (Signal
- * does it now), clears m_stateTimer (Signal 3 does) or writes the debug line. */
-static CAiState* PopTop(CSealCtrlAi *ai)
+/* port: in line in the target: the top state if it is of the class's type, else NULL */
+template <class T> static T *TopState(CSealCtrlAi *ai, AI_STATE type)
 {
-	CAiState* top = !ai->m_stateStack.empty() ? ai->m_stateStack.front() : NULL;
-
-	if (top == NULL)
-		top = &_unknown;
-
-	top->Signal((CAiState::SIGNAL)1, ai);
-
-	if (!ai->m_stateStack.empty())
-	{
-		delete ai->m_stateStack.front();
-		ai->m_stateStack.erase(ai->m_stateStack.begin());
-	}
-
-	CAiState* now = !ai->m_stateStack.empty() ? ai->m_stateStack.front() : NULL;
-
-	if (now != NULL)
-	{
-		now->Signal((CAiState::SIGNAL)3, ai);
-		ai->UpdateStackFlags(false);
-	}
-
-	return now;
+	CAiState *top = ai->GetAiState();
+	return top != NULL && top->m_state == type ? static_cast<T *>(top) : NULL;
 }
 
 /* release 0x2f0ae0: new; MW's __list_deleter constructor of CAiSAnimate's one-shot callback list (+0x30 (release); sheet 2 row 363, compiler-made), called by Create: the port's std::list stands for it (zai.h's m_once_calls) */
@@ -158,152 +140,197 @@ static CAiState* PopTop(CSealCtrlAi *ai)
 
 /* @socom-skeleton body Create__8CAiStateF8AI_STATE */
 /* release 0x2efef0: deviating; the states at their release sizes (CAiState 36: most 4 less; CAiSAction 76, CAiSAnimate 72 with its two callback lists built (0x2f0ae0 / 0x2f0b00, new), CAiSAvoid 96, CAiSEvent 108, CAiSGrenade 100, CAiSPathRecover 264 with eight CAiMapLoc built, CAiSRush 60 with a timer drawn); CORPSE a plain CAiState (CAiSCorpse removed, its table 0x472900) */
+/* s2_proto 0x32a630: deviating; the states' SOCOM 2 sizes and members (each with a state stack of its own); USEVEHICLE (7, was RESTRAINED) and PLAN (24, was CORPSE) have classes; RESCUED to RUSH as before */
 CAiState* CAiState::Create(AI_STATE state)
 {
-	CAiState* aiState = NULL;
+	CAiState* aiState;
 
+	/* port: the target's constructors take the type and reset the state with it (0x31f730 (s2)); here the reset follows */
 	switch (state)
 	{
-	case STATE_UNKNOWN:
-		/* 0x2dc9d0 (also every state without its own class): a plain CAiState */
-		aiState = new CAiState();
-		aiState->Reset(state);
-		break;
-	case STATE_SCRIPT:
-		aiState = new CAiSScript();
-		aiState->Reset(STATE_SCRIPT);
-		break;
-	case STATE_HOLD:
-		aiState = new CAiSHold();
-		aiState->Reset(STATE_HOLD);
-		break;
-	case STATE_AVOID:
-		aiState = new CAiSAvoid();
-		aiState->Reset(STATE_AVOID);
-		break;
-	case STATE_DEPLOY:
-		aiState = new CAiSDeploy();
-		aiState->Reset(STATE_DEPLOY);
-		break;
-	case STATE_LASING:
-		/* 0x2dc240's table (0x457810) sends LASING to the plain CAiState too (0x2dc9d0):
-		 * no class of its own (the designator's lasing is CAiSDeploy's substate 9) */
-		aiState = new CAiState();
-		aiState->Reset(state);
-		break;
-	case STATE_SURRENDER:
-		aiState = new CAiSSurrender();
-		aiState->Reset(STATE_SURRENDER);
-		break;
-	case STATE_RESTRAINED:
-		aiState = new CAiSRestrained();
-		aiState->Reset(STATE_RESTRAINED);
-		break;
-	case STATE_GOTO:
-		aiState = new CAiSGoto();
-		aiState->Reset(STATE_GOTO);
-		break;
-	case STATE_FOLLOW:
-		aiState = new CAiSFollow();
-		aiState->Reset(STATE_FOLLOW);
-		break;
-	case STATE_BREACH:
-		aiState = new CAiSBreach();
-		aiState->Reset(STATE_BREACH);
-		break;
-	case STATE_ACTION:
-		aiState = new CAiSAction();
-		aiState->Reset(STATE_ACTION);
-		break;
-	case STATE_PURSUE:
-		aiState = new CAiSPursue();
-		aiState->Reset(STATE_PURSUE);
-		break;
-	case STATE_ANIMATE:
-		aiState = new CAiSAnimate();
-		aiState->Reset(STATE_ANIMATE);
-		break;
-	case STATE_CQB:
-		aiState = new CAiSCQBAttack();
-		aiState->Reset(STATE_CQB);
-		break;
-	case STATE_FLEE:
-		aiState = new CAiSFlee();
-		aiState->Reset(STATE_FLEE);
-		break;
-	case STATE_PATHRECO:
-		aiState = new CAiSPathRecover();
-		aiState->Reset(STATE_PATHRECO);
-		break;
-	case STATE_RESCUED:
-		aiState = new CAiSRescued();
-		break;
-	case STATE_SUSPENDED:
-		aiState = new CAiSSuspended();
-		break;
-	case STATE_SHOTAT:
-		aiState = new CAiSShotAt();
-		break;
-	case STATE_RELOAD:
-		aiState = new CAiSReload(); /* 0x2dc718: 48 bytes */
-		break;
-	case STATE_NOAMMO:
-		aiState = new CAiSNoAmmo();
-		break;
-	case STATE_PICKUP:
-		aiState = new CAiSPickup(); /* 0x2dc6a0: 52 bytes */
-		break;
-	case STATE_HOSTAGE:
-		aiState = new CAiSHostage();
-		break;
-	case STATE_CORPSE:
-		/* the release's table (0x46e800 (release)) sends CORPSE to the plain CAiState
-		 * (0x2f06d4 (release)): CAiSCorpse is gone (OnSeeCorpse pushes an EVENT) */
-		aiState = new CAiState();
-		aiState->Reset(state);
-		break;
-	case STATE_EVENT:
-		aiState = new CAiSEvent();
-		break;
-	case STATE_TARGETING:
-		aiState = new CAiSTarget();
-		break;
-	case STATE_GRENADE:
-		aiState = new CAiSGrenade();
-		break;
-	case STATE_STUNNED:
-		aiState = new CAiSStunResponse(); /* 0x2dc880: 68 bytes, the cough timer starts at its period */
-		break;
-	case STATE_RUSH:
-		aiState = new CAiSRush();
-		break;
+	case STATE_SCRIPT: aiState = new CAiSScript(); break;
+	case STATE_HOLD: aiState = new CAiSHold(); break;
+	case STATE_AVOID: aiState = new CAiSAvoid(); break;
+	case STATE_DEPLOY: aiState = new CAiSDeploy(); break;
+	case STATE_SURRENDER: aiState = new CAiSSurrender(); break;
+	case STATE_USEVEHICLE: aiState = new CAiSUseVehicle(); break;
+#ifdef SOCOM_PORT
+#endif
+	case STATE_GOTO: aiState = new CAiSGoto(); break;
+	case STATE_FOLLOW: aiState = new CAiSFollow(); break;
+	case STATE_BREACH: aiState = new CAiSBreach(); break;
+	case STATE_ACTION: aiState = new CAiSAction(); break;
+	case STATE_PURSUE: aiState = new CAiSPursue(); break;
+	case STATE_ANIMATE: aiState = new CAiSAnimate(); break;
+	case STATE_CQB: aiState = new CAiSCQBAttack(); break;
+	case STATE_FLEE: aiState = new CAiSFlee(); break;
+	case STATE_PATHRECO: aiState = new CAiSPathRecover(); break;
+	case STATE_RESCUED: aiState = new CAiSRescued(); break;
+	case STATE_SUSPENDED: aiState = new CAiSSuspended(); break;
+	case STATE_SHOTAT: aiState = new CAiSShotAt(); break;
+	case STATE_RELOAD: aiState = new CAiSReload(); break;
+	case STATE_NOAMMO: aiState = new CAiSNoAmmo(); break;
+	case STATE_PICKUP: aiState = new CAiSPickup(); break;
+	case STATE_HOSTAGE: aiState = new CAiSHostage(); break;
+	case STATE_PLAN: aiState = new CAiSPlan(); break;
+	case STATE_EVENT: aiState = new CAiSEvent(); break;
+	case STATE_TARGETING: aiState = new CAiSTarget(); break;
+	case STATE_GRENADE: aiState = new CAiSGrenade(); break;
+	case STATE_STUNNED: aiState = new CAiSStunResponse(); break;
+	case STATE_RUSH: aiState = new CAiSRush(); break;
 	default:
+		/* UNKNOWN, LASING (the designator's lasing is a phase of CAiSDeploy) and any other number: no class of its own */
+		aiState = new CAiState();
 		break;
 	}
 
-	/* every state's constructor resets it to its type (the ELF inlines CAiState's ctor with
-	 * Reset(state) before setting the vtable, 0x2dc240); the cases above without their own
-	 * Reset get it here */
-	if (aiState != NULL && aiState->m_state != (u8)state)
+	if (aiState != NULL)
 		aiState->Reset(state);
 
-		return aiState; /* port: was `return NULL` (the created state was dropped) */
+	return aiState;
+}
+
+/* s2_proto 0x32a1e0: new; another anim set for the state; save: the old one is kept for RestoreAnimSet */
+bool CAiState::SetAnimSet(CSealCtrlAi *ctrl, u8 set, bool save)
+{
+	u8 old = ctrl->GetAnimSet();
+
+	if (!ctrl->UpdateAnimSet(set))
+		return false;
+
+	if (save)
+		m_saved_animset = old;
+
+	return true;
+}
+
+/* s2_proto 0x32a270: new; the anim set that SetAnimSet kept comes back */
+void CAiState::RestoreAnimSet(CSealCtrlAi *ctrl)
+{
+	if (m_saved_animset != -1)
+	{
+		ctrl->SetAnimSet((u8)m_saved_animset);
+		m_saved_animset = -1;
+	}
+}
+
+/* s2_proto 0x32a2c0: new; the delayed change of phase (option bit 30): true while it waits; then the phase changes, just entered (bit 31) */
+bool CAiState::TickSubstateDelay(CSealCtrlAi *)
+{
+	if (!(m_option_flags & 0x40000000))
+		return false;
+
+	m_substate_delay -= CAiStateStack::m_dT;
+
+	if (!(m_substate_delay <= 0.0f))
+		return true;
+
+	m_substate_delay = 0.0f;
+	SetPhase(m_next_substate);
+	m_option_flags |= 0x80000000;
+	m_option_flags &= ~0x40000000u;
+	return false;
+}
+
+/* s2_proto 0x32a350: new; true in the ticks whose tenth of a second on the controller's state clock the period divides (a period under 0.1 would divide by zero: 3 and 5 are all there is) */
+bool CAiState::IsPeriodicTick(float period, CSealCtrlAi *ctrl)
+{
+	return (s32)(10.0f * ctrl->m_stateStack.m_time) % (s32)(10.0f * period) == 0;
+}
+
+/* s2_proto 0x32a3a0: new; the phase changes now, or with a delay in TickSubstateDelay. ELF kept: a change at once leaves a waiting one's phase and delay behind, but takes its option bit away */
+int CAiState::SetSubstate(float delay, int phase)
+{
+	if (delay == 0.0f)
+	{
+		SetPhase(phase);
+		m_option_flags |= 0x80000000;
+		m_option_flags &= ~0x40000000u;
+	}
+	else
+	{
+		m_option_flags |= 0xc0000000;
+		m_substate_delay = delay;
+		m_next_substate = phase;
+	}
+
+	return m_substate;
+}
+
+/* s2_proto 0x32a430: new; what a state keeps of the seal when it is covered (2) and gives back when it comes up again (3): stance, travel flag, mode, speed, and the cell, which is only kept. SOCOM 1 had it in Signal */
+void CAiState::SignalStance(CSealCtrlAi *ctrl, SIGNAL signal)
+{
+	switch ((s32)signal)
+	{
+	case 0:
+		m_unk_0c_3 &= ~1; /* bit 30 */
+		break;
+
+	case 1:
+		ctrl->m_debug = 0;
+		break;
+
+	case 2:
+		m_saved_travel = ctrl->m_noturn_travel ? 1 : 0;
+		m_saved_stance = ctrl->m_stance;
+		m_saved_mode = ctrl->m_mode;
+		m_unk_20 = ctrl->m_speed;
+		m_unk_24 = ctrl->m_entity->m_mapLocValid;
+		break;
+
+	case 3:
+		/* ELF kept: the stance without its sign, 15 for an unknown one */
+		ctrl->SetStance((SEAL_STANCE)(s8)(m_saved_stance & 0xf));
+		ctrl->SetNoTurnTravel(m_saved_travel);
+		ctrl->SetAiMode((AI_MODE)m_saved_mode);
+		ctrl->SetSpeed(m_unk_20);
+		break;
+	}
 }
 
 /* @socom-skeleton stub Signal__8CAiStateFQ28CAiState6SIGNALP11CSealCtrlAi */
 /* release 0x2efab0: deviating; no AI log record or debug lines; the body's order flag set for every signal (also the second seal of a handle-2 seal's unit), no longer only on 0 / 3; the goal cleared only for signals 0 .. 3; 0 and 3 clear m_stateTimer (the stack functions no longer do); 1 / 2 / 3 clear the travel flag (2 saves it after clearing it); no peek set: SetStanceTimer(0, 2, true) after the triggers instead; the debug strings 0x457770, 0x457790, 0x4577b0, 0x4577d0, 0x4577f0 and the log constant 0x476240 removed */
-void CAiState::Signal(CAiState::SIGNAL signal, CSealCtrlAi *ctrl)
+/* s2_proto 0x32b010: deviating; the stack's (CAiStateStack::Signal), with the state as an argument; stance, mode, speed and travel flag by SignalStance; popped (1): the states on its own stack are popped too and the anim set comes back; up again (3) after a plan that found its way (type 24, result 3): mode 3, to walk it; the controller's part (order flag, triggers, stance timer, goal, and for 0 mode 1, full speed, no travel flag) only for the controller's own stack; the clock cleared for 0 alone, not for 3 */
+void CAiStateStack::Signal(CAiState *state, int signal, CSealCtrlAi *ctrl)
 {
-	/* 0x2dbdc0: the stack tells a state it was pushed (0), popped (1), covered by a new state
-	 * (2: the controller's travel flag, stance, mode, speed and map location are saved in the
-	 * state) or uncovered (3: they come back); the trigger is released before the state's own
-	 * OnSignal. A pushed state is reset (OnSignal 4) and starts in mode 1 at full speed. */
-	CZSealBody* body = ctrl != NULL ? static_cast<CZSealBody *>(ctrl->m_entity) : NULL;
+	/* The stack tells a state that it was pushed (0), popped (1), covered by another (2) or is on top again (3); other numbers
+	 * (4 reset, 7 an order) go to the state's OnSignal only */
+	CZSealBody *body = ctrl != NULL ? static_cast<CZSealBody *>(ctrl->m_entity) : NULL;
+	bool main_stack = ctrl != NULL && this == &ctrl->m_stateStack;
 
-	if (body != NULL)
+	switch (signal)
 	{
-		/* the release (0x2efae8 .. 0x2efb40 (release)): the order flag first, for any signal;
-		 * a seal of handle 2 also flags its unit's seal 1 */
+	case 0:
+		state->m_ticked = 1;
+		state->Reset((AI_STATE)state->m_state);
+		state->OnSignal((CAiState::SIGNAL)4, NULL);
+		state->m_setup = 1;
+		state->SignalStance(ctrl, (CAiState::SIGNAL)signal);
+		m_time = 0.0f;
+		break;
+
+	case 1:
+		state->SignalStance(ctrl, (CAiState::SIGNAL)signal);
+		state->m_stack.Clear(ctrl);
+		state->RestoreAnimSet(ctrl);
+		break;
+
+	case 2:
+		state->SignalStance(ctrl, (CAiState::SIGNAL)signal);
+		ctrl->SetNoTurnTravel(false);
+		break;
+
+	case 3:
+		state->SignalStance(ctrl, (CAiState::SIGNAL)signal);
+
+		if (m_popped_type == STATE_PLAN && m_popped_result == CAiState::AIRES_ROUTED)
+			ctrl->SetAiMode(AIM_PATH);
+
+		break;
+	}
+
+	if (main_stack)
+	{
 		body->m_order_flag = 1;
 
 		if (ctrl->m_handle == 2 && ctrl->m_unit != NULL)
@@ -313,449 +340,566 @@ void CAiState::Signal(CAiState::SIGNAL signal, CSealCtrlAi *ctrl)
 			if (other != NULL)
 				other->m_order_flag = 1;
 		}
-	}
 
-	switch ((s32)signal)
-	{
-	case 0:
-		m_ticked = 1;
-		Reset((AI_STATE)m_state); /* inline in the release */
-		OnSignal((CAiState::SIGNAL)4, NULL);
-		ctrl->SetAiMode((AI_MODE)1);
-		ctrl->m_speed = 1.0f;
-		saturate<f32>(ctrl->m_speed, 0.0f, 1.0f);
-		ctrl->m_noturn_travel = 0;
-		ctrl->m_stateStack.m_time = 0.0f; /* release: here (0x2efc80 (release)), no longer in Push / SetAiState */
-		ctrl->ClearGoal((GOAL_TYPE)0);
-		m_setup = 1;
-		break;
-
-	case 1:
-		ctrl->ClearGoal((GOAL_TYPE)0);
-		ctrl->m_noturn_travel = 0;
-		break;
-
-	case 2:
-	{
-		ctrl->ClearGoal((GOAL_TYPE)0);
-		ctrl->m_noturn_travel = 0; /* release: cleared before it is saved (0x2efd10 (release)), so 0 is saved */
-		/* bit 20 the travel flag, bits 21-24 the stance, bits 25-28 the mode (m_unk_1c_0's bits
-		 * 0, 1-4, 5-8); +0x1c the speed; +0x20 the entity's map location */
-		u32 saved = m_unk_1c_0 & ~0x1ffu;
-		saved |= ctrl->m_noturn_travel ? 1 : 0;
-		saved |= ((u32)ctrl->m_stance & 0xf) << 1;
-		saved |= ((u32)ctrl->m_mode & 0xf) << 5;
-		m_unk_1c_0 = saved;
-		memcpy(&m_unk_20, &ctrl->m_speed, 4);
-		memcpy(&m_unk_24, &ctrl->m_entity->m_mapLocValid, 4);
-		break;
-	}
-
-	case 3:
-		ctrl->m_stateStack.m_time = 0.0f; /* release: here (0x2efdfc (release)) */
-		ctrl->ClearGoal((GOAL_TYPE)0);
-		ctrl->m_noturn_travel = 0;
-		ctrl->m_noturn_travel = (m_unk_1c_0 & 1) ? 1 : 0;
-		ctrl->SetStance((SEAL_STANCE)(s8)((m_unk_1c_0 >> 1) & 0xf));
-		ctrl->SetAiMode((AI_MODE)((m_unk_1c_0 >> 5) & 0xf));
-		memcpy(&ctrl->m_speed, &m_unk_20, 4);
-		saturate<f32>(ctrl->m_speed, 0.0f, 1.0f);
-		break;
-
-	default:
-		break;
-	}
-
-	if (ctrl != NULL)
-	{
 		ctrl->SetTrigger(false);
 		ctrl->SetTrigger(false);
-		ctrl->SetStanceTimer(0.0f, (SEAL_PEEK)2, true); /* release: new (0x2efeb8 (release)); the peek the prototype set on 0 / 1 */
+		ctrl->SetStanceTimer(0.0f, (SEAL_PEEK)2, true);
+
+		switch (signal)
+		{
+		case 0:
+			ctrl->SetAiMode(AIM_IDLE);
+			ctrl->SetSpeed(1.0f);
+			ctrl->SetNoTurnTravel(false);
+			ctrl->ClearGoal(GOAL_NONE);
+			break;
+
+		case 1:
+			ctrl->ClearGoal(GOAL_NONE);
+			ctrl->SetNoTurnTravel(false);
+			break;
+
+		case 2:
+		case 3:
+			ctrl->ClearGoal(GOAL_NONE);
+			break;
+		}
 	}
 
-	OnSignal(signal, ctrl);
+	state->OnSignal((CAiState::SIGNAL)signal, ctrl);
 }
 
-/* @socom-skeleton stub GetAiState__11CSealCtrlAiFv */
-/* release 0x2efa60: deviating; source unchanged; the stack at +0x3d0 (release) */
-CAiState * CSealCtrlAi::GetAiState()
+/* s2_proto 0x32b480: new; a signal for the state on top */
+void CAiStateStack::Signal(int signal, CSealCtrlAi *ctrl)
 {
-	/* 0x2dbd70 */
-	CAiState* top = !m_stateStack.empty() ? m_stateStack.front() : NULL;
-	return top != NULL ? top : &_unknown;
+	if (!empty())
+		Signal(Top(), signal, ctrl);
 }
 
-/* @socom-skeleton stub GetAiState__11CSealCtrlAiCFv */
-/* release 0x2efa10: deviating; source unchanged; the stack at +0x3d0 (release) */
-CAiState * CSealCtrlAi::GetAiState() const
+/* s2_proto 0x32b8f0: new; every state popped, each with its signals */
+void CAiStateStack::Clear(CSealCtrlAi *ctrl)
 {
-	/* 0x2dbd20: the top state; an empty stack (or a NULL top) gives the shared _unknown */
-	CAiState* top = !m_stateStack.empty() ? m_stateStack.front() : NULL;
-	return top != NULL ? top : &_unknown;
+	while (!empty())
+		Pop(ctrl);
+
+	UpdateStackFlags(ctrl, true);
 }
 
-/* release 0x2ef9c0: new; name: the user's decision, row 129 (CSealCtrlAi::GetPrevState): with two or more states on the stack the one below the top, else NULL */
-CAiState * CSealCtrlAi::GetPrevState()
+/* s2_proto 0x32b960: new; the top state popped if it is of that type; the type then on top, 0 for an empty stack */
+int CAiStateStack::Pop(CSealCtrlAi *ctrl, AI_STATE type)
 {
-	if (m_stateStack.size() < 2)
-		return NULL;
+	if (!empty() && front()->m_state == type)
+		return Pop(ctrl);
 
-	std::list<CAiState *>::iterator under = m_stateStack.begin();
-	++under;
-	return *under;
+	return !empty() ? front()->m_state : 0;
 }
 
-/* @socom-skeleton stub FindAiState__11CSealCtrlAiCF8AI_STATE */
-/* release 0x2ef5f0: deviating; whether a state of the type is stacked, from the stack's state mask (m_state_mask, +0x3e0 (release)) instead of a search; it returns a bool (port: still the state, see below) */
-CAiState * CSealCtrlAi::FindAiState(AI_STATE state) const
+/* s2_proto 0x32ba10: new; states popped until that one is on top (all, when it is not stacked), pop: that one too; whether it was found */
+bool CAiStateStack::PopTo(CSealCtrlAi *ctrl, CAiState *state, bool pop)
 {
-	/* 0x2dbc30: the first stacked state of that type (top down) or NULL. The release returns
-	 * `(m_stateStack.m_state_mask & (1 << state)) != 0`. port: the pointer stays (seal_ai.cpp's
-	 * callers, not this part's, still read the state through it: CAiSGoto's option 0x80 is
-	 * HasFlags 0x2ef4f0 (release) there); the mask is asked first, as the release does, so the
-	 * answer as a truth value is the release's */
-	if (!(m_stateStack.m_state_mask & (1u << (u8)state)))
-		return NULL;
+	bool found = false;
 
-	for (std::list<CAiState *>::const_iterator i = m_stateStack.begin(); i != m_stateStack.end(); ++i)
+	while (!found && !empty())
 	{
-		if ((*i)->m_state == (u8)state)
+		if (Top() == state)
+		{
+			found = true;
+
+			if (pop)
+				Pop(ctrl);
+		}
+		else
+			Pop(ctrl);
+	}
+
+	return found;
+}
+
+/* s2_proto 0x32bae0: new; states popped until one of that type is on top, pop: that one too; whether it was; nothing when none is stacked (the mask) */
+bool CAiStateStack::PopTo(CSealCtrlAi *ctrl, AI_STATE type, bool pop)
+{
+	if (m_state_mask & (1u << type))
+	{
+		while (!empty() && front()->m_state != type)
+			Pop(ctrl);
+	}
+
+	bool found = !empty() && front()->m_state == type;
+
+	if (found && pop)
+		Pop(ctrl);
+
+	return found;
+}
+
+/* s2_proto 0x32bc10: new; the top state gets signal 1, its type and result are kept, it is deleted, and the one below gets signal 3; the type then on top, 0 for an empty stack */
+int CAiStateStack::Pop(CSealCtrlAi *ctrl)
+{
+	int type = 0;
+
+	if (empty())
+		return type;
+
+	CAiState *state = Top();
+	Signal(state, 1, ctrl);
+	m_popped_type = state->m_state;
+	m_popped_result = state->m_result;
+
+	if (!empty())
+	{
+		delete front();
+		erase(begin());
+	}
+
+	state = Top();
+
+	if (state != NULL)
+	{
+		type = state->m_state;
+		Signal(state, 3, ctrl);
+	}
+
+	UpdateStackFlags(ctrl, true);
+	return type;
+}
+
+/* s2_proto 0x32bd40: new; a new state in place of the top one (signals 1 and 0); the flags are not read */
+bool CAiStateStack::Set(CSealCtrlAi *ctrl, AI_STATE type, u32)
+{
+	if (!empty())
+	{
+		Signal(Top(), 1, ctrl);
+
+		if (!empty())
+		{
+			delete front();
+			erase(begin());
+		}
+	}
+
+	CAiState *state = CAiState::Create(type);
+	push_front(state);
+	Signal(state, 0, ctrl);
+	UpdateStackFlags(ctrl, true);
+	return true;
+}
+
+/* s2_proto 0x32bea0: new; a new state over the top one (signals 2 and 0). A state with a script response starts that sequence on the script state it covers, if one is right below it, and waits for it (StateTick); the flags are not read */
+bool CAiStateStack::Push(CSealCtrlAi *ctrl, AI_STATE type, u32)
+{
+	CAiState *top = Top();
+	CAiSScript *script = NULL;
+
+	if (top != NULL)
+	{
+		Signal(top, 2, ctrl);
+
+		if (top->m_state == STATE_SCRIPT)
+			script = static_cast<CAiSScript *>(top);
+	}
+
+	CAiState *state = CAiState::Create(type);
+	push_front(state);
+	Signal(state, 0, ctrl);
+	const char *response = state->GetScriptResponse();
+
+	if (response != NULL && script != NULL && script->ActivateSequence(response, 7))
+		state->m_response = 1;
+
+	UpdateStackFlags(ctrl, true);
+	return true;
+}
+
+/* s2_proto 0x32bff0: new; the top state's tick: first the states on its own stack, and while there are any its PostTick, else its Tick. An answer other than 0 pops it: 2; 1 for an empty stack; 0 while it goes on */
+int CAiStateStack::Update(f32 dT, CSealCtrlAi *ctrl)
+{
+	m_dT = dT;
+
+	if (empty())
+		return 1;
+
+	CAiState *state = Top();
+	int result;
+
+	if (!state->m_setup)
+		result = CAiState::AIRES_DONE;
+	else if (state->m_stack.Update(dT, ctrl) != 0 && state->m_stack.empty())
+	{
+		result = state->Tick(dT, ctrl);
+
+#ifdef SOCOM_PORT
+		/* port: a state may pop itself in its Tick (CAiSEvent::Tick); the target goes on with the freed one, and answers 0 */
+		if (std::find(begin(), end(), state) == end())
+		{
+			m_time += dT;
+			return 0;
+		}
+#endif
+
+		if (result == 0)
+		{
+			UpdateStackFlags(ctrl, (state->m_option_flags & 0x80000000) != 0);
+			state->m_option_flags &= 0x7fffffff; /* ELF: set, then cleared */
+		}
+	}
+	else
+	{
+		result = state->PostTick(dT, ctrl, state->m_stack.Top());
+#ifdef SOCOM_PORT
+		if (std::find(begin(), end(), state) == end()) /* as above */
+		{
+			m_time += dT;
+			return 0;
+		}
+#endif
+	}
+
+	if (result != 0)
+	{
+		Pop(ctrl);
+		m_result = result;
+		return 2;
+	}
+
+	m_time += dT;
+	state->m_substate_time += dT;
+	state->m_ticked = 0;
+	return 0;
+}
+
+/* port: a file-level predicate for Remove, the target's removes and deletes in one instance of std::remove_if (0x32caa0, 0x32cbf0 (s2)) */
+struct DeleteState
+{
+	AI_STATE m_type;
+	bool operator()(CAiState *state) const
+	{
+		if (state->m_state != m_type)
+			return false;
+
+		delete state;
+		return true;
+	}
+};
+
+/* s2_proto 0x32c190: new; every state of the type deleted, without a signal and without new flags; whether there was one */
+bool CAiStateStack::Remove(AI_STATE type)
+{
+	DeleteState pred = { type };
+	iterator last = std::remove_if(begin(), end(), pred);
+
+	if (last == end())
+		return false;
+
+	erase(last, end());
+	return true;
+}
+
+/* s2_proto 0x32c220: new; the first state of the type from the top, NULL for none */
+CAiState *CAiStateStack::Find(AI_STATE type) const
+{
+	for (const_iterator i = begin(); i != end(); ++i)
+	{
+		if ((*i)->m_state == type)
 			return *i;
 	}
 
 	return NULL;
 }
 
-/* release 0x2ef4f0: new; name: the user's decision, row 128 (CSealCtrlAi::HasFlags); whether the first stacked state of the type (the state mask asked first) has one of the option bits */
-bool CSealCtrlAi::HasFlags(AI_STATE state, u32 mask) const
+/* s2_proto 0x32c2e0: new; the state on top, NULL for an empty stack */
+CAiState *CAiStateStack::Top()
 {
-	if (!(m_stateStack.m_state_mask & (1u << (u8)state)))
-		return false;
-
-	for (std::list<CAiState *>::const_iterator i = m_stateStack.begin(); i != m_stateStack.end(); ++i)
-	{
-		if ((*i)->m_state == (u8)state)
-			return ((*i)->m_option_flags & mask) != 0;
-	}
-
-	return false;
+	return !empty() ? front() : NULL;
 }
+
+/* s2_proto 0x32c310: new; the same for a const stack */
+const CAiState *CAiStateStack::Top() const
+{
+	return !empty() ? front() : NULL;
+}
+
+/* s2_proto 0x32c340: new; every state deleted without a signal */
+void CAiStateStack::clear()
+{
+	for (iterator i = begin(); i != end(); ++i)
+		delete *i;
+
+	std::list<CAiState *>::clear();
+}
+
+/* @socom-skeleton stub GetAiState__11CSealCtrlAiFv */
+/* release 0x2efa60: deviating; source unchanged; the stack at +0x3d0 (release) */
+/* s2_proto 0x32a1a0: deviating; the top of the stack without a test for a NULL state; the stack at +0x40c */
+CAiState * CSealCtrlAi::GetAiState()
+{
+	return !m_stateStack.empty() ? m_stateStack.front() : &_unknown;
+}
+
+/* @socom-skeleton stub GetAiState__11CSealCtrlAiCFv */
+/* release 0x2efa10: deviating; source unchanged; the stack at +0x3d0 (release) */
+/* s2_proto 0x32a160: deviating; as the other */
+CAiState * CSealCtrlAi::GetAiState() const
+{
+	/* the top state; an empty stack gives the shared _unknown */
+	return !m_stateStack.empty() ? m_stateStack.front() : &_unknown;
+}
+
+/* release 0x2ef9c0: new; name: the user's decision, row 129 (CSealCtrlAi::GetPrevState): with two or more states on the stack the one below the top, else NULL */
+/* SOCOM 2: removed; its callers (CAiSScript::GetStatus, CAiSHold::Tick) went or look below the top no more */
+
+/* @socom-skeleton stub FindAiState__11CSealCtrlAiCF8AI_STATE */
+/* release 0x2ef5f0: deviating; whether a state of the type is stacked, from the stack's state mask (m_state_mask, +0x3e0 (release)) instead of a search; it returns a bool (port: still the state, see below) */
+/* s2_proto: removed; the one of the same name at 0x32a150 (s2) searches again */
+
+/* s2_proto 0x32a150: new; the first stacked state of that type from the top, NULL for none (SOCOM 1's prototype again; the release answered from the mask) */
+CAiState * CSealCtrlAi::FindAiState(AI_STATE state) const
+{
+	return m_stateStack.Find(state);
+}
+
+/* release 0x2ef4f0: new; name: the user's decision, row 128 (CSealCtrlAi::HasFlags); whether the first stacked state of the type (the state mask asked first) has one of the option bits */
+/* SOCOM 2: removed; its caller asks the state on top or FindAiState */
 
 /* @socom-skeleton stub ClearAiState__11CSealCtrlAiFb */
 /* release 0x2ef830: deviating; the inline pops without the order flag, the timer reset and the debug line (PopTop; its string 0x457680 removed) */
-void CSealCtrlAi::ClearAiState(bool force)
+/* s2_proto 0x32a0c0: deviating; by CAiStateStack::Clear; answers whether the states were cleared */
+bool CSealCtrlAi::ClearAiState(bool force)
 {
-	/* 0x2dba40: pop every state down to STATE_UNKNOWN. Without `force` only for a dead
-	 * body or a SEAL (a living enemy keeps its states). */
-	if (!force && m_entity->m_isAlive && !m_navyseal)
-	{
-		UpdateStackFlags(false);
-		return;
-	}
+	/* without `force` only for a dead body or a navy seal (a living enemy keeps its states) */
+	bool clear = force || !m_entity->m_isAlive || m_navyseal;
 
-	while (!AiStateIs(STATE_UNKNOWN))
-		PopTop(this);
+	if (clear)
+		m_stateStack.Clear(this);
 
-	UpdateStackFlags(false);
+	m_stateStack.UpdateStackFlags(this, true);
+	return clear;
 }
 
 /* @socom-skeleton stub CanPushAiState__11CSealCtrlAiF8AI_STATE */
 /* release 0x2ef610: deviating; a second argument (flags: bit 0 the top may be of the same type, bit 1 the stack's mask is not asked); SUSPENDED first and always; a dead entity refuses; the mask is the stack's m_allowed_mask (all stacked states' GetStateMask ANDed, UpdateStackFlags), not the top's; the same type as the top refused without bit 0; STUNNED refused while the body plays its ReceiveRestraints anim; the top state's CanPushAiState decides last (its table 0x4576f0 removed: GetStateMask) */
+/* s2_proto 0x329ec0: deviating; flag 4: also while he sleeps; PATHRECO is among the states that a critical script lets through */
 bool CSealCtrlAi::CanPushAiState(AI_STATE state, u32 flags)
 {
-	/* 0x2db7c0: not while sleeping or snoozing; the top state's mask (table 0x4576f0, by its
-	 * type) says which states may cover it; then, inside a critical script sequence, only
-	 * SUSPENDED, DEPLOY, ANIMATE, ACTION, GOTO, HOLD, SCRIPT and CQB may. The release: */
-	u32 s = (u8)state;
-
-	if (s == STATE_SUSPENDED)
+	/* flags: 1 the top may be of the same type, 2 the stack's allowed mask is not asked, 4 also for a sleeper */
+	if (state == STATE_SUSPENDED)
 		return true;
 
-	if (m_snoozing || m_sleeping)
+	if ((m_snoozing || m_sleeping) && !(flags & 4))
 		return false;
 
 	if (!m_entity->m_isAlive)
 		return false;
 
-	CAiState* top = GetAiState();
-	bool ok = (flags & 2) || (m_stateStack.m_allowed_mask & (1u << s));
+	CAiState *top = GetAiState();
+	bool ok = (flags & 2) || (m_stateStack.m_allowed_mask & (1u << state));
 
 	if (ok && !(flags & 1))
-		ok = top->m_state != s;
+		ok = top->m_state != state;
 
 	if (!ok)
 		return false;
 
 	if (m_stateStack.m_flags & 4)
-		ok = s == STATE_DEPLOY || s == STATE_ANIMATE || s == STATE_ACTION || s == STATE_GOTO || s == STATE_HOLD || s == STATE_SCRIPT;
+	{
+		ok = state == STATE_PATHRECO || state == STATE_DEPLOY || state == STATE_ANIMATE || state == STATE_ACTION || state == STATE_GOTO
+			|| state == STATE_HOLD || state == STATE_SCRIPT;
+	}
 
-	if (s == STATE_CQB)
+	if (state == STATE_CQB)
 		ok = true;
 
-	if (ok && s == STATE_STUNNED)
+	if (ok && state == STATE_STUNNED)
 		ok = !static_cast<CZSealBody *>(m_entity)->IsCurrentBlend((AnimType)AnimTypes::ReceiveRestraints);
 
-	if (!ok)
-		return false;
-
-	return top->CanPushAiState(state, this);
+	return ok && top->CanPushAiState(state, this);
 }
 
 /* @socom-skeleton stub SetAiState__11CSealCtrlAiF8AI_STATE */
 /* release 0x2ef2e0: deviating; a second argument, the flags word passed on to CanPushAiState (every release caller passes 0); no timer reset (Signal 0 does it) and no debug line (0x4576d0 removed) */
+/* s2_proto 0x329d90: deviating; by CAiStateStack::Set */
 bool CSealCtrlAi::SetAiState(AI_STATE state, u32 flags)
 {
-	/* 0x2db580: replace the top state (signal 1, deleted) with a new one (signal 0); an
-	 * empty stack just gets it */
-	if (!CanPushAiState(state, flags)) /* a2 passed on (0x2ef2fc (release)) */
-		return false;
-
-	if (!m_stateStack.empty())
-	{
-		CAiState* top = m_stateStack.front();
-
-		if (top == NULL)
-			top = &_unknown;
-
-		top->Signal((CAiState::SIGNAL)1, this);
-
-		if (!m_stateStack.empty())
-		{
-			delete m_stateStack.front();
-			m_stateStack.erase(m_stateStack.begin());
-		}
-	}
-
-	m_stateStack.push_front(CAiState::Create(state));
-	CAiState* now = m_stateStack.front();
-
-	if (now != NULL)
-		now->Signal((CAiState::SIGNAL)0, this);
-
-	UpdateStackFlags(false);
-	return true;
+	return CanPushAiState(state, flags) && m_stateStack.Set(this, state, flags);
 }
 
 /* @socom-skeleton stub PushAiState__11CSealCtrlAiF8AI_STATEb */
 /* release 0x2ef150: deviating; the second argument is CanPushAiState's flags word, passed on (bit 0: the top may be of the same type, where the prototype's bool refused a duplicate top only when set); no timer reset (Signal 0 does it) and no debug line (0x4576b0 removed) */
+/* s2_proto 0x329df0: deviating; by CAiStateStack::Push */
 bool CSealCtrlAi::PushAiState(AI_STATE state, u32 flags)
 {
-	/* 0x2db390: put a new state on top (not when the stack refuses it). The old top gets
-	 * signal 2, the new state signal 0; the caller then fills the new state's parameters and
-	 * sets m_setup. */
-	if (!CanPushAiState(state, flags))
-		return false;
-
-	CAiState* top = !m_stateStack.empty() ? m_stateStack.front() : NULL;
-
-	if (top == NULL)
-		top = &_unknown;
-
-	top->Signal((CAiState::SIGNAL)2, this);
-	CAiSScript* script = top->m_state == STATE_SCRIPT ? static_cast<CAiSScript *>(top) : NULL;
-	m_stateStack.push_front(CAiState::Create(state));
-	CAiState* now = m_stateStack.front();
-	now->Signal((CAiState::SIGNAL)0, this); /* release: not NULL-tested (0x2ef258 (release)) */
-
-	/* a new state with a script response starts that sequence on the script state it
-	 * covered and then waits for it (StateTick). ELF: the new state is not NULL-tested */
-	const char* response = now->GetScriptResponse();
-
-	if (response != NULL && script != NULL && script->ActivateSequence(response, 7))
-		now->m_response = 1;
-
-	UpdateStackFlags(false);
-	return true;
+	return CanPushAiState(state, flags) && m_stateStack.Push(this, state, flags);
 }
 
 /* @socom-skeleton stub PopAiState__11CSealCtrlAiFv */
 /* release 0x2ef020: deviating; the pop without the order flag, the timer reset and the debug line (PopTop) */
-void CSealCtrlAi::PopAiState()
+/* s2_proto 0x329e90: deviating; by CAiStateStack::Pop; answers the type then on top (0 for none) */
+AI_STATE CSealCtrlAi::PopAiState()
 {
-	/* 0x2db200: pop the top state (the same sequence StateTick / PopAiState(AI_STATE) /
-	 * ClearAiState inline). port: void where the ELF returns the new top's type (lb +0x10,
-	 * 0 for an empty stack); its one caller, CAiSCorpse::Tick 0x2e6dac, drops it */
-	PopTop(this);
+	return (AI_STATE)m_stateStack.Pop(this);
+}
+
+/* s2_proto 0x329e50: new; states popped until that one is on top, pop: that one too; whether it was stacked */
+bool CSealCtrlAi::PopToAiState(CAiState *state, bool pop)
+{
+	return m_stateStack.PopTo(this, state, pop);
 }
 
 /* @socom-skeleton stub PopToAiState__11CSealCtrlAiF8AI_STATE */
 /* release 0x2eeeb0: deviating; whether the type is stacked from the stack's state mask (no search); the pops without the order flag, the timer reset and the debug line */
-bool CSealCtrlAi::PopToAiState(AI_STATE state)
+/* s2_proto 0x329e70: deviating; by CAiStateStack::PopTo; a second argument, whether the state found is popped too */
+bool CSealCtrlAi::PopToAiState(AI_STATE state, bool pop)
 {
-	/* 0x2dafa0 (OnCommand HOLDPOS): pop states (PopAiState inlined) until one of that type is
-	 * on top; nothing when none is stacked. Whether it is on top. */
-	if (!(m_stateStack.m_state_mask & (1u << (u8)state)))
-		return false;
-
-	while (!m_stateStack.empty() && !AiStateIs(state))
-		PopTop(this);
-
-	return AiStateIs(state);
+	return m_stateStack.PopTo(this, state, pop);
 }
 
 /* @socom-skeleton stub PopAiState__11CSealCtrlAiF8AI_STATE */
 /* release 0x2eed60: deviating; the pop without the order flag, the timer reset and the debug line (PopTop) */
+/* s2_proto 0x329ea0: deviating; by CAiStateStack::Pop */
 AI_STATE CSealCtrlAi::PopAiState(AI_STATE state)
 {
-	/* 0x2dadf0: pop the top state if it is of that type; returns the new top's type (the
-	 * current one when nothing was popped) */
-	if (!AiStateIs(state))
-		return GetAiStateEnum();
-
-	CAiState* top = PopTop(this);
-	return (AI_STATE)(top != NULL ? top->m_state : 0);
+	return (AI_STATE)m_stateStack.Pop(this, state);
 }
 
 /* release 0x2eebd0: new; name: the user's decision, row 127 (CSealCtrlAi::GetStateMask, a static); the states that may be pushed over a state of the type, by a jump table (0x46e780 (release), new): the prototype CanPushAiState's table (@4852 0x4576f0, removed) with five masks changed (SCRIPT, SURRENDER, RESTRAINED, BREACH, EVENT) */
-u32 CSealCtrlAi::GetStateMask(AI_STATE state)
-{
-	switch ((u8)state)
-	{
-	case STATE_UNKNOWN: return 0x3ffffffe;
-	case STATE_SCRIPT: return 0x3ffffbd6;     /* release: 0x3ffdfbd6 in the prototype (RESCUED allowed) */
-	case STATE_HOLD: return 0x3ffffffa;
-	case STATE_AVOID: return 0x000448c2;
-	case STATE_DEPLOY: return 0x18044ac6;
-	case STATE_LASING: return 0x18044ac6;
-	case STATE_SURRENDER: return 0x18074a8e;  /* release: 0x18044a86 in the prototype */
-	case STATE_RESTRAINED: return 0x0807830c; /* release: 0x18048300 in the prototype */
-	case STATE_GOTO: return 0x3ffffefe;
-	case STATE_FOLLOW: return 0x1ffffdfe;
-	case STATE_BREACH: return 0x07fffbfe;     /* release: 0x1ffffbf6 in the prototype */
-	case STATE_ACTION: return 0x1ffff7fe;
-	case STATE_PURSUE: return 0x3bffe8f6;
-	case STATE_ANIMATE: return 0x17ffdffe;
-	case STATE_CQB: return 0x10040000;
-	case STATE_FLEE: return 0x180449c6;
-	case STATE_PATHRECO: return 0x1ffc48c6;
-	case STATE_RESCUED: return 0x190c48c6;
-	case STATE_SUSPENDED: return 0;
-	case STATE_SHOTAT: return 0x30040000;
-	case STATE_RELOAD: return 0x380448c2;
-	case STATE_NOAMMO: return 0x380448c2;
-	case STATE_PICKUP: return 0x380448c2;
-	case STATE_HOSTAGE: return 0x180448c2;
-	case STATE_CORPSE: return 0x380448c2;
-	case STATE_EVENT: return 0x381c4842;      /* release: 0x381c48c2 in the prototype */
-	case STATE_TARGETING: return 0x380448c2;
-	case STATE_GRENADE: return 0x300468c2;
-	case STATE_STUNNED: return 0x20042000;
-	case STATE_RUSH: return 0x100de9da;
-	default: return 0;
-	}
-}
+/* SOCOM 2: removed; in line in UpdateStackFlags, its only caller */
 
 /* @socom-skeleton stub UpdateStackFlags__11CSealCtrlAiFb */
 /* release 0x2eea20: deviating; also the stack's allowed mask (GetStateMask of every state ANDed, +0x3dc (release)) and state mask (+0x3e0 (release)); the script test no longer only for states that allow attacking; the script's critical bit at +0x28 (release) */
-void CSealCtrlAi::UpdateStackFlags(bool ifDirty)
+/* s2_proto 0x32b4d0: deviating; the stack's (CAiStateStack::UpdateStackFlags), its argument turned round (force); the table of GetStateMask in line, with bit 24 (PLAN) in nearly all and eight masks changed further (DEPLOY, SURRENDER, USEVEHICLE, PATHRECO, SHOTAT, PICKUP, HOSTAGE, EVENT); a new flag 0x10: a state that keeps to the leash is stacked and there is one (a BREACH above it takes it away) */
+void CAiStateStack::UpdateStackFlags(CSealCtrlAi *ctrl, bool force)
 {
-	/* 0x2dac90: m_stateFlags from the whole stack (bottom to top): bit 1 (2) while every
-	 * state allows attacking; bit 2 (4) when a script state has its m_critical bit set. With
-	 * ifDirty only when bit 0 asks for it. */
-	if (ifDirty && !(m_stateStack.m_flags & 1))
+	/* the states that may be pushed over each state (jump table 0x525030 (s2)) */
+	static const u32 masks[] = {
+		0x3ffffffe, /* UNKNOWN */
+		0x3ffffbd6, /* SCRIPT */
+		0x3ffffffa, /* HOLD */
+		0x010448c2, /* AVOID */
+		0x19044bc6, /* DEPLOY */
+		0x19044ac6, /* LASING */
+		0x19874a8e, /* SURRENDER */
+		0x188d0040, /* USEVEHICLE */
+		0x3ffffefe, /* GOTO */
+		0x1ffffdfe, /* FOLLOW */
+		0x07fffbfe, /* BREACH */
+		0x1ffff7fe, /* ACTION */
+		0x3bffe8f6, /* PURSUE */
+		0x17ffdffe, /* ANIMATE */
+		0x11040000, /* CQB */
+		0x190449c6, /* FLEE */
+		0x1ffe48c6, /* PATHRECO */
+		0x190c48c6, /* RESCUED */
+		0x01000000, /* SUSPENDED */
+		0x31040800, /* SHOTAT */
+		0x390448c2, /* RELOAD */
+		0x390448c2, /* NOAMMO */
+		0x390449c2, /* PICKUP */
+		0x190f4bc0, /* HOSTAGE */
+		0x00040000, /* PLAN */
+		0x391c4942, /* EVENT */
+		0x390448c2, /* TARGETING */
+		0x310468c2, /* GRENADE */
+		0x21042000, /* STUNNED */
+		0x110de9da  /* RUSH */
+	};
+
+	/* m_flags: 1 to be made anew, 2 every state lets him attack, 4 a critical script sequence runs, 0x10 the leash counts */
+	if (!force && !(m_flags & 1))
 		return;
 
-	m_stateStack.m_flags = 2;
-	s32 allowed = -1;
-	u32 stacked = 0;
+	m_flags = 2;
+	m_allowed_mask = -1;
+	m_state_mask = 0;
 
-	for (std::list<CAiState *>::reverse_iterator i = m_stateStack.rbegin(); i != m_stateStack.rend(); ++i)
+	/* from the bottom up */
+	for (iterator i = end(); i != begin();)
 	{
-		CAiState* state = *i;
+		CAiState *state = *--i;
 		u8 type = state->m_state;
+		CPnt3D pos;
 
 		if (!state->CanAttack())
-			m_stateStack.m_flags &= ~2u;
+			m_flags &= ~2u;
 
-		if (type == STATE_SCRIPT && static_cast<CAiSScript *>(state)->m_critical)
+		if (state->IsLeashed(ctrl) && ctrl->GetLeashPosW(&pos) != NULL)
+			m_flags |= 0x10;
+
+		if (type == STATE_SCRIPT)
 		{
-			/* a critical script sequence runs (bit 2: 4) */
-			m_stateStack.m_flags |= 4;
+			if (static_cast<CAiSScript *>(state)->m_critical)
+				m_flags |= 4;
 		}
+		else if (type == STATE_BREACH)
+			m_flags &= ~0x10u;
 
-		allowed &= GetStateMask((AI_STATE)state->m_state);
-		stacked |= 1u << type;
+		m_allowed_mask &= type < sizeof(masks) / sizeof(masks[0]) ? masks[type] : 0;
+		m_state_mask |= 1u << type;
 	}
-
-	m_stateStack.m_allowed_mask = allowed;
-	m_stateStack.m_state_mask = stacked;
 }
 
 /* release 0x2ee9e0: new; name: the user's decision, row 126 (CSealCtrlAi::DeleteIfAvoidState, a static predicate of StateTick's remove_if): an avoid state (type 3) is deleted, true */
-bool CSealCtrlAi::DeleteIfAvoidState(CAiState *state)
+/* SOCOM 2: removed; in line in the std::remove_if of CAiStateStack::Remove */
+
+/* s2_proto 0x329cc0: new; the square of the distance in the plane */
+static float _dist_sq_xz(const CPnt3D &a, const CPnt3D &b)
 {
-	if (state->m_state != STATE_AVOID)
-		return false;
+	return (a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z);
+}
 
-	if (state != NULL)
-		delete state;
+/* s2_proto 0x329d10: new; the place he is leashed to: a point (type 2) or where an entity is (1); NULL without one. port: the target's `this` is the leash's record inside the controller */
+CPnt3D *CSealCtrlAi::GetLeashPosW(CPnt3D *pos)
+{
+	switch (m_leash_type)
+	{
+	case 1:
+		if (m_leash_entity == NULL)
+			return NULL;
 
-	return true;
+		*pos = *m_leash_entity->GetPosW();
+		return pos;
+
+	case 2:
+		*pos = m_leash_pos;
+		return pos;
+
+	default:
+		return NULL;
+	}
 }
 
 /* @socom-skeleton stub StateTick__11CSealCtrlAiFf */
 /* release 0x2ee660: deviating; the pop's debug string 0x457680 removed; the stack flags refreshed unless the state's option bit 31 is set (UpdateStackFlags(!bit31)), then bit 31 set and cleared; the response wait asks for two states on the stack; the pop without the order flag and the timer reset; then avoid states stacked below the top are deleted and removed (remove_if with DeleteIfAvoidState, new 0x2f09f0 / 0x2f0b20), the stack flags refreshed only when one was removed */
+/* s2_proto 0x329800: deviating; the tick itself is CAiStateStack::Update; the wait for a script response asks the first SCRIPT state from the top (was the one below) and its anim for NULL; new: the leash: a man too far from his place loses the states down to the first that keeps to it, and one who follows somebody follows him again */
 void CSealCtrlAi::StateTick(float dT)
 {
-	/* 0x2da980: tick the top state. A state that returns false is popped: it gets signal
-	 * 1, is deleted, and the state under it gets signal 3 ("PopAiState ***** [old_state=%s]").
-	 * A state whose script response sequence has ended drops its response flag. */
-	CAiState* state = !m_stateStack.empty() ? m_stateStack.front() : NULL;
+	if (m_stateStack.empty())
+		return;
 
-	if (state == NULL)
-		state = &_unknown;
+	CAiState *state = m_stateStack.Top();
 
-	bool keep = state->Tick(dT, this);
-	m_stateStack.m_time += dT;
-
+	if (m_stateStack.Update(dT, this) == 0)
+	{
 #ifdef SOCOM_PORT
-	/* port: a state may pop and free itself in its Tick and still answer true (CAiSEvent's
-	 * end, 0x2fcbb0 (release)); the release goes on reading and writing the freed state (bit 31
-	 * normally clear, so UpdateStackFlags(true), a no-op after PopAiState's refresh, 0x2ef118
-	 * (release); UpdateStackFlags(false) gives the same flags while a state remains); the port
-	 * touches it no more.
-	 * Only a state that has left the stack takes this way: one that pushed another state
-	 * during its Tick (Breach, Goto, Rush, Grenade, Rescued) is still live and runs the
-	 * release's normal path below */
-	if (keep && state != &_unknown
-		&& std::find(m_stateStack.begin(), m_stateStack.end(), state) == m_stateStack.end())
-	{
-		UpdateStackFlags(false);
-		goto port_popped;
-	}
+		if (std::find(m_stateStack.begin(), m_stateStack.end(), state) == m_stateStack.end())
+			state = NULL; /* port: it popped itself (CAiStateStack::Update); the target asks the freed one */
 #endif
-	state->m_ticked = 0;
 
-	if (keep)
-	{
-		state->m_substate_time += dT; /* SOCOM 2 (CAiStateStack::Update 0x32c14c (s2)): the time in the phase */
-
-		/* the release (0x2ee710 .. 0x2ee74c (release)) */
-		UpdateStackFlags(!(state->m_option_flags & 0x80000000u));
-		state->m_option_flags |= 0x80000000u;
-		state->m_option_flags &= ~0x80000000u;
-
-		/* a state waiting for a script response: when the script state under it has its anim
-		 * paused, or the response sequence has ended (killed, the anim paused again), the wait
-		 * is over. ELF: the script's anim is not NULL-tested. The release asks for two states
-		 * on the stack first (0x2ee768 (release)) */
-		if (state->m_response && m_stateStack.size() >= 2)
+		/* he waits for a script response: until the script's anim is paused or the response sequence has ended (killed, the
+		 * anim paused again) */
+		if (state != NULL && state->m_response && m_stateStack.size() >= 2)
 		{
-			std::list<CAiState *>::iterator under = m_stateStack.begin();
-			++under;
+			CAiSScript *script = static_cast<CAiSScript *>(m_stateStack.Find(STATE_SCRIPT));
 
-			if ((*under)->m_state == STATE_SCRIPT)
+			if (script != NULL)
 			{
-				CAiSScript* script = static_cast<CAiSScript *>(*under);
 				bool running = false;
 
-				if (!script->m_anim->m_paused)
+				if (script->m_anim != NULL && !script->m_anim->m_paused)
 				{
 					running = script->m_response[0] != 0 && script->m_anim->SequenceRunning(script->m_response);
 
 					if (!running)
 					{
-						script->KillResponse(this, false);
+						script->StopResponse(this, false);
 						script->m_anim->Pause();
 					}
 				}
@@ -764,28 +908,51 @@ void CSealCtrlAi::StateTick(float dT)
 					state->m_response = 0;
 			}
 		}
-	}
-	else
-	{
-		PopTop(this);
-	}
 
-#ifdef SOCOM_PORT
-port_popped:
-#endif
-	/* the release (0x2ee928 .. 0x2ee9b8 (release)): an avoid state stacked under another state
-	 * is dropped: every avoid state is deleted and removed from the stack (std::remove_if with
-	 * DeleteIfAvoidState, then erase) */
-	if ((m_stateStack.m_state_mask & (1u << STATE_AVOID)) && !AiStateIs(STATE_AVOID))
-	{
-		CAiStateStack::iterator end = std::remove_if(m_stateStack.begin(), m_stateStack.end(), DeleteIfAvoidState);
-
-		/* the flags are refreshed only when something was removed (0x2ee990 (release)) */
-		if (end != m_stateStack.end())
+		/* the leash. Taken away by UpdateStackFlags once no state keeps to it */
+		if (m_stateStack.m_flags & 0x10)
 		{
-			m_stateStack.erase(end, m_stateStack.end());
-			UpdateStackFlags(false);
+			CPnt3D pos;
+			bool ok = true;
+
+			if (m_leash_radius > 0.0f && GetLeashPosW(&pos) != NULL)
+				ok = _dist_sq_xz(pos, *m_entity->GetPosW()) <= m_leash_radiusSq;
+
+			if (!ok)
+			{
+				CAiStateStack::iterator i = m_stateStack.begin();
+
+				while (i != m_stateStack.end() && !(*i)->IsLeashed(this))
+					++i;
+
+				if (i != m_stateStack.end())
+				{
+					PopToAiState(*i, true);
+
+					if (m_stateStack.empty() && m_leash_type == 1)
+					{
+						CEntity *master = m_leash_entity;
+						SetFollowMaster(master != NULL && master->m_type == 2 ? static_cast<CZSealBody *>(master) : NULL);
+
+						if (PushAiState(STATE_FOLLOW, 0))
+						{
+							CAiState *follow = TopState<CAiSFollow>(this, STATE_FOLLOW); /* ELF: not NULL-tested */
+							follow->m_setup = 1;
+							follow->m_unk_0c_1 = 1;
+						}
+					}
+				}
+				else
+					m_stateStack.m_flags &= ~0x10u;
+			}
 		}
+	}
+
+	/* an avoid state is dropped once another state covers it */
+	if ((m_stateStack.m_state_mask & (1u << STATE_AVOID)) && !(!m_stateStack.empty() && m_stateStack.front()->m_state == STATE_AVOID))
+	{
+		if (m_stateStack.Remove(STATE_AVOID))
+			m_stateStack.UpdateStackFlags(this, true);
 	}
 }
 
@@ -794,33 +961,43 @@ port_popped:
 
 /* @socom-skeleton stub OnSignal__10CAiSPickupFQ28CAiState6SIGNALP11CSealCtrlAi */
 /* release 0x2ee5f0: deviating; source unchanged; the members 4 bytes lower (CAiState 36 bytes) */
+/* s2_proto 0x3297b0: deviating; compiler only; the members at their new places; no m_take */
 void CAiSPickup::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *)
 {
 	/* 0x2da910: reset (4) */
-	if ((s32)signal == 4)
+	if ((u8)signal == 4)
 	{
 		m_pickup = NULL;
-		m_take = 0;
 		m_pickup_id = 0;
 	}
 }
 
+/* s2_proto 0x329740: new; the pickup and what it is called on every machine, more option flags */
+void CAiSPickup::SetPickup(CPickup *pickup, u32 flags)
+{
+	m_pickup = pickup;
+	m_pickup_id = pickup->GetId(); /* ELF: not NULL-tested */
+	m_option_flags |= 0x80000000;
+	m_option_flags |= flags;
+}
+
 /* @socom-skeleton stub Tick__10CAiSPickupFfP11CSealCtrlAi */
 /* release 0x2ee430: deviating; source unchanged; the jump table 0x46e760 (the same six phases); CAiState's and CAiSPickup's members at the release's offsets, the pickup's id at +0xe (release), the controller's state clock at +0x3e4 (release) */
+/* s2_proto 0x329510: deviating; answers 0 while it goes on; the pickup is known by its 32-bit id; the way there is a plan of its own on top (PushPlan, 4: creeping, done at 2, failed at 6); picks up with option bit 0 (was m_take) */
 int CAiSPickup::Tick(float, CSealCtrlAi *ctrl)
 {
-	/* 0x2da750: walk to the pickup's cell, creep the last part, take it (m_take) and wait 3 s.
-	 * A pickup gone or reused (its id changed) ends the state. ELF quirk kept: PickupObject
-	 * answers non-zero only for a live grenade, so a weapon or ammo pickup taken in phase 3 is
-	 * taken again on every tick until the pickup goes away. */
-	if (!m_setup)
-		return false;
+	/* 0x2da750: walk to the pickup's cell, creep the last part, take it (option 1) and wait 3 s. A pickup gone or reused (its id
+	 * changed) ends the state. ELF quirk kept: PickupObject answers non-zero only for a live grenade, so a weapon or ammo
+	 * pickup taken in phase 3 is taken again on every tick until the pickup goes away. */
+	CZSealBody *body = static_cast<CZSealBody *>(ctrl->m_entity);
 
-	CZSealBody* body = static_cast<CZSealBody *>(ctrl->m_entity);
+	if (!m_setup)
+		return 1;
+
 	u8 phase = (u8)m_substate;
 
-	if (m_pickup == NULL || m_pickup->m_id != m_pickup_id) /* 0x2da790..0x2da798: lhu id against the whole word */
-		return false;
+	if (m_pickup == NULL || m_pickup->GetId() != m_pickup_id)
+		return 1;
 
 	switch (phase)
 	{
@@ -828,35 +1005,25 @@ int CAiSPickup::Tick(float, CSealCtrlAi *ctrl)
 	{
 		CAiMapLoc loc;
 
-		if (!AiMaps.GetLocation(m_pickup->GetPosW(), loc) || !ctrl->SetRoute(loc))
+		if (!AiMaps.GetLocation(m_pickup->GetPosW(), loc))
 		{
 			phase = 5;
 			break;
 		}
 
-		ctrl->SetAiMode(AIM_PATH);
-		phase = 1;
+		phase = 6; /* until the plan is done, which sets 2 or 6 itself; ELF: its answer is not used */
+		ctrl->PushPlan(&loc, 4, 2, 6);
 		break;
 	}
 
-	case 1:
-		if (ctrl->GetRouteComplete())
-		{
-			ctrl->SetAiMode(AIM_CREEP);
-			phase = 2;
-		}
-		break;
-
 	case 2:
+		ctrl->SetAiMode(AIM_CREEP);
 		phase = 3;
 		break;
 
 	case 3:
-		if (m_take)
-		{
-			if (!body->PickupObject(m_pickup))
-				break;
-		}
+		if ((m_option_flags & 1) && !body->PickupObject(m_pickup))
+			break;
 
 		m_time = ctrl->m_stateStack.m_time + 3.0f;
 		phase = 4;
@@ -868,6 +1035,7 @@ int CAiSPickup::Tick(float, CSealCtrlAi *ctrl)
 		break;
 
 	case 5:
+	case 6:
 		m_setup = 0;
 		break;
 
@@ -875,16 +1043,16 @@ int CAiSPickup::Tick(float, CSealCtrlAi *ctrl)
 		break;
 	}
 
-	m_substate = phase;
-	return m_setup;
+	SetPhase(phase);
+	return EndTick();
 }
 
 /* @socom-skeleton stub OnSignal__9CAiSAvoidFQ28CAiState6SIGNALP11CSealCtrlAi */
 /* release 0x2fa660: deviating; popped and covered: the avoid goal (type 5) cleared and the stuck record reset (CAiStuck::Reset 0x260410 (release)); covered also ends the state (m_setup cleared); released (4): m_avoid cleared */
+/* s2_proto 0x336250: deviating; compiler only; the change of phase clears the time in it */
 void CAiSAvoid::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ai)
 {
-	/* 0x2da6c0: entering (0) gets a prone AI up to a crouch; 3 does too and restarts the
-	 * state's phase */
+	/* 0x2da6c0: entering (0) gets a prone AI up to a crouch; 3 does too and restarts the state's phase */
 	switch ((u8)signal)
 	{
 	case 0:
@@ -908,7 +1076,7 @@ void CAiSAvoid::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ai)
 		if (ai->m_stance == 2)
 			ai->SetStance((SEAL_STANCE)1);
 
-		m_substate = 0;
+		SetPhase(0);
 		break;
 
 	case 4:
@@ -921,10 +1089,11 @@ void CAiSAvoid::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ai)
 }
 
 /* release 0x2fa470: new; name: the user's decision, row 132 (CAiSAvoid::SetAvoid, a static); whether a seal closer than 15 (the squared distance under 225, 0x48cee8 (release), new) must give way to another: to a non-AI seal when either moves (faster than 10, is_moving 100: 0x48cee0 (release), new) while it stands or crouches and is not invisible; to an AI seal that is not prone and not already avoiding this one; never for an AI seal that can be restrained and is not */
+/* s2_proto 0x336060: deviating; moving is above 50 (squared; was 100, 0x558908 (s2)); the rest compiler only */
 bool CAiSAvoid::SetAvoid(f32 distSq, CZSealBody *seal, CZSealBody *other)
 {
-	static const f32 avoidRangeSq = 225.0f; /* 0x48cee8 (release) */
-	static const f32 movingSq = 100.0f;     /* 0x48cee0 (release) */
+	static const f32 avoidRangeSq = 225.0f; /* 0x558910 (s2) */
+	static const f32 movingSq = 50.0f;      /* 0x558908 (s2) */
 	bool yield = false;
 
 	if (!(distSq < avoidRangeSq))
@@ -972,9 +1141,10 @@ bool CAiSAvoid::SetAvoid(f32 distSq, CZSealBody *seal, CZSealBody *other)
 }
 
 /* release 0x2f9cb0: new; name: the user's decision, row 131 (CAiSAvoid::SetAvoidGoal); CheckStuck's avoid set-up for another seal in the way (its float argument unread): nothing while the other seal is behind and both move the same way; when their motions agree (XZ dot over 0.5) a random 0 .. 1 s wait; else by the AI's last mode: a route (3) gets avoid points on its path (AddAvoidPoints 0x192870 (release)) or a 0.5 .. 2 s wait, a goal (4) is reached 10 aside (a static, 0x48e2ec with guard 0x48e2f0 (release), new) on either side when both lines are free (the goal taken over: phase 1), else a wait; modes 1 / 2 wait 0.5 s without option bit 0; the state ends in phase 0 */
+/* s2_proto 0x3357c0: deviating; moving is above 50; a follower (his last mode FOLLOW) is asked for what he does: creeping he is treated as going to a goal, on his route as on a path; the side step is an initialised word (0x558914 (s2)) */
 bool CAiSAvoid::SetAvoidGoal(f32, CZSealBody *seal, CZSealBody *other)
 {
-	static const f32 movingSq = 100.0f; /* 0x48cee0 (release) */
+	static const f32 movingSq = 50.0f; /* 0x558908 (s2) */
 	const f32 inv = 4.656613e-10f;      /* 1 / 2^31: rand() as a fraction (0x30000000) */
 	bool placed = false;
 
@@ -1000,7 +1170,7 @@ bool CAiSAvoid::SetAvoidGoal(f32, CZSealBody *seal, CZSealBody *other)
 	if (!(together <= 0.5f))
 	{
 		m_time = 0.0f + 1.0f * ((f32)rand() * inv);
-		m_substate = 4;
+		SetPhase(4);
 		goto done;
 	}
 
@@ -1008,15 +1178,31 @@ bool CAiSAvoid::SetAvoidGoal(f32, CZSealBody *seal, CZSealBody *other)
 		CAiMapLoc other_loc = other->m_mapLoc;
 		CAiMapLoc seal_loc = seal->m_mapLocValid;
 
-		/* the release reads CSealCtrlAi +0x3b9, the mode before the last SetAiMode (0x270ac4 (release)) */
-		switch (ctrl->m_last_mode)
+		/* the mode before the last SetAiMode */
+		u8 mode = ctrl->m_last_mode;
+
+		if (mode == AIM_FOLLOW)
+		{
+			CAiState *state = ctrl->FindAiState(STATE_FOLLOW);
+			CAiSFollow *follow = state != NULL && state->m_state == STATE_FOLLOW ? static_cast<CAiSFollow *>(state) : NULL;
+
+			if (follow != NULL)
+			{
+				if (follow->m_creep)
+					mode = AIM_CREEP;
+				else if (follow->m_follow_route)
+					mode = AIM_PATH;
+			}
+		}
+
+		switch (mode)
 		{
 		case 1:
 		case 2:
 			if (!(m_option_flags & 1))
 			{
 				m_time = 0.5f;
-				m_substate = 4;
+				SetPhase(4);
 			}
 			break;
 
@@ -1028,7 +1214,7 @@ bool CAiSAvoid::SetAvoidGoal(f32, CZSealBody *seal, CZSealBody *other)
 				else
 					m_time = 0.5f + 1.5f * ((f32)rand() * inv);
 
-				m_substate = 4;
+				SetPhase(4);
 			}
 			break;
 
@@ -1037,7 +1223,8 @@ bool CAiSAvoid::SetAvoidGoal(f32, CZSealBody *seal, CZSealBody *other)
 			if (!ctrl->m_goal_pos_valid)
 				break;
 
-			/* release 0x48e2ec: new; the side step (10, set on the first use; guard 0x48e2f0 (release), new); guess: the name */
+			/* release 0x48e2ec: new; the side step (10); guess: the name */
+			/* s2_proto 0x558914: new; sideStep */
 			static f32 sideStep = 10.0f;
 			CPnt3D away;
 			CPnt3D goal;
@@ -1093,7 +1280,7 @@ bool CAiSAvoid::SetAvoidGoal(f32, CZSealBody *seal, CZSealBody *other)
 					}
 
 					ctrl->SetGoalPos((GOAL_TYPE)5, &point, 3.0f);
-					m_substate = 1;
+					SetPhase(1);
 					placed = true;
 				}
 			}
@@ -1101,7 +1288,7 @@ bool CAiSAvoid::SetAvoidGoal(f32, CZSealBody *seal, CZSealBody *other)
 			if (!placed)
 			{
 				m_time = ahead < 0.0f ? 0.25f : 2.0f;
-				m_substate = 4;
+				SetPhase(4);
 			}
 
 			break;
@@ -1121,56 +1308,29 @@ done:
 }
 
 /* release 0x2f9ba0: new; name: the user's decision, row 130 (CAiSAvoid::InitAvoid); SensorPreTick's set-up: phase 3 away from the other seal; with a time the step is (the seal - the point) / the time and m_timer 25 - the time, else the direction from -> to, normalized, and 25 (0x48cee4 (release), seal_ai.cpp's constant) */
-bool CAiSAvoid::InitAvoid(f32 time, CZSealBody *seal, CZSealBody *other, const CPnt3D *from, const CPnt3D *to, const CPnt3D *point)
-{
-	const f32 avoidTime = avoid_time; /* seal_ai.cpp's 0x48cee4 (release) (0x2f9c2c, 0x2f9c84 (release)) */
-	m_substate = 3;
-	m_avoid = other;
-
-	if (!(time <= 0.0f))
-	{
-		CPnt3D d;
-		seal->m_posW.Sub(point, &d);
-		m_dir = d;
-		m_dir.Scale(1.0f / time, &m_dir);
-		m_timer = avoidTime - time;
-	}
-	else
-	{
-		CPnt3D d;
-		to->Sub(from, &d);
-		m_dir = d;
-		m_dir.Normalize();
-		m_timer = avoidTime;
-	}
-
-	return true;
-}
+/* SOCOM 2: removed; its caller, the release's SensorPreTick, pushes no avoid state any more: CheckStuck does, with SetAvoidGoal */
 
 /* @socom-skeleton stub Tick__9CAiSAvoidFfP11CSealCtrlAi */
 /* release 0x2f9910: deviating; rewritten: ends with a dead or missing other seal; six phases (jump table 0x46ec70, new): 0 a wait of a static 0 (0x48e2f4, guard 0x48e2f8, new), 1 the taken-over goal (type kept, 3 s) unless a goal is set, 2 idle, 3 a cell along m_dir (ChooseLookDir, 5 cells) as a type 5 goal for 5 s, then a 2 s wait, 4 the wait, 5 until the other seal stops avoiding; a finished wait ends the state and clears a type-5 goal kept for a stuck level 1 / 2; mode 4 */
-int CAiSAvoid::Tick(float dT, CSealCtrlAi *ai)
+/* s2_proto 0x3354d0: deviating; answers 0 while it goes on; a missing or dead other seal is asked first, m_setup only at the end; the first wait is a word of the file (0); the static dT */
+int CAiSAvoid::Tick(float, CSealCtrlAi *ai)
 {
 	/* @socom-skeleton stub AVOID_BUFFER$2632 */
 	/* release: removed; AVOID_BUFFER 0x476248 and its guard 0x47624c: the release's Tick no longer steps a fixed 10 aside (GetToRightXZ gone with it) */
 
-	/* 0x2da4a0 (follow mode 9: a follower in its master's way): in phase 0 or 1 the AI steps
-	 * AVOID_BUFFER aside - across the other entity's motion (to the side the AI already is on),
-	 * or straight away from it when it hardly moves - as a level-5 goal at half speed, mode 4.
-	 * Returns whether the state runs on. The release's: */
-	if (!m_setup || m_avoid == NULL || !m_avoid->m_isAlive)
-		return false;
-
-	ai->GetPrevState(); /* ELF: the answer unread */
+	/* 0x2da4a0: in the way of another seal: see the class for the phases */
+	if (m_avoid == NULL || !m_avoid->m_isAlive)
+		return 1;
 
 	switch ((u8)m_substate)
 	{
 	case 0:
 	{
-		/* release 0x48e2f4: new; the first wait (0, set on the first use; guard 0x48e2f8 (release), new); guess: the name */
+		/* release 0x48e2f4: new; the first wait (0); guess: the name */
+		/* s2_proto 0x559804: new; firstWait; nothing writes it */
 		static f32 firstWait = 0.0f;
 		m_time = firstWait;
-		m_substate = 4;
+		SetPhase(4);
 		break;
 	}
 
@@ -1186,29 +1346,27 @@ int CAiSAvoid::Tick(float dT, CSealCtrlAi *ai)
 			ai->SetGoalDir((GOAL_TYPE)m_goal_type, &m_goal_dir, true);
 
 		m_time = 0.25f;
-		m_substate = 4;
+		SetPhase(4);
 		break;
 
 	case 3:
 	{
 		CAiMapLoc loc;
 		int steps = 0;
-		CAiMap::DIR dir = CSealCtrlAi::ChooseLookDir(ai->m_entity->m_mapLocValid, &m_dir, true, &loc, 5, &steps);
+		CAiMap::DIR dir = CSealCtrlAi::ChooseLookDir(ai->m_entity->m_mapLocValid, &m_dir, 1, &loc, 5, &steps);
 
 		if (dir == 8)
 			break;
 
-		/* the release: CSealCtrl::SetGoalPos(5.0, 5, loc) 0x271020 (release) (name: the user's
-		 * decision, row 114), its answer not tested (0x2f9a8c (release)) */
-		ai->SetGoalPos(5.0f, (GOAL_TYPE)5, &loc);
+		ai->SetGoalPos(5.0f, (GOAL_TYPE)5, &loc); /* its answer is not tested */
 		ai->SetAiMode((AI_MODE)4);
 		m_time = 2.0f;
-		m_substate = 4;
+		SetPhase(4);
 		break;
 	}
 
 	case 4:
-		m_time -= dT;
+		m_time -= CAiStateStack::m_dT;
 		break;
 
 	case 5:
@@ -1218,7 +1376,7 @@ int CAiSAvoid::Tick(float dT, CSealCtrlAi *ai)
 		if (theirs == NULL || !theirs->AiStateIs(STATE_AVOID))
 		{
 			m_time = 0.25f;
-			m_substate = 4;
+			SetPhase(4);
 		}
 
 		break;
@@ -1228,7 +1386,7 @@ int CAiSAvoid::Tick(float dT, CSealCtrlAi *ai)
 		break;
 	}
 
-	if (m_substate == 4 && m_time <= 0.0f)
+	if ((u8)m_substate == 4 && m_time <= 0.0f)
 	{
 		m_setup = 0;
 
@@ -1236,11 +1394,44 @@ int CAiSAvoid::Tick(float dT, CSealCtrlAi *ai)
 			ai->ClearGoal((GOAL_TYPE)5);
 	}
 
-	return m_setup;
+	return EndTick();
+}
+
+/* s2_proto 0x3353a0: new; the seal that takes him: his id and team; restrain: he changes sides in the next Tick (option bit 0) */
+void CAiSHostage::SetCaptor(CZSealBody *seal, bool restrain)
+{
+	if (restrain)
+	{
+		m_option_flags |= 0x80000000;
+		m_option_flags |= 1;
+	}
+
+	if (seal != NULL)
+	{
+		m_captor = seal->m_id;
+		m_captor_team = seal->m_team;
+	}
+}
+
+/* s2_proto 0x335410: new; no way out of a dead end over him; a shot only while he crouches free (5, 6) */
+bool CAiSHostage::CanPushAiState(AI_STATE state, CSealCtrlAi *)
+{
+	switch ((u8)state)
+	{
+	case STATE_PATHRECO:
+		return false;
+
+	case STATE_SHOTAT:
+		return (u8)m_substate == 5 || (u8)m_substate == 6;
+
+	default:
+		return true;
+	}
 }
 
 /* @socom-skeleton stub OnSignal__11CAiSHostageFQ28CAiState6SIGNALP11CSealCtrlAi */
 /* release 0x2ee3e0: deviating; source unchanged; m_commander at +0x24 (release) */
+/* s2_proto 0x335470: deviating; compiler only; the captor is his id and his team */
 void CAiSHostage::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *)
 {
 	/* 0x2da450: reset (4) clears the captor */
@@ -1253,69 +1444,148 @@ void CAiSHostage::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *)
 
 /* @socom-skeleton stub Tick__11CAiSHostageFfP11CSealCtrlAi */
 /* release 0x2ee250: deviating; source unchanged; CAiState's members and the controller's state clock (+0x3e4) at the release's offsets */
+/* s2_proto 0x334e80: deviating; rewritten: SOCOM 1's STATE_RESTRAINED too, now one state for every captive. Seven phases (jump table 0x525710 (s2)): 0 (HOLDPOS and COVERTARGET push 2) at once to 2; 1 ordered down: prone for 10 seconds; 2 crouches, after 5 seconds free; 3 tied: the captor's count (IncrHostagesRestrained; IncrRestrained for one who had surrendered to somebody else); 4 tied for good; 5 free: every 5 seconds (3 with option 2) the nearest seal within 250 is looked at: one of his own side is asked for help (15%), any other is run from (PushHidePlanThreat); 6 no hiding place: crouches 10 seconds */
 int CAiSHostage::Tick(float, CSealCtrlAi *ctrl)
 {
-	/* 0x2da2d0: ordered down (GETDOWN pushes it in phase 1): at m_time the AI stops where it
-	 * is and takes stance 1 (STANCE_CROUCH) for 8-15 s; then stance 0 (STANCE_STAND). The
-	 * state never ends by itself. ELF quirks kept: phase 0 only re-arms its 0-1.5 s timer and
-	 * never moves on, and phase 2 releases the stance on every tick, not only when it ends. */
-	if (!m_setup)
-		return false;
+	CZSealBody *body = static_cast<CZSealBody *>(ctrl->m_entity);
+
+	/* once: he leaves the teams 4-15, 30 and 31 (but his captor's) and joins team 26 (the captives) */
+	if (m_option_flags & 1)
+	{
+		u32 mask = 0;
+
+		for (int i = 4; i < 16; i++)
+			mask |= 1u << i;
+
+		mask |= 0xc0000000;
+		mask &= ~m_captor_team;
+		body->SetTeamMask((body->m_team & ~mask) | 0x4000000);
+		m_option_flags |= 0x80000000;
+		m_option_flags &= ~1u;
+	}
+
+	if (TickSubstateDelay(ctrl))
+		return EndTick();
 
 	u8 phase = (u8)m_substate;
-	const f32 inv = 4.656613e-10f; /* 1 / 2^31: rand() as a fraction */
 
 	switch (phase)
 	{
 	case 0:
-		m_time = ctrl->m_stateStack.m_time + (0.0f + 1.5f * ((f32)rand() * inv));
+		phase = (u8)SetSubstate(0.0f, 2);
 		break;
 
 	case 1:
-		if (ctrl->m_stateStack.m_time < m_time)
-			break;
-
 		ctrl->ClearRoute();
 		ctrl->AllStop(true);
-		ctrl->SetStance((SEAL_STANCE)1);
-		phase = 2;
-		m_time = ctrl->m_stateStack.m_time + (8.0f + 7.0f * ((f32)rand() * inv));
-#ifdef SOCOM_PORT
-		SOCOM_PORT_TRACE("AI: %s hostage: down", static_cast<CZSealBody *>(ctrl->m_entity)->m_node->m_name);
-#endif
+		ctrl->SetStanceDelayed((SEAL_STANCE)2, -1.0f);
+		phase = (u8)SetSubstate(10.0f, 5);
 		break;
 
 	case 2:
-		if (!(ctrl->m_stateStack.m_time < m_time))
-			phase = 3;
-
-		ctrl->SetStance((SEAL_STANCE)0);
+		ctrl->ClearGoal((GOAL_TYPE)0);
+		ctrl->SetAiMode((AI_MODE)1);
+		ctrl->SetStanceDelayed((SEAL_STANCE)1, -1.0f);
+		phase = (u8)SetSubstate(5.0f, 5);
 		break;
 
 	case 3:
-		ctrl->SetStance((SEAL_STANCE)0);
-		break;
+	{
+		ctrl->ClearGoal((GOAL_TYPE)0);
 
-	default:
+		if (CSealUnit::IsMemberOfUnit(17, body, true))
+		{
+			ctrl->SetStance((SEAL_STANCE)0);
+			phase = (u8)SetSubstate(2.0f, 2);
+		}
+		else
+		{
+			ctrl->SetStanceDelayed((SEAL_STANCE)2, 0.150000006f);
+			phase = (u8)SetSubstate(0.5f, 4);
+		}
+
+		CEntity *entity = CEntity::m_list.GetEntityById(m_captor);
+		CZSealBody *captor = entity != NULL && entity->m_type == CEntity::ENT_TYPE_SEAL ? static_cast<CZSealBody *>(entity) : NULL;
+
+		if (captor != NULL)
+		{
+			/* one who had surrendered to somebody else counts apart */
+			bool mine = true;
+
+			if (ctrl->m_stateStack.m_state_mask & (1u << STATE_SURRENDER))
+			{
+				CAiState *state = ctrl->FindAiState(STATE_SURRENDER);
+				CAiSSurrender *surrender = state != NULL && state->m_state == STATE_SURRENDER ? static_cast<CAiSSurrender *>(state) : NULL;
+				mine = surrender != NULL && (surrender->m_team & captor->m_team) != 0;
+			}
+
+			if (mine)
+				captor->m_stats.IncrHostagesRestrained(1);
+			else
+				captor->m_stats.IncrRestrained(1);
+		}
+
 		break;
 	}
 
-	m_substate = phase;
-	return m_setup;
+	case 5:
+	{
+		if (!IsPeriodicTick((m_option_flags & 2) ? 3.0f : 5.0f, ctrl))
+			break;
+
+		f32 range = 250.0f;
+		CZSealBody *other = FindSealInRange(body, &range, 0, false, false);
+
+		if (other == NULL)
+			break;
+
+		if (ctrl->SetLookTarget((AI_LOOK)2, other))
+		{
+			ctrl->ModifyLookFlags(9, 0);
+			ctrl->SetLookTimer(5.0f);
+		}
+
+		if (body->m_team & other->m_team)
+		{
+			if (m_option_flags & 2)
+				ctrl->PlayAiSound(CHRSND_HELPME, -1, 0.150000006f);
+
+			m_option_flags |= 0x80000000;
+			m_option_flags &= ~2u;
+		}
+		else
+		{
+			ctrl->PlayAiSound(CHRSND_PANIC_CRY, -1, 1.0f);
+			ctrl->PushHidePlanThreat(&other->m_posW, 4, 5, 6); /* its answer is not used: no plan, he looks again */
+		}
+
+		break;
+	}
+
+	case 6:
+		ctrl->SetStanceDelayed((SEAL_STANCE)1, -1.0f);
+		phase = (u8)SetSubstate(10.0f, 5);
+		break;
+
+	default: /* 4 */
+		break;
+	}
+
+	SetPhase(phase);
+	return EndTick();
 }
 
 /* @socom-skeleton stub OnSignal__8CAiSGotoFQ28CAiState6SIGNALP11CSealCtrlAi */
 /* release 0x2ee110: deviating; started: SetStanceDelayed (crouch after 0.25 s for a navy seal or option 1, else stand after 0.5 s) instead of SetStance; suspended: a goto in its pursue phase (4) keeps it (not replanned on resume) */
+/* s2_proto 0x3293a0: deviating; planned again when it is on top again (3), no longer when covered (2); reset (4) also sets the speed 1 and the radius 400 */
 void CAiSGoto::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ai)
 {
-	/* 0x2da1d0: started - crouched for a stealthy move (option 1), else standing; the route
-	 * gets path flag 0x20, the unit's point-out resets. Critical: the flag is cleared.
-	 * Suspended: planned again when resumed. Released: no destination, cover or distance */
-	switch (signal)
+	/* 0x2da1d0: started - crouched for a navy seal or a stealthy move (option 1), else standing, a little later; the route
+	 * gets path flag 0x20, the unit's point-out resets. Popped: the flag is cleared. On top again: planned again, but not
+	 * after its pursuit (4). Reset: no destination, cover or distance */
+	switch ((u8)signal)
 	{
-	case CAiState::SIGNAL::AISIG_UNKNOWN:
-		/* the release (0x2ee160 .. 0x2ee1b0 (release)): a delayed stance; a navy seal crouches
-		 * too */
+	case 0:
 		if (ai->m_navyseal || (m_option_flags & 1))
 			ai->SetStanceDelayed((SEAL_STANCE)1, 0.25f);
 		else
@@ -1325,19 +1595,21 @@ void CAiSGoto::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ai)
 		ai->m_unit->ResetPointOutState();
 		break;
 
-	case CAiState::SIGNAL::AISIG_BEGINCRITICAL:
+	case 1:
 		ai->m_path.m_flags &= ~0x20u;
 		break;
 
-	case CAiState::SIGNAL::AISIG_SUSPEND:
-		if (m_substate != 4) /* release: the pursue phase (4) stays; the compare's 4 is the register loaded at 0x2ee124 (0x2ee1f8 (release)) */
-			m_substate = 0;
+	case 3:
+		if (m_substate != 4)
+			SetPhase(0);
 		break;
 
-	case CAiState::SIGNAL::AISIG_RELEASE:
+	case 4:
 		memcpy(&m_dest, CAiMapLoc::invalid, 4);
 		m_coverDir = CPnt3D::zero;
+		m_speed = 1.0f;
 		m_dist = 0;
+		m_enemy_range = 400.0f;
 		break;
 
 	default:
@@ -1347,6 +1619,7 @@ void CAiSGoto::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ai)
 
 /* @socom-skeleton stub Tick__8CAiSGotoFfP11CSealCtrlAi */
 /* release 0x2ed4b0: deviating; the point-out look is AI_LOOK 3 (was 5); no stealth route type; a failed route, a refused plan or the leader's abort clear option 0x80 (with bit 31) and confirm the refusal; the leader keeps 0.75 of the player's speed, at least throttle 0.65 (float statics 0x48e100 / 0x48e108 with guards 0x48e104 / 0x48e10c, new); the follower wait now for every travel tick (12 cells with escortees: 0x48e150, guard 0x48e154, new; 25 else, guard init$2778 0x48e14c) and a leader is not sped up; done with option 0x80: phase 4 pursues the nearest enemy within 400 of the destination (FindEnemyNear, PURSUE pushed inline, SetTargetEntity), else the "cannot" sound (3) and phase 0 again */
+/* s2_proto 0x3288b0: deviating; answers 0 while it goes on; new: option 0x80 puts him at the destination at once; the speed is the state's: option 2 0.65, 4, 0x10 or 1 full (words of the file, was the unit's), taken when the way is found; a stealthy move goes prone; no crouch at the end; the enemy is looked for within the state's own radius; the limits of the wait for the player and for the followers are initialised words */
 int CAiSGoto::Tick(float, CSealCtrlAi *ai)
 {
 	/* @socom-skeleton stub hacknumPercent$2724 */
@@ -1354,20 +1627,35 @@ int CAiSGoto::Tick(float, CSealCtrlAi *ai)
 	/* @socom-skeleton stub hacknumMin$2727 */
 	/* release: removed; hacknumMin 0x476260 (a double, guard 0x476268): the float 0.65 at 0x48e108 (release) instead */
 	/* @socom-skeleton stub warnedWait$2730 */
+	/* s2_proto: removed; (0x48e110) the new object below, without a guard */
+	/* s2_proto 0x5597b4: new; warnedWait */
 	static unsigned char warnedWait = 0;
 	/* @socom-skeleton stub warnedAbort$2733 */
+	/* s2_proto: removed; (0x48e118) the new object below, without a guard */
+	/* s2_proto 0x5597b8: new; warnedAbort */
 	static unsigned char warnedAbort = 0;
 	/* @socom-skeleton stub waitDistanceAi$2736 */
-	static int waitDistanceAi = 35;
+	/* s2_proto: removed; (0x48e120) initialised data now, 0x5587c0 (s2), without a guard */
+	static int waitDistance = 35; /* 0x5587c0 (s2) */
 	/* @socom-skeleton stub waitResetDistanceAi$2739 */
+	/* s2_proto: removed; (0x48e128) the new object below, without a guard */
+	/* s2_proto 0x5587c4: new; waitResetDistanceAi (25) */
 	static int waitResetDistanceAi = 25;
 	/* @socom-skeleton stub warnDistanceAi$2742 */
+	/* s2_proto: removed; (0x48e130) the new object below, without a guard */
+	/* s2_proto 0x5587c8: new; warnDistanceAi (70) */
 	static int warnDistanceAi = 70;
 	/* @socom-skeleton stub warnResetDistanceAi$2745 */
+	/* s2_proto: removed; (0x48e138) the new object below, without a guard */
+	/* s2_proto 0x5587cc: new; warnResetDistanceAi (50) */
 	static int warnResetDistanceAi = 50;
 	/* @socom-skeleton stub abortDistanceAi$2748 */
+	/* s2_proto: removed; (0x48e140) the new object below, without a guard */
+	/* s2_proto 0x5587d0: new; abortDistanceAi (90) */
 	static int abortDistanceAi = 90;
 	/* @socom-skeleton stub NormalWaitDistance$2777 */
+	/* s2_proto: removed; (0x48e148) the new object below, without a guard */
+	/* s2_proto 0x5587d4: new; NormalWaitDistance (25) */
 	static int NormalWaitDistance = 25;
 
 	/* 0x2d9780 (the moving orders, pushed over a hold): leading (option 4) the seal stops
@@ -1380,8 +1668,23 @@ int CAiSGoto::Tick(float, CSealCtrlAi *ai)
 	 * that is far behind (25 cells). Done: stand, the state ends (the hold below remains) */
 	CZSealBody *seal = static_cast<CZSealBody *>(ai->m_entity);
 
-	if (!m_setup)
-		return false;
+	/* 0x557fdc (s2): the speed of a move (option 2). guess: the name */
+	static f32 moveSpeed = 0.649999977f; /* 0x3f266666 */
+	/* s2_proto 0x557fe0: new; the speed of a run or an attack (options 4 and 0x10). guess: the name */
+	static f32 runSpeed = 1.0f;
+	/* s2_proto 0x557fe4: new; the speed of a stealthy move (option 1). guess: the name */
+	static f32 stealthSpeed = 1.0f;
+
+	if (m_option_flags & 0x80)
+	{
+		CPnt3D center;
+		ai->ClearRoute();
+
+		if (AiMaps.GetCellCenter(m_dest, &center))
+			seal->TeleportTo(&center, &seal->m_quat);
+
+		return 1;
+	}
 
 	u8 step = (u8)m_substate;
 
@@ -1404,13 +1707,18 @@ int CAiSGoto::Tick(float, CSealCtrlAi *ai)
 				seal->DoHandSignal(HANDSIGNAL_POINT);
 
 			ai->SetAiMode((AI_MODE)1);
-			ai->m_speed = 0.0f;
-			saturate<f32>(ai->m_speed, 0.0f, 1.0f);
-			return true;
+			ai->SetSpeed(0.0f);
+			return 1; /* ELF quirk: the order ends (0x3289f0 (s2)); SOCOM 1 went on after pointing */
 		}
 
 		ai->SetAiMode((AI_MODE)3);
 	}
+	else if (m_option_flags & 2)
+		m_speed = moveSpeed;
+	else if (m_option_flags & (4 | 0x10))
+		m_speed = runSpeed;
+	else if (m_option_flags & 1)
+		m_speed = stealthSpeed;
 
 	switch (step)
 	{
@@ -1431,9 +1739,6 @@ int CAiSGoto::Tick(float, CSealCtrlAi *ai)
 		if (ai->SetRoute(m_dest))
 		{
 			step = 1;
-			/* port: compile-only (zSeal part F2): CSealCtrlAi::SetRouteType is removed in the
-			 * release, and this Tick (0x2ed4b0 (release)) no longer sets the stealth route
-			 * type for option bit 0 (the prototype's call 0x2d9a30) */
 			ai->ConfirmAiState(this, true);
 		}
 		else
@@ -1456,6 +1761,7 @@ int CAiSGoto::Tick(float, CSealCtrlAi *ai)
 		{
 			ai->ConfirmAiState(this, true);
 			ai->SetAiMode((AI_MODE)3);
+			ai->SetSpeed(m_speed);
 			step = 2;
 		}
 		else
@@ -1470,6 +1776,9 @@ int CAiSGoto::Tick(float, CSealCtrlAi *ai)
 
 	case 2:
 	{
+		if (m_option_flags & 1)
+			ai->SetStanceDelayed((SEAL_STANCE)2, -1.0f);
+
 		if ((m_option_flags & 0x40) && !ai->m_path.m_points.empty() && ai->m_path.m_state == PATH_STATE::COMPLETE)
 		{
 			CAiMapLoc here = seal->m_mapLocValid;
@@ -1516,7 +1825,7 @@ int CAiSGoto::Tick(float, CSealCtrlAi *ai)
 				if (apart < warnResetDistanceAi)
 					warnedAbort = 0;
 
-				if (waitDistanceAi < apart)
+				if (waitDistance < apart)
 				{
 					wait = true;
 
@@ -1549,14 +1858,10 @@ int CAiSGoto::Tick(float, CSealCtrlAi *ai)
 				if (throttle < leadMin)
 					throttle = leadMin;
 
-				ai->m_speed = throttle;
-				saturate<f32>(ai->m_speed, 0.0f, 1.0f);
+				ai->SetSpeed(throttle);
 			}
 			else
-			{
-				ai->m_speed = 0.0f;
-				saturate<f32>(ai->m_speed, 0.0f, 1.0f);
-			}
+				ai->SetSpeed(0.0f);
 
 			if (abort)
 			{
@@ -1580,23 +1885,15 @@ int CAiSGoto::Tick(float, CSealCtrlAi *ai)
 			if (seal->m_MaxFollowerDistance < limit)
 			{
 				if (!(m_option_flags & 8))
-				{
-					ai->m_speed = 1.0f;
-					saturate<f32>(ai->m_speed, 0.0f, 1.0f);
-				}
+					ai->SetSpeed(m_speed);
 			}
 			else
-			{
-				ai->m_speed = 0.0f;
-				saturate<f32>(ai->m_speed, 0.0f, 1.0f);
-			}
+				ai->SetSpeed(0.0f);
 		}
 		break;
 	}
 
 	case 3:
-		ai->SetStance((SEAL_STANCE)1);
-
 		if (m_option_flags & 0x100) /* release: an attack goto pursues at the destination */
 			step = 4;
 		else
@@ -1606,15 +1903,14 @@ int CAiSGoto::Tick(float, CSealCtrlAi *ai)
 
 	case 4:
 	{
-		/* the release (0x2ede14 .. 0x2ee08c (release)): the nearest enemy within 400 of the
-		 * destination is pursued (PURSUE pushed: PushAiState inline, flags 0), else the
-		 * "cannot" sound and the goto starts again without option 0x80 */
+		/* the nearest enemy near the destination is pursued, else "area cleared" and the goto starts again without option
+		 * 0x100 */
 		CPnt3D center;
 		CZSealBody *enemy = NULL;
 		bool pushed = false;
 
 		if (AiMaps.GetCellCenter(m_dest, &center))
-			enemy = ai->FindEnemyNear(400.0f, &center);
+			enemy = ai->FindEnemyNear(m_enemy_range, &center);
 
 		if (enemy != NULL)
 			pushed = ai->PushAiState(STATE_PURSUE, 0);
@@ -1645,12 +1941,13 @@ int CAiSGoto::Tick(float, CSealCtrlAi *ai)
 		break;
 	}
 
-	m_substate = step;
-	return m_setup;
+	SetPhase(step);
+	return EndTick();
 }
 
 /* @socom-skeleton stub ActivateSeq__11CSealCtrlAiFPCcUi */
 /* release 0x2ed3f0: deviating; source unchanged; the stack at +0x3d0 (release) */
+/* s2_proto 0x3287f0: deviating; compiler only; the stack at +0x40c, its flag at +0x30 and the setup bit elsewhere */
 void CSealCtrlAi::ActivateSeq(const char *name, unsigned int flags)
 {
 	/* 0x2d96c0: a sequence of the script anim, when the top state is the script state.
@@ -1669,6 +1966,7 @@ void CSealCtrlAi::ActivateSeq(const char *name, unsigned int flags)
 
 /* @socom-skeleton stub ActivateSequence__10CAiSScriptFPCcUi */
 /* release 0x2ed290: deviating; with flag 4 also option bit 31 set (0x2ed33c (release)); the members 4 bytes lower */
+/* s2_proto 0x328640: deviating; compiler only; the bit fields at their new places */
 bool CAiSScript::ActivateSequence(const char *name, unsigned int flags)
 {
 	/* 0x2d9570: a response sequence of the script anim starts (outside a critical sequence,
@@ -1701,6 +1999,7 @@ bool CAiSScript::ActivateSequence(const char *name, unsigned int flags)
 
 /* @socom-skeleton stub GetStatus__10CAiSScriptCFv */
 /* release 0x2ed200: deviating; source unchanged; m_anim +0x24, m_critical +0x28 (release); the empty name 0x46e650 (release) */
+/* s2_proto 0x3285c0: deviating; compiler only; the members at their new places */
 const char * CAiSScript::GetStatus() const
 {
 	/* @socom-skeleton stub status_buffer$2808 */
@@ -1717,6 +2016,7 @@ const char * CAiSScript::GetStatus() const
 }
 
 /* release 0x2ed130: new; name: the user's decision, row 124 (CAiSScript::OnNotify): a notice about its anim: kind 1 forgets the anim, 2 makes the sequence critical, 3 not */
+/* s2_proto 0x328440: deviating; 2 and 3 also forget the awareness kept during a critical sequence */
 void CAiSScript::OnNotify(u32 id, u8 kind, CSealCtrlAi *)
 {
 	if (id != (u32)m_anim)
@@ -1730,10 +2030,12 @@ void CAiSScript::OnNotify(u32 id, u8 kind, CSealCtrlAi *)
 
 	case 2:
 		m_critical = 1;
+		m_critical_aware = 255;
 		break;
 
 	case 3:
 		m_critical = 0;
+		m_critical_aware = 255;
 		break;
 
 	default:
@@ -1742,16 +2044,18 @@ void CAiSScript::OnNotify(u32 id, u8 kind, CSealCtrlAi *)
 }
 
 /* release 0x2ed1b0: new; name: the user's decision, row 125 (CAiSScript::CanPushAiState): a critical sequence refuses TARGETING and PURSUE */
-bool CAiSScript::CanPushAiState(AI_STATE state, CSealCtrlAi *)
+/* s2_proto 0x328540: deviating; TARGETING and PURSUE only while CanPursue agrees, too */
+bool CAiSScript::CanPushAiState(AI_STATE state, CSealCtrlAi *ctrl)
 {
-	if (m_critical && (state == STATE_TARGETING || state == STATE_PURSUE))
-		return false;
+	if (state == STATE_TARGETING || state == STATE_PURSUE)
+		return !m_critical && CanPursue(ctrl);
 
 	return true;
 }
 
 /* @socom-skeleton stub OnSignal__10CAiSScriptFQ28CAiState6SIGNALP11CSealCtrlAi */
 /* release 0x2ece30: deviating; no debug lines; uncovered: the killed response sets option bit 31, the state clock m_timer restarts; the debug strings 0x4575f0, 0x457640 removed; the members 4 bytes lower */
+/* s2_proto 0x3280f0: deviating; 0 and 4 also clear the new members; new: 5 pauses the sequence of the present awareness, 6 resumes it */
 void CAiSScript::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ctrl)
 {
 	/* 0x2d91a0: 0 entered, 1 popped (the anim stops unless it is kept for a living seal; the
@@ -1759,12 +2063,13 @@ void CAiSScript::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ctrl)
 	 * saved), 3 uncovered (mode, a finished response and the anim come back), 4 full reset */
 	CZSealBody* body = ctrl != NULL ? static_cast<CZSealBody *>(ctrl->m_entity) : NULL;
 
-	switch ((s32)signal)
+	switch ((u8)signal)
 	{
 	case 0:
 		m_critical = 0;
 		m_aware = 255;
 		m_seq = 255;
+		m_critical_aware = 255;
 		m_first_tick = 1;
 		m_timer = 0.0f;
 		m_animset = NULL;
@@ -1838,12 +2143,22 @@ void CAiSScript::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ctrl)
 		m_first_tick = 1;
 		m_aware = 255;
 		m_seq = 255;
+		m_critical_aware = 255;
 		m_mode = 1;
 		m_anim = NULL;
 		m_timer = 0.0f;
 		m_keep_anim = 0;
 		m_animset = NULL;
-		m_unk_4c = 0;
+		m_aware_animset = NULL;
+		m_unk_80 = 0;
+		break;
+
+	case 5:
+		m_anim->PauseSequence(sealai::get_aiseq(m_aware)); /* ELF: the anim is not NULL-tested */
+		break;
+
+	case 6:
+		m_anim->ResumeSequence(sealai::get_aiseq(m_aware));
 		break;
 
 	default:
@@ -1853,17 +2168,18 @@ void CAiSScript::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ctrl)
 
 /* @socom-skeleton stub CanPursue__10CAiSScriptCFP11CSealCtrlAi */
 /* release 0x2ecdb0: deviating; the awareness must hold 3 s (was 5); m_aware +0x2a, m_timer +0x2c (release) */
+/* s2_proto 0x3284e0: deviating; once the awareness has held for half a second (was 3) */
 bool CAiSScript::CanPursue(CSealCtrlAi *ctrl) const
 {
-	/* once the awareness has held for 3 s (0x2ecde8 (release); the prototype's 5 s at 0x2d9160) */
-	return m_aware == (u8)ctrl->GetAiAware() && !(m_timer < 3.0f);
+	return m_aware == (u8)ctrl->GetAiAware() && !(m_timer < 0.5f);
 }
 
 /* port: KillResponse 0x2d9040 (seal_aistate.cpp's artifact; no skeleton fence was generated
  * for it): a response sequence that has ended (or any, with force) is stopped and the
  * on_aware sequence it interrupted resumes; true when one was killed */
 /* release 0x2eccf0: deviating; no debug line (@3673 0x4575f0 removed); the members 4 bytes lower */
-bool CAiSScript::KillResponse(CSealCtrlAi *ctrl, bool force)
+/* SOCOM 2: removed; in line in Tick (0x327e40 (s2)) and in CSealCtrlAi::StateTick; kept as a function for both, StopResponse */
+bool CAiSScript::StopResponse(CSealCtrlAi *ctrl, bool force)
 {
 	if (m_response[0] == 0)
 		return false;
@@ -1882,69 +2198,77 @@ bool CAiSScript::KillResponse(CSealCtrlAi *ctrl, bool force)
 
 /* @socom-skeleton stub Tick__10CAiSScriptFfP11CSealCtrlAi */
 /* release 0x2eca60: deviating; no debug lines (0x457480, 0x4574b0, 0x4574e0, 0x457510, 0x457540, 0x457580, 0x4575c0 removed); a rise of the awareness switches the sequence only once the controller's aware time passes a delay (the new table 0x44b460, scaled by 0x48ca0c); a missing sequence sets the timer to 3 (was 5) */
-int CAiSScript::Tick(float dT, CSealCtrlAi *ctrl)
+/* s2_proto 0x327d40: deviating; answers 0 while it goes on; the switch to awareness 1 only pauses the sequence of 0, whose anim set is kept and bound again when 0 is back; a rise from below 2 to 2 or more happens although the anim lacks the sequence; without one the timer is 0.5 (was 3); a change during a critical sequence is kept */
+int CAiSScript::Tick(float, CSealCtrlAi *ctrl)
 {
-	/* 0x2d8d50: the script anim runs the seal; when the awareness changes the anim's
-	 * on_aware<N> sequence for it starts (the old one paused when 0 -> 1, resumed when 1 -> 0,
-	 * else stopped). A running response sequence holds the switch; a critical one blocks it.
-	 * The state ends when its anim stops. */
-	CZAnim* anim = m_anim;
+	/* 0x2d8d50: the script anim runs the seal; when the awareness changes the anim's on_aware<N> sequence for it starts (0 to
+	 * 1 only pauses the old one, 1 to 0 resumes it, else the old one stops). A running response sequence holds the switch; a
+	 * critical one blocks it. The state ends when its anim stops. */
+	CZAnim *anim = m_anim;
+	CZSealBody *body = static_cast<CZSealBody *>(ctrl->m_entity);
 
-	if (!m_setup || anim == NULL)
-		return false;
-
-	const char* name = anim->GetName();
+	if (anim == NULL)
+	{
+		m_setup = 0;
+		return EndTick();
+	}
 
 	if (!anim->Running())
 	{
 		m_setup = 0;
-		return m_setup;
+		return EndTick();
 	}
 
 	if (m_response[0] != 0 && anim->SequenceRunning(m_response))
-		return m_setup;
+		return EndTick();
 
-	KillResponse(ctrl, false);
+	StopResponse(ctrl, false);
 
 	if (m_first_tick)
 	{
 		m_first_tick = 0;
-		return true;
+		return EndTick();
 	}
 
 	/* release 0x44b460: new; the delay (seconds at the new awareness) before a rise to it switches the sequence, by AI_AWARE; name: the user's decision, row M280 */
+	/* s2_proto 0x50b190: new; aware_delay. guess: the name */
 	static f32 aware_delay[5] = { 0.0f, 0.0f, 3.0f, 2.0f, 0.0f };
 	u8 old = m_aware;
 	u8 aware = (u8)ctrl->GetAiAware();
-	/* the release reads seal_ai.cpp's ai_skill_scale_inv 0x48ca0c (release) (0x2ecb98
-	 * (release)): 1 / the skill scale 0x48ca08, set by AcquireDatabaseHandles (0x276468 (release)) */
+	/* a rise of the awareness waits until the controller's aware time exceeds the delay */
 	f32 delay = old < aware ? ai_skill_scale_inv * aware_delay[aware] : 0.0f;
 
-	/* the release: a rise of the awareness waits until the controller's aware time exceeds the
-	 * delay (0x2ecb7c .. 0x2ecbb8 (release)) */
 	if (ctrl->m_awareTimer <= delay || old == aware)
 	{
-		m_timer += dT;
-		return true;
+		m_timer += CAiStateStack::m_dT;
+		return EndTick();
 	}
 
 	if (m_critical)
-		return true;
+	{
+		m_critical_aware = aware;
+		return EndTick();
+	}
 
-	const char* from = sealai::get_aiseq(old);
-	const char* to = sealai::get_aiseq(aware);
+	const char *from = sealai::get_aiseq(old);
+	const char *to = sealai::get_aiseq(aware);
 
-	if (anim->SequenceExists(to))
+	if (anim->SequenceExists(to) || (old < 2 && aware >= 2))
 	{
 		if (old == 0 && aware == 1)
 		{
+			m_aware_animset = body->m_animset;
 			anim->PauseSequence(from);
-			anim->ActivateSequence(to);
 		}
 		else if (aware == 0 && old == 1)
 		{
-			anim->StopSequence(from);
 			anim->ResumeSequence(to);
+
+			if (m_aware_animset != NULL)
+			{
+				body->BindAnimSet(m_aware_animset, false);
+				m_aware_animset = NULL;
+			}
 		}
 		else
 		{
@@ -1956,12 +2280,10 @@ int CAiSScript::Tick(float dT, CSealCtrlAi *ctrl)
 		m_seq = aware;
 	}
 	else
-	{
-		m_timer = 3.0f; /* release: 3 (was 5.0, 0x2ecc88 (release)) */
-	}
+		m_timer = 0.5f;
 
 	m_aware = aware;
-	return true;
+	return EndTick();
 }
 
 /* port: file-local for the ELF's inline valve store (CAiSBreach): the value, and the
@@ -1976,6 +2298,7 @@ static void BreachSetValve(CValve *valve, u32 value)
 }
 
 /* release 0x2ec870: new; name: the user's decision, row 122 (CAiSBreach::CanAccept): only ENTITY and WEPFIRE events (the event's type) */
+/* s2_proto 0x327b10: deviating; compiler only; the type in the 15 bits of the event */
 bool CAiSBreach::CanAccept(CSealCtrlAi *, const CAiEvent *event, CEntity *, bool)
 {
 	s8 type = (s8)event->m_type;
@@ -1983,6 +2306,7 @@ bool CAiSBreach::CanAccept(CSealCtrlAi *, const CAiEvent *event, CEntity *, bool
 }
 
 /* release 0x2ec8b0: new; name: the user's decision, row 123 (CAiSBreach::CanPushAiState): no AVOID from OPEN (4) to ENTER_WAIT (9) */
+/* s2_proto 0x327b60: deviating; compiler only; the state's phase at its new place */
 bool CAiSBreach::CanPushAiState(AI_STATE state, CSealCtrlAi *)
 {
 	if ((u8)state != STATE_AVOID)
@@ -1994,6 +2318,7 @@ bool CAiSBreach::CanPushAiState(AI_STATE state, CSealCtrlAi *)
 
 /* @socom-skeleton stub OnSignal__10CAiSBreachFQ28CAiState6SIGNALP11CSealCtrlAi */
 /* release 0x2ec8f0: deviating; pushed: the AI crouches and stops looking around (CSealCtrlAi::m_do_lookaround cleared); popped: the hold fire set from the state's bit 29 (m_unk_1c_29) and m_do_lookaround set again; no resume line (0x457460 removed); signal 4 also clears the new +0x5c */
+/* s2_proto 0x327bb0: deviating; compiler only; the members at their new places; the hold-fire bit is written in line */
 void CAiSBreach::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ai)
 {
 	/* 0x2d8c20: 0 (pushed) no goal, no look; 1 (popped) a dead member aborts the breach
@@ -2001,7 +2326,7 @@ void CAiSBreach::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ai)
 	 * no controller) the team and the door are forgotten */
 	CZSealBody *seal = ai != NULL ? static_cast<CZSealBody *>(ai->m_entity) : NULL;
 
-	switch ((int)signal)
+	switch ((u8)signal)
 	{
 	case 0:
 		ai->ClearGoal(GOAL_NONE);
@@ -2015,7 +2340,7 @@ void CAiSBreach::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ai)
 			BreachSetValve(m_valve, 3);
 
 		seal->SetWeaponState((WEAPON_STATE)2);
-		ai->SetHoldFire(m_unk_1c_29 != 0); /* release: new (0x2eca04 (release)) */
+		ai->m_hold_fire = m_unk_1c_29; /* release: new (0x2eca04 (release)) */
 		ai->m_do_lookaround = 1;            /* release: new (0x2eca0c .. 0x2eca24 (release)) */
 		break;
 
@@ -2034,11 +2359,34 @@ void CAiSBreach::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ai)
 	}
 }
 
+/* s2_proto 0x327870: new; the middle of the three entry places (of the stack places with option 1); its map is the last one's */
+void CAiSBreach::GetCenterLoc(CAiMapLoc *loc)
+{
+	u32 first = (m_option_flags & 1) ? 0 : 3;
+	f32 x = 0.0f;
+	f32 y = 0.0f;
+	u32 mapid = 0;
+
+	for (int i = 0; i < 3; i++)
+	{
+		u32 n = i + first;
+		const CAiMapLoc &place = n < 6 ? m_map_action->m_locEx[n] : *(const CAiMapLoc *)CAiMapLoc::invalid;
+		x += (f32)place.x;
+		y += (f32)place.y;
+		mapid = place.m_mapid;
+	}
+
+	loc->x = (s32)(x / 3.0f);
+	loc->y = (s32)(y / 3.0f);
+	loc->m_mapid = mapid;
+}
+
 /* @socom-skeleton stub GetStatus__10CAiSBreachCFv */
 /* release 0x2ec790: deviating; 14 phases (jump table 0x46e720): STACK2 (3), BANG_WAIT (7) and ENTER_WAIT (10) new (strings 0x46e6b0, 0x46e6d0, 0x46e6f0), every phase has a name */
+/* s2_proto 0x3279e0: deviating; 15 phases: new 12 "CLEAR_DONE" (0x524ef0 (s2)); END is 13, ABORT 14 */
 const char * CAiSBreach::GetStatus() const
 {
-	/* 0x2d8b60 (substate 6 has no name) */
+	/* 0x2d8b60 */
 	switch ((u8)m_substate)
 	{
 	case 0: return "BEGIN";
@@ -2053,19 +2401,21 @@ const char * CAiSBreach::GetStatus() const
 	case 9: return "ENTER";
 	case 10: return "ENTER_WAIT";
 	case 11: return "CLEAR";
-	case 12: return "END";
-	case 13: return "ABORT";
+	case 12: return "CLEAR_DONE";
+	case 13: return "END";
+	case 14: return "ABORT";
 	default: return "UNKNOWN";
 	}
 }
 
 /* @socom-skeleton stub Tick__10CAiSBreachFfP11CSealCtrlAi */
 /* release 0x2eb640: deviating; 14 phases (jump table @3555 0x46e660 (release), 13 cases; ABORT 13 is run after the switch, also when reached inside it or with m_setup clear); no Output / Debug lines (@3550 .. @3554: 0x4572e0, 0x457300, 0x457330, 0x457360, 0x457380, removed); a missing lead state aborts only before CLEAR; option bit 0 swaps the stack and entry places, the throw is option 4 flashbang (fuse 1) / 2 frag (fuse 1.5), pushed with options 0x800000b4 (the door's ACTION with 0x80000003); STACK skips to ENTER when the planned route crosses the door's cell (FindPoint; valve 4), STACK2 looks at the door (look 3, 8 s); the opener's deploy is asked through the stack's state mask; ENTER sets the body's order flag, looks 5 s, staggers the members (ENTER_WAIT: m_index / count s, static 0x48e160 with guard 0x48e164, new); CLEAR counts the members back, shouts only near a seal (FindSealInRange 200); END waits up to 10 s for all, or a valid visible target; breachTimeout 20 (0x48e158) */
-int CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
+/* s2_proto 0x3269b0: deviating; answers 0 while it goes on; 15 phases (jump table 0x524e50 (s2)): after the clearing the leader throws a chem light into the middle of the room (12, CLEAR_DONE); END is 13, ABORT 14; the door's action is set up by CAiSAction::SetAction; a shout while an enemy is within a generic event's radius (FindTeammateInRange; was any seal within 200); the two words breachTimeout (20) and enterDelay (1) are initialised */
+int CAiSBreach::Tick(float, CSealCtrlAi *ai)
 {
 	/* @socom-skeleton stub breachTimeout$2919 */
-	/* breachTimeout 0x4762ac (guard init$2920 0x4762b0) is the release's 0x48e158 (guard
-	 * 0x48e15c (release)), a pair; it is set on the first Tick, to 20.0 in the release (was 10.0) */
+	/* s2_proto: removed; (0x48e158) the new object below, without a guard */
+	/* s2_proto 0x5587dc: new; breachTimeout (20) */
 	static float breachTimeout = 20.0f;
 
 	/* 0x2d8000 (a fire-team breach order: AddBreachMember fills the state from the unit's
@@ -2075,9 +2425,10 @@ int CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 	 * to ENTER), arrives (3), waits (4: the leader for all, 20 s, else abort); the door is
 	 * opened (5: STATE_ACTION when shut), the opener throws (6: STATE_DEPLOY), the others wait
 	 * for his throw (7); all go in behind the leader to their entry cells (9), one after the
-	 * other (10), clear (11, shouting near a seal) and wait for each other (12). A dead
-	 * leader, a missing state or a failed route aborts (13); the breach valve (named after
-	 * the door's cell) goes 1 moving, 4 crossing, 2 done, 3 aborted. Returns m_setup. */
+	 * other (10), clear (11, shouting near an enemy), the leader marks the room (12), all wait
+	 * for each other (13). A dead leader, a missing state or a failed route aborts (14); the
+	 * breach valve (named after the door's cell) goes 1 moving, 4 crossing, 2 done, 3 aborted. */
+	const f32 dT = CAiStateStack::m_dT;
 	u32 next = (u8)m_substate;
 
 	if (!m_setup)
@@ -2090,7 +2441,7 @@ int CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 
 	if (m_count == NULL || m_map_action == NULL)
 	{
-		next = 13;
+		next = 14;
 	}
 	else if (m_valve == NULL)
 	{
@@ -2099,12 +2450,12 @@ int CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 
 	if (leader == NULL || !leader->m_entity->m_isAlive)
 	{
-		BreachSetValve(m_valve, 3); /* ELF: the valve is not NULL-tested (0x2d80ec, 0x2eb718 (release)) */
-		next = 13;
+		BreachSetValve(m_valve, 3); /* ELF: the valve is not NULL-tested */
+		next = 14;
 	}
-	else if (m_valve->m_value == 3) /* ELF: not NULL-tested (0x2d8120) */
+	else if (m_valve->m_value == 3) /* ELF: not NULL-tested */
 	{
-		next = 13;
+		next = 14;
 	}
 
 	if (opener == NULL || !opener->m_entity->m_isAlive)
@@ -2112,20 +2463,10 @@ int CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 
 	bool isOpener = opener == ai;
 	bool isLeader = leader == ai;
-	CAiSBreach *lead = NULL;
-
-	/* ELF: the leader is not NULL-tested here (0x2d8160) */
-	for (std::list<CAiState *>::const_iterator it = leader->m_stateStack.begin(); it != leader->m_stateStack.end(); ++it)
-	{
-		if ((*it)->m_state == STATE_BREACH)
-		{
-			lead = static_cast<CAiSBreach *>(*it);
-			break;
-		}
-	}
+	CAiSBreach *lead = static_cast<CAiSBreach *>(leader->FindAiState(STATE_BREACH)); /* ELF: the leader is not NULL-tested here */
 
 	if (lead == NULL && (u8)next < 11)
-		next = 13; /* release: only before CLEAR (0x2eb828 (release)) */
+		next = 14; /* only before CLEAR */
 
 	switch (next)
 	{
@@ -2140,7 +2481,7 @@ int CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 
 		if (ai->SetRoute(*loc))
 		{
-			ai->m_speed = 1.0f; /* ELF: _saturate(1, 0, 1) */
+			ai->SetSpeed(1.0f);
 			ai->ConfirmAiState(this, true);
 			next = 2;
 			BreachSetValve(m_valve, 1);
@@ -2152,7 +2493,7 @@ int CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 				(int)loc->m_mapid, (int)loc->x, (int)loc->y);
 #endif
 			ai->ConfirmAiState(this, false);
-			next = 13;
+			next = 14;
 		}
 		break;
 	}
@@ -2170,6 +2511,7 @@ int CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 
 		if (ai->m_path.FindPoint(m_loc, NULL))
 		{
+			ai->m_path.PrintPath("ai::breach");
 			u32 count = m_count->m_value;
 			BreachSetValve(m_count, count != 0 ? count - 1 : 0);
 			BreachSetValve(m_valve, 4);
@@ -2205,7 +2547,7 @@ int CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 			if (m_count->m_value == 0)
 				next = 5;
 			else if (!(m_time <= breachTimeout))
-				next = 13;
+				next = 14;
 		}
 		else if (lead->m_substate >= 5)
 		{
@@ -2229,19 +2571,18 @@ int CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 
 				if (door == 0)
 				{
-					if (!ai->PushAiState(STATE_ACTION, 0)) /* flags 0 (the release's CanPushAiState(11, 0), 0x2ebb80 (release); the prototype's unique `true`) */
+					if (!ai->PushAiState(STATE_ACTION, 0))
 					{
-						next = 13;
+						next = 14;
 						break;
 					}
 
 					CAiState *top = ai->GetAiState();
 					CAiSAction *open = top->m_state == STATE_ACTION ? static_cast<CAiSAction *>(top) : NULL;
 
-					open->m_action = action; /* ELF: not NULL-tested (0x2d8468) */
-					open->m_value = 1;
-					open->m_option_flags = 0x80000003; /* release: was 0x10 (0x2ebd48 (release)) */
-					open->m_substate = 6;
+					open->m_option_flags |= 0x80000003; /* ELF: not NULL-tested */
+					open->SetPhase(6);
+					open->SetAction(ai, action, 1);
 					open->m_setup = 1;
 				}
 				else if (door != 1)
@@ -2276,7 +2617,7 @@ int CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 		else if (m_option_flags & 2)
 		{
 			item = EQUIP_ITEM::GRENADE; /* 121 */
-			fuse = 1.5f; /* release: was 2.0 (0x2ec190 (release)) */
+			fuse = 1.5f;
 		}
 		else
 		{
@@ -2284,19 +2625,19 @@ int CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 			break;
 		}
 
-		if (ai->PushAiState(STATE_DEPLOY, 0)) /* flags 0 (the release's CanPushAiState(4, 0), 0x2ebdbc (release); the prototype's unique `true`) */
+		if (ai->PushAiState(STATE_DEPLOY, 0))
 		{
 			CAiState *top = ai->GetAiState();
 			CAiSDeploy *deploy = top->m_state == STATE_DEPLOY ? static_cast<CAiSDeploy *>(top) : NULL;
 
-			deploy->m_target = m_target; /* ELF: not NULL-tested (0x2d8550) */
+			deploy->m_target = m_target; /* ELF: not NULL-tested */
 			deploy->m_offset.x = 0.0f;
 			deploy->m_offset.y = 0.0f;
 			deploy->m_offset.z = 100.0f;
-			deploy->m_item = (u32)item; /* release: a word store (0x2ebfa8 (release)) */
-			deploy->m_option_flags = 0x800000b4; /* release: was 0x34 */
+			deploy->m_item = (u32)item;
+			deploy->m_option_flags |= 0x800000b4;
 			deploy->m_fuse = fuse;
-			deploy->m_substate = 4;
+			deploy->SetPhase(4);
 			deploy->m_setup = 1;
 		}
 
@@ -2331,11 +2672,11 @@ int CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 
 		u32 i = (m_option_flags & 1) ? m_index : m_index + 3;
 		CAiMapLoc dest = i < 6 ? m_map_action->m_locEx[i] : *(const CAiMapLoc *)CAiMapLoc::invalid;
-		next = 13;
+		next = 14;
 
 		if (ai->SetRoute(dest))
 		{
-			/* release 0x48e160: new; the entry stagger per member (1.0, set on the first use; guard 0x48e164 (release), new); guess: the name */
+			/* release 0x48e160: new; the entry stagger per member (1.0); guess: the name */
 			static float enterDelay = 1.0f;
 
 			ai->ClearLook(AIL_TASK);
@@ -2345,7 +2686,7 @@ int CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 			m_time = enterDelay * ((f32)(s32)m_index / (f32)m_member_count);
 		}
 
-		seal->m_order_flag = 1; /* release: new (0x2ec3e0 (release)), also after a failed route */
+		seal->m_order_flag = 1; /* also after a failed route */
 		break;
 	}
 
@@ -2360,8 +2701,7 @@ int CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 
 	case 11:
 	{
-		/* CLEAR: on the way in; there, one more member back, END waits 10 s; a shout (sound 5
-		 * or 6) every 0.5-1 s while a seal is within 200 */
+		/* CLEAR: on the way in; there, one more member back, END waits 10 s; a shout every 0.5-1 s while an enemy is near */
 		if (ai->GetRouteComplete())
 		{
 			ai->SetAiMode(AIM_IDLE);
@@ -2374,9 +2714,9 @@ int CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 			ai->SetAiMode(AIM_PATH);
 		}
 
-		float range = 200.0f;
+		float range = CAiEvent::GetEventRadius(CAiEvent::AIE_GENERIC);
 
-		if (FindSealInRange(seal, &range, seal->m_team == 0) == NULL)
+		if (FindTeammateInRange(seal, &range, 0) == NULL) /* despite its name: one who is not of his team */
 			break;
 
 		bool shout = false;
@@ -2392,14 +2732,27 @@ int CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 		}
 
 		if (shout)
-		{
-			/* SOCOM 2 has one shout (0x327650 (s2)); was one of two by chance */
 			ai->PlayAiSound(CHRSND_INTIMIDATE);
-		}
+
 		break;
 	}
 
 	case 12:
+		/* CLEAR_DONE: the leader marks the cleared room, in the middle of the entry places */
+		if (isLeader)
+		{
+			CAiMapLoc loc;
+			CPnt3D center;
+			GetCenterLoc(&loc);
+
+			if (AiMaps.GetCellCenter(loc, &center))
+				ai->DeployItem(EQUIP_ITEM::CHEM_LIGHT, &center, NULL);
+		}
+
+		next = 13;
+		break;
+
+	case 13:
 	{
 		/* END: done when the time is up, every member is back, or a valid target is in
 		 * sight */
@@ -2410,8 +2763,6 @@ int CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 
 		if (!over)
 		{
-			/* CAiTarget::IsTargetValid (0x300940 (release)) and the target's visible bit
-			 * (release: AI +0x598 bit 2, m_target.m_target.m_visible) */
 			over = ai->m_target.IsTargetValid() && ai->m_target.m_target.m_visible;
 		}
 
@@ -2432,20 +2783,22 @@ int CAiSBreach::Tick(float dT, CSealCtrlAi *ai)
 	}
 
 done:
-	if ((u8)next == 13)
+	if ((u8)next == 14)
 	{
-		/* ABORT (0x2ec6bc (release)) */
+		/* ABORT */
+		SetPhase(14);
 		BreachSetValve(m_valve, 3); /* ELF: not NULL-tested */
 		ai->ConfirmAiState(this, false);
 		m_setup = 0;
 	}
 
-	m_substate = (u8)next;
-	return m_setup;
+	SetPhase((u8)next);
+	return EndTick();
 }
 
 /* @socom-skeleton stub OnSignal__13CAiSSuspendedFQ28CAiState6SIGNALP11CSealCtrlAi */
 /* release 0x2eb450: deviating; source unchanged; m_ticked at +0x1a bit 0 (release); a virtual call through the node's table at +0x40 (was +0x34: that class's change) */
+/* s2_proto 0x326780: deviating; new: the seal's anim set is kept too, and bound again with option 0x10 */
 void CAiSSuspended::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ctrl)
 {
 	/* 0x2d7e10 (SetAiEnabled(false) pushes this state): entering, the seal stops at once
@@ -2455,7 +2808,7 @@ void CAiSSuspended::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ctrl)
 	 * again on the next Tick (m_ticked); reset: active, identity matrix */
 	CEntity *entity = ctrl != NULL ? ctrl->m_entity : NULL;
 
-	switch ((s32)signal)
+	switch ((u8)signal)
 	{
 	case 0:
 	{
@@ -2466,6 +2819,7 @@ void CAiSSuspended::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ctrl)
 		node->BuildMTW(m_matrix);
 		m_was_targetable = entity->m_include_in_targetlist;
 		m_was_updating = entity->m_update_targetlist;
+		m_animset = static_cast<CZSealBody *>(entity)->m_animset;
 		break;
 	}
 	case 1:
@@ -2480,6 +2834,13 @@ void CAiSSuspended::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ctrl)
 		node->SetActive(m_was_active);
 		entity->SetUpdateTargetList(m_was_updating);
 		entity->SetIncludeInTargetList(m_was_targetable);
+
+		if (m_animset != NULL && (m_option_flags & 0x10))
+		{
+			static_cast<CZSealBody *>(entity)->BindAnimSet(m_animset, false);
+			m_animset = NULL;
+		}
+
 		break;
 	}
 	case 3:
@@ -2488,6 +2849,7 @@ void CAiSSuspended::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ctrl)
 	case 4:
 		m_was_active = 1;
 		sceVu0UnitMatrix(m_matrix.m_matrix);
+		m_animset = NULL;
 		break;
 	default:
 		break;
@@ -2496,8 +2858,11 @@ void CAiSSuspended::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ctrl)
 
 /* @socom-skeleton stub Tick__13CAiSSuspendedFfP11CSealCtrlAi */
 /* release 0x2eb290: deviating; ending the fade also sets option bit 31 (0x2eb398 (release)) */
-int CAiSSuspended::Tick(float dT, CSealCtrlAi *ctrl)
+/* s2_proto 0x3265b0: deviating; answers 0 while it goes on (m_setup, was always); the static dT */
+int CAiSSuspended::Tick(float, CSealCtrlAi *ctrl)
 {
+	const f32 dT = CAiStateStack::m_dT;
+
 	/* 0x2d7c60: option 8 fades the node out (opacity down 0.75 a second, clamped 0..1; a
 	 * negative opacity is clamped to 0) until it is inactive, then the option ends; on a
 	 * new or resumed state (m_ticked) option 1 (without the fade) makes the node
@@ -2550,45 +2915,409 @@ int CAiSSuspended::Tick(float dT, CSealCtrlAi *ctrl)
 			entity->SetIncludeInTargetList(false);
 	}
 
-	return true;
+	return EndTick();
 }
 
 /* @socom-skeleton stub OnSignal__11CAiSUnknownFQ28CAiState6SIGNALP11CSealCtrlAi */
-void CAiSUnknown::OnSignal(CAiState::SIGNAL, CSealCtrlAi *)
+/* s2_proto 0x326530: deviating; was empty: he follows his path in mode 8 while the state is on top; popped or covered, the mode of before comes back. RestoreAiMode twice, as in the target */
+void CAiSUnknown::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ctrl)
 {
-	/* 0x2d7c50: empty */
+	switch ((u8)signal)
+	{
+	case 0:
+	case 3:
+		ctrl->SetAiMode((AI_MODE)8);
+		break;
+
+	case 1:
+	case 2:
+		ctrl->RestoreAiMode();
+		ctrl->RestoreAiMode();
+		break;
+
+	default:
+		break;
+	}
 }
 
 /* @socom-skeleton stub Tick__11CAiSUnknownFfP11CSealCtrlAi */
-int CAiSUnknown::Tick(float, CSealCtrlAi *)
+/* s2_proto 0x326490: deviating; was nothing: the throttles forward 1, sideways 0, turning 1: he walks in a circle; answers 0 while it goes on */
+int CAiSUnknown::Tick(float, CSealCtrlAi *ctrl)
 {
-	/* 0x2d7c40: stays */
+	/* 0x5587e4 (s2): the throttle forward. guess: the name */
+	static f32 unknownThrottle = 1.0f;
+	/* s2_proto 0x5587e8: new; the turn. guess: the name */
+	static f32 unknownTurn = 1.0f;
+
+	ctrl->SetThrottle(0, unknownThrottle);
+	ctrl->SetThrottle(1, 0.0f);
+	ctrl->SetThrottle(2, unknownTurn);
+	return EndTick();
+}
+
+/* s2_proto 0x325040: new; a plan on the state on top (on the shared _unknown for an empty stack, where it is never run): the way to one place; options: 1 no turning into the way (m_noturn_travel), 2 evasive travel, 4 the plan walks it itself, 8 the places are taken as they are; the phases the state gets when it is done or fails (-1: it keeps its own). Whether it was pushed */
+bool CSealCtrlAi::PushPlan(const CAiMapLoc *loc, u32 options, int success, int fail)
+{
+	CAiState *top = GetAiState();
+
+	if (!top->m_stack.Push(this, STATE_PLAN, 0))
+		return false;
+
+	CAiSPlan *plan = static_cast<CAiSPlan *>(top->m_stack.Top()); /* ELF: its type is asked, then written through NULL */
+	plan->AppendLoc(*loc);
+	plan->m_option_flags |= 0x80000000;
+	plan->m_option_flags |= options;
+	plan->m_parent = top;
+	plan->m_success_step = success;
+	plan->m_fail_step = fail;
 	return true;
+}
+
+/* port: the three below are the same code three times, but for m_hidden */
+static bool _push_hide_plan(CSealCtrlAi *ctrl, const CPnt3D *pos, bool hidden, u32 options, int success, int fail)
+{
+	CAiMapLoc loc;
+
+	if (!ctrl->GetValidLoc(pos, &loc))
+		return false;
+
+	CAiState *top = ctrl->GetAiState();
+
+	if (!top->m_stack.Push(ctrl, STATE_PLAN, 0))
+		return false;
+
+	CAiSPlan *plan = static_cast<CAiSPlan *>(top->m_stack.Top());
+	plan->AppendLoc(loc);
+
+	CAiHidePlanner *planner = new CAiHidePlanner;
+	planner->m_hidden = hidden;
+	planner->m_min_dist = 5;
+	planner->m_visibility = 0.5f;
+
+	plan->SetPlanner(planner, 2);
+	plan->m_option_flags |= 0x80000000;
+	plan->m_option_flags |= options;
+	plan->m_parent = top;
+	plan->m_success_step = success;
+	plan->m_fail_step = fail;
+	return true;
+}
+
+/* s2_proto 0x325190: new; a plan to a cell within sight of the place, at least 5 cells away; despite the name (ELF: m_hidden 0) */
+bool CSealCtrlAi::PushHidePlan(const CPnt3D *pos, u32 options, int success, int fail)
+{
+	return _push_hide_plan(this, pos, false, options, success, fail);
+}
+
+/* s2_proto 0x325330: new; a plan to a cell that the place does not see, at least 5 cells away */
+bool CSealCtrlAi::PushHidePlanGrenade(const CPnt3D *pos, u32 options, int success, int fail)
+{
+	return _push_hide_plan(this, pos, true, options, success, fail);
+}
+
+/* s2_proto 0x3254d0: new; the same as PushHidePlanGrenade */
+bool CSealCtrlAi::PushHidePlanThreat(const CPnt3D *pos, u32 options, int success, int fail)
+{
+	return _push_hide_plan(this, pos, true, options, success, fail);
+}
+
+/* s2_proto 0x325670: new; the cell of a point on the seal's map (walkable or not); for a point off the map the first walkable cell on the line from it to the seal, in steps of 10 */
+bool CSealCtrlAi::GetValidLoc(const CPnt3D *pos, CAiMapLoc *loc)
+{
+	CZSealBody *body = static_cast<CZSealBody *>(m_entity);
+	CAiMap *map = AiMaps.GetMapByIndex(body->m_mapLocValid.m_mapid);
+
+#ifdef SOCOM_PORT
+	if (map == NULL) /* not NULL-tested in the target */
+		return false;
+#endif
+
+	if (map->GetLocation(pos, *loc))
+		return true;
+
+	CPnt3D step;
+	CPnt3D at = *pos;
+	body->m_posW.Sub(pos, &step);
+	f32 dist = step.Normalize();
+	step.Scale(10.0f, &step);
+
+	for (f32 gone = 10.0f; gone < dist; gone += 10.0f)
+	{
+		if (map->GetLocation(&at, *loc))
+		{
+			const CAiCell *cell = map->GetCell(*loc);
+
+			if (cell != NULL && cell->IsWalkable())
+				return true;
+		}
+
+		at.Add(&step, &at);
+	}
+
+	return false;
+}
+
+/* s2_proto 0x32c510: new; the search's start is kept */
+void CAiHidePlanner::reset(CAiMap &, const CAiMapLoc &start, const CAiMapLoc &)
+{
+	m_start = start;
+}
+
+/* s2_proto 0x32c520: new; a cell far enough from the start that is hidden from the plan's end (or, without m_hidden, within its sight), both 8 above their ground */
+bool CAiHidePlanner::is_goal(CAiMap &map, const CAiMapLoc &loc, const CAiMapLoc &goal)
+{
+	/* s2_proto 0x557c58: new; the height above the cells. guess: the name */
+	static f32 hideHeight = 8.0f;
+
+	if (m_start.x == loc.x && m_start.y == loc.y)
+		return false;
+
+	if (m_min_dist != 0)
+	{
+		s32 dx = m_start.x < loc.x ? loc.x - m_start.x : m_start.x - loc.x;
+		s32 dy = m_start.y < loc.y ? loc.y - m_start.y : m_start.y - loc.y;
+
+		if (dx + dy < m_min_dist)
+			return false;
+	}
+
+	f32 visibility = map.ComputeLineVisibility(loc, goal, false, hideHeight, hideHeight);
+	return m_hidden ? visibility <= m_visibility : !(visibility < m_visibility);
+}
+
+/* s2_proto 0x32c660: new; no estimate: the nearest such cell is found */
+int CAiHidePlanner::dist(CAiMap &, const CAiMapLoc &, const CAiMapLoc &)
+{
+	return 0;
+}
+
+/* port: in line in Tick: the way that was found is handed to the controller; the state below gets its next phase. What the plan answers */
+int CAiSPlan::EndPlan(CSealCtrlAi *ctrl, bool ok)
+{
+	s32 step = ok ? m_success_step : m_fail_step;
+
+	if (m_parent != NULL && step != -1)
+		m_parent->SetPhase(step);
+
+	return ok ? AIRES_ROUTED : AIRES_FAILED;
+}
+
+/* s2_proto 0x325af0: new; asks for the path, waits for it, hands it to the controller and ends with AIRES_ROUTED (the state below walks it), or with option 4 walks it to its end first; AIRES_FAILED without a path or when he ends elsewhere. ELF kept: a path that cannot even be asked for leaves the state below its phase */
+int CAiSPlan::Tick(float, CSealCtrlAi *ctrl)
+{
+	CZSealBody *body = static_cast<CZSealBody *>(ctrl->m_entity);
+	u8 phase = (u8)m_substate;
+	int result = AIRES_RUNNING;
+
+	switch (phase)
+	{
+	case PLAN_START:
+		result = PlanPath(ctrl);
+
+		if (result == AIRES_RUNNING)
+			phase = (u8)m_substate;
+		break;
+
+	case PLAN_WAIT:
+	{
+		PATH_STATE state = m_path.m_state;
+
+		if (state == PATH_STATE::PLANNING || state == PATH_STATE::INQUEUE || state == PATH_STATE::ABORT)
+			break;
+
+		bool found = !m_path.m_points.empty() && state == PATH_STATE::COMPLETE;
+
+		delete m_planner;
+		m_planner = NULL;
+		result = EndPlan(ctrl, found && ctrl->SetRoute(m_path));
+
+		if (found && result == AIRES_ROUTED && (m_option_flags & 4))
+		{
+			ctrl->SetAiMode(AIM_PATH);
+			ctrl->SetSpeed(m_speed);
+			ctrl->SetNoTurnTravel((m_option_flags & 1) != 0);
+			ctrl->m_evasive_travel = (m_option_flags & 2) != 0;
+			result = AIRES_RUNNING;
+			phase = PLAN_RUN;
+		}
+		break;
+	}
+
+	case PLAN_RUN:
+		if (ctrl->GetRouteComplete())
+		{
+			/* s2_proto 0x5587ec: new; what one of m_arrive_dist's units is worth. guess: the name */
+			static f32 arriveScale = 1.0f;
+			const CAiMapLoc &last = !m_locs.empty() ? m_locs.back() : *(const CAiMapLoc *)CAiMapLoc::invalid;
+			f32 dist = AiMaps.Dist(body->m_mapLocValid, last);
+			f32 limit = (f32)m_arrive_dist * arriveScale;
+
+			if (limit < 0.0f)
+				limit = 15.0f;
+
+			result = EndPlan(ctrl, dist <= limit);
+		}
+		break;
+
+	case PLAN_FAILED:
+		result = AIRES_FAILED;
+		break;
+	}
+
+	SetPhase(phase);
+	m_result = result;
+	return result;
+}
+
+/* s2_proto 0x325f00: new; the path is ordered from the planner, or with option 8 made of the places themselves; AIRES_FAILED when it cannot be */
+int CAiSPlan::PlanPath(CSealCtrlAi *ctrl)
+{
+	CZSealBody *body = static_cast<CZSealBody *>(ctrl->m_entity);
+	int count = (int)m_locs.size();
+	int result = AIRES_FAILED;
+
+	if (count == 0)
+		return result;
+
+	if (m_planner != NULL)
+	{
+		m_path.SetPlanner(m_planner); /* the path's from now on */
+		m_planner = NULL;
+		m_planner_type = 0;
+	}
+
+	if (m_option_flags & 8)
+	{
+		result = AIRES_RUNNING;
+
+		for (int i = 0; i < count; i++)
+		{
+			if (!m_path.AppendPathLoc(m_locs[i], AiMaps.GetMapByIndex(m_locs[i].m_mapid)))
+			{
+				SetPhase(PLAN_FAILED);
+				result = AIRES_FAILED;
+				break;
+			}
+		}
+
+		SetPhase(PLAN_WAIT);
+	}
+	else if (AiMaps.RegisterPathPlan(body->m_mapLocValid, &m_locs[0], count, &m_path))
+	{
+		if (m_path_limit > 0)
+			m_path.m_search_limit = m_path_limit;
+
+		SetPhase(PLAN_WAIT);
+		result = AIRES_RUNNING;
+	}
+	else
+		SetPhase(PLAN_FAILED);
+
+	return result;
+}
+
+/* s2_proto 0x3260a0: new; one more place to pass, only before the plan has started and only a walkable cell */
+bool CAiSPlan::AppendLoc(const CAiMapLoc &loc)
+{
+	if ((u8)m_substate != PLAN_START)
+		return false;
+
+	CAiMap *map = AiMaps.GetMapByLoc(loc);
+
+	if (map == NULL || !map->IsWalkable(loc))
+		return false;
+
+	m_locs.push_back(loc);
+	return true;
+}
+
+/* s2_proto 0x326140: new; the planner of the path and its type */
+void CAiSPlan::SetPlanner(CAiPlanner *planner, u8 type)
+{
+	m_planner = planner;
+	m_planner_type = type;
+}
+
+/* s2_proto 0x326150: new; popped (1): a path still being planned is taken back; the answer kept: AIRES_ROUTED when the path was found; covered (2) nothing, on top again (3): no planner of its own any more; reset (4) */
+void CAiSPlan::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *)
+{
+	switch ((u8)signal)
+	{
+	case 1:
+	{
+		PATH_STATE state = m_path.m_state;
+		s32 result = AIRES_ROUTED;
+
+		if (state == PATH_STATE::PLANNING || state == PATH_STATE::INQUEUE || state == PATH_STATE::ABORT)
+		{
+			AiMaps.AbortPathPlan(&m_path);
+			result = AIRES_FAILED;
+		}
+		else if (m_path.m_points.empty() || state != PATH_STATE::COMPLETE)
+			result = AIRES_FAILED;
+
+		delete m_planner;
+		m_planner = NULL;
+		m_result = result;
+		break;
+	}
+
+	case 3:
+		if (m_planner != NULL)
+		{
+			delete m_planner;
+			m_planner = NULL;
+			m_planner_type = 0;
+		}
+		break;
+
+	case 4:
+		m_planner = NULL;
+		m_planner_type = 0;
+		m_parent = NULL;
+		m_fail_step = -1;
+		m_success_step = -1;
+		m_speed = 1.0f;
+		m_arrive_dist = -1;
+		m_path_limit = 0;
+		break;
+
+	default:
+		break;
+	}
+}
+
+/* s2_proto 0x326290: new */
+const char *CAiSPlan::GetStatus() const
+{
+	return "";
 }
 
 /* @socom-skeleton stub OnSignal__13CAiSCQBAttackFQ28CAiState6SIGNALP11CSealCtrlAi */
 /* release 0x2eb1f0: deviating; source unchanged; m_victim +0x24, m_delay +0x28 (release) */
+/* s2_proto 0x326410: deviating; compiler only; the members at their new places */
 void CAiSCQBAttack::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ctrl)
 {
 	/* 0x2d7bc0: reset (4) clears the victim and the delay; pushed (0): an enemy waits 0.75 s
 	 * before the blow, a navy seal (a team mate) strikes at once */
-	if ((s32)signal == 4)
+	if ((u8)signal == 4)
 	{
 		m_victim = NULL;
 		m_delay = 0.0f;
 	}
-	else if ((s32)signal == 0)
+	else if ((u8)signal == 0)
 		m_delay = ctrl->m_navyseal ? 0.0f : 0.75f;
 }
 
 /* @socom-skeleton stub Tick__13CAiSCQBAttackFfP11CSealCtrlAi */
 /* release 0x2eb0a0: deviating; source unchanged; CAiState's and the state's members and the controller's state clock (+0x3e4) at the release's offsets */
-int CAiSCQBAttack::Tick(float dT, CSealCtrlAi *ctrl)
+/* s2_proto 0x3262a0: deviating; answers 0 while it goes on; the static dT */
+int CAiSCQBAttack::Tick(float, CSealCtrlAi *ctrl)
 {
 	/* 0x2d7a70: wait out the delay; stand up and strike if the victim still qualifies
 	 * (CanUseCQB), then hold the state 2.5 s after a blow (1 s without one) */
-	if (!m_setup || m_victim == NULL)
-		return false;
+	if (m_victim == NULL)
+		return 1;
 
 	u32 phase = m_substate;
 	CZSealBody* body = static_cast<CZSealBody *>(ctrl->m_entity);
@@ -2596,7 +3325,7 @@ int CAiSCQBAttack::Tick(float dT, CSealCtrlAi *ctrl)
 	switch (phase)
 	{
 	case 0:
-		m_delay -= dT;
+		m_delay -= CAiStateStack::m_dT;
 
 		if (m_delay <= 0.0f)
 			phase = 1;
@@ -2628,8 +3357,8 @@ int CAiSCQBAttack::Tick(float dT, CSealCtrlAi *ctrl)
 		break;
 	}
 
-	m_substate = phase;
-	return m_setup;
+	SetPhase(phase);
+	return EndTick();
 }
 
 /* s2_proto 0x324a10: new; the action the state is for: reserved for the seal (option 8 when somebody else has it), with its cell and the one to act from; the value is the other one of its valve (-1) or the one given. Without a cell the state fails */
@@ -2679,28 +3408,60 @@ bool CAiSScript::HasSequence(const char *name)
 	return m_setup && m_anim != NULL && m_anim->SequenceExists(name);
 }
 
-/* s2_proto 0x32b480: new; the state on top gets the signal */
-void CAiStateStack::Signal(int signal, CSealCtrlAi *ctrl)
-{
-	if (!empty())
-		Top()->Signal((CAiState::SIGNAL)signal, ctrl);
-}
-
-/* s2_proto 0x32c2e0: new; the state on top, NULL without one */
-CAiState *CAiStateStack::Top()
-{
-	return empty() ? NULL : front();
-}
-
-/* s2_proto 0x3353a0: new; the seal the hostage obeys; option 1 with the flag */
-void CAiSHostage::SetCaptor(CZSealBody *captor, bool flag)
-{
-	if (flag)
-		m_option_flags |= 0x80000001;
-
-	if (captor != NULL)
-	{
-		m_captor = captor->m_id;
-		m_captor_team = captor->m_team;
-	}
-}
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x3284d0: new; CAiSScript::CanAttack (zai.h): true, as the base */
+/* s2_proto 0x329d00: new; CEntity::GetPosW, the copy of this unit: zentity.h */
+/* s2_proto 0x32adf0: new; CAiState::Reset (zai.h), the writes of all members; SOCOM 1 had it in line */
+/* s2_proto 0x32af80: new; the constructor of MAP_DIRCOUNT_STRUCT with a depth (zai.h) */
+/* s2_proto 0x32af90: new; library code of the lists: a pointer made from another, returned */
+/* s2_proto 0x32afb0: new; library instance; std::list<CAiSAnimate::SPAN_CALLBACK,std::allocator<CAiSAnimate::SPAN_CALLBACK>>::list */
+/* s2_proto 0x32afe0: new; library instance; std::list<CAiSAnimate::AT_CALLBACK,std::allocator<CAiSAnimate::AT_CALLBACK>>::list */
+/* s2_proto 0x32c440: new; CAiStateStack::~CAiStateStack (zai.h): clear */
+/* s2_proto 0x32c4d0: new; CAiStateStack::CAiStateStack (zai.h); it leaves m_time and m_result as they are, ours sets both to 0 */
+/* s2_proto 0x32c670: new; CAiSPlan::~CAiSPlan (zai.h), and its deleting entry */
+/* s2_proto 0x32c8e0: new; CAiSBreach::CanLookAround (zai.h): false */
+/* s2_proto 0x32c9f0: new; CAiSGoto::IsLeashed (zai.h): true */
+/* s2_proto 0x32ca00: new; CAiSGoto::CanLookAround (zai.h): not with option 4 (leading) */
+/* s2_proto 0x334e70: new; CAiSHostage::CanAttack (zai.h): false */
+/* s2_proto 0x335400: new; CAiSHostage::CanScan (zai.h): true, as the base */
+/* s2_proto 0x524db8: new; the string "CREEP" */
+/* s2_proto 0x524dc0: new; the string "PLAN" */
+/* s2_proto 0x524dc8: new; the string "WAIT" */
+/* s2_proto 0x524dd0: new; the string "GOTO" */
+/* s2_proto 0x524dd8: new; the string "ALIGN" */
+/* s2_proto 0x524de0: new; the string "EXECUTE" */
+/* s2_proto 0x524de8: new; the string "ACTION" */
+/* s2_proto 0x524df0: new; the string "COMPLETE" */
+/* s2_proto 0x524e00: new; the string "FAILED" */
+/* s2_proto 0x524e08: new; the string "unknown" */
+/* s2_proto 0x524e38: new; the string "ai::breach" */
+/* s2_proto 0x524ea0: new; the string "STACK2" */
+/* s2_proto 0x524ed8: new; the string "ENTER_WAIT" */
+/* s2_proto 0x524ee8: new; the string "CLEAR" */
+/* s2_proto 0x524ef0: new; the string "CLEAR_DONE" */
+/* s2_proto 0x524f20: deviating; the jump table of CAiSBreach::GetStatus */
+/* s2_proto 0x524f60: new; the jump table of CAiSScript::OnSignal */
+/* s2_proto 0x524f80: new; the empty text of CAiSScript::GetStatus */
+/* s2_proto 0x524f90: deviating; the jump table of CAiSPickup::Tick */
+/* s2_proto 0x524fb0: deviating; the jump table of CAiState::Create */
+/* s2_proto 0x525030: new; the jump table of UpdateStackFlags */
+/* s2_proto 0x5546f0: new; the table of CAiHidePlanner: reset, is_goal and dist its own */
+/* s2_proto 0x554710: new; the table of CAiSPlan: 18 slots (CAiState); its own are OnSignal, Tick, GetStatus and the destructor */
+/* s2_proto 0x554760: deviating; the table of CAiSCQBAttack: 18 slots (CAiState); its own are OnSignal, Tick, CanAttack and the destructor */
+/* s2_proto 0x5547b0: deviating; the table of CAiSUnknown: 18 slots (CAiState); its own are OnSignal, Tick and the destructor */
+/* s2_proto 0x554800: deviating; the table of CAiSSuspended: 18 slots (CAiState); its own are OnSignal, Tick and the destructor */
+/* s2_proto 0x5548a0: deviating; the table of CAiSScript: 18 slots (CAiState); its own are OnSignal, OnNotify, Tick, GetStatus, CanPushAiState, CanAttack (new), CanPursue and the destructor */
+/* s2_proto 0x5548f0: deviating; the table of CAiSGoto: 18 slots (CAiState); its own are OnSignal, Tick, CanLookAround and IsLeashed (new) and the destructor */
+/* s2_proto 0x554940: deviating; the table of CAiSPickup: 18 slots (CAiState); its own are OnSignal, Tick and the destructor */
+/* s2_proto 0x554aa0: deviating; the table of CAiSHostage: 18 slots (CAiState); its own are OnSignal, Tick, CanPushAiState, CanAttack and CanScan and the destructor */
+/* s2_proto 0x554af0: deviating; the table of CAiSAvoid: 18 slots (CAiState); its own are OnSignal, Tick and the destructor */
+/* s2_proto 0x554f50: new; the table of CAiSUseVehicle: 18 slots; OnSignal, Tick, CanPushAiState and the destructor its own (seal_aiturret.cpp) */
+/* s2_proto 0x5587b0: new; the lower end of the pause in CAiSSuspended::Tick (0) */
+/* s2_proto 0x5587b4: new; its upper end (1) */
+/* s2_proto 0x5587d8: new; the cells ahead a leader may be (CAiSGoto::Tick, 12) */
+/* s2_proto 0x5587f0: new; the step of the search in CSealCtrlAi::GetValidLoc (10) */
+/* s2_proto 0x5c1988: new; the record __register_global_object keeps for AiMsgPool */
+/* 0x54dc50 (s2), __sinit_seal_aistate.cpp: compiler only; the static initialiser: AiMsgPool and _unknown (0x5c19d0 (s2)), the CAiState constructor of the latter now a call */
+/* s2_proto: removed; objects: 0x48da20, 0x48e114, 0x48e11c, 0x48e124, 0x48e12c, 0x48e134, 0x48e13c, 0x48e144, 0x48e14c, 0x48e15c, 0x48e104, 0x48e10c, 0x48e150, 0x48e154, 0x48e164, 0x48e2f0, 0x48e2f8, 0x48db80 the guards of the statics, initialised data now */
+/* s2_proto: removed; objects: 0x48e2ec, 0x48e2f4 the side step and the first wait of CAiSAvoid::Tick (0x558914, 0x559804 (s2)), 0x48db7c, 0x48cee8, 0x48ce94, 0x48ce98 numbers of the functions rewritten, 0x48ce9c, 0x48cea0 the ends of CAiSSuspended's pause (0x5587b0, 0x5587b4 (s2)) */
+/* s2_proto: removed; strings and tables of the functions rewritten: 0x44b460, 0x4692b8, 0x4692c0, 0x4692c8, 0x4692d0, 0x4692d8, 0x4692e0, 0x4692e8, 0x4692f0, 0x469300, 0x46e650, 0x46e6b0, 0x46e6b8, 0x46e6f0, 0x46e700, 0x46e780, 0x521e60 */

@@ -578,8 +578,7 @@ int DMENetInitPacketHandler(int, int, int, void *data)
 		vec.z = (f32)packet->vec[2];
 		CZSealBody *seal = CZSealState::GetBodyFromObjectIndex(packet->index);
 
-		if (seal != NULL)
-			seal->DMENetInit(packet->value, packet->arg, &vec); /* 0x205e94 (release) */
+		(void)seal; /* CZSealBody::DMENetInit did nothing; SOCOM 2 has neither */
 	}
 
 	return 8;

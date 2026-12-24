@@ -463,7 +463,7 @@ int CAiSFollow::Tick(float dT, CSealCtrlAi *ctrl)
 	{
 		m_setup = 0;
 		m_result = m_setup ? 0 : 1;
-		return m_result == 0; /* interim (part 8): the target answers m_result; StateTick still wants "goes on" */
+		return m_result;
 	}
 
 	u8 mode = (u8)m_substate;
@@ -485,7 +485,7 @@ int CAiSFollow::Tick(float dT, CSealCtrlAi *ctrl)
 			seal->DoHandSignal(HANDSIGNAL_POINT);
 
 		m_result = 0;
-		return true;
+		return m_result;
 	}
 
 	CZSealBody *master = m_master;
@@ -519,7 +519,7 @@ int CAiSFollow::Tick(float dT, CSealCtrlAi *ctrl)
 		ctrl->SetStanceDelayed(stance, -1.0f);
 		ctrl->CreepTick(dT, false);
 		m_result = 0;
-		return true;
+		return m_result;
 	}
 
 	const CAiMapLoc &here = seal->m_mapLocValid;
@@ -597,7 +597,7 @@ int CAiSFollow::Tick(float dT, CSealCtrlAi *ctrl)
 		if (!(m_master_dist <= follow_give_up_dist))
 		{
 			m_result = 0;
-			return true;
+			return m_result;
 		}
 	}
 
@@ -796,10 +796,32 @@ int CAiSFollow::Tick(float dT, CSealCtrlAi *ctrl)
 	if (!(m_timer <= 0.0f))
 		m_timer = m_timer - dT;
 
-	/* interim (part 8): with the line type 0x200 on, the target draws the goal here, 5 up (0x5c1b20 on), a diamond of 4 by 3 in the
-	 * handle's colour and a line to it (IsLineTypeOn 0x333620, SetLineColor, DrawDiamond, DrawLine, PopLineColor) */
+	if (ai::IsLineTypeOn((ai::LINE_TYPE)0x200))
+	{
+		/* the goal in the colour of the handle */
+		static CPnt3D goalLift(0.0f, 5.0f, 0.0f); /* 0x5c1b20 (s2). guess: the name */
+		CPnt3D from;
+		CPnt3D to;
+		m_goal.Add(&goalLift, &to);
+		m_goal.Add(&goalLift, &from); /* ELF quirk: the line's both ends are one point */
+		u32 rgb;
+
+		switch (handle)
+		{
+		case 3: rgb = 0xff; break;
+		case 2: rgb = 0xff00; break;
+		case 1: rgb = 0xff0000; break;
+		default: rgb = 0xffffff; break;
+		}
+
+		ai::SetLineColor(rgb);
+		ai::DrawDiamond((ai::LINE_TYPE)0x200, &to, 4.0f, 3.0f);
+		ai::DrawLine((ai::LINE_TYPE)0x200, &from, &to);
+		ai::PopLineColor();
+	}
+
 	m_result = m_setup ? 0 : 1;
-	return m_result == 0; /* interim (part 8), as above */
+	return m_result;
 }
 
 /* s2_proto 0x331000: new; the mode the AI moves in: a follower creeps, or walks its route */
@@ -887,7 +909,7 @@ bool CAiSFollow::CheckFollowFireLane(CSealCtrlAi *ctrl, u8 mode)
 {
 	/* SOCOM 2: 0x558828 (0x48e198, 0x48e19c before) */
 	static float fire_range = 100.0f;
-	/* s2_proto 0x55882c: new; (0x48e1a0, 0x48e1a4 before; the 400 of 0x48e1b8, 0x48e1bc is gone) */
+	/* s2_proto 0x55882c: new; (0x48e1a0, 0x48e1a4 before, the one above 0x48e198, 0x48e19c; the 400 of 0x48e1b8, 0x48e1bc is gone) */
 	static float fire_range_inside = 40.0f;
 	/* s2_proto 0x558830: new; (0x48e1a8, 0x48e1ac before) */
 	static float fire_back = 20.0f;
@@ -1244,7 +1266,7 @@ void CSealCtrlAi::FollowTick(float dT)
 	/* @socom-skeleton stub lostFollowThreshold$2298 */
 	/* release: removed; lostFollowThreshold 0x476318 (90000) and its guard init$2299 0x47631c: a dead or missing master ends the follow at any distance */
 	/* @socom-skeleton stub SLOP$2316 */
-	/* s2_proto: removed; (0x48e1fc, 0x48e200) in CAiSFollow::OnSignal */
+	/* s2_proto: removed; (0x48e1fc, 0x48e200) in CAiSFollow::OnSignal; the next one's are 0x48e204, 0x48e208 */
 	/* @socom-skeleton stub foobar$2328 */
 	/* SOCOM 2: removed; (0x48e204, 0x48e208) the factor 1 of the places on the trail */
 	/* @socom-skeleton stub waitUpLengthSquared$2350 */

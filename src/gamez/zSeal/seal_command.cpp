@@ -1312,11 +1312,11 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, FT_TARGET target
 
 	case CMD_FIREATWILL:
 	case CMD_HOLDFIRE:
-		SetHoldFire(cmd == CMD_HOLDFIRE); /* ELF: m_hold_fire written here */
+		m_hold_fire = cmd == CMD_HOLDFIRE;
 		break;
 
 	case CMD_COVERTARGET:
-		SetHoldFire(false);
+		m_hold_fire = 0;
 		/* fall through */
 	case CMD_HOLDPOS:
 	case CMD_GETDOWN:
@@ -1332,9 +1332,7 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, FT_TARGET target
 			if (hostage != NULL)
 				hostage->SetCaptor(source, false);
 		}
-		/* interim (parts 2 and 8): a freed hostage has SOCOM 1's restrained state yet, over which PushHostageState may
-		 * not push; back to it as SOCOM 1 did, or he holds only once. Goes with STATE_RESTRAINED */
-		else if (!PopToAiState(STATE_RESTRAINED) && !PopToAiState(STATE_SURRENDER))
+		else if (!PopToAiState(STATE_SURRENDER))
 		{
 			if (SetAiState(STATE_HOLD, 0) && cmd == CMD_COVERTARGET)
 			{
@@ -1541,10 +1539,8 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, FT_TARGET target
 			}
 		}
 
-		/* owed (part 8): `if (found) PushPlan(&loc, 5, -1, -1);` (0x325040 (s2)). The plan goes
-		 * on the hold's own stack of states, which nothing runs yet; until then he holds
-		 * where he is */
-		(void)found;
+		if (found)
+			PushPlan(&loc, 5, -1, -1); /* on the hold's own stack */
 
 		/* everybody seen so far is to be seen anew by the two */
 		for (CEntityList::iterator i = CEntity::m_list.begin(); i != CEntity::m_list.end(); ++i)
