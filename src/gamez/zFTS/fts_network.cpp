@@ -71,7 +71,7 @@ void ftsNetworkPlayerInit()
 		CSealUnit *unit = CSealUnit::GetUnitByTeam(24); /* 0x203ae8 (release) */
 
 		if (unit != NULL)
-			unit->IssueCommand(player, CMD_RADIO_CHANNEL_ZERO, NULL, false);
+			unit->IssueCommand(player, CMD_RADIO_CHANNEL_ZERO, TGT_UNKNOWN, false);
 
 		if (theMission.m_pNetGame->m_am_a_ghost)
 			player->MakeGhost();

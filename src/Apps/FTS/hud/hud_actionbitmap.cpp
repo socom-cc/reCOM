@@ -870,7 +870,23 @@ void CZActionBitmap::HudTick(MENU_STATE state)
 	machine.Render_ver_2(*this);
 	machine.TickTransparencyFade(active);
 
-	if (active)
+	/* interim (Apps/FTS): SOCOM 2's list (Open, 0x4dfa90 (s2)) has four actions more, for which this machine has no pictures yet:
+	 * 19 (man a turret) and 20 (leave it) before all others, 18 (C4) behind 13, 21 (the victory dance) last. The action button
+	 * does what is selected here, so they are selected at the target's places, without a picture */
+	int missing = 0;
+
+	if (mask & 0x80000)
+		missing = 19;
+	else if (mask & 0x100000)
+		missing = 20;
+	else if ((mask & 0x40000) && !(mask & 0x13c86)) /* 11, 10, 12, 7, 16, 1, 2, 13 */
+		missing = 18;
+	else if ((mask & 0x200000) && !active)
+		missing = 21;
+
+	if (missing != 0)
+		owner->ActionSelectionMask(missing, false);
+	else if (active)
 		owner->ActionSelectionMask(machine[0]->m_action_id, false);
 	else
 		owner->m_action_selection_mask = 0;

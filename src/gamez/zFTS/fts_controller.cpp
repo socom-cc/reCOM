@@ -163,6 +163,13 @@ float CCtrlrConfigs::GetBtnPressure(PadBtnFunc::_ func, const CPad &pad)
 	return pad.m_pressure[button];
 }
 
+/* SOCOM 2, 0x23d620 (s2), new: a double click of the button the current config maps the function to */
+bool CCtrlrConfigs::GetDoubleClick(PadBtnFunc::_ func, CPad &pad)
+{
+	s8 button = g_pCurrentConfig->m_buttons[(u8)func];
+	return (u8)button != (u8)PAD_BUTTON::PAD_MAX_BUTTONS && pad.GetDoubleClick((PAD_BUTTON)button);
+}
+
 /* @socom-skeleton stub IsJumpAndActionShared__13CCtrlrConfigsFv */
 bool CCtrlrConfigs::IsJumpAndActionShared()
 {

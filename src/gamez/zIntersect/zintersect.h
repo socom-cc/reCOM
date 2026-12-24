@@ -92,6 +92,8 @@ public:
         zdb::IntersectStruct * GetNearestIntersect();
         zdb::IntersectStruct * GetHighestAltitude(const CPnt3D *, float);
         void LoadTipAndTail();
+        /* SOCOM 2 (0x33d8c0 (s2)), new: in line in SOCOM 1; whether the line takes characters */
+        void SetIntersectCharacters(bool characters) { m_IntersectCharacters = characters; }
         ~DiIntersect();
         /* @socom-skeleton end Q23zdb11DiIntersect */
     };

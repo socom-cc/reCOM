@@ -411,6 +411,7 @@ bool CCoreState::Init()
 	zTaskScheduler.AddTask("weapon_post_tick", CZWeapon::PostTick, 8.0f, NULL);
 	zTaskScheduler.AddTask("ai_route_planner", ai::TickPathPlanner, 10.5f, NULL);
 	zTaskScheduler.AddTask("ai_post_tick", CSealCtrlAi::PostTick, 10.6000004f /* 0x4129999a */, NULL);
+	zTaskScheduler.AddTask("ai_posttick", SealAiPostTick, 10.6999999f /* 0x412b3333 */, NULL); /* SOCOM 2: new; the windows over the entity list, from the task before */
 	zTaskScheduler.AddTask("sound_post_tick", CSnd::PostTick, 11.0f, NULL);
 
 	appCamera->m_camera->GetLandmarkFarPlane(m_world);
@@ -721,6 +722,7 @@ void CCoreState::auxUnload()
 	zTaskScheduler.RemoveTask("ai_pre_tick", false);
 	zTaskScheduler.RemoveTask("entity_pre_tick", false);
 	zTaskScheduler.RemoveTask("weapon_pre_tick", false);
+	zTaskScheduler.RemoveTask("ai_posttick", false); /* SOCOM 2: new */
 	zTaskScheduler.RemoveTask("ai_post_tick", false);
 	zTaskScheduler.RemoveTask("ai_direg_tick", false);
 	zTaskScheduler.RemoveTask("entity_post_tick", false);

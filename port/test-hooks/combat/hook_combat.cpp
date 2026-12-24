@@ -545,12 +545,7 @@ extern "C" bool __wrap__ZN10CZSealBody15PostCheckDIDownERfS0_S0_(CZSealBody *bod
 
                     if (ai != NULL)
                     {
-                        AI_REACTION r;
-                        r.m_none = 0.0f;
-                        r.m_rush = 0.0f;
-                        r.m_flee = k == 1 ? 1.0f : 0.0f;
-                        r.m_surrender = k == 0 ? 1.0f : 0.0f;
-                        ai->SetDoReaction(true, r, true);
+                        ai->SetDoReaction(true, k == 0 ? 3 : 2); /* DoReaction: 3 surrender, 2 flee */
                         watch(e);
                     }
                 }

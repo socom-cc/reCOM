@@ -922,7 +922,7 @@ void script(CZSealBody *player)
                 SOCOM_PORT_TRACE("HOOK: tick %u CMD_ESCORT to unit 1 (%p)", g_reads, (void *)unit);
 
                 if (unit != NULL)
-                    unit->IssueCommand(player, CMD_ESCORT, NULL, false);
+                    unit->IssueCommand(player, CMD_ESCORT, TGT_UNKNOWN, false);
 
                 player->m_useCachedReticuleSeal = 0;
 

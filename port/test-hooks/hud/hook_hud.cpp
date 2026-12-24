@@ -58,7 +58,7 @@ extern "C" CSealUnit* __wrap__ZN9CSealUnit13GetUnitByTeamEj(unsigned int)
 	return NULL;
 }
 
-extern "C" CZSealBody* __wrap__ZN9CSealUnit14GetSealByIndexEj(CSealUnit*, unsigned int)
+extern "C" CZSealBody* __wrap__ZN9CSealUnit14GetSealByIndexEii(CSealUnit*, int, int)
 {
 	return NULL;
 }

@@ -57,6 +57,7 @@
 class CCompassAnchor;
 class CPad;
 class CStack; /* gamez/zRender/zrender.h (ai::ai_line_stack) */
+struct AI_VIEWER; /* gamez/zEntity/ent_dipool.h */
 /* port: opaque declaration; the definition is in gamez/zGame/zgame.h (DWARF byte_size 1) */
 enum MENU_STATE : unsigned char;
 
@@ -1004,8 +1005,6 @@ public:
 
 	CZBodyPart* GetRootPart() const;
 
-	f32 GetConcealment(bool force); /* release 0x2c0cc0, new (seal_sensors.cpp): cached in m_concealment for the frame. name: the user's decision (sheet 2 row 372) */
-
 	static CSealAnim* m_sealanim;
 
 	static CSndInstance* m_heartbeat_sndisnt;
@@ -1213,7 +1212,7 @@ public:
 	bool m_needs_respawn; /* +0xfd3 (s2) */
 	bool m_stunned; /* +0xfd4 (s2) */
 	bool m_left_game; /* +0xfd5 (s2) */
-	bool m_recreated; /* +0xfd6 (s2): new: ReCreate sets it, FirstTickSetup reads it, CSealCtrl::PreTick clears it (0x2d0650 (s2), part 9). guess: the name */
+	bool m_recreated; /* +0xfd6 (s2): new: ReCreate sets it, FirstTickSetup reads it, CSealCtrl::PreTick clears it (0x2d0644 (s2)). guess: the name */
 	f32 m_stunval[7]; /* +0xfdc (s2) */
 
 	f32 m_loc_health[6]; /* +0xff8 (s2): by DAMAGE_LOCATION, as the next two (SOCOM 1: a pair of named members each: m_head_health m_body_health m_larm_health m_rarm_health m_lleg_health m_rleg_health). guess: the name */
@@ -1337,7 +1336,6 @@ public:
 	 * rewrite (docs/apache-proto/notes/stage4-zSeal.md) */
 	bool m_new_stats; /* zFTS (fts_net_seal.cpp) */
 	u32 m_full_update_time; /* zFTS (fts_net_seal.cpp) */
-	f32 m_movespeedmod; /* part 9 (seal_control.cpp reads it): always 1 now: neither damage nor load slows the seal in SOCOM 2 */
 	/* @socom-skeleton decl 10CZSealBody */
 public:
 	virtual ~CZSealBody();
@@ -1851,6 +1849,8 @@ class clist : public std::list<FT_COMMAND>
 {
 };
 
+extern unsigned char ShouldConfirmVoiceCommands; /* seal_unit.cpp */
+
 class CSealUnit
 {
 public:
@@ -1887,28 +1887,27 @@ public:
 	s32 m_point_ticks; /* +0xb8 (s2) */
 	CValve* m_radio_channel_valve; /* +0xbc (s2) */
 	u32 m_radio_channel; /* +0xc0 (s2): release: new member at +0xa4 (the class is 168 bytes: new(168) in Create, CreateSinglePlayerUnits, CreateMultiPlayerUnits); the voice channel IssueCommand's CMD_RADIO_CHANNEL_* last set (0..5), passed to CZNetVoice::Channel on a repeat (0x2e2f28, 0x2e2f64 (release)); zeroed where the unit's valve is made (Create 0x2ead4c, 0x2e75e0, 0x2e8820 (release)). name: the user's decision, row M195 */
-	u8 m_hold_up; /* interim (part 9), nobody reads it: dropped in SOCOM 2 */
-	CTarget* m_leader_target; /* interim: dropped in SOCOM 2, only the ctor clears the two (part 9) */
-	CTarget* m_follower_target;
 	/* port: inline helpers for the MSL list reads the ELF inlines (front() of an empty list
 	 * reads the list head there) */
 	FT_COMMAND FrontCommand() const { return m_commands.empty() ? CMD_UNKNOWN : m_commands.front(); }
 	CZSealBody* FrontSeal() const { return m_seals.empty() ? NULL : m_seals.front(); }
 	/* @socom-skeleton decl 9CSealUnit */
 public:
-	virtual CZSealBody * IssueCommand(CZSealBody *, FT_COMMAND, void *, bool); /* 0x2d07e0 returns the last seal / sub-unit result */
-	virtual bool AllowCommand(CZSealBody *, FT_COMMAND, void *);
+	virtual CZSealBody * IssueCommand(CZSealBody *source, FT_COMMAND cmd, FT_TARGET target, bool quiet); /* the seal who took it; SOCOM 2: a target, was a pointer (its data stands in m_command_data) */
+	virtual bool AllowCommand(CZSealBody *source, FT_COMMAND cmd, FT_TARGET target); /* SOCOM 2: a target, was a pointer */
 	static CSealUnit * Create(unsigned int);
 	static CSealUnit * GetUnitByTeam(unsigned int);
 	void GetMyLookDir(CPnt3D *, CPnt3D *, CZSealBody *);
 	CSealUnit(unsigned int);
+	~CSealUnit(); /* 0x322f90 (s2) */
 	void SealJoinUnit(CZSealBody *);
 	void EscorteeJoinUnit(CZSealBody *);
 	static void SealLeaveUnit(CZSealBody *);
 	void Revive(CZSealBody *);
 	static bool IsMemberOfUnit(unsigned int, CZSealBody *, bool); /* 0x2d61b0: a0 is the unit number */
 	bool IsMemberOfUnit(CZSealBody *, bool);
-	CZSealBody * GetSealByIndex(unsigned int);
+	static bool IsMemberOfUnit(CZSealBody *, unsigned int, bool); /* 0x322980 (s2), new: the unit's number second */
+	CZSealBody * GetSealByIndex(int index, int depth = 0); /* SOCOM 2: with the units below, so many levels */
 	void PrivateNotify(CZSealBody *, UNIT_MESSAGE, void *);
 	void DistributeNotify(CZSealBody *, UNIT_MESSAGE, void *);
 	void Notify(CZSealBody *, UNIT_MESSAGE, void *);
@@ -1916,14 +1915,13 @@ public:
 	static void CreateMultiPlayerUnits();
 	static void InitalizeSealUnit(CZSealBody *);
 	static void CreateSinglePlayerUnits();
-	CZSealBody * SetFormation(CZSealBody *, CPnt3D *);
-	void VoiceHandSignal(CZSealBody *, FT_COMMAND, void *, bool);
-	void HandleSupport(CZSealBody *, FT_COMMAND, void *, bool);
-	static void SetConfirmVoiceCommands(bool);
-	static unsigned char GetConfirmVoiceCommands();
-	void ConfirmCommand(CZSealBody *, FT_COMMAND, char *);
+	CZSealBody * SetFormation(CZSealBody *source, s8 formation); /* SOCOM 2: a formation's number, was an offset */
+	void VoiceHandSignal(CZSealBody *source, FT_COMMAND cmd, FT_TARGET target, bool quiet);
+	static void SetConfirmVoiceCommands(bool on) { ShouldConfirmVoiceCommands = on; } /* SOCOM 2: in place in the menu's functions, as the next */
+	static unsigned char GetConfirmVoiceCommands() { return ShouldConfirmVoiceCommands; }
+	bool ConfirmCommand(CZSealBody *source, FT_COMMAND cmd, FT_TARGET target); /* SOCOM 2: a target, was the words; whether it was said (or need not be) */
 	SEAL_HANDLE GetUnitLeaderHandle();
-	void CommandNotifyFromChild(CSealUnit *, CZSealBody *, FT_COMMAND, void *);
+	void CommandNotifyFromChild(CSealUnit *, CZSealBody *, FT_COMMAND, FT_TARGET);
 	CZSealBody * GetLeader() const;
 	CZSealBody * GetTail();
 	void Tick(float, void *);
@@ -1932,11 +1930,10 @@ public:
 	bool GetMyPointOutTurnDir(CZSealBody *, CPnt3D **);
 	bool GetMyPointOutAnimStart(CZSealBody *);
 	bool CheckPathProximity(const CAiPath &, int, float) const; /* returns 0/1 */
-	bool IsTargetSeenByOther(CEntity *self, CEntity *target); /* release 0x2e0c10, new; name: the user's decision (sheet 2 row 460) */
-	void PlayUnitResponse(CHARACTER_SOUND sound); /* release 0x2e5150, new; name: the user's decision (sheet 2 row 388) */
+	bool PlayUnitResponse(CHARACTER_SOUND sound, float chance = 1.0f, bool any = false); /* release 0x2e5150, new; name: the user's decision (sheet 2 row 388); SOCOM 2 (0x31fc90): whether somebody said it; the chance; any member of the unit and those below first */
 	CZSealBody * CanExtractEscortee(CZSealBody *seal); /* release 0x2ea6e0, new; name: the user's decision, row 171 */
 	float GetMaxDistSq(const CPnt3D *point, int depth); /* release 0x2e0a80, new; name: the user's decision (sheet row 229) */
-	float GetCenter(CPnt3D *out, int depth); /* release 0x2e0880, new; name: the user's decision (sheet row 228) */
+	float GetCenter(CPnt3D *out, int depth, bool ai_only = false); /* SOCOM 2: of its AI members alone (nobody asks for it); release 0x2e0880, new; name: the user's decision (sheet row 228) */
 	static unsigned char m_created_units_test;
 	static std::list<CSealUnit*> m_list; /* 0x5097b0, MSL list (was int[3]); TickAll walks it */
 	/* @socom-skeleton end 9CSealUnit */
@@ -1945,13 +1942,18 @@ public:
 	const void *GetCommandData(); /* 0x31bc50: the pointer kept for the order, NULL without one */
 	bool GetCommandData(void *, int); /* 0x323be0: the data itself when it has that size */
 	bool SetCommandData(const void *); /* 0x31bcc0: the pointer itself, four bytes */
-	void PushAiState(AI_STATE, CAiState *); /* 0x31b9a0: every AI member gets a copy of the state */
-	void ClearAiState(bool); /* 0x31bb80; its callers also set a2, which goes on to CSealCtrlAi::ClearAiState */
+	void SetCommandData(const void *, int); /* inline there: so many bytes, 1 to 31; else none */
+	void PushAiState(AI_STATE, CAiState *, bool deep); /* 0x31b9a0: every AI member gets a copy of the state */
+	void ClearAiState(bool force, bool deep); /* 0x31bb80 */
+	bool PlayCommandMsg(CZSealBody *source, FT_COMMAND cmd); /* 0x31bd30: a radio unit's order in a network game: done */
+	void DumpLists(); /* 0x31cb80; guess: the name */
+	bool IsHostUnit() const; /* inline there; guess: the name */
+	int CheckTarget(CZSealBody *sender, CEntity *ent, bool force, int unused); /* 0x321bc0: the sender's place among the members, -1 none */
 	int GetTargetSum(); /* 0x31ca20 */
 	void PlayHudResponse(); /* 0x31fc20 */
 	int RefreshFollow(int, int); /* 0x320410: the formation, the first place; the next place comes back */
 	int GetNumSeals(int); /* 0x322570: with the units below, so many levels */
-	static bool ActivateSupportAnim(const char *, CZSealBody *); /* 0x323c30: no this; guess: the second type */
+	static bool ActivateSupportAnim(const char *name, CValve *valve); /* 0x323c30: no this */
 };
 
 class CSealCtrl : public CEntityCtrl /* port: public; units downcast CEntityCtrl * (CEntity::m_control) to CSealCtrl * */
@@ -2014,6 +2016,7 @@ public:
 	TRIGGER m_trigger; /* +0x118 (s2): (a byte): CZSealBody::CanChangeItem (0x2a5e50 (release)) tests it against 1 */
 	f32 m_trigger_power; /* +0x11c (s2) */
 	f32 m_action_pressure; /* +0x120 (s2): release: new member at +0xf4; PreTick eases it toward the Action button's pressure (CCtrlrConfigs::GetBtnPressure(Action)), rising at 3 / s, falling at 1.5 / s (0x291308 .. 0x291398 (release)); OnActionButton passes it to CanUseAction (0x28fcd0 (release)); the ctor zeroes it (0x294170 (release)). name: the user's decision, row M196 */
+	s32 m_throwwait; /* +0x124 (s2): PreTick sets it when it lets a throw go; the ctor does not, no reader seen */
 
 	f32 m_zoomlevel; /* +0x128 (s2) */
 	f32 m_zoomincrement; /* +0x12c (s2) */
@@ -2025,9 +2028,9 @@ public:
 	f32 m_rumblestr; /* +0x144 (s2) */
 
 	s32 m_HudDoPickup; /* +0x148 (s2) */
-	CPickup* m_curpickup; /* +0x14c (s2): the pickup itself (SOCOM 1 kept its id: the interim m_curpickup_ID below), as the next two; nothing sets the three before part 9. guess: the names */
-	CPickup* m_curpickup_secondary; /* +0x150 (s2) */
-	CPickup* m_curMPBOMBpickup; /* +0x154 (s2) */
+	s32 m_curpickup_ID; /* +0x14c (s2): the id of the offered pickup (CPickup::GetId), as the next two; -1: none */
+	s32 m_curpickup_secondary_ID; /* +0x150 (s2) */
+	s32 m_curMPBOMBpickup_ID; /* +0x154 (s2) */
 
 	zdb::CNode* m_bomb_defusal_node; /* +0x158 (s2) */
 	zdb::CNode* m_mpbomb_node; /* +0x15c (s2) */
@@ -2035,7 +2038,7 @@ public:
 
 	CZSealBody* m_victimbody; /* +0x164 (s2) */
 	CZSealBody* m_corpsebody; /* +0x168 (s2) */
-	CEntity* m_victimturret; /* +0x16c (s2): new: the nearest turret or vehicle that can be used (TickVictims; OnActionButton and CanUseTurret read it). guess: the name */
+	CEntity* m_victimturret; /* +0x16c (s2): new: the first turret near the seal (TickVictims; OnActionButton and CanUseTurret read it). guess: the name */
 
 	u32 m_goal_pos_valid : 1; /* +0x170 (s2): one flag word */
 	u32 m_goal_dir_valid : 1;
@@ -2086,17 +2089,6 @@ public:
 	f32 m_weapon_pickup_timer; /* +0x23c (s2) */
 	f32 m_firemode_timer; /* +0x240 (s2): new: how long the fire mode button has been held. guess: the name */
 
-	/* interim: SOCOM 2 dropped these; the functions of part 9 (seal_control.cpp, seal_sensors.cpp) still
-	 * use them and take them out with their own rewrite */
-	CAiDecay m_vissens;
-	CAiVisMap* m_vismap;
-	s32 m_throwwait; /* release: moved; +0xf8 (was +0xf4); the members below up to m_aimYaw are 4 bytes further */
-	f32 m_buttonreading[10];
-	s32 m_firstreading;
-	s32 m_lastreading;
-	s32 m_curpickup_ID;
-	s32 m_curpickup_secondary_ID;
-	s32 m_curMPBOMBpickup_ID;
 	/* @socom-skeleton decl 9CSealCtrl */
 public:
 	virtual bool PreTick(float); /* 0x285af0: li v0,1 */
@@ -2121,7 +2113,6 @@ public:
 	virtual void SetAiNetState(unsigned int state) { m_ai_net_state = state; } /* ELF 0x1fe1f0: sw a1,0xe4(a0) */
 	virtual void PerturbAimVector(CPnt3D *);
 	virtual void OnActionButton();
-	virtual void PerformCollisionActions(); /* interim (part 9): gone in SOCOM 2, and out of its table (0x5544f0 (s2)) */
 	virtual void PerformReticleActions();
 	virtual void PerformProximityActions();
 	virtual void OnCommand(CZSealBody *, FT_COMMAND, FT_TARGET, bool);
@@ -2182,6 +2173,7 @@ public:
 	bool CanPlaceBomb(CNodeAction *); /* 0x2858b0: v0 = 0/1 */
 	bool CanPerformAction(CNodeAction *); /* 0x2857d0: v0 = 0/1 */
 	void TickVictims();
+	void HandleFireModeButton(float); /* 0x2d0040 (s2), new */
 	void TickPickups(float);
 	void SampleActionAvailable();
 	void TriggerPowerReset();
@@ -2201,18 +2193,18 @@ public:
 	bool _GetTargetPerception(CTarget &); /* 0x2b2ca0 returns 0/1: the target is in range and in the view cone (a sight line is requested) */
 	void SensorPreTick(float);
 	void SensorTick(float);
-	float ComputeVisibility(zdb::DiIntersect *, CTarget *);
-	static float ComputeVisibility(zdb::DiIntersect *, zdb::CNode *); /* static: it uses no member, and a turret has no CSealCtrl (viewer_visibility, seal_sensors.cpp) */
+	static float ComputeVisibility(const AI_VIEWER *, zdb::DiIntersect *, CTarget *); /* SOCOM 2: who looks is an argument (ent_dipool.h); the turrets use it too */
+	static float ComputeVisibility(zdb::DiIntersect *, zdb::CNode *); /* static: it uses no member, and a turret has no CSealCtrl */
 	void SetViewFOV(float);
 	static unsigned char m_bobbing1stperson_enabled;
 	/* @socom-skeleton end 9CSealCtrl */
 	/* SOCOM 2's new functions of the later parts (s2); as in CZSealBody */
-	bool IsActionButtonDown(); /* 0x2d0160 (part 9) */
-	static void SetControlsEnabled(bool); /* 0x2d3910: no this; its readers PreTick, Tick and PostTick: part 9 */
+	bool IsActionButtonDown(); /* 0x2d0160 */
+	static void SetControlsEnabled(bool); /* 0x2d3910: no this; its readers: PreTick, Tick and PostTick */
 	float GetLookDot(); /* 0x3343a0 (part 8) */
 	bool LookAtCell(AI_LOOK, const CAiMapLoc *); /* 0x334720 (part 8) */
 	bool SetLookTarget(AI_LOOK, CEntity *); /* 0x334840 (part 8) */
-	float GetSightingScore(CTarget *); /* 0x33d150 (part 9) */
+	static float GetSightingScore(CEntity *, const CTarget *); /* 0x33d150: no this */
 };
 
 /* @socom-skeleton decl 13AI_FIREPARAMS */
@@ -2252,10 +2244,10 @@ public:
 class CAiTarget
 {
 public:
-	/* DWARF: CAiTarget, byte_size 100; 96 in the release, 112 in SOCOM 2. The flag bits of SOCOM 1 are gone: the callers
-	 * read the target's own m_targeted */
+	/* DWARF: CAiTarget, byte_size 100; 96 in the release, 112 in SOCOM 2 */
 	CTarget m_target;
-	f32 m_threat; /* +0x30 (s2) */
+	u32 m_targeted : 1; /* +0x30 (s2) bit 0: the entity's m_targeted, kept over its leaving the list (SOCOM 1: behind m_last_vel; m_threat stood here) */
+	u32 m_unused : 31;
 	CPnt3D m_aim_noise; /* +0x34 (s2) */
 	s32 m_misses_left; /* +0x40 (s2): the shots still aimed off on purpose: ModifyAimDir counts them down; a byte in the release. name: the user's decision */
 	s32 m_miss_count; /* +0x44 (s2): the number of such shots (4 from the ctor); a byte in the release. name: the user's decision */
@@ -2265,16 +2257,12 @@ public:
 	f32 m_time_lost_sight; /* +0x54 (s2) */
 	CPnt3D m_last_pos; /* +0x58 (s2) */
 	CPnt3D m_last_vel; /* +0x64 (s2) */
-	u16 m_reset_aim : 1; /* interim (part 9, ai_target.cpp), as the next: dropped in SOCOM 2 */
-	u16 m_targeted : 1;
 	CAiTarget();
 	bool IsTargetValid() const; /* release 0x300940: new; name: the user's decision, row 77 */
-	bool UpdateTarget(CTarget *, float); /* 0x2ea020 returns 0/1: the target entity changed */
-	void SetTarget(CTarget *, float);
+	bool UpdateTarget(CTarget *); /* 0x2ea020 returns 0/1: the target entity changed; SOCOM 2: no threat */
+	void SetTarget(CTarget *);
 	void UpdateLastKnownPosW();
 	float GetTimeSinceLastSighting() const;
-	float GetTimeAcquired() const;
-	float GetTimeVisible() const;
 	void Tick(CEntity *, float);
 	void OnSetVisible(bool);
 	void ModifyAimDir(CPnt3D *, float, float);
@@ -2317,8 +2305,8 @@ inline bool is_throwtype(EQUIP_ITEM item)
 /* A new type of the release: a window of entity indices that moves along every frame (base, end = base
  * + len, len, limit, the part past the limit) and a counter; Init 0x260860 (release). Four
  * statics of it (0x51ff20, 0x51ff40, 0x51ff60, 0x51ff80 (release)) are built by
- * __sinit_seal_ai.cpp (0x483bc4 .. 0x483c40 (release): Init(0, 0, 0), the counter 0); CSealCtrlAi::PostTick
- * moves the first two along (seal_sensors.cpp). The class name, Init and GetIndex: the user's decision
+ * __sinit_seal_ai.cpp (0x483bc4 .. 0x483c40 (release): Init(0, 0, 0), the counter 0); SealAiPostTick
+ * moves three along (seal_sensors.cpp). The class name, Init and GetIndex: the user's decision
  * (sheet 2 rows 341, 374); guess: the member names. (Moved here from seal_ai.cpp
  * by part H1, so that seal_sensors.cpp reaches the windows.) */
 class CAiRange
@@ -2349,7 +2337,22 @@ public:
 		else if (limit < m_end)
 			m_wrap = m_end - limit;
 	}
-	s32 GetIndex(s32 index) const; /* release 0x2c4600, new (seal_sensors.cpp) */
+	/* release 0x2c4600, new (seal_sensors.cpp); SOCOM 2: in line in SealAiPostTick. index -1 means the window's length: (base + index) mod limit, 0 for limit 0 */
+	s32 GetIndex(s32 index) const
+	{
+		if (index == -1)
+			index = m_len;
+
+		s32 at = m_base + index;
+
+		if (at < m_limit)
+			return at;
+
+		if (m_limit == 0)
+			return 0;
+
+		return at % m_limit;
+	}
 	bool Contains(int index) const
 	{
 		/* LookAroundTick 0x26045c .. 0x2604a4 (release) */
@@ -2730,7 +2733,6 @@ public:
 	virtual unsigned int GetAiNetState() const;
 	virtual void PerturbAimVector(CPnt3D *);
 	virtual void OnActionButton();
-	virtual void PerformCollisionActions(); /* interim (part 9), as CSealCtrl's */
 	virtual void PerformReticleActions();
 	virtual void PerformProximityActions();
 	virtual void OnCommand(CZSealBody *, FT_COMMAND, FT_TARGET, bool);
@@ -2868,7 +2870,6 @@ public:
 	static int aiActiveCount; /* aiActiveCount__11CSealCtrlAi 0x475d54: AIs awake this frame */
 	static int aiSleepingCount; /* 0x475d58 */
 	static int aiSnoozingCount; /* 0x475d5c */
-	static int diCount; /* diCount__11CSealCtrlAi 0x475d60: sight lines queued this frame */
 	/* aiDebugEnabled (0x475d64) and aiCameraRangeFilter (0x474f60): removed in the release
 	 * (seal_ai.cpp's removed marks) */
 	static const EQUIP_ITEM aiDeployList[11];
@@ -3456,11 +3457,10 @@ public:
 /* new free functions of the later parts of zSeal (s2); names approved */
 CZSealBody *FindTeammateInRange(CZSealBody *, float *, u32); /* 0x2a8cd0 FindSealInRange with the seal's own team and on 0: one that is NOT of his team; the third: only one in sight */
 bool IsTeamInRegion(const CAiMap::region *, u32 teams); /* 0x2ab630 (seal_ai.cpp) */
-void SealAiPostTick(); /* 0x302f60 (part 9): a zTask callback; guess: its type */
-void SendRemoteMsg(CZSealBody *, u8, int); /* 0x31d1a0 (part 9): a CMD_MP_ number; 1: ESCORTEE_FOLLOWING goes to the others too */
-bool IsSameUnit(CZSealBody *, CZSealBody *); /* 0x323d50 (part 9) */
-void OrderSeal(CZSealBody *seal, CZSealBody *source, FT_COMMAND, void *data, bool quiet); /* port: no symbol - interim (part 9 and zFTS): SOCOM 1's order with a pointer for one seal */
-void GetFormationOffset(int, int, CPnt3D *); /* 0x3205e0 (part 9): the kind (not read), the place in it */
+bool SealAiPostTick(float, void *); /* 0x302f60: a zTask callback */
+void SendRemoteMsg(CZSealBody *, u8, int); /* 0x31d1a0: a CMD_MP_ number; ESCORTEE_FOLLOWING goes to the others too, but with 1 */
+bool IsSameUnit(CZSealBody *, CZSealBody *); /* 0x323d50 */
+void GetFormationOffset(int, int, CPnt3D *); /* 0x3205e0: the kind (not read), the place in it */
 bool IsNetworkGame(); /* 0x2b2140 (part 7) */
 /* seal_command.cpp */
 bool _walk_line(const CPnt3D *, const CPnt3D *, CAiMapLoc *); /* 0x2cb070 */

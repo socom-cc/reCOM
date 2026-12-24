@@ -5904,7 +5904,7 @@ void CZSealBody::AdrenalineIncr(float incr)
 
 /* @socom-skeleton stub FindValidReticleGotoLoc__10CZSealBodyFPi */
 /* release 0x2798d0: deviating; source unchanged; GetPosW reads CEntity's cached m_posW (zEntity); m_aim_point at the release's offset */
-/* s2_proto: removed; its callers look for the place themselves. Interim: the orders menu (orders.cpp, zFTS) and CSealUnit (seal_unit.cpp, part 9) still call it */
+/* s2_proto: removed; its callers look for the place themselves. Interim: the orders menu (orders.cpp, Apps/FTS) still calls it */
 bool CZSealBody::FindValidReticleGotoLoc(int *loc)
 {
 	/* 0x26e700 (the orders menu's moving orders): a walkable cell at the aim point - walking

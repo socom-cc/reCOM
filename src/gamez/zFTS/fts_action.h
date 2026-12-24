@@ -77,6 +77,7 @@ public:
 	u32 m_unused : 7;                 /* release: 15 -> 7 bits (m_done_count) */
 	u32 m_team_mask;                  /* +0x30 (s2), new: the teams that may use the action; -1 from the constructor (Open 0x22d510 reads it, not yet ours). guess: the name */
 	u32 m_reserved_by;                /* +0x34 (s2), new: the id of the seal on his way to it (Reserve, Unreserve), CEntity::invalidId without. guess: the name */
+	bool m_orders_menu;               /* +0x3f (s2) bit 2, new: the action button opens the orders menu (Open 0x22da54 (s2), the rdr's `tcm`; ours does not read it yet). guess: the name */
 	bool m_once;                      /* +0x3f (s2) bit 3, new: may be done only once. guess: the name; Open does not set it yet */
 
 	static Container m_actions;

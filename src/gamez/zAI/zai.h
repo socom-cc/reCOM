@@ -285,7 +285,7 @@ enum FT_COMMAND : unsigned char /* DWARF byte_size 1; lets other headers declare
 	CMD_MP_TARGET_DESTROYED,
 	CMD_MP_BOMB_DEFUSED,
 	CMD_MAX, /* 71 */
-	/* interim (part 9 and Apps/FTS): SOCOM 1's orders that SOCOM 2 has no more, until seal_unit.cpp and orders.cpp are
+	/* interim (Apps/FTS): SOCOM 1's orders that SOCOM 2 has no more, until orders.cpp is
 	 * worked; the numbers are ours */
 	CMD_BREACHBANGCLEAR = CMD_MAX,
 	CMD_BREACHFRAGCLEAR,
@@ -2387,6 +2387,7 @@ inline Rfloat::Rfloat(float min, float max)
 
 /* @socom-skeleton body Reset__8CAiStateF8AI_STATE */
 /* release 0x2e43f0: deviating; source unchanged; CAiState's release layout (the zAI worker's), the same members cleared */
+/* s2_proto 0x31f730: deviating; a constructor with the state's number (a state is made with it), Reset (0x32adf0, part 8) in place in it: the new members too. interim (part 8): in SOCOM 2 m_ticked and m_unk_0c_1 start as 1 (the readers of the second are SOCOM 1's still) */
 /* held from src/gamez/zAI/ai_main.cpp:129 */
 inline void CAiState::Reset(AI_STATE state)
 {
@@ -2398,7 +2399,15 @@ inline void CAiState::Reset(AI_STATE state)
 	m_time = 0.0f;
 	m_option_flags = 0;
 	m_response = 0;
-	m_unk_0c_3 = 0;
+	m_unk_0c_3 &= 1; /* the second bit alone */
+	m_substate_time = 0.0f;
+	m_next_substate = 0;
+	m_substate_delay = 0.0f;
+	m_unk_1c_0 = 0x3e; /* no travel flag, the stance 15, the AI mode 1 */
+	m_unk_1c_29 = 0;
+	m_unk_20 = 1.0f;
+	memcpy(&m_unk_24, CAiMapLoc::invalid, 4);
+	m_saved_animset = -1;
 }
 
 /* SOCOM 2 (ai_vis.cpp): how well one entity sees another, from six factors; each has a weight and a range by how far away

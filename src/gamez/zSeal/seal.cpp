@@ -1175,7 +1175,6 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	m_stancechanged = true;
 	m_hudwashit = false;
 	m_HudUpdateViewCone = false;
-	m_movespeedmod = 1.0f;
 	m_killer_index = 255; /* the release's "no one" (0x25e7b8 (release); was -1); HandleKiller ignores 255 */
 	m_killer_weapon_index = -1; /* 0x25e7c0 (release); the prototype left it unset */
 	m_lastkiller_id = 255; /* 0x25e7c8 (release); was -1 */
@@ -1781,6 +1780,11 @@ void CZSealBody::PreTick(float dT)
 			m_fade_pending = 0;
 			m_fade_priority = 0;
 		}
+
+		/* interim (Apps/FTS), with SetCurZoomState's: the player's own body stays out of the first-person picture while a fade
+		 * runs (DismountTurret's); back in third person he is opaque at once and the fade ends */
+		if (m_zoomstate != ZOOMSTATE::ZOOMSTATE_3RDPERSON && m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsPlayer())
+			opacity = 0.0f;
 
 		GetNode()->m_Opacity = opacity;
 	}
@@ -5824,7 +5828,7 @@ CPickup * CZSealBody::CurrentPickup()
 
 /* @socom-skeleton stub CurrentPickupSecondary__10CZSealBodyFv */
 /* release 0x252620: deviating; source unchanged; the controller's pickup id 8 bytes further (CSealCtrl +0x14c -> +0x154) */
-/* s2_proto 0x28a090: deviating; the controller is not tested for NULL any more; it holds the pickup itself, ours still its id (interim, part 9) */
+/* s2_proto 0x28a090: deviating; the controller is not tested for NULL any more */
 CPickup * CZSealBody::CurrentPickupSecondary()
 {
 	/* 0x24e0e0: the controller's offered secondary pickup */
@@ -5916,9 +5920,18 @@ void CZSealBody::SetCurZoomState(ZOOMSTATE zoom)
 	/* interim (Apps/FTS, the view's code): SOCOM 1's hiding of the body outside third person. In SOCOM 2 no zoom step touches
 	 * the node; who keeps the own body out of the first-person picture there is not found yet. (255, now 1: opaque, as everywhere) */
 	if (m_zoomstate == ZOOMSTATE::ZOOMSTATE_3RDPERSON)
+	{
 		GetNode()->m_Opacity = 1.0f;
+
+		/* interim too: a fade that was asked for while he was hidden starts now (OnDeath's, 0x2d2d80 (s2): without it a man
+		 * killed in first person never fades and may not come back in a net game) */
+		if (m_fade_priority != 0)
+			SetFade(m_fade_goal, m_fade_rate, m_fade_priority);
+	}
 	else
+	{
 		GetNode()->m_Opacity = 0.0f;
+	}
 
 	if (m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsPlayer())
 		m_iszooming = 1;
@@ -6194,7 +6207,7 @@ void CZSealBody::MakeGhost()
 	CSealUnit *unit = CSealUnit::GetUnitByTeam(24);
 
 	if (unit != NULL)
-		unit->IssueCommand(this, CMD_RADIO_CHANNEL_THREE, NULL, false);
+		unit->IssueCommand(this, CMD_RADIO_CHANNEL_THREE, TGT_UNKNOWN, false);
 }
 
 /* s2_proto 0x2896c0: new; what the network says of a remote seal: 1 alive, 2 dying, 3 dead (OnDeath and PostMortemPreTick set the last two on the seal's own machine). From dead to alive he respawns */
@@ -6277,7 +6290,7 @@ void CZSealBody::UnMakeGhost()
 	CSealUnit *unit = CSealUnit::GetUnitByTeam(24);
 
 	if (unit != NULL)
-		unit->IssueCommand(this, CMD_RADIO_CHANNEL_ZERO, NULL, false); /* 30 */
+		unit->IssueCommand(this, CMD_RADIO_CHANNEL_ZERO, TGT_UNKNOWN, false); /* 30 */
 }
 
 /* @socom-skeleton stub OpenHeartbeatSounds__10CZSealBodyFv */

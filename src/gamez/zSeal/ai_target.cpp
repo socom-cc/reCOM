@@ -26,30 +26,6 @@
 /* @socom-skeleton end include */
 #include "gamez/zFTS/zfts.h" /* theMission (the mission clock) */
 
-/* port: CTarget::operator=(const CTarget *) 0x2e9e60 is not declared in zentity.h; this
- * file-local helper is its body: a NULL source only clears the entity, else every member is
- * copied */
-static void assign_target(CTarget &dst, const CTarget *src)
-{
-	if (src == NULL)
-		dst.m_ent = NULL;
-	else
-		dst = *src;
-}
-
-/* 0x2e9fe0 compare_target(const CTarget *, const CTarget *) (no skeleton fence): the same
- * record, or two records of the same entity */
-static bool compare_target(const CTarget *a, const CTarget *b)
-{
-	if (a == b)
-		return true;
-
-	if (a == NULL || b == NULL)
-		return false;
-
-	return a->m_ent == b->m_ent;
-}
-
 /* release 0x485360: new; this unit's static initialiser (compiler-made: it builds MultiplayerMsgStrings below) */
 /* release 0x522170: new; the destructor record of MultiplayerMsgStrings below, registered by this unit's static initialiser 0x485360 (release) (0x485390 (release)) */
 /* release 0x522180: new; this unit's copy of the header's `static CSTable MultiplayerMsgStrings`
@@ -62,25 +38,26 @@ static unsigned char MultiplayerMsgStrings[28];
 
 /* @socom-skeleton stub __ct__9CAiTargetFv */
 /* release 0x300a30: deviating; the new miss counts set (both 4, the shots left then taken from the count), m_targeted moved to +0x5e bit 1; no m_first_aim, no second word at +0x60 */
+/* s2_proto 0x33c5a0: deviating; no threat, no aim to reset; the time of SetTarget cleared too; the targeted bit cleared with its word */
 CAiTarget::CAiTarget()
 {
 	/* 0x2ea2d0 */
-	m_threat = 0.0f;
+	m_targeted = 0;
+	m_unused = 0;
 	m_aim_noise = CPnt3D::zero;
 	m_time_acquired = 0.0f;
+	m_time_set = 0.0f;
 	m_time_visible = 0.0f;
 	m_time_lost_sight = 0.0f;
 	m_last_pos = CPnt3D::zero;
 	m_last_vel = CPnt3D::zero;
-	m_reset_aim = 1;
 	m_miss_count = 4;
 	m_misses_left = 4;
-	m_targeted = 0;
-	m_reset_aim = 1; /* 0x300b24 (release): the aim reset again, as in SetTarget */
 	m_misses_left = m_miss_count;
 }
 
 /* release 0x300940: new; name: the user's decision, row 77; the target entity is set and alive, and when it is a seal under an AI that AI neither sleeps nor snoozes (CSealCtrlAi +0x281 bits 1 and 0); the release's 31 callers ask it where the prototype tested the alive flag */
+/* s2_proto 0x33c4b0: deviating; compiler only; the layouts' offsets */
 bool CAiTarget::IsTargetValid() const
 {
 	CEntity *e = m_target.m_ent;
@@ -111,15 +88,17 @@ bool CAiTarget::IsTargetValid() const
 
 /* @socom-skeleton stub UpdateTarget__9CAiTargetFP7CTargetf */
 /* release 0x3006c0: deviating; source unchanged; m_targeted is +0x5e bit 1 (was +0x5c bit 2); the CTarget copy and GetPosW inline, no stack frame */
-bool CAiTarget::UpdateTarget(CTarget *target, float threat)
+/* s2_proto 0x33c340: deviating; no threat; compare_target and CTarget's assignment in line; the targeted bit is bit 0 of +0x30 */
+bool CAiTarget::UpdateTarget(CTarget *target)
 {
 	/* 0x2ea020: refresh the copy from the list entry (NULL: no target entity). Returns
 	 * whether the entity changed (ELF: a NULL target always counts as a change). */
-	bool changed = !compare_target(target, &m_target);
+	bool same = target == &m_target || (target != NULL && target->m_ent == m_target.m_ent);
 
-	assign_target(m_target, target);
-
-	m_threat = threat;
+	if (target == NULL)
+		m_target.m_ent = NULL;
+	else
+		m_target = *target;
 
 	if (target != NULL)
 	{
@@ -127,42 +106,28 @@ bool CAiTarget::UpdateTarget(CTarget *target, float threat)
 		const CPnt3D *pos = target->m_ent != NULL ? target->m_ent->GetPosW() : NULL;
 		m_last_pos = *pos;
 
-		if (changed)
+		if (!same)
 			m_targeted = target->m_targeted;
 		else
 			target->m_targeted = m_targeted;
 	}
 
-	return changed;
+	return !same;
 }
 
 /* @socom-skeleton stub SetTarget__9CAiTargetFP7CTargetf */
 /* release 0x300360: deviating; a new entity reloads the miss shots (m_misses_left = m_miss_count) instead of setting m_first_aim; m_targeted at +0x5e bit 1; GetPosW inline */
-void CAiTarget::SetTarget(CTarget *target, float threat)
+/* s2_proto 0x33c290: deviating; no threat; the first half is UpdateTarget; a new entity sets m_time_set (+0x4c) where it set m_time_acquired */
+void CAiTarget::SetTarget(CTarget *target)
 {
 	/* 0x2e9ca0: take a copy of the target record (NULL clears it). A new entity restarts
-	 * the acquisition clocks and takes the list entry's m_targeted; the same entity gets
+	 * the clocks and takes the list entry's m_targeted; the same entity gets
 	 * this record's m_targeted written back to the list entry. */
-	bool changed = !compare_target(target, &m_target);
-
-	assign_target(m_target, target);
-	m_threat = threat;
-
-	if (target != NULL)
-	{
-		/* 0x2e9cf0: without an entity the ELF reads the position at address 0 */
-		const CPnt3D *pos = target->m_ent != NULL ? target->m_ent->GetPosW() : NULL;
-		m_last_pos = *pos;
-
-		if (changed)
-			m_targeted = target->m_targeted;
-		else
-			target->m_targeted = m_targeted;
-	}
+	bool changed = UpdateTarget(target);
 
 	if (changed)
 	{
-		m_time_acquired = theMission.m_timer;
+		m_time_set = theMission.m_timer;
 		m_time_visible = theMission.m_timer;
 	}
 
@@ -173,14 +138,13 @@ void CAiTarget::SetTarget(CTarget *target, float threat)
 		m_time_lost_sight = theMission.m_timer;
 	}
 
-	m_reset_aim = 1;
-
 	if (changed)
 		m_misses_left = m_miss_count; /* 0x3004dc (release) */
 }
 
 /* @socom-skeleton stub UpdateLastKnownPosW__9CAiTargetFv */
 /* release 0x300320: deviating; source unchanged; GetPosW inline (the entity's cached +0x1c), no virtual call */
+/* s2_proto 0x33c250: deviating; compiler only; the member's new offset */
 void CAiTarget::UpdateLastKnownPosW()
 {
 	/* 0x2e9c40 */
@@ -191,6 +155,7 @@ void CAiTarget::UpdateLastKnownPosW()
 }
 
 /* @socom-skeleton stub GetTimeSinceLastSighting__9CAiTargetCFv */
+/* s2_proto 0x33c230: deviating; compiler only; the member's new offset */
 float CAiTarget::GetTimeSinceLastSighting() const
 {
 	/* 0x2e9c20 */
@@ -198,47 +163,27 @@ float CAiTarget::GetTimeSinceLastSighting() const
 }
 
 /* @socom-skeleton stub GetTimeAcquired__9CAiTargetCFv */
-float CAiTarget::GetTimeAcquired() const
-{
-	/* 0x2e9c00 */
-	return theMission.m_timer - m_time_acquired;
-}
+/* s2_proto: removed; nothing calls it in SOCOM 1 either */
 
 /* @socom-skeleton stub GetTimeVisible__9CAiTargetCFv */
 /* release 0x300260: deviating; the target test is IsTargetValid (was the alive flag) */
-float CAiTarget::GetTimeVisible() const
-{
-	/* 0x2e9b90: how long the valid target has been in sight (0 when it is not) */
-	if (IsTargetValid() && m_target.m_visible)
-		return theMission.m_timer - m_time_visible;
-
-	return 0.0f;
-}
+/* s2_proto: removed; its caller CanEngageTarget (0x26bc70 (release)) is gone with the delay that it waited for */
 
 /* @socom-skeleton stub Tick__9CAiTargetFP7CEntityf */
 /* release 0x3000e0: deviating; a target that is not valid (IsTargetValid, inline; was: dead) is dropped; a drop that changed the entity reloads the miss shots instead of setting m_first_aim */
+/* s2_proto 0x33c100: deviating; the target is dropped by SetTarget(NULL): a NULL target always counts as a change, so the clocks and the miss shots start again as before */
 void CAiTarget::Tick(CEntity *owner, float)
 {
 	/* 0x2e9ad0: a target that is no longer valid or is (now) on the owner's team is dropped */
 	if (IsTargetValid() && (m_target.m_ent->m_team & owner->m_team) == 0)
 		return;
 
-	bool changed = UpdateTarget(NULL, 0.0f);
-
-	if (changed)
-	{
-		m_time_acquired = theMission.m_timer;
-		m_time_visible = theMission.m_timer;
-	}
-
-	m_reset_aim = 1;
-
-	if (changed)
-		m_misses_left = m_miss_count; /* 0x300230 (release) */
+	SetTarget(NULL);
 }
 
 /* @socom-skeleton stub OnSetVisible__9CAiTargetFb */
 /* release 0x2fff60: deviating; the test is IsTargetValid (inline; was the alive flag); coming into sight reloads the miss shots (m_misses_left = m_miss_count) instead of clearing m_first_aim; GetPosW inline */
+/* s2_proto 0x33bf90: deviating; no aim to reset; the layouts' offsets */
 void CAiTarget::OnSetVisible(bool visible)
 {
 	/* 0x2e99e0: the valid target came into or went out of sight: its position and
@@ -253,7 +198,6 @@ void CAiTarget::OnSetVisible(bool visible)
 	if (visible)
 	{
 		m_time_visible = theMission.m_timer;
-		m_reset_aim = 1;
 		m_misses_left = m_miss_count; /* 0x3000a8 (release) */
 	}
 	else
@@ -264,37 +208,49 @@ void CAiTarget::OnSetVisible(bool visible)
 
 /* @socom-skeleton stub ModifyAimDir__9CAiTargetFP6CPnt3Dff */
 /* release 0x2ffe90: deviating; while miss shots are left (m_misses_left, counted down per shot; was: the first shot only, m_first_aim) the error is drawn from 0.85 x max up (was 0.75) */
-void CAiTarget::ModifyAimDir(CPnt3D *dir, float accuracy, float angle)
+/* s2_proto 0x33bda0: deviating; a shot goes straight or wide, no error cone: the first m_miss_count shots always wide, the others straight with the probability accuracy; a wide one misses the aim point by up to 15 to a side and 7.5 to 15 downwards, whatever the distance; the angle is not read */
+void CAiTarget::ModifyAimDir(CPnt3D *dir, float accuracy, float)
 {
-	/* 0x2e9900: the aim error. A new error vector is drawn (ai::MakeNoise, each component
-	 * +-[min, max]) whenever m_reset_aim is set - which this function leaves set (ELF: the
-	 * bit is rewritten 1), so every shot draws one; the release draws the first m_miss_count
-	 * shots after a reload from 0.85 x max up, later ones from 0 (the prototype: the first
-	 * shot at a new target from 0.75 x max). max = angle x (1 - accuracy). The error's z is
-	 * dropped and the sum renormalized. */
-	PNT2D noise = { 0.0f, 0.0f }; /* @1484 (0x4763f0; 0x48e300 (release)) */
-	f32 spread = angle * (1.0f - accuracy);
+	static float miss_width = 15.0f; /* 0x558964 (s2). guess: the name */
+	static float miss_height = 15.0f; /* 0x558968 (s2). guess: the name */
 
-	if (m_reset_aim)
+	if (m_misses_left <= 0 && 0.0f + 1.0f * (4.656613e-10f * (f32)rand()) <= accuracy)
 	{
-		if (m_misses_left > 0)
-		{
-			noise.x = 0.850000024f /* 0x3f59999a */ * spread;
-			m_misses_left--;
-		}
+		m_aim_noise = CPnt3D::zero;
+	}
+	else
+	{
+		m_misses_left--; /* on below 0, as the ELF */
+		f32 dist = m_target.GetRange();
 
-		noise.y = spread;
-		ai::MakeNoise(&m_aim_noise, noise);
-		m_reset_aim = 1;
+		/* without a distance the error before stays */
+		if (!(dist <= 0.0f))
+		{
+			f32 at = -miss_width;
+			f32 span = miss_width - at;
+
+			if (span != 0.0f)
+				at += span * (4.656613e-10f * (f32)rand());
+
+			m_aim_noise.x = at / dist;
+			at = 0.5f * -miss_height;
+			span = -miss_height - at;
+
+			if (span != 0.0f)
+				at += span * (4.656613e-10f * (f32)rand());
+
+			m_aim_noise.y = at / dist;
+			m_aim_noise.z = 0.0f;
+		}
 	}
 
-	m_aim_noise.z = 0.0f;
 	dir->Add(&m_aim_noise, dir);
 	dir->Normalize();
 }
 
 /* @socom-skeleton stub CheckLineOfFire__2aiFPC7CEntityPC7CTargetf */
 /* release 0x2ffca0: deviating; source unchanged; GetPosW inline (the entities' cached +0x1c), no virtual calls */
+/* s2_proto 0x33bb90: deviating; source unchanged; the layouts' offsets, the height set at compile time (0x55896c (s2)) */
 bool ai::CheckLineOfFire(const CEntity *me, const CTarget *target, float radius)
 {
 	/* 0x2e96d0: whether a shot at the target is clear of team mates: walking the shooter's
@@ -302,8 +258,10 @@ bool ai::CheckLineOfFire(const CEntity *me, const CTarget *target, float radius)
 	 * stands within `radius` of the chest-high line to it. No target: clear. ELF: a list
 	 * entry without an entity is dereferenced (kept: the list holds none). */
 	/* @socom-skeleton stub height$1495 */
+	/* s2_proto 0x55896c: deviating; compiler only; the same 18, set at compile time (its guard is gone) */
 	static float height = 18.0f;
 	/* @socom-skeleton stub offset$1498 */
+	/* s2_proto 0x5c1e90: deviating; compiler only; the same offset, its guard at 0x559810 (s2) */
 	static CPnt3D offset;
 	/* port: the ELF's init flag (init$1499) is this function-local flag */
 	static bool offset_init = false;
@@ -344,3 +302,16 @@ bool ai::CheckLineOfFire(const CEntity *me, const CTarget *target, float radius)
 
 	return false;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x525ac8: new; the string "ent_dipool.h", _diPool's constructor in this unit's static initialiser */
+/* s2_proto 0x558964: new; ModifyAimDir's miss_width, 15 */
+/* s2_proto 0x558968: new; ModifyAimDir's miss_height, 15 */
+/* s2_proto 0x559810: deviating; the guard of CheckLineOfFire's offset */
+/* s2_proto 0x5c1d10: new; the record of MultiplayerMsgStrings' destructor */
+/* s2_proto 0x5c1d20: new; MultiplayerMsgStrings */
+/* s2_proto 0x5c1d40: new; the record of _diPool's destructor (the pool stands in seal_sensors.cpp in our tree) */
+/* s2_proto 0x5c1d54: new; _diPool's m_size */
+/* s2_proto 0x5c1d58: new; _diPool's m_max_fire */
+/* s2_proto 0x5c1d5c: new; _diPool's m_max_special */
+/* s2_proto: removed; (0x48e300) the literal of the error cone; (0x48e30c) the guard of CheckLineOfFire's height; (0x522170, 0x522180) places without a name behind its offset */

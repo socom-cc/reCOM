@@ -544,11 +544,8 @@ int CSealCtrlAi::aiSleepingCount;
 /* s2_proto 0x5595f8: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48d9f4 (release)) */
 int CSealCtrlAi::aiSnoozingCount;
 
-/* interim (part 9): SOCOM 2 has no such count; seal_sensors.cpp sets it, nothing reads it */
-int CSealCtrlAi::diCount;
-
 /* @socom-skeleton stub diCount__11CSealCtrlAi */
-/* s2_proto: removed; the count above stands until part 9 */
+/* s2_proto: removed; no such count */
 
 /* @socom-skeleton stub aiDebugEnabled__11CSealCtrlAi */
 /* release: removed; 0x475d64, one byte: the AI debug switch is gone (--aid in the prototype's process_arguments 0x1742e4, read by CTGoto::Begin 0x2bc880; neither in the release) */
@@ -1194,7 +1191,7 @@ AI_STATE CSealCtrlAi::GetAiStateEnum() const
 /* s2_proto: removed; inlined at every use (zseal.h) */
 
 /* release 0x275ed0: new; name: the user's decision, row 115; the top state is of that type and its option flags (+0x8) share a bit with the mask (the second GetAiState is not tested for NULL); ComputeVisibility asks it (GOTO, 1) */
-/* SOCOM 2: removed; inlined, as the one before (zseal.h); interim (part 9): its one use, in ComputeVisibility */
+/* SOCOM 2: removed; inlined, as the one before (zseal.h); its one use here, in ComputeVisibility, is gone */
 
 /* @socom-skeleton body get_valve__11CSealCtrlAiFPCc */
 /* s2_proto 0x2b1860: deviating; two valves are left, "valve_alive" and "valve_aware"; "valve_shot" gone; interim (parts 8, 9): SOCOM 1's two others, which their files still read */
@@ -1202,8 +1199,8 @@ SEAL_VALVE CSealCtrlAi::get_valve(const char* valve)
 {
 	if (valve)
 	{
-		/* 1 and 2 are SOCOM 2's two, 5 and 6 the interim numbers of SOCOM 1's others (zseal.h) */
-		for (u32 i = 1; i <= static_cast<u32>(SEAL_VALVE::VALVE_SHOTAT); i++)
+		/* 0 answers "error" (ELF quirk kept), 1 and 2 are SOCOM 2's two, 5 and 6 the interim numbers of SOCOM 1's others (zseal.h) */
+		for (u32 i = 0; i <= static_cast<u32>(SEAL_VALVE::VALVE_SHOTAT); i++)
 		{
 			if (i == static_cast<u32>(SEAL_VALVE::VALVE_MAX) || i == static_cast<u32>(SEAL_VALVE::VALVE_ERROR))
 				continue;
@@ -1359,27 +1356,11 @@ char * CSealCtrlAi::GetStatusString()
 
 /* @socom-skeleton stub __ct__11CSealCtrlAiFv */
 /* release 0x275350: deviating; the new members built first (m_lookaround: 15, 7, 0, the cells, the counts cleared, the invalid cell; m_stuck: +8, +0, +4, +0xc, +0x18 cleared; the state stack's -1 / 0 at +0xc / +0x10, by their inline constructors); the trigger's sum in float (was double); m_dicipline 1 (value and goal, new); m_do_lookaround (bit 13) and m_deep_sleeper (bit 15) cleared, bits 16-31 by one halfword; no ladder-state byte; m_nearest_enemy_range 1.0 (0x2759c8 (release)); at the end the ladder words' low half and the ladder action cleared, idle again when in ladder mode, a goal of type 3 cleared and the speed 1 (the tail InitAiBrain has too); m_last_mode not set */
-/* s2_proto 0x2b1210: deviating; the members' own first values in SEAL_AI_PARAMS' constructor, the parameters' in CSealCtrl's (interim (part 9): here); no ladder tail; the view range 1000 (was 400); new: the clocks of the last explosive and attack, the last awareness level, the time of the stance, the pushes (m_fudge_goal), the group */
+/* s2_proto 0x2b1210: deviating; the members' own first values in SEAL_AI_PARAMS' constructor, the parameters' in CSealCtrl's; no ladder tail; the view range 1000 (was 400); new: the clocks of the last explosive and attack, the last awareness level, the time of the stance, the pushes (m_fudge_goal), the group */
 CSealCtrlAi::CSealCtrlAi()
 {
 	/* 0x26b1c0. SOCOM 2: the members' own first values in SEAL_AI_PARAMS' constructor */
 	m_group = 0; /* SetGroup(NULL) (part 8) */
-	/* interim (part 9): CSealCtrl's constructor sets them (0x2d33b0 (s2)) */
-	m_aiParams.mask = 0;
-	m_aiParams.accuracy = 0.800000012f /* 0x3f4ccccd */;
-	m_aiParams.courage = 0.600000024f /* 0x3f19999a */;
-	m_aiParams.surrender = 0.200000003f /* 0x3e4ccccd */;
-	m_aiParams.stealth = 0.5f;
-	m_aiParams.training = 0.5f;
-	m_aiParams.visual_sens = 0.800000012f /* 0x3f4ccccd */;
-	m_aiParams.visual_range = 400.0f;
-	m_aiParams.visual_fov = 60.0f;
-	m_aiParams.aware_decay = -0.075000003f /* 0x3d99999a */;
-	m_aiParams.thip_range = 25.0f;
-	m_aiParams.respawn = 0;
-	m_aiParams.target_delay = 0.75f;
-	m_aiParams.target_discipline = 0.5f;
-	m_aiParams.m_veh = NULL;
 	/* ELF: m_navyseal and m_creeping are not set here (InitAiBrain sets m_navyseal, PreTick
 	 * m_creeping); port: cleared */
 	m_debug = 0;
@@ -1751,8 +1732,6 @@ void CSealCtrlAi::InitAiBrain()
 		/* the release no longer seeds the discipline from target_discipline here */
 		SetViewFOV(0.0174532924f /* 0x3c8efa35 */ * m_aiParams.visual_fov * s_fov_scale);
 		SetViewRange(m_aiParams.visual_range);
-		m_vissens.m_value = m_aiParams.visual_sens; /* interim (part 9): SOCOM 2 sets neither here; SensorTick reads them */
-		m_vissens.m_goal = m_aiParams.visual_sens;
 		/* 0x274d84 .. 0x274dd0 (release): new; the skill scale shortens the target delay and
 		 * raises the stealth; a navy seal's training is 1 */
 		m_aiParams.target_delay *= 1.0f / ai_skill_scale;
@@ -1817,7 +1796,7 @@ void CSealCtrlAi::InitAiBrain()
 
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("AI: %s brain: %s range %d fov %d sens %d%% acc %d%% courage %d%% delay %d ms", seal->m_node->m_name,
-		m_navyseal ? "seal" : "enemy", (int)m_visrange.m_value, (int)m_aiParams.visual_fov, (int)(m_vissens.m_value * 100.0f),
+		m_navyseal ? "seal" : "enemy", (int)m_visrange.m_value, (int)m_aiParams.visual_fov, (int)(m_aiParams.visual_sens * 100.0f),
 		(int)(m_aiParams.accuracy * 100.0f), (int)(m_aiParams.courage * 100.0f), (int)(m_aiParams.target_delay * 1000.0f));
 #endif
 }
@@ -1855,7 +1834,7 @@ CAiEvent *CSealCtrl::CreateAiEvent(CAiEvent::EVENT event, float duration, float 
 
 /* @socom-skeleton stub UpdateEventMask__11CSealCtrlAiFv */
 /* release 0x274610: deviating; the mask starts from every type but UNKNOWN (new static 0x48da0c, guard 0x48da10); a SEAL ignores seven more types (POINT, CORPSE, DOOR, SURRENDER, GETDOWN, ALARM, LIGHTSOFF) and skips the sleeper and hostage masks */
-/* s2_proto 0x2b0350: deviating; the masks without SOCOM 1's SURRENDER and GETDOWN */
+/* s2_proto 0x2b0350: deviating; the masks without SOCOM 1's SURRENDER and GETDOWN; interim (part 8): the sleeper's and the seal's keep the two, as long as our CAiEvent has them */
 void CSealCtrlAi::UpdateEventMask()
 {
 	/* 0x26a5b0 (InitAiBrain, SetSleeping, ai::TEAM): which event types the AI hears. A
@@ -2459,7 +2438,7 @@ void CSealCtrl::Dump()
 
 /* @socom-skeleton stub Tick__11CSealCtrlAiFf */
 /* release 0x272750: deviating; an enemy is outmatched only by a valid target in sight within 250 (new static 0x48da44, guard 0x48da48) and, without courage -1, a threat at least twice its courage; a stacked RUSH counts as a reaction; the rush weight 0.5 (was 1.0); the decay rates scale with the skill scale 0x48ca08 (courage -0.3, sight and hearing -0.25, under-fire -0.1; the five rate statics removed), the threat decays at -0.5 and a navy seal's discipline at -3.75; under fire the threshold is compared in float (0x48c9f4), the courage scaled by 0.95 and the shot's position made aware (level 3) before SHOTAT is pushed with flags 0; the aware valve's Debug line gone (@12446 0x451e90 removed) */
-/* s2_proto 0x2add10: deviating; the pushes (m_fudge_goal) die down at 10 a second and are handed to the velocities; an enemy (none of team bit 0x4000000) reacts from a threat as high as his courage (was twice) at awareness level 3 or more, or, fearless (courage -1), to a target in sight within 200; not one fleeing, surrendered or a hostage; under fire 1.5 without a test of the target, the shot's place exact and a cry, else the awareness set; the rates of the decays; no decay of m_vissens (interim (part 9)); the awareness kept in 0 to 1, the range of sight in the parameters; the anims follow the level (UpdateAnimSet) */
+/* s2_proto 0x2add10: deviating; the pushes (m_fudge_goal) die down at 10 a second and are handed to the velocities; an enemy (none of team bit 0x4000000) reacts from a threat as high as his courage (was twice) at awareness level 3 or more, or, fearless (courage -1), to a target in sight within 200; not one fleeing, surrendered or a hostage; under fire 1.5 without a test of the target, the shot's place exact and a cry, else the awareness set; the rates of the decays; no decay of m_vissens; the awareness kept in 0 to 1, the range of sight in the parameters; the anims follow the level (UpdateAnimSet) */
 bool CSealCtrlAi::Tick(float dT)
 {
 	/* 0x268880 (CZSealBody::Tick). The head scan (when the top state allows), the
@@ -2526,7 +2505,7 @@ bool CSealCtrlAi::Tick(float dT)
 			shot->m_pos = m_underfire_pos;
 			shot->m_shooter = m_underfire_shooter;
 			shot->m_setup = 1;
-			CSealCtrl::PlayAiSound(CHRSND_UNDER_FIRE, -1, 0.150000006f); /* interim (part 9): the chance is drawn there */
+			CSealCtrl::PlayAiSound(CHRSND_UNDER_FIRE, -1, 0.150000006f);
 		}
 		else
 		{
@@ -2544,7 +2523,6 @@ bool CSealCtrlAi::Tick(float dT)
 	DecayTick(m_aware, aware_decay, dT);
 	DecayTick(m_courage, -0.200000003f /* 0xbe4ccccd */ * ai_skill_scale, dT);
 	DecayTick(m_visrange, -0.25f * ai_skill_scale, dT);
-	DecayTick(m_vissens, -0.25f * ai_skill_scale, dT); /* interim (part 9): SOCOM 2 has none; SensorTick reads it still */
 	DecayTick(m_audiofactor, -0.25f * ai_skill_scale, dT);
 	DecayTick(m_dicipline, (-0.5f * ai_skill_scale) * (m_navyseal ? 3.0f : 1.0f), dT); /* 0x272f38 .. 0x273034 (release): new */
 	DecayTick(m_targetThreat, -0.5f, dT);
@@ -4903,7 +4881,7 @@ void CSealCtrlAi::SetTargetEntity(CEntity *ent)
 
 /* @socom-skeleton stub SetTarget__11CSealCtrlAiFP7CTarget */
 /* release 0x26c600: deviating; after the change a navy seal chooses its weapon for the target (ChooseWeapon: quiet under hold fire, the quiet penalty once more, auto and burst preferred, by the accuracy at the target's range); any other AI, the first time any AI takes a target of team bit 1, has that seal's unit answer (PlayUnitResponse(19); new static 0x48d9e8) */
-/* s2_proto 0x2a5ea0: deviating; whether it may be attacked in line (not a mounted gun; one that must be taken alive may be); hold fire by its bit; PlayUnitResponse with two more arguments (interim (part 9)) */
+/* s2_proto 0x2a5ea0: deviating; whether it may be attacked in line (not a mounted gun; one that must be taken alive may be); hold fire by its bit; PlayUnitResponse with two more arguments */
 void CSealCtrlAi::SetTarget(CTarget *target)
 {
 	/* 0x2640d0: a different target entity (or none) that may be attacked becomes the target */
@@ -4919,7 +4897,7 @@ void CSealCtrlAi::SetTarget(CTarget *target)
 #ifdef SOCOM_PORT
 		SOCOM_PORT_TRACE("AI: %s target -> %s", m_entity->m_node->m_name, e != NULL ? e->m_node->m_name : "(none)");
 #endif
-		m_target.SetTarget(target, 0.0f);
+		m_target.SetTarget(target);
 
 		if (m_navyseal)
 		{
@@ -6325,7 +6303,7 @@ void CSealCtrlAi::DisownPlayer(bool force)
 		player->SetTeamMask(0);
 		player->JoinTeam(0);
 		theMission.RefreshTeamValves();
-		unit->Notify(seal, (UNIT_MESSAGE)4, player); /* interim (part 9): nobody answers message 4 yet */
+		unit->Notify(seal, (UNIT_MESSAGE)4, player);
 	}
 	else if (!(m_friendly_hits < 0.0f))
 	{
@@ -6703,11 +6681,7 @@ AI_AWARE CSealCtrlAi::GetAiAware() const
 }
 
 /* @socom-skeleton stub PerformCollisionActions__11CSealCtrlAiFv */
-/* s2_proto: removed; out of the class's table; it did nothing. Interim (part 9): until CSealCtrl's goes */
-void CSealCtrlAi::PerformCollisionActions()
-{
-	/* 0x25ffa0: empty in the ELF */
-}
+/* s2_proto: removed; out of the class's table; it did nothing */
 
 /* @socom-skeleton stub PerformReticleActions__11CSealCtrlAiFv */
 /* s2_proto 0x2b2cf0: deviating; compiler only; its place behind the inline functions of the file */
@@ -7544,31 +7518,6 @@ bool CSealCtrlAi::ComputeAimDir(AI_FIREPARAMS &fp)
 	return true;
 }
 
-/* port: the body of CSealCtrlAi::GetFireAccuracy (0x300210 (s2), seal_sensors.cpp, part 9), which is called here. Interim (part 9):
- * goes with it */
-static f32 fire_accuracy(CSealCtrlAi *ai)
-{
-	CZSealBody *seal = static_cast<CZSealBody *>(ai->m_entity);
-	f32 accuracy = ai->m_aiParams.accuracy;
-
-	switch ((u8)seal->GetStance(false))
-	{
-	case 2:
-		accuracy *= 1.5f;
-		break;
-	case 1:
-		accuracy *= 1.25f;
-		break;
-	default:
-		break;
-	}
-
-	if (ai::is_moving(&seal->m_velW, 625.0f))
-		accuracy *= 0.699999989f /* 0x3f333333 */;
-
-	return accuracy * ai->m_dicipline.m_value;
-}
-
 /* s2_proto 0x29f8f0: new; where to look and aim for the shot set up, by its kind (thrown, placed, fired; in line in AttackTick and CAiSDeploy::Tick before), and how well: the weapon's accuracy at the distance (1 when deploying), 0.25 to 1, by the AI's own, 1.2 times for a navy seal, 0 to 1. Whether there is a shot (0x200000) */
 bool CSealCtrlAi::ComputeFireParams(AI_FIREPARAMS &fp)
 {
@@ -7616,7 +7565,7 @@ bool CSealCtrlAi::ComputeFireParams(AI_FIREPARAMS &fp)
 			{
 				f32 weapon = AiStateIs(STATE_DEPLOY) ? 1.0f : CAiWepHint::GetWeaponAccuracy(fp.m_weapon, fp.m_targetDist, false);
 				saturate<f32>(weapon, 0.25f, 1.0f);
-				f32 accuracy = ai_skill_scale * (weapon * fire_accuracy(this)); /* interim (part 9): PerturbAimVector works its own out */
+				f32 accuracy = ai_skill_scale * (weapon * GetFireAccuracy());
 
 				if (m_navyseal)
 					accuracy *= 1.20000005f /* 0x3f99999a */;

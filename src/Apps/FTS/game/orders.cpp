@@ -423,6 +423,84 @@ void *orders_loc_data(const CAiMapLoc &loc)
 	return (void *)(uintptr_t)(((u32)loc.m_mapid << 26) | ((u32)loc.x << 13) | (u32)loc.y);
 }
 
+/* port: interim (until this file is worked for SOCOM 2): the menu's orders and their data are SOCOM 1's, the units take SOCOM
+ * 2's, a FT_TARGET with its data in the unit. A deploy order's item as its target; a place from the menu's list as the data of
+ * the unit that goes there (the fireteam sends Bravo), without one the crosshairs; the three breaches as one, BOMB as SUPPORT */
+FT_TARGET orders_target(CSealUnit *unit, FT_COMMAND *cmd, void *data)
+{
+	switch (*cmd)
+	{
+	case CMD_BREACHBANGCLEAR:
+		*cmd = CMD_BREACH;
+		return TGT_BR_BANG;
+
+	case CMD_BREACHFRAGCLEAR:
+		*cmd = CMD_BREACH;
+		return TGT_BR_FRAG;
+
+	case CMD_BREACHNONECLEAR:
+		*cmd = CMD_BREACH;
+		return TGT_BR_CLEAR;
+
+	case CMD_BOMB:
+		*cmd = CMD_SUPPORT;
+		return TGT_UNKNOWN;
+
+	case CMD_DEPLOY:
+		for (int t = TGT_FRAG; t < TGT_DEPLOY_MAX; t++)
+		{
+			if ((u8)CSealCtrl::GetCommandItem((FT_TARGET)t) == (u8)(uintptr_t)data)
+				return (FT_TARGET)t;
+		}
+
+		return TGT_UNKNOWN;
+
+	case CMD_RUNTO:
+	case CMD_MOVETO:
+	case CMD_STEALTHTO:
+	case CMD_ATTACKTO:
+	case CMD_LEADTO:
+	case CMD_CLEARAREA:
+	{
+		CSealUnit *goes = unit->m_unit_num == 1 ? CSealUnit::GetUnitByTeam(3) : unit;
+
+		if (data == NULL || goes == NULL)
+			return TGT_CROSSHAIRS;
+
+		u32 packed = (u32)(uintptr_t)data; /* orders_loc_data */
+		CAiMapLoc loc;
+		u32 word = 0;
+		memcpy(&loc, &word, 4);
+		loc.m_mapid = (packed >> 26) & 0x3f;
+		loc.x = (packed >> 13) & 0x1fff;
+		loc.y = packed & 0x1fff;
+		goes->SetCommandData(&loc, 4);
+		return TGT_UNIT;
+	}
+
+	default:
+		return TGT_UNKNOWN;
+	}
+}
+
+bool orders_allow(CSealUnit *unit, CZSealBody *source, FT_COMMAND cmd, void *data)
+{
+	if (cmd == CMD_DEPLOY && data == NULL)
+	{
+		/* any item */
+		for (int t = TGT_FRAG; t < TGT_DEPLOY_MAX; t++)
+		{
+			if (unit->AllowCommand(source, cmd, (FT_TARGET)t))
+				return true;
+		}
+
+		return false;
+	}
+
+	FT_TARGET target = orders_target(unit, &cmd, data);
+	return unit->AllowCommand(source, cmd, target);
+}
+
 /* |dx| + |dy| of two cells (the lase target next to the player) */
 u32 orders_loc_delta(const CAiMapLoc &a, const CAiMapLoc &b)
 {
@@ -934,7 +1012,7 @@ void OrdersMenu::RefreshContext(CMD_TABLE *cmd)
 
 		for (int i = 0; (u8)CSealCtrlAi::aiDeployList[i] != 0xff; i++)
 		{
-			if (unit->AllowCommand(player, CMD_DEPLOY, (void *)(uintptr_t)(u8)CSealCtrlAi::aiDeployList[i]))
+			if (orders_allow(unit, player, CMD_DEPLOY, (void *)(uintptr_t)(u8)CSealCtrlAi::aiDeployList[i]))
 			{
 				count++;
 				allowed[i] = 1;
@@ -1190,7 +1268,7 @@ void OrdersMenu::SetupTuples(int col)
 			if (!(mask & cmd->mask) || unit == NULL)
 				continue;
 
-			if (!unit->AllowCommand(ftsGetPlayer(), cmd->command, NULL))
+			if (!orders_allow(unit, ftsGetPlayer(), cmd->command, NULL))
 				continue;
 
 			if (reco_learn_mode && !team_has && col == 0)
@@ -1249,7 +1327,7 @@ void OrdersMenu::SetupTuples(int col)
 				u8 *allowed = new u8[items + 1];
 
 				for (int i = 0; (u8)CSealCtrlAi::aiDeployList[i] != 0xff; i++)
-					allowed[i] = unit->AllowCommand(player, CMD_DEPLOY, (void *)(uintptr_t)(u8)CSealCtrlAi::aiDeployList[i]) ? 1 : 0;
+					allowed[i] = orders_allow(unit, player, CMD_DEPLOY, (void *)(uintptr_t)(u8)CSealCtrlAi::aiDeployList[i]) ? 1 : 0;
 
 				for (int i = 0; (u8)CSealCtrlAi::aiDeployList[i] != 0xff; i++)
 				{
@@ -1541,7 +1619,7 @@ void OrdersMenu::SetupCommandDisplay()
 		CSealUnit *unit = t != -1 ? team_table[t].unit : NULL;
 		bool offer = (u32)team_table[m_selection[0]].team == 32 && cmd->mask == 1;
 
-		if (!offer && (mask & cmd->mask) && unit != NULL && unit->AllowCommand(ftsGetPlayer(), cmd->command, NULL))
+		if (!offer && (mask & cmd->mask) && unit != NULL && orders_allow(unit, ftsGetPlayer(), cmd->command, NULL))
 			offer = true;
 
 		if (offer)
@@ -2241,8 +2319,10 @@ void OrdersMenu::HandleRecoCmd(int, int subject, int verb, int object, char *tex
 
 		if (unit != NULL)
 		{
-			unit->ConfirmCommand(player, tuple->command, text);
-			unit->IssueCommand(player, tuple->command, tuple->data, false);
+			FT_COMMAND cmd = tuple->command;
+			FT_TARGET target = orders_target(unit, &cmd, tuple->data);
+			unit->ConfirmCommand(player, cmd, target);
+			unit->IssueCommand(player, cmd, target, false);
 		}
 	}
 }
@@ -2767,12 +2847,15 @@ unsigned char OrdersMenu::ScrollForward()
 			{
 				u32 num = unit->m_unit_num;
 
-				if (num == 2 || num == 3 || num == 1 || num == 17 || num == 29)
-					unit->ConfirmCommand(player, m_command->command, (char *)&recoResult[4]);
-
 				void *data = m_submenu != NULL ? m_submenu->m_data : NULL;
+				FT_COMMAND cmd = m_command->command;
+				FT_TARGET target = orders_target(unit, &cmd, data);
+
+				if (num == 2 || num == 3 || num == 1 || num == 17 || num == 29)
+					unit->ConfirmCommand(player, cmd, target);
+
 				SOCOM_PORT_TRACE("ORDERS: order %s to %s (unit %u, data %p)", m_command->display, team_table[t].display, num, data);
-				unit->IssueCommand(player, m_command->command, data, false);
+				unit->IssueCommand(player, cmd, target, false);
 			}
 		}
 

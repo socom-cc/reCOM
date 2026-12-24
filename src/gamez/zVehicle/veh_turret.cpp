@@ -1088,7 +1088,7 @@ void CTurret::AcquireTarget()
 			if (!HasValidTarget())
 				SetTarget(NULL);
 			else
-				m_target.UpdateTarget(t, 1.0f);
+				m_target.UpdateTarget(t);
 		}
 	}
 }
@@ -1140,7 +1140,7 @@ void CTurret::SetTarget(CTarget *target)
 	if (target != NULL && m_target.m_target.m_ent == target->m_ent)
 	{
 		target->m_visible = 1;
-		m_target.UpdateTarget(target, 1.0f);
+		m_target.UpdateTarget(target);
 	}
 	else
 	{
@@ -1149,7 +1149,7 @@ void CTurret::SetTarget(CTarget *target)
 		if (m_target.IsTargetValid()) /* 0x396e2c (release) */
 			m_targets.FindTarget(old);
 
-		m_target.SetTarget(target, 1.0f);
+		m_target.SetTarget(target);
 	}
 
 	if (!m_target.IsTargetValid() && m_flags.m_autoscan)
@@ -1190,7 +1190,7 @@ void CTurret::UpdateSightChecks()
 
 			if (d == NULL)
 			{
-				d = _diPool.Acquire();
+				d = _diPool.Alloc();
 
 				if (d != NULL)
 				{

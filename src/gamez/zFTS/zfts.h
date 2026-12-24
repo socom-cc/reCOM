@@ -341,6 +341,7 @@ public:
 
 	bool m_DelayEndMission;
 	bool m_FadingToEndMission;
+	bool m_open_orders; /* SOCOM 2, new: bit 2 of the byte 0x583a24 (s2): CSealCtrl::OnActionButton asks the orders menu to open; OrdersMenu::HandlePadClosed (0x4f3e04 (s2), not written yet) answers and clears it. guess: the name */
 	s32 m_fade_counter;
 	f32 m_next_fade_time;
 	f32 m_wait_before_falling;
@@ -528,6 +529,7 @@ class CCtrlrConfigs
 public:
 	static KEY_STATE GetButtonState(PadBtnFunc::_, const CPad &); /* 0x20a690: a0 = function, a1 = pad (no this); lb of CPad::m_state */
 	static bool IsJumpAndActionShared(); /* 0x20a670: sltiu (0/1) */
+	static bool GetDoubleClick(PadBtnFunc::_, CPad &); /* 0x23d620 (s2), new */
 	static float GetFireButtonPressure(const CPad &);
 	static float GetFwdBackStickPos(const CPad &);
 	static float GetPitchStickPosDilated(const CPad &);
@@ -768,6 +770,7 @@ public:
 	static void ToggleReady(); /* port: static (no this) */
 	static void CheckStateSwitch();
 	static char * GetSOUPString(CZSealBody *, int);
+	static char * GetTauntString(CZSealBody *, int); /* 0x23a900 (s2), new: the persona's five taunts; not written yet (port/compat/lobby_offline.cpp) */
 	static char * GetPersonaName(int);
 	static void ClearPersonaList();
 	static int m_E3IndexFieldID;

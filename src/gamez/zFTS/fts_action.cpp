@@ -359,6 +359,7 @@ CNodeAction::CNodeAction(zdb::CNode *node, CZAnim *anim, CValve *valve, zdb::CTe
 	m_done_count = 0; /* 0x201408 (release) */
 	m_team_mask = (u32)-1;
 	m_reserved_by = CEntity::invalidId;
+	m_orders_menu = false;
 	m_once = false;
 }
 

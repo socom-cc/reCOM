@@ -827,8 +827,7 @@ void CZKit::SetupDetonator()
 	{
 		CSealUnit *unit = CSealUnit::GetUnitByTeam(1);
 
-		/* interim (part 9): the target's AllowCommand takes TGT_CLAYMORE (18) here; ours still takes the item */
-		if (unit != NULL && unit->AllowCommand(m_body, CMD_DEPLOY, (void *)(uintptr_t)(u8)EQUIP_ITEM::CLAYMORE)
+		if (unit != NULL && unit->AllowCommand(m_body, CMD_DEPLOY, TGT_CLAYMORE)
 			&& !HasItem(EQUIP_ITEM::DETONATOR))
 			SetItem(m_num_items, EQUIP_ITEM::DETONATOR);
 	}
@@ -2534,9 +2533,6 @@ bool CZKit::TickExplosives(float dT)
 				CPnt3D from;
 				CPnt3D dir;
 				ThrowVelocity(m_body, release, reach, power, &from, &dir);
-				/* interim (part 9): the target clears the power in CSealCtrl::PreTick (0x2d13a0 (s2)), which still is
-				 * SOCOM 1's here and does not */
-				((CSealCtrl *)thrower)->TriggerPowerReset();
 #ifdef SOCOM_PORT
 				SOCOM_PORT_TRACE("GREN: throw params abort %.2f stand %.1f crouch %.1f toss power %.2f aim %.2f, stance %d, hand %.1f %.1f %.1f",
 					params.m_abort_threshold, params.max_distance_stand, params.max_distance_crouch, params.toss_power_threshold,

@@ -11,11 +11,11 @@ Addresses are SOCOM 2's unless tagged.
 | 4 | `seal_env` | written and checked 2026-12-23 |
 | 5 | `seal_kit` | written and checked 2026-12-23 |
 | 6 | `seal_tasks`, `seal_aifollow` | written and checked 2026-12-23 |
-| 7 | `seal_ai` | SOCOM 1's |
+| 7 | `seal_ai` | in the tree since 2026-12-24, its section and its check are to come |
 | 8 | `seal_aistate`, `seal_aigroup`, `seal_airesponse`, `seal_aievent`, `seal_aiscan`, `seal_ailines`, `seal_aiturret`, `seal_aimoves` | SOCOM 1's |
-| 9 | `seal_unit`, `seal_control`, `seal_sensors`, `ai_target` | SOCOM 1's |
+| 9 | `seal_unit`, `seal_control`, `seal_sensors`, `ai_target` | written and checked 2026-12-24 |
 
-The module has no row in `stage4-modules.tsv` until all nine parts are done.
+The module has no row in `stage4-modules.tsv` until all nine parts are merged; the coordinator adds it.
 
 Second agent (part 1, 2026-12-23): one fault, shown by running: a freed hostage who was told to hold a second time went on following (SOCOM 1's step back to the restrained state was
 dropped, the new hostage state cannot be reached yet); corrected (interim, `OnCommand`; `t1` shows that one call
@@ -29,9 +29,9 @@ From the notes of the other modules and from part 1. Every member, slot, enumera
 its part; whoever writes the part takes them out. A member that SOCOM 2 has is at its place in the header with a comment `/* +0x... (s2) */`.
 
 **All parts**
-- `m_movespeedmod` is gone in SOCOM 2: damage does not slow a seal. It is always 1 and has one reader left, `seal_control.cpp` (9). (`m_encumbmod`, `m_damagemod`, `m_retmods` went with part 4.)
-- Hold fire is a bit of the AI (`m_hold_fire`), not a valve. `SetHoldFire` and `InitAiBrain` write both; the readers of `m_valve_holdfire` are in `seal_ai` (7),
-  `seal_aievent` (8) and `seal_unit` (9). `m_valve_shotat` and the two enumerators go with them.
+- `m_movespeedmod` is gone (parts 4 and 9): damage and load do not slow a seal in SOCOM 2. (`m_encumbmod`, `m_damagemod`, `m_retmods` went with part 4.)
+- Hold fire is a bit of the AI (`m_hold_fire`), not a valve. `SetHoldFire` and `InitAiBrain` write both; the readers of `m_valve_holdfire` are in `seal_ai` (7).
+  `m_valve_shotat` and the two enumerators go with them.
   A script that sets "<node>_valve_holdfire" by name changes the valve only, while `AllowCommand` reads the bit.
 - `PlayRemoteMsg(seal, message)` is still called straight by zFTS's message handler; the target calls `SendRemoteMsg` (0x31d1a0), which is written.
 
@@ -50,7 +50,7 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 
 **Part 6** (`seal_tasks`, `seal_aifollow`): done but for these points, which wait for others (more under "Part 6", "Interim").
 - The general commands `NVG_NOISE` (0x52) and `EXECUTE_ACTION` (0x55, 0x22c950), and the numbers from 0x3b on: zFTS.
-- `CTComm::Tick`: the messages come with part 9 (`PlayCommandMsg`). `CTComm::Parse` knows SOCOM 2's names of orders only: a text script with an old one gives no record now.
+- `CTComm::Tick`: `CTComm::Parse` knows SOCOM 2's names of orders only: a text script with an old one gives no record now.
 
 **Part 7** (`seal_ai`)
 - `CheckSleep` (0x2ab3b0) is the only reader of the region and the teams that `SetSleepRegion` stores; not written yet. `CheckUseVehicle` (0x3409e0), called by `PreTick` (0x2abef0), acts on role 2; only declared.
@@ -92,31 +92,13 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
   and `Find` (0x33f8c0), until then a group is done at once and nobody is moved; `m_setup = 1` in `CTMacro::Tick`; `SetDefaultLookParams`' second argument in `SetLookTarget`.
 - From part 3: `CAiSHostage::Tick` counts the restraint (0x33516c, `IncrRestrained`, `IncrHostagesRestrained`); the line in `ExecuteAction_ApplyRestraint` (`seal.cpp`) goes then.
 
-**Part 9** (`seal_unit`, `seal_control`, `seal_sensors`, `ai_target`)
-- **C4** (part 5's check): `OnActionButton` (0x2ce500) places it: `CanFire`, `HasItemWithAmmo(0x97)` (0x2ce698), `m_reticle_distSq` < 396 (0x2ce6a8), the node under the reticule `IsAlive(GetC4Damage())` (0x2ce6e4), then
-  `HandlePlacingExlosive(C4, 1.0, 0.2)` (0x2ce72c); `PerformProximityActions` offers it (0x2cf0f0, 0x2cf13c). Ours has the satchel only, and the weapon menu refuses C4 as the target's does: until then nobody can place it.
-- **Hot swap** (part 5's check): the two buttons (`PreTick`, 0x2d0af8 to 0x2d0c38) ask `isSelectableItem(slot)` and slot <= `GetNumItems`, else the error sound; the second is dead while the byte 0x5596d0 is set. Ours asks nothing, and slots close
-  up in SOCOM 2, so a stored slot can come to mean a launched grenade or C4.
-- **The reload button** (part 5's check): `SetReloadDelay(-1.0, false)` (0x2d1164), after the weapon's own delay and in place of a running one after a shot; ours calls `Reload()` at once, which is refused while such a delay runs.
-- `TickAimPitch` (0x2cff78 to 0x2cffe0): the pitch between -1.4 and -0.1 outside a net game when `m_remote_state` is not 1 (so not for a living player, if that member is set for him).
-- From part 2: `FindValidReticleGotoLoc` is gone in the target; `seal_unit.cpp` (2086) and the orders menu (`orders.cpp`) still call it. `OnActionButton` (0x2ce500) starts the victory dance (`PushVictoryDance` 0x2bac80);
-  `CSealCtrl::PreTick` (0x2d01d0) is the second caller of `CanDiveToProne`.
-- `CSealUnit::IssueCommand` (0x31e080) and `AllowCommand` with an `FT_TARGET`. Then `OrderTarget`, `SealAllows`, `OrderSeal`, `IsMoveOrder` (`seal_unit.cpp`) go, and with them the
-  interim orders `CMD_BREACHBANGCLEAR` to `CMD_MP_SOP7`. `OrderSeal` is used by zFTS too.
-- `CreateSinglePlayerUnits` (0x321290) also makes unit 18, the escortees with team bit 0x40000; ours does not, and `OnCommand`'s HOLDPOS calls `GetUnitByTeam(18)->SealJoinUnit` for such a one.
-- `SetFormation` (0x3202c0); `CanDeployAtAction` (0x320e20) beyond its first tests; `m_hold_up`, `m_leader_target`; `ActionAvailable`'s bits 18 to 21; `PlayCommandMsg`; `VoiceHandSignal` by commands.
-- `PlayUnitResponse` (0x31fc90) answers bool, takes a chance, picks a random member; `PlayHudResponse` (0x31fc20).
-- `CanUseTurret` (0x2e2880), `AimAt` (0x340608), `HasValidTarget` (0x304cdc): until then nobody can man a turret, `m_mounted` is never set. `UpdateLocalSeal`'s second argument: from zFTS.
-- `CSealCtrl::ComputeVisibility` (0x33cc40): smoke and fog do not count; the one between two cells is gone; the characters' own by `CAiVisibility` (0x33c660), concealment once a
-  frame. `GetFogVisibility`'s body stands in `seal_sensors.cpp` as a helper. `m_vismap`, `m_vissens` go. `SensorPreTick` (0x3015a0, 0x302600) and `SensorTick` (0x300e10) write the rate `m_aware`.
-- `CAiTarget` (0x33bda0, constructor 0x33c5a0): the aim error is an offset of up to 15 sideways and 9 to 18 down, and straight with the probability `accuracy`; `m_time_set`;
-  `m_reset_aim` and `m_targeted` are interim. `AddNoise` at the target.
-- From part 6: `g_bControlsEnabled` (0x558274) is written by `ai::STOPALL`, but `CSealCtrl::PreTick`, `Tick` and `PostTick` do not ask it yet. The unit's places for its followers (`RefreshFollow` 0x320410): `OrderSeal` puts SOCOM 1's offset on the follow
-  state after the order, which gives every follower the first place of the formation. `m_hold_up` has no reader left.
-- `PreTick` (0x2d13a0) clears the trigger power after a player's throw; until then `TickExplosives` does. `AllowCommand` for the detonator takes TGT_CLAYMORE (18); `SetupDetonator` still gives the item.
-- `TickAimPitch` (0x2cfbc0) sets throttle 3 (0x2cfe3c, 0x2cfedc). The controller's interim members; the slot `PerformCollisionActions` is gone.
-- From part 3: the controller holds its two pickups as pointers (`CurrentPickup` 0x28a0a0, `CurrentPickupSecondary` 0x28a090; ours looks them up by id); `CSealCtrl::PreTick` clears `m_recreated` (0x2d0650); `UseTurret` (0x28b980) has no caller yet, nor `DismountTurret` from the action button: `OnActionButton` calls them at 0x2ceb94 and 0x2cebc4.
-- With the first caller of `UseTurret` the interim opacity of `SetCurZoomState` shows: `DismountTurret` calls `SetFade(1, 1, 1)` as the target does, and in first person the player's own body then comes in. End both together (see Apps/FTS, the own body).
+**Part 9** (`seal_unit`, `seal_control`, `seal_sensors`, `ai_target`): done but for these points, which wait for others (more under "Part 9", "Interim").
+- `FindValidReticleGotoLoc` is gone in the target; its last caller is the orders menu (`orders.cpp`, 962 and 1363; Apps/FTS), its body stands in `seal_body.cpp`. The menu still offers SOCOM 1's orders `CMD_BREACHBANGCLEAR` to `CMD_MP_SOP7`: `orders_target` there turns them into
+  SOCOM 2's; the enumerators in `zai.h` go with it.
+- `ActionAvailable` sets bits 18 to 21 (C4, man and leave a turret, victory dance); the HUD's `CActionTxtrMachine` has 18 entries and shows none of them (Apps/FTS). The button does what the HUD has selected, so the HUD's tick selects these four without a picture (`hud_actionbitmap.cpp`, interim), at the
+  places of the target's list (0x4dfa90): 19, 20, 11, 10, 12, 7, 16, 1, 2, 13, 18, 17, 3, 4, 5, 6, 8, 9, 14, 15, 21.
+- Turrets: the player's button calls `UseTurret` and `DismountTurret` (0x2ceb30, 0x2cebc0). The AI's state (`CTurret::AimAt` called at 0x340608; 8) and the network's answer (zFTS) are still to come.
+- `UpdateLocalSeal`'s second argument, the bodies of `SetRadioChannel` (0x239a70) and `GetTauntString`: zFTS. `m_open_orders` is set by the action button; its reader (0x4f3e04) and the place that clears it (0x4f3f7c) are the orders menu's (Apps/FTS).
 
 **Others, because of part 1**
 - zFTS: `CNodeAction::Open` (0x22d510) reads the action's teams and once-only bit (`m_team_mask`, `m_once` keep the constructor's values until then). `AiOrdersPacketHandler` (0x2332b0) takes a target
@@ -133,7 +115,9 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
   scope too (0x4d6108 to 0x4d6328; only a blocked reticule skips it), and C4 is coloured by distance < 396 (0x4d6378); ours skips type 5 and asks `IsAlive` only.
 - Apps/FTS and zFTS, because of part 3: the types of a compass mark from 8 on move by two (`Interim` of part 3). zFTS: `RequestTurret` (0x23e540), `UpdateLocalTurret` (0x23e550), what `NetworkPlayerCreate` (0x289760) reads. Apps/FTS: `SetLensEffect(1)` (0x4b4a10), the own body in first person, the rest of `CMPExitState::Init` (0x4e3b00).
 - Apps/FTS, from part 3's check: `CameraZoom::HandleNewZoom` calls `UpdateTurretScope` (0x288510, at 0x4b5130), which nobody calls in ours. The second loop of `CMPExitState::Init` (0x4e40f0) leaves the seals' statistics alone; ours resets them.
-- Respawn by the button (0x2cdd70) also wants the dead player's node at opacity 0 (0x2cdee4, the node's +0x9c). Nothing in ours fades a dead player; who does it in the target is not settled (0x212ac0, 0x2d0cb0, 0x2d0d14 write that member).
+- Respawn by the button (0x2cdd70) wants the dead player's node at opacity 0 (0x2cdee4): `CSealCtrl::OnDeath` (0x2d2d80) fades him in 10 seconds. zFTS sets `m_allow_respawn`.
+- From part 9's check. Apps/FTS: `CZHudMissionCams::PlayCamera` (0x4e8ce0) and `CleanupCamera` (0x4e9210) switch the player's controls off and on (`SetControlsEnabled`); ours leave them on during a mission's camera. zFTS: the packet of an order has
+  8 bytes, commander and target 16 bits wide, the order at +4 (0x23340c, 0x233328); ours 5 bytes with 8 bits, the same at both ends (`fts_remote.cpp`).
 
 # Part 1: layouts, declarations, shared numbers, and nine files
 
@@ -414,7 +398,6 @@ the launcher gear and the anim sets "launcher" and "turret"; the compass picture
 
 - Part 7: the stuck record's levels. SOCOM 2 counts them anew (1 a seal, 2 a cell, 4 a wall; ours 4, 1, 2), so `PostComputeNextPosition` asks for ours; `UpdateCell`'s fourth argument. `CreepTick`'s second argument. `InitAiBrain` sets +0x270 already (one line, forced; see "Checks").
 - Part 8: `ExecuteAction_ApplyRestraint` counts the restraint; the target leaves it to `CAiSHostage::Tick` (0x33516c).
-- Part 9: `CurrentPickup` and `CurrentPickupSecondary` hold a pickup in the target, an id in ours. `m_recreated` is cleared by `CSealCtrl::PreTick` (0x2d0650). Nobody calls `UseTurret` yet (`CanUseTurret`, `ActionAvailable`).
 - zFTS: `CZTurretState::RequestTurret` (0x23e540) and `UpdateLocalTurret` (0x23e550): in a network game nobody gets a turret. `CMission::Read` (0x2237f0) and the four words of the night vision. `UnpackStats` (`fts_net_seal.cpp`) has SOCOM 1's packed stats.
   `NetworkPlayerCreate` takes the type's name and the team from where SOCOM 1 had them (the target: the net game's +0x124, the static 0x5593f4). `CMission::DecrementTeamValves` has no caller left. The numbers of a compass mark (below) come from zFTS as well.
 - Apps/FTS: a compass mark has 36 types in SOCOM 2 (10 "ABLE", 11 "BRAVO", 9 hostile, letters from 12), ours 34. All types from 8 on move together, in the pictures, the maps' numbers and zFTS; so ours keeps 8 and 9 for the two, and the hostile mark is made with type 0 and switched off.
@@ -579,7 +562,7 @@ No marks but those named above.
 - zFTS: `fts_net_seal.cpp` sends and takes each region's health as a share of 255 (was a level of damage: both ends changed together), `HandleKiller`'s second argument; `fts_action` (`m_elevation`); `fts_mission.cpp` (`DestroyAimAnims` out);
   `fts_net_persona.cpp`, `zNetwork/znet.h` (`OnSealTeam`).
 - `zIntersect/zintersect.h`: `CZSealBody` may read a polygon's points. `zCharacter/zchar.h`: the start values of three eye members, which the target's initialiser sets (0x54ce90).
-- Removed from `zseal.h`: `m_encumbmod`, `m_damagemod`, `m_retmods`, `m_on_ladder`, the declarations of the functions that are gone. `m_movespeedmod` stays, always 1, for `seal_control.cpp` (9).
+- Removed from `zseal.h`: `m_encumbmod`, `m_damagemod`, `m_retmods`, `m_on_ladder`, the declarations of the functions that are gone. `m_movespeedmod` went with part 9.
 - Test hooks that no longer compiled (corrected after the merge): `teamhud/hook_th.cpp` line 250 (`DamageBody` is `DamageLocation(damage, 1.0f, DAMAGE_LOCATION::BODY)`), `win/hook_win.cpp` line 263 and, with
   `SOCOM_HOOK_KILLER`, `death/hook_death.cpp` line 65 (`HandleKiller` has a second argument, `false`), `states/hook_states.cpp` line 430 (`HandleStunDamage(EQUIP_ITEM::FLASHBANG, &blast, &strength)`, the strength a float of 0 to 1).
 
@@ -629,7 +612,7 @@ Map rows of the file: 166 functions (116 deviating, 39 new, 9 removed, 2 exact) 
 against them at the end. Ghidra not used.
 
 Second agent (part 5, 2026-12-23): no difference in `seal_kit.cpp`. One loss at the seam to part 9, read: C4 cannot be placed any more (the weapon menu refuses it as the target's does, and the action button, by which the target
-places it, does not know it yet), and two seams of the player's buttons were missing in the list; all three stand first under "Part 9" now. With SOCOM 1's data nobody has a weapon, so nothing is lost in play today. Run with objects
+places it, does not know it yet), and two seams of the player's buttons were missing in the list; part 9 has done all three. With SOCOM 1's data nobody has a weapon, so nothing is lost in play today. Run with objects
 of its own: 152 functions with 12 fresh seeds each, only the known endless `SetItemWithAmmo` differs; 60 sequences; 52 sequences of whole frames with the trigger pressed, held and let go, 8725 calls, 0 differ (few shots: 23, and 7 throws); the
 constructor over other garbage. Read: reload delays, `PickupAmmo` with its message, `SetCurReticule`'s argument at all callers, every item number written as a literal, the respawn, the closing up of the slots. Not compared: the body's and the
 controller's answers (stand-ins), a death in the middle of a throw, who frees nodes and sounds over a whole mission.
@@ -693,8 +676,8 @@ A box of more than eight entries: the pickup request has room for eight (`fts_ne
 
 ## Interim, and who ends it
 
-- The trigger power after a player's throw and the detonator's `AllowCommand` (part 9): each has a comment in the source and stands in its part's list above.
-- `m_reticle_distSq` is written by `UpdateColor` of the HUD, as in the target; `OnActionButton` asks it for C4 (part 9).
+- The trigger power after a player's throw and the detonator's `AllowCommand`: done with part 9.
+- `m_reticle_distSq` is written by `UpdateColor` of the HUD, as in the target; `OnActionButton` asks it for C4 (part 9, done).
 
 ## Touched outside part 5
 
@@ -842,3 +825,144 @@ Every place says `interim` and names the part that ends it; the lists above have
 - Not run in PCSX2: neither the followers in the game nor a script of SOCOM 2.
 - The two test hooks above.
 - `AcquireRemoteAi` (`seal_ai.cpp`) sets the master of a remote follower as before; `StateTick`'s new leash (0x329b3c calls `SetFollowMaster(m_leash)` and pushes FOLLOW) is part 8's.
+
+
+# Part 9: the units, the player's control, the senses, an AI's target (`seal_unit`, `seal_control`, `seal_sensors`, `ai_target`)
+
+Second agent (part 9, 2026-12-24): no difference in the four files. Two faults at the seams, read, both corrected: the HUD's list of actions ends at 17, so C4, the turrets and the victory dance were never selected and the button could not do them;
+and a player killed in first person had the opacity 0 already (the interim hiding), so his fade never started, the next zoom step made him opaque, and he could not have come back in a net game (`SetCurZoomState` starts the fade then).
+Read whole beside the target: the player's `PreTick` with the 69 instructions no test reached, `OnActionButton`, `PerformProximityActions`, `TickAimPitch`, the unit's `IssueCommand`, `Tick` and formation, both `ComputeVisibility`,
+`SealAiPostTick`, `CAiTarget`. Run with fresh seeds: all six tests, 0 differ. Read only: dead, menu open and controls off in the sequences. Not compared: every caller of every changed function, the sizes of the net messages beside the order's.
+A pad that reports no pressure gives no change of stance by TRIANGLE, in the target too.
+
+Joined with part 7 (2026-12-24): `PlayAiSound` answers and takes event and chance in both controllers; `m_vissens`, `diCount`, `PerformCollisionActions` and the parameters set twice are gone; a throw's pickup goes by `SetPickup`.
+
+Map rows of the four files: 131 deviating functions, 94 new, 19 exact, 35 removed, and their data. Every deviating and new function was read in the instructions of `s2_proto.elf`. Ghidra read-only.
+
+## What SOCOM 2 changed
+
+**The player's buttons** (`CSealCtrl::PreTick` 0x2d01d0).
+
+| Button | SOCOM 1 (what ours did) | SOCOM 2 (what ours does now) |
+| --- | --- | --- |
+| Action | what the reticule or the surroundings offer, short or held | the same; new: C4 (18), man a turret (19), leave it (20), the victory dance of a network game (21); a node's action also asks for the team and `IsAvailable`, or opens the orders menu; nothing for 0.75 s after a menu |
+| Action held, pad left / right | anim commands 3 / 2 | the same |
+| Jump | a jump unless the HUD's first action is selected | gives way to the reticule's action (13), the satchel (17) and the MP bomb (7), and asks `CanDoAction(11)`; shared with Action as before |
+| TRIANGLE | one click a stance down, two up | by pressure. Light (under 0.3, when it is let go): stand to crouch, crouch to stand, prone to crouch. Hard (0.3 or more, at once): stand and crouch to prone, prone to stand; standing and running he dives (`CanDiveToProne`) |
+| pad up, down | zoom in, out | the same (behind a turret's thermal scope the new state 2) |
+| pad left, right | peek by pressure | the same |
+| Reload | `Reload()` at once | `SetReloadDelay(-1.0, false)`: after the character type's delay, in place of a running one |
+| Fire mode | the next mode | a double click, or 0.4 s held (`HandleFireModeButton`, new); with the option `bFireModeSwapped` at once |
+| Swap weapon 1, 2 | the stored slot | only a slot that is there and may be chosen, else the error sound; the second not when the option gives the button to the voice |
+| Aim mode | let go with the stick at rest: the pitch goes back to the middle | the same |
+| Fire | trigger; for a grenade the power of the throw | the same; the power is cleared when the throw is over |
+| sticks | throttles 0 to 2, pitch | the same without `m_movespeedmod`; the pitch's speed goes to throttle 3, and a mounted seal's own pitch stays |
+| nothing for 60 s | nothing | his unit asks what the matter is (`CHRSND_PLAYER_IDLE`); not in a network game |
+
+`SetControlsEnabled` (ai::STOPALL) switches `PreTick`, `Tick` and `PostTick` off. In a network game a dead player who may come back fades out in 10 seconds (`OnDeath` 0x2d2d80: `SetFade(0.0, 0.1, 2)`; the button brings him back once he is at 0, `PostMortemPreTick` 0x2cdee4). The writes at 0x2d0cb0 and 0x2d0d14 are not his: they are
+the carried body's, hidden while the carrier looks in first person. A player who falls out of the world goes back, stands still while the cable is out, and is faded in when he comes back (`m_recreated`).
+`TickVictims` and `TickPickups` look through the whole list and keep the nearest. The limits of the prone aim tilt with the ground. A flash bang gives an animation, not a flash of the HUD.
+
+**The units.** 196 bytes. An order carries its `FT_TARGET`; the pointer that goes with it (an action's node, a point) is kept in the unit (`SetCommandData`, `GetCommandData`). `IssueCommand` (0x31e080) sends the radio units of a network game to `PlayCommandMsg` (0x31bd30). ACTION is one AI's, also one of a unit below; REGROUP makes Able follow
+and Bravo take the end of the player's trail; one BREACH. Unit 18 holds the other escortees (team bit 0x40000).
+The formation is the unit's: `RefreshFollow` (0x320410) gives each follower the next place (`GetFormationOffset` 0x3205e0) when somebody joins, leaves or dies; `SetFormation` only says "follow". `Notify` goes to the whole tree from its top unit, with a new message 4 (go after this one). `PlayUnitResponse` (0x31fc90) takes a chance and draws among all members, those
+of the units below included, and answers. A member's death in the units 1 to 3 is called out by any of the three. A new unit's two pointing directions are (0, 0, -1). The spoken confirmation is named by the leader's handle, the order and its target.
+A node's action has its direction the other way round (`CanUseAction`, `CanDeployAtAction`, `SetupActionCommand`).
+
+**The senses.** What is seen is a number from 0 to 2 per target (`m_visibility`), at 1 it is seen; it goes up by what the sight line gives per second (`m_aware`, which can be negative: one who cannot be perceived loses 0.15 of what is seen of him per second, a blocked line takes 1 x `visual_sens`; a turret always 0.15). `visual_sens` counts twice, in `SensorTick` and in `ComputeVisibility`, as in the target. `CSealCtrl::ComputeVisibility` (0x33c660) is a function without a receiver now, with `CAiVisibility`'s factors: distance, speed, stance, how well he is seen already, the
+concealment of his place (light and cover, once a frame), the cover along the line. Fog, smoke and the viewer's own experience count no more. A turret sees by the same function (`CTurret::ComputeVisibility` 0x33cae0).
+How much a target counts is `GetSightingScore` (0x33d150): within 1000, more for an enemy who is hostile or faces him, less from above, negative for a friend. The sight lines come from `CDiPool`, a class of its own with a free list (`ent_dipool.h`).
+SEALs also notice an enemy behind them within 100. No enemy starts at a sight any more; every AI calls out each time one comes into sight; an enemy seal turns hostile within 250 when his AI rushes. Nobody is told to step aside from here (`CAiStuck::UpdateSeal` does it, part 7). Pickups are looked for in one walk (`SensePickups` 0x302100): a live grenade, an ammo box or a weapon he can use.
+The controller stands before the body in the frame (the table in part 3): `UnitTick` 0.8, `ai_pre_tick` 0.9, his `PreTick` out of `entity_pre_tick` 1.0, his `Tick` at the head of the body's at 4.6, his `PostTick` at the end of the body's at 6.0. He reads the place the node had at the end of the last frame (`m_posW`), never this frame's `dpos` or `m_next_velw`.
+The windows that decide who scans, looks around or falls asleep are a task of their own, `SealAiPostTick` (0x302f60, at 10.7, after `ai_post_tick`).
+
+**The AI's target** (`CAiTarget`). No threat, no "reset aim". A shot goes straight or wide: the first `m_miss_count` always wide, the others straight with the probability `accuracy`; a wide one misses by up to 15 to a side and 7.5 to 15 downwards, at any distance. `GetFireAccuracy` (0x300210): crouched 1.25, prone 1.5, moving faster than 25 0.7, times his discipline.
+
+## Which data it can load
+
+- The confirmations: "SND_01_FOLLOW", "SND_01_DEPLOYFRAG" are SOCOM 2's; SOCOM 1's data has "SND_BRAVO_1_WILL_FOLLOW" and none is found there, so nothing is said.
+- The persona's radio lines: SOCOM 2 has five more (48 to 52) and five taunts. The flash's anims "blindplayer01" to "03" and the victory dance are in SOCOM 2's archives.
+- C4, the turrets, unit 18's hostages, the actions' directions and extra cells: from SOCOM 2's maps, rosters and kits. With SOCOM 1's maps the turned directions send a seal to the wrong side of a door, and (part 7: no `reverse_ladder_dir` any more) of a ladder.
+- The senses need nothing new: `SEAL_AI_PARAMS` has its values from the roster or its constructor.
+
+## Interim
+
+- The own body in first person: `SetCurZoomState` (`seal.cpp`) hides it as SOCOM 1 does; what hides it in the target is Apps/FTS's. `DismountTurret` fades the body in (`SetFade`), and with the turret's button that can happen now, so `CZSealBody::PreTick` keeps the player's opacity at 0
+  while a fade runs outside third person (one step, marked; read, not run: `seal.cpp` was not in this part's emulator). It goes with the other.
+- `CSealCtrl::PlayAiSound` keeps `(sound, bool)` and no answer until part 7 has its three arguments. The body it gets then: he speaks when `chance >= 1.0` or `rand() * 4.656613e-10 <= chance`, `PlayAt` answers, `PostSoundEvent(event)`. `SealSays` (`seal_unit.cpp`) answers true for it; `EnemyCallout` draws against the chance 0 itself.
+- `CSealCtrlAi::PreTick`, two calls of part 8's `CAiGroup`, both read in the target: `GetGroup` (0x3034bc, after `m_nosnooze` and the mode 7: who has a group stays awake), ours asks `m_group != 0`; and `TickAll(dT)` (0x303cd4, the last thing it does, after the three counts of the frame are cleared), ours has a comment there.
+- The sight lines of the events (8), which SOCOM 2 does not have: `CSealCtrlAi::SensorTick` reads and clears `m_eventQueue.m_diRequested`, and of each event handle reads `m_state` (waits for 2) and `m_data` (the pool's request) and writes both (1 and 16 for "not seen", 3 for "seen", `m_data` 0). `RegisterCanSee` fills the handle's word it is given.
+  Only `HandleEvent` in `seal_aievent.cpp` starts this. When part 8 has no writer left, the block in `SensorTick`, `RegisterCanSee` and the three members go together; what remains of `SensorTick` is the target's (0x300830).
+- `SensePickup`, `CheckWeaponPickup` and `CheckAmmoPickup` write the state's members (7, 8: `SetPickup`).
+- `AddBreachMember` copies the hold fire bit, `SetHoldFire` still writes the valve too (7).
+- The voice channel (`SetRadioChannel`), the turned-off sending in `UpdateLocalSeal`'s second argument, `GetTauntString`: zFTS.
+- `sleep_range` and `GetTopUnit` are defined in `seal_ai.cpp` (7).
+
+## Guesses
+
+- Names: `g_bControlsEnabled`, `turn_look`, `use_piecewise`, `aim_recentre_state`, `DumpLists` (0x31cb80, its print is compiled out), the statics of `GetFormationOffset`, `IsHostUnit`, `vis_gain`, `vis_loss_rate`, `diNonVolCountLine`, `behindSquaredThreshold`, `pickupMaxTime`, `flinchTime`, `knownBoost`, `nominal_zoom`, `point_radius`, `miss_width`, `miss_height`, the members of `CDiPool::dir`.
+- That SOCOM 2's AI maps have the actions' directions the other way round: read from three functions that all changed alike; shown by the second agent on the maps of mission M51: the 14 door and breach actions of four maps all point away from the extra cells 0 to 2 and towards 3 to 5 (one of the 42 cells the other way, one across). So no guess any more.
+- `use_piecewise` (0x5596e0) and `turn_look` (0x5596dc) are switches that nothing sets.
+
+## Quirks of the target kept in the source
+
+- `ComputeVisibility` and `OnSetTargetVisible` stand in two units there and each has its own `diNonVolCount`: the one that is counted is not the one that is asked, so with an answered line `m_dirty_di` is always clear (`diNonVolCountLine`).
+- `PushAiState` and `ClearAiState` of a unit never reach the units below. In `GetFormationOffset` the kind of formation is not read, the third and the fourth place are the same.
+- An ammo box that he does not want ends the walk over the pickups. `EnemyCallout` without a listener speaks with the chance 0, that is never. `IssueCommand` for a radio unit: a line that an escortee follows is sent twice.
+- `TickVictims`: once there is a victim, only live entities are looked at. A turn alone, or a step aside alone, does not count as input for the 60 s.
+- `SensorTick` asks whether the target is valid and drops the answer; both screen offsets go to the camera's y; a CLEARAREA answers false.
+- Where the target reads through NULL (a missing Bravo or Able, no seal under the reticule, an empty unit) the source says so. Ours tests in `VoiceHandSignal`, in `AddBreachMember` and for the escortee who joins a unit without seals (the target gives the order with a pointer out of the list's end; ours lets him join without one).
+- Not kept: `PlayUnitResponse` on a unit without seals divides the draw by 0.
+
+## Where the source stands apart from the map
+
+- 0x31f730, paired with a `Reset`, is `CAiState`'s constructor; 0x3209c0, named `BREACH_MEMBER::operator=`, is `CAiState`'s copy; 0x521e48, paired with `__RTTI__11CParticleEx`, is the middle of the string "flash_lightmap".
+- `CDiPool::Alloc` (0x3007b0) is the free list's own function (its `this` is `m_free`); the pool stands in `ent_dipool.h`, `SetIntersectCharacters` in `zintersect.h`.
+- `RegisterCanSee` has a mark `removed` and stays, interim.
+
+## Changed in the layouts of part 1
+
+- `CAiTarget` (+0x30) is one bit `m_targeted` and unused bits, not `m_threat`; its interim `m_reset_aim` and `m_targeted` at the end are gone. This contradicts part 1's layout: 0x33c5a0, 0x33c340.
+- `CZSealBody` +0x1058: bit 2 is `m_aim_point_valid` (0x3004b0). `CSealUnit`: the order's data, the refresh flag, the formation. Out of `zseal.h`: the vis map and what filled it, the pressure readings, `PerformCollisionActions`, `ComputeThreat`, the interim orders and `OrderSeal`.
+- `ent_dipool.h`: `CDiPool` as SOCOM 2's.
+
+## Touched outside part 9
+
+- `zEntity/ent_dipool.h`: `CDiPool` (above); the marks of its functions stand at the end of `seal_sensors.cpp`. `zIntersect/zintersect.h`: `SetIntersectCharacters` (0x33d8c0), its mark there too. `Apps/FTS/state/st_core.cpp`: the task "ai_posttick" (10.7) is added and removed with the others, as in the target.
+- `zFTS`: `CCtrlrConfigs::GetDoubleClick` (0x23d620), `CNodeAction::m_orders_menu` (the constructor clears it; `Open`, which reads the word `tcm`, is zFTS's), `m_open_orders`, the declaration of `GetTauntString`; `AiOrdersPacketHandler` gives the order straight to the seal, without SOCOM 1's point; `IssueCommand` with `TGT_UNKNOWN` for NULL in
+  `fts_network.cpp`, `seal.cpp` (two) and `seal_tasks.cpp`. `port/compat/lobby_offline.cpp`: `GetTauntString` gives no text.
+- `seal.cpp` (3): `m_movespeedmod` out of the constructor and of `zseal.h`; the interim step in `PreTick` ("Interim"); the comment at `CurrentPickupSecondary` (the controller holds ids in the target too: 0x28a090 and 0x28a0a0 end in `FindNetPickup`).
+- `Apps/FTS/game/orders.cpp`: `orders_target` turns the menu's orders into SOCOM 2's order, target and data.
+- `zAI/zai.h`: `CAiState`'s constructor sets the new members too (0x31f730; `m_ticked` and `m_unk_0c_1` start as 1 there, which part 8 has to join with `UpdateStackFlags`).
+- `seal_kit.cpp`: the detonator asks `AllowCommand` with `TGT_CLAYMORE`; `TickExplosives` no longer clears the trigger power (`PreTick` does, 0x2d13a0). `seal_ai.cpp`: `SetTarget` with one argument; the sum that `GetTimeVisible` was, in place (7). `zVehicle/veh_turret.cpp`: `UpdateTarget` and `SetTarget` with one argument, `Alloc`.
+
+## Checks
+
+- `srcmarks.py --lane apache-proto --check gamez/zSeal`, with a row put in for the run: of the rows of these four files only `RegisterCanSee` (its mark says removed, it stays until part 8). `srcmarks.py --all`, both lanes: exit 0. `literals.py`: 1115, 0 off. `strcmp.py` and `diff4.py` on every function marked "compiler only" or "source unchanged": each difference explained. `audit docblocks`,
+  `audit source-trace`, `guard provider`, `audit docs --strict`: ok.
+- `sweep.sh`, after the merge of part 3: all 275 units of `src/` compile. Of the functions of zSeal only `GetTopUnit` and `sleep_range` (7) are then without a definition.
+- An emulated R5900 (untracked), the target's instructions against our compiled source: bodies, controllers, units, the pool, the pad, arguments, calls and answers compared as raw words. The start-up code of `zMath` and of `seal_control.cpp` runs first on both sides, and the microprogram of VU0 is the target's for both.
+  - `seal_control.cpp`: 31 functions, 250 and 250 more seeds each, `PreTick`, `Tick` and `ThrottlesPreTick` also in 40 runs of 40 frames in the order of the tasks with buttons pressed, held and let go: 0 differ.
+  - `seal_unit.cpp`: 60 tests of its functions, 600 seeds each, and 40 sequences (2262 steps: join, die, revive, orders, messages, ticks): 0 differ but where the target reads through NULL or takes the first seal of a unit without seals (`TickAll`, `IssueCommand`, `VoiceHandSignal`: 1 to 3 cases of 600), and ours answers.
+  - `seal_sensors.cpp`, `ai_target.cpp`: 37 functions, 400 to 600 seeds each in four runs; `PreTick` with up to 28 seals round about the player, 520 cases, 605 put to sleep or woken; `CheckLineOfFire` with others near the line, 400; and 60 runs of 60 frames in the order of the tasks (25200 steps; 85 times into sight, 112 out of it): 0 differ but
+    `ComputeVisibility` for an entity that is no seal (2 cases): the target leaves the stance factor unset there, the port sets 1.
+  - Tolerance: none in the last runs but for `GetSightingScore` and `ComputeVisibility`; largest difference 2.1e-07.
+  - Constructors on memory filled with four patterns. `CSealCtrl` and `CSealCtrlAi` make the writes of the target; ours also clears the unused half of `m_scan_angle` and three spare bytes each of `m_visrange`, `m_aware` and `m_targetThreat`. Set by neither: `m_look_timer`, `m_look_mode`, `m_look_type`, `m_look_data`, `m_look_data_mdir`, `m_look_bias`, `m_look_flags`,
+    `m_fov`, `m_fovtan`, `m_fovcos`, `m_throwwait`, `m_HudUpdateViewCone`, `m_goal_dir`, `m_goal_pos`, `m_remote_goal_pos`, `m_remote_goal_quat`, `m_camState`. Of these ours could read before it writes: `m_look_bias` (`seal_aiscan.cpp`; part 8). `CSealUnit`: the target leaves both `start_turn`, the order's data, the refresh flag, `m_ambush_dir`,
+    `m_follower_is_pointing`, the valve and its channel as allocated; ours clears them. `CAiTarget`: `m_vec` unset on both, `m_target.m_aware` in the target only. The pool: every member.
+  - Controls: each instruction altered, with the seeds that reach it. Not noticed and why: addresses of locals; reads and writes of flag words that the next step repeats or whose bits are set already; calls whose answer is dropped (`GetPosW`, `IsTargetValid`, `DumpLists`, whose print is compiled out); operands that are 0 (`CPnt3D::zero`, x and y of `unit_nz`); the
+    nearest hidden enemy's score in `SensorTick`, kept and never used; its factor for as many friends as enemies, where the goal is cut to 0 anyway; the arc cosine's limits, never reached by a unit vector. `CTurret::ComputeVisibility`: every one noticed. In `PreTick` of the player 135 of 909 are left, most of them conversions and flag words; read, not run, are its
+    69 instructions that no seed reached (the network game's fall, the cable).
+  - Faults of ours that the tests found, corrected: the units' two pointing directions start as (0, 0, -1) (`unit_nz`, SOCOM 1: `unit_z`); the escortee who joins a unit without seals; the bits a breach member copies; `EnemyCallout`'s draw.
+  - Switches were drawn on both sides, so that both ways run: `use_piecewise`, `turn_look`, `m_bobbing1stperson_enabled`, `ShouldConfirmVoiceCommands`, `bgAutoMessagesOn`.
+- Stand-ins on both sides, so not tested: what other files do (`PlayAiSound`, `PushAiState`, `PopAiState`, the kit, the anims, the pickups, the sight lines through the world, the light, the AI maps' line, the statistics, the voice, the network messages); `IsTargetValid` answers by a drawn value in the unit's tests. Not compared (interim): `m_ticked`, `m_unk_0c_1`, `diNonVolCount`,
+  the setup of a pushed GRENADE or PICKUP state (its pickup is). `GetGroup` answers from a drawn word, `TickAll` does nothing.
+- Test hooks, with and without trace, against the start commit: `fireteam/hook_fireteam.cpp` (108, 115) and `win/hook_win.cpp` (925) no longer compile, `IssueCommand(.., NULL, false)` takes an `FT_TARGET` now (`TGT_UNKNOWN`); `spawn/hook_spawn.cpp` failed before. Repaired when the parts were joined, with `combat` (part 7's `SetDoReaction`) and the wrap of `GetSealByIndex` in `hud`; `actions` only waits for a real press. These compile and no longer reach what they were made for: `hud/hook_hud.cpp` (61) wraps `GetSealByIndex(unsigned)`, now `(int, int)`;
+  `actions/hook_actions.cpp` (574) presses TRIANGLE without a pressure. To be looked at when they run next, as they use members whose meaning changed: `actions` 598 (`m_goal_pos_valid`), `leftovers` 153, 314 to 345, `pickups` 432, `hook_pickstance` 451 (`m_victimbody`, `m_corpsebody`), `combat` 459 (`SetTarget`).
+
+## Open points
+
+- Not run in PCSX2: this part links only with part 7 (`sleep_range`, `GetTopUnit`).
+- Not written, other modules': the orders menu's readers of `m_open_orders`; `CNodeAction::Open`'s word `tcm`; the bit 6 of `CZSealBody` +0x1059, which `UpdateRollandsUnitStuff` (0x2352a0, zFTS) sets.
+- `InitAvoid` (`seal_aistate.cpp`) has no caller left here; the target has none in these files either.
+- SOCOM 1's `CAiMaps::ComputeLineVisibility` between two cells (`ai_maps.cpp`) has only `HandleEvent` left (8).

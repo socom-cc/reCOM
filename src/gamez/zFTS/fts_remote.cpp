@@ -624,18 +624,8 @@ int AiOrdersPacketHandler(int, int, int, void *data)
 
 		if (commander != NULL && target != NULL)
 		{
-			if (packet->command == 4)
-			{
-				CPnt3D point;
-				point.x = (f32)packet->x;
-				point.y = 0.0f;
-				point.z = (f32)packet->z;
-				OrderSeal(target, commander, (FT_COMMAND)packet->command, &point, false);
-			}
-			else
-			{
-				OrderSeal(target, commander, (FT_COMMAND)packet->command, NULL, false);
-			}
+			/* SOCOM 2: the point of a FOLLOW is not read (0x2332b0 (s2)); the unit gives the places */
+			target->IssueCommand(commander, (FT_COMMAND)packet->command, TGT_UNKNOWN, false);
 		}
 	}
 

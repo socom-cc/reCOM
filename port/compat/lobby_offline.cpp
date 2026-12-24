@@ -7,10 +7,13 @@ class CZPersonaState
 {
 public:
 	static int SetRadioChannel(int);
+	static char *GetTauntString(class CZSealBody *, int);
 	static void SetJoinRound(int);
 };
 
 /* gamez/zFTS: fts_net_persona.cpp, fts_remote.cpp. The voice channel, the round a player joins and the clan game's sides */
 int CZPersonaState::SetRadioChannel(int channel) { return channel; }
+/* a player's own taunts come over the network only: no text, as for a persona without one */
+char *CZPersonaState::GetTauntString(CZSealBody *, int) { return 0; }
 void CZPersonaState::SetJoinRound(int) {}
 void NetSendSwapSides() {}

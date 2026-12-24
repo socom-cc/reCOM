@@ -105,14 +105,14 @@ extern "C" void __wrap__ZN10CZSealBody12CheckDIShootEP6CPnt3DP7CMatrix(CZSealBod
     {
         g_hold_done = true;
         SOCOM_PORT_TRACE("HOOK: t%.1f order: fireteam HOLDPOS", t);
-        CSealUnit::GetUnitByTeam(1)->IssueCommand(player, CMD_HOLDPOS, NULL, false);
+        CSealUnit::GetUnitByTeam(1)->IssueCommand(player, CMD_HOLDPOS, TGT_UNKNOWN, false);
     }
 
     if (!g_follow_done && t >= SOCOM_HOOK_FOLLOW)
     {
         g_follow_done = true;
         SOCOM_PORT_TRACE("HOOK: t%.1f order: fireteam FOLLOW", t);
-        CSealUnit::GetUnitByTeam(1)->IssueCommand(player, CMD_FOLLOW, NULL, false);
+        CSealUnit::GetUnitByTeam(1)->IssueCommand(player, CMD_FOLLOW, TGT_UNKNOWN, false);
     }
 
     if (t - g_last_trace >= 2.0f)

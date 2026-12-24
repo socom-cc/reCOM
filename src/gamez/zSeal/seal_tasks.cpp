@@ -690,7 +690,7 @@ bool CTComm::Tick(_zanim_cmd_hdr* header, f32* dT)
 	CSealUnit *unit = CSealUnit::GetUnitByTeam(task->m_team);
 
 	if (unit != NULL)
-		unit->IssueCommand(seal, (FT_COMMAND)cmd, NULL, false);
+		unit->IssueCommand(seal, (FT_COMMAND)cmd, TGT_UNKNOWN, false);
 
 	*dT = 0.0f;
 	return true;
