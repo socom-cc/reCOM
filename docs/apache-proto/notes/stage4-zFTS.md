@@ -2,7 +2,7 @@
 
 | part | files | state |
 | --- | --- | --- |
-| 1 | `fts_mission.cpp`, `fts_main.cpp`, `fts_missioncam.cpp`, `fts_mpmission.cpp`, `fts_msgEditor.cpp`, `fts_objectivecam.cpp`, `fts_action.cpp` | written 2026-12-24; the second agent is reading it |
+| 1 | `fts_mission.cpp`, `fts_main.cpp`, `fts_missioncam.cpp`, `fts_mpmission.cpp`, `fts_msgEditor.cpp`, `fts_objectivecam.cpp`, `fts_action.cpp` | written and checked 2026-12-24 |
 | 2 | `fts_controller.cpp`, `fts_player.cpp`, `fts_remote.cpp`, `fts_patch.cpp`, `fts_network.cpp`, `fts_network_dme.cpp`, `fts_net_*.cpp` | see "Part 2" |
 
 `zfts.h`, `fts_state.h` and `fts_action.h` are shared: `CMission`, the node actions, the cameras, the mission list and the message line are part 1's, the network's
@@ -12,7 +12,11 @@ objects, the player's class and the message records part 2's.
 
 Map rows of the seven files: 127 functions deviating, 74 new, 27 removed, 22 exact. Written 2026-12-24.
 
-Second agent (part 1): pending.
+Second agent (part 1, 2026-12-24): no fault in the part's own functions, all of which it read but `~CMission`, the static initialisers, 0x23e350, 0x23e430 and the library instances; the author's tests
+repeated with fresh seeds. One fault at the seam: `CMission::LoadVehicles` (0x22b610, part 2's) did not set `m_was_client` (0x22b6b4) nor look whether the AI seals and turrets are there already, so a
+session master loaded them again in every round; part 2 has both. `CLoadState::Init` may clear the flag (0x4b9bec) only together with that. With both round valves at 0 `MasterStartGame`'s interim path
+gives the rounds of the load state and 360 s. Alterations that no test noticed, equal by reading: the anchors' types in `TickObjectives` (0x222d8c, 0x222dc8, 0x222f68, 0x223038), the 0.001 of `Tick`
+(0x2232f8), the depth in `GetLadderByNode` (0x221ed4).
 
 Method: every function of the seven files read in the instructions of `s2_proto.elf`, then nearly all of them run against our compiled source (see "Checks"). Ghidra read-only.
 Addresses here are SOCOM 2's unless tagged.
@@ -90,7 +94,7 @@ Each stands in the source as `interim`.
 | `Init` | `OrdersMenu::Init` (0x4f5340, called at 0x226498) | Apps/FTS |
 | `Init` | `mpconfig.rdr` is still read, for `st_load.cpp` (`m_mpconfigRdr`) | Apps/FTS |
 | `OnMissionStart`, `UnloadAnimSets` | `LoadLensEffects` (0x4b4b40), `UnloadLensEffects` (0x4b4ac0) | Apps/FTS |
-| `Close` | `Headset::ftsResetHeadset` (0x34c360) | Apps/FTS |
+| `ReOpen_Unload1` (0x2252f4) | `Headset::ftsResetHeadset` (0x34c360) | Apps/FTS |
 | `CreateCompassNavPoints` | the letters' marks start at type 10 (12 in the target); "WhoIsTalking" has type 0 and is hidden (8). All types from 8 on move together with the compass's pictures (`stage4-zSeal.md`) | Apps/FTS |
 | `GetUIString`, `GetVUIString` | `orders.cpp` calls them yet | Apps/FTS |
 
