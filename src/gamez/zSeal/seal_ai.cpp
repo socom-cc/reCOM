@@ -497,7 +497,7 @@ static bool stance_through_change = true;
 static int g_AnimSets[ANIMSET_MAX];
 
 /* s2_proto 0x5be220: new; when each of the character's lines was said last (theMission.m_timer). guess: the name */
-static f32 g_LineTimes[85];
+static f32 g_LineTimes[CHRSND_COUNT];
 
 /* s2_proto 0x5be3f0: new; the window of the sleepers CheckSleep looks at in this frame (PostTick, seal_sensors.cpp, moves it along). guess: the name */
 CAiRange sleep_range;
@@ -1056,7 +1056,7 @@ void CSealCtrlAi::AcquireDatabaseHandles()
 	scan_range.Init(0, 0, 0); /* release: new (0x276478 .. 0x2764ec (release), inline) */
 	look_range.Init(0, 0, 0);
 	sleep_range.Init(0, 0, 0);
-	memset(g_LineTimes, 0, 300); /* ELF quirk kept: 75 of them */
+	memset(g_LineTimes, 0, sizeof(g_LineTimes));
 	g_AnimSets[ANIMSET_NORMAL] = 0;
 	g_AnimSets[ANIMSET_BORED2] = FindAnimMode("bored02");
 	g_AnimSets[ANIMSET_BORED3] = FindAnimMode("bored03");

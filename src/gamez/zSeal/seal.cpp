@@ -3543,7 +3543,7 @@ void CZSealBody::PrePostTick(float dT)
 	bool move = true;
 	bool stop = true;
 
-	/* with a body in m_carry it stays only in state 10 or while stabbed or receiving restraints (the still test is
+	/* release 0x256784 .. 0x25689c: with a body in m_carry it stays only in state 10 or while stabbed or receiving restraints (the still test is
 	 * skipped); a body landing from a fall always moves; carrying a buddy (BuddyCarryBody) moves whatever came before,
 	 * state 8 included */
 	if (m_state == 8)

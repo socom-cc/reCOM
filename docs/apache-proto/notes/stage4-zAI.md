@@ -224,7 +224,7 @@ Port only, under `SOCOM_PORT`:
 
 - The first search reserves the two lists when nobody has (`CGame::StartEngine` does not yet).
 - `find_path` looks at eight directions only: for an action of type 6 with direction 8 the target reads past its table of neighbours.
-- `CAiPath::PortTurnAngles` (SOCOM 1's `UpdateTurnAngles`) and the point's angle: our `PathFollowTick` slows down by them.
+- `CAiPath::PortTurnAngles` (SOCOM 1's `UpdateTurnAngles`) and the point's angle: our `PathFollowTick` slowed down by them. Both went with zSeal's part 7 (2026-12-24).
 - `AIE_SURRENDER` and `AIE_GETDOWN` have the numbers 14 and 15, past the end.
 - `CAiMaps::ComputeLineVisibility` between two cells, with SOCOM 1's densities, for zSeal and the turret.
 
@@ -273,6 +273,7 @@ kept their meaning. No table is indexed by the type but `m_event_time` (15 entri
   - `PathFollowTick`'s ladder (0x2a7480): the climb is skipped only when the next point has the same action. Ours skips it also when the next point has none, as the release did.
   - `PathFollowTick` and `SetRoute` end with `CSealCtrlAi::SetPathSegment` (0x2aa3c0) and use `PopPoint`; ours stores `m_last_loc` through `next_path_point`.
   - `STATE_SHOTAT` calls the form of `AddNoise` with three arguments; the target's 0x1af360 has one caller only, the form with two. What stands there instead was not read.
+  - Done by zSeal's part 7 (2026-12-24): `PathFollowTick` with its ladder, `SetRoute`, `SetPathSegment`, `FindDeployLoc`, `ChooseLookDir`, `UpdateCell`, `PostSoundEvent`, `PlayAiSound`. The rest of this list stands with zSeal's parts 8 and 9.
 - **zFTS:** `findAlign` asks `GetSporeCount` (0x2302bc).
 - **zVehicle:** the turret's line between two points (0x1d6690, there since part 1).
 
