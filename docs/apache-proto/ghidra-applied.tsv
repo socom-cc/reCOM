@@ -26131,9 +26131,9 @@ release_address	applied	value	source_pair	date	state
 0x31f630	prototype	void * __stdcall CAiSBreach::~CAiSBreach(CAiSBreach * this, short __dtor_flags) [storage this=a0_lo:4, __dtor_flags=a1_lo:2]	0x2e4390 __dt__10CAiSBreachFv (deviating)	2026-12-21	saved 2026-12-21
 0x31f6b0	name	CAiTimer::CAiTimer	approved-names row 70269	2026-12-21	saved 2026-12-21
 0x31f6b0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zSeal/seal_unit.cpp; settled: docs/apache-proto/notes/zSeal-f.md; named by the user's decision (name sheet row 70269, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-21
-0x31f730	name	CAiState::Reset	0x2e43f0 Reset__8CAiStateF8AI_STATE (deviating)	2026-12-20	saved 2026-12-20
+0x31f730	name	CAiState::CAiState	approved-names row 85015	2026-12-24	saved 2026-12-24
 0x31f730	label	Reset__8CAiStateF8AI_STATE	0x2e43f0 Reset__8CAiStateF8AI_STATE (deviating)	2026-12-20	saved 2026-12-20
-0x31f730	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x2e43f0 Reset__8CAiStateF8AI_STATE (evidence settled; flags -). // Owner src/gamez/zSeal/seal_unit.cpp; settled: docs/apache-proto/notes/zSeal-f.md.	0x2e43f0 Reset__8CAiStateF8AI_STATE (deviating)	2026-12-20	saved 2026-12-20
+0x31f730	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-settled). // Owner src/gamez/zSeal/seal_unit.cpp; settled: docs/apache-proto/notes/stage4-zSeal.md; named by the user's decision (name sheet row 85015, user, in conversation, 2026-12-24); replaces the lane's earlier name CAiState::Reset (from the pair with 0x2e43f0, corrected in the map).	new	2026-12-24	saved 2026-12-24
 0x31f8e0	name	CSealCtrlAi::GetRescuedState	approved-names row 169	2026-12-20	saved 2026-12-20
 0x31f8e0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-settled). // Owner src/gamez/zSeal/seal_unit.cpp; settled: docs/apache-proto/notes/zNetwork.md; named by the user's decision (name sheet row 169, accepted, 2026-12-19).	new	2026-12-20	saved 2026-12-20
 0x31f920	name	CZSealBody::GetSealCtrlAi	approved-names row 170	2026-12-20	saved 2026-12-20
@@ -26201,8 +26201,8 @@ release_address	applied	value	source_pair	date	state
 0x320780	prototype	undefined __stdcall AddBreachMember(CAiSBreach * param_1, CSealCtrlAi * param_2) [storage param_1=a0_lo:4, param_2=a1_lo:4]	0x2e63e0 AddBreachMember__FP10CAiSBreachP11CSealCtrlAi (deviating)	2026-12-21	saved 2026-12-21
 0x3209a0	name	CPnt3D::CPnt3D	approved-names row 70273	2026-12-21	saved 2026-12-21
 0x3209a0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags copy,owner-guess). // Owner src/gamez/zSeal/seal_unit.cpp; settled: docs/apache-proto/notes/zSeal-f.md; named by the user's decision (name sheet row 70273, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-21
-0x3209c0	name	BREACH_MEMBER::operator=	approved-names row 70274	2026-12-21	saved 2026-12-21
-0x3209c0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zSeal/seal_unit.cpp; settled: docs/apache-proto/notes/zSeal-f.md; named by the user's decision (name sheet row 70274, accepted, 2026-12-21).	new	2026-12-21	saved 2026-12-21
+0x3209c0	name	CAiState::operator=	approved-names row 70274	2026-12-24	saved 2026-12-24
+0x3209c0	plate	SOCOM 2 prototype map: new, no SOCOM 1 release counterpart (evidence settled; flags owner-guess). // Owner src/gamez/zSeal/seal_unit.cpp; settled: docs/apache-proto/notes/placement-discussion.md; named by the user's decision (name sheet row 70274, user, in conversation, 2026-12-24); replaces the lane's earlier name BREACH_MEMBER::operator= (from approved-names row 70274, changed by a later decision).	new	2026-12-24	saved 2026-12-24
 0x320b00	name	SetupActionCommand	0x2e6620 SetupActionCommand (deviating)	2026-12-20	saved 2026-12-20
 0x320b00	plate	SOCOM 2 prototype map: deviating pair with SOCOM 1 release 0x2e6620 SetupActionCommand (evidence settled; flags -). // Owner src/gamez/zSeal/seal_unit.cpp; settled: docs/apache-proto/notes/zSeal-f.md.	0x2e6620 SetupActionCommand (deviating)	2026-12-20	saved 2026-12-20
 0x320cac	reference	to 0x561e00 DATA operand 0 ANALYSIS (pair-address)	derived from the code (pair-address in SetupActionCommand)	2026-12-22	saved 2026-12-22

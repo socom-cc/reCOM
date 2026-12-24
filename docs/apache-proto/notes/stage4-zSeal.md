@@ -1042,7 +1042,7 @@ The windows that decide who scans, looks around or falls asleep are a task of th
 
 ## Where the source stands apart from the map
 
-- 0x31f730, paired with a `Reset`, is `CAiState`'s constructor; 0x3209c0, named `BREACH_MEMBER::operator=`, is `CAiState`'s copy; 0x521e48, paired with `__RTTI__11CParticleEx`, is the middle of the string "flash_lightmap".
+- 0x31f730 is `CAiState`'s constructor (was paired with `Reset`, which is 0x32adf0) and 0x3209c0 is `CAiState`'s copy (was `BREACH_MEMBER::operator=`): corrected in the map and in Ghidra, 2026-12-24. Still open: 0x521e48, paired with `__RTTI__11CParticleEx`, is the middle of the string "flash_lightmap".
 - `CDiPool::Alloc` (0x3007b0) is the free list's own function (its `this` is `m_free`); the pool stands in `ent_dipool.h`, `SetIntersectCharacters` in `zintersect.h`.
 - `RegisterCanSee` has a mark `removed` and stays, interim.
 

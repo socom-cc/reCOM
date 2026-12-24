@@ -3411,7 +3411,7 @@ bool CAiSScript::HasSequence(const char *name)
 /* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
 /* s2_proto 0x3284d0: new; CAiSScript::CanAttack (zai.h): true, as the base */
 /* s2_proto 0x329d00: new; CEntity::GetPosW, the copy of this unit: zentity.h */
-/* s2_proto 0x32adf0: new; CAiState::Reset (zai.h), the writes of all members; SOCOM 1 had it in line */
+/* s2_proto 0x31f730: new; CAiState's constructor by the type, with Reset (zai.h) in line; ours constructs and then resets (Create) */
 /* s2_proto 0x32af80: new; the constructor of MAP_DIRCOUNT_STRUCT with a depth (zai.h) */
 /* s2_proto 0x32af90: new; library code of the lists: a pointer made from another, returned */
 /* s2_proto 0x32afb0: new; library instance; std::list<CAiSAnimate::SPAN_CALLBACK,std::allocator<CAiSAnimate::SPAN_CALLBACK>>::list */

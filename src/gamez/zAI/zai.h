@@ -2438,7 +2438,7 @@ inline Rfloat::Rfloat(float min, float max)
 
 /* @socom-skeleton body Reset__8CAiStateF8AI_STATE */
 /* release 0x2e43f0: deviating; source unchanged; CAiState's release layout (the zAI worker's), the same members cleared */
-/* s2_proto 0x31f730: deviating; CAiState's constructor with this in line (alone: 0x32adf0): the new members too; bit 18 is set (was cleared), m_ticked set; m_result, +0x44, bits 0-15 and bit 30 are left */
+/* s2_proto 0x32adf0: deviating; the constructor (0x31f730) has it in line; the new members too; bit 18 is set (was cleared), m_ticked set; m_result, +0x44, bits 0-15 and bit 30 are left */
 /* held from src/gamez/zAI/ai_main.cpp:129 */
 inline void CAiState::Reset(AI_STATE state)
 {

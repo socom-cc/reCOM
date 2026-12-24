@@ -68,20 +68,20 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 2221 | 6265 | 0 | 4192 | 1374 | 233992 | 2516632 | 0 | 906948 | 316456 |
-| authored (by prototype classification) | 806 | 4757 | 0 | 0 | 1222 | 23316 | 1967368 | 0 | 0 | 289916 |
-| authored, with new functions placed in authored modules | 806 | 4757 | 0 | 3067 | 1222 | 23316 | 1967368 | 0 | 684480 | 289916 |
+| all functions | 2221 | 6265 | 0 | 4192 | 1374 | 233992 | 2516592 | 0 | 906988 | 316456 |
+| authored (by prototype classification) | 806 | 4757 | 0 | 0 | 1222 | 23316 | 1967328 | 0 | 0 | 289916 |
+| authored, with new functions placed in authored modules | 806 | 4757 | 0 | 3067 | 1222 | 23316 | 1967328 | 0 | 684520 | 289916 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
-1579 pairs are out of order relative to the order anchors (`moved`).
+1580 pairs are out of order relative to the order anchors (`moved`).
 
 ## By prototype classification
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| authored | 806 | 4757 | 0 | 0 | 1222 | 23316 | 1967368 | 0 | 0 | 289916 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 4192 | 0 | 0 | 0 | 0 | 906948 | 0 |
+| authored | 806 | 4757 | 0 | 0 | 1222 | 23316 | 1967328 | 0 | 0 | 289916 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 4192 | 0 | 0 | 0 | 0 | 906988 | 0 |
 | provider: Medius | 246 | 446 | 0 | 0 | 35 | 15120 | 114064 | 0 | 0 | 4628 |
 | provider: SCE | 604 | 73 | 0 | 0 | 44 | 88376 | 17476 | 0 | 0 | 5792 |
 | provider: speech middleware | 124 | 569 | 0 | 0 | 7 | 3032 | 293180 | 0 | 0 | 964 |
@@ -114,7 +114,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| gamez/zSeal | 109 | 1072 | 0 | 542 | 188 | 2756 | 594604 | 0 | 129688 | 42308 |
+| gamez/zSeal | 109 | 1072 | 0 | 542 | 188 | 2756 | 594564 | 0 | 129728 | 42308 |
 | (provider: speech middleware) | 124 | 569 | 0 | 11 | 7 | 3032 | 293180 | 0 | 2728 | 964 |
 | Apps/FTS/hud | 36 | 304 | 0 | 271 | 50 | 1404 | 182068 | 0 | 82204 | 21768 |
 | gamez/zAnim | 89 | 373 | 0 | 136 | 142 | 2508 | 140296 | 0 | 39108 | 76724 |
@@ -4618,7 +4618,7 @@ deviating). 11760 rows.
 | 0x31f630 | 0x2e4390 | ~CAiSBreach: CAiSBreach vtable +0x4c (SOCOM 1 +0x38; CAiState gained four slots before it) | apache-proto-check-g26 | 2026-12-15 | - |
 | 0x31f6b0 | new | random timer set-up (rand); callers IssueCommand, CAiState::Create | apache-proto-check-g26 | 2026-12-15 | - |
 | 0x31f6b0 | (owner only) | position guess accepted by the user 2026-12-20 on the anchoring check: anchored on both sides | coordinator | 2026-12-20 | src/gamez/zSeal/seal_unit.cpp |
-| 0x31f730 | 0x2e43f0 | CAiState::Reset: 28 caller places agree | apache-proto-check-g26 | 2026-12-15 | - |
+| 0x31f730 | new | CAiState::CAiState(AI_STATE): writes the vptr 0x5542a0, builds the stack at +0x8, Reset in line; behind operator new at 28 places of CAiState::Create, and for a static in CSealUnit::IssueCommand; was paired with SOCOM 1's Reset, which stands alone at 0x32adf0; the user's decision 2026-12-24 | user, in conversation | 2026-12-24 | src/gamez/zSeal/seal_unit.cpp |
 | 0x31f8e0 | new | CSealCtrlAi::GetRescuedState() (name proposed by the coordinator, accepted by the user 2026-12-19; invented; state type 17 is CAiSRescued in this build's table): returns the AI state (CSealCtrlAi::GetAiState) when its byte +0x30 is 17, else null; only caller CSealUnit::IssueCommand, so CSealUnit code, not zNetVoice; the tool's pair with CZNetVoice::Channel is wrong | apache-proto-check-g10 | 2026-12-14 | - |
 | 0x31f8e0-0x31f920 | (owner only) | the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side | coordinator | 2026-12-19 | src/gamez/zSeal/seal_unit.cpp |
 | 0x31f920 | new | CZSealBody::GetSealCtrlAi() (name proposed by the coordinator, accepted by the user 2026-12-19; forwards to the controller's virtual +0x38, GetSealCtrlAi in all five controller vtables; no null check): calls virtual +0x38 through +0xc0; callers IssueCommand, GetFollowMaster | apache-proto-check-g26 | 2026-12-15 | - |
@@ -4639,7 +4639,7 @@ deviating). 11760 rows.
 | 0x320780 | 0x2e63e0 | AddBreachMember: in the changed block of its caller; 5 of 5 paired calls common | apache-proto-check-g26 | 2026-12-15 | - |
 | 0x3209a0 | new | copies a CPnt3D; caller AddBreachMember | apache-proto-check-g26 | 2026-12-15 | - |
 | 0x3209a0-0x3209c0 | (owner only) | position guess accepted by the user 2026-12-20 on the anchoring check: anchored on both sides | coordinator | 2026-12-20 | src/gamez/zSeal/seal_unit.cpp |
-| 0x3209c0 | new | copies a breach member record (list assign and 0x14..0x4c fields); caller AddBreachMember | apache-proto-check-g26 | 2026-12-15 | - |
+| 0x3209c0 | new | CAiState::operator=: copies a state (the list at +0x8 and the fields 0x14 to 0x4c), not a breach member; caller AddBreachMember 0x320780; the user's decision 2026-12-24 | user, in conversation | 2026-12-24 | - |
 | 0x320b00 | 0x2e6620 | SetupActionCommand: 1 caller place agrees; 6 of 6 paired calls common | apache-proto-check-g26 | 2026-12-15 | - |
 | 0x320e20 | 0x2e6880 | CanDeployAtAction: 1 caller place agrees; 6 of 9 paired calls common | apache-proto-check-g26 | 2026-12-15 | - |
 | 0x3210d0 | 0x2e6b70 | CanUseAction: in the changed block of its caller; 3 of 3 paired calls common | apache-proto-check-g26 | 2026-12-15 | - |
@@ -4772,7 +4772,7 @@ deviating). 11760 rows.
 | 0x32a3a0 | new | helper of CAiSHostage::Tick | apache-proto-check-g23 | 2026-12-14 | - |
 | 0x32a430 | new | split out of CAiState::Signal (SetStance, 0x2ab980, SetAiMode, 0x2aed50); caller 0x32b010 | apache-proto-check-g23 | 2026-12-14 | - |
 | 0x32a630 | 0x2efef0 | CAiState::Create: operator new and Reset per state with the state vtables (both list every CAiState vtable); called by the stack's push and set as Create was by PushAiState and SetAiState; the tool left it unpaired; state numbers read 2026-12-19 from its switch and the vtables' RTTI names: SOCOM 1's AI_STATE unchanged except 5 (STATE_LASING, no class: the default CAiState), 7 (CAiSUseVehicle where STATE_RESTRAINED was) and 24 (CAiSPlan where STATE_CORPSE was); the user 2026-12-19: 7 is STATE_USEVEHICLE and 24 STATE_PLAN (the coordinator's names, after the classes; invented) | apache-proto-check-g23 | 2026-12-14 | - |
-| 0x32adf0 | new | CAiState::Reset(AI_STATE type) (name proposed by the coordinator, accepted by the user 2026-12-19; invented; read: stores the type at +0x30 and sets every base field to its default): helper of CAiState::Create 0x32a630 | apache-proto-check-g23 | 2026-12-14 | - |
+| 0x32adf0 | 0x2e43f0 | CAiState::Reset(AI_STATE): stores the type at +0x30 and sets every base field to its default; called at the end of CAiState::Create 0x32a630; named Reset by the user 2026-12-19, paired 2026-12-24 when 0x31f730 turned out to be the constructor | user, in conversation | 2026-12-24 | - |
 | 0x32adf0-0x32af90 | (owner only) | the user's decision 2026-12-19 (batch C of the short runs): inside this file by the eight owned functions on each side | coordinator | 2026-12-19 | src/gamez/zSeal/seal_aistate.cpp |
 | 0x32af80 | new | helper of CAiState::Create 0x32a630 | apache-proto-check-g23 | 2026-12-14 | - |
 | 0x32af90 | new | helper of CAiState::Create 0x32a630 | apache-proto-check-g23 | 2026-12-14 | - |

@@ -2955,7 +2955,7 @@ void GetFormationOffset(int, int place, CPnt3D *offset)
 /* s2_proto 0x31f6b0: new; CAiTimer's constructor, in zai.h */
 /* s2_proto 0x31f9d0: new; CZSealBody::GetMapLoc, in line in zseal.h */
 /* s2_proto 0x3209a0: new; CPnt3D's copy */
-/* s2_proto 0x3209c0: new; CAiState's copy: the time, the stack and every member up to 0x54, the vptr stays; the compiler's own in our tree (AddBreachMember calls it). The map's name BREACH_MEMBER::operator= does not fit */
+/* s2_proto 0x3209c0: new; CAiState's copy: the time, the stack and every member up to 0x54, the vptr stays; the compiler's own in our tree (AddBreachMember calls it) */
 /* s2_proto 0x524c40: new; the jump table of PlayCommandMsg, the orders 30 to 35 */
 /* s2_proto 0x524c58: new; the empty string */
 /* s2_proto 0x5c1860: new; the record of m_list's destructor; MultiplayerMsgStrings, before it, is at 0x5c1840 */

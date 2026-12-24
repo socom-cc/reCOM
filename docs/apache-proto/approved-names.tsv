@@ -2237,7 +2237,7 @@ row	release	class	name	decision	date	note
 70271	0x320410	CSealUnit	RefreshFollow	accepted	2026-12-21	returned/gamez-zSeal.xlsx Names
 70272	0x3205e0	-	GetFormationOffset	accepted	2026-12-21	returned/gamez-zSeal.xlsx Names
 70273	0x3209a0	CPnt3D	CPnt3D	accepted	2026-12-21	returned/gamez-zSeal.xlsx Names
-70274	0x3209c0	BREACH_MEMBER	operator=	accepted	2026-12-21	returned/gamez-zSeal.xlsx Names
+70274	0x3209c0	CAiState	operator=	user, in conversation	2026-12-24	chat; was BREACH_MEMBER::operator=
 70275	0x321bc0	CSealUnit	CheckTarget	accepted	2026-12-21	returned/gamez-zSeal.xlsx Names
 70276	0x322570	CSealUnit	GetNumSeals	accepted	2026-12-21	returned/gamez-zSeal.xlsx Names
 70277	0x322980	CSealUnit	IsMemberOfUnit	accepted	2026-12-21	returned/gamez-zSeal.xlsx Names
@@ -3045,3 +3045,4 @@ row	release	class	name	decision	date	note
 85012	0x434270	BriefingRoomDB	Add	user, in conversation	2026-12-23	chat
 85013	0x4320b0	MediusGameList_ExtraInfoResponse	operator=	user, in conversation	2026-12-23	chat
 85014	0x2c0150	CZSealBody	SplitThrottles	user, in conversation	2026-12-23	chat
+85015	0x31f730	CAiState	CAiState	user, in conversation	2026-12-24	chat; the constructor, with Reset (0x32adf0) in line
