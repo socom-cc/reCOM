@@ -29,6 +29,8 @@
 #include "zfts.h"
 
 #include "gamez/zNetwork/znet.h"
+#include "gamez/zNode/node_universe.h"
+#include "gamez/zNode/znode.h"
 #include "gamez/zSeal/zseal.h" /* CZSealBody::m_allow_friendly_fire */
 #include <string.h>
 
@@ -42,7 +44,16 @@ int CZGameState::m_MaxGameTimeFieldID;
 int CZGameState::m_InitialClockFieldID;
 
 /* @socom-skeleton stub m_CurrentRTimeFieldID__11CZGameState */
-int CZGameState::m_CurrentRTimeFieldID;
+/* s2_proto: removed; the field is gone (its two uses set m_rtime_delta to 0, which nothing else changes) */
+
+/* s2_proto 0x559300: new; m_MaxRoundTimeFieldID */
+int CZGameState::m_MaxRoundTimeFieldID;
+
+/* s2_proto 0x559310: new; m_NumNodesFieldID */
+int CZGameState::m_NumNodesFieldID;
+
+/* s2_proto 0x55933c: new; m_swap_sides */
+bool CZGameState::m_swap_sides;
 
 /* @socom-skeleton stub m_VersionNoFieldID__11CZGameState */
 int CZGameState::m_VersionNoFieldID;
@@ -73,7 +84,7 @@ int CZGameState::m_Score08FieldID;
 int CZGameState::m_RoundIndexFieldID;
 
 /* release 0x48d6e0: new; the update counters of RemoteGameUpdateCallback, one word per field, +1 each time the field is applied, read by nothing (WorldStr 0x48d6e0, then 0x48d6e4, 0x48d6e8, 0x48d6ec, 0x48d6f0, 0x48d6f4, 0x48d6f8, 0x48d6fc, 0x48d700, 0x48d704, 0x48d708, 0x48d70c, 0x48d710, 0x48d714 (release)). name: the user's decision, row M97 (the sibling of seal_field_updates); guess: an array (the release has fourteen words in field order) */
-static int game_field_updates[14];
+static int game_field_updates[15]; /* SOCOM 2: fifteen (0x559340 .. 0x55937b (s2)), in the fields' order */
 
 /* @socom-skeleton stub m_RoundBlockFieldID__11CZGameState */
 int CZGameState::m_RoundBlockFieldID;
@@ -91,40 +102,28 @@ static unsigned char MultiplayerMsgStrings[28];
 /* release 0x209880: deviating; the flag word 4 bytes; six one-byte fields +0x1c..+0x21 (round count, maximum rounds, winner, two scores, round index) in place of four; the round block +0x22, the late joiners +0x2e */
 void CZGameState::zNetRegisterGame()
 {
-	/* 0x206770 (ftsNetworkGameInit): the 64-byte "GameState" structure is registered field
-	 * by field (NetObjectField: field id, offset, size, type, count, broadcast schedule) -
-	 * WorldStr +0x0 1x5 (flags schedule), MaxGameTime +0x8, InitialClock +0xc (flags),
-	 * CurrentRTime +0x10, VersionNo +0x14 (flash), Flags +0x18 8 bytes, RoundWinner +0x20,
-	 * Score00 +0x21, Score08 +0x22, RoundIndex +0x23, RoundBlock +0x24 1x12, LJBlock +0x30
-	 * 1x16 (flash) - then the remote callbacks (type 5: a word / bytes as a block, 1: a byte) */
+	/* 0x206770 (ftsNetworkGameInit): the "GameState" structure (92 bytes) is registered field
+	 * by field (NetObjectField: field id, offset, size, type, count, broadcast schedule; type 5:
+	 * a word, 3: a half word, 1: a byte), then the remote callbacks */
 	NetRegisterObjectStart();
 	NetObjectField(&m_WorldStrFieldID, offsetof(TypeGameState, WorldStr), 1, 1, 5, CZNetObject::m_FlagsBroadcastSchedule);
+	NetObjectField(&m_MaxRoundTimeFieldID, offsetof(TypeGameState, MaxRoundTime), 4, 5, 1, CZNetObject::m_FlashBroadcastSchedule);
 	NetObjectField(&m_MaxGameTimeFieldID, offsetof(TypeGameState, MaxGameTime), 4, 5, 1, CZNetObject::m_FlagsBroadcastSchedule);
 	NetObjectField(&m_InitialClockFieldID, offsetof(TypeGameState, InitialClock), 4, 5, 1, CZNetObject::m_FlagsBroadcastSchedule);
-	NetObjectField(&m_CurrentRTimeFieldID, offsetof(TypeGameState, CurrentRTime), 4, 5, 1, CZNetObject::m_FlashBroadcastSchedule);
-	NetObjectField(&m_VersionNoFieldID, offsetof(TypeGameState, VersionNo), 4, 5, 1, CZNetObject::m_FlashBroadcastSchedule);
-	NetObjectField(&m_FlagsFieldID, 0x18 /* the flag word (bitfields) */, 4, 5, 1, CZNetObject::m_FlashBroadcastSchedule); /* 4 bytes (0x209960 (release)); was 8 */
+	NetObjectField(&m_FlagsFieldID, 0x18 /* the flag word (bitfields) */, 4, 5, 1, CZNetObject::m_FlashBroadcastSchedule);
+	NetObjectField(&m_VersionNoFieldID, offsetof(TypeGameState, VersionNo), 2, 3, 1, CZNetObject::m_FlashBroadcastSchedule);
+	NetObjectField(&m_NumNodesFieldID, offsetof(TypeGameState, NumNodes), 2, 3, 1, CZNetObject::m_FlashBroadcastSchedule);
 	NetObjectField(&m_RoundCountFieldID, offsetof(TypeGameState, RoundCount), 1, 1, 1, CZNetObject::m_FlashBroadcastSchedule);
 	NetObjectField(&m_MaxRoundsFieldID, offsetof(TypeGameState, MaxRounds), 1, 1, 1, CZNetObject::m_FlashBroadcastSchedule);
 	NetObjectField(&m_RoundWinnerFieldID, offsetof(TypeGameState, RoundWinner), 1, 1, 1, CZNetObject::m_FlashBroadcastSchedule);
 	NetObjectField(&m_Score00FieldID, offsetof(TypeGameState, Score00), 1, 1, 1, CZNetObject::m_FlashBroadcastSchedule);
 	NetObjectField(&m_Score08FieldID, offsetof(TypeGameState, Score08), 1, 1, 1, CZNetObject::m_FlashBroadcastSchedule);
 	NetObjectField(&m_RoundIndexFieldID, offsetof(TypeGameState, RoundIndex), 1, 1, 1, CZNetObject::m_FlashBroadcastSchedule);
-	NetObjectField(&m_RoundBlockFieldID, offsetof(TypeGameState, RoundBlock), 1, 1, 12, CZNetObject::m_FlashBroadcastSchedule);
-	NetObjectField(&m_LJBlockFieldID, offsetof(TypeGameState, LJBlock), 1, 1, 16, CZNetObject::m_FlashBroadcastSchedule);
-	NetRegisterStructure(&m_NetStructIndexGameObject, "GameState", 64);
+	NetObjectField(&m_RoundBlockFieldID, offsetof(TypeGameState, RoundBlock), 1, 1, 32, CZNetObject::m_FlashBroadcastSchedule);
+	NetObjectField(&m_LJBlockFieldID, offsetof(TypeGameState, LJBlock), 1, 1, 24, CZNetObject::m_FlashBroadcastSchedule);
+	NetRegisterStructure(&m_NetStructIndexGameObject, "GameState", sizeof(TypeGameState));
 	theNetwork.zNetRegisterRemoteObjectCallback(m_NetStructIndexGameObject, RemoteGameCreationCallback,
 		RemoteGameUpdateCallback, RemoteGamePostUpdateCallback, RemoteGameDeletionCallback);
-}
-
-/* the lobby keeps 32 maps in SOCOM 2, this object still 12 (zFTS's) */
-static void SetLobbySequence(const CZGameState::TypeGameState* state)
-{
-	unsigned char sequence[32];
-
-	memset(sequence, 0, sizeof(sequence));
-	memcpy(sequence, state->RoundBlock, sizeof(state->RoundBlock));
-	theLobby.SetMissionSequence(state->RoundIndex, sequence);
 }
 
 /* @socom-skeleton stub RemoteGameUpdateCallback__11CZGameStateFiii */
@@ -157,27 +156,27 @@ void CZGameState::RemoteGameUpdateCallback(int client, int index, int field)
 		game_field_updates[0]++;
 	}
 
+	if (field == m_MaxRoundTimeFieldID || field == -1) /* 0x237940 (s2) */
+	{
+		game->m_pMaxRoundTimeValve->Set(state->MaxRoundTime);
+		game_field_updates[1]++;
+	}
+
 	if (field == m_MaxGameTimeFieldID || field == -1)
 	{
 		game->m_clock.m_max_game_time = state->MaxGameTime * 1000; /* 0x209354 (release): no saved limit */
-		game_field_updates[1]++;
+		game_field_updates[2]++;
 	}
 
 	if (field == m_InitialClockFieldID || field == -1)
 	{
 		game->m_clock.SetInitialRead(state->InitialClock, true);
-		game_field_updates[2]++;
-	}
-
-	if (field == m_CurrentRTimeFieldID || field == -1)
-	{
-		game->m_clock.m_rtime_delta = 0;
 		game_field_updates[3]++;
 	}
 
 	if (field == m_VersionNoFieldID || field == -1)
 	{
-		u32 version = (theMission.m_e3_team == E3_SEAL || theMission.m_e3_team == E3_TERR) ? 2106 : 106; /* 0x2093dc (release); was 2080 / 80 */
+		u32 version = (theMission.m_e3_team == E3_SEAL || theMission.m_e3_team == E3_TERR) ? 2057 : 57; /* 0x237a18 (s2); was 2106 / 106 */
 
 		if (state->VersionNo != version && theLobby.m_event_handler != NULL)
 			theLobby.m_event_handler("MP_VERSION_NUMBER_ERROR", 0);
@@ -185,9 +184,13 @@ void CZGameState::RemoteGameUpdateCallback(int client, int index, int field)
 		game_field_updates[4]++;
 	}
 
+	/* 0x237a90 (s2): the number of nodes is counted, not compared (GetVersion reads it) */
+	if (field == m_NumNodesFieldID || field == -1)
+		game_field_updates[5]++;
+
 	if (field == m_FlagsFieldID || field == -1)
 	{
-		game_field_updates[5]++;
+		game_field_updates[6]++;
 		CZNetGame::MP_MAJOR_GAME_STATE major = (CZNetGame::MP_MAJOR_GAME_STATE)state->MajorGameState;
 
 		if ((u8)major != (u8)game->m_mp_major_game_state)
@@ -252,6 +255,8 @@ void CZGameState::RemoteGameUpdateCallback(int client, int index, int field)
 				valve->MakeCallbacks((VALVE_STATE)change);
 		}
 
+		game->m_pAllowRespawnValve->Set(state->AllowRespawn); /* 0x237ca8 (s2) */
+
 		if (state->NetStartFlag != (u32)game->m_net_start_flag)
 			game->m_net_start_flag = (MP_NET_READY)state->NetStartFlag;
 
@@ -278,61 +283,79 @@ void CZGameState::RemoteGameUpdateCallback(int client, int index, int field)
 			if (change)
 				valve->MakeCallbacks((VALVE_STATE)change);
 		}
+
+		/* s2_proto 0x51c4e8: new; the string "EQlimit" */
+		valve = CValve::GetByName("EQlimit"); /* 0x237d98 (s2) */
+
+		if (valve != NULL)
+			valve->Set(state->EQLimit);
+
+		SetSwapSides(state->SwapSides != 0); /* 0x237df0 (s2), inline */
 	}
 
 	if (field == m_RoundCountFieldID || field == -1) /* 0x2096b4 (release) */
 	{
 		game->SetE3RoundCount(state->RoundCount);
-		game_field_updates[6]++;
+		game_field_updates[7]++;
 	}
 
 	if (field == m_MaxRoundsFieldID || field == -1)
 	{
-		game->m_max_round_count = state->MaxRounds;
-		game_field_updates[7]++;
+		game->m_pMaxRoundCountValve->Set(state->MaxRounds); /* 0x237e78 (s2) */
+		game->m_max_round_count = state->MaxRounds; /* interim (part 1: MasterStartGame): the member is gone, the valve has the number */
+		game_field_updates[8]++;
 	}
 
 	if (field == m_RoundWinnerFieldID || field == -1)
 	{
 		game->m_mpe3_round_winner = state->RoundWinner;
-		game_field_updates[8]++;
+		game_field_updates[9]++;
 	}
 
 	if (field == m_Score00FieldID || field == -1)
 	{
 		game->m_mpe3_score00 = state->Score00;
-		game_field_updates[9]++;
+		game_field_updates[10]++;
 	}
 
 	if (field == m_Score08FieldID || field == -1)
 	{
 		game->m_mpe3_score08 = state->Score08;
-		game_field_updates[10]++;
+		game_field_updates[11]++;
 	}
 
 	if (field == m_RoundIndexFieldID || field == -1)
 	{
-		SetLobbySequence(state);
-		game_field_updates[11]++;
+		theLobby.SetMissionSequence(state->RoundIndex, state->RoundBlock);
+		game_field_updates[12]++;
 	}
 
 	if (field == m_RoundBlockFieldID || field == -1)
 	{
-		SetLobbySequence(state);
-		game_field_updates[12]++;
+		theLobby.SetMissionSequence(state->RoundIndex, state->RoundBlock);
+		game_field_updates[13]++;
 	}
 
 	if (field == m_LJBlockFieldID || field == -1)
 	{
-		memcpy(CZPersonaState::m_LJArray, state->LJBlock, 16);
-		game_field_updates[13]++;
+		memcpy(CZPersonaState::m_LJArray, state->LJBlock, sizeof(state->LJBlock));
+		game_field_updates[14]++;
 	}
 }
 
 /* @socom-skeleton stub RemoteGamePostUpdateCallback__11CZGameStateFiii */
-void CZGameState::RemoteGamePostUpdateCallback(int, int, int)
+void CZGameState::RemoteGamePostUpdateCallback(int, int index, int)
 {
-	/* 0x206310: nothing */
+	/* 0x206310: nothing. SOCOM 2: whether dead players come back, once more, now that the game's type is in.
+	 * ELF quirk kept: the object is not tested for NULL */
+	TypeGameState* state = (TypeGameState*)theNetwork.zNetGetObject(index)->m_data;
+	CZNetGame* game = theMission.m_pNetGame;
+
+	if (state != NULL && game != NULL)
+	{
+		game->m_pAllowRespawnValve->Set(state->AllowRespawn);
+		game->SetRespawnValve(game->m_pAllowRespawnValve->m_value != 0);
+	}
 }
 
 /* @socom-skeleton stub RemoteGameCreationCallback__11CZGameStateFii */
@@ -349,6 +372,13 @@ void CZGameState::RemoteGameCreationCallback(int client, int index)
 	game->MPMajorGameState(CZNetGame::MP_MAJOR_UNKNOWN);
 	game->m_game_object_index = index;
 	RemoteGameUpdateCallback(client, index, -1);
+	RemoteGamePostUpdateCallback(client, index, -1); /* 0x23775c (s2), inline */
+
+	/* 0x2377d8 (s2): who comes to a running game remembers the round */
+	if (game->m_was_late_joiner)
+		CZPersonaState::SetJoinRound(game->m_mpe3_round_count);
+	else
+		CZPersonaState::SetJoinRound(-1);
 }
 
 /* @socom-skeleton stub RemoteGameDeletionCallback__11CZGameStateFii */
@@ -386,8 +416,7 @@ void CZGameState::UpdateLocalGame(CZNetGame *game)
 	 * the round clock; the game object is rebuilt - the world (the database's first 5
 	 * characters), the limit in s, the start read, the version, the flag word, the round
 	 * count and maximum, scores, winner, the lobby's mission sequence and the late joiners;
-	 * the current real time stays. mp_friendly_fire also sets
-	 * CZSealBody::m_allow_friendly_fire. ELF quirks kept: GetDatabase is called once for
+	 * mp_friendly_fire also sets CZSealBody::m_allow_friendly_fire. ELF quirks kept: GetDatabase is called once for
 	 * nothing; a ten-second launch stores the start read a second time */
 	if (!theNetwork.m_bNetwork || !theNetwork.m_bSessionMaster)
 		return;
@@ -412,9 +441,11 @@ void CZGameState::UpdateLocalGame(CZNetGame *game)
 	TypeGameState state;
 	memset(&state, 0, sizeof(state));
 	strncpy(state.WorldStr, GetDatabase(), 5);
+	state.MaxRoundTime = game->m_pMaxRoundTimeValve->m_value;
 	state.MaxGameTime = (u32)(0.00100000005f /* 0x3a83126f */ * (f32)(u32)game->m_clock.m_max_game_time); /* 0x208eb0 (release): fptoui of the unsigned limit */
 	state.InitialClock = game->m_clock.m_initial_read;
-	state.VersionNo = (theMission.m_e3_team == E3_SEAL || theMission.m_e3_team == E3_TERR) ? 2106 : 106; /* 0x208ed8 (release); was 2080 / 80 */
+	state.VersionNo = (theMission.m_e3_team == E3_SEAL || theMission.m_e3_team == E3_TERR) ? 2057 : 57; /* 0x2372e8 (s2); was 2106 / 106 */
+	state.NumNodes = zdb::NodeUniverse != NULL ? (unsigned short)zdb::NodeUniverse->size() : 0; /* 0x237318 (s2) */
 	state.TenSecondLaunch = game->m_ten_second_launch ? 1 : 0;
 
 	if (state.TenSecondLaunch)
@@ -426,6 +457,8 @@ void CZGameState::UpdateLocalGame(CZNetGame *game)
 	state.GameType = (u32)game->m_game_type & 7;
 	state.AiTeam00 = game->m_pAiTeam00Valve->m_value & 0xf; /* 0x208fdc (release) */
 	state.AiTeam08 = game->m_pAiTeam08Valve->m_value & 0xf;
+	state.AllowRespawn = game->m_pAllowRespawnValve->m_value & 1;
+	state.SwapSides = m_swap_sides ? 1 : 0;
 
 	CValve* valve = CValve::GetByName("mp_friendly_fire");
 
@@ -437,6 +470,11 @@ void CZGameState::UpdateLocalGame(CZNetGame *game)
 	else
 		CZSealBody::m_allow_friendly_fire = 0;
 
+	valve = CValve::GetByName("EQlimit"); /* 0x2374e8 (s2) */
+
+	if (valve != NULL)
+		state.EQLimit = valve->m_value & 7;
+
 	valve = CValve::GetByName("mp_locked_game");
 
 	if (valve != NULL && valve->m_value != 0)
@@ -446,15 +484,38 @@ void CZGameState::UpdateLocalGame(CZNetGame *game)
 		state.Persistent = game->m_pMPPersistentValve->m_value & 1;
 
 	state.RoundCount = (u8)game->m_mpe3_round_count; /* 0x2090dc (release) */
-	state.MaxRounds = (u8)game->m_max_round_count;
+	state.MaxRounds = (u8)game->m_pMaxRoundCountValve->m_value; /* 0x23759c (s2) */
 	state.Score00 = (u8)game->m_mpe3_score00;
 	state.Score08 = (u8)game->m_mpe3_score08;
 	state.RoundWinner = (u8)game->m_mpe3_round_winner;
-	/* the lobby keeps 32 maps in SOCOM 2, this object still 12 (zFTS's) */
-	unsigned char sequence[32];
-	theLobby.GetMissionSequence(&state.RoundIndex, sequence);
-	memcpy(state.RoundBlock, sequence, sizeof(state.RoundBlock));
-	memcpy(state.LJBlock, CZPersonaState::m_LJArray, 16);
-	state.CurrentRTime = current->CurrentRTime;
+	theLobby.GetMissionSequence(&state.RoundIndex, state.RoundBlock);
+	memcpy(state.LJBlock, CZPersonaState::m_LJArray, sizeof(state.LJBlock));
 	memcpy(current, &state, sizeof(state));
+}
+
+/* s2_proto 0x2370e0: new; the SEALs and the terrorists change places (NetSendSwapSides, the game signal, the game's object): on a change this player's team is set again, the game and the persona told */
+void CZGameState::SetSwapSides(bool swap)
+{
+	if (swap == m_swap_sides)
+		return;
+
+	m_swap_sides = swap;
+	theMission.m_pNetGame->NetworkTeam(CZNetGame::m_net_team);
+	UpdateLocalGame(theMission.m_pNetGame);
+	CZPersonaState::UpdateLocalPersona();
+}
+
+/* s2_proto 0x237130: new; the number the game's object has beside the version (MasterStartGame), 0 without an object */
+int CZGameState::GetVersion(CZNetGame *game)
+{
+	if (game == NULL)
+		return 0;
+
+	NetObjectRec* object = theNetwork.zNetGetObject(game->m_game_object_index);
+
+	if (object == NULL)
+		return 0;
+
+	TypeGameState* state = (TypeGameState*)object->m_data;
+	return state != NULL ? state->NumNodes : 0;
 }

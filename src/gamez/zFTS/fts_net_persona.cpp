@@ -72,12 +72,17 @@
 #include "zfts.h"
 /* @socom-skeleton end include */
 #include "gamez/zNetwork/znet.h"
+#include "gamez/zLobby/zlobby.h" /* GetPlayerStats, GetTeamGameType */
 #include "gamez/zReader/zrdr_local.h" /* CRdrEditor (UpdatePersonaLists) */
 #include <stdio.h>
 #include <string.h>
 
+/* s2_proto 0x58d8b0: new; m_PersonaTable: the personas by their client, was the list m_PersonaList */
+CZPersonaState::TypePersonaSlot CZPersonaState::m_PersonaTable[24];
+
 /* @socom-skeleton stub m_LJArray__14CZPersonaState */
-unsigned char CZPersonaState::m_LJArray[16] = {0};
+/* s2_proto 0x58d970: deviating; 24 clients, a byte of three bit fields each */
+CZPersonaState::TypeLateJoiner CZPersonaState::m_LJArray[24];
 
 /* @socom-skeleton stub m_VotedOff__14CZPersonaState */
 /* release: removed; 0x475aac m_VotedOff: the voted-off flag VoterPacketHandler set is gone; IsVotedOut (0x20ae80 (release)) works it out from the persona vote bytes */
@@ -86,10 +91,10 @@ unsigned char CZPersonaState::m_LJArray[16] = {0};
 int CZPersonaState::m_NetStructIndexPersonaObject;
 
 /* @socom-skeleton stub m_MajorPersonaStateFieldID__14CZPersonaState */
-unsigned char CZPersonaState::m_MajorPersonaStateFieldID[4];
+int CZPersonaState::m_MajorPersonaStateFieldID;
 
 /* @socom-skeleton stub m_MinorPersonaStateFieldID__14CZPersonaState */
-unsigned char CZPersonaState::m_MinorPersonaStateFieldID[4];
+int CZPersonaState::m_MinorPersonaStateFieldID;
 
 /* @socom-skeleton stub m_TeamBlockFieldID__14CZPersonaState */
 int CZPersonaState::m_TeamBlockFieldID;
@@ -98,28 +103,46 @@ int CZPersonaState::m_TeamBlockFieldID;
 int CZPersonaState::m_E3IndexFieldID;
 
 /* @socom-skeleton stub m_PersonaNameFieldID__14CZPersonaState */
-unsigned char CZPersonaState::m_PersonaNameFieldID[4];
+int CZPersonaState::m_PersonaNameFieldID;
+
+/* s2_proto 0x5593bc: new; m_RankFieldID */
+int CZPersonaState::m_RankFieldID;
+
+/* s2_proto 0x5593cc: new; m_ClanDescriptionFieldID */
+int CZPersonaState::m_ClanDescriptionFieldID;
+
+/* s2_proto 0x5593d0: new; m_RatingFieldID */
+int CZPersonaState::m_RatingFieldID;
+
+/* s2_proto 0x5593d4: new; m_Unused3bFieldID */
+int CZPersonaState::m_Unused3bFieldID;
+
+/* s2_proto 0x5593d8: new; m_JoinRoundFieldID */
+int CZPersonaState::m_JoinRoundFieldID;
+
+/* s2_proto 0x5593dc: new; m_BlatherIndexFieldID */
+int CZPersonaState::m_BlatherIndexFieldID;
 
 /* @socom-skeleton stub m_PersonaSoup1FieldID__14CZPersonaState */
-unsigned char CZPersonaState::m_PersonaSoup1FieldID[4];
+/* s2_proto: removed; the texts are in an object of their own, sent as one field (CZBlatherState::m_BlatherFieldID) */
 
 /* @socom-skeleton stub m_PersonaSoup2FieldID__14CZPersonaState */
-unsigned char CZPersonaState::m_PersonaSoup2FieldID[4];
+/* s2_proto: removed; the texts are in an object of their own, sent as one field (CZBlatherState::m_BlatherFieldID) */
 
 /* @socom-skeleton stub m_PersonaSoup3FieldID__14CZPersonaState */
-unsigned char CZPersonaState::m_PersonaSoup3FieldID[4];
+/* s2_proto: removed; the texts are in an object of their own, sent as one field (CZBlatherState::m_BlatherFieldID) */
 
 /* @socom-skeleton stub m_PersonaSoup4FieldID__14CZPersonaState */
-unsigned char CZPersonaState::m_PersonaSoup4FieldID[4];
+/* s2_proto: removed; the texts are in an object of their own, sent as one field (CZBlatherState::m_BlatherFieldID) */
 
 /* @socom-skeleton stub m_PersonaSoup5FieldID__14CZPersonaState */
-unsigned char CZPersonaState::m_PersonaSoup5FieldID[4];
+/* s2_proto: removed; the texts are in an object of their own, sent as one field (CZBlatherState::m_BlatherFieldID) */
 
 /* @socom-skeleton stub m_PersonaMyIPFieldID__14CZPersonaState */
-int CZPersonaState::m_PersonaMyIPFieldID;
+/* s2_proto: removed; the voice has no addresses of its own */
 
 /* @socom-skeleton stub m_PersonaServerIPFieldID__14CZPersonaState */
-int CZPersonaState::m_PersonaServerIPFieldID;
+/* s2_proto: removed; the voice has no addresses of its own */
 
 /* @socom-skeleton stub m_NumSeal__14CZPersonaState */
 int CZPersonaState::m_NumSeal;
@@ -127,14 +150,29 @@ int CZPersonaState::m_NumSeal;
 /* @socom-skeleton stub m_NumTerr__14CZPersonaState */
 int CZPersonaState::m_NumTerr;
 
+/* s2_proto 0x5593e8: new; m_NumSpec */
+int CZPersonaState::m_NumSpec;
+
 /* @socom-skeleton stub m_NumNone__14CZPersonaState */
 int CZPersonaState::m_NumNone;
+
+/* s2_proto 0x5593f0: new; m_e3_index: this player's slot, was the net game's member +0x104 (release) */
+s32 CZNetGame::m_e3_index;
+
+/* s2_proto 0x5593f4: new; m_net_team: this player's team mask, was the net game's member +0xa0 (release) */
+u32 CZNetGame::m_net_team;
+
+/* s2_proto 0x5593f8: new; m_NetStructIndexBlatherObject */
+int CZBlatherState::m_NetStructIndexBlatherObject;
+
+/* s2_proto 0x5593fc: new; m_BlatherFieldID */
+int CZBlatherState::m_BlatherFieldID;
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static unsigned char MultiplayerMsgStrings[28];
 
 /* @socom-skeleton stub m_PersonaList__14CZPersonaState */
-std::list<int> CZPersonaState::m_PersonaList;
+/* s2_proto: removed; a table by the client: m_PersonaTable */
 
 /* @socom-skeleton stub m_savail_index__14CZPersonaState */
 int CZPersonaState::m_savail_index[8];
@@ -144,44 +182,38 @@ int CZPersonaState::m_tavail_index[8];
 
 /* @socom-skeleton stub zNetRegisterPersona__14CZPersonaStateFv */
 /* release 0x20ccb0: deviating; the structure is 728 bytes (was 724: the two vote bytes) */
+/* s2_proto 0x23c6a0: deviating; the 72-byte structure: the rating, the texts' object, the clan, the rank, the round and an unused byte in, the texts and the voice's addresses out */
 void CZPersonaState::zNetRegisterPersona()
 {
-	/* 0x209500 (ftsNetworkGameInit): the 724-byte (release: 728) "PersonaState" structure (flash schedule)
-	 * - MajorPersonaState +0x0, MinorPersonaState +0x1, TeamBlock +0x4, E3Index +0x8,
-	 * PersonaName +0x9 1x32, PersonaSoup1-5 +0x29/+0xa9/+0x129/+0x1a9/+0x229 1x128,
-	 * PersonaMyIP +0x2ac 4x4, PersonaServerIP +0x2bc 4x4 - then the remote callbacks (type 5:
-	 * words, 1: bytes, 0: E3Index's signed byte). port: the byte-placeholder id words are passed
-	 * by address as the ELF does */
+	/* 0x209500 (ftsNetworkGameInit): the "PersonaState" structure (flash schedule), then the remote callbacks (type
+	 * 5: a word, 4: a signed one, 3: a half word, 1: bytes, 0: a signed byte) */
 	typedef TypePersonaState P;
-	const unsigned char *flash = CZNetObject::m_FlashBroadcastSchedule;
+	void *flash = CZNetObject::m_FlashBroadcastSchedule;
 	NetRegisterObjectStart();
-	NetObjectField(reinterpret_cast<int *>(m_MajorPersonaStateFieldID), offsetof(P, MajorPersonaState), 1, 1, 1, (void *)flash);
-	NetObjectField(reinterpret_cast<int *>(m_MinorPersonaStateFieldID), offsetof(P, MinorPersonaState), 1, 1, 1, (void *)flash);
-	NetObjectField(&m_TeamBlockFieldID, offsetof(P, TeamBlock), 4, 5, 1, (void *)flash);
-	NetObjectField(&m_E3IndexFieldID, offsetof(P, E3Index), 1, 0, 1, (void *)flash);
-	NetObjectField(reinterpret_cast<int *>(m_PersonaNameFieldID), offsetof(P, PersonaName), 1, 1, 32, (void *)flash);
-	NetObjectField(reinterpret_cast<int *>(m_PersonaSoup1FieldID), offsetof(P, PersonaSoup1), 1, 1, 128, (void *)flash);
-	NetObjectField(reinterpret_cast<int *>(m_PersonaSoup2FieldID), offsetof(P, PersonaSoup2), 1, 1, 128, (void *)flash);
-	NetObjectField(reinterpret_cast<int *>(m_PersonaSoup3FieldID), offsetof(P, PersonaSoup3), 1, 1, 128, (void *)flash);
-	NetObjectField(reinterpret_cast<int *>(m_PersonaSoup4FieldID), offsetof(P, PersonaSoup4), 1, 1, 128, (void *)flash);
-	NetObjectField(reinterpret_cast<int *>(m_PersonaSoup5FieldID), offsetof(P, PersonaSoup5), 1, 1, 128, (void *)flash);
-	NetObjectField(&m_PersonaMyIPFieldID, offsetof(P, PersonaMyIP), 4, 5, 4, (void *)flash);
-	NetObjectField(&m_PersonaServerIPFieldID, offsetof(P, PersonaServerIP), 4, 5, 4, (void *)flash);
-	NetRegisterStructure(&m_NetStructIndexPersonaObject, "PersonaState", sizeof(P)); /* 728 (0x20ce80 (release)); was 724 */
+	NetObjectField(&m_TeamBlockFieldID, offsetof(P, TeamBlock), 4, 5, 1, flash);
+	NetObjectField(&m_RatingFieldID, offsetof(P, Rating), 4, 4, 1, flash);
+	NetObjectField(&m_BlatherIndexFieldID, offsetof(P, BlatherIndex), 2, 3, 1, flash);
+	NetObjectField(&m_PersonaNameFieldID, offsetof(P, PersonaName), 1, 1, 32, flash);
+	NetObjectField(&m_ClanDescriptionFieldID, offsetof(P, ClanDescription), 1, 1, 16, flash);
+	NetObjectField(&m_E3IndexFieldID, offsetof(P, E3Index), 1, 0, 1, flash);
+	NetObjectField(&m_Unused3bFieldID, offsetof(P, Unused3b), 1, 1, 1, flash);
+	NetObjectField(&m_MajorPersonaStateFieldID, offsetof(P, MajorPersonaState), 1, 1, 1, flash);
+	NetObjectField(&m_MinorPersonaStateFieldID, offsetof(P, MinorPersonaState), 1, 1, 1, flash);
+	NetObjectField(&m_RankFieldID, offsetof(P, Rank), 1, 1, 1, flash);
+	NetObjectField(&m_JoinRoundFieldID, offsetof(P, JoinRound), 1, 0, 1, flash);
+	NetRegisterStructure(&m_NetStructIndexPersonaObject, "PersonaState", 72);
 	theNetwork.zNetRegisterRemoteObjectCallback(m_NetStructIndexPersonaObject, RemotePersonaCreationCallback,
 		RemotePersonaUpdateCallback, RemotePersonaPostUpdateCallback, RemotePersonaDeletionCallback);
 }
 
 /* @socom-skeleton stub RemotePersonaCreationCallback__14CZPersonaStateFii */
 /* release 0x20ca90: deviating; nothing after a join collision (CZNetGame +0xb1); the two vote bytes cleared; at the end the persona is taken as a full update (RemotePersonaUpdateCallback with field -1), then the lists and the local persona */
+/* s2_proto 0x23c4d0: deviating; the persona goes into the client's place of the table; the side is chosen only for a client the game signal has given none, and sent to him (the persona brings team and slot itself); no join collision */
 void CZPersonaState::RemotePersonaCreationCallback(int client, int index)
 {
-	/* 0x209310 (a remote player's persona arrives): kept in the list (no team, slot 0) for
-	 * that client; the session master gives a late joiner his remembered team and slot
-	 * (m_LJArray: bit 4 set, bit 3 terrorist, bits 0-2 the slot; then cleared and the game
-	 * object updated), anyone else the smaller side's next free slot (sent to him). Voice:
-	 * the session master's persona brings the server address; a persona with an address is
-	 * permitted (and served, by the master) */
+	/* 0x209310 (a remote player's persona arrives): kept in its client's place, when that is free. The session master
+	 * sends a client who has no side yet (m_LJArray, from zRemoteClientConnectsCallback) the smaller side's next free
+	 * slot. ELF quirk: a client past the table writes past it */
 	NetObjectRec* object = theNetwork.zNetGetObject(index);
 
 	if (object == NULL)
@@ -192,79 +224,62 @@ void CZPersonaState::RemotePersonaCreationCallback(int client, int index)
 	if (persona == NULL)
 		return;
 
-	if (theMission.m_pNetGame->m_join_collision) /* 0x20cad0 (release) */
-		return;
-
-	persona->Team = 0;
-	persona->E3Slot = 0;
-	persona->Flag2d2 = 0;
 	persona->MyVote = 0; /* 0x20caf4 (release) */
 	persona->VotedAgainstMe = 0;
-	m_PersonaList.push_back(index);
+#ifdef SOCOM_PORT
+	if ((u32)client >= 24) /* port: the ELF writes there */
+		return;
+#endif
+
+	if (m_PersonaTable[client].m_object_index == -1 && m_PersonaTable[client].m_state == NULL)
+	{
+		m_PersonaTable[client].m_object_index = index;
+		m_PersonaTable[client].m_state = persona;
+	}
+
 	UpdatePersonaLists();
-	persona->ClientIndex = (u8)client;
+	persona->ClientIndex = client;
 
 	if (theNetwork.m_bSessionMaster)
 	{
-		unsigned char* joiner = &m_LJArray[client];
+		TypeLateJoiner* joiner = &m_LJArray[client];
+		u32 team = joiner->m_team;
 
-		if ((*joiner & 0x10) != 0)
-		{
-			persona->E3Slot = *joiner & 7;
-			persona->Team = (*joiner & 8) != 0 ? 0x80000100 : 0x40000001;
-			*joiner = 0;
-			CZGameState::UpdateLocalGame(theMission.m_pNetGame);
-		}
-		else
+		if (joiner->m_state != 1)
 		{
 			UpdateTeamNums();
-			int slot;
 
-			if (m_NumTerr < m_NumSeal)
+			if (team != 3 && team != 2 && team != 1)
 			{
-				slot = FindNextTerrIndex();
-				persona->E3Slot = (u8)slot;
-				persona->Team = 0x80000100;
-				m_NumTerr++;
+				if (m_NumTerr < m_NumSeal)
+				{
+					int slot = FindNextTerrIndex();
+					m_NumTerr++;
+					NetSendE3Index(client, CZNetGame::GetTerrTeam(), (s8)slot, CZGameState::m_swap_sides);
+				}
+				else
+				{
+					int slot = FindNextSealIndex();
+					m_NumSeal++;
+					NetSendE3Index(client, CZNetGame::GetSealTeam(), (s8)slot, CZGameState::m_swap_sides);
+				}
 			}
-			else
-			{
-				slot = FindNextSealIndex();
-				persona->E3Slot = (u8)slot;
-				persona->Team = 0x40000001;
-				m_NumSeal++;
-			}
-
-			NetSendE3Index(client, persona->Team, (u8)slot, false);
 		}
+
+		memset(joiner, 0, sizeof(*joiner));
+		CZGameState::UpdateLocalGame(theMission.m_pNetGame);
 	}
 
-	/* SOCOM 2: the voice goes through the game's own connection; no address is given to it any more */
 	RemotePersonaUpdateCallback(client, index, -1); /* 0x20cc84 (release) */
 	UpdatePersonaLists();
 	UpdateLocalPersona();
 }
 
 /* @socom-skeleton stub RemotePersonaUpdateCallback__14CZPersonaStateFiii */
-void CZPersonaState::RemotePersonaUpdateCallback(int client, int index, int field)
+/* s2_proto 0x23c4a0: deviating; nothing left to take over (one team, one slot): the object is looked up for nothing */
+void CZPersonaState::RemotePersonaUpdateCallback(int, int index, int)
 {
-	/* 0x209220: a sent team (not 0) and slot are taken over (a new address went to the voice
-	 * code, the session master's server address too: SOCOM 2's voice has none) */
-	NetObjectRec* object = theNetwork.zNetGetObject(index);
-
-	if (object == NULL)
-		return;
-
-	TypePersonaState* persona = (TypePersonaState*)object->m_data;
-
-	if (persona == NULL)
-		return;
-
-	if ((field == m_TeamBlockFieldID || field == -1) && persona->TeamBlock != 0)
-		persona->Team = persona->TeamBlock;
-
-	if (field == m_E3IndexFieldID || field == -1)
-		persona->E3Slot = (u8)persona->E3Index;
+	theNetwork.zNetGetObject(index);
 }
 
 /* @socom-skeleton stub RemotePersonaPostUpdateCallback__14CZPersonaStateFiii */
@@ -276,37 +291,37 @@ void CZPersonaState::RemotePersonaPostUpdateCallback(int, int, int)
 }
 
 /* @socom-skeleton stub RemotePersonaDeletionCallback__14CZPersonaStateFii */
-void CZPersonaState::RemotePersonaDeletionCallback(int, int index)
+/* s2_proto 0x23c3f0: deviating; the client's place of the table is free again; the lists and the state switch only for another player */
+void CZPersonaState::RemotePersonaDeletionCallback(int client, int index)
 {
-	/* 0x209120: a persona that goes leaves the list (its first entry), the lists and the
-	 * state switch follow */
+	/* 0x209120: a persona that goes frees its place, the lists and the state switch follow */
 	if (theNetwork.zNetGetObject(index) == NULL)
 		return;
 
-	std::list<int>::iterator it = m_PersonaList.begin();
+#ifdef SOCOM_PORT
+	if ((u32)client >= 24) /* port: the ELF writes there */
+		return;
+#endif
 
-	while (it != m_PersonaList.end() && *it != index)
-		++it;
+	m_PersonaTable[client].m_object_index = -1;
+	m_PersonaTable[client].m_state = NULL;
 
-	if (it != m_PersonaList.end())
-		m_PersonaList.erase(it);
-
-	UpdatePersonaLists();
-	CheckStateSwitch();
+	if (client != theNetwork.zNetGetMyGameClientIndex())
+	{
+		UpdatePersonaLists();
+		CheckStateSwitch();
+	}
 }
 
 /* @socom-skeleton stub CreateLocalPersona__14CZPersonaStateFv */
 /* release 0x20c760: deviating; none after a join collision (-1; CZNetGame +0xb1); 728 bytes cleared; no voted-off flag to clear (m_VotedOff removed) */
+/* s2_proto 0x23c220: deviating; a session master may be a spectator or, in a clan game on the terrorists' side, a terrorist; team and slot come from the net game; the table; the radio channel; the texts' object; no join collision */
 int CZPersonaState::CreateLocalPersona()
 {
-	/* 0x208fe0 (ftsNetworkGameInit): this player's "PersonaObject" (ownership 1, lifespan
-	 * 2), zeroed with no slot (-1); the session master is the first SEAL (slot 0). Voice
-	 * starts; the client index is kept, the persona listed. Its index, -1 when it could not
-	 * be made. ELF quirk kept: the object is not tested for NULL */
+	/* 0x208fe0 (ftsNetworkGameInit): this player's "PersonaObject" (ownership 1, lifespan 2), zeroed; the session
+	 * master has the first slot of his side. Its index, -1 when it could not be made. ELF quirks kept: the object is
+	 * not tested for NULL; m_NumSeal, m_NumTerr and m_NumSpec are set, not cleared first; a client past the table */
 	int index;
-
-	if (theMission.m_pNetGame->m_join_collision) /* 0x20c778 (release) */
-		return -1;
 
 	if (theNetwork.zNetCreateObject(&index, (NetOwnershipStatus)1, (NetObjectLifespan)2, 0, 0, 0, 1, NULL,
 			(char*)"PersonaObject", m_NetStructIndexPersonaObject) != 0)
@@ -314,32 +329,57 @@ int CZPersonaState::CreateLocalPersona()
 
 	TypePersonaState* persona = (TypePersonaState*)theNetwork.zNetGetObject(index)->m_data;
 	memset(persona, 0, sizeof(TypePersonaState));
-	persona->E3Index = -1;
 	CZNetGame* game = theMission.m_pNetGame;
 
 	if (theNetwork.m_bSessionMaster)
 	{
-		m_NumSeal = 1;
-		game->NetworkTeam(0x40000001);
+		if (theLobby.IsJoiningAsSpectator())
+		{
+			m_NumSpec = 1;
+			game->NetworkTeam(0x10000);
+		}
+		else if (theLobby.IsTeamGame() && GetTeamGameType() == 1)
+		{
+			m_NumTerr = 1;
+			game->NetworkTeam(CZNetGame::GetTerrTeam());
+		}
+		else
+		{
+			m_NumSeal = 1;
+			game->NetworkTeam(CZNetGame::GetSealTeam());
+		}
+
 		game->SetE3Index(0);
-		persona->E3Slot = 0;
-		persona->Team = 0x40000001;
 	}
 
-	persona->ClientIndex = (u8)theNetwork.zNetGetMyGameClientIndex();
-	m_PersonaList.push_back(index);
+	persona->ClientIndex = theNetwork.zNetGetMyGameClientIndex();
+	persona->TeamBlock = CZNetGame::m_net_team;
+	persona->E3Index = (s8)CZNetGame::m_e3_index;
+	int client = persona->ClientIndex;
+
+#ifdef SOCOM_PORT
+	if ((u32)client < 24) /* port: the ELF does not test */
+#endif
+	if (m_PersonaTable[client].m_object_index == -1 && m_PersonaTable[client].m_state == NULL)
+	{
+		m_PersonaTable[client].m_object_index = index;
+		m_PersonaTable[client].m_state = persona;
+	}
+
+	SetRadioChannel(0);
+	persona->BlatherIndex = (u16)CZBlatherState::CreateLocalBlather();
 	return index;
 }
 
 /* @socom-skeleton stub UpdateLocalPersona__14CZPersonaStateFv */
 /* release 0x20c300: deviating; source unchanged; the 728-byte persona (its copy), CZNetGame's members 16 bytes further; its "%s" @3349 is 0x466968 (release) */
+/* s2_proto 0x23bfc0: deviating; the rank, the rating, the clan's description and the round he came in are new; no texts, no voice addresses, no debug lines */
 void CZPersonaState::UpdateLocalPersona()
 {
 	/* 0x208b80 (a network game): the state switch first; then this player's persona is
-	 * rebuilt - states, team, slot, name (the one sent, else PLAYERNAMEVAR, else PlayerN; 30
-	 * characters), the five MPLOCALSOPn strings (string variables only), the voice port
-	 * buffers - and the team lists. ELF quirk kept: two debug lines (the ServerIPBuf one
-	 * also prints the MyIP buffer) are formatted and never shown */
+	 * rebuilt - the name (the one sent, else PLAYERNAMEVAR, else PlayerN; 30 characters), states, team, slot, what
+	 * the lobby knows of him - and the team lists. ELF quirk kept: the votes about him (three local bytes) are
+	 * cleared each time */
 	if (!theNetwork.m_bNetwork)
 		return;
 
@@ -360,65 +400,60 @@ void CZPersonaState::UpdateLocalPersona()
 
 	CheckStateSwitch();
 	TypePersonaState persona;
-	memset(&persona, 0, sizeof(persona)); /* port: the ELF copies a zero 724-byte image (0x4c5a00; 728 bytes in the release) */
-	char name[96];
+	memset(&persona, 0, sizeof(persona));
+	char name[32];
 
 	if (strlen(current->PersonaName) == 0)
 	{
 		CUIVariable* variable = theUIVarManager.Find("PLAYERNAMEVAR");
 
 		if (variable != NULL)
+#ifdef SOCOM_PORT
+			snprintf(name, sizeof(name), "%s", variable->type == ZRDR_STRING && variable->string != NULL ? variable->string : ""); /* port: NULL and longer names pass in the ELF */
+#else
 			sprintf(name, "%s", variable->type == ZRDR_STRING ? variable->string : NULL);
+#endif
 		else
 			sprintf(name, "Player%d", theNetwork.zNetGetMyGameClientIndex());
 	}
 	else
+#ifdef SOCOM_PORT
+		snprintf(name, sizeof(name), "%.*s", (int)sizeof(current->PersonaName), current->PersonaName);
+#else
 		sprintf(name, "%s", current->PersonaName);
+#endif
 
-	persona.MajorPersonaState = (u8)game->m_my_major_game_state;
-	persona.MinorPersonaState = (u8)game->m_mp_minor_game_state;
-	persona.TeamBlock = game->m_net_team;
 	strncpy(persona.PersonaName, name, 31);
 	persona.PersonaName[30] = '\0';
-	persona.E3Index = (s8)game->m_e3_index;
+	persona.MajorPersonaState = (u8)game->m_my_major_game_state;
+	persona.MinorPersonaState = (u8)game->m_mp_minor_game_state;
+	persona.Rank = (u8)theLobby.GetLadderRank(-1);
 
-	CUIVariable* soups[5];
-	char* texts[5];
-	soups[0] = theUIVarManager.Find("MPLOCALSOP1");
-	texts[0] = persona.PersonaSoup1;
-	soups[1] = theUIVarManager.Find("MPLOCALSOP2");
-	texts[1] = persona.PersonaSoup2;
-	soups[2] = theUIVarManager.Find("MPLOCALSOP3");
-	texts[2] = persona.PersonaSoup3;
-	soups[3] = theUIVarManager.Find("MPLOCALSOP4");
-	texts[3] = persona.PersonaSoup4;
-	soups[4] = theUIVarManager.Find("MPLOCALSOP5");
-	texts[4] = persona.PersonaSoup5;
+	/* s2_proto 0x51c6d8: new; the string "oop9" */
+	if (strcmp(persona.PersonaName, "oop9") == 0) /* 0x23c0f8 (s2): somebody's own name */
+		persona.Rank = 4;
 
-	for (s32 i = 0; i < 5; i++)
+	persona.TeamBlock = CZNetGame::m_net_team;
+	persona.E3Index = (s8)CZNetGame::m_e3_index;
+	PlayerStats stats;
+	GetPlayerStats(&stats);
+	persona.Rating = stats.m_rating;
+	persona.Unused3b = 0; /* the low byte of 0x5593a8 (s2), which nothing sets */
+	persona.JoinRound = current->JoinRound;
+
+	/* s2_proto 0x51c6e0: new; the string "Clan_Description" */
+	CUIVariable* clan = theUIVarManager.Find("Clan_Description");
+	const char* description = clan != NULL && clan->type == ZRDR_STRING ? clan->string : NULL;
+
+	if (description != NULL)
 	{
-		CUIVariable* soup = soups[i];
-
-		if (soup != NULL && soup->type == ZRDR_STRING)
-			strncpy(texts[i], soup->type == ZRDR_STRING ? soup->string : NULL, 128);
+		strncpy(persona.ClanDescription, description, 16);
+		persona.ClanDescription[15] = '\0';
 	}
+	else
+		strncpy(persona.ClanDescription, "", 16);
 
-	for (s32 i = 0; i < 4; i++)
-	{
-		persona.PersonaMyIP[i] = 0; /* SOCOM 2: the voice has no addresses of its own */
-		persona.PersonaServerIP[i] = 0;
-	}
-
-	unsigned int* ip = persona.PersonaMyIP;
-	char text[512];
-	sprintf(text, "CI %02d MyIPBuf (WAN %d.%d.%d.%d:%d/%d, LAN %d.%d.%d.%d:%d/%d)\n", current->ClientIndex,
-		(ip[0] >> 24) & 0xff, (ip[0] >> 16) & 0xff, (ip[0] >> 8) & 0xff, ip[0] & 0xff, ip[1] & 0xffff, ip[1] >> 16,
-		(ip[2] >> 24) & 0xff, (ip[2] >> 16) & 0xff, (ip[2] >> 8) & 0xff, ip[2] & 0xff, ip[3] & 0xffff, ip[3] >> 16);
-	sprintf(text, "      ServerIPBuf (WAN %d.%d.%d.%d:%d/%d, LAN %d.%d.%d.%d:%d/%d)\n",
-		(ip[0] >> 24) & 0xff, (ip[0] >> 16) & 0xff, (ip[0] >> 8) & 0xff, ip[0] & 0xff, ip[1] & 0xffff, ip[1] >> 16,
-		(ip[2] >> 24) & 0xff, (ip[2] >> 16) & 0xff, (ip[2] >> 8) & 0xff, ip[2] & 0xff, ip[3] & 0xffff, ip[3] >> 16);
-	persona.E3Slot = (u8)game->m_e3_index;
-	persona.Team = persona.TeamBlock;
+	persona.BlatherIndex = current->BlatherIndex;
 	persona.ClientIndex = current->ClientIndex;
 	memcpy(object->m_data, &persona, sizeof(persona));
 	UpdatePersonaLists();
@@ -426,9 +461,10 @@ void CZPersonaState::UpdateLocalPersona()
 
 /* @socom-skeleton stub UpdatePersonaLists__14CZPersonaStateFv */
 /* release 0x20c120: deviating; only while this player is in the menus; a ready player's name gets the font's ready mark "\xa7 %s" (0x466948 (release)), the others "\xaa %s" (0x466950 (release)), in place of "%s -- READY" @3348 0x44ea68 / "%s" @3349 0x44ea78 (removed / no longer used here); the lists no longer written to stdout */
+/* s2_proto 0x23bd00: deviating; the spectators have a list of their own (BSPECLISTVAR), without a mark; a player of the two sides is a pair of name and rank; the table */
 void CZPersonaState::UpdatePersonaLists()
 {
-	/* 0x208970: the BSEALLISTVAR / BTERRLISTVAR / BNONELISTVAR variables become lists of the
+	/* 0x208970: the BSEALLISTVAR / BTERRLISTVAR / BSPECLISTVAR / BNONELISTVAR variables become lists of the
 	 * players' names by team */
 	CZNetGame* game = theMission.m_pNetGame;
 
@@ -440,39 +476,54 @@ void CZPersonaState::UpdatePersonaLists()
 
 	CRdrEditor seals;
 	CRdrEditor terrorists;
+	CRdrEditor spectators;
 	CRdrEditor nobody;
 	seals.push(NULL);
 	terrorists.push(NULL);
+	spectators.push(NULL);
 	nobody.push(NULL);
 
-	for (std::list<int>::iterator it = m_PersonaList.begin(); it != m_PersonaList.end(); ++it)
+	for (s32 i = 0; i < 24; i++)
 	{
-		NetObjectRec* object = theNetwork.zNetGetObject(*it);
-
-		if (object == NULL || object->m_name[0] != 'P')
-			continue;
-
-		TypePersonaState* persona = (TypePersonaState*)object->m_data;
+		TypePersonaState* persona = GetPersona(i);
 
 		if (persona == NULL)
 			continue;
 
 		char text[64];
-		sprintf(text, persona->MinorPersonaState == CZNetGame::MP_MINOR_READY ? "\xa7 %s" : "\xaa %s", persona->PersonaName);
 
-		if ((persona->TeamBlock & 1) != 0)
+		if ((persona->TeamBlock & 0x10000) != 0)
+			sprintf(text, "%s", persona->PersonaName);
+		else
+			sprintf(text, persona->MinorPersonaState == CZNetGame::MP_MINOR_READY ? "\xa7 %s" : "\xaa %s", persona->PersonaName);
+
+		if (persona->TeamBlock == CZNetGame::GetSealTeam())
+		{
+			seals.push(NULL);
 			seals.addstringnode(text);
-		else if ((persona->TeamBlock & 0x100) != 0)
+			seals.addintnode(persona->Rank);
+			seals.pop();
+		}
+		else if (persona->TeamBlock == CZNetGame::GetTerrTeam())
+		{
+			terrorists.push(NULL);
 			terrorists.addstringnode(text);
+			terrorists.addintnode(persona->Rank);
+			terrorists.pop();
+		}
+		else if ((persona->TeamBlock & 0x10000) != 0)
+			spectators.addstringnode(text);
 		else
 			nobody.addstringnode(text);
 	}
 
 	seals.pop();
 	terrorists.pop();
+	spectators.pop();
 	nobody.pop();
 	game->m_uiv_SealList->Set(&seals);
 	game->m_uiv_TerrList->Set(&terrorists);
+	game->m_uiv_SpecList->Set(&spectators);
 	game->m_uiv_NoneList->Set(&nobody);
 }
 
@@ -483,23 +534,19 @@ void CZPersonaState::UpdatePersonaLists()
 /* release: removed; its loop (the personas sending the SEAL bit 1) is inline in IsVotedOut (0x20ae80 (release)) */
 
 /* @socom-skeleton stub FindNextSealIndex__14CZPersonaStateFv */
+/* s2_proto 0x23b740: deviating; the table; the side is the whole team mask */
 int CZPersonaState::FindNextSealIndex()
 {
-	/* 0x2086c0: the first SEAL slot (0-7) no SEAL persona holds, -1 when all are taken */
+	/* 0x2086c0: the first slot (0-7) no persona of the side holds, -1 when all are taken */
 	for (s32 i = 0; i < 8; i++)
 		m_savail_index[i] = 0;
 
-	for (std::list<int>::iterator it = m_PersonaList.begin(); it != m_PersonaList.end(); ++it)
+	for (s32 i = 0; i < 24; i++)
 	{
-		NetObjectRec* object = theNetwork.zNetGetObject(*it);
+		TypePersonaState* persona = GetPersona(i);
 
-		if (object == NULL || object->m_name[0] != 'P')
-			continue;
-
-		TypePersonaState* persona = (TypePersonaState*)object->m_data;
-
-		if (persona != NULL && (persona->Team & 1) != 0 && persona->E3Slot < 8)
-			m_savail_index[persona->E3Slot]++;
+		if (persona != NULL && persona->TeamBlock == CZNetGame::GetSealTeam() && persona->E3Index >= 0 && persona->E3Index < 8)
+			m_savail_index[persona->E3Index]++;
 	}
 
 	for (s32 i = 0; i < 8; i++)
@@ -512,19 +559,17 @@ int CZPersonaState::FindNextSealIndex()
 }
 
 /* @socom-skeleton stub FindNextSealIndexEx__14CZPersonaStateFv */
+/* s2_proto 0x23b660: deviating; 24 late joiners, their side and state in bit fields */
 int CZPersonaState::FindNextSealIndexEx()
 {
-	/* 0x2085f0: FindNextSealIndex (its result unused), then the SEAL late joiners' slots are
-	 * also taken; the first free one, -1 when all are taken. port: static int (was a void
-	 * member; no this, v0 the slot) */
+	/* 0x2085f0: FindNextSealIndex (its result unused), then the slots of the side's late joiners are also taken; the first
+	 * free one, -1 when all are taken */
 	FindNextSealIndex();
 
-	for (s32 i = 0; i < 16; i++)
+	for (s32 i = 0; i < 24; i++)
 	{
-		u8 joiner = m_LJArray[i];
-
-		if ((joiner & 0x10) != 0 && (joiner & 8) == 0)
-			m_savail_index[joiner & 7]++;
+		if (m_LJArray[i].m_state != 0 && m_LJArray[i].m_team == 1)
+			m_savail_index[m_LJArray[i].m_index]++;
 	}
 
 	for (s32 i = 0; i < 8; i++)
@@ -537,24 +582,19 @@ int CZPersonaState::FindNextSealIndexEx()
 }
 
 /* @socom-skeleton stub FindNextTerrIndex__14CZPersonaStateFv */
+/* s2_proto 0x23b530: deviating; the table; the side is the whole team mask */
 int CZPersonaState::FindNextTerrIndex()
 {
-	/* 0x2084a0: the first terrorist slot (0-7) no terrorist persona holds, -1 when all are
-	 * taken */
+	/* 0x2084a0: the first slot (0-7) no persona of the side holds, -1 when all are taken */
 	for (s32 i = 0; i < 8; i++)
 		m_tavail_index[i] = 0;
 
-	for (std::list<int>::iterator it = m_PersonaList.begin(); it != m_PersonaList.end(); ++it)
+	for (s32 i = 0; i < 24; i++)
 	{
-		NetObjectRec* object = theNetwork.zNetGetObject(*it);
+		TypePersonaState* persona = GetPersona(i);
 
-		if (object == NULL || object->m_name[0] != 'P')
-			continue;
-
-		TypePersonaState* persona = (TypePersonaState*)object->m_data;
-
-		if (persona != NULL && (persona->Team & 0x100) != 0 && persona->E3Slot < 8)
-			m_tavail_index[persona->E3Slot]++;
+		if (persona != NULL && persona->TeamBlock == CZNetGame::GetTerrTeam() && persona->E3Index >= 0 && persona->E3Index < 8)
+			m_tavail_index[persona->E3Index]++;
 	}
 
 	for (s32 i = 0; i < 8; i++)
@@ -567,19 +607,17 @@ int CZPersonaState::FindNextTerrIndex()
 }
 
 /* @socom-skeleton stub FindNextTerrIndexEx__14CZPersonaStateFv */
+/* s2_proto 0x23b450: deviating; 24 late joiners, their side and state in bit fields */
 int CZPersonaState::FindNextTerrIndexEx()
 {
-	/* 0x2083d0: FindNextTerrIndex (its result unused), then the terrorist late joiners'
-	 * slots are also taken; the first free one, -1 when all are taken. port: static int (was
-	 * a void member; no this, v0 the slot) */
+	/* 0x2083d0: FindNextTerrIndex (its result unused), then the slots of the side's late joiners are also taken; the first
+	 * free one, -1 when all are taken */
 	FindNextTerrIndex();
 
-	for (s32 i = 0; i < 16; i++)
+	for (s32 i = 0; i < 24; i++)
 	{
-		u8 joiner = m_LJArray[i];
-
-		if ((joiner & 0x10) != 0 && (joiner & 8) != 0)
-			m_tavail_index[joiner & 7]++;
+		if (m_LJArray[i].m_state != 0 && m_LJArray[i].m_team == 2)
+			m_tavail_index[m_LJArray[i].m_index]++;
 	}
 
 	for (s32 i = 0; i < 8; i++)
@@ -592,90 +630,99 @@ int CZPersonaState::FindNextTerrIndexEx()
 }
 
 /* @socom-skeleton stub UpdateTeamNums__14CZPersonaStateFv */
+/* s2_proto 0x23b260: deviating; the spectators counted too; the valve mp_teams_too_big: a side has more than 8; a session master left alone with spectators in a running game ends it */
 void CZPersonaState::UpdateTeamNums()
 {
-	/* 0x2082e0: the personas counted by their team (SEAL, terrorist, none) */
-	m_NumNone = 0;
-	m_NumTerr = 0;
+	/* 0x2082e0: the personas counted by their team (SEAL, terrorist, spectator, none) */
 	m_NumSeal = 0;
+	m_NumTerr = 0;
+	m_NumNone = 0;
+	m_NumSpec = 0;
 
-	for (std::list<int>::iterator it = m_PersonaList.begin(); it != m_PersonaList.end(); ++it)
+	for (s32 i = 0; i < 24; i++)
 	{
-		NetObjectRec* object = theNetwork.zNetGetObject(*it);
-
-		if (object == NULL || object->m_name[0] != 'P')
-			continue;
-
-		TypePersonaState* persona = (TypePersonaState*)object->m_data;
+		TypePersonaState* persona = GetPersona(i);
 
 		if (persona == NULL)
 			continue;
 
-		if ((persona->Team & 1) != 0)
+		if (persona->TeamBlock == CZNetGame::GetSealTeam())
 			m_NumSeal++;
-		else if ((persona->Team & 0x100) != 0)
+		else if (persona->TeamBlock == CZNetGame::GetTerrTeam())
 			m_NumTerr++;
+		else if ((persona->TeamBlock & 0x10000) != 0)
+			m_NumSpec++;
 		else
 			m_NumNone++;
 	}
+
+	CZNetGame* game = theMission.m_pNetGame;
+#ifdef SOCOM_PORT
+	if (game == NULL) /* port: the ELF does not test */
+		return;
+#endif
+
+	game->m_pTeamsTooBigValve->Set(m_NumSeal >= 9 || m_NumTerr >= 9 ? 1 : 0);
+
+	/* 0x23b3e8 (s2): in a running game nobody plays any more */
+	if (m_NumSeal + m_NumTerr == 0 && game->m_mp_major_game_state >= CZNetGame::MP_MAJOR_LOADING
+		&& game->m_mp_major_game_state < CZNetGame::MP_MAJOR_GAMEOVER && theNetwork.m_bSessionMaster && m_NumSpec != 0)
+		CMission::RecoverFromNetError(753);
 }
 
 /* @socom-skeleton stub UpdateTeamNumsEx__14CZPersonaStateFv */
+/* s2_proto 0x23b1b0: deviating; 24 late joiners, their side and state in bit fields, spectators too */
 void CZPersonaState::UpdateTeamNumsEx()
 {
-	/* 0x208260: UpdateTeamNums plus the late joiners still away (m_LJArray bit 4; bit 3
-	 * terrorist) */
+	/* 0x208260: UpdateTeamNums plus the late joiners still away */
 	UpdateTeamNums();
 
-	for (s32 i = 0; i < 16; i++)
+	for (s32 i = 0; i < 24; i++)
 	{
-		u8 joiner = m_LJArray[i];
-
-		if ((joiner & 0x10) == 0)
+		if (m_LJArray[i].m_state == 0)
 			continue;
 
-		if ((joiner & 8) != 0)
+		switch (m_LJArray[i].m_team)
+		{
+		case 3:
+			m_NumSpec++;
+			break;
+		case 2:
 			m_NumTerr++;
-		else
+			break;
+		case 1:
 			m_NumSeal++;
+			break;
+		}
 	}
 }
 
 /* @socom-skeleton stub RequestTeamSwitch__14CZPersonaStateFii */
-void CZPersonaState::RequestTeamSwitch(int client, int index)
+/* s2_proto 0x23b030: deviating; the persona by the client; team and slot are the ones it sends; the sides may be swapped; the SEAL slot looked up once */
+void CZPersonaState::RequestTeamSwitch(int client)
 {
 	/* 0x208120 (the session master, a player's request): a SEAL goes to the terrorists, a
-	 * terrorist to the SEALs, when that side has fewer than 8; the new slot is sent to him.
-	 * ELF quirk kept: the SEAL slot is looked up twice, the second result is sent */
-	NetObjectRec* object = theNetwork.zNetGetObject(index);
-
-	if (object == NULL || object->m_name[0] != 'P')
-		return;
-
-	TypePersonaState* persona = (TypePersonaState*)object->m_data;
+	 * terrorist to the SEALs, when that side has fewer than 8; the new slot is sent to him */
+	TypePersonaState* persona = GetPersona(client);
 
 	if (persona == NULL)
 		return;
 
 	UpdateTeamNums();
-	unsigned int team = persona->TeamBlock;
 
-	if ((team & 1) != 0 && m_NumTerr < 8)
+	if (persona->TeamBlock == CZNetGame::GetSealTeam() && m_NumTerr < 8)
 	{
-		int slot = FindNextTerrIndex();
-		persona->E3Slot = (u8)slot;
-		persona->Team = 0x80000100;
-		NetSendE3Index(client, 0x80000100, (u8)slot, false);
+		persona->E3Index = (s8)FindNextTerrIndex();
+		persona->TeamBlock = CZNetGame::GetTerrTeam();
+		NetSendE3Index(client, persona->TeamBlock, persona->E3Index, CZGameState::m_swap_sides);
 		m_NumTerr++;
 		m_NumSeal--;
-		return;
 	}
-
-	if ((team & 0x100) != 0 && m_NumSeal < 8)
+	else if (persona->TeamBlock == CZNetGame::GetTerrTeam() && m_NumSeal < 8)
 	{
-		persona->E3Slot = (u8)FindNextSealIndex();
-		persona->Team = 0x40000001;
-		NetSendE3Index(client, 0x40000001, FindNextSealIndex(), false);
+		persona->E3Index = (s8)FindNextSealIndex();
+		persona->TeamBlock = CZNetGame::GetSealTeam();
+		NetSendE3Index(client, persona->TeamBlock, persona->E3Index, CZGameState::m_swap_sides);
 		m_NumTerr--;
 		m_NumSeal++;
 	}
@@ -683,30 +730,25 @@ void CZPersonaState::RequestTeamSwitch(int client, int index)
 
 /* @socom-skeleton stub AllReadyToLoad__14CZPersonaStateFv */
 /* release 0x20b8f0: deviating; source unchanged; CZNetGame's members 16 bytes further */
+/* s2_proto 0x23ae60: deviating; spectators are not asked; with four fifths of the players ready the menu hears of it (MP_EIGHTY_READY), not in a clan game */
 bool CZPersonaState::AllReadyToLoad()
 {
 	/* 0x207fe0 (CheckStateSwitch in the menus): once a ten-second launch reaches its start
 	 * everyone is taken as ready; else whether every persona is ready (minor state 2).
-	 * player_ready_count = the ready ones. port: static bool (was a void member; no this,
-	 * v0 the result). ELF quirk kept: the net game is not tested for NULL */
+	 * player_ready_count = the ready ones. ELF quirk kept: the net game is not tested for NULL */
 	CZNetGame* game = theMission.m_pNetGame;
 
 	if (game->m_ten_second_launch && !((u32)theNetwork.zNetGetTime() < game->m_clock.m_initial_read))
 		return true;
 
 	bool ready = true;
-	u32 count = 0;
+	s32 count = 0;
 
-	for (std::list<int>::iterator it = m_PersonaList.begin(); it != m_PersonaList.end(); ++it)
+	for (s32 i = 0; i < 24; i++)
 	{
-		NetObjectRec* object = theNetwork.zNetGetObject(*it);
+		TypePersonaState* persona = GetPersona(i);
 
-		if (object == NULL || object->m_name[0] != 'P')
-			continue;
-
-		TypePersonaState* persona = (TypePersonaState*)object->m_data;
-
-		if (persona == NULL)
+		if (persona == NULL || (persona->TeamBlock & 0x10000) != 0)
 			continue;
 
 		if (persona->MinorPersonaState == CZNetGame::MP_MINOR_READY)
@@ -715,31 +757,25 @@ bool CZPersonaState::AllReadyToLoad()
 			ready = false;
 	}
 
-	CValve* valve = game->m_pPlayerReadyCountValve;
-	u32 change = valve->m_value != count ? (count != 0 ? 1 : 2) : 0;
-	valve->m_value = count;
+	game->m_pPlayerReadyCountValve->Set(count);
 
-	if (change)
-		valve->MakeCallbacks((VALVE_STATE)change);
+	if (!game->m_ten_second_launch && !ready && m_NumSeal != 0 && m_NumTerr != 0
+		&& !((f32)count < 0.8f * (f32)(m_NumSeal + m_NumTerr)) && GetTeamGameType() == 0 && theLobby.m_event_handler != NULL)
+		theLobby.m_event_handler("MP_EIGHTY_READY", 0);
 
 	return ready;
 }
 
 /* @socom-skeleton stub AllReadyToPlay__14CZPersonaStateFv */
+/* s2_proto 0x23adc0: deviating; the table; spectators are not waited for */
 bool CZPersonaState::AllReadyToPlay()
 {
-	/* 0x207f20 (CLoadState::Tick): no loading persona (major state 2) is still not ready.
-	 * port: static bool (was a void member; no this, v0 the result) */
-	for (std::list<int>::iterator it = m_PersonaList.begin(); it != m_PersonaList.end(); ++it)
+	/* 0x207f20 (CLoadState::Tick): no loading persona (major state 2) is still not ready */
+	for (s32 i = 0; i < 24; i++)
 	{
-		NetObjectRec* object = theNetwork.zNetGetObject(*it);
+		TypePersonaState* persona = GetPersona(i);
 
-		if (object == NULL || object->m_name[0] != 'P')
-			continue;
-
-		TypePersonaState* persona = (TypePersonaState*)object->m_data;
-
-		if (persona == NULL)
+		if (persona == NULL || (persona->TeamBlock & 0x10000) != 0)
 			continue;
 
 		if (persona->MajorPersonaState == CZNetGame::MP_MAJOR_LOADING
@@ -752,6 +788,7 @@ bool CZPersonaState::AllReadyToPlay()
 
 /* @socom-skeleton stub ToggleReady__14CZPersonaStateFv */
 /* release 0x20b7d0: deviating; source unchanged; CZNetGame's members 16 bytes further */
+/* s2_proto 0x23ad60: deviating; source unchanged; the net game's layout */
 void CZPersonaState::ToggleReady()
 {
 	/* 0x207ec0: ready <-> not ready, then the local persona. port: static (was a member; no
@@ -771,6 +808,7 @@ void CZPersonaState::ToggleReady()
 
 /* @socom-skeleton stub CheckStateSwitch__14CZPersonaStateFv */
 /* release 0x20b560: deviating; first the team unbalance valve: 1 while a side has no player (unless CZNetGame +0x7c), 0 again in a ten-second launch; the session master starts loading only while it is 0; game over: a player out of the menus takes it (minor state kept); the persona tested for NULL */
+/* s2_proto 0x23aa90: deviating; a side of more than 8 is not called unbalanced; a spectator loads without being ready */
 void CZPersonaState::CheckStateSwitch()
 {
 	/* 0x207d70: follows the game's major state. Menus: the session master sends his states
@@ -788,7 +826,7 @@ void CZPersonaState::CheckStateSwitch()
 	CZNetGame* net = theMission.m_pNetGame;
 	CValve* unbalance = net->m_pTeamUnbalanceValve;
 
-	if ((m_NumSeal != 0 && m_NumTerr != 0) || net->m_allow_unbalanced)
+	if ((m_NumSeal != 0 && m_NumTerr != 0) || net->m_allow_unbalanced || net->m_pTeamsTooBigValve->m_value != 0)
 	{
 		bool changed = unbalance->m_value != 0;
 		unbalance->m_value = 0;
@@ -830,7 +868,8 @@ void CZPersonaState::CheckStateSwitch()
 		break;
 	case CZNetGame::MP_MAJOR_LOADING:
 		if (game->m_my_major_game_state == CZNetGame::MP_MAJOR_MENUS
-			&& (game->m_mp_minor_game_state == CZNetGame::MP_MINOR_READY || game->m_ten_second_launch))
+			&& (game->m_mp_minor_game_state == CZNetGame::MP_MINOR_READY || theLobby.IsJoiningAsSpectator()
+				|| game->m_ten_second_launch))
 			game->MyMajorGameState(CZNetGame::MP_MAJOR_LOADING);
 		break;
 	case CZNetGame::MP_MAJOR_MENUS:
@@ -864,138 +903,80 @@ void CZPersonaState::CheckStateSwitch()
 
 /* @socom-skeleton stub GetSOUPString__14CZPersonaStateFP10CZSealBodyi */
 /* release 0x20b430: deviating; source unchanged; CZSealBody::m_ClientIndex 48 bytes further (zSeal's layout) */
+/* s2_proto 0x23a9d0: deviating; from the client's texts' object */
 char * CZPersonaState::GetSOUPString(CZSealBody *body, int index)
 {
-	/* 0x207c40: the seal's client's persona string 0-4 (PersonaSoup1-5); NULL without the
-	 * seal, the persona or for another index */
-	if (body == NULL)
+	/* 0x207c40: the seal's client's text 0-4; NULL without the seal, the persona or
+	 * its texts, or from 5 on. ELF quirk kept: a negative index is not caught */
+	if (body == NULL || index >= 5)
 		return NULL;
 
-	s32 client = body->m_ClientIndex;
+	TypePersonaState* persona = GetPersona(body->m_ClientIndex);
 
-	for (std::list<int>::iterator it = m_PersonaList.begin(); it != m_PersonaList.end(); ++it)
-	{
-		NetObjectRec* object = theNetwork.zNetGetObject(*it);
+	if (persona == NULL)
+		return NULL;
 
-		if (object == NULL || object->m_name[0] != 'P')
-			continue;
+	NetObjectRec* object = theNetwork.zNetGetObject(persona->BlatherIndex);
 
-		TypePersonaState* persona = (TypePersonaState*)object->m_data;
+	if (object == NULL || object->m_name[0] != 'B')
+		return NULL;
 
-		if (persona == NULL || persona->ClientIndex != client)
-			continue;
-
-		switch (index)
-		{
-		case 0:
-			return persona->PersonaSoup1;
-		case 1:
-			return persona->PersonaSoup2;
-		case 2:
-			return persona->PersonaSoup3;
-		case 3:
-			return persona->PersonaSoup4;
-		case 4:
-			return persona->PersonaSoup5;
-		}
-	}
-
-	return NULL;
+	return ((CZBlatherState::TypeBlatherState*)object->m_data)->m_soup[index];
 }
 
 /* @socom-skeleton stub GetPersonaName__14CZPersonaStateFi */
+/* s2_proto 0x23a860: deviating; from the table */
 char * CZPersonaState::GetPersonaName(int client)
 {
-	/* 0x207b80 (RemoteSealCreationCallback): the client's persona name, NULL without one.
-	 * ELF quirk kept: any object named "P..." passes */
-	for (std::list<int>::iterator it = m_PersonaList.begin(); it != m_PersonaList.end(); ++it)
-	{
-		NetObjectRec* object = theNetwork.zNetGetObject(*it);
-
-		if (object == NULL || object->m_name[0] != 'P')
-			continue;
-
-		TypePersonaState* persona = (TypePersonaState*)object->m_data;
-
-		if (persona != NULL && persona->ClientIndex == client)
-			return persona->PersonaName;
-	}
-
-	return NULL;
-}
-
-/* port: the persona of an object index, or NULL (the release writes this test inline in each
- * of the voting functions below: an object, named "P...", with data) */
-static CZPersonaState::TypePersonaState* PersonaOf(int index)
-{
-	NetObjectRec* object = theNetwork.zNetGetObject(index);
-
-	if (object == NULL || object->m_name[0] != 'P')
-		return NULL;
-
-	return (CZPersonaState::TypePersonaState*)object->m_data;
+	/* 0x207b80 (RemoteSealCreationCallback): the client's persona name, NULL without one */
+	TypePersonaState* persona = GetPersona(client);
+	return persona != NULL ? persona->PersonaName : NULL;
 }
 
 /* release 0x20b2c0: new; name: the user's decision (sheet 2 row 308) */
+/* s2_proto 0x23a810: deviating; from the table */
 void CZPersonaState::SetVotedAgainst(int client, bool vote)
 {
 	/* 0x20b2c0 (release; VoterPacketHandler): the persona of that client records whether it
-	 * votes against the local player (+0x2d3); the first match only */
-	for (std::list<int>::iterator it = m_PersonaList.begin(); it != m_PersonaList.end(); ++it)
-	{
-		TypePersonaState* persona = PersonaOf(*it);
+	 * votes against the local player */
+	TypePersonaState* persona = GetPersona(client);
 
-		if (persona != NULL && persona->ClientIndex == client)
-		{
-			persona->VotedAgainstMe = vote;
-			return;
-		}
-	}
+	if (persona != NULL)
+		persona->VotedAgainstMe = vote;
 }
 
 /* release 0x20b200: new; name: the user's decision (sheet 2 row 307) */
+/* s2_proto 0x23a7c0: deviating; from the table */
 void CZPersonaState::SetVote(int client, bool vote)
 {
-	/* 0x20b200 (release; SendVoteMessage): the local player's vote against that client's
-	 * player (+0x2d4) */
-	for (std::list<int>::iterator it = m_PersonaList.begin(); it != m_PersonaList.end(); ++it)
-	{
-		TypePersonaState* persona = PersonaOf(*it);
+	/* 0x20b200 (release; SendVoteMessage): the local player's vote against that client's player */
+	TypePersonaState* persona = GetPersona(client);
 
-		if (persona != NULL && persona->ClientIndex == client)
-		{
-			persona->MyVote = vote;
-			return;
-		}
-	}
+	if (persona != NULL)
+		persona->MyVote = vote;
 }
 
 /* release 0x20b140: new; name: the user's decision (sheet 2 row 306) */
+/* s2_proto 0x23a770: deviating; from the table */
 unsigned char CZPersonaState::GetVote(int client)
 {
 	/* 0x20b140 (release; OrdersMenu::ScrollForward and RefreshContext, Apps/FTS/game): the
 	 * local player's vote against that client's player, 0 without its persona */
-	for (std::list<int>::iterator it = m_PersonaList.begin(); it != m_PersonaList.end(); ++it)
-	{
-		TypePersonaState* persona = PersonaOf(*it);
-
-		if (persona != NULL && persona->ClientIndex == client)
-			return persona->MyVote;
-	}
-
-	return 0;
+	TypePersonaState* persona = GetPersona(client);
+	return persona != NULL ? persona->MyVote : 0;
 }
 
 /* release 0x20b090: new; name: the user's decision (sheet 2 row 305) */
+/* s2_proto 0x23a710: deviating; from the table */
 int CZPersonaState::NumVotesAgainst()
 {
 	/* 0x20b090 (release; VoterPacketHandler, IsVotedOut): the players voting against the
 	 * local player */
 	int count = 0;
 
-	for (std::list<int>::iterator it = m_PersonaList.begin(); it != m_PersonaList.end(); ++it)
+	for (s32 i = 0; i < 24; i++)
 	{
-		TypePersonaState* persona = PersonaOf(*it);
+		TypePersonaState* persona = GetPersona(i);
 
 		if (persona != NULL && persona->VotedAgainstMe)
 			count++;
@@ -1005,42 +986,45 @@ int CZPersonaState::NumVotesAgainst()
 }
 
 /* release 0x20ae80: new; name: the user's decision (sheet 2 row 304) */
+/* s2_proto 0x23a360: deviating; the side as OnTerrTeam and OnSealTeam tell it; the table */
 bool CZPersonaState::IsVotedOut()
 {
 	/* 0x20ae80 (release; VoterPacketHandler, UIHaveBeenBannedFromGame): more than half of the
-	 * local player's side (the personas sending its team bit: terrorist 0x100, else SEAL 1)
-	 * vote against him; false without either bit. The prototype's NumActiveTerrorists /
-	 * NumActiveSeals loops, inline; was votes >= half in VoterPacketHandler */
-	u32 team = ftsGetPlayer()->m_team;
-	u32 bit;
+	 * local player's side vote against him; false on neither side */
+	CZSealBody* player = ftsGetPlayer();
+	u32 team;
 
-	if (team & 0x100)
-		bit = 0x100;
-	else if (team & 1)
-		bit = 1;
+	if (CZNetGame::OnTerrTeam(player))
+		team = CZNetGame::GetTerrTeam();
+	else if (CZNetGame::OnSealTeam(player))
+		team = CZNetGame::GetSealTeam();
 	else
 		return false;
 
 	int count = 0;
 
-	for (std::list<int>::iterator it = m_PersonaList.begin(); it != m_PersonaList.end(); ++it)
+	for (s32 i = 0; i < 24; i++)
 	{
-		TypePersonaState* persona = PersonaOf(*it);
+		TypePersonaState* persona = GetPersona(i);
 
-		if (persona != NULL && (persona->TeamBlock & bit) != 0)
+		if (persona != NULL && persona->TeamBlock == team)
 			count++;
 	}
 
 	return !((f32)NumVotesAgainst() <= (f32)count / 2.0f);
 }
 
-/* SOCOM 2 (0x239e00 (s2)), for gamez/zCamera: whether a seal's player only watches the game: his persona's flag, for
- * the player himself whether he joined as a spectator. This source has no spectators yet (the persona's flag and
- * CZOnlineLobby are zFTS's and zUI's part), so nobody is one */
+/* s2_proto 0x239e00: new; whether a seal's player only watches the game: his persona's flag, for the player himself whether he joined as a spectator */
 bool CZPersonaState::IsSpectator(CZSealBody *seal)
 {
-	(void)seal;
-	return false;
+	if (seal == NULL)
+		return false;
+
+	if (seal == ftsGetPlayer())
+		return theLobby.IsJoiningAsSpectator();
+
+	TypePersonaState* persona = GetPersona(seal->m_ClientIndex);
+	return persona != NULL && (persona->TeamBlock & 0x10000) != 0;
 }
 
 /* s2_proto 0x239dd0: new; this player: whether he joined as a spectator */
@@ -1049,36 +1033,314 @@ bool CZPersonaState::IsSpectator()
 	return theLobby.IsJoiningAsSpectator();
 }
 
-/* s2_proto 0x239eb0: new; this player on the terrorists' side. SOCOM 2 compares his team with 0x80000100, or 0x40000001 while the sides are swapped; here it is OnSealTeam's test turned round, as our teams still are SOCOM 1's */
+/* s2_proto 0x23a0d0: new; the terrorists' team mask, the SEALs' one of SOCOM 1 while the sides are swapped */
+u32 CZNetGame::GetTerrTeam()
+{
+	return CZGameState::m_swap_sides ? 0x40000001 : 0x80000100;
+}
+
+/* s2_proto 0x23a0f0: new; the SEALs' team mask */
+u32 CZNetGame::GetSealTeam()
+{
+	return CZGameState::m_swap_sides ? 0x80000100 : 0x40000001;
+}
+
+/* s2_proto 0x23a110: new; whether a team mask is the terrorists' */
+bool CZNetGame::IsTerrTeam(u32 team)
+{
+	return team == GetTerrTeam();
+}
+
+/* s2_proto 0x239eb0: new; this player on the terrorists' side. Without a network game nobody has a side: the mask is 0 */
 bool CZNetGame::OnTerrTeam()
 {
-	return m_net_team != 0 && !OnSealTeam();
+	return m_net_team == GetTerrTeam();
 }
 
-/* s2_proto 0x239ee0: new; that seal on the terrorists' side. SOCOM 2 compares the player's team, or that of another seal's persona, with the mask above; here it is the body's own team bit, as our teams still are SOCOM 1's */
+/* s2_proto 0x239ee0: new; that seal on the terrorists' side: the player's team, for another the one of his client's persona */
 bool CZNetGame::OnTerrTeam(CZSealBody *seal)
 {
-	return seal != NULL && (seal->m_team & 0x100) != 0;
+	if (seal == NULL)
+		return false;
+
+	if (seal == ftsGetPlayer())
+		return m_net_team == GetTerrTeam();
+
+	CZPersonaState::TypePersonaState* persona = CZPersonaState::GetPersona(seal->m_ClientIndex);
+	return persona != NULL && persona->TeamBlock == GetTerrTeam();
 }
 
-/* s2_proto 0x239ff0: new; that seal on the SEALs' side. The mask as above: here the body's own team bit */
+/* s2_proto 0x239ff0: new; that seal on the SEALs' side, as the one above */
 bool CZNetGame::OnSealTeam(CZSealBody *seal)
 {
-	return seal != NULL && (seal->m_team & 1) != 0;
+	if (seal == NULL)
+		return false;
+
+	if (seal == ftsGetPlayer())
+		return m_net_team == GetSealTeam();
+
+	CZPersonaState::TypePersonaState* persona = CZPersonaState::GetPersona(seal->m_ClientIndex);
+	return persona != NULL && persona->TeamBlock == GetSealTeam();
+}
+
+/* s2_proto 0x239a70: new; the radio goes to a channel: a dead player's always to 3, a spectator's to 10; the terrorists' channels have the bit 4, but 9 (the menus' one) has no sides. The channel that is set */
+int CZPersonaState::SetRadioChannel(int channel)
+{
+	int team = 0;
+
+	if (ftsGetPlayer() != NULL && !ftsGetPlayer()->m_isAlive)
+		channel = 3;
+
+	if (theLobby.IsJoiningAsSpectator())
+		channel = 10;
+
+	TypePersonaState* persona = GetPersona(theNetwork.zNetGetMyGameClientIndex());
+#ifdef SOCOM_PORT
+	if (theVoice == NULL) /* port: the ELF does not test; there is no voice without a network */
+		return channel;
+#endif
+
+	if (persona != NULL)
+	{
+		if (channel != 9 && persona->TeamBlock == CZNetGame::GetTerrTeam() && !theVoice->m_unk_4d)
+			team = 4;
+
+		theVoice->Channel(channel, team);
+	}
+
+	return theVoice->m_radio_channel;
+}
+
+/* s2_proto 0x239b90: new; the round this player came late in, -1 none, into his own persona */
+void CZPersonaState::SetJoinRound(int round)
+{
+	TypePersonaState* persona = GetPersona(theNetwork.zNetGetMyGameClientIndex());
+
+	if (persona != NULL)
+		persona->JoinRound = (s8)round;
+}
+
+/* s2_proto 0x239c00: new; the round a seal's player came late in, -1 none */
+int CZPersonaState::GetJoinRound(CZSealBody *seal)
+{
+	if (seal == NULL)
+		return -1;
+
+	TypePersonaState* persona = GetPersona(seal->m_ClientIndex);
+	return persona != NULL ? persona->JoinRound : -1;
+}
+
+/* s2_proto 0x239d20: new; how many players vote that the spectators have to go */
+int CZPersonaState::CountSpecVoteKicks()
+{
+	int count = 0;
+
+	for (s32 i = 0; i < 24; i++)
+	{
+		TypePersonaState* persona = GetPersona(i);
+
+		if (persona != NULL && persona->HasVotedSpecKicks)
+			count++;
+	}
+
+	return count;
+}
+
+/* s2_proto 0x239c70: new; whether the spectators are voted out: by more votes than three fifths of their number (of the spectators, not of the players: the ELF's quirk) */
+bool CZPersonaState::IsSpecsVotedOut()
+{
+	UpdateTeamNums();
+	return !((f32)CountSpecVoteKicks() <= 0.6f * (f32)m_NumSpec);
+}
+
+/* s2_proto 0x239d80: new; a client's vote about the spectators */
+void CZPersonaState::SetSpecKickVote(int client, bool vote)
+{
+	TypePersonaState* persona = GetPersona(client);
+
+	if (persona != NULL)
+		persona->HasVotedSpecKicks = vote;
+}
+
+/* s2_proto 0x23a310: new; the rating of a seal's player, 0 without his persona. ELF quirk kept: the seal is not tested for NULL */
+int CZPersonaState::GetRating(CZSealBody *seal)
+{
+	TypePersonaState* persona = GetPersona(seal->m_ClientIndex);
+	return persona != NULL ? persona->Rating : 0;
+}
+
+/* s2_proto 0x23a8b0: new; the clan of a client's player, empty without his persona */
+const char * CZPersonaState::GetClanDescription(int client)
+{
+	TypePersonaState* persona = GetPersona(client);
+	return persona != NULL ? persona->ClanDescription : "";
+}
+
+/* s2_proto 0x23a900: new; GetSOUPString's sibling: the seal's client's taunt 0-4 */
+char * CZPersonaState::GetTauntString(CZSealBody *body, int index)
+{
+	/* the seal's client's taunt 0-4; NULL without the seal, the persona or
+	 * its texts, or from 5 on. ELF quirk kept: a negative index is not caught */
+	if (body == NULL || index >= 5)
+		return NULL;
+
+	TypePersonaState* persona = GetPersona(body->m_ClientIndex);
+
+	if (persona == NULL)
+		return NULL;
+
+	NetObjectRec* object = theNetwork.zNetGetObject(persona->BlatherIndex);
+
+	if (object == NULL || object->m_name[0] != 'B')
+		return NULL;
+
+	return ((CZBlatherState::TypeBlatherState*)object->m_data)->m_taunt[index];
+}
+
+/* s2_proto 0x23b870: new; the names of all who play, sent to a client who comes to a running game: the SEALs, the terrorists, the spectators, each with a 0 behind it */
+void CZPersonaState::BuildNamesMessage(int client)
+{
+	char names[24 * 32];
+	char* text = names;
+	int seals = 0;
+	int terrorists = 0;
+	int spectators = 0;
+	int length = 0;
+
+	for (s32 pass = 0; pass < 3; pass++) /* port: one loop, the ELF has three */
+	{
+		for (s32 i = 0; i < 24; i++)
+		{
+			TypePersonaState* persona = GetPersona(i);
+
+			if (persona == NULL)
+				continue;
+
+			if (pass == 0 ? persona->TeamBlock != CZNetGame::GetSealTeam()
+				: pass == 1 ? persona->TeamBlock != CZNetGame::GetTerrTeam()
+				: (persona->TeamBlock & 0x10000) == 0)
+				continue;
+
+			(pass == 0 ? seals : pass == 1 ? terrorists : spectators)++;
+			sprintf(text, "%s", persona->PersonaName);
+			int size = strlen(persona->PersonaName);
+			text[size] = '\0';
+			length += size + 1;
+			text += size + 1;
+		}
+	}
+
+	SendNamesMessage(client, seals, terrorists, spectators, length, names);
+}
+
+/* s2_proto 0x23bb10: new; the names as the message brings them, into the menu's four lists (none without a side) */
+void CZPersonaState::ReadNamesMessage(int seals, int terrorists, int spectators, const char *names)
+{
+	CZNetGame* game = theMission.m_pNetGame;
+
+	if (game == NULL)
+		return;
+
+	CRdrEditor lists[4];
+	int counts[4] = { seals, terrorists, spectators, 0 };
+
+	for (s32 i = 0; i < 4; i++)
+	{
+		lists[i].push(NULL);
+
+		for (s32 k = 0; k < counts[i]; k++)
+		{
+			lists[i].addstringnode(names);
+			names += strlen(names) + 1;
+		}
+
+		lists[i].pop();
+	}
+
+	game->m_uiv_SealList->Set(&lists[0]);
+	game->m_uiv_TerrList->Set(&lists[1]);
+	game->m_uiv_SpecList->Set(&lists[2]);
+	game->m_uiv_NoneList->Set(&lists[3]);
+}
+
+/* s2_proto 0x239670: new; this player's texts, from the menu's variables: five for the quick messages, five taunts of 45 characters (the object is never changed after that). Its index, -1 when it could not be made. ELF quirk: a text of 46 characters or more has no end; the object is not tested for NULL */
+int CZBlatherState::CreateLocalBlather()
+{
+	int index;
+
+	if (theNetwork.zNetCreateObject(&index, (NetOwnershipStatus)1, (NetObjectLifespan)2, 0, 0, 0, 1, NULL,
+			(char*)"BlatherObject", m_NetStructIndexBlatherObject) != 0)
+		return -1;
+
+	TypeBlatherState* blather = (TypeBlatherState*)theNetwork.zNetGetObject(index)->m_data;
+	memset(blather, 0, sizeof(TypeBlatherState));
+	static const char* const soups[TEXT_COUNT] = { "MPLOCALSOP1", "MPLOCALSOP2", "MPLOCALSOP3", "MPLOCALSOP4", "MPLOCALSOP5" };
+	static const char* const taunts[TEXT_COUNT] = { "MPTAUNTMSG1", "MPTAUNTMSG2", "MPTAUNTMSG3", "MPTAUNTMSG4", "MPTAUNTMSG5" };
+
+	for (s32 i = 0; i < TEXT_COUNT; i++)
+	{
+		CUIVariable* soup = theUIVarManager.Find(soups[i]);
+
+		if (soup != NULL && soup->type == ZRDR_STRING)
+			strncpy(blather->m_soup[i], soup->string, TEXT_LENGTH);
+	}
+
+	for (s32 i = 0; i < TEXT_COUNT; i++)
+	{
+		CUIVariable* taunt = theUIVarManager.Find(taunts[i]);
+
+		if (taunt != NULL && taunt->type == ZRDR_STRING)
+			strncpy(blather->m_taunt[i], taunt->string, TEXT_LENGTH);
+	}
+
+	return index;
+}
+
+/* s2_proto 0x2398c0: new; the object is looked up, nothing else, as in the next three */
+void CZBlatherState::RemoteBlatherDeletionCallback(int, int index)
+{
+	theNetwork.zNetGetObject(index);
+}
+
+/* s2_proto 0x2398f0: new; nothing */
+void CZBlatherState::RemoteBlatherPostUpdateCallback(int, int index, int)
+{
+	theNetwork.zNetGetObject(index);
+}
+
+/* s2_proto 0x239920: new; nothing */
+void CZBlatherState::RemoteBlatherUpdateCallback(int, int index, int)
+{
+	theNetwork.zNetGetObject(index);
+}
+
+/* s2_proto 0x239950: new; nothing: the persona has the object's index */
+void CZBlatherState::RemoteBlatherCreationCallback(int, int index)
+{
+	theNetwork.zNetGetObject(index);
+}
+
+/* s2_proto 0x239980: new; the "BlatherState" structure: one field of 460 bytes */
+void CZBlatherState::zNetRegisterBlather()
+{
+	NetRegisterObjectStart();
+	NetObjectField(&m_BlatherFieldID, 0, 1, 1, sizeof(TypeBlatherState), CZNetObject::m_FlashBroadcastSchedule);
+	NetRegisterStructure(&m_NetStructIndexBlatherObject, "BlatherState", sizeof(TypeBlatherState));
+	theNetwork.zNetRegisterRemoteObjectCallback(m_NetStructIndexBlatherObject, RemoteBlatherCreationCallback,
+		RemoteBlatherUpdateCallback, RemoteBlatherPostUpdateCallback, RemoteBlatherDeletionCallback);
 }
 
 /* release 0x20adc0: new; name: the user's decision (sheet 2 row 303) */
-void CZPersonaState::PermitAllVoice()
-{
-	/* 0x20adc0 (release; zDoClientLeavesCallback, the new session master): every persona
-	 * with a voice address was permitted on the voice server. SOCOM 2's voice has no server:
-	 * nothing is left to do */
-}
+/* s2_proto: removed; the voice has no server that permits players */
 
 /* @socom-skeleton stub ClearPersonaList__14CZPersonaStateFv */
+/* s2_proto 0x239a00: deviating; the table's 24 places made free */
 void CZPersonaState::ClearPersonaList()
 {
-	/* 0x207b30: the persona list emptied */
-	if (!m_PersonaList.empty())
-		m_PersonaList.erase(m_PersonaList.begin(), m_PersonaList.end());
+	/* 0x207b30: no personas */
+	for (s32 i = 0; i < 24; i++)
+	{
+		m_PersonaTable[i].m_object_index = -1;
+		m_PersonaTable[i].m_state = NULL;
+	}
 }

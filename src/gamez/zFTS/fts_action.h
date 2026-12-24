@@ -15,6 +15,8 @@ class CZAnim;
 class CZSealBody;
 class CValve;
 #include "gamez/zNode/znode.h"
+#include "gamez/zSystem/zsys.h" /* _zfree */
+#include "gamez/zValve/zvalve.h"
 
 /* DWARF CNodeAction (48 bytes, orders.cpp / hud_actionbitmap.cpp units): a world object the
  * player can use (doors, switches, bomb sites), read from the mission's actions.rdr by Open
@@ -62,23 +64,25 @@ public:
 
 	/* data members in DWARF order. port: public (DWARF has no access; CSealCtrl, the HUD and
 	 * CZSealBody read them) */
-	std::vector<CZAnim*> m_anim;      /* +0x04 the rdr's anim list; ExecuteAction plays one */
-	CZAnim* m_handle;                 /* +0x10 the running copy */
-	zdb::CNode* m_node;               /* +0x14 */
-	CValve* m_valve;                  /* +0x18 the action's state (doors: 0 shut, 1 open) */
-	f32 m_range;                      /* +0x1c reach in x/z (rdr range, 32 default) */
-	f32 m_elevation;                  /* +0x20 (s2), new: reach in height (rdr elevation), -1: as m_range; the members below 4 further. guess: the name */
-	ACTION_TYPE m_type;               /* +0x20 */
-	zdb::CTexHandle* m_pTexHandle;    /* +0x24 the HUD icon (rdr bitmap) */
-	char* m_descriptor;               /* +0x28 the HUD text (rdr descriptor), else GetUIString */
-	u32 m_id : 16;                    /* +0x2c the index in m_actions */
-	u32 m_network_log : 1;            /* cleared by the rdr's no_netlog */
-	u32 m_done_count : 8;             /* release: new member; bits 1-8 of the halfword +0x2e: +1 (mod 256) each time an action's animation ends (OnActionDone 0x200f50), 0 from the constructor (0x201408) and Reset (0x201c24 (release)); CAiSAction::Tick and CAiSRush::Tick (zSeal) wait for it to change (0x267244, 0x2faf90 (release)). name: the user's decision, row M93 */
-	u32 m_unused : 7;                 /* release: 15 -> 7 bits (m_done_count) */
-	u32 m_team_mask;                  /* +0x30 (s2), new: the teams that may use the action; -1 from the constructor (Open 0x22d510 reads it, not yet ours). guess: the name */
+	std::vector<CZAnim*> m_anim;      /* +0x4 (s2) the rdr's anim list; ExecuteAction plays one */
+	CZAnim* m_handle;                 /* +0x10 (s2) the running copy */
+	zdb::CNode* m_node;               /* +0x14 (s2) */
+	CValve* m_valve;                  /* +0x18 (s2) the action's state (doors: 0 shut, 1 open) */
+	f32 m_range;                      /* +0x1c (s2) reach in x/z (rdr range, 32 default) */
+	f32 m_elevation;                  /* +0x20 (s2), new: reach in height (rdr elevation), -1: as m_range. guess: the name */
+	ACTION_TYPE m_type;               /* +0x24 (s2) */
+	zdb::CTexHandle* m_pTexHandle;    /* +0x28 (s2) the HUD icon (rdr bitmap) */
+	char* m_descriptor;               /* +0x2c (s2) the HUD text (rdr descriptor), else GetUIString */
+	u32 m_team_mask;                  /* +0x30 (s2), new: the teams that may use the action (the rdr's team block; Open); -1 from the constructor: all. guess: the name */
 	u32 m_reserved_by;                /* +0x34 (s2), new: the id of the seal on his way to it (Reserve, Unreserve), CEntity::invalidId without. guess: the name */
-	bool m_orders_menu;               /* +0x3f (s2) bit 2, new: the action button opens the orders menu (Open 0x22da54 (s2), the rdr's `tcm`; ours does not read it yet). guess: the name */
-	bool m_once;                      /* +0x3f (s2) bit 3, new: may be done only once. guess: the name; Open does not set it yet */
+	s32 m_points;                     /* +0x38 (s2), new: the rdr's points: what the first who does it gets in a network game (NetSendActionAnim, ActionAnimPacketHandler, ActionPointsPacketHandler). guess: the name */
+	u32 m_id : 16;                    /* +0x3c (s2) the index in m_actions */
+	u32 m_done_count : 8;             /* +0x3e (s2) +1 (mod 256) each time an action's animation ends (OnActionDone), 0 from the constructor and Reset; CAiSAction::Tick and CAiSRush::Tick (zSeal) wait for it to change. name: the user's decision, row M93 */
+	u32 m_network_log : 1;            /* +0x3f (s2) bit 0: cleared by the rdr's no_netlog */
+	u32 m_points_given : 1;           /* +0x3f (s2) bit 1, new: the points were given out (NetSendActionAnim, ActionAnimPacketHandler); cleared by the constructor and Reset. guess: the name */
+	u32 m_orders_menu : 1;            /* +0x3f (s2) bit 2, new: the action button opens the orders menu (Open, the rdr's tcm). guess: the name */
+	u32 m_once : 1;                   /* +0x3f (s2) bit 3, new: the rdr's one_shot: may be done only once. guess: the name */
+	u32 m_unused : 4;                 /* +0x3f (s2) */
 
 	static Container m_actions;
 	/* @socom-skeleton decl 11CNodeAction */
@@ -98,9 +102,49 @@ public:
 	/* @socom-skeleton end 11CNodeAction */
 	static void PauseActions(bool); /* release 0x200c30, new; name: the user's decision (sheet 2 row 292) */
 	static void OnActionDone(CZAnim *, void *); /* release 0x200f50, new; name: the user's decision, row 51 */
-	bool IsReady(); /* release 0x200f80, new; name: the user's decision, row 52 */
+	static CNodeAction *GetActionByName(const char *name); /* 0x22d450 (s2): the name is the valve's */
+	static void CollectActions(std::vector<CNodeAction *> *actions); /* 0x22d2a0 (s2) */
 	bool IsAvailable(); /* 0x22ce60 (s2) */
 	bool Reserve(u32 id); /* 0x22cf70 (s2) */
 	void Unreserve(u32 id); /* 0x22cfa0 (s2) */
 };
+
+/* SOCOM 2: in line in Open; the fence is in fts_action.cpp */
+inline const char * CNodeAction::GetActionType(CNodeAction::ACTION_TYPE type)
+{
+	switch (type)
+	{
+	case ACTION_TYPE::ACT_DOOR:
+		return "DOOR";
+	case ACTION_TYPE::ACT_WINDOW:
+		return "WINDOW";
+	case ACTION_TYPE::ACT_SWITCH:
+		return "SWITCH";
+	case ACTION_TYPE::ACT_DEFUSE:
+		return "DEFUSE";
+	case ACTION_TYPE::ACT_MPBOMB:
+		return "MPBOMB";
+	case ACTION_TYPE::ACT_BREACH:
+		return "ACT_BREACH"; /* 0x201ea8 (release): 0x4664b8 (release); the prototype's "BREACH" */
+	case ACTION_TYPE::ACT_SATCHEL_CHARGE:
+		return "SATCHEL";
+	default:
+		return "UNKNOWN";
+	}
+}
+
+/* SOCOM 2: in line in Close; the fence is in fts_action.cpp */
+inline CNodeAction::~CNodeAction()
+{
+	/* 0x1fec80 */
+	CValve::Destroy(m_valve);
+	m_valve = NULL;
+
+	if (m_descriptor != NULL)
+		_zfree(m_descriptor, "fts_action.cpp", 495); /* release 398, prototype 381 */
+
+	m_descriptor = NULL;
+}
+
+u16 ActionRegisterCommands(); /* 0x22c950 (s2) */
 #endif

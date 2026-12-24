@@ -179,6 +179,8 @@ bool CLoadState::Init()
 
 		net->m_am_a_ghost = false;
 		net->m_ghost_ok = false;
+		CZTurretState::ClearPendingTurrets(); /* 0x4b9bf0 (s2) */
+		ClearPendingActionAnims(); /* 0x4b9bf8 (s2) */
 		CZSealState::ClearRemoteGuyList(); /* 0x39b880 (release): zFTS's 0x206dd0 (release; name: the user's decision, row 61) */
 	}
 
@@ -256,6 +258,7 @@ bool CLoadState::Tick(float dT)
 				net->m_clock.m_max_game_time = seconds * 1000;
 				key = database;
 				net->m_max_round_count = m_e3config->m_mission_players[key].m_round_count;
+				net->m_pMaxRoundCountValve->Set(net->m_max_round_count); /* SOCOM 2: the game's object takes it from the valve (CZGameState::UpdateLocalGame) */
 				net->MPMajorGameState(CZNetGame::MP_MAJOR_LOADING);
 				net->ResetScores();
 				CZGameState::UpdateLocalGame(net);

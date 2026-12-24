@@ -65,11 +65,13 @@ void CDIDummy::LoadTipAndTail(zdb::DiIntersect *)
 
 /* __dt__8CDIDummyFv 0x1f2520 (registered by __sinit for `di`, so at exit only): its vtable,
  * ~CDI, delete when asked */
+/* s2_proto 0x21d5d0: deviating; compiler only; CDI's vtable at +0xc, was +0x1c */
 CDIDummy::~CDIDummy()
 {
 }
 
 /* @socom-skeleton stub di */
+/* s2_proto 0x583830: deviating; compiler only; the size of CDI */
 /* 36 bytes: the DI record of ftsGetAltitudeApprox's AI-map hits (only its material bits are
  * written). __sinit_fts_main.cpp 0x46aa50 constructs it: CDI(), then CDIDummy's vtable (was a
  * CDIPoly, with a comment that the ELF never constructs it) */
@@ -80,6 +82,7 @@ static zdb::IntersectStruct hit; /* 32 bytes: ftsGetAltitudeApprox's AI-map hit 
 
 /* @socom-skeleton stub ftsGetAltitudeApprox__FPC6CPnt3Dfb */
 /* release 0x1f3a70: deviating; the flat altitude from the map's precomputed step (m_alt_quant) and the world's GetAltitude with characters (the new bool overload, true) */
+/* s2_proto 0x21d2e0: deviating; the flat altitude by CAiMap::GetCellAltitude; no cell outside the row's span; the AI map's code no longer in line */
 zdb::IntersectStruct * ftsGetAltitudeApprox(const CPnt3D *position, float offset, bool skip_aimap)
 {
 	/* 0x1f20f0: unless skipped, the AI map's altitude under the point: the map holding the point
@@ -90,8 +93,11 @@ zdb::IntersectStruct * ftsGetAltitudeApprox(const CPnt3D *position, float offset
 	 * "compare" set, the world's GetAltitude. The statics start 1 and 0 (first-call init guards
 	 * in the ELF). */
 	/* @socom-skeleton stub useaimap$2199 */
+	/* s2_proto: removed; (0x48d510) not paired in the data map, but the same object: 0x557d8c (s2) */
+	/* s2_proto 0x557d8c: new; the same flag, set at the start (it had a guard) */
 	static unsigned char useaimap = 1;
 	/* @socom-skeleton stub compare$2202 */
+	/* s2_proto: removed; (0x48d518) not paired in the data map, but the same object: 0x559150 (s2), a byte that no row of the data map has */
 	static unsigned char compare = 0;
 	bool found = false;
 
@@ -124,10 +130,7 @@ zdb::IntersectStruct * ftsGetAltitudeApprox(const CPnt3D *position, float offset
 					}
 					else if (under != NULL)
 					{
-						/* 0x1f3d30 (release): the map's altitude step (+0xb4) instead of its
-						 * y range times 1/1024 */
-						altitude = map->m_bbox.m_min.y + map->m_alt_quant * (f32)under->m_altitude;
-						have = true;
+						have = map->GetCellAltitude(under, &altitude);
 					}
 				}
 
@@ -154,3 +157,5 @@ zdb::IntersectStruct * ftsGetAltitudeApprox(const CPnt3D *position, float offset
 
 	return &hit;
 }
+
+/* s2_proto: removed; 0x48d514, 0x48d51c: the guards of useaimap and compare, which are set at the start now */

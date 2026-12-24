@@ -125,6 +125,17 @@ typedef struct NetVoiceParams
     int Unknown_38[7];
 } NetVoiceParams;
 
+/* what the connect and disconnect callbacks are told (zRemoteClientConnectsCallback 0x233f20, 24 bytes) */
+typedef struct NetConnectEvent
+{
+    int ConnectionIndex;         /* +0x0 */
+    int ClientIndex;             /* +0x4 */
+    int Unknown_08;
+    int Unknown_0c;
+    unsigned int UserFlags;      /* +0x10 of the client's NetConnectParams or NetHostPeerToPeerParams */
+    int Unknown_14;
+} NetConnectEvent;
+
 /* NetConnect's parameters (CZNetwork::zNetConnect 0x392070, 296 bytes) */
 typedef struct NetConnectParams
 {
@@ -132,9 +143,9 @@ typedef struct NetConnectParams
     int Unknown_04;
     NetConnectionInfo ConnectInfo;                         /* +0x8 */
     unsigned char Unknown_a4[16];
-    void (*ConnectCallback)(int, int, const char *);       /* +0xb4 */
+    void (*ConnectCallback)(NetConnectEvent *);            /* +0xb4 */
     int Unknown_b8;
-    void (*DisconnectCallback)(int, int, const char *);    /* +0xbc */
+    void (*DisconnectCallback)(NetConnectEvent *);         /* +0xbc */
     unsigned char Unknown_c0[12];
     NetVoiceParams Voice;                                  /* +0xcc */
     unsigned int UserFlags;                                /* +0x120 what the host's connect callback gets of this client */
@@ -147,9 +158,9 @@ typedef struct NetHostPeerToPeerParams
     int Unknown_00;
     int Unknown_04;                                        /* 0 */
     int Unknown_08;
-    void (*ConnectCallback)(int, int, const char *);       /* +0xc */
+    void (*ConnectCallback)(NetConnectEvent *);            /* +0xc */
     int Unknown_10;
-    void (*DisconnectCallback)(int, int, const char *);    /* +0x14 */
+    void (*DisconnectCallback)(NetConnectEvent *);         /* +0x14 */
     int Unknown_18;
     int MaxClients;                                        /* +0x1c */
     NetVoiceParams Voice;                                  /* +0x20 */

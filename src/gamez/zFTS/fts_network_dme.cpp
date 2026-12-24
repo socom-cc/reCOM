@@ -11,8 +11,6 @@
 #include "gamez/zAnim/zanim.h" /* ZAnim */
 #include "gamez/zFTS/zfts.h" /* the net state classes */
 #include "gamez/zNetwork/znet.h" /* theNetwork */
-void zRemoteClientConnectsCallback(int, int, const char *); /* fts_remote.cpp (0x2042d0) */
-void zRemoteClientDisconnectsCallback(int, int, const char *); /* fts_remote.cpp (0x204260) */
 void zRemoteClientJoinsCallback(int, int); /* fts_remote.cpp (0x2041c0) */
 void zRemoteClientLeavesCallback(int, int); /* fts_remote.cpp (0x204140) */
 void SendZAnimNetworkPacket(void *, int); /* fts_remote.cpp (0x203650) */
@@ -21,11 +19,15 @@ void SendZAnimNetworkPacket(void *, int); /* fts_remote.cpp (0x203650) */
 int HitPacketHandler(int, int, int, void *);
 int ZAnimNetworkPacketHandler(int, int, int, void *);
 int PushBlendAnimPacketHandler(int, int, int, void *);
-int DMENetInitPacketHandler(int, int, int, void *); /* release 0x205e10 (fts_remote.cpp) */
 int ActionAnimPacketHandler(int, int, int, void *);
 int AiOrdersPacketHandler(int, int, int, void *);
 int E3IndexPacketHandler(int, int, int, void *);
-int ReadyPacketHandler(int, int, int, void *);
+/* SOCOM 2: the ready and the DMENetInit packet are gone; new: */
+int ActionPointsPacketHandler(int, int, int, void *);
+int RejectPacketHandler(int, int, int, void *);
+int NamesPacketHandler(int, int, int, void *);
+int SpecVotePacketHandler(int, int, int, void *);
+int AllSwitchPacketHandler(int, int, int, void *);
 int MessagePacketHandler(int, int, int, void *);
 int ChatPacketHandler(int, int, int, void *);
 int WeaponPUPacketHandler(int, int, int, void *);
@@ -39,11 +41,16 @@ int GameSignalPacketHandler(int, int, int, void *);
 extern int PacketTypeHit;
 extern int PacketTypeZAnim;
 extern int PacketTypePushBlendAnim;
-extern int PacketTypeDMENetInit; /* 0x48d568 (release; fts_remote.cpp) */
 extern int PacketTypeActionAnim;
 extern int PacketTypeAiOrders;
 extern int PacketTypeE3Index;
-extern int PacketTypeReady;
+extern int PacketTypeActionPoints;
+extern int PacketTypeReject;
+extern int PacketTypeClimbAsk;
+extern int PacketTypeClimbOK;
+extern int PacketTypeNames;
+extern int PacketTypeSpecVote;
+extern int PacketTypeAllSwitch;
 extern int PacketTypeMessage;
 extern int PacketTypeChatText;
 extern int PacketTypeWepPU;
@@ -56,6 +63,7 @@ extern int PacketTypeNewBombState;
 extern int PacketTypeGameSignal;
 
 /* @socom-skeleton stub DMEinit__Fv */
+/* s2_proto: removed; the menu state's start (0x4bb860 (s2)) calls zNetLoadIRX and zNetInitialize itself. interim (Apps/FTS, st_menu.cpp): kept until it does */
 void DMEinit()
 {
 	/* 0x201fd0: initialise the network once */
@@ -69,6 +77,7 @@ void DMEinit()
 
 /* @socom-skeleton stub DMERegister__Fv */
 /* release 0x203e30: deviating; a new six-field packet (DMENetInitPacketHandler 0x205e10 (release)) registered between PushBlendAnim and ActionAnim; the message packet's first field 2 bytes (was 1); the chat packet's text at +2 (was +1) */
+/* s2_proto 0x2305f0: deviating; the blather's and the turrets' objects; each packet registered with its name, by CZNetwork::zNetRegisterApplicationMessage; seven new packets (action points, reject, the ladder's two, names, the spectators' vote, all switch), two gone (ready, DMENetInit); most of the others in another form (fts_remote.cpp) */
 bool DMERegister()
 {
 	/* 0x201920: register the net object types and the application packets (once, while not
@@ -78,24 +87,26 @@ bool DMERegister()
 
 	CZSealState::zNetRegisterSeal();
 	CZPersonaState::zNetRegisterPersona();
+	CZBlatherState::zNetRegisterBlather();
 	CZGrenadeState::zNetRegisterGrenade();
 	CZGameState::zNetRegisterGame();
 	CZBombState::zNetRegisterBomb();
+	CZTurretState::zNetRegisterTurret();
 
 	/* each application packet: NetRegisterMessageStart, one NetMessageField per field of a stack
 	   template (the field's offset in the template, size, count; the template's bytes are never
-	   set), then NetRegisterApplicationMessage with the packet-type word and the handler
-	   (socom-port-mod-znet2, from 0x201960..0x201fb4) */
-	unsigned char hit[8], zanim[8], blend[8], netinit[8], action[8], orders[4], e3[8], ready[4], message[8], chat[36], weapon[20], ammo[48], mayi[24], ack[8], voter[4], team[4], bomb[16], signal[16];
+	   set), then the packet-type word, the handler and, new in SOCOM 2, the packet's name (for the library's log;
+	   zNetRegisterApplicationMessage). The sizes are the senders' */
+	unsigned char hit[8], zanim[8], blend[8], action[16], points[4], orders[8], e3[8], reject[4], message[8], chat[8], weapon[24], ammo[52], mayi[24], ack[8], ask[8], ok[4], names[8], voter[4], spec[4], team[4], all[4], bomb[16], signal[20];
 
 	NetRegisterMessageStart();
-	NetMessageField(hit, hit, 1, 1);
-	NetMessageField(hit, hit + 1, 1, 1);
-	NetMessageField(hit, hit + 2, 1, 1);
-	NetMessageField(hit, hit + 3, 1, 1);
+	NetMessageField(hit, hit, 2, 1);
+	NetMessageField(hit, hit + 2, 2, 1);
 	NetMessageField(hit, hit + 4, 1, 1);
 	NetMessageField(hit, hit + 5, 1, 1);
-	NetRegisterApplicationMessage(&PacketTypeHit, HitPacketHandler);
+	NetMessageField(hit, hit + 6, 1, 1);
+	NetMessageField(hit, hit + 7, 1, 1);
+	theNetwork.zNetRegisterApplicationMessage(&PacketTypeHit, HitPacketHandler, "Hit");
 
 	/* stored between the Hit and ZAnim registrations (0x201a34) */
 	ZAnim.m_network_activation_callback = SendZAnimNetworkPacket;
@@ -104,116 +115,141 @@ bool DMERegister()
 	NetMessageField(zanim, zanim, 4, 1);
 	NetMessageField(zanim, zanim + 4, 2, 1);
 	NetMessageField(zanim, zanim + 6, 2, 1);
-	NetRegisterApplicationMessage(&PacketTypeZAnim, ZAnimNetworkPacketHandler);
+	theNetwork.zNetRegisterApplicationMessage(&PacketTypeZAnim, ZAnimNetworkPacketHandler, "Anim");
 
 	NetRegisterMessageStart();
-	NetMessageField(blend, blend, 2, 1); /* SOCOM 2: 8 bytes, the kind at +4 is new */
+	NetMessageField(blend, blend, 2, 1);
 	NetMessageField(blend, blend + 2, 2, 1);
 	NetMessageField(blend, blend + 4, 2, 1);
 	NetMessageField(blend, blend + 6, 1, 1);
 	NetMessageField(blend, blend + 7, 1, 1);
-	NetRegisterApplicationMessage(&PacketTypePushBlendAnim, PushBlendAnimPacketHandler);
+	theNetwork.zNetRegisterApplicationMessage(&PacketTypePushBlendAnim, PushBlendAnimPacketHandler, "Push Blend");
 
-	/* 0x203fd0 (release): the DMENetInit packet (DMENetInitPacketHandler): the byte +2 first,
-	   then the short +0, the byte +3 and the three bytes +4..+6 */
+	/* ELF quirk: the anim's number (+0x6) is not told to the library; nor the swapped sides (+0x10) of the game signal below */
 	NetRegisterMessageStart();
-	NetMessageField(netinit, netinit + 2, 1, 1);
-	NetMessageField(netinit, netinit, 2, 1);
-	NetMessageField(netinit, netinit + 3, 1, 1);
-	NetMessageField(netinit, netinit + 4, 1, 1);
-	NetMessageField(netinit, netinit + 5, 1, 1);
-	NetMessageField(netinit, netinit + 6, 1, 1);
-	NetRegisterApplicationMessage(&PacketTypeDMENetInit, DMENetInitPacketHandler);
-
-	NetRegisterMessageStart();
-	NetMessageField(action, action, 4, 1);
+	NetMessageField(action, action, 2, 1);
+	NetMessageField(action, action + 2, 2, 1);
 	NetMessageField(action, action + 4, 2, 1);
-	NetMessageField(action, action + 6, 2, 1);
-	NetRegisterApplicationMessage(&PacketTypeActionAnim, ActionAnimPacketHandler);
+	NetMessageField(action, action + 8, 2, 1);
+	theNetwork.zNetRegisterApplicationMessage(&PacketTypeActionAnim, ActionAnimPacketHandler, "Action Anim");
 
 	NetRegisterMessageStart();
-	NetMessageField(orders, orders, 1, 1);
-	NetMessageField(orders, orders + 2, 1, 1);
-	NetRegisterApplicationMessage(&PacketTypeAiOrders, AiOrdersPacketHandler);
+	NetMessageField(points, points, 2, 1);
+	NetMessageField(points, points + 2, 2, 1);
+	theNetwork.zNetRegisterApplicationMessage(&PacketTypeActionPoints, ActionPointsPacketHandler, "Action Points");
+
+	/* ELF quirk: neither the target (+0x2) nor the point is told to the library */
+	NetRegisterMessageStart();
+	NetMessageField(orders, orders, 2, 1);
+	NetMessageField(orders, orders + 4, 1, 1);
+	theNetwork.zNetRegisterApplicationMessage(&PacketTypeAiOrders, AiOrdersPacketHandler, "AI Orders");
 
 	NetRegisterMessageStart();
 	NetMessageField(e3, e3, 4, 1);
 	NetMessageField(e3, e3 + 4, 1, 1);
-	NetRegisterApplicationMessage(&PacketTypeE3Index, E3IndexPacketHandler);
+	theNetwork.zNetRegisterApplicationMessage(&PacketTypeE3Index, E3IndexPacketHandler, "E3 Index");
 
 	NetRegisterMessageStart();
-	NetMessageField(ready, ready, 4, 1);
-	NetRegisterApplicationMessage(&PacketTypeReady, ReadyPacketHandler);
+	NetMessageField(reject, reject, 4, 1);
+	theNetwork.zNetRegisterApplicationMessage(&PacketTypeReject, RejectPacketHandler, "Reject");
 
 	NetRegisterMessageStart();
-	NetMessageField(message, message, 2, 1); /* 0x204174 (release): 2 bytes (was 1) */
+	NetMessageField(message, message, 2, 1);
 	NetMessageField(message, message + 4, 2, 1);
-	NetRegisterApplicationMessage(&PacketTypeMessage, MessagePacketHandler);
+	theNetwork.zNetRegisterApplicationMessage(&PacketTypeMessage, MessagePacketHandler, "Message");
 
 	NetRegisterMessageStart();
-	NetMessageField(chat, chat, 1, 1);
-	NetMessageField(chat, chat + 2, 1, 32); /* 0x2041c8 (release): the text at +2 (was +1) */
-	NetRegisterApplicationMessage(&PacketTypeChatText, ChatPacketHandler);
+	NetMessageField(chat, chat, 2, 1);
+	NetMessageField(chat, chat + 2, 2, 1);
+	NetMessageField(chat, chat + 4, 1, 1);
+	theNetwork.zNetRegisterApplicationMessage(&PacketTypeChatText, ChatPacketHandler, "Chat");
 
-	/* ELF quirk kept: no NetRegisterMessageStart before the weapon pickup packet's fields
-	   (0x201c38 registers the chat packet, 0x201c4c is the next NetMessageField) */
-	NetMessageField(weapon, weapon, 2, 1);
-	NetMessageField(weapon, weapon + 2, 2, 1);
-	NetMessageField(weapon, weapon + 4, 4, 1);
+	/* ELF quirk kept: no NetRegisterMessageStart before the weapon pickup packet's fields */
+	NetMessageField(weapon, weapon + 20, 2, 1);
+	NetMessageField(weapon, weapon, 4, 1);
 	NetMessageField(weapon, weapon + 8, 4, 1);
 	NetMessageField(weapon, weapon + 12, 4, 1);
 	NetMessageField(weapon, weapon + 16, 4, 1);
-	NetRegisterApplicationMessage(&PacketTypeWepPU, WeaponPUPacketHandler);
+	NetMessageField(weapon, weapon + 4, 4, 1);
+	theNetwork.zNetRegisterApplicationMessage(&PacketTypeWepPU, WeaponPUPacketHandler, "Wep PU");
 
 	NetRegisterMessageStart();
-	NetMessageField(ammo, ammo, 1, 1);
-	NetMessageField(ammo, ammo + 2, 16, 8);
-	NetMessageField(ammo, ammo + 18, 16, 8);
-	NetMessageField(ammo, ammo + 34, 2, 1);
+	NetMessageField(ammo, ammo + 48, 1, 1);
+	NetMessageField(ammo, ammo + 4, 16, 8);
+	NetMessageField(ammo, ammo + 20, 16, 8);
+	NetMessageField(ammo, ammo, 4, 1);
 	NetMessageField(ammo, ammo + 36, 4, 1);
 	NetMessageField(ammo, ammo + 40, 4, 1);
 	NetMessageField(ammo, ammo + 44, 4, 1);
-	NetRegisterApplicationMessage(&PacketTypeAmmoPU, AmmoPUPacketHandler);
+	theNetwork.zNetRegisterApplicationMessage(&PacketTypeAmmoPU, AmmoPUPacketHandler, "Wep Ammo PU");
 
 	NetRegisterMessageStart();
-	NetMessageField(mayi, mayi, 1, 1);
-	NetMessageField(mayi, mayi + 2, 2, 1);
+	NetMessageField(mayi, mayi + 22, 1, 1);
+	NetMessageField(mayi, mayi, 4, 1);
 	NetMessageField(mayi, mayi + 4, 16, 8);
-	NetMessageField(mayi, mayi + 20, 1, 1);
-	NetRegisterApplicationMessage(&PacketTypePUMayI, PickupMayIPacketHandler);
+	NetMessageField(mayi, mayi + 20, 2, 1);
+	theNetwork.zNetRegisterApplicationMessage(&PacketTypePUMayI, PickupMayIPacketHandler, "PU May I");
 
 	NetRegisterMessageStart();
-	NetMessageField(ack, ack, 1, 1);
-	NetMessageField(ack, ack + 2, 2, 1);
-	NetMessageField(ack, ack + 4, 1, 1);
-	NetMessageField(ack, ack + 5, 1, 1);
-	NetRegisterApplicationMessage(&PacketTypePUAck, PickupAckPacketHandler);
+	NetMessageField(ack, ack + 6, 1, 1);
+	NetMessageField(ack, ack, 4, 1);
+	NetMessageField(ack, ack + 4, 2, 1);
+	NetMessageField(ack, ack + 7, 1, 1);
+	theNetwork.zNetRegisterApplicationMessage(&PacketTypePUAck, PickupAckPacketHandler, "PU OK");
 
 	NetRegisterMessageStart();
-	NetMessageField(voter, voter, 1, 1);
-	NetMessageField(voter, voter + 1, 1, 1);
-	NetRegisterApplicationMessage(&PacketTypeVoter, VoterPacketHandler);
+	NetMessageField(ask, ask, 2, 1);
+	NetMessageField(ask, ask + 2, 2, 1);
+	NetMessageField(ask, ask + 4, 2, 1);
+	theNetwork.zNetRegisterApplicationMessage(&PacketTypeClimbAsk, ClimbAskPacketHandler, "ClimbAsk");
+
+	NetRegisterMessageStart();
+	NetMessageField(ok, ok, 2, 1);
+	NetMessageField(ok, ok + 2, 2, 1);
+	theNetwork.zNetRegisterApplicationMessage(&PacketTypeClimbOK, ClimbOKPacketHandler, "ClimbOK");
+
+	NetRegisterMessageStart();
+	NetMessageField(names, names, 2, 1);
+	NetMessageField(names, names + 2, 1, 1);
+	NetMessageField(names, names + 3, 1, 1);
+	NetMessageField(names, names + 4, 1, 1);
+	NetMessageField(names, names + 5, 1, 1);
+	theNetwork.zNetRegisterApplicationMessage(&PacketTypeNames, NamesPacketHandler, "Names");
+
+	NetRegisterMessageStart();
+	NetMessageField(voter, voter, 2, 1);
+	NetMessageField(voter, voter + 2, 1, 1);
+	theNetwork.zNetRegisterApplicationMessage(&PacketTypeVoter, VoterPacketHandler, "Voter");
+
+	NetRegisterMessageStart();
+	NetMessageField(spec, spec, 2, 1);
+	NetMessageField(spec, spec + 2, 1, 1);
+	theNetwork.zNetRegisterApplicationMessage(&PacketTypeSpecVote, SpecVotePacketHandler, "Spec Vote");
 
 	NetRegisterMessageStart();
 	NetMessageField(team, team, 4, 1);
-	NetRegisterApplicationMessage(&PacketTypeTeamSwitch, TeamSwitchPacketHandler);
+	theNetwork.zNetRegisterApplicationMessage(&PacketTypeTeamSwitch, TeamSwitchPacketHandler, "Team Switch");
+
+	NetRegisterMessageStart();
+	NetMessageField(all, all, 4, 1);
+	theNetwork.zNetRegisterApplicationMessage(&PacketTypeAllSwitch, AllSwitchPacketHandler, "All Switch");
 
 	NetRegisterMessageStart();
 	NetMessageField(bomb, bomb, 4, 1);
 	NetMessageField(bomb, bomb + 4, 4, 1);
 	NetMessageField(bomb, bomb + 8, 4, 1);
-	NetMessageField(bomb, bomb + 12, 1, 1);
-	NetMessageField(bomb, bomb + 13, 1, 1);
-	NetRegisterApplicationMessage(&PacketTypeNewBombState, BombStatePacketHandler);
+	NetMessageField(bomb, bomb + 12, 2, 1);
+	NetMessageField(bomb, bomb + 14, 1, 1);
+	theNetwork.zNetRegisterApplicationMessage(&PacketTypeNewBombState, BombStatePacketHandler, "Bomb");
 
 	NetRegisterMessageStart();
-	NetMessageField(signal, signal, 1, 1);
-	NetMessageField(signal, signal + 1, 1, 1);
-	NetMessageField(signal, signal + 2, 1, 1);
-	NetMessageField(signal, signal + 3, 1, 1);
-	NetMessageField(signal, signal + 4, 4, 1);
-	NetMessageField(signal, signal + 8, 1, 5);
-	NetRegisterApplicationMessage(&PacketTypeGameSignal, GameSignalPacketHandler);
+	NetMessageField(signal, signal + 12, 1, 1);
+	NetMessageField(signal, signal + 13, 1, 1);
+	NetMessageField(signal, signal + 14, 1, 1);
+	NetMessageField(signal, signal + 15, 1, 1);
+	NetMessageField(signal, signal + 8, 4, 1);
+	NetMessageField(signal, signal, 1, 5);
+	theNetwork.zNetRegisterApplicationMessage(&PacketTypeGameSignal, GameSignalPacketHandler, "Game Signal");
 
 	/* SOCOM 2 (0x2305f0 (s2)): the voice's messages */
 	if (theVoice != NULL)
@@ -230,14 +266,17 @@ bool DMEHostGameServer()
 }
 
 /* @socom-skeleton stub DMEConnectToGameServer__Fv */
+/* s2_proto 0x230570: deviating; no client waits any more for this machine to be the session master */
 bool DMEConnectToGameServer()
 {
 	/* 0x2018e0: connect to the game server as a client; whether it worked (was void) */
 	theNetwork.m_bSessionMaster = false;
+	ClearPendingClients();
 	return theNetwork.zNetConnect(zRemoteClientConnectsCallback, zRemoteClientDisconnectsCallback) == 0;
 }
 
 /* @socom-skeleton stub DMEJoinGameServer__Fv */
+/* s2_proto 0x230400: deviating; the session master takes in the clients that connected before him; the voice starts with the game */
 bool DMEJoinGameServer()
 {
 	/* 0x201830: join the game (once) and learn whether this client is the session master;
@@ -248,7 +287,14 @@ bool DMEJoinGameServer()
 	if (theNetwork.zNetJoin(zRemoteClientJoinsCallback, zRemoteClientLeavesCallback) != 0)
 		return false;
 
-	theNetwork.m_bSessionMaster = theNetwork.zNetGetGameSessionMasterClientIndex() == theNetwork.zNetGetMyGameClientIndex();
+	if (theNetwork.zNetGetGameSessionMasterClientIndex() == theNetwork.zNetGetMyGameClientIndex())
+	{
+		theNetwork.m_bSessionMaster = true;
+		ConnectPendingClients();
+	}
+	else
+		theNetwork.m_bSessionMaster = false;
+
 	theNetwork.m_sessionmaster_index = theNetwork.zNetGetGameSessionMasterClientIndex();
 
 	/* SOCOM 2 (0x230400 (s2)): the voice starts with the game, its radio off (port: NULL without a voice) */
@@ -263,6 +309,7 @@ bool DMEJoinGameServer()
 
 /* @socom-skeleton stub DMEDisconnectFromGameServer__Fv */
 /* release 0x203d00: deviating; after the disconnect theUIVarManager.CollectGarbage */
+/* s2_proto 0x2303b0: deviating; the voice ends first */
 void DMEDisconnectFromGameServer()
 {
 	/* 0x201800: leave and disconnect while connected (auxUnload calls it in single player too:

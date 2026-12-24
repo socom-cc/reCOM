@@ -1239,15 +1239,8 @@ bool CZWeapon::PreTick(float dT, void *)
 
 	m_pProjectilelist->PreTick(dT);
 
-	if (theMission.m_pNetGame != NULL)
-	{
-		/* CZNetGame::IsBombGame (0x21ff30 (s2)), zNetwork's: types 1 and 2 of SOCOM 2. FOOTBOMB stays until zNetwork and
-		 * zFTS have SOCOM 2's types: UpdateLocalBomb still asks for it itself */
-		u8 type = (u8)theMission.m_pNetGame->m_game_type;
-
-		if (type == 1 || type == 2 || type == (u8)MP_GAME_TYPE::MP_GAME_FOOTBOMB)
-			CZBombState::UpdateLocalBomb();
-	}
+	if (theMission.m_pNetGame != NULL && theMission.m_pNetGame->IsBombGame())
+		CZBombState::UpdateLocalBomb();
 
 	return false;
 }

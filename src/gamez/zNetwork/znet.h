@@ -236,7 +236,7 @@ public:
 	int zNetGetGameSessionMasterClientIndex();
 	int zNetGetLocalTime();
 	int zNetGetValidGameClientCount();
-	int zNetConnect(void (*)(int, int, const char *), void (*)(int, int, const char *)); /* 0x321630: the NetConnect error code in v0 (0 = connected) */
+	int zNetConnect(void (*)(NetConnectEvent *), void (*)(NetConnectEvent *)); /* 0x321630: the NetConnect error code in v0 (0 = connected) */
 	int zNetJoin(void (*)(int, int), void (*)(int, int)); /* 0x3215b0: the NetJoin error code in v0 (0 = joined) */
 	void zNetLeaveAndDisconnect();
 	int zNetSendApplicationMessage(char, int, int, int, int, unsigned char *, bool); /* the library's answer, 0 for a queued message */
@@ -251,7 +251,7 @@ public:
 	void zNetShutdown();
 	void zNetRunDelayedActions();
 	void zNetSendQueuedMessages();
-	int zNetHost(void (*)(int, int, const char *), void (*)(int, int, const char *)); /* 0, or the library's error */
+	int zNetHost(void (*)(NetConnectEvent *), void (*)(NetConnectEvent *)); /* 0, or the library's error */
 	static void zNetJoinCallback(NetJoinEvent *);
 	static void zNetServerMessageCallback(NetServerMessage *);
 	int zNetGetClientObjectIndex(int); /* -1 on error */
@@ -290,9 +290,11 @@ public:
 	u32 m_time_in_round;
 	u32 m_game_time;
 	u32 m_total_time;
-	s32 m_rtime_delta;
 	bool m_initial_read_set;
 	bool m_clock_running;
+	/* SOCOM 2: m_rtime_delta (after m_total_time) is gone, 24 bytes; interim (zFTS part 2): fts_network.cpp and
+	 * fts_net_game.cpp still clear it */
+	s32 m_rtime_delta;
 
 	/* Inline in the ELF (no out-of-line copy): `new CZNetGame` in CMission::Init 0x1f9124
 	 * stores exactly these members. */
@@ -305,7 +307,6 @@ public:
 	/* @socom-skeleton decl 9CNetClock */
 public:
 	void SetInitialRead(unsigned int, bool);
-	void Tick();
 	/* @socom-skeleton end 9CNetClock */
 };
 
@@ -364,12 +365,19 @@ public:
 	CValve* m_pAiTeam00Valve;      /* release: new member; +0x54 (release), "aiteam_00", set by Initialize 0x1f6724 (release). name: the user's decision, row M149 */
 	CValve* m_pAiTeam08Valve;      /* release: new member; +0x58 (release), "aiteam_08", set by Initialize 0x1f6738 (release). name: the user's decision, row M150 */
 
+	/* SOCOM 2: new, the names after the valves'. The menus make the first and the third (Initialize asks for them by name) */
+	CValve* m_pMaxRoundTimeValve; /* +0x8 (s2), "mp_max_round_time" */
+	CValve* m_pTeamsTooBigValve;  /* +0x60 (s2), "mp_teams_too_big": a side has more than 8 players (UpdateTeamNums) */
+	CValve* m_pAllowRespawnValve; /* +0x64 (s2), "mp_allow_respawn" */
+	CValve* m_pSpectatorValve;    /* +0x68 (s2), "mp_spectator" */
+	CValve* m_pSkipEffectsValve;  /* +0x6c (s2), "skip_effects": 1 while a late joiner's actions are caught up (ActionAnimPacketHandler) */
 	CValve* m_pTotalKillsValve; /* SOCOM 2: new; +0x70 (s2), "total_mp_kills" (CSealStats::ScoreKill). guess: the three names, from the valves' */
 	CValve* m_pSealsScoreValve; /* SOCOM 2: new; +0x74 (s2), "seals_team_score", NULL when the menus have not made it (CSealStats::UpdateTeamScores) */
 	CValve* m_pTerrsScoreValve; /* SOCOM 2: new; +0x78 (s2), "terrs_team_score", as the one before */
 
 	CUIVariable* m_uiv_SealList;
 	CUIVariable* m_uiv_TerrList;
+	CUIVariable* m_uiv_SpecList; /* SOCOM 2: new; +0x84 (s2), BSPECLISTVAR: the spectators. guess: the name, after its siblings' */
 	CUIVariable* m_uiv_NoneList;
 	CUIVariable* m_uiv_ChatList;
 
@@ -390,7 +398,7 @@ public:
 	s32 m_gate_clock;
 
 	u32 m_countdown;
-	u32 m_net_team;
+	static u32 m_net_team; /* SOCOM 2: static (0x5593f4 (s2), fts_net_persona.cpp) */
 
 	bool m_late_joiner;     /* DWARF +0x94 (LateJoiner, UnInitialize, Initialize 0x1f42b8, CLoadState::Tick) */
 	bool m_was_late_joiner; /* DWARF +0x95 */
@@ -416,7 +424,9 @@ public:
 	 * No zNetwork function reads or writes them */
 	bool m_join_checked;   /* release: new member; +0xb0 (release). name: the user's decision, row M152; guess: the type (zFTS part B's) */
 	bool m_join_collision; /* release: new member; +0xb1 (release). name: the user's decision, row M153; guess: the type (zFTS part B's) */
-	bool m_allow_respawn; /* +0xd4 (s2), new: dead players come back (0x2201f0 (s2) sets it by the major state, not written yet; Initialize clears it). name: after the valve mp_allow_respawn */
+	bool m_action_anims_ready; /* +0xd2 (s2), new: the mission has started: node actions of other machines are run at once (ActionAnimPacketHandler, ApplyPendingActionAnims, ClearPendingActionAnims). guess: the name */
+	bool m_allow_respawn; /* +0xd4 (s2), new: dead players come back (SetRespawnValve; Initialize clears it). name: after the valve mp_allow_respawn */
+	bool m_was_client; /* +0xd5 (s2), new: the map's characters are here already: loaded (CMission::LoadVehicles) or another master's, a round of whose was started here (MasterStartGame). guess: the name */
 
 	CNetClock m_clock; /* release: moved; +0xb4 (release), was +0xa0; 28 bytes (was 32) */
 
@@ -439,7 +449,7 @@ public:
 	s32 m_mpe3_round_winner;
 	s32 m_mpe3_score00;
 	s32 m_mpe3_score08;
-	s32 m_e3_index;
+	static s32 m_e3_index; /* SOCOM 2: static (0x5593f0 (s2), fts_net_persona.cpp) */
 	/* @socom-skeleton decl 9CZNetGame */
 public:
 	/* port: MP_MAJOR_GAME_STATE and MP_MINOR_GAME_STATE moved to the top of the class so the members below can use them */
@@ -463,6 +473,14 @@ public:
 	static bool OnTerrTeam(CZSealBody *); /* SOCOM 2, 0x239ee0 (s2) (fts_net_persona.cpp) */
 	static bool OnSealTeam(CZSealBody *); /* SOCOM 2, 0x239ff0 (s2) (fts_net_persona.cpp) */
 	bool OnTerrTeam(); /* SOCOM 2, 0x239eb0 (s2) (fts_net_persona.cpp) */
+	/* SOCOM 2 (fts_net_persona.cpp): the team mask that is the SEALs' or the terrorists' now: 0x40000001 and 0x80000100,
+	 * the other way round while the sides are swapped (CZGameState::m_swap_sides) */
+	static u32 GetSealTeam(); /* 0x23a0f0 (s2) */
+	static u32 GetTerrTeam(); /* 0x23a0d0 (s2) */
+	static bool IsTerrTeam(u32 team); /* 0x23a110 (s2) */
+	bool IsBombGame(); /* 0x21ff30 (s2) (fts_mission.cpp) */
+	bool SetRespawnValve(bool respawn); /* 0x2201f0 (s2) (fts_mission.cpp) */
+	static void SetCustomCharTypeName(u32 team); /* 0x220130 (s2) (fts_mission.cpp) */
 };
 
 /* SOCOM 2's voice chat goes over the game's own connection (the DME library), with the headset's

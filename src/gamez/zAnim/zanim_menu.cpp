@@ -2750,12 +2750,10 @@ unsigned char UISetMenuState(C2DAnimCmdHdr *, float *)
 		game->MPMajorGameState(CZNetGame::MP_MAJOR_MENUS);
 		CZGameState::UpdateLocalGame(game);
 
-		/* SOCOM 2: 24 entries, a late joiner's has 1 in the two highest bits, and the signal has no last
-		 * argument; CZPersonaState's array and the messages are still SOCOM 1's */
-		for (s32 i = 0; i < 16; i++)
+		for (s32 i = 0; i < 24; i++)
 		{
-			if ((CZPersonaState::m_LJArray[i] >> 4) & 1)
-				SendGameSignalMessage(i, 13, 0, 0, 0, true);
+			if (CZPersonaState::m_LJArray[i].m_state == 1)
+				SendGameSignalMessage(i, 13, 0, 0, 0);
 		}
 	}
 
@@ -4776,7 +4774,7 @@ unsigned char UISysLoadIRX(C2DAnimCmdHdr *cmd, float *)
 }
 
 /* release 0x1d10f0: new; name UICheckTeamStatus: the user's decision (new-function-names-2.md row 268) */
-/* s2_proto 0x1f2b80: deviating; the own team is read from its place in CZPersonaState (0x5593f4 (s2); ours is still the net game's m_net_team, zFTS); m_join_collision is not set any more */
+/* s2_proto 0x1f2b80: deviating; the own team is a static (0x5593f4 (s2)); m_join_collision is not set any more */
 unsigned char UICheckTeamStatus(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d10f0 (release), "CheckTeamStatus": 1 in a net game, except for a client that is not the session

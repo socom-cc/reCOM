@@ -558,20 +558,6 @@ static TASK_STATE *taskState(u8 state, u16 op, const char *name)
 	return task;
 }
 
-/* interim (zFTS): CNodeAction::GetActionByName 0x22d450 (s2): the node action whose valve has the name */
-static CNodeAction *actionByName(const char *name)
-{
-	for (CNodeAction::Container::iterator it = CNodeAction::m_actions.begin(); it != CNodeAction::m_actions.end(); ++it)
-	{
-		CNodeAction *action = *it;
-
-		if (action != NULL && action->m_valve != NULL && strcmp(action->m_valve->m_name, name) == 0)
-			return action;
-	}
-
-	return NULL;
-}
-
 /* a region type's name (in line in CTMap and CTPaint; SOCOM 1 had it as a function, 0x2cb260 (release)) */
 static const char *regionTypeName(u8 type)
 {
@@ -3992,7 +3978,7 @@ bool CTState::Tick(_zanim_cmd_hdr* header, f32* dT)
 	if (state == STATE_ACTION)
 	{
 		CAiSAction *act = top->m_state == STATE_ACTION ? static_cast<CAiSAction *>(top) : NULL;
-		CNodeAction *action = actionByName(task->m_names);
+		CNodeAction *action = CNodeAction::GetActionByName(task->m_names);
 
 		if (action != NULL)
 			act->SetAction(ai, action, task->m_flags);

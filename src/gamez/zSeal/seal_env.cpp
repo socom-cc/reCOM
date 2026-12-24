@@ -1432,7 +1432,7 @@ bool CZSealBody::CanTraverse(CDIType type)
 		if (m_ladder_id != 65535)
 			return false;
 
-		CLadderData *ladder = theMission.m_ladders->GetLadderByNode(hit->m_node, true);
+		CLadderData *ladder = theMission.m_ladders->GetLadderByNode(hit->m_node, 1);
 		bool usable = ladder != NULL ? !(ladder->m_users > 0) : true;
 
 		/* an AI climbs only in mode 7 (CSealCtrlAi m_mode; a mode the
@@ -1895,7 +1895,7 @@ bool CZSealBody::ImpactFront(zdb::IntersectStruct *hit, CPnt3D *pos)
 		if (!(down ? ClimbLadderDown() : ClimbLadder()))
 			return false;
 
-		CLadderData *ladder = theMission.m_ladders->GetLadderByNode(hit->m_node, true);
+		CLadderData *ladder = theMission.m_ladders->GetLadderByNode(hit->m_node, 1);
 #ifdef SOCOM_PORT
 		if (ladder == NULL) /* the ELF reads its index through NULL */
 			return false;

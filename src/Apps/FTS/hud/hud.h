@@ -1111,6 +1111,7 @@ public:
 	HUD_MODE m_hudmode;
 
 	bool m_ison;
+	f32 m_nvg_noise; /* +0x152e4 (s2), new: the noise in the night vision's picture, 0 to 128 (NVGNoiseTick writes it). interim (Apps/FTS): nothing draws it yet. guess: the name */
 	/* @socom-skeleton decl 4CHUD */
 public:
 	static void HudText_to_upper(char *);

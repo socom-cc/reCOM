@@ -31,7 +31,7 @@ CMissionEntry* CMissionList::RandomMission(bool multiplayer)
 	if (count == 0)
 		return NULL;
 #endif
-	s32 pick = (s32)(0.99f * (f32)(count - 1) * ((1.0f / 2147483648.0f) * (f32)rand())) % count;
+	s32 pick = (s32)(0.99000002f /* 0x3f7d70a4 */ * (f32)(count - 1) * ((1.0f / 2147483648.0f) * (f32)rand())) % count;
 	u32 index = side[pick];
 	side[pick] = side[count - 1];
 	side[count - 1] = index;
@@ -194,3 +194,20 @@ CMissionList::~CMissionList()
 {
 	DeleteEntries();
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x51ca70: new; the string "unknown" */
+/* s2_proto 0x51ca80: new; the string "NumMultiMissions" */
+/* s2_proto 0x51ca98: new; the string "NAME" */
+/* s2_proto 0x51caa0: new; the string "NUMBER" */
+/* s2_proto 0x51caa8: new; the string "MULTIPLAYER" */
+/* s2_proto 0x51cab8: new; the string "TYPE" */
+/* s2_proto 0x51cac0: new; the string "DEMOLITION" */
+/* s2_proto 0x51cad0: new; the string "EXTRACTION" */
+/* s2_proto 0x51cae0: new; the string "SUPPRESSION" */
+/* s2_proto 0x51caf0: new; the string "BREACH" */
+/* s2_proto 0x51caf8: new; the string "ESCORT" */
+/* s2_proto 0x54b180: new; the start-up code: the list of the missions is empty */
+/* s2_proto 0x58da60: new; the record that destroys that list at the program's end */
+/* s2_proto 0x58da7c: new; the list's missions for several players (m_multiplayer) */
+/* s2_proto 0x58da88: new; the list's missions for one player (m_singleplayer) */

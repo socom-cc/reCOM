@@ -15,21 +15,106 @@
 #include "gamez/zFTS/zfts.h" /* port: theMission for ftsNetworkGameInit (moved from zfts_holding.cpp) */
 #include "gamez/zNetwork/znet.h" /* port: CZNetGame, theNetwork */
 #include "gamez/zAI/zai.h" /* port: AiMaps */
+#include "gamez/zVehicle/zvehicle.h" /* CTurret */
+#include <stdlib.h> /* rand */
 
 /* port: m_oktocallinit__10CZSealBody (0x475d44, global, 1 byte) has no owner annotation; defined
  * here next to its reader (NetworkPlayerCreate in seal.cpp sets it) - owner unproven. */
 bool CZSealBody::m_oktocallinit;
 
+/* s2_proto 0x22ff20: new; of the client's 24th of the spores the one farthest from where the seal is now. ELF quirks: the distance
+ * is the seal's own for each seal of his side (himself too), not theirs; all spores are counted, not the group's */
+int findSpore(CZSealBody *seal, int team, int count)
+{
+	int share = count / 24;
+	int spore = share * seal->m_ClientIndex;
+	int best = spore;
+	int end = spore + share;
+	f32 farthest = -1.0f;
+
+	for (; spore < end; spore++)
+	{
+		f32 nearest = -1.0f;
+		CPnt3D pos;
+		CPnt3D dir;
+		AiMaps.GetSporeLocation(team, spore, &pos, &dir);
+
+		for (CEntityList::iterator it = CEntity::m_list.begin(); it != CEntity::m_list.end(); ++it)
+		{
+			CEntity *e = *it;
+			CZSealBody *other = e != NULL && (u8)e->m_type == 2 ? static_cast<CZSealBody *>(e) : NULL;
+
+			if (other == NULL || (seal->m_team & other->m_team) == 0)
+				continue;
+
+			CPnt3D away;
+			pos.Sub(&seal->m_posW, &away);
+			f32 distance = away.x * away.x + away.y * away.y + away.z * away.z;
+
+			if (distance < nearest || nearest == -1.0f)
+				nearest = distance;
+		}
+
+		if (farthest < nearest)
+		{
+			farthest = nearest;
+			best = spore;
+		}
+	}
+
+	return best;
+}
+
 /* @socom-skeleton stub findAlign__FP10CZSealBodyP6CPnt3DP7CMatrixi */
 /* release 0x203bf0: deviating; source unchanged; CZSealBody::m_ClientIndex 48 bytes further (zSeal's layout) */
+/* s2_proto 0x230140: deviating; a spectator is placed at the map's cell "spectator"; where the dead come back (CZNetGame::m_allow_respawn) each client has a 24th of all the spores: a random one of them for the two sides (groups 0 and 2), else findSpore's */
 void findAlign(CZSealBody *seal, CPnt3D *pos, CMatrix *mat, int team)
 {
 	/* 0x2016f0: the seal's spore (spawn) point and facing; on success pos is lifted 1 up and
 	   mat gets the rows (up x dir, up, dir, pos). mat is left alone when there is no spore. */
 	CPnt3D up(0.0f, 1.0f, 0.0f);
 	CPnt3D dir;
+	bool found = false;
+	CZNetGame *netGame = theMission.m_pNetGame;
 
-	if (AiMaps.GetSporeLocation(team, seal->m_ClientIndex, pos, &dir))
+	if (netGame != NULL && netGame->m_allow_respawn)
+	{
+		int count = AiMaps.m_spores.size(); /* ELF quirk: of all groups, not of this one; the lookup wraps it */
+		int spore;
+
+		if (team == 2 || team == 0)
+		{
+			int client = seal->m_ClientIndex;
+			int share = count / 24;
+			int n = share != 0 ? rand() % (share + 1) : 0;
+			spore = n + share * client;
+		}
+		else
+		{
+			spore = findSpore(seal, team, count);
+		}
+
+		found = AiMaps.GetSporeLocation(team, spore, pos, &dir);
+	}
+	else if (CZPersonaState::IsSpectator(seal))
+	{
+		CAiMapLoc loc;
+
+		if (AiMaps.GetLocation("spectator", loc))
+		{
+			CAiMap::name *cell = AiMaps.GetCellName(loc);
+			AiMaps.GetCellCenter(loc, pos);
+			found = CAiMap::GetDirVec((CAiMap::DIR)cell->m_dir, dir) != NULL;
+		}
+	}
+	else
+	{
+		int client = seal->m_ClientIndex;
+		AiMaps.GetSporeCount(team); /* ELF: the result is not used */
+		found = AiMaps.GetSporeLocation(team, client, pos, &dir);
+	}
+
+	if (found)
 	{
 		CPnt3D right;
 		pos->y += 1.0f;
@@ -38,8 +123,26 @@ void findAlign(CZSealBody *seal, CPnt3D *pos, CMatrix *mat, int team)
 	}
 }
 
+/* s2_proto 0x22fd30: new; the session master makes the object of an AI seal that came later (MasterStartGame). The first argument, his name, is not read */
+void ftsNetworkLocalSealInit(const char *, CZSealBody *seal)
+{
+	if (theNetwork.m_bNetwork && theNetwork.m_bSessionMaster)
+	{
+		seal->m_id = CZSealState::CreateLocalSeal(seal, false);
+		CZSealState::UpdateLocalSeal(seal);
+	}
+}
+
+/* s2_proto 0x22fcd0: new; the same for a turret */
+void ftsNetworkTurretInit(CTurret *turret)
+{
+	if (theNetwork.m_bNetwork && theNetwork.m_bSessionMaster && turret != NULL)
+		turret->m_id = CZTurretState::CreateLocalTurret(turret);
+}
+
 /* @socom-skeleton stub ftsNetworkPlayerInit__Fv */
 /* release 0x2039d0: deviating; no CZKit::PostSetupItems; the voice channel is no longer set here: the player's unit (24) gets CMD_RADIO_CHANNEL_ZERO (IssueCommand) instead, before the ghost test; TeleportTo in its new slot (CEntity) */
+/* s2_proto 0x22fda0: deviating; the place by findAlign, the group by the player's persona (CZNetGame::OnTerrTeam); a spectator is a ghost, and so is one with m_am_a_ghost, once only where the dead come back; the first update goes to all clients in full */
 void ftsNetworkPlayerInit()
 {
 	/* 0x2014d0: register the local player's seal with the network, place it on its spore
@@ -49,21 +152,12 @@ void ftsNetworkPlayerInit()
 		CZSealBody *player = ftsGetPlayer();
 
 		player->m_id = CZSealState::CreateLocalSeal(player, true);
-		NetSetMyClientObject(player->m_id); /* DME (provider; port/compat/include/dme.h) */
+		theNetwork.zNetSetMyClientObject(player->m_id);
 
 		CPnt3D pos = CPnt3D::zero;
 		CMatrix mat;
 		sceVu0UnitMatrix(mat.m_matrix); /* ELF: a second unit matrix after the constructor's */
-		CPnt3D up(0.0f, 1.0f, 0.0f);
-		CPnt3D dir;
-
-		if (AiMaps.GetSporeLocation((player->m_team & 0x100) ? 2 : 0, player->m_ClientIndex, &pos, &dir))
-		{
-			CPnt3D right;
-			pos.y += 1.0f;
-			up.Cross(&dir, &right, true);
-			mat.SetRows(&right, &up, &dir, &pos);
-		}
+		findAlign(player, &pos, &mat, CZNetGame::OnTerrTeam(player) ? 2 : 0);
 
 		/* ELF: also copies pos to an unused stack temporary (0x2015c4) */
 		player->TeleportTo(&mat);
@@ -73,19 +167,31 @@ void ftsNetworkPlayerInit()
 		if (unit != NULL)
 			unit->IssueCommand(player, CMD_RADIO_CHANNEL_ZERO, TGT_UNKNOWN, false);
 
-		if (theMission.m_pNetGame->m_am_a_ghost)
-			player->MakeGhost();
+		CZNetGame *netGame = theMission.m_pNetGame;
 
-		CZSealState::UpdateLocalSeal(player);
+		if (CZPersonaState::IsSpectator())
+		{
+			player->MakeGhost();
+		}
+		else if (netGame->m_am_a_ghost)
+		{
+			if (netGame->m_allow_respawn)
+				netGame->m_am_a_ghost = false;
+
+			player->MakeGhost();
+		}
+
+		CZSealState::UpdateLocalSeal(player, true);
 	}
 }
 
 /* @socom-skeleton stub ftsNetworkSealInit__Fv */
 /* release 0x203830: deviating; no CZKit::PostSetupItems for the AI seals */
+/* s2_proto 0x22fad0: deviating; the session master makes the turrets' objects too */
 void ftsNetworkSealInit()
 {
 	/* 0x201330 (CLoadState::Tick, once per NetworkPlayerCreate): the player's network seal,
-	   then on the session master every AI seal's, then the team valves */
+	   then on the session master every AI seal's and turret's, then the team valves */
 	if (CZSealBody::m_oktocallinit)
 	{
 		CZSealBody::m_oktocallinit = false;
@@ -95,9 +201,15 @@ void ftsNetworkSealInit()
 		{
 			CEntity *e = *it;
 			CZSealBody *seal = e != NULL && (u8)e->m_type == 2 ? static_cast<CZSealBody *>(e) : NULL;
+			CTurret *turret = e != NULL && (u8)e->m_type == 3 ? static_cast<CTurret *>(e) : NULL;
 
 			if (seal == NULL)
+			{
+				if (turret != NULL && theNetwork.m_bNetwork && theNetwork.m_bSessionMaster)
+					turret->m_id = CZTurretState::CreateLocalTurret(turret);
+
 				continue;
+			}
 
 			bool ai = seal->m_control != NULL && static_cast<CSealCtrl *>(seal->m_control)->IsAi();
 
@@ -114,6 +226,7 @@ void ftsNetworkSealInit()
 
 /* @socom-skeleton body ftsNetworkGameInit__Fv */
 /* release 0x2037c0: deviating; source unchanged; CZNetGame's members 16 bytes further (its layout) */
+/* s2_proto 0x22fa60: deviating; the clock's m_rtime_delta is not cleared any more: SOCOM 2 has no such member. interim (part 1, CNetClock): cleared while ours has it */
 void ftsNetworkGameInit()
 {
 	/* 0x2012c0: the session master creates the game object; everyone creates their persona
@@ -137,14 +250,38 @@ void ftsNetworkGameInit()
 
 /* @socom-skeleton stub ftsNetworkGameUninit__Fv */
 /* release 0x203780: deviating; then CPickup::CleanupMPBomb (0x250e30 (release); a0 and $f12 0 at the call, unread) */
+/* s2_proto 0x22fa30: deviating; the voice ends with the connection (DMEDisconnectFromGameServer) */
 void ftsNetworkGameUninit()
 {
-	/* 0x201290: drop the persona list and shut the voice down. Also called by
-	   CCoreState::auxUnload in single player: offline both are harmless (ClearPersonaList
-	   0x207b30 erases only a non-empty list; CZNetVoice::UnInit 0x333710 returns at once:
-	   without a network there is no voice). */
+	/* 0x201290: drop the persona list. Also called by
+	   CCoreState::auxUnload in single player: offline it is harmless */
 	CZPersonaState::ClearPersonaList();
-	if (theVoice != NULL)
-		theVoice->UnInit();
 	CPickup::CleanupMPBomb(); /* 0x2037a0 (release) */
+}
+
+/* s2_proto 0x22f990: new; the game is over (CMPExitState::Init 0x4e41a8 (s2)): of all the network objects the turrets' go */
+void ftsNetworkDeleteObjects()
+{
+	for (int i = 0; i < 4096; i++)
+	{
+		NetObjectRec *object = theNetwork.zNetGetObject(i);
+
+		if (object == NULL)
+			continue;
+
+		/* ELF quirk: the seals, personas, grenades, games and bombs are asked for as well, and left */
+		switch (object->m_name[0])
+		{
+		case 'S':
+		case 'P':
+		case 'K':
+		case 'G':
+		case 'B':
+			break;
+
+		case 'T':
+			NetFreeObject(i);
+			break;
+		}
+	}
 }

@@ -1584,17 +1584,6 @@ SEAL_HANDLE CSealUnit::GetUnitLeaderHandle()
 	return (SEAL_HANDLE)handle;
 }
 
-/* port: no symbol: the voice channel of the radio unit's order. interim (zFTS): CZPersonaState::SetRadioChannel has no body yet;
- * until then the channel is set here, 0-3, and 4 added for the terrorists (its 0x239b4c .. 0x239b5c (s2)). Port: NULL without a
- * network's voice */
-static void SetVoiceChannel(CZSealBody *source, int channel)
-{
-	CZPersonaState::SetRadioChannel(channel);
-
-	if (theVoice != NULL)
-		theVoice->Channel(channel, (source->m_team & 0x100) != 0 ? 4 : 0);
-}
-
 /* s2_proto 0x31bd30: new; an order to a radio unit of a network game: 26 tells everybody (and says it here; that an escortee follows it sends twice), 31 and 30 the team and those near (-3, -2), 24 switches the voice channel; whether it was one. IssueCommand's before; the valve "mp_radio_channel_valve" is not written any more, order 35 (off) does nothing */
 bool CSealUnit::PlayCommandMsg(CZSealBody *source, FT_COMMAND cmd)
 {
@@ -1639,16 +1628,16 @@ bool CSealUnit::PlayCommandMsg(CZSealBody *source, FT_COMMAND cmd)
 	case CMD_RADIO_CHANNEL_ZERO:
 	case CMD_RADIO_CHANNEL_ONE:
 	case CMD_RADIO_CHANNEL_TWO:
-		SetVoiceChannel(source, msg - CMD_RADIO_CHANNEL_ZERO);
+		CZPersonaState::SetRadioChannel(msg - CMD_RADIO_CHANNEL_ZERO);
 		m_radio_channel = msg - CMD_RADIO_CHANNEL_ZERO;
 		break;
 
 	case CMD_RADIO_CHANNEL_THREE:
-		SetVoiceChannel(source, 3); /* the ghosts'; the channel kept is that before it */
+		CZPersonaState::SetRadioChannel(3); /* the ghosts'; the channel kept is that before it */
 		break;
 
 	case CMD_RADIO_CHANNEL_RESET:
-		SetVoiceChannel(source, theMission.m_pNetGame->m_am_a_ghost ? 3 : (int)m_radio_channel);
+		CZPersonaState::SetRadioChannel(theMission.m_pNetGame->m_am_a_ghost ? 3 : (int)m_radio_channel);
 		break;
 
 	default: /* CMD_RADIO_CHANNEL_ONOFF too */

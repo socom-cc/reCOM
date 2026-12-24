@@ -361,6 +361,7 @@ bool CMission::LoadVehicles()
 		return true;
 
 	BodyAnimCallbackList.Reset(); /* SOCOM 2 (0x22b674 (s2)): the entries stay, the records of the animations hold their numbers (was Clear) */
+
 	CVehicleRdr* vehicles = m_vehicleRdr;
 
 	if (ftsPlayerCount >= 2) /* 0x1ffab0 (release): never true there (nothing sets the count) */

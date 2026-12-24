@@ -27,16 +27,16 @@
 #include <string.h>
 
 /* @socom-skeleton stub m_GrenadePositionFieldID__14CZGrenadeState */
-unsigned char CZGrenadeState::m_GrenadePositionFieldID[4];
+int CZGrenadeState::m_GrenadePositionFieldID;
 
 /* @socom-skeleton stub m_GrenadeVelocityFieldID__14CZGrenadeState */
-unsigned char CZGrenadeState::m_GrenadeVelocityFieldID[4];
+int CZGrenadeState::m_GrenadeVelocityFieldID;
 
 /* @socom-skeleton stub m_GrenadeStateFieldID__14CZGrenadeState */
-unsigned char CZGrenadeState::m_GrenadeStateFieldID[4];
+int CZGrenadeState::m_GrenadeStateFieldID;
 
 /* @socom-skeleton stub m_ThrowerObjectIndexFieldID__14CZGrenadeState */
-unsigned char CZGrenadeState::m_ThrowerObjectIndexFieldID[4];
+int CZGrenadeState::m_ThrowerObjectIndexFieldID;
 
 /* @socom-skeleton stub m_NetStructIndexGrenadeObject__14CZGrenadeState */
 int CZGrenadeState::m_NetStructIndexGrenadeObject;
@@ -45,18 +45,18 @@ int CZGrenadeState::m_NetStructIndexGrenadeObject;
 static unsigned char MultiplayerMsgStrings[28];
 
 /* @socom-skeleton stub zNetRegisterGrenade__14CZGrenadeStateFv */
+/* s2_proto 0x238710: deviating; the thrower's index has 16 bits and stands before the state */
 void CZGrenadeState::zNetRegisterGrenade()
 {
 	/* 0x206d20 (ftsNetworkGameInit): the 36-byte "GrenadeState" structure - GrenadePosition
 	 * +0x0 12 bytes (grenade position schedule), GrenadeVelocity +0xc (grenade velocity
-	 * schedule), GrenadeState +0x18 (flash), ThrowerObjectIndex +0x19 (flags) - then the
-	 * remote callbacks (type 13: a vector, 1: a byte). port: the id words and schedules are
-	 * untyped placeholders, passed by address as the ELF does */
+	 * schedule), GrenadeState +0x1a (flash), ThrowerObjectIndex +0x18 (flags) - then the
+	 * remote callbacks (type 13: a vector, 3: a half word, 1: a byte) */
 	NetRegisterObjectStart();
-	NetObjectField(reinterpret_cast<int *>(m_GrenadePositionFieldID), offsetof(TypeGrenadeState, GrenadePosition), 12, 13, 1, CZNetObject::m_GrenadePosBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(m_GrenadeVelocityFieldID), offsetof(TypeGrenadeState, GrenadeVelocity), 12, 13, 1, CZNetObject::m_GrenadeVelBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(m_GrenadeStateFieldID), offsetof(TypeGrenadeState, GrenadeState), 1, 1, 1, CZNetObject::m_FlashBroadcastSchedule);
-	NetObjectField(reinterpret_cast<int *>(m_ThrowerObjectIndexFieldID), offsetof(TypeGrenadeState, ThrowerObjectIndex), 1, 1, 1, CZNetObject::m_FlagsBroadcastSchedule);
+	NetObjectField(&m_GrenadePositionFieldID, offsetof(TypeGrenadeState, GrenadePosition), 12, 13, 1, CZNetObject::m_GrenadePosBroadcastSchedule);
+	NetObjectField(&m_GrenadeVelocityFieldID, offsetof(TypeGrenadeState, GrenadeVelocity), 12, 13, 1, CZNetObject::m_GrenadeVelBroadcastSchedule);
+	NetObjectField(&m_GrenadeStateFieldID, offsetof(TypeGrenadeState, GrenadeState), 1, 1, 1, CZNetObject::m_FlashBroadcastSchedule);
+	NetObjectField(&m_ThrowerObjectIndexFieldID, offsetof(TypeGrenadeState, ThrowerObjectIndex), 2, 3, 1, CZNetObject::m_FlagsBroadcastSchedule);
 	NetRegisterStructure(&m_NetStructIndexGrenadeObject, "GrenadeState", 36);
 	theNetwork.zNetRegisterRemoteObjectCallback(m_NetStructIndexGrenadeObject, RemoteGrenadeCreationCallback,
 		RemoteGrenadeUpdateCallback, RemoteGrenadePostUpdateCallback, RemoteGrenadeDeletionCallback);
@@ -64,6 +64,7 @@ void CZGrenadeState::zNetRegisterGrenade()
 
 /* @socom-skeleton stub RemoteGrenadeCreationCallback__14CZGrenadeStateFii */
 /* release 0x209dd0: deviating; source unchanged; CZSealBody::m_kit 16 bytes further (zSeal's layout) */
+/* s2_proto 0x238670: deviating; source unchanged; the thrower's index 16 bits; the kit's place in the seal */
 void CZGrenadeState::RemoteGrenadeCreationCallback(int, int index)
 {
 	/* 0x206c80 (a remote grenade object arrives): the thrower's seal (its object index)
@@ -93,7 +94,8 @@ void CZGrenadeState::RemoteGrenadeCreationCallback(int, int index)
 }
 
 /* @socom-skeleton stub RemoteGrenadeUpdateCallback__14CZGrenadeStateFiii */
-void CZGrenadeState::RemoteGrenadeUpdateCallback(int, int index, int)
+/* s2_proto 0x238560: deviating; only the field that changed (-1: all) is taken over, the position first, also of a grenade that is over */
+void CZGrenadeState::RemoteGrenadeUpdateCallback(int, int index, int field)
 {
 	/* 0x206be0: a thrown remote grenade follows the sent position, velocity and state */
 	NetObjectRec* object = theNetwork.zNetGetObject(index);
@@ -106,20 +108,24 @@ void CZGrenadeState::RemoteGrenadeUpdateCallback(int, int index, int)
 	if (state == NULL || state->pProjectile == NULL || state->pThrower == NULL)
 		return;
 
-	CPnt3D position = state->GrenadePosition;
-	CPnt3D velocity = state->GrenadeVelocity;
-	CZProjectile *projectile = state->pProjectile;
-
-	if ((u8)state->GrenadeState != 3 && !(projectile->m_weapon == NULL && projectile->m_ammo == NULL))
+	if (field == m_GrenadePositionFieldID || field == -1)
 	{
-		projectile->UpdateGrenadeVel(&velocity);
-		projectile->UpdateGrenadePos(&position);
+		CPnt3D position = state->GrenadePosition;
+		state->pProjectile->UpdateGrenadePos(&position);
 	}
 
-	projectile->UpdateGrenade((GRENADE_STATE)state->GrenadeState);
+	if (field == m_GrenadeVelocityFieldID || field == -1)
+	{
+		CPnt3D velocity = state->GrenadeVelocity;
+		state->pProjectile->UpdateGrenadeVel(&velocity);
+	}
+
+	if (field == m_GrenadeStateFieldID || field == -1)
+		state->pProjectile->UpdateGrenade((GRENADE_STATE)state->GrenadeState);
 }
 
 /* @socom-skeleton stub RemoteGrenadePostUpdateCallback__14CZGrenadeStateFiii */
+/* s2_proto 0x238530: deviating; compiler only; the test for the object's data without its use */
 void CZGrenadeState::RemoteGrenadePostUpdateCallback(int, int index, int)
 {
 	/* 0x206bb0: the object is looked up (its data loaded), nothing done */
@@ -127,14 +133,14 @@ void CZGrenadeState::RemoteGrenadePostUpdateCallback(int, int index, int)
 }
 
 /* @socom-skeleton stub RemoteGrenadeDeletionCallback__14CZGrenadeStateFii */
+/* s2_proto 0x2384a0: deviating; the object's name begins with K now: no persona passes any more */
 void CZGrenadeState::RemoteGrenadeDeletionCallback(int client, int index)
 {
-	/* 0x206b30: another client's grenade ("P..." object) goes - its projectile is removed
-	 * from the projectile list. ELF quirks kept: the object is not tested for NULL; any
-	 * object named "P..." passes (PersonaObject too) */
+	/* 0x206b30: another client's grenade ("K..." object) goes - its projectile is removed
+	 * from the projectile list. ELF quirk kept: the object is not tested for NULL */
 	NetObjectRec* object = theNetwork.zNetGetObject(index);
 
-	if (object->m_name[0] != 'P')
+	if (object->m_name[0] != 'K')
 		return;
 
 	TypeGrenadeState* state = (TypeGrenadeState*)object->m_data;
@@ -147,15 +153,16 @@ void CZGrenadeState::RemoteGrenadeDeletionCallback(int client, int index)
 }
 
 /* @socom-skeleton stub CreateLocalGrenade__14CZGrenadeStateFP12CZProjectile */
+/* s2_proto 0x2383d0: deviating; the object's name "KProjectileObject" */
 int CZGrenadeState::CreateLocalGrenade(CZProjectile *projectile)
 {
-	/* 0x206a70 (a local grenade is thrown): a "ProjectileObject" network object (ownership
+	/* 0x206a70 (a local grenade is thrown): a "KProjectileObject" network object (ownership
 	 * 1, lifespan 2) of the GrenadeState structure, zeroed, holding the projectile; its
 	 * index, -1 when it could not be made */
 	int index;
 
 	if (theNetwork.zNetCreateObject(&index, (NetOwnershipStatus)1, (NetObjectLifespan)2, 0, 0, 0, 0, NULL,
-			(char*)"ProjectileObject", m_NetStructIndexGrenadeObject) != 0)
+			(char*)"KProjectileObject", m_NetStructIndexGrenadeObject) != 0)
 		return -1;
 
 	NetObjectRec* object = theNetwork.zNetGetObject(index);
@@ -170,6 +177,7 @@ int CZGrenadeState::CreateLocalGrenade(CZProjectile *projectile)
 
 /* @socom-skeleton stub UpdateLocalGrenade__14CZGrenadeStateFP12CZProjectile */
 /* release 0x209ae0: deviating; the object is tested for NULL; CZProjectile's members further (zWeapon's layout) */
+/* s2_proto 0x2382e0: deviating; the thrower's index has 16 bits */
 void CZGrenadeState::UpdateLocalGrenade(CZProjectile *projectile)
 {
 	/* 0x206990 (a network game): the grenade's object gets its frame start position,
@@ -190,7 +198,7 @@ void CZGrenadeState::UpdateLocalGrenade(CZProjectile *projectile)
 	state.GrenadeVelocity = projectile->m_vel;
 	u8 grenade = (u8)projectile->m_grenadestate;
 	state.GrenadeState = (s32)current->GrenadeState < (s32)grenade ? grenade : current->GrenadeState;
-	state.ThrowerObjectIndex = (u8)projectile->m_shooterID;
+	state.ThrowerObjectIndex = (u16)projectile->m_shooterID;
 
 	if (grenade == 3)
 	{

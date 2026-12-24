@@ -196,6 +196,7 @@ public:
 };
 /* @socom-skeleton end 14VALVE_CMD_DATA */
 /* @socom-skeleton body Set__6CValveFUi */
+/* s2_proto: removed; inlined everywhere */
 /* held from src/gamez/zValve/valve_main.cpp:247 */
 inline bool CValve::Set(u32 value)
 {

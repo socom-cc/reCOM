@@ -609,7 +609,7 @@ static void NetReadPasswordFlags()
 /* @socom-skeleton stub zNetConnect__9CZNetworkFPFiiPCc_vPFiiPCc_v */
 /* release 0x33c4f0: deviating; a failed NetConnect is disconnected (NetDisconnect of its connection) */
 /* s2_proto 0x392070: deviating; the whole block is cleared; the voice's part (theVoice); what the host learns of this client (UserFlags): the password's CRC32 for a LAN game, bit 1 for a clan's game, bit 0 for a spectator */
-int CZNetwork::zNetConnect(void (*connectCallback)(int, int, const char *), void (*disconnectCallback)(int, int, const char *))
+int CZNetwork::zNetConnect(void (*connectCallback)(NetConnectEvent *), void (*disconnectCallback)(NetConnectEvent *))
 {
 	/* 0x321630: the game server (the lobby's game connection); connected when NetConnect
 	 * answers 0, not joined yet. 0x33c4f0 (release): on an error the connection is dropped */
@@ -646,7 +646,7 @@ int CZNetwork::zNetConnect(void (*connectCallback)(int, int, const char *), void
 }
 
 /* s2_proto 0x391eb0: new; a LAN game hosted by this machine; waits until the library has connected it to its own game */
-int CZNetwork::zNetHost(void (*connectCallback)(int, int, const char *), void (*disconnectCallback)(int, int, const char *))
+int CZNetwork::zNetHost(void (*connectCallback)(NetConnectEvent *), void (*disconnectCallback)(NetConnectEvent *))
 {
 	NetHostPeerToPeerParams params;
 	NetOutParams out;

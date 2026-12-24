@@ -48,6 +48,7 @@
 #include "gamez/zTexture/ztex.h"
 #include "gamez/zValve/zvalve.h"
 /* @socom-skeleton end include */
+#include "gamez/zFTS/zfts.h" /* ParseTeamBlock, ftsGetPlayer */
 #include "gamez/zNetwork/znet.h" /* theNetwork */
 #include "gamez/zReader/zrdr.h"
 #include "gamez/zSystem/zsys.h" /* _strdup, _free */
@@ -56,9 +57,12 @@
 #include <string.h> /* strlen, strcasecmp */
 #include <strings.h>
 
-void NetSendActionAnim(int, unsigned int, unsigned char, int); /* fts_remote.cpp 0x203580 (no header declares it) */
+void NetSendActionAnim(int, unsigned int, unsigned char, unsigned int, int); /* fts_remote.cpp 0x203580 (no header declares it) */
 
 /* @socom-skeleton stub UISTR_ACT_DOOR */
+/* s2_proto: removed; (0x48c878) not paired in the data map, but the same object: 0x557da0 (s2) */
+/* s2_proto 0x557da0: new; the same table, its first word */
+/* s2_proto 0x557da4: new; its second word */
 static char *UISTR_ACT_DOOR[2] = {"CLOSE DOOR", "OPEN DOOR"};
 
 /* @socom-skeleton stub UISTR_ACT_WINDOW */
@@ -86,30 +90,10 @@ static unsigned char MultiplayerMsgStrings[28];
 CNodeAction::Container CNodeAction::m_actions;
 
 /* @socom-skeleton body GetActionType__11CNodeActionFQ211CNodeAction11ACTION_TYPE */
-const char * CNodeAction::GetActionType(CNodeAction::ACTION_TYPE type)
-{
-	switch (type)
-	{
-	case ACTION_TYPE::ACT_DOOR:
-		return "DOOR";
-	case ACTION_TYPE::ACT_WINDOW:
-		return "WINDOW";
-	case ACTION_TYPE::ACT_SWITCH:
-		return "SWITCH";
-	case ACTION_TYPE::ACT_DEFUSE:
-		return "DEFUSE";
-	case ACTION_TYPE::ACT_MPBOMB:
-		return "MPBOMB";
-	case ACTION_TYPE::ACT_BREACH:
-		return "ACT_BREACH"; /* 0x201ea8 (release): 0x4664b8 (release); the prototype's "BREACH" */
-	case ACTION_TYPE::ACT_SATCHEL_CHARGE:
-		return "SATCHEL";
-	default:
-		return "UNKNOWN";
-	}
-}
+/* s2_proto: removed; inlined in Open, its only caller; the definition is in fts_action.h */
 
 /* @socom-skeleton stub _actionValveCallback__FP6CValvePv */
+/* s2_proto 0x22dd30: deviating; the state is three bits of the record's byte +0x6 (a byte of its own before) */
 void _actionValveCallback(CValve *valve, void *data)
 {
 	/* 0x1ff7d0 (Open registers it on each action's valve, state mask 3): the AI map's record
@@ -128,6 +112,7 @@ void _actionValveCallback(CValve *valve, void *data)
 }
 
 /* @socom-skeleton stub Close__11CNodeActionFv */
+/* s2_proto 0x22dbb0: deviating; compiler only; the destructor in line */
 void CNodeAction::Close()
 {
 	/* 0x1ff6b0: each action leaves its node (if still the node's extension) and is deleted;
@@ -148,6 +133,7 @@ void CNodeAction::Close()
 
 /* @socom-skeleton stub Reset__11CNodeActionFv */
 /* release 0x201b90: deviating; the done count cleared with the running copy */
+/* s2_proto 0x22dae0: deviating; also clears the bit that the points were given out, and the reservation */
 void CNodeAction::Reset()
 {
 	/* 0x1ff5b0 (mission replay): every action's valve back to 0, no running copy */
@@ -163,12 +149,14 @@ void CNodeAction::Reset()
 
 		action->m_handle = NULL;
 		action->m_done_count = 0; /* 0x201c24 (release) */
+		action->m_points_given = 0;
 		action->m_reserved_by = CEntity::invalidId;
 	}
 }
 
 /* @socom-skeleton stub Open__11CNodeActionFPQ23zdb6CWorldPCc */
 /* release 0x201710: deviating; CValve::GetByName of the valve's name before its Create (the result dropped); the descriptor's line tag 174 (was 158) */
+/* s2_proto 0x22d510: deviating; elevation, one_shot, points, team and tcm are read; a record without anims goes on; _zstrdup, line tag 188 */
 void CNodeAction::Open(zdb::CWorld *world, const char *readerName)
 {
 	/* 0x1ff140 (CMission::Open, "actions.rdr"): each entry of the reader's actions list names
@@ -188,6 +176,7 @@ void CNodeAction::Open(zdb::CWorld *world, const char *readerName)
 		{
 			_zrdr* entry = actions->Get(i);
 			f32 range = 32.0f;
+			f32 elevation = -1.0f;
 			char* node_name = zrdr_findstring(entry, "node");
 			char* anim_name = zrdr_findstring(entry, "anim");
 			char* valve_name = zrdr_findstring(entry, "valve");
@@ -199,7 +188,6 @@ void CNodeAction::Open(zdb::CWorld *world, const char *readerName)
 				texture = zdb::CWorld::GetTexHandle(bitmap);
 
 			zrdr_findreal(entry, "range", &range, 1);
-			f32 elevation = -1.0f; /* SOCOM 2 (0x22d674 (s2)) */
 			zrdr_findreal(entry, "elevation", &elevation, 1);
 			zdb::CNode* node = world->FindChild(node_name, true);
 			CZAnim* anim = anim_name != NULL ? ZAnim.GetAnim(anim_name, NULL) : NULL;
@@ -222,11 +210,15 @@ void CNodeAction::Open(zdb::CWorld *world, const char *readerName)
 			valve->AddCallback(3, _actionValveCallback, action);
 
 			if (descriptor != NULL)
-				action->m_descriptor = _strdup(descriptor, "fts_action.cpp", 174); /* prototype 158 */
+				action->m_descriptor = _zstrdup(descriptor, "fts_action.cpp", 188); /* release 174, prototype 158 */
 
 			if (zrdr_findtag(entry, "no_netlog") != NULL)
 				action->m_network_log = 0;
 
+			if (zrdr_findtag(entry, "one_shot") != NULL)
+				action->m_once = 1;
+
+			zrdr_findint(entry, "points", &action->m_points, 1);
 			char* type = zrdr_findstring(entry, "type");
 
 			if (type != NULL)
@@ -244,19 +236,47 @@ void CNodeAction::Open(zdb::CWorld *world, const char *readerName)
 
 			_zrdr* anims = zrdr_findtag(entry, "anim");
 
-			if (anims == NULL)
-				continue;
-
-			u32 n = anims->GetArraySize();
-
-			for (u32 k = 1; k < n; k++)
+			if (anims != NULL)
 			{
-				_zrdr* name = anims->Get(k);
-				CZAnim* extra = ZAnim.GetAnim(name->type == ZRDR_STRING ? name->string : NULL, NULL);
+				u32 n = anims->GetArraySize();
 
-				if (extra != NULL)
-					action->m_anim.push_back(extra);
+				for (u32 k = 1; k < n; k++)
+				{
+					_zrdr* name = anims->Get(k);
+					CZAnim* extra = ZAnim.GetAnim(name->type == ZRDR_STRING ? name->string : NULL, NULL);
+
+					if (extra != NULL)
+						action->m_anim.push_back(extra);
+				}
 			}
+
+			_zrdr* team = zrdr_findtag(entry, "team");
+
+			if (team != NULL)
+			{
+				u32 mask = ParseTeamBlock(team);
+
+				/* 0x22da08 (s2): in a network game whose sides are changed bit 0 and bit 8, the SEALs and the
+				 * terrorists, change places */
+				if (theNetwork.m_bNetwork && CZGameState::m_swap_sides)
+				{
+					u32 swapped = mask & ~0x101;
+
+					if (mask & 1)
+						swapped |= 0x100;
+
+					if (mask & 0x100)
+						swapped |= 1;
+
+					mask = swapped;
+				}
+
+				action->m_team_mask = mask;
+			}
+
+			/* the action stands for orders: the action button opens the orders menu */
+			if (zrdr_findtag(entry, "tcm") != NULL)
+				action->m_orders_menu = 1;
 		}
 	}
 
@@ -264,6 +284,7 @@ void CNodeAction::Open(zdb::CWorld *world, const char *readerName)
 }
 
 /* @socom-skeleton stub FindActionByValve__11CNodeActionFPC6CValve */
+/* s2_proto 0x22d3d0: deviating; compiler only; the list's own iterators */
 CNodeAction * CNodeAction::FindActionByValve(const CValve *valve)
 {
 	/* 0x1ff080 */
@@ -280,6 +301,7 @@ CNodeAction * CNodeAction::FindActionByValve(const CValve *valve)
 }
 
 /* @socom-skeleton stub GetActionById__11CNodeActionFUi */
+/* s2_proto 0x22d350: deviating; compiler only; the list's own iterators; the id at +0x3c */
 CNodeAction * CNodeAction::GetActionById(unsigned int id)
 {
 	/* 0x1fefd0 */
@@ -292,16 +314,49 @@ CNodeAction * CNodeAction::GetActionById(unsigned int id)
 	return NULL;
 }
 
+/* s2_proto 0x22d450: new; the action whose valve has the name */
+CNodeAction *CNodeAction::GetActionByName(const char *name)
+{
+	if (name == NULL)
+		return NULL;
+
+	for (Container::iterator it = m_actions.begin(); it != m_actions.end(); ++it)
+	{
+		CNodeAction *action = *it;
+
+		if (action->m_valve != NULL && strcmp(action->m_valve->m_name, name) == 0)
+			return action;
+	}
+
+	return NULL;
+}
+
+/* s2_proto 0x22d2a0: new; the actions that stand for orders, for the orders menu (OrdersMenu::Setup 0x4f1160 (s2), Apps/FTS's part) */
+void CNodeAction::CollectActions(std::vector<CNodeAction *> *actions)
+{
+	if (actions == NULL)
+		return;
+
+	for (Container::iterator it = m_actions.begin(); it != m_actions.end(); ++it)
+	{
+		CNodeAction *action = *it;
+
+		if (action != NULL && action->m_orders_menu)
+			actions->push_back(action);
+	}
+}
+
 /* @socom-skeleton stub GetClosestAction__11CNodeActionFPC6CPnt3Df */
 /* release 0x201430: deviating; the height test in float (fabsf, c.lt.s; was fabs and a compare in double) */
+/* s2_proto 0x22d110: deviating; gives the action and, in a new argument, its distance (was its id); the nearest one starts from 0x56b5e61f (was -1: none yet); one matrix */
 CNodeAction *CNodeAction::GetClosestAction(const CPnt3D *point, float height, f32 *distance)
 {
 	/* 0x1fee40 (ftsFixupAiMap): the action whose node is nearest the point in x/z,
-	 * among those within height of it in y (any height when -1), and its distance; NULL when none. ELF quirk
-	 * kept: a first unit matrix is made and unused. */
-	CMatrix unused;
-	sceVu0UnitMatrix(unused.m_matrix);
-	f32 best = -1.0f;
+	 * among those within height of it in y (any height when -1), and its distance; NULL when none
+	 * (the distance is left alone then) */
+	CMatrix world;
+	sceVu0UnitMatrix(world.m_matrix);
+	f32 best = 9.9999984e13f; /* 0x56b5e61f */
 	CNodeAction *found = NULL;
 
 	for (Container::iterator it = m_actions.begin(); it != m_actions.end(); ++it)
@@ -312,7 +367,6 @@ CNodeAction *CNodeAction::GetClosestAction(const CPnt3D *point, float height, f3
 		if (node == NULL)
 			continue;
 
-		CMatrix world;
 		sceVu0UnitMatrix(world.m_matrix);
 
 		if (node->BuildMTW(world) == NULL)
@@ -326,7 +380,7 @@ CNodeAction *CNodeAction::GetClosestAction(const CPnt3D *point, float height, f3
 
 		f32 dist = d.x * d.x + d.z * d.z;
 
-		if (best == -1.0f || dist < best)
+		if (dist < best)
 		{
 			found = action;
 			best = dist;
@@ -341,9 +395,9 @@ CNodeAction *CNodeAction::GetClosestAction(const CPnt3D *point, float height, f3
 
 /* @socom-skeleton stub __ct__11CNodeActionFPQ23zdb5CNodeP6CZAnimP6CValvePQ23zdb10CTexHandle */
 /* release 0x2012f0: deviating; the new done count cleared last */
+/* s2_proto 0x22cfc0: deviating; range 32 and elevation -1 set here too; no points; all teams, not reserved; the bits of +0x3f; the layout */
 CNodeAction::CNodeAction(zdb::CNode *node, CZAnim *anim, CValve *valve, zdb::CTexHandle *texture)
 {
-	/* 0x1fed20: m_range is left to Open */
 	m_handle = NULL;
 	m_node = node;
 	m_valve = valve;
@@ -353,31 +407,27 @@ CNodeAction::CNodeAction(zdb::CNode *node, CZAnim *anim, CValve *valve, zdb::CTe
 	if (anim != NULL)
 		m_anim.push_back(anim);
 
-	m_id = 0;
-	m_network_log = 1;
 	m_descriptor = NULL;
-	m_done_count = 0; /* 0x201408 (release) */
+	m_points = 0;
 	m_team_mask = (u32)-1;
+	m_id = 0;
+	m_done_count = 0;
+	m_network_log = 1;
+	m_points_given = 0;
+	m_orders_menu = 0;
+	m_once = 0;
+	m_unused = 0;
+	m_range = 32.0f;
+	m_elevation = -1.0f;
 	m_reserved_by = CEntity::invalidId;
-	m_orders_menu = false;
-	m_once = false;
 }
 
 /* @socom-skeleton stub __dt__11CNodeActionFv */
 /* release 0x201250: deviating; line tag 398 (was 381) */
-CNodeAction::~CNodeAction()
-{
-	/* 0x1fec80 */
-	CValve::Destroy(m_valve);
-	m_valve = NULL;
-
-	if (m_descriptor != NULL)
-		_free(m_descriptor, "fts_action.cpp", 398); /* prototype 381 */
-
-	m_descriptor = NULL;
-}
+/* s2_proto: removed; inlined in Close, its only caller; _zfree, line tag 495; the definition is in fts_action.h */
 
 /* @socom-skeleton stub GetUIString__11CNodeActionFRQ23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>> */
+/* s2_proto: removed; the orders menu names its orders itself (OrdersMenu 0x4f1160 (s2)); interim (Apps/FTS): orders.cpp calls it yet */
 void CNodeAction::GetUIString(std::basic_string<char, std::char_traits<char>, std::allocator<char> > &out)
 {
 	/* 0x1feb00 (OrdersMenu): as GetUIString(), into the string; nothing for other types.
@@ -416,6 +466,7 @@ void CNodeAction::GetUIString(std::basic_string<char, std::char_traits<char>, st
 }
 
 /* @socom-skeleton body GetUIString__11CNodeActionFv */
+/* s2_proto 0x22cec0: deviating; compiler only; the type at +0x24, was +0x20 */
 const char* CNodeAction::GetUIString()
 {
 	/* 0x1fea50 (CActionTxtrMachine::Add): the HUD text; a door or window offers to close when
@@ -442,6 +493,7 @@ const char* CNodeAction::GetUIString()
 }
 
 /* @socom-skeleton stub GetVUIString__11CNodeActionFRQ23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>> */
+/* s2_proto: removed; no voice commands; interim (Apps/FTS): orders.cpp calls it yet */
 void CNodeAction::GetVUIString(std::basic_string<char, std::char_traits<char>, std::allocator<char> > &out)
 {
 	/* 0x1fe9d0 (OrdersMenu, the voice command words): the UI string in lower case */
@@ -462,12 +514,7 @@ int CNodeAction::OnAction(zdb::CNode *, void *seal)
 }
 
 /* release 0x200f80: new; name: the user's decision, row 52 */
-bool CNodeAction::IsReady()
-{
-	/* 0x200f80 (release): no running copy (OnActionDone cleared it); caller
-	 * CSealCtrlAi::AllowCommand on the reticule's action (zSeal) */
-	return m_handle == NULL;
-}
+/* SOCOM 2: removed; IsAvailable took its place */
 
 /* s2_proto 0x22ce60: new; no running copy, and a once-only action not done yet */
 bool CNodeAction::IsAvailable()
@@ -493,6 +540,7 @@ void CNodeAction::Unreserve(u32 id)
 }
 
 /* release 0x200f50: new; name: the user's decision, row 51 */
+/* s2_proto 0x22ce40: deviating; compiler only; the done count is a byte of its own, +0x3e */
 void CNodeAction::OnActionDone(CZAnim *, void *data)
 {
 	/* 0x200f50 (release): the callback ExecuteAction hangs on the running copy (the anim's
@@ -506,12 +554,16 @@ void CNodeAction::OnActionDone(CZAnim *, void *data)
 
 /* @socom-skeleton stub ExecuteAction__11CNodeActionFP10CZSealBodyUi */
 /* release 0x200de0: deviating; the seal's desired state is no longer cleared; the running copy gets OnActionDone (0x200f50 (release)) and the action as its end callback (the anim's +0x1c / +0x20 (release)) */
+/* s2_proto 0x22cca0: deviating; a once-only action is not done twice; the network packet carries the number of the anim */
 bool CNodeAction::ExecuteAction(CZSealBody *seal, unsigned int index)
 {
 	/* 0x1fe850: not while the last copy runs. The anim of that index (the first when out of
 	 * range) runs on the node with the valve and the seal's select task as arguments. A
 	 * network game logs a local seal's action. */
 	if (m_handle != NULL && m_handle->Running())
+		return false;
+
+	if (m_once && m_done_count != 0)
 		return false;
 
 	u32 count = m_anim.size();
@@ -544,13 +596,14 @@ bool CNodeAction::ExecuteAction(CZSealBody *seal, unsigned int index)
 		bool remote = seal->m_control != NULL ? static_cast<CSealCtrl *>(seal->m_control)->IsRemote() : false;
 
 		if (!remote)
-			NetSendActionAnim(seal->m_id, m_id, m_valve->m_value, -1);
+			NetSendActionAnim(seal->m_id, m_id, m_valve->m_value, index, -1);
 	}
 
 	return m_handle != NULL;
 }
 
 /* @socom-skeleton stub SyncActionsMP__11CNodeActionFi */
+/* s2_proto 0x22cc00: deviating; the sender's new argument, the number of the anim (0); the layout */
 void CNodeAction::SyncActionsMP(int player)
 {
 	/* 0x1fe790 (a joining player): every logged action whose valve is set */
@@ -559,11 +612,12 @@ void CNodeAction::SyncActionsMP(int player)
 		CNodeAction* action = *it;
 
 		if (action->m_network_log && action->m_valve->m_value != 0)
-			NetSendActionAnim(-1, action->m_id, action->m_valve->m_value, player);
+			NetSendActionAnim(-1, action->m_id, action->m_valve->m_value, 0, player);
 	}
 }
 
 /* release 0x200c30: new; name: the user's decision (sheet 2 row 292) */
+/* s2_proto 0x22cb40: deviating; compiler only; the list's own iterators */
 void CNodeAction::PauseActions(bool pause)
 {
 	/* 0x200c30 (release; callers CZNewHudMap::SwitchToCompassMap and SwitchMapToFullScreen,
@@ -584,3 +638,76 @@ void CNodeAction::PauseActions(bool pause)
 		}
 	}
 }
+
+/* EXECUTE_ACTION's record, 8 bytes. guess: the names */
+struct _execute_action_cmd
+{
+	_zanim_cmd_hdr header;
+	u8 m_name; /* the number of the valve's name in the anim's list (CZAnim::GetName) */
+	u8 m_pad[3];
+};
+
+/* s2_proto 0x22c9f0: new; the valve's name, alone or behind NAME; no record without one */
+_zanim_cmd_hdr *ExecuteActionParse(_zrdr *reader)
+{
+	if (reader == NULL)
+		return NULL;
+
+	_zrdr *name = zrdr_findtag(reader, "NAME");
+
+	if (name == NULL)
+		name = reader;
+
+	if (!name->IsArray() || name->GetArraySize() == 0 || !name->Get(0)->IsString())
+		return NULL;
+
+	CZAnim *anim = ZAnim.m_CurAnim;
+	_execute_action_cmd *cmd = static_cast<_execute_action_cmd *>(_calloc(1, sizeof(_execute_action_cmd), "fts_action.cpp", 750));
+
+	cmd->header.data_size = sizeof(_execute_action_cmd);
+	cmd->m_name = anim->AddWildcardName(name->Get(0)->GetString());
+	return &cmd->header;
+}
+
+/* s2_proto 0x22c980: new; the player does the action of that name, with the first anim; done at once */
+bool ExecuteActionTick(_zanim_cmd_hdr *header, f32 *)
+{
+	const char *name = ZAnim.m_CurAnim->GetName(reinterpret_cast<_execute_action_cmd *>(header)->m_name);
+
+	if (name != NULL)
+	{
+		CNodeAction *action = CNodeAction::GetActionByName(name);
+
+		if (action != NULL)
+			action->ExecuteAction(ftsGetPlayer(), 0);
+	}
+
+	return true;
+}
+
+/* s2_proto 0x22c950: new */
+u16 ActionRegisterCommands()
+{
+	return ZAnim.AddCmd("EXECUTE_ACTION", ExecuteActionParse, NULL, ExecuteActionTick, NULL);
+}
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x22dd10: new; library instance; std::list<CNodeAction*>::iterator::iterator */
+/* s2_proto 0x22dd20: new; library instance; std::list<CNodeAction*>::const_iterator::const_iterator */
+/* s2_proto 0x51bd40: new; the string "EXECUTE_ACTION" */
+/* s2_proto 0x51bd50: new; the string "NAME" */
+/* s2_proto 0x51bdc8: new; the string "range" */
+/* s2_proto 0x51bdd0: new; the string "elevation" */
+/* s2_proto 0x51bdf0: new; the string "one_shot" */
+/* s2_proto 0x51be00: new; the string "points" */
+/* s2_proto 0x51be08: new; the string "type" */
+/* s2_proto 0x51be10: new; the string "DOOR" */
+/* s2_proto 0x51be38: new; the string "SATCHEL" */
+/* s2_proto 0x51be40: new; the string "ACT_BREACH" */
+/* s2_proto 0x51be50: new; the string "UNKNOWN" */
+/* s2_proto 0x51be58: new; the string "team" */
+/* s2_proto 0x51be60: new; the string "tcm" */
+/* s2_proto 0x51bd70: deviating; compiler only; the jump table of GetUIString (was 0x4663e0 (release)) */
+/* s2_proto 0x51be70: new; the jump table of Open for the names of the kinds */
+/* s2_proto: removed; 0x466400, 0x4664d0: the jump tables of GetUIString and GetActionType; SOCOM 2 has 0x51bd70 and 0x51be70 (s2) */
+/* s2_proto: removed; 0x466468, 0x466480, 0x466488, 0x4664b0, 0x4664c8: the strings "range", "type", "DOOR", "SATCHEL" and "UNKNOWN" are at 0x51bdc8, 0x51be08, 0x51be10, 0x51be38 and 0x51be50 (s2) */

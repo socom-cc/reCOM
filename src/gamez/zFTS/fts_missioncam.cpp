@@ -32,23 +32,24 @@ CMissionCam::CMissionCam()
 }
 
 /* @socom-skeleton stub __dt__11CMissionCamFv */
+/* s2_proto 0x23e350: deviating; _zfree */
 CMissionCam::~CMissionCam()
 {
 	/* 0x20afc0: the identifier, name and three description strings are freed */
 	if (m_identifier != NULL)
-		_free(m_identifier, "fts_missioncam.cpp", 33);
+		_zfree(m_identifier, "fts_missioncam.cpp", 33);
 
 	m_identifier = NULL;
 
 	if (m_name != NULL)
-		_free(m_name, "fts_missioncam.cpp", 34);
+		_zfree(m_name, "fts_missioncam.cpp", 34);
 
 	m_name = NULL;
 
 	for (s32 i = 0; i < 3; i++)
 	{
 		if (m_description[i] != NULL)
-			_free(m_description[i], "fts_missioncam.cpp", 36);
+			_zfree(m_description[i], "fts_missioncam.cpp", 36);
 
 		m_description[i] = NULL;
 	}
@@ -56,6 +57,7 @@ CMissionCam::~CMissionCam()
 
 /* @socom-skeleton stub Set__11CMissionCamFPCcPCcPCcPCcPCcPCcPCc */
 /* release 0x20e990: deviating; without an identifier the animation's name is copied as the identifier ("default" only without either); the _strdup line tags */
+/* s2_proto 0x23e140: deviating; _zfree and _zstrdup */
 void CMissionCam::Set(const char *identifier, const char *name, const char *description1, const char *description2,
 	const char *description3, const char *animation, const char *music)
 {
@@ -64,19 +66,19 @@ void CMissionCam::Set(const char *identifier, const char *name, const char *desc
 	 * the name and the descriptions given are copied; the ON_CALL animation is looked up in
 	 * any set, the ON_CALL_MUSIC sound by name */
 	if (m_identifier != NULL)
-		_free(m_identifier, "fts_missioncam.cpp", 33);
+		_zfree(m_identifier, "fts_missioncam.cpp", 33);
 
 	m_identifier = NULL;
 
 	if (m_name != NULL)
-		_free(m_name, "fts_missioncam.cpp", 34);
+		_zfree(m_name, "fts_missioncam.cpp", 34);
 
 	m_name = NULL;
 
 	for (s32 i = 0; i < 3; i++)
 	{
 		if (m_description[i] != NULL)
-			_free(m_description[i], "fts_missioncam.cpp", 36);
+			_zfree(m_description[i], "fts_missioncam.cpp", 36);
 
 		m_description[i] = NULL;
 	}
@@ -84,29 +86,33 @@ void CMissionCam::Set(const char *identifier, const char *name, const char *desc
 	if (identifier == NULL)
 	{
 		if (animation != NULL)
-			m_identifier = _strdup(animation, "fts_missioncam.cpp", 52); /* release */
+			m_identifier = _zstrdup(animation, "fts_missioncam.cpp", 52); /* release */
 		else
-			m_identifier = _strdup("default", "fts_missioncam.cpp", 56); /* prototype 49 */
+			m_identifier = _zstrdup("default", "fts_missioncam.cpp", 56); /* prototype 49 */
 	}
 	else
 	{
-		m_identifier = _strdup(identifier, "fts_missioncam.cpp", 60); /* prototype 51 */
+		m_identifier = _zstrdup(identifier, "fts_missioncam.cpp", 60); /* prototype 51 */
 	}
 
 	if (name != NULL)
-		m_name = _strdup(name, "fts_missioncam.cpp", 62); /* prototype 53 */
+		m_name = _zstrdup(name, "fts_missioncam.cpp", 62); /* prototype 53 */
 
 	if (description1 != NULL)
-		m_description[0] = _strdup(description1, "fts_missioncam.cpp", 64); /* prototype 55 */
+		m_description[0] = _zstrdup(description1, "fts_missioncam.cpp", 64); /* prototype 55 */
 
 	if (description2 != NULL)
-		m_description[1] = _strdup(description2, "fts_missioncam.cpp", 66); /* prototype 57 */
+		m_description[1] = _zstrdup(description2, "fts_missioncam.cpp", 66); /* prototype 57 */
 
 	if (description3 != NULL)
-		m_description[2] = _strdup(description3, "fts_missioncam.cpp", 68); /* prototype 59 */
+		m_description[2] = _zstrdup(description3, "fts_missioncam.cpp", 68); /* prototype 59 */
 
 	m_anim = ZAnim.GetAnim(animation, NULL);
 
 	if (music != NULL)
 		m_music = CSnd::GetSoundByName(music);
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x51c9e8: new; the string "default" */
+/* the string "default" (s2) was 0x466cf8 (release) */

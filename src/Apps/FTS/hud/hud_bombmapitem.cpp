@@ -110,7 +110,7 @@ bool CZMPBombMapItem::Tick(CZNewHudMap *map, float dT)
 			m_graphic.On();
 
 		if (m_node != NULL && !m_wasdetonated && theNetwork.m_bNetwork && theMission.m_pNetGame != NULL &&
-			theMission.m_pNetGame->m_game_type == MP_GAME_TYPE::MP_GAME_FOOTBOMB)
+			theMission.m_pNetGame->IsBombGame()) /* SOCOM 2 (0x4cdbb0 (s2)) */
 		{
 			if (CZBombState::m_BombStatus.CurrentBombState == CZBombState::BOMB_DETONATED)
 				m_wasdetonated = true;
