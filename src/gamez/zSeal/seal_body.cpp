@@ -2478,7 +2478,7 @@ CZBodyAnimBlend * CZSealBody::ProneControl(float fb, float, float strafe)
 
 /* @socom-skeleton stub MoveControl__10CZSealBodyFff */
 /* release 0x283030: deviating; the move speed scaled by GetTerrainMotionFactor; no anim: ClearStack(1, true) called (was inline); sqrtf -> sqrt.s (compiler) */
-/* s2_proto 0x2bfe30: deviating; the strafe share, the speed and velocityFactor come from GetTerrainMotionFactor, which no longer knows of ground or water (ScaleThrottlesBySlope has them) */
+/* s2_proto 0x2bfe30: deviating; the strafe share, the speed and velocityFactor come from SplitThrottles, which knows nothing of ground or water (ScaleThrottlesBySlope has them) */
 CZBodyAnimBlend * CZSealBody::MoveControl(float fb, float strafe)
 {
 	/* 0x277d10: the move anims for the throttles: the direction's strafe share (asin of the
@@ -2490,7 +2490,7 @@ CZBodyAnimBlend * CZSealBody::MoveControl(float fb, float strafe)
 	newanims.Clear();
 	f32 share;
 	f32 rest;
-	f32 speed = GetTerrainMotionFactor(strafe, fb, share, rest);
+	f32 speed = SplitThrottles(strafe, fb, share, rest);
 
 	if (!(fabsf(fb) <= stoppedV) && share < 1.0f)
 	{
@@ -2536,9 +2536,52 @@ CZBodyAnimBlend * CZSealBody::MoveControl(float fb, float strafe)
 	return top;
 }
 
+/* s2_proto 0x2c0150: new; the split of MoveControl's and CrouchMoveControl's throttles, which the release has inline: the shares of the sideways and the forward anims, velocityFactor, and the speed, at most 1. name: the user's decision, row 85014 */
+float CZSealBody::SplitThrottles(float strafe, float forward, float &side, float &rest)
+{
+	/* (MoveControl 0x2bfe30 (s2), CrouchMoveControl 0x2bfb10 (s2)) the sideways throttle over the speed, as an angle's share of a right
+	 * angle. this is not used */
+	if (fabsf(forward) <= stoppedV)
+		forward = 0.0f;
+
+	f32 across = fabsf(strafe);
+	f32 speed = sqrtf(forward * forward + strafe * strafe);
+	side = 0.0f;
+
+	if (!(speed <= 0.0f))
+		side = across / speed;
+
+	if (!(side < 1.0f))
+	{
+		side = 1.0f;
+	}
+	else if (side <= 0.0f)
+	{
+		side = 0.0f;
+	}
+	else
+	{
+		side = 0.636619747f /* 0x3f22f983 */ * asinf(side);
+
+		if (!(side <= 1.0f))
+			side = 1.0f;
+		else if (side < 0.0f)
+			side = 0.0f;
+	}
+
+	rest = 1.0f - side;
+
+	if (!(speed <= 1.0f))
+		speed = 1.0f;
+
+	velocityFactor = sqrtf(side * side + rest * rest);
+	velocityFactor = 1.0f / velocityFactor;
+	return speed;
+}
+
 /* @socom-skeleton stub CrouchMoveControl__10CZSealBodyFfff */
 /* release 0x282c60: deviating; rewritten: the share is MoveControl's (asin, speed capped and scaled by GetTerrainMotionFactor, velocityFactor set); one crouched set by the throttle quadrant (back / left reversed, forward, right; no crouch walk anim of its own, no strafe-share mix); the throttles and the two weights stored for Tick_0; no anim: ClearStack(2, true) called */
-/* s2_proto 0x2bfb10: deviating; two arguments (the first was unused); the share, the speed and velocityFactor come from GetTerrainMotionFactor, as in MoveControl; a small forward throttle is kept as it is for Tick_0 (was 0) */
+/* s2_proto 0x2bfb10: deviating; two arguments (the first was unused); the share, the speed and velocityFactor come from SplitThrottles, as in MoveControl; a small forward throttle is kept as it is for Tick_0 (was 0) */
 CZBodyAnimBlend * CZSealBody::CrouchMoveControl(float fb, float strafe)
 {
 	/* 0x277970 (InStateCrouch): the crouched move anims: one crouched set by the throttle
@@ -2550,7 +2593,7 @@ CZBodyAnimBlend * CZSealBody::CrouchMoveControl(float fb, float strafe)
 	newanims.Clear();
 	f32 share;
 	f32 rest;
-	f32 speed = GetTerrainMotionFactor(strafe, fb, share, rest);
+	f32 speed = SplitThrottles(strafe, fb, share, rest);
 
 	switch (m_throttleQuadrant)
 	{

@@ -1574,7 +1574,7 @@ public:
 	zdb::IntersectStruct * SealGetIntersect(const CPnt3D *, const CPnt3D *);
 	zdb::IntersectStruct * SealProcessAltitude(zdb::DiIntersect *, const CPnt3D *, float);
 	float GetTerrainMotionFactor(); /* port, interim: SOCOM 1's (part 7 calls it) */
-	float GetTerrainMotionFactor(float strafe, float forward, float &side, float &rest); /* 0x2c0150 (s2): the speed */
+	float SplitThrottles(float strafe, float forward, float &side, float &rest); /* 0x2c0150 (s2): the speed */
 	void HandleWater(zdb::IntersectStruct *, const CMaterialEx *, const CPnt3D *, bool); /* release: a fourth argument (t0), whether the body was in water before the query (0x2b14e4 (release)) */
 	void HandleSmokeAndGas(zdb::IntersectStruct *, const CMaterialEx *, const CPnt3D *);
 	zdb::IntersectStruct * SealGetAltitude(CPnt3D *, float);
@@ -1781,8 +1781,8 @@ public:
 	bool CheckQueuedAltitude(const CPnt3D *); /* 0x2d5880 (owner seal_anim.cpp) */
 	bool ApplyVerticalAnim(CPnt3D *); /* 0x2d62f0 */
 	AnimType RandomDeathAnim(u8, u8); /* 0x2db260: the damage location, the stance */
-	void HandleSmokeDamage(); /* 0x2db470 */
-	void HandleGasDamage(); /* 0x2db4c0 */
+	void HandleGasDamage(); /* 0x2db470 */
+	void HandleSmokeDamage(); /* 0x2db4c0 */
 	CZBodyAnimBlend *PushHitAnim(AnimType); /* 0x2dc6d0 */
 	CZBodyAnimBlend *PushDeathAnim(AnimType); /* 0x2dc770 */
 	void SetLocationDamage(float, DAMAGE_LOCATION); /* 0x2dfc30 */

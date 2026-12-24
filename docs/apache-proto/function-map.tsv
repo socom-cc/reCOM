@@ -4577,7 +4577,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 0x2bf370	1940	deviating	0x2827c0	1172	CheckAnim__10CZSealBodyFv	authored	-	src/gamez/zSeal/seal_body.cpp	0.193	0.319	0.470	+768	settled	-	-
 0x2bfb10	788	deviating	0x282c60	976	CrouchMoveControl__10CZSealBodyFfff	authored	-	src/gamez/zSeal/seal_body.cpp	0.308	0.413	0.599	-188	settled	-	-
 0x2bfe30	792	deviating	0x283030	1056	MoveControl__10CZSealBodyFff	authored	-	src/gamez/zSeal/seal_body.cpp	0.303	0.481	0.615	-264	settled	-	-
-0x2c0150	412	deviating	0x2b1120	500	GetTerrainMotionFactor__10CZSealBodyFv	authored	-	src/gamez/zSeal/seal_env.cpp	0.281	0.289	0.289	-88	settled	moved	-
+0x2c0150	412	new	-	-	-	-	-	src/gamez/zSeal/seal_body.cpp	-	-	-	-	settled	owner-guess	gamez/zSeal
 0x2c02f0	1100	deviating	0x283530	996	ProneControl__10CZSealBodyFfff	authored	-	src/gamez/zSeal/seal_body.cpp	0.309	0.366	0.603	+104	settled	-	-
 0x2c0740	396	deviating	0x283920	424	TurnControl__10CZSealBodyFff	authored	-	src/gamez/zSeal/seal_body.cpp	0.663	0.702	0.751	-28	settled	-	-
 0x2c08d0	868	deviating	0x283ad0	576	InStateCarried__10CZSealBodyFfff	authored	-	src/gamez/zSeal/seal_body.cpp	0.382	0.493	0.637	+292	settled	-	-
@@ -13444,6 +13444,7 @@ release_address	release_size	class	prototype_address	prototype_size	prototype_sy
 -	-	removed	0x2a86e0	28	_TransformPoint__FPC6CPnt4DP6CPnt4D	authored	-	src/gamez/zSeal/seal_env.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x2a89d0	108	SetMoveWeaponEncumbMod__10CZSealBodyFv	authored	-	src/gamez/zSeal/seal_env.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x2a9da0	104	DestroyAimAnims__10CZSealBodyFv	authored	-	src/gamez/zSeal/seal_env.cpp	-	-	-	-	settled	-	-
+-	-	removed	0x2b1120	500	GetTerrainMotionFactor__10CZSealBodyFv	authored	-	src/gamez/zSeal/seal_env.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x2b2280	8	first__Q310Metrowerks7details57compressed_pair_imp<Q23std23allocator<10CZDecalDef>,Ui,1>Fv	authored	-	src/gamez/zSeal/seal_env.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x2b2290	20	swap__Q310Metrowerks7details57compressed_pair_imp<Q23std23allocator<10CZDecalDef>,Ui,1>FRQ310Metrowerks7details57compressed_pair_imp<Q23std23allocator<10CZDecalDef>,Ui,1>	authored	-	src/gamez/zSeal/seal_env.cpp	-	-	-	-	settled	-	-
 -	-	removed	0x2b28c0	8	first__Q310Metrowerks7details54compressed_pair_imp<Q23std20allocator<8AnimType>,Ui,1>Fv	authored	-	src/gamez/zSeal/seal_env.cpp	-	-	-	-	settled	-	-

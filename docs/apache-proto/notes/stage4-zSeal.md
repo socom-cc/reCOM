@@ -263,7 +263,7 @@ Map rows of the three files: 120 deviating functions, 44 new, 4 exact, 9 removed
 ## What SOCOM 2 changed
 
 **Throttles.** The states (`InStateStand`, `...Crouch`, `...Prone`, `CheckAnim`, `SealAnim`) read the body's own three throttles, no arguments. Slope and water scale the throttles themselves (`ScaleThrottlesBySlope` 0x2ee1b0), not the
-speed; `GetTerrainMotionFactor` (0x2c0150) is only the length of the two and how they share. A sudden stop from a fast walk is taken at once and blended over 0.2 s; an AI's throttles are not smoothed at all.
+speed; `SplitThrottles` (0x2c0150) is only the length of the two and how they share. A sudden stop from a fast walk is taken at once and blended over 0.2 s; an AI's throttles are not smoothed at all.
 
 **Pushing.** `CanPushBlend` (0x2c6560) is one question for all: nothing goes over a dying blend, a fall and its landing while stunned, or a slide. `PushBlend` tells by `m_limp` whether it pushed. Its fourth argument keeps
 the network out of it: a jump, dive, ladder, fall, landing, dance, hit or death tells the others itself with one of 19 numbers (`SendPushBlend` 0x2c57d0), and `ReplayPushBlend` (0x2c4e40) does the same step there.
@@ -401,7 +401,7 @@ The body follows one goal (`PitchAnim`), which is the line from the weapon to th
 - Names: `m_elevation`, `m_dropsatchelanim`, the four sound statics, the second argument of `HandleKiller`, the argument of `Reload`, `IsClimbHit`, `DropAllItemsCallback` (0x2dc910), the local statics `level_edge`, `near_dx`,
   `near_dy`, `g_explosionLocations`, `g_explosionLocationChances`; each has a comment with what reads it.
 - `CZNetGame` +0x109 is taken for `m_game_type`. `OnSealTeam` (0x239ff0) looks at the body's own team bit, as `OnTerrTeam` does (part 1).
-- `HandleGasDamage` (0x2db4c0) and `HandleSmokeDamage` (0x2db470), names of the approved list, are exchanged: the first stuns as a smoke grenade (item 0x7a, `m_isinsmoke`), the second as tear gas (0x7d, `m_isingas`). `HandleSmokeAndGas` calls each at the right place.
+- `HandleSmokeDamage` (0x2db4c0) and `HandleGasDamage` (0x2db470) had each other's name in the approved list; exchanged with the user's yes, 2026-12-23: the first stuns as a smoke grenade (item 0x7a, `m_isinsmoke`), the second as tear gas (0x7d, `m_isingas`).
 
 ## Quirks of the target kept in the source
 
@@ -413,8 +413,8 @@ The body follows one goal (`PitchAnim`), which is the line from the weapon to th
 
 ## Where the source stands apart from the map
 
-- 0x2c0150 is paired with `GetTerrainMotionFactor`, but is the split of `MoveControl`'s and `CrouchMoveControl`'s throttles, which the release has inline. It stands in the source as a second function of that name (four
-  arguments); what SOCOM 1's function did is `ScaleThrottlesBySlope` (0x2ee1b0).
+- 0x2c0150 was paired with `GetTerrainMotionFactor`, but is the split of `MoveControl`'s and `CrouchMoveControl`'s throttles, which the release has inline: `SplitThrottles` now, in the map too (the user's decision,
+  2026-12-23); what SOCOM 1's function did is `ScaleThrottlesBySlope` (0x2ee1b0).
 - The map calls the slot 0x2197f0 `GetPosW`; by what it does it is `UpdatePosW`.
 - Data that the data map has as removed and new are the same objects: `FLASHBANG_DOT`, `RESTRAINT_DOT`, `do_shadows`, the shadow's bounds, `interpolate_shadow`, `snake_point_arg`, `near_dx`, `near_dy`, two `ios_base::Init`, `m_dropanim`,
   `m_dropbombanim`, `m_blooddriptexhandles`. 0x516dd0 (the type record of `zdb::CNodeEx`) has three rows, the one with "new" is too many. The marks say it at each.

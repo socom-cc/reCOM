@@ -68,20 +68,20 @@ order), `ambiguous`, `low-similarity`, `owner-guess`, `copy`.
 
 | scope | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| all functions | 2221 | 6266 | 0 | 4191 | 1373 | 233992 | 2517044 | 0 | 906536 | 315956 |
-| authored (by prototype classification) | 806 | 4758 | 0 | 0 | 1221 | 23316 | 1967780 | 0 | 0 | 289416 |
-| authored, with new functions placed in authored modules | 806 | 4758 | 0 | 3066 | 1221 | 23316 | 1967780 | 0 | 684068 | 289416 |
+| all functions | 2221 | 6265 | 0 | 4192 | 1374 | 233992 | 2516632 | 0 | 906948 | 316456 |
+| authored (by prototype classification) | 806 | 4757 | 0 | 0 | 1222 | 23316 | 1967368 | 0 | 0 | 289916 |
+| authored, with new functions placed in authored modules | 806 | 4757 | 0 | 3067 | 1222 | 23316 | 1967368 | 0 | 684480 | 289916 |
 
 Bytes are release sizes, prototype sizes for removed functions. Of the deviating
 functions, 103 (10664 bytes) differ only in immediates or offsets (`imm-only`).
-1580 pairs are out of order relative to the order anchors (`moved`).
+1579 pairs are out of order relative to the order anchors (`moved`).
 
 ## By prototype classification
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| authored | 806 | 4758 | 0 | 0 | 1221 | 23316 | 1967780 | 0 | 0 | 289416 |
-| (new: no prototype counterpart) | 0 | 0 | 0 | 4191 | 0 | 0 | 0 | 0 | 906536 | 0 |
+| authored | 806 | 4757 | 0 | 0 | 1222 | 23316 | 1967368 | 0 | 0 | 289916 |
+| (new: no prototype counterpart) | 0 | 0 | 0 | 4192 | 0 | 0 | 0 | 0 | 906948 | 0 |
 | provider: Medius | 246 | 446 | 0 | 0 | 35 | 15120 | 114064 | 0 | 0 | 4628 |
 | provider: SCE | 604 | 73 | 0 | 0 | 44 | 88376 | 17476 | 0 | 0 | 5792 |
 | provider: speech middleware | 124 | 569 | 0 | 0 | 7 | 3032 | 293180 | 0 | 0 | 964 |
@@ -114,7 +114,7 @@ flag `owner-guess`). Sorted by changed bytes (deviating + unsure + new + removed
 
 | group | exact | deviating | unsure | new | removed | exact bytes | deviating bytes | unsure bytes | new bytes | removed bytes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| gamez/zSeal | 109 | 1073 | 0 | 541 | 187 | 2756 | 595016 | 0 | 129276 | 41808 |
+| gamez/zSeal | 109 | 1072 | 0 | 542 | 188 | 2756 | 594604 | 0 | 129688 | 42308 |
 | (provider: speech middleware) | 124 | 569 | 0 | 11 | 7 | 3032 | 293180 | 0 | 2728 | 964 |
 | Apps/FTS/hud | 36 | 304 | 0 | 271 | 50 | 1404 | 182068 | 0 | 82204 | 21768 |
 | gamez/zAnim | 89 | 373 | 0 | 136 | 142 | 2508 | 140296 | 0 | 39108 | 76724 |
@@ -414,7 +414,7 @@ descendants).
 
 Rows of [settled-pairs.tsv](settled-pairs.tsv), applied before any pairing (evidence
 `settled`; a settled pair is exact when its bytes, calls and data operands agree, otherwise
-deviating). 11759 rows.
+deviating). 11760 rows.
 
 | release | prototype | basis | checker | date | owner, flags |
 |---|---|---|---|---|---|
@@ -3774,7 +3774,7 @@ deviating). 11759 rows.
 | 0x2bf370 | 0x2827c0 | CheckAnim: at its call place in CZSealBody::Tick (between fabsf and SealAnim) on both sides; 11 of 24 paired calls common (PostChangeWeapon, ResetGear, PostFall, PopBlend, DetachBody) | apache-proto-check-g25 | 2026-12-15 | - |
 | 0x2bfb10 | 0x282c60 | CrouchMoveControl: callers agree (1 of 1); call place agrees in 1 of 1 SOCOM 1 call places; 17 of 22 paired calls common | apache-proto-check-g25 | 2026-12-15 | - |
 | 0x2bfe30 | 0x283030 | MoveControl: callers agree (2 of 2); call place agrees in 4 of 4 SOCOM 1 call places; 17 of 22 paired calls common | apache-proto-check-g25 | 2026-12-15 | - |
-| 0x2c0150 | 0x2b1120 | GetTerrainMotionFactor: at its call place in CrouchMoveControl and MoveControl (call 6 of 22, between Clear and MixAnims/fabsf) on both sides; returns the motion factor; the body was rewritten (asinf of the slope instead of the anim lookup); SOCOM 1's third caller CSealCtrlAi::PostTick no longer calls it | apache-proto-check-g25 | 2026-12-15 | - |
+| 0x2c0150 | new | CZSealBody::SplitThrottles: the share of the sideways throttle (asin of strafe over speed, times 2/pi) and the rest by reference, velocityFactor = 1 / their length, answers the speed, at most 1; asks nothing of the terrain; callers MoveControl 0x2bfe30 and CrouchMoveControl 0x2bfb10, where the release has this work in line; confirmed by the user | user, in conversation | 2026-12-23 | - |
 | 0x2c02f0 | 0x283530 | ProneControl: callers agree (1 of 1); call place agrees in 1 of 1 SOCOM 1 call places; 12 of 23 paired calls common | apache-proto-check-g25 | 2026-12-15 | - |
 | 0x2c0740 | 0x283920 | TurnControl: callers agree (5 of 5); call place agrees in 4 of 5 SOCOM 1 call places; 4 of 4 paired calls common | apache-proto-check-g25 | 2026-12-15 | - |
 | 0x2c08d0 | 0x283ad0 | InStateCarried: callers agree (1 of 1); 11 of 16 paired calls common | apache-proto-check-g25 | 2026-12-15 | - |
@@ -11547,6 +11547,7 @@ deviating). 11759 rows.
 | removed | 0x29cb00 | SetMPStats: its places in IncrementalUpdateRemoteSeal hold 0x28a5b0, a valve and team counter update with other calls, not this | apache-proto-check-g25 | 2026-12-15 | - |
 | removed | 0x29ed00 | __vector_deleter<AnimType>::data: inlined; its places in the three Read*Animations readers hold the new per-entry readers 0x2de200, 0x2de360, 0x2de4c0 | apache-proto-check-g25 | 2026-12-15 | - |
 | removed | 0x2a02a0 | HandleStunFromHit: its place in HandleSmokeAndGas holds the two 72-byte HandleStunDamage wrappers 0x2db470 and 0x2db4c0 | apache-proto-check-g25 | 2026-12-15 | - |
+| removed | 0x2b1120 | GetTerrainMotionFactor: the slope and the water scale the throttles themselves in ScaleThrottlesBySlope 0x2ee1b0; 0x2c0150 at its old call places is SplitThrottles; confirmed by the user | user, in conversation | 2026-12-23 | - |
 | removed | 0x2a0500 | HandleStunRecovery: its place in TickStun is empty | apache-proto-check-g25 | 2026-12-15 | - |
 | removed | 0x2a0dc0 | GetBodyDamage: the damage levels were replaced by per-location floats (0x2dfc30, 0x2dfcb0) | apache-proto-check-g25 | 2026-12-15 | - |
 | removed | 0x2a0e70 | GetArmDamage: see GetBodyDamage | apache-proto-check-g25 | 2026-12-15 | - |

@@ -3355,7 +3355,7 @@ release	prototype	basis	checker	date	owner	flags
 0x2bf370	0x2827c0	CheckAnim: at its call place in CZSealBody::Tick (between fabsf and SealAnim) on both sides; 11 of 24 paired calls common (PostChangeWeapon, ResetGear, PostFall, PopBlend, DetachBody)	apache-proto-check-g25	2026-12-15		
 0x2bfb10	0x282c60	CrouchMoveControl: callers agree (1 of 1); call place agrees in 1 of 1 SOCOM 1 call places; 17 of 22 paired calls common	apache-proto-check-g25	2026-12-15		
 0x2bfe30	0x283030	MoveControl: callers agree (2 of 2); call place agrees in 4 of 4 SOCOM 1 call places; 17 of 22 paired calls common	apache-proto-check-g25	2026-12-15		
-0x2c0150	0x2b1120	GetTerrainMotionFactor: at its call place in CrouchMoveControl and MoveControl (call 6 of 22, between Clear and MixAnims/fabsf) on both sides; returns the motion factor; the body was rewritten (asinf of the slope instead of the anim lookup); SOCOM 1's third caller CSealCtrlAi::PostTick no longer calls it	apache-proto-check-g25	2026-12-15		
+0x2c0150	new	CZSealBody::SplitThrottles: the share of the sideways throttle (asin of strafe over speed, times 2/pi) and the rest by reference, velocityFactor = 1 / their length, answers the speed, at most 1; asks nothing of the terrain; callers MoveControl 0x2bfe30 and CrouchMoveControl 0x2bfb10, where the release has this work in line; confirmed by the user	user, in conversation	2026-12-23		
 0x2c02f0	0x283530	ProneControl: callers agree (1 of 1); call place agrees in 1 of 1 SOCOM 1 call places; 12 of 23 paired calls common	apache-proto-check-g25	2026-12-15		
 0x2c0740	0x283920	TurnControl: callers agree (5 of 5); call place agrees in 4 of 5 SOCOM 1 call places; 4 of 4 paired calls common	apache-proto-check-g25	2026-12-15		
 0x2c08d0	0x283ad0	InStateCarried: callers agree (1 of 1); 11 of 16 paired calls common	apache-proto-check-g25	2026-12-15		
@@ -11128,6 +11128,7 @@ removed	0x29c560	SetBodyDamage: the six Set*Damage(int) setters were merged into
 removed	0x29cb00	SetMPStats: its places in IncrementalUpdateRemoteSeal hold 0x28a5b0, a valve and team counter update with other calls, not this	apache-proto-check-g25	2026-12-15		
 removed	0x29ed00	__vector_deleter<AnimType>::data: inlined; its places in the three Read*Animations readers hold the new per-entry readers 0x2de200, 0x2de360, 0x2de4c0	apache-proto-check-g25	2026-12-15		
 removed	0x2a02a0	HandleStunFromHit: its place in HandleSmokeAndGas holds the two 72-byte HandleStunDamage wrappers 0x2db470 and 0x2db4c0	apache-proto-check-g25	2026-12-15		
+removed	0x2b1120	GetTerrainMotionFactor: the slope and the water scale the throttles themselves in ScaleThrottlesBySlope 0x2ee1b0; 0x2c0150 at its old call places is SplitThrottles; confirmed by the user	user, in conversation	2026-12-23		
 removed	0x2a0500	HandleStunRecovery: its place in TickStun is empty	apache-proto-check-g25	2026-12-15		
 removed	0x2a0dc0	GetBodyDamage: the damage levels were replaced by per-location floats (0x2dfc30, 0x2dfcb0)	apache-proto-check-g25	2026-12-15		
 removed	0x2a0e70	GetArmDamage: see GetBodyDamage	apache-proto-check-g25	2026-12-15		

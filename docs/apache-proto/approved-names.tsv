@@ -2142,8 +2142,8 @@ row	release	class	name	decision	date	note
 70172	0x2d8190	THROW_PARAMS	THROW_PARAMS	accepted	2026-12-21	returned/gamez-zSeal.xlsx Names
 70174	0x2da530	CZSealBody	PlantSatchel	user's name	2026-12-21	returned/gamez-zSeal.xlsx Names; sheet proposal CZSealBody::DropSatchel
 70175	0x2db260	CZSealBody	RandomDeathAnim	user's name	2026-12-21	returned/gamez-zSeal.xlsx Names; sheet proposal CZSealBody::FindRandomDeathAnim
-70176	0x2db470	CZSealBody	HandleSmokeDamage	accepted	2026-12-21	returned/gamez-zSeal.xlsx Names
-70177	0x2db4c0	CZSealBody	HandleGasDamage	accepted	2026-12-21	returned/gamez-zSeal.xlsx Names
+70176	0x2db470	CZSealBody	HandleGasDamage	user, in conversation	2026-12-23	chat; was HandleSmokeDamage
+70177	0x2db4c0	CZSealBody	HandleSmokeDamage	user, in conversation	2026-12-23	chat; was HandleGasDamage
 70178	0x2dc6d0	CZSealBody	PushHitAnim	accepted	2026-12-21	returned/gamez-zSeal.xlsx Names
 70179	0x2dc770	CZSealBody	PushDeathAnim	accepted	2026-12-21	returned/gamez-zSeal.xlsx Names
 70182	0x2de200	AnimSet	ReadFlinchAnim	accepted	2026-12-21	returned/gamez-zSeal.xlsx Names
@@ -3044,3 +3044,4 @@ row	release	class	name	decision	date	note
 85011	0x443dd0	-	LobbyToggleChatFilter	user, in conversation	2026-12-23	chat
 85012	0x434270	BriefingRoomDB	Add	user, in conversation	2026-12-23	chat
 85013	0x4320b0	MediusGameList_ExtraInfoResponse	operator=	user, in conversation	2026-12-23	chat
+85014	0x2c0150	CZSealBody	SplitThrottles	user, in conversation	2026-12-23	chat

@@ -966,48 +966,7 @@ void CZSealBody::ScaleThrottlesBySlope(float *strafe, float *fb)
 
 /* @socom-skeleton stub GetTerrainMotionFactor__10CZSealBodyFv */
 /* release 0x2b1120: deviating; the slope applies only for a dot product up to 1; sqrt.s inline */
-/* s2_proto 0x2c0150: deviating; another function at the old place (MoveControl's and CrouchMoveControl's split, which the release has inline): the shares of the sideways and the forward anims, velocityFactor, and the speed, at most 1; nothing of the terrain is left (ScaleThrottlesBySlope 0x2ee1b0 (s2), the water in the dynamics) */
-float CZSealBody::GetTerrainMotionFactor(float strafe, float forward, float &side, float &rest)
-{
-	/* (MoveControl 0x2bfe30 (s2), CrouchMoveControl 0x2bfb10 (s2)) the sideways throttle over the speed, as an angle's share of a right
-	 * angle. this is not used */
-	if (fabsf(forward) <= stoppedV)
-		forward = 0.0f;
-
-	f32 across = fabsf(strafe);
-	f32 speed = sqrtf(forward * forward + strafe * strafe);
-	side = 0.0f;
-
-	if (!(speed <= 0.0f))
-		side = across / speed;
-
-	if (!(side < 1.0f))
-	{
-		side = 1.0f;
-	}
-	else if (side <= 0.0f)
-	{
-		side = 0.0f;
-	}
-	else
-	{
-		side = 0.636619747f /* 0x3f22f983 */ * asinf(side);
-
-		if (!(side <= 1.0f))
-			side = 1.0f;
-		else if (side < 0.0f)
-			side = 0.0f;
-	}
-
-	rest = 1.0f - side;
-
-	if (!(speed <= 1.0f))
-		speed = 1.0f;
-
-	velocityFactor = sqrtf(side * side + rest * rest);
-	velocityFactor = 1.0f / velocityFactor;
-	return speed;
-}
+/* s2_proto: removed; the slope and the water scale the throttles themselves (ScaleThrottlesBySlope 0x2ee1b0 (s2)) */
 
 /* port, interim: SOCOM 1's function, for its caller CSealCtrlAi (part 7) */
 float CZSealBody::GetTerrainMotionFactor()
@@ -1218,9 +1177,9 @@ void CZSealBody::HandleSmokeAndGas(zdb::IntersectStruct *hit, const CMaterialEx 
 		return;
 
 	if (source->m_cloudtype == 0)
-		HandleSmokeDamage();
-	else if (source->m_cloudtype == 1)
 		HandleGasDamage();
+	else if (source->m_cloudtype == 1)
+		HandleSmokeDamage();
 }
 
 /* @socom-skeleton stub SealGetAltitude__10CZSealBodyFP6CPnt3Df */
@@ -7642,15 +7601,14 @@ void CZSealBody::SetupDefaultArmor()
 }
 
 /* s2_proto 0x2db4c0: new; in a smoke cloud (HandleSmokeAndGas): stunned as by a smoke grenade */
-void CZSealBody::HandleGasDamage()
+void CZSealBody::HandleSmokeDamage()
 {
 	HandleStunDamage(EQUIP_ITEM::SMOKE_GRENADE, NULL, NULL);
 	m_isinsmoke = 1;
 }
 
-/* s2_proto 0x2db470: new; in a gas cloud (HandleSmokeAndGas): stunned as by a tear-gas grenade. By what they do, the names of this one and
- * HandleGasDamage are the wrong way round */
-void CZSealBody::HandleSmokeDamage()
+/* s2_proto 0x2db470: new; in a gas cloud (HandleSmokeAndGas): stunned as by a tear-gas grenade */
+void CZSealBody::HandleGasDamage()
 {
 	HandleStunDamage(EQUIP_ITEM::TEARGAS_GRENADE, NULL, NULL);
 	m_isingas = 1;
