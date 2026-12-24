@@ -1385,8 +1385,7 @@ void CZPersonaState::ClearPersonaList()
 /* s2_proto 0x51c6a8: new; the string "\xa7 %s", the mark of a ready player; was 0x466948 (release) */
 /* s2_proto 0x51c6b0: new; the string "\xaa %s", of the others; was 0x466950 (release) */
 /* s2_proto 0x51c6c8: new; the string "Player%d" */
-/* s2_proto 0x58d840: deviating; compiler only; the record that ends the unit's string table at the program's end (__register_global_object) */
-/* 0x58d850 (s2), unsure in the data map: the header's string table, a CSTable for 1024 bytes */
+/* s2_proto 0x58d840: deviating; compiler only; the record that ends the unit's string table at the program's end (__register_global_object); the table itself, the header's CSTable for 1024 bytes, is 0x58d850 (s2), unsure in the data map */
 /* s2_proto 0x58d8b4: new; m_PersonaTable, the first place's pointer */
 /* s2_proto: removed; (0x466968) the string "%s" */
 /* s2_proto: removed; (0x466970) the string "Player%d" */

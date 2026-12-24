@@ -236,11 +236,12 @@ namespace {
 float g_fTacMapZoomFar;
 }
 
-/* @socom-skeleton stub g_iNumUiVehicles__25@unnamed@fts_mission_cpp@ */
-/* s2_proto: removed; (0x48d534) not paired in the data map, but the same object: 0x559168 (s2), a word that no row of the data map has */
 namespace {
-int g_iNumUiVehicles;
+int g_iNumUiVehicles; /* 0x559168 (s2), a word that no row of the data map has */
 }
+
+/* @socom-skeleton stub g_iNumUiVehicles__25@unnamed@fts_mission_cpp@ */
+/* s2_proto: removed; (0x48d534) not paired in the data map, but the same object, 0x559168: defined above this fence */
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static unsigned char MultiplayerMsgStrings[28];
@@ -2134,7 +2135,7 @@ void CMission::Close()
 }
 
 /* release 0x1f9710: new; name: the user's decision, row 60 */
-/* SOCOM 2: removed; inlined in the constructor and in Read (0x2268a0, 0x2239e0 (s2)); light_scale was 2, light_inside 1, shadow_scale 0.25; the definition is in zfts.h */
+/* SOCOM 2: in line in the constructor and in Read (0x2268a0, 0x2239e0 (s2)); light_scale was 2, light_inside 1, shadow_scale 0.25; the definition is in zfts.h */
 
 /* @socom-skeleton body Read__8CMissionFP5_zrdr */
 /* release 0x1f94c0: deviating; InitAiParams' defaults (inline; respawn time 10 s); the five new AI parameters read; the respawn time at least 10 s; recycle_time and recycle_range no longer read (their strings @6670 0x44dc70 and @6671 0x44dc80 removed) but copied from the respawn time and the squared respawn range; the layout */

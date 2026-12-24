@@ -6127,7 +6127,7 @@ ZOOMSTATE CZSealBody::DecrZoomState()
 
 /* @socom-skeleton stub NetworkPlayerCreate__10CZSealBodyFv */
 /* release 0x251f10: deviating; source unchanged; CEntity's members at the release's offsets (zEntity) */
-/* s2_proto 0x289760: deviating; the type's name comes from the net game's record (+0x124) and the team from a static of zFTS (0x5593f4); ours still takes both from where SOCOM 1 had them, until zFTS has moved them */
+/* s2_proto 0x289760: deviating; the type's name comes from the net game's record (+0x124) and the team from a static of zFTS (0x5593f4) */
 void CZSealBody::NetworkPlayerCreate()
 {
 	/* 0x24db80 (CMission, network game): the local player's seal: named after PLAYERNAMEVAR (a

@@ -219,8 +219,7 @@ Offline: nothing here runs in single player. The LAN menus open with an empty li
 
 ## Open points
 
-- zFTS: `cbChatMessage` (0x443a00) in a running game shows "<name> : <text>" by `CMsgQueue::Push` (0x21d9d0) on the mission's queue (0x584090) with kind 1 (message type 2) or 5 (type 1).
-  That class is not in our source; the line is dropped until then. `GetPlayerStats` and `GetLadderRank` are called by 0x23bfc0.
+- zFTS (done 2026-12-24): `cbChatMessage` (0x443a00) in a running game puts "<name> : <text>" on the mission's message ring. `GetPlayerStats` and `GetLadderRank` are called by 0x23bfc0.
   `GetTeamGameType` is called by 0x233f20, 0x23ae60 and 0x23c220; `IsTeamGame` by 0x23c220 and 0x233f20; `ComeFromLan` by 0x233f20; `IsJoiningAsSpectator` by 0x239a70, 0x239dd0, 0x239e00, 0x23aa90 and
   0x23c220; `SendChat` by 0x23fcf0 (`fts_msgEditor.cpp`).
 - zFTS: the number of spectators (`m_NumSpec`, 0x5593e8) is not in our source: `EncodeGameStats` writes 0 for it. The game object's `RoundBlock` has 12 maps (32 in SOCOM 2), so a longer sequence

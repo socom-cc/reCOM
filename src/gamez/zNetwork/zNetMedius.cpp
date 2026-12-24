@@ -2899,9 +2899,21 @@ void cbChatMessage(int, int, int, MediusChatFwdMessage *message)
 	}
 	else if (theLobby.m_current_state == CZOnlineLobby::READY_TO_CONNECT)
 	{
-		/* 0x443d18 (s2): "<name> : <text>" with the kind 1 (type 2) or 5 (type 1) pushed on the mission's
-		 * ring of ten messages (CMsgQueue::Push 0x21d9d0 (s2), the mission's +0xa0, shown by CMenuState):
-		 * zFTS's, a class our source has not got yet; until then such a line is dropped */
+		/* 0x443d18 (s2): "<name> : <text>" on the mission's ring of ten messages, shown by the menu's state
+		 * and the HUD: kind 1 for a clan's line (type 2), 5 for one player's (type 1), others not at all */
+		u8 kind = 0;
+
+		if (message->MessageType == 2)
+			kind = 1;
+		else if (message->MessageType == 1)
+			kind = 5;
+
+		if (kind == 5 || kind == 1)
+		{
+			char text[1024];
+			sprintf(text, "%s : %s", message->OriginatorName, message->Message);
+			theMission.m_msg_queue.Push(text, kind);
+		}
 	}
 }
 

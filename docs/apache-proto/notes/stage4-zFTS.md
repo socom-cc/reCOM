@@ -3,10 +3,13 @@
 | part | files | state |
 | --- | --- | --- |
 | 1 | `fts_mission.cpp`, `fts_main.cpp`, `fts_missioncam.cpp`, `fts_mpmission.cpp`, `fts_msgEditor.cpp`, `fts_objectivecam.cpp`, `fts_action.cpp` | written and checked 2026-12-24 |
-| 2 | `fts_controller.cpp`, `fts_player.cpp`, `fts_remote.cpp`, `fts_patch.cpp`, `fts_network.cpp`, `fts_network_dme.cpp`, `fts_net_*.cpp` | written 2026-12-24; the second agent is reading it |
+| 2 | `fts_controller.cpp`, `fts_player.cpp`, `fts_remote.cpp`, `fts_patch.cpp`, `fts_network.cpp`, `fts_network_dme.cpp`, `fts_net_*.cpp` | written and checked 2026-12-24 |
 
 `zfts.h`, `fts_state.h` and `fts_action.h` are shared: `CMission`, the node actions, the cameras, the mission list and the message line are part 1's, the network's
 objects, the player's class and the message records part 2's.
+
+The module's row in `stage4-modules.tsv` waits for `Apps/FTS/game`: SOCOM 1's orders menu still calls `CNodeAction::GetUIString` and `GetVUIString`, which SOCOM 2 does not have. They go with that menu; nothing
+else of `srcmarks.py --check gamez/zFTS` is open.
 
 # Part 1
 
@@ -101,7 +104,7 @@ Each stands in the source as `interim`.
 ## What the later parts owe
 
 Apps/FTS:
-- The readers of the message ring: `CMenuState::Tick` (0x4b82a0), `CHUD::Tick` (0x4bb3e0). `cbChatMessage` (0x443a00, zLobby) fills it. Until then it stays empty.
+- The readers of the message ring: `CMenuState::Tick` (0x4b82a0), `CHUD::Tick` (0x4bb3e0). `cbChatMessage` (0x443a00, in `zNetMedius.cpp`) fills it since the two parts are joined.
 - `CMsgEditor`: `ftsTickKeyboard` and the HUD feed and draw it in the target. Nothing calls it here yet.
 - The HUD draws the noise that `NVG_NOISE` sets (`CHUD::m_nvg_noise`, a member added to `hud.h`).
 - The readers of `m_open_orders` (0x4f3e04, 0x4f3f7c), `m_goal_time` (0x4b6a94), `mpeg_subtitles.rdr` (0x4b3190), `motion.rdr` (0x4b005c), and of `CollectActions` (0x4f1160).
@@ -186,7 +189,10 @@ Stand-ins on both sides, so not tested here:
 Files: `fts_player`, `fts_controller`, `fts_remote`, `fts_net_persona`, `fts_net_seal`, `fts_net_turret` (all new), `fts_net_bomb`, `fts_net_grenade`, `fts_net_game`,
 `fts_network`, `fts_network_dme`, `fts_patch`; the net game's class (`CZNetGame`, `znet.h`) with them. Addresses are SOCOM 2's unless tagged.
 
-Second agent (part 2): pending.
+Second agent (part 2, 2026-12-24): no fault in the behaviour. It read all functions beside the target but `CmdParseControls`, `InitalizeTeamValves`, `OpenVehicleRdr`, `CloseVehicleRdr`,
+`CSpawners::Clear` (run only) and repeated the tests with fresh seeds. Corrected after it: `m_RemoteGuyList` reserves 30 places (0x54ae2c), `cbChatMessage` fills the mission's message ring, three
+comments of other modules. Two alterations of the controls were noticed by nothing for reasons not named below: 0x235500 (the test's goal has equal neighbours) and 0x235530 (the count of received fields is
+not compared); both are equal by reading.
 
 ## What SOCOM 2 changed (part 2)
 
@@ -324,10 +330,12 @@ Test hooks: no use in `port/test-hooks` breaks or loses its aim (`ai`, `hudmp`, 
 
 ## What part 2 leaves to others
 
-- **zLobby**: `cbChatMessage` (0x443a00) fills the mission's message queue (0x584090).
 - **Apps/FTS**: the own vote in `ActExecVote` (0x4edc70), then `SendVoteMessage`'s interim line goes; `ftsNetworkDeleteObjects` in `CMPExitState::Init` (0x4e41a8); `ftsTickKeyboard` in `CHUD::Tick` (0x4bc230); `CLoadState::Init` clears `m_was_client` (0x4b9bec);
   who came late once before is brought down after the load (`m_was_late_joiner` sets `m_bdown`, 0x4b96a4);
   the maximum of rounds, the round's 300 seconds and `mpconfig.rdr` (`CLoadState::Tick` 0x4b9230); the `TACMAP` button in the HUD; the compass types 10 and 11.
+  Functions of part 2 that only Apps/FTS calls and that nothing in our tree calls yet: `SendSpecVoteMessage` (0x2319a0) and `SetVote`, both in `ActExecVoteAll` (0x4eda50; until then nobody can vote the
+  spectators out); `GetJoinRound` (0x239c00) and `GetRating` (0x23a310) in `GetNewRating` (0x4e53c0); `GetClanDescription` (0x23a8b0) in `SetStatLbUiVar` (0x4e44fc), `SetMvpUiVars` (0x4e5848) and the
+  score popup's `AddRow` (0x4e9ff8).
 - **The callers of the turret and ladder messages** were run only through stand-ins of the network library: no two machines have played with this build.
 - `HandleRemotePlaceExplosive`'s item 0x9e (from zEntity's list) is in `seal_kit.cpp` already.
 - `CZPersonaState::GetPersonaName` (from zAnim's list): the 24 places are the clients' numbers, so the caller's index is right as it stands.

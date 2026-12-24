@@ -62,6 +62,7 @@ inline void CMatrix::Transform(CPnt3D* points, s32 count) const
 
 /* Transform__7CMatrixCFPC6CPnt3DP6CPnt3Di (0x1f5ef0): as above, in -> out (the point is read
  * whole before out is written, so in == out works); the same count quirk */
+/* s2_proto 0x255080: deviating; compiler only; the order of the instructions */
 inline void CMatrix::Transform(const CPnt3D* in, CPnt3D* out, s32 count) const
 {
 	do

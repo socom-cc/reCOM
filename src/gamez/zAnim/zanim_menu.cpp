@@ -2725,7 +2725,7 @@ unsigned char UIReadyToLoad(C2DAnimCmdHdr *, float *)
 }
 
 /* @socom-skeleton stub UISetMenuState__FP13C2DAnimCmdHdrPf */
-/* s2_proto 0x1f7c30: deviating; the radio channel, the round to join and the voice font go back to their defaults; the signal goes to the 24 players whose late-joiner entry has the value 1 (ours has SOCOM 1's 16 entries: zFTS's, not written yet) */
+/* s2_proto 0x1f7c30: deviating; the radio channel, the round to join and the voice font go back to their defaults; the signal goes to the 24 players whose late-joiner entry has the value 1 */
 unsigned char UISetMenuState(C2DAnimCmdHdr *, float *)
 {
 	/* 0x1d4230: back in the menus, not ready; the session master also sets the game's state,

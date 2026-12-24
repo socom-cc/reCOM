@@ -552,28 +552,26 @@ public:
 	void RefreshTeamValves();
 	void RecycleEntity(CEntity *);
 	/* @socom-skeleton end 8CMission */
-	static void InitAiParams(AI_PARAMS *); /* release 0x1f9710, new: static (a0 the constructor's this + 0xb4); name: the user's decision, row 60 */
+	/* release 0x1f9710, new: static (a0 the constructor's this + 0xb4); name: the user's decision, row 60. SOCOM 2 has it in line in the constructor and in Read; the release mark is in fts_mission.cpp */
+	static void InitAiParams(AI_PARAMS *params)
+	{
+		/* the AI parameters' defaults, all but the grid spacing and count */
+		params->weather_factor = 0.0f;
+		params->fireteam_command = FT_COMMAND::CMD_FOLLOW;
+		params->recycle_range = 10000.0f;
+		params->recycle_time = 60.0f;
+		params->respawn_time = 10.0f; /* 0x557d90 (s2) */
+		params->respawn_fade = 0.75f;
+		params->respawn_range = 2500.0f;
+		params->light_scale = 0.85000003f /* 0x3f59999a */;
+		params->light_inside = 0.65f; /* 0x3f266666 */
+		params->shadow_scale = 0.5f;
+		params->active_limit = 9;
+		params->nosnooze_limit = 5;
+	}
 	void EndMission(); /* release 0x1f84f0, new (CCoreState::Tick's end fade); name: the user's decision, row 58 */
 	void UpdateNetGame(CZNetGame *); /* release 0x1f88b0, new (CZOnlineLobby::ForceStatusReport); name: the user's decision, row 59 */
 };
-
-/* SOCOM 2: removed; inlined in the constructor and in Read; the release mark is in fts_mission.cpp */
-inline void CMission::InitAiParams(AI_PARAMS *params)
-{
-	/* the AI parameters' defaults, all but the grid spacing and count */
-	params->weather_factor = 0.0f;
-	params->fireteam_command = FT_COMMAND::CMD_FOLLOW;
-	params->recycle_range = 10000.0f;
-	params->recycle_time = 60.0f;
-	params->respawn_time = 10.0f; /* 0x557d90 (s2) */
-	params->respawn_fade = 0.75f;
-	params->respawn_range = 2500.0f;
-	params->light_scale = 0.85000003f /* 0x3f59999a */; /* 0x3f59999a */
-	params->light_inside = 0.65f; /* 0x3f266666 */
-	params->shadow_scale = 0.5f;
-	params->active_limit = 9;
-	params->nosnooze_limit = 5;
-}
 
 class CMissionCam
 {
@@ -1062,11 +1060,11 @@ public:
 	/* the type of m_RemoteGuyList (its destructor __dt__Q211CZSealState14CRemoteGuyListFv):
 	 * a list of record pointers in the prototype; in the release an MSL vector of the 8-byte
 	 * records (size +4, data +8 (release)), reserved for 20 by __sinit_fts_net_seal.cpp
-	 * (0x4823fc (release)) */
+	 * (0x4823fc (release)); SOCOM 2: for 30 (0x54ae2c (s2)) */
 	class CRemoteGuyList : public std::vector<TypeRemoteGuy>
 	{
 	public:
-		CRemoteGuyList() { reserve(20); }
+		CRemoteGuyList() { reserve(30); }
 	};
 	static void zNetRegisterSeal();
 	static void RemoteSealCreationCallback(int, int);

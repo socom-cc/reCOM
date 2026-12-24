@@ -96,9 +96,9 @@ zdb::IntersectStruct * ftsGetAltitudeApprox(const CPnt3D *position, float offset
 	/* s2_proto: removed; (0x48d510) not paired in the data map, but the same object: 0x557d8c (s2) */
 	/* s2_proto 0x557d8c: new; the same flag, set at the start (it had a guard) */
 	static unsigned char useaimap = 1;
+	static unsigned char compare = 0; /* 0x559150 (s2), a byte that no row of the data map has */
 	/* @socom-skeleton stub compare$2202 */
-	/* s2_proto: removed; (0x48d518) not paired in the data map, but the same object: 0x559150 (s2), a byte that no row of the data map has */
-	static unsigned char compare = 0;
+	/* s2_proto: removed; (0x48d518) not paired in the data map, but the same object, 0x559150: defined above this fence */
 	bool found = false;
 
 	if (useaimap && !skip_aimap)
