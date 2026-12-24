@@ -401,11 +401,6 @@ void CAiPath::plan_finish()
 	SmoothPath(false);
 	UpdatePointFlags();
 
-#ifdef SOCOM_PORT
-	if (m_flags & 2)
-		PortTurnAngles(); /* see there */
-#endif
-
 	if (m_flags & 4)
 		UpdatePathWidth(5);
 
@@ -809,41 +804,6 @@ bool CAiPath::SmoothPathLeg(int leg)
 
 /* @socom-skeleton stub UpdateTurnAngles__7CAiPathFv */
 /* s2_proto: removed; a point has no angle any more */
-#ifdef SOCOM_PORT
-/* SOCOM 1's UpdateTurnAngles, kept until zSeal is SOCOM 2's: CSealCtrlAi::PathFollowTick slows down by the angle; the target's (0x2a7100 (s2)) does not */
-void CAiPath::PortTurnAngles()
-{
-	/* 0x194470: each inner point's turn: the angle between the steps into and out of it (in
-	 * walking order); pi/2 where the maps change, 0 at a repeated point. The next point (the
-	 * back) gets 0; the goal (the front) is left as it is. */
-	u32 n = m_points.size();
-
-	if (n < 3)
-		return;
-
-	m_points[n - 1].m_angle = 0.0f;
-
-	for (u32 i = n - 2; i >= 1; i--)
-	{
-		point &a = m_points[i + 1]; /* the point walked from */
-		point &b = m_points[i];
-		point &c = m_points[i - 1]; /* the point walked to */
-
-		if (a.m_loc.m_mapid != b.m_loc.m_mapid || b.m_loc.m_mapid != c.m_loc.m_mapid)
-			b.m_angle = 1.5707964f;
-		else if ((a.m_loc.x == b.m_loc.x && a.m_loc.y == b.m_loc.y) || (c.m_loc.x == b.m_loc.x && c.m_loc.y == b.m_loc.y))
-			b.m_angle = 0.0f;
-		else
-		{
-			CPnt3D in((f32)((int)b.m_loc.x - (int)a.m_loc.x), 0.0f, (f32)((int)b.m_loc.y - (int)a.m_loc.y));
-			CPnt3D out((f32)((int)c.m_loc.x - (int)b.m_loc.x), 0.0f, (f32)((int)c.m_loc.y - (int)b.m_loc.y));
-			in.Normalize();
-			out.Normalize();
-			b.m_angle = acosf(in.x * out.x + in.y * out.y + in.z * out.z);
-		}
-	}
-}
-#endif
 
 /* @socom-skeleton stub UpdatePointFlags__7CAiPathFv */
 /* release 0x193c40: deviating; flag 4 by soil (2, 4, 5, 12) only, no longer for a shaded walkable cell */

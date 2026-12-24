@@ -230,7 +230,7 @@ int CAiSShotAt::Tick(float dT, CSealCtrlAi *ctrl)
 		body->GetPosW()->Sub(&m_pos, &away);
 		CPnt3D dir = away;
 		dir.Normalize();
-		CAiMap::DIR d = CSealCtrlAi::ChooseLookDir(cur, &dir, false, NULL, 10, NULL); /* release: 10 (was 0) */
+		CAiMap::DIR d = CSealCtrlAi::ChooseLookDir(cur, &dir, 4, NULL, 10, NULL); /* release: 10 (was 0) */
 		bool moved = false;
 
 		for (s32 n = 3; n != 0; n--)
@@ -385,7 +385,7 @@ int CAiSReload::Tick(float dT, CSealCtrlAi *ctrl)
 	case 1:
 		if (m_cry)
 		{
-			ctrl->PlayAiSound(CHRSND_RELOAD, false); /* release: the AI's sound (vtable +0x24), was the character's PlayAt (0x2fea94 (release)) */
+			ctrl->PlayAiSound(CHRSND_RELOAD); /* release: the AI's sound (vtable +0x24), was the character's PlayAt (0x2fea94 (release)) */
 			m_cry = 0;
 		}
 
@@ -556,12 +556,7 @@ int CAiSNoAmmo::Tick(float, CSealCtrlAi *ai)
 
 		if (!routed && !ai->m_navyseal)
 		{
-			AI_REACTION reaction;
-			reaction.m_none = 25.0f;
-			reaction.m_rush = 40.0f;
-			reaction.m_flee = 25.0f;
-			reaction.m_surrender = 10.0f;
-			ai->SetDoReaction(true, reaction, false);
+			ai->SetDoReaction(true, -1);
 			m_setup = 0;
 		}
 
@@ -884,7 +879,7 @@ int CAiSHold::Tick(float, CSealCtrlAi *ai)
 			const f32* row = seal->m_node->m_matrix.m_matrix[2];
 			CPnt3D ahead(-row[0], -row[1], -row[2]);
 			CAiMapLoc loc = seal->m_mapLocValid;
-			CAiMap::DIR look = CSealCtrlAi::ChooseLookDir(loc, &ahead, false, NULL, 10, NULL); /* release: 10 (was 0) */
+			CAiMap::DIR look = CSealCtrlAi::ChooseLookDir(loc, &ahead, 4, NULL, 10, NULL); /* release: 10 (was 0) */
 
 			if (ai->SetLookDirW(AIL_NORMAL, look))
 			{
@@ -1193,6 +1188,13 @@ bool CAiSEvent::CanPursue(CSealCtrlAi *) const
 	return false;
 }
 
+/* s2_proto 0x339b40: new; whether an event is on top that has one of the options 0x20 and 0x80 */
+bool CSealCtrlAi::IsInEventState()
+{
+	CAiState *top = !m_stateStack.empty() ? m_stateStack.Top() : NULL;
+	return top != NULL && top->m_state == STATE_EVENT && (top->m_option_flags & 0xa0);
+}
+
 /* release 0x2fccb0: new; name: the user's decision, row 119 (CAiSEvent::SetName): the script sequence to run when the state ends (16 characters), cleared for NULL */
 void CAiSEvent::SetName(const char *name)
 {
@@ -1298,7 +1300,7 @@ int CAiSEvent::Tick(float dT, CSealCtrlAi *ctrl)
 		/* the release: the reaction moved here (0x2fc45c (release)) */
 		if (m_option_flags & 4)
 		{
-			ctrl->PlayAiSound(CHRSND_SURPRISED, true);
+			ctrl->PlayAiSound(CHRSND_SURPRISED, CAiEvent::AIE_GENERIC);
 			SEAL_STATE stance = body->GetStance(true);
 
 			if ((u8)stance == 0)
@@ -1312,12 +1314,12 @@ int CAiSEvent::Tick(float dT, CSealCtrlAi *ctrl)
 		else if (m_option_flags & 8)
 		{
 			if (0.0f + 1.0f * ((f32)rand() * 4.65661288e-10f /* 0x30000000 */) <= 0.25f)
-				ctrl->PlayAiSound(CHRSND_SUSPICIOUS, true); /* release: was 20, always */
+				ctrl->PlayAiSound(CHRSND_SUSPICIOUS, CAiEvent::AIE_GENERIC); /* release: was 20, always */
 		}
 		else if (m_type == CAiEvent::AIE_CORPSE)
 		{
 			if (0.0f + 1.0f * ((f32)rand() * 4.65661288e-10f /* 0x30000000 */) <= 0.25f)
-				ctrl->PlayAiSound(CHRSND_PANIC_CRY, true); /* release: new */
+				ctrl->PlayAiSound(CHRSND_PANIC_CRY, CAiEvent::AIE_GENERIC); /* release: new */
 		}
 
 		m_option_flags |= 0x80000000u;
@@ -1578,7 +1580,7 @@ int CAiSFlee::Tick(float dT, CSealCtrlAi *ctrl)
 		f32 chance = 0.75f;
 
 		if (0.0f + 1.0f * ((f32)rand() * 4.656613e-10f) <= chance)
-			ctrl->PlayAiSound(CHRSND_PANIC_CRY, true); /* posted as an AI event (a2 1 at 0x2fbeb0 (release)) */
+			ctrl->PlayAiSound(CHRSND_PANIC_CRY, CAiEvent::AIE_GENERIC); /* posted as an AI event (a2 1 at 0x2fbeb0 (release)) */
 
 		ctrl->SetStance((SEAL_STANCE)0);
 		ctrl->m_speed = 1.0f;
@@ -1628,12 +1630,7 @@ int CAiSFlee::Tick(float dT, CSealCtrlAi *ctrl)
 	case 4:
 		if (m_rechoose)
 		{
-			AI_REACTION r;
-			r.m_none = 0.0f;
-			r.m_rush = 50.0f;
-			r.m_flee = 0.0f;
-			r.m_surrender = 50.0f;
-			ctrl->SetDoReaction(true, r, false);
+			ctrl->SetDoReaction(true, 3);
 			m_setup = 0;
 			break;
 		}
@@ -1849,7 +1846,7 @@ int CAiSPathRecover::Tick(float, CSealCtrlAi *ctrl)
 			phase = 4;
 		else if (ctrl->m_goal_dir_valid || ctrl->m_goal_pos_valid)
 			break;
-		else if (!(ctrl->m_stuck.m_level & 3))
+		else if (!(ctrl->m_stuck.m_level & (CAiStuck::STUCK_CELL | CAiStuck::STUCK_WALL)))
 			phase = 0;
 		else if (ctrl->m_stuck.GetElapsed() <= 1.0f)
 			phase = 0;
@@ -2078,7 +2075,7 @@ int CAiSRush::Tick(float dT, CSealCtrlAi *ctrl)
 	}
 
 	if (cry)
-		ctrl->PlayAiSound(CHRSND_BATTLE_CRY, true); /* the prototype: at the route's start */
+		ctrl->PlayAiSound(CHRSND_BATTLE_CRY, CAiEvent::AIE_GENERIC); /* the prototype: at the route's start */
 
 	switch (phase)
 	{

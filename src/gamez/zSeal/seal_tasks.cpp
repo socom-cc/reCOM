@@ -974,7 +974,7 @@ _zanim_cmd_hdr* CTFireMode::Parse(_zrdr* reader)
 
 /* @socom-skeleton body Begin__10CTFireModeFP14_zanim_cmd_hdr */
 /* release 0x2ce9a0: deviating; the trigger timer summed in float; no SetCurFireMode; CAiTrigger at the release's offset */
-/* s2_proto 0x311f40: deviating; m_hold_fire is cleared in line (interim: SetHoldFire, until every reader of the valve has changed: part 7) */
+/* s2_proto 0x311f40: deviating; m_hold_fire is cleared in line (interim: SetHoldFire, until every reader of the valve has changed: parts 8, 9) */
 void CTFireMode::Begin(_zanim_cmd_hdr* header)
 {
 	/* 0x2bd1a0: the seal takes the weapon the hint names (ChooseWeapon); a given trigger timing
@@ -1785,7 +1785,7 @@ void CTHold::End(_zanim_cmd_hdr* header)
 }
 
 /* @socom-skeleton stub get_state_fixup__FPCc */
-/* s2_proto 0x30e690: deviating; "restrained" is the hostage state 23, 7 is another one now. SOCOM 1's get_state still knows the name as 7 (part 7) */
+/* s2_proto 0x30e690: deviating; "restrained" is the hostage state 23, 7 is another one now, which get_state does not know by that name */
 AI_STATE get_state_fixup(const char *name)
 {
 	/* 0x2bbc70: the state by its name, else the scripts' older names. ELF quirk kept:
@@ -3398,14 +3398,22 @@ _zanim_cmd_hdr* CTSetAnimSet::Parse(_zrdr* reader)
 
 	TASK_SETANIMSET *task = (TASK_SETANIMSET *)task_alloc(24, *(u16 *)&ai_cmdid[0]);
 
-	/* interim (part 7): the name of a bored set is kept, for the bind by name in Tick; the target leaves it 0 */
-	if (strstr(name, "bored") != NULL)
+	bool bored = strstr(name, "bored") != NULL;
+
+	if (bored)
 		task->m_flags |= 2;
 
-	task->m_name = 0xffff; /* 0x5583d0 (s2), -1 */
+#ifdef SOCOM_PORT
+	bored = false; /* the name is kept for Tick's fallback; the target leaves it 0 */
+#endif
 
-	if (ZAnim.m_CurAnim != NULL)
-		task->m_name = ZAnim.m_CurAnim->AddName(name);
+	if (!bored)
+	{
+		task->m_name = 0xffff; /* 0x5583d0 (s2), -1 */
+
+		if (ZAnim.m_CurAnim != NULL)
+			task->m_name = ZAnim.m_CurAnim->AddName(name);
+	}
 
 	if (zrdr_findtag(reader, "default") != NULL)
 		task->m_flags |= 4;
@@ -3416,7 +3424,7 @@ _zanim_cmd_hdr* CTSetAnimSet::Parse(_zrdr* reader)
 
 /* @socom-skeleton body Tick__12CTSetAnimSetFP14_zanim_cmd_hdrPf */
 /* release 0x2c8a40: deviating; source unchanged; CZSealBody's anim set members at the release's offsets */
-/* s2_proto 0x307f40: deviating; the entity's seal; the frame's time is used up */
+/* s2_proto 0x307f40: deviating; the entity's seal; a bored set is SetAnimSet's; the frame's time is used up */
 bool CTSetAnimSet::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2b7050: the seal binds the anim set of that name (and keeps it as its default) */
@@ -3428,13 +3436,23 @@ bool CTSetAnimSet::Tick(_zanim_cmd_hdr* header, f32* dT)
 
 	if (seal != NULL && ctrl != NULL)
 	{
-		/* interim (part 7): with the flag 2 the target calls ai->SetAnimSet(1) (0x2a0bf0 (s2)), which draws one of the bored
-		 * sets, and binds no name; until then the set of the name, as in SOCOM 1. A compiled script of SOCOM 2 has no name
-		 * there (0, the anim's first name): nothing is bound */
 		const char *name = task->m_name != 0xffff && ZAnim.m_CurAnim != NULL ? ZAnim.m_CurAnim->GetName(task->m_name) : NULL;
 
-		if ((task->m_flags & 2) && name != NULL && strstr(name, "bored") == NULL)
+		if (task->m_flags & 2)
+		{
+			/* 0x3082cc (s2): one of the two bored sets by a draw; no name is bound */
+			bool drawn = ai != NULL && ai->SetAnimSet(ANIMSET_BORED);
+
+#ifdef SOCOM_PORT
+			/* SOCOM 1's data has no such anim modes, but a set of the name. A compiled script of SOCOM 2 has no name there
+			 * (0, the anim's first name): nothing is bound */
+			if (drawn || (name != NULL && strstr(name, "bored") == NULL))
+				name = NULL;
+#else
+			(void)drawn;
 			name = NULL;
+#endif
+		}
 
 		if (name != NULL)
 		{
@@ -3642,7 +3660,7 @@ void CTSound::End(_zanim_cmd_hdr* header)
 
 /* @socom-skeleton body Tick__7CTSoundFP14_zanim_cmd_hdrPf */
 /* release 0x2c7d20: deviating; a dead speaker is silent; an AI speaker's "event" posts a sound event (PostSoundEvent(250, 0.5)); an unnamed broadcast plays without a speaker; CSnd's m_type at the release's offset */
-/* s2_proto 0x306fd0: deviating; the sound event is PostSoundEvent(0) (interim: SOCOM 1's (250, 0.5), until part 7 gives the function its new arguments) */
+/* s2_proto 0x306fd0: deviating; the sound event is PostSoundEvent(0) */
 bool CTSound::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2b64b0: once, one of the task's sounds (picked at random from the names after the
@@ -3710,7 +3728,7 @@ bool CTSound::Tick(_zanim_cmd_hdr* header, f32* dT)
 						task->m_instance = snd->PlaySound3D(seal->GetPosW(), 1.0f, 0, NULL, seal->m_id);
 
 					if (speaker != NULL && task->m_event != 0)
-						speaker->PostSoundEvent(250.0f, 0.5f);
+						speaker->PostSoundEvent(0);
 				}
 			}
 		}

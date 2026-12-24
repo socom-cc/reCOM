@@ -968,46 +968,6 @@ void CZSealBody::ScaleThrottlesBySlope(float *strafe, float *fb)
 /* release 0x2b1120: deviating; the slope applies only for a dot product up to 1; sqrt.s inline */
 /* s2_proto: removed; the slope and the water scale the throttles themselves (ScaleThrottlesBySlope 0x2ee1b0 (s2)) */
 
-/* port, interim: SOCOM 1's function, for its caller CSealCtrlAi (part 7) */
-float CZSealBody::GetTerrainMotionFactor()
-{
-	/* 0x2a2a80: on the ground the throttles slow in water (by depth, to a floor) and, for a
-	 * cycling blend, uphill by the slope along the body's z; 1 in the air or out of range */
-	if (m_airborne)
-		return 1.0f;
-
-	f32 slope = 1.0f;
-	f32 water = 1.0f;
-
-	/* the compares are the ELF's forms, the not-<= ones included (0x2a2acc, 0x2a2af4,
-	 * 0x2a2be8, 0x2a2c38) */
-	if (!(m_waterdepth <= 0.0f))
-	{
-		f32 w = 1.0f - m_waterdepth * theCharacterDynamics.m_waterFactorSlope;
-		water = w;
-
-		if (w < theCharacterDynamics.m_minWaterFactor)
-			water = theCharacterDynamics.m_minWaterFactor;
-	}
-
-	if (m_blends.Top()->m_flags & 0x40)
-	{
-		CPnt3D z;
-		m_node->m_matrix.Rotate(&CPnt3D::unit_z, &z, 1);
-		f32 d = m_last_altitude.m_norm.x * z.x + m_last_altitude.m_norm.y * z.y + m_last_altitude.m_norm.z * z.z;
-
-		if (!(d <= 0.0f) && d <= 1.0f) /* the release also asks d <= 1 (0x2b1294 .. 0x2b12a8 (release)) */
-			slope = sqrtf(1.0f - d * d);
-	}
-
-	f32 f = water * slope;
-
-	if (f < 0.0f || !(f <= 1.0f))
-		f = 1.0f;
-
-	return f;
-}
-
 /* @socom-skeleton stub HandleWater__10CZSealBodyFPQ23zdb15IntersectStructPC11CMaterialExPC6CPnt3D */
 /* release 0x2b0d70: deviating; a fourth argument (in water before); a body falling into the water (airborne, not in it before) plays m_fallwateranim at the hit; GetPosW inline */
 /* s2_proto 0x2ede40: deviating; compiler only; the members' places; GetBBox called for the parent (was written out three levels deep) */
@@ -2571,10 +2531,9 @@ void CZSealBody::ProcessQueuedAltitude()
 			{
 				CSealCtrlAi *ai = static_cast<CSealCtrl *>(m_control)->GetSealCtrlAi(); /* unchecked, as the ELF */
 
-				/* 0x29a000 (s2) reports SOCOM 2's level 4 (a place), which marks the cell and starts the path
-				 * recovery like our level 2; the levels are part 7's */
+				/* reported as a wall (CAiStuck's level 4), which marks the cell and starts the path recovery */
 				if (ai != NULL)
-					ai->m_stuck.UpdatePos(0.0333000012f /* 0x3d086595 */, ai, reinterpret_cast<const CPnt3D *>(&m_node->m_matrix.m_matrix[3][0]));
+					ai->m_stuck.UpdatePos(0.0333000012f /* 0x3d086595 */, ai, &m_node->m_matrix); /* 0x29a000 (s2) */
 
 				m_in_fall_anim = 0;
 				m_may_fall = 1;

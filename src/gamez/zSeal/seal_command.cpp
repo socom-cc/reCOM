@@ -1357,20 +1357,20 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, FT_TARGET target
 
 		if (seal->m_team & 0x20000)
 		{
-			PlayAiSound(CHRSND_YES, false);
+			PlayAiSound(CHRSND_YES);
 			CSealUnit::GetUnitByTeam(17)->SealJoinUnit(seal);
 			break;
 		}
 
 		if (seal->m_team & 0x40000)
 		{
-			PlayAiSound(CHRSND_YES, false);
+			PlayAiSound(CHRSND_YES);
 			CSealUnit::GetUnitByTeam(18)->SealJoinUnit(seal);
 			break;
 		}
 
 		if (!quiet && unit->FrontSeal() == seal)
-			PlayAiSound(CHRSND_YES, false);
+			PlayAiSound(CHRSND_YES);
 
 		if (cmd != CMD_GETDOWN)
 			SetStanceDelayed((SEAL_STANCE)1, -1.0f);
@@ -1396,7 +1396,7 @@ void CSealCtrlAi::OnCommand(CZSealBody *source, FT_COMMAND cmd, FT_TARGET target
 		{
 			sourceUnit->EscorteeJoinUnit(seal);
 			unit = m_unit;
-			PlayAiSound(CHRSND_YES, false);
+			PlayAiSound(CHRSND_YES);
 
 			if (IsNetworkGame())
 				SendRemoteMsg(source, CMD_MP_ESCORTEE_FOLLOWING, 0);

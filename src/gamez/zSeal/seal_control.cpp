@@ -417,7 +417,7 @@ void CSealCtrl::OnSetHealth(float, float)
 	/* 0x287d30: the character's hurt sound (0x39); a local body's pad rumbles (low 0.18 s at
 	 * 175, high 0.04 s; SetLowRumbleTime / SetHighRumbleTime inline). ELF: also when the
 	 * health rises. */
-	PlayAiSound(CHRSND_DAMAGE, false); /* release: a2 = 0 (0x2937fc (release)) */
+	PlayAiSound(CHRSND_DAMAGE); /* release: a2 = 0 (0x2937fc (release)) */
 
 	if (!IsRemote())
 	{
@@ -440,9 +440,9 @@ void CSealCtrl::OnDeath()
 	if (type != 6)
 	{
 		if (type == 3 || type == 2 || type == 1)
-			PlayAiSound(CHRSND_DEATH_QUIET, false); /* release: a2 = 0 */
+			PlayAiSound(CHRSND_DEATH_QUIET); /* release: a2 = 0 */
 		else
-			PlayAiSound(CHRSND_DEATH, false); /* release: a2 = 0 */
+			PlayAiSound(CHRSND_DEATH); /* release: a2 = 0 */
 	}
 
 	seal = static_cast<CZSealBody *>(m_entity);
@@ -457,11 +457,11 @@ void CSealCtrl::OnDeath()
 
 /* @socom-skeleton stub PlayAiSound__9CSealCtrlF15CHARACTER_SOUND */
 /* release 0x2936a0: deviating; a second argument (unread here); GetPosW inline (the cached position, was the virtual) */
-void CSealCtrl::PlayAiSound(CHARACTER_SOUND sound, bool)
+bool CSealCtrl::PlayAiSound(CHARACTER_SOUND sound, s8, float)
 {
 	/* 0x287bd0: the seal's character plays the sound at its position */
 	CZSealBody *seal = static_cast<CZSealBody *>(m_entity);
-	seal->GetCharacter()->PlayAt(sound, seal->m_id, seal->GetPosW());
+	return seal->GetCharacter()->PlayAt(sound, seal->m_id, seal->GetPosW());
 }
 
 /* @socom-skeleton stub ResetToInitialState__9CSealCtrlFv */

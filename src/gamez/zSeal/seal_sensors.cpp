@@ -664,6 +664,7 @@ bool CSealCtrlAi::PostTick(float, void *)
 	/* names: the user's decision, row M292 */
 	static s32 scan_window_len = 6;
 	static s32 look_window_len = 1;
+	static s32 sleep_window_len = 5; /* 0x558370 (s2). guess: the name */
 	/* 0x2b33b0 (task ai_post_tick): finished (1) and fire-slot (2) requests go back to the
 	 * free list; a request still holding its DiIntersect (4) loses it (index -1, then
 	 * counted down each frame it stays unread). ELF: the requests counted below -1 are
@@ -708,6 +709,8 @@ bool CSealCtrlAi::PostTick(float, void *)
 	scan_range.m_count = 0;
 	look_range.Init(look_range.GetIndex(-1), look_window_len, count);
 	look_range.m_count = 0;
+	sleep_range.Init(sleep_range.GetIndex(-1), sleep_window_len, count);
+	sleep_range.m_count = 0;
 	return false;
 }
 
@@ -1121,8 +1124,7 @@ void CSealCtrlAi::SensorPreTick(float dT)
 			CAiSGrenade *g = state->m_state == STATE_GRENADE ? static_cast<CAiSGrenade *>(state) : NULL;
 
 			/* unchecked, as the ELF: the new state is on top after the push */
-			g->m_pickup = p;
-			g->m_pickup_id = p->m_id;
+			g->SetPickup(p);
 			g->m_setup = 1;
 #ifdef SOCOM_PORT
 			SOCOM_PORT_TRACE("AI: %s sees a live grenade (type %d, %d away): STATE_GRENADE", me->m_node->m_name, (int)type,
@@ -1745,7 +1747,7 @@ void CSealCtrlAi::EnemyCallout(CEntity *ent, CEntity *listener)
 
 	if (listener == NULL)
 	{
-		PlayAiSound((CHARACTER_SOUND)callout_sounds[rand() % 5], true);
+		PlayAiSound((CHARACTER_SOUND)callout_sounds[rand() % 5], CAiEvent::AIE_GENERIC);
 		return;
 	}
 

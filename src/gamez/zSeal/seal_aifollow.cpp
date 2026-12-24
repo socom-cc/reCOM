@@ -388,8 +388,7 @@ bool CAiSFollow::UpdateLook(CSealCtrlAi *ctrl)
 	{
 		CPnt3D dir;
 		static_cast<CSealCtrl *>(seal->m_control)->m_unit->GetMyLookDir(&dir, &m_formation_dir, seal);
-		/* interim (part 7): the third argument is a flag word in SOCOM 2 (4 here) */
-		CAiMap::DIR look = CSealCtrlAi::ChooseLookDir(seal->m_mapLocValid, &dir, false, NULL, 10, NULL);
+		CAiMap::DIR look = CSealCtrlAi::ChooseLookDir(seal->m_mapLocValid, &dir, 4, NULL, 10, NULL);
 		ok = ctrl->SetLookDirW(AIL_NORMAL, look);
 	}
 
@@ -583,7 +582,7 @@ int CAiSFollow::Tick(float dT, CSealCtrlAi *ctrl)
 	{
 		if (waitUpTimer < 0.0f)
 		{
-			ctrl->PlayAiSound(CHRSND_WAIT_UP); /* 45, with a chance and a radius in SOCOM 2 (part 7) */
+			ctrl->PlayAiSound(CHRSND_WAIT_UP); /* 45; without an event, always */
 			f32 spread = waitUpResetTime / 2.0f - 0.0f;
 			waitUpTimer = waitUpResetTime;
 
@@ -897,7 +896,7 @@ bool CAiSFollow::CheckFollowFireLane(CSealCtrlAi *ctrl, u8 mode)
 	bool clear = true;
 	CSealCtrl *theirs = master != NULL ? static_cast<CSealCtrl *>(master->m_control) : NULL;
 
-	/* the target also leaves it when the byte 0x5595e0 is set, which nothing sets (GetDuckStance, part 7, owns it) */
+	/* the target also leaves it when the byte 0x5595e0 is set, which nothing sets (s_no_follow_duck of GetDuckStance, seal_ai.cpp) */
 	if (theirs != NULL && theirs->IsPlayer() && !IsNetworkGame()
 		&& (!(ctrl->m_entity->m_team & 0x20000) || (u8)master->GetWeaponState() == 1))
 	{

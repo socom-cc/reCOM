@@ -707,6 +707,7 @@ void CSealCtrlAi::StateTick(float dT)
 
 	bool keep = state->Tick(dT, this);
 	m_stateStack.m_time += dT;
+
 #ifdef SOCOM_PORT
 	/* port: a state may pop and free itself in its Tick and still answer true (CAiSEvent's
 	 * end, 0x2fcbb0 (release)); the release goes on reading and writing the freed state (bit 31
@@ -727,6 +728,8 @@ void CSealCtrlAi::StateTick(float dT)
 
 	if (keep)
 	{
+		state->m_substate_time += dT; /* SOCOM 2 (CAiStateStack::Update 0x32c14c (s2)): the time in the phase */
+
 		/* the release (0x2ee710 .. 0x2ee74c (release)) */
 		UpdateStackFlags(!(state->m_option_flags & 0x80000000u));
 		state->m_option_flags |= 0x80000000u;
@@ -1229,7 +1232,7 @@ int CAiSAvoid::Tick(float dT, CSealCtrlAi *ai)
 	{
 		m_setup = 0;
 
-		if (ai->m_stuck.m_level & 3)
+		if (ai->m_stuck.m_level & (CAiStuck::STUCK_CELL | CAiStuck::STUCK_WALL))
 			ai->ClearGoal((GOAL_TYPE)5);
 	}
 
@@ -1618,7 +1621,7 @@ int CAiSGoto::Tick(float, CSealCtrlAi *ai)
 
 		if (!pushed)
 		{
-			ai->PlayAiSound(CHRSND_AREA_CLEARED, false);
+			ai->PlayAiSound(CHRSND_AREA_CLEARED);
 			m_option_flags |= 0x80000000u;
 			m_option_flags &= ~0x100u;
 			step = 0;

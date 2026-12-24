@@ -421,7 +421,7 @@ enum AI_STATE
 	STATE_STUNNED,
 	STATE_RUSH,
 #ifdef SOCOM_PORT
-	/* interim: SOCOM 1's names of the two numbers, until zSeal's parts 2, 7 and 8 are worked. Nothing pushes the two new
+	/* interim: SOCOM 1's names of the two numbers, until zSeal's part 8 is worked. Nothing pushes the two new
 	 * states before that */
 	STATE_RESTRAINED = STATE_USEVEHICLE,
 	STATE_CORPSE = STATE_PLAN
@@ -847,6 +847,8 @@ public:
 	static CAiMap::DIR GetDirByName(const char *);
 	static int GetDirDelta(CAiMap::DIR, CAiMap::DIR); /* 0x187a70: -4..4 */
 	static CAiMap::DIR GetClosestDir(const CPnt3D *);
+	/* s2_proto 0x29a6e0: new; a direction number brought back to 0 .. 7 */
+	static u8 WrapDir(int dir) { return (u8)((dir + 8) % 8); }
 	static CAiMap::DIR GetClosestDir(const CAiMapLoc &, const CAiMapLoc &);
 	CAiMap::DIR GetClosestDir(const CAiMapLoc &, const CPnt3D *);
 	static unsigned char GetSoilByName(const char *);
@@ -1213,17 +1215,11 @@ public:
 			m_width = 0;
 			m_flags = 0;
 			m_unused = 0;
-#ifdef SOCOM_PORT
-			m_angle = 0.0f;
-#endif
 		}
 		CAiMapLoc m_loc;
 		u32 m_width : 8;
 		u32 m_flags : 8;
 		u32 m_unused : 16;
-#ifdef SOCOM_PORT
-		f32 m_angle; /* SOCOM 1's UpdateTurnAngles 0x194470: the turn at this point (pi/2 across maps). SOCOM 2: gone; kept until zSeal's PathFollowTick is worked */
-#endif
 	};
 	/* DWARF: points (byte_size 12, a vector of CAiPath::point); port: nested here because its
 	 * element is CAiPath's nested class. The points are stored goal first: back() is the next
@@ -1307,9 +1303,6 @@ public:
 	bool CopyFrom(const CAiPath &);
 	void SetPlanner(CAiPlanner *); /* ai_astar.cpp */
 	bool SmoothPathLeg(int); /* 0x194700: whether points were dropped */
-#ifdef SOCOM_PORT
-	void PortTurnAngles(); /* SOCOM 1's UpdateTurnAngles */
-#endif
 	void UpdatePointFlags();
 	void UpdatePathWidth(unsigned int);
 	void SetSnakeLength(unsigned int);
@@ -1540,7 +1533,7 @@ public:
 	/* port: no DWARF record, names invented; 152 bytes in SOCOM 2, the order unchanged. m_option_flags: 4 the fire params'
 	 * flag 1, 8 no wait after the throw, 0x10 the fuse is m_fuse, 0x20 the item is given when the kit lacks it.
 	 * m_substate: 0 start, 1 in reach?, 2 route, 3 travel, 4 prefire, 5 aim, 6 fire, 7 fire anyway?, 8 wait for the
-	 * projectile, 9 lasing, 10 complete, 11 failed. New override: CanLookAround 0x2b2cb0 (s2), false (part 7) */
+	 * projectile, 9 lasing, 10 complete, 11 failed. */
 	CPnt3D m_target;           /* +0x58 (s2) where the item goes */
 	CPnt3D m_offset;           /* +0x64 (s2) the aim offset (AI_FIREPARAMS::setup) */
 	u32 m_item;                /* +0x70 (s2) the EQUIP_ITEM (read as its low byte) */
@@ -1559,6 +1552,8 @@ public:
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
 	virtual int Tick(float, CSealCtrlAi *);
 	virtual bool CanAttack() const { return false; } /* ELF: move v0,zero */
+	/* s2_proto 0x2b2cb0: new; override: no */
+	virtual bool CanLookAround() const { return false; }
 	virtual bool CanPushAiState(AI_STATE, CSealCtrlAi *); /* release: new override (0x265e00 (release), seal_ai.cpp) */
 	virtual ~CAiSDeploy() {}
 	bool CanDeployItem(CZKit *, EQUIP_ITEM); /* 0x25e190 returns 0/1 */
@@ -1770,8 +1765,7 @@ class CAiSPursue : public CAiState
 {
 public:
 	/* names invented; 100 bytes in SOCOM 2. m_substate: 0 delay, 1 plan, 2 goto, 3 hold, 4 panic, 5 search, 6 search_goto, 7
-	 * search_pause (GetStatus); m_option_flags: 1 no attack, 2 find a look spot, 4 find cover. New overrides: CopyTarget
-	 * 0x29c200, CanCopy 0x2b2a50 (s2) (part 7) */
+	 * search_pause (GetStatus); m_option_flags: 1 no attack, 2 find a look spot, 4 find cover. */
 	f32 m_duration; /* +0x58 (s2) the time out on the state clock (-1 none; CTPursue::Begin) */
 	s8 m_peekdir;   /* +0x5c (s2) the CAiMap::DIR to peek at the spot (2 none) */
 	f32 m_timer;    /* +0x60 (s2) time in the phase */
@@ -1782,6 +1776,9 @@ public:
 	virtual int Tick(float, CSealCtrlAi *);
 	virtual const char * GetStatus() const; /* override: CAiState::GetStatus returns const char * */
 	virtual bool CanAttack() const { return !(m_option_flags & 1); } /* 0x26c660 */
+	/* s2_proto 0x2b2a50: new; override: only a seal that pursues too */
+	virtual bool CanCopy(AI_STATE state) const { return state == m_state; }
+	virtual bool CopyTarget(CSealCtrlAi *controller, CAiState *other); /* 0x29c200 (s2) */
 	virtual ~CAiSPursue() {}
 	/* @socom-skeleton end 10CAiSPursue */
 };
@@ -1879,7 +1876,9 @@ public:
 	CAiPath m_path;   /* +0x58 (s2): the route from where the AI got to back to m_dest */
 	CAiMapLoc m_dest; /* +0xf4 (s2): the path point the AI was stuck short of */
 	MAP_DIRCOUNT_STRUCT m_open; /* +0xf8 (s2): the open cells' search (CAiMap::FindOpenCells) */
-	s32 m_best_dir;   /* +0x140 (s2): the direction walked to */
+	s32 m_best_dir;   /* +0x13c (s2): the direction walked to */
+	s32 m_tries;      /* +0x140 (s2), new: CheckStuck counts the seal's getting stuck in this state again; Tick gives up above a limit
+	                   * (0x336f6c (s2), part 8), OnSignal clears it. guess: the name */
 
 	/* @socom-skeleton decl 15CAiSPathRecover */
 public:
@@ -2038,16 +2037,15 @@ public:
 	 * 0x25d0c0 and SensorPreTick's push (0x2b2a40); names invented. m_substate (jump table
 	 * 0x451530): 0 wait for the grenade to stop, 2 travel, 3 flee, 4 kick, 5 kicked, 6 / 7 / 8
 	 * pick up and throw back, 9 choose a stance, 10 crouch, 11 stand, 12 done */
-	/* 148 bytes in SOCOM 2. The return throw is computed ahead by CSealCtrlAi::SetReturnVelocity into the last members; the
-	 * anim callbacks launch it from there. New: SetPickup 0x29dc00, the overrides PostTick 0x29d750, CanLookAround 0x2b2c20
-	 * (false) (s2) (part 7) */
+	/* 148 bytes in SOCOM 2. The anim callbacks launch a return throw from the last members, which nothing works out any more
+	 * (SOCOM 1: CSealCtrlAi::SetReturnVelocity) */
 	CPickup *m_pickup;  /* +0x58 (s2): the live grenade's pickup */
 	u8 m_gone;          /* +0x5c (s2): the grenade went away (exploded): the state ends at m_time */
 	u32 m_pickup_id;    /* +0x60 (s2): the pickup's m_id when pushed */
 	u32 m_unk_34;       /* +0x64 (s2) */
 	CAiMapLoc m_dest;   /* +0x68 (s2): the grenade's cell */
 	u8 m_next;          /* +0x6c (s2): the phase once the route ends */
-	u8 m_return_set;    /* +0x6d (s2): set by SetReturnVelocity; no reader seen */
+	u8 m_return_set;    /* +0x6d (s2): SOCOM 1's SetReturnVelocity set it; no reader seen */
 	CPnt3D m_unk_40;    /* +0x70 (s2): a point */
 	CPnt3D m_return_dir; /* +0x7c (s2): the return's direction */
 	CPnt3D m_return_vel; /* +0x88 (s2): the return's velocity in the thrower's frame */
@@ -2060,7 +2058,11 @@ public:
 	static bool GrenadeInHandCallback(CAiSAnimate *, CSealCtrlAi *, void *);  /* 0x2643a0 (release), new */
 	static bool GrenadeGrabCallback(CAiSAnimate *, CSealCtrlAi *, void *);    /* 0x264440 (release), new */
 	static bool GrenadeReleaseCallback(CAiSAnimate *, CSealCtrlAi *, void *); /* 0x2644e0 (release), new */
-	CZProjectile *GetProjectile() const; /* port: inline in the release's Tick, SetReturnVelocity and the callbacks: the pickup's projectile while the pickup is still the one pushed, else NULL */
+	void SetPickup(CPickup *); /* 0x29dc00 (s2) */
+	virtual int PostTick(float, CSealCtrlAi *); /* 0x29d750 (s2) */
+	/* s2_proto 0x2b2c20: new; override: no */
+	virtual bool CanLookAround() const { return false; }
+	CZProjectile *GetProjectile() const; /* port: inline in the release's Tick, SetReturnVelocity and the callbacks: the pickup's projectile; SOCOM 2: NULL while the pickup is still the one pushed (seal_ai.cpp) */
 	virtual void OnSignal(CAiState::SIGNAL, CSealCtrlAi *);
 	virtual int Tick(float, CSealCtrlAi *); /* port: an override returns its base's type */
 	/* the release removed the override CanAttack (0x26c750, false): the table's slot +0x20 is CAiState's (0x276b50 (release), true) */

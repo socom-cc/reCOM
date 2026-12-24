@@ -4331,9 +4331,9 @@ void CZSealBody::PostComputeNextPosition(float dT)
 			CSealCtrlAi *repel_ai = ctrl->GetSealCtrlAi();
 			bool push = repel_ai == NULL;
 
-			if (repel_ai != NULL && !(repel_ai->m_stuck.m_level & 4))
+			if (repel_ai != NULL && !(repel_ai->m_stuck.m_level & CAiStuck::STUCK_SEAL))
 			{
-				repel_ai->m_stuck.UpdateCell(dT, repel_ai, &repel_loc);
+				repel_ai->m_stuck.UpdateCell(dT, repel_ai, &repel_loc, 0); /* SOCOM 2 (0x28e59c (s2)): the first cell that pushed */
 				push = true;
 			}
 

@@ -529,6 +529,10 @@ public:
 	 * were removed */
 	static bool          IsPrimary(EQUIP_ITEM item);
 	static bool          IsSecondary(EQUIP_ITEM item);
+	/* s2_proto 0x2a3c40: new */
+	FIREMODE GetMaxFireMode() const { return m_maxfiremode; }
+	/* s2_proto 0x2a3c50: new */
+	f32 GetSoundRadius() const { return m_soundradius; }
 	EQUIP_ITEM           GetIDType(); /* 0x31e410: GetIDType(m_ID) */
 	static EQUIP_ITEM    GetIDType(EQUIP_ITEM id);
 	static EQUIP_ITEM    GetWeaponId(const char* name);

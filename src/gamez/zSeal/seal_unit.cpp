@@ -1553,7 +1553,7 @@ void CSealUnit::PlayUnitResponse(CHARACTER_SOUND sound)
 	}
 
 	if (ai != NULL)
-		ai->PlayAiSound(sound, false);
+		ai->PlayAiSound(sound);
 }
 
 /* @socom-skeleton stub GetUnitNameStringFromUnitNum__FiPc */
@@ -2464,7 +2464,7 @@ void CSealUnit::Tick(float dT, void *buf)
 
 			if (!m_seals.empty())
 			{
-				static_cast<CSealCtrl *>(FrontSeal()->m_control)->PlayAiSound(call, false);
+				static_cast<CSealCtrl *>(FrontSeal()->m_control)->PlayAiSound(call);
 			}
 			else
 			{
@@ -2477,7 +2477,7 @@ void CSealUnit::Tick(float dT, void *buf)
 					dead_one->GetPosW()->Sub(lead->GetPosW(), &d);
 
 					if (d.x * d.x + d.y * d.y + d.z * d.z < call_range_sq)
-						static_cast<CSealCtrl *>(lead->m_control)->PlayAiSound(call, false);
+						static_cast<CSealCtrl *>(lead->m_control)->PlayAiSound(call);
 				}
 			}
 		}

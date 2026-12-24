@@ -104,7 +104,7 @@ void CSealCtrl::SetDefaultLookParams(AI_LOOK look)
 	m_look_rate.m_min = look_rate[0];
 	m_look_rate.m_range = look_rate[1];
 	m_look_timer = 1.0f + 2.0f * ((f32)rand() * (1.0f / 2147483648.0f));
-	m_look_flags = 0x20;
+	m_look_flags = 0x80;
 	m_look_bias = CPnt3D::zero;
 
 	/* TURNING, CURIOUS and TASK keep the defaults (SOCOM 1); LOOKAROUND is a fixed 15 degree
@@ -375,7 +375,7 @@ void CSealCtrl::ScanTick(float dT)
 		inv.vec.z = -inv.vec.z;
 		inv.Apply(&world, &local, 1);
 		have = true;
-		m_look_flags |= 0x20;
+		m_look_flags |= 0x80;
 		break;
 	}
 	case 2:
@@ -387,7 +387,7 @@ void CSealCtrl::ScanTick(float dT)
 		inv.vec.z = -inv.vec.z;
 		inv.Apply(&world, &local, 1);
 		have = true;
-		m_look_flags |= 0x20;
+		m_look_flags |= 0x80;
 		break;
 	}
 	case 3:
@@ -398,9 +398,9 @@ void CSealCtrl::ScanTick(float dT)
 		break;
 	}
 
-	if (have && (m_look_flags & 0x20))
+	if (have && (m_look_flags & 0x80))
 	{
-		m_look_flags &= ~0x20u;
+		m_look_flags &= ~0x80u;
 		local.Add(&m_look_bias, &local);
 		local.Normalize();
 		bool reached = true;
@@ -477,5 +477,5 @@ void CSealCtrl::ScanTick(float dT)
 		v.Normalize();
 
 	v.Sub(&CPnt3D::unit_nz, &m_look_bias);
-	m_look_flags |= 0x20;
+	m_look_flags |= 0x80;
 }
