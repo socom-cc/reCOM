@@ -279,12 +279,6 @@ f32 CZSealBody::LoopTime(CZSIScriptCommon *anim)
 	return anim->m_tf * CZBodyAnim::TrueLoopTime(anim);
 }
 
-/* port: no symbol - the record of a type in the bound anim set (0x27ea80) */
-CZSIScriptCommon * CZSealBody::GetAnimByType(AnimType type)
-{
-	return m_animset != NULL ? m_animset->PickVariant(type, m_anim_variant) : NULL;
-}
-
 /* @socom-skeleton stub AnimSetup__10CZSealBodyFv */
 /* release 0x28a330: deviating; BodyAddAnim takes the template script's archive index (+0xe, 0x28a478 (release)); members at the release's offsets */
 /* s2_proto 0x2c8f10: deviating; every body the same: takes the records of both archives (no motion.rdr, no reference points of its own); with the new argument only the anim set is bound */
@@ -350,7 +344,7 @@ bool CZSealBody::SetAnimVariant(s16 variant)
 
 /* @socom-skeleton stub GetAnimByType__10CZSealBodyF8AnimType */
 /* release 0x28a2f0: deviating; source unchanged; m_animset at +0x464 (was +0x45c) */
-/* s2_proto: removed; inline: AnimSet::PickVariant of m_animset (0x318db0 (s2)); an interim one stands above */
+/* s2_proto: removed; inline: AnimSet::PickVariant of m_animset (0x318db0 (s2)) */
 
 /* @socom-skeleton stub BindAnimSet__10CZSealBodyFPCc */
 /* s2_proto 0x2c8dc0: deviating; the stand in state 0, as before, are arguments now; returns whether the set is there */
@@ -858,11 +852,6 @@ void CZSealBody::SetupGear()
 	m_weapons[(int)SEAL_ITEM::itemRifle].m_gear = FindGear("rifle");
 	m_weapons[(int)SEAL_ITEM::itemPistol].m_gear = FindGear("pistol");
 	m_weapons[(int)SEAL_ITEM::itemLauncher].m_gear = FindGear("launcher");
-
-	/* interim: the constructor makes no part for the launcher yet (zSeal part 3; 0x297c34 (s2)), and an entry
-	 * without a part would stop GetObjAnim. The ELF does not test it */
-	if (m_weapons[(int)SEAL_ITEM::itemLauncher].m_part == NULL)
-		return;
 
 	OBJ_ANIM *entry = new OBJ_ANIM;
 

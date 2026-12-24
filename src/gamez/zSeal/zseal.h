@@ -220,7 +220,7 @@ enum class ZOOMSTATE
 	ZOOMSTATE_UNKNOWN = -1, /* the ctor (0x258e10) stores 0 for the third-person view and -1 for unknown */
 	ZOOMSTATE_3RDPERSON,
 	ZOOMSTATE_1STPERSON,
-	ZOOMSTATE_1STPERSON_2, /* 2, new in SOCOM 2 (the ones after it move up by one: the binoculars are 4, the weapon zooms 5 to 12; IncrZoomState, SetCurZoomState 0x289d20 (s2)): treated as the first-person view, no code enters it. guess: the name */
+	ZOOMSTATE_1STPERSON_2, /* 2, new in SOCOM 2 (the ones after it move up by one: the binoculars are 4, the weapon zooms 5 to 12; IncrZoomState, SetCurZoomState 0x289d20 (s2)): the first person behind a turret's thermal scope (IncrZoomState, MountTurret enter it). guess: the name */
 	ZOOMSTATE_NVG,
 	ZOOMSTATE_BINOCS,
 	ZOOMSTATE_WEAPONDEF1,
@@ -783,7 +783,7 @@ public:
 	u16 m_hits; /* +0x4 (s2) */
 	u16 m_team_hits; /* +0x6 (s2): new: the hits on one's own team (Hit). guess: the name */
 	u16 m_shots; /* +0x8 (s2) */
-	u16 m_unk_0a; /* +0xa (s2): cleared only */
+	u16 m_enemy_shots; /* +0xa (s2): new: Shot, single player: in the player's stats, the shots of the other side. guess: the name */
 	u16 m_kills; /* +0xc (s2): ScoreKill: an enemy */
 	u16 m_order_kills; /* +0xe (s2): new: ScoreKill, kills of the player while his unit's latest order is command 19 (0x28ab14 (s2)). guess: the name */
 	u16 m_washit; /* +0x10 (s2) */
@@ -797,14 +797,14 @@ public:
 	u16 m_unk_20; /* +0x20 (s2): cleared only */
 	u16 m_num_stealthkills; /* +0x22 (s2) */
 	u16 m_stealth_points; /* +0x24 (s2): new (IncrStealthPoints); the name after it */
-	u16 m_unk_26; /* +0x26 (s2): new: CAiSHostage::Tick counts it (0x28a980 (s2)) */
+	u16 m_num_hostages_restrained; /* +0x26 (s2): new: IncrHostagesRestrained. guess: the name */
 	u16 m_num_restrained; /* +0x28 (s2) */
 	u16 m_num_grenades_used; /* +0x2a (s2) */
-	u16 m_num_cqb_used; /* +0x2c (s2): ExecuteAction_CQBAttack. */
+	u16 m_num_cqb_used; /* +0x2c (s2): ExecuteAction_CQBAttack */
 	u16 m_primary_rounds_fired; /* +0x2e (s2) */
 	u16 m_secondary_rounds_fired; /* +0x30 (s2) */
-	u16 m_defuse_credits; /* +0x32 (s2): new: Defuse, also a team mate's. guess: the name */
-	u16 m_unk_34; /* +0x34 (s2): cleared only */
+	u16 m_defuse_credits; /* +0x32 (s2): new: Defuse and Bomb, also a team mate's; CMPExitState::Init adds a bonus of the round. guess: the name */
+	u16 m_unk_34; /* +0x34 (s2): cleared; CMPExitState::Init (0x4e3c48 (s2)) adds the round's second bonus */
 	u16 m_defuses; /* +0x36 (s2): new: Defuse. guess: the name */
 	u16 m_plants; /* +0x38 (s2): new: Plant. guess: the name */
 	u16 m_action_anims; /* +0x3a (s2): new: ActionAnim. guess: the name */
@@ -813,9 +813,6 @@ public:
 	u16 m_unk_40; /* +0x40 (s2): cleared only */
 	u16 m_second_mvps; /* +0x42 (s2): new: SecondMvp. guess: the name */
 	f32 m_hit_percent; /* +0x44 (s2) */
-	/* interim, until part 3 rewrites the counting: SOCOM 2 dropped these */
-	s32 m_iRoundsWon;
-	s32 m_iRoundsTied;
 
 	/* ELF accessors (const, result in v0); st_mpexit.cpp takes their addresses. Bodies are one load each:
 	 * GetHeadShots 0x3212f0 = m_headshots, GetKills 0x321300 = m_kills, GetTimesWasHit 0x321270 = m_washit,
@@ -848,12 +845,13 @@ public:
 	void WasHit(const CZSealBody &);
 	/* in the release GetPointsEarned (0x24e7d0) is removed; three new members, seal.cpp (the user's names, rows 78 .. 80) */
 	void Rescue(const CZSealBody &); /* 0x253070 (release) */
-	void Bomb(const CZSealBody &); /* 0x2530e0 (release) */
+	void Bomb(const CZSealBody &, bool); /* 0x2530e0 (release); SOCOM 2: whether it is only a team mate's credit */
 	void Pack(MPSealStats *); /* 0x2532f0 (release) */
 	/* @socom-skeleton end 10CSealStats */
 	/* SOCOM 2's new functions (part 3; s2). The body is the seal who did it: only the player's own count */
 	static void UpdateTeamScores(int); /* 0x28a5b0; guess: static, its a0 is a number */
 	void IncrRestrained(s16); /* 0x28a960 */
+	void IncrHostagesRestrained(s16); /* 0x28a980; guess: the name */
 	void IncrStealthKills(s16); /* 0x28a9a0 */
 	void IncrStealthPoints(s16); /* 0x28a9c0 */
 	void ScoreKill(const CZSealBody &); /* 0x28aa90 */
@@ -862,6 +860,7 @@ public:
 	void Plant(const CZSealBody &); /* 0x28ad90 */
 	void Defuse(const CZSealBody &, bool); /* 0x28ae10 */
 	void SecondMvp(const CZSealBody &); /* 0x28b350 */
+	void CreditTeammates(const CZSealBody &, CSealStats &(CZSealBody::*)(), void (CSealStats::*)(const CZSealBody &, bool)); /* 0x28b540 */
 };
 
 class CSealEx : public zdb::CNodeEx
@@ -961,8 +960,6 @@ public:
 	bool CanCrouch() const;
 	bool CanHeadLook() const;
 	bool CanPickupNetItem(u16 hostIdx, u16 pickupIdx, u16* idxPtr, u8 type) const;
-	/* port: provisional const CanPitch removed (the ELF member is the non-const skeleton one) */
-	bool CanProneAim() const;
 
 	/// -------------------------------------------
 	/// BEHAVIOR HANDLING
@@ -1030,7 +1027,7 @@ public:
 	u32 m_useCachedReticuleSeal : 1; /* +0x20c (s2) */
 	u32 m_QueryCharacterAltitude : 1; /* release: moved from +0xde8 bit 0 to +0x178 bit 1 (CollidePlayers sets it, 0x259c24 (release); SealGetAltitude 0x2b0904 and PostCheckDIDown 0x2acca8 (release) read it) */
 	u32 m_crouch_to_stand : 1; /* release: new member, +0x178 bit 2; InStateCrouch sets it when a crouched seal may stand (OKToStand, 0x284fcc (release)) and clears it otherwise (0x2850f0 (release)); GetStance(bool) then reports a crouch as a stand (0x288c1c (release)); the ctor clears it (0x25d654 (release)). name: the user's decision, row M184 */
-	u32 m_fade_pending : 1; /* bit 3, new: SetFade and DismountTurret set it, PreTick clears it. guess: the name */
+	u32 m_fade_pending : 1; /* bit 3, new: SetFade sets it, PreTick clears it. guess: the name */
 	u32 m_unk_20c_4 : 8; /* bits 4 to 11, new: the ctor clears them, no reader seen */
 	u32 m_unused : 20;
 	u8 m_TriggerCount; /* +0x210 (s2): DWARF uchar: rounds fired (CZSealState sends / applies the count); release: moved from +0x17c to +0x17d (SaveFireMessage 0x2062e8, UpdateLocalSeal 0x2071bc (release)) */
@@ -1150,7 +1147,7 @@ public:
 	CZSealBody* m_carry; /* +0xeb0 (s2) */
 	CAiDecay* m_adrenaline; /* +0xeb4 (s2) */
 	CNodeAction* m_prev_nodeaction; /* +0xeb8 (s2) */
-	CEntity *m_mounted; /* +0xebc (s2): new: the turret or vehicle the seal is mounted on, NULL for none; nothing sets it before MountTurret is written (part 3). guess: the name */
+	CEntity *m_mounted; /* +0xebc (s2): new: the turret or vehicle the seal is mounted on, NULL for none; MountTurret sets it. guess: the name */
 	s32 m_mounted_item; /* +0xec0 (s2): new: the kit item held when the seal mounted a turret (MountTurret). guess: the name */
 
 	CCompassAnchor* m_mpbomb_anchor; /* +0xec4 (s2) */
@@ -1216,7 +1213,7 @@ public:
 	bool m_needs_respawn; /* +0xfd3 (s2) */
 	bool m_stunned; /* +0xfd4 (s2) */
 	bool m_left_game; /* +0xfd5 (s2) */
-	bool m_recreated; /* +0xfd6 (s2): new: ReCreate sets it, FirstTickSetup reads it, PreTick clears it. guess: the name */
+	bool m_recreated; /* +0xfd6 (s2): new: ReCreate sets it, FirstTickSetup reads it, CSealCtrl::PreTick clears it (0x2d0650 (s2), part 9). guess: the name */
 	f32 m_stunval[7]; /* +0xfdc (s2) */
 
 	f32 m_loc_health[6]; /* +0xff8 (s2): by DAMAGE_LOCATION, as the next two (SOCOM 1: a pair of named members each: m_head_health m_body_health m_larm_health m_rarm_health m_lleg_health m_rleg_health). guess: the name */
@@ -1338,9 +1335,6 @@ public:
 
 	/* interim: SOCOM 2 dropped these; the functions of the parts named still use them and take them out with their own
 	 * rewrite (docs/apache-proto/notes/stage4-zSeal.md) */
-	u8 m_death_ticks; /* parts 3 (PreTick, the ctor) and 4 (WeaponHitAnim) */
-	CZBodyPart* m_grenade; /* parts 2, 3, 5 */
-	bool m_take_snapshot; /* parts 3 and 4 set it still; nothing reads it */
 	bool m_new_stats; /* zFTS (fts_net_seal.cpp) */
 	u32 m_full_update_time; /* zFTS (fts_net_seal.cpp) */
 	f32 m_movespeedmod; /* part 9 (seal_control.cpp reads it): always 1 now: neither damage nor load slows the seal in SOCOM 2 */
@@ -1366,8 +1360,7 @@ public:
 	bool ExecuteAction_PickupBuddy(CZSealBody *); /* 0x253700 (release); the user's name, row 81 */
 	void AnnounceKill(); /* 0x254020 (release); the user's name, row 82 */
 	float GetTimeDead(); /* 0x2544c0 (release); the user's name, row 83 */
-	bool IsStanceBlocked(); /* 0x255da0 (release); the user's name, row 84 */
-	int GetFollowState(); /* 0x25a800 (release); the user's name, row 86 */
+	bool IsStanceBlocked(float behind, float ahead, float height); /* 0x255da0 (release); the user's name, row 84; SOCOM 2: the lengths and the height are the caller's */
 	void SavePartPoses(); /* 0x277ce0 (release); the user's name, row 133 */
 	void BlendPartPoses(); /* 0x277ec0 (release); name: the user's decision (sheet 2 row 366) */
 	void SmoothBlendWeights(); /* 0x2780f0 (release); the user's name, row 134 */
@@ -1407,27 +1400,27 @@ public:
 	void UpdateLODFlags();
 	void CreateAiEvent();
 	void UpdateAiEvent();
-	bool CollidePlayers(CPnt3D &); /* 0x2545e0: true when pushed */
+	bool CollidePlayers(float); /* 0x2545e0: true when pushed; SOCOM 2: the frame's time (not used), was the move */
 	void PostComputeNextPosition(float);
 	void NormalizeToTerrain();
 	float SetHealth(float, SEAL_DEATH_TYPE);
 	bool PickupObject(CPickup *); /* 0x24f330: the grenade anim's activation (type 1), else 0 */
-	void AdvancePiggyBack();
-	void RetreatPiggyBack();
+	void AdvancePiggyBack(bool own_team); /* SOCOM 2: the argument, false for a spectator. guess: its name */
+	void RetreatPiggyBack(bool own_team);
 	void SetSnakePathUpdate(bool, unsigned int);
 	void ExecuteAction_KnifeAttack(CZSealBody *);
 	bool ExecuteAction_CQBAttack(CZSealBody *); /* 0x24ed60: v0 0/1 (the anim started) */
 	void ExecuteAction_ApplyRestraint(CZSealBody *);
 	bool ExecuteDelayedAction_Climb(); /* 0x24ecf0: li v0,1 (was void) */
 	bool ExecuteDelayedAction_Jump(); /* 0x24ecd0: li v0,1 */
-	unsigned int ActionAvailableMask();
-	unsigned char ActionDisplayOn();
+	unsigned int ActionAvailableMask() { return m_action_available_mask; }
+	unsigned char ActionDisplayOn() { return m_action_display_on; }
 	void ActionAvailableMask(unsigned int, bool);
-	unsigned int ActionSelectionMask();
+	unsigned int ActionSelectionMask() { return m_action_selection_mask; }
 	void ActionSelectionMask(unsigned int, bool);
-	void ActionDisplayOn(bool);
-	unsigned int ActionCommand();
-	void ActionCommand(unsigned int);
+	void ActionDisplayOn(bool on) { m_action_display_on = on; }
+	unsigned int ActionCommand() { return m_action_command; }
+	void ActionCommand(unsigned int command) { m_action_command = command; }
 	unsigned char CompassAnchor_MPBomb(CCompassAnchor *);
 	unsigned char CompassAnchor_MPBase(CCompassAnchor *);
 	CPickup * CurrentPickup();
@@ -1540,7 +1533,6 @@ public:
 	AnimType BaseAnim_0(AnimType, SEAL_ITEM);
 	/* port: no symbols - interim, for parts 2 to 4 (seal_cfg.cpp) */
 	static f32 LoopTime(CZSIScriptCommon *);
-	CZSIScriptCommon * GetAnimByType(AnimType);
 
 	bool AnimSetup(bool rebind); /* SOCOM 2: always true, which the ctor (0x297e9c (s2)) does not test; it passes false */
 	bool SetAnimVariant(s16); /* 0x2c8ee0 (s2) */
@@ -1685,7 +1677,6 @@ public:
 	bool GetAP(CPnt3D &); /* 0x2bf8a0 returns 0/1 */
 	bool GetFP(CPnt3D &); /* 0x2bf820: 1, or GetFirepointPos's answer (CRemoteCtrl::PreTick tests it) */
 	unsigned char UpdateAimDir(bool);
-	bool CanProneAim(); /* 0x2bf240 returns 0/1 (Prone / InStateProne test v0) */
 	float GetAimDot();
 	bool CanAttainAim(CPnt3D &); /* 0x2befc0: UpdateAimDir tests v0 */
 	static int m_aim_anims[3];
@@ -1717,26 +1708,30 @@ public:
 	 * type that only the code shows is read from the callers and the callee. (s2) */
 public:
 	void TickHostileAnchor(); /* 0x288360 */
-	void UpdateTurretScope(); /* 0x288510 */
+	void UpdateTurretScope(float); /* 0x288510: the opacity */
 	bool HasMountedThermalScope(); /* 0x288620 */
-	bool HasThermalScope(CZWeapon *); /* 0x288700 */
-	void SetHostageAnchorColors(CCompassAnchor *); /* 0x2889b0; guess: the parameter's type */
+	bool HasThermalScope(CEntity *); /* 0x288700: the turret, NULL: the one the seal is on */
+	void SetHostageAnchorColors(CCompassAnchor *); /* 0x2889b0 */
 	void CheckProximityExplosives(); /* 0x288ed0 */
 	void ResetTargetVisibility(); /* 0x289fd0 */
 	void DismountTurret(bool); /* 0x28b6a0 */
-	bool UseTurret(CTurret *); /* 0x28b980 */
-	bool MountTurret(CTurret *); /* 0x28bb10 */
+	bool UseTurret(CEntity *); /* 0x28b980 */
+	bool MountTurret(CEntity *); /* 0x28bb10 */
 	bool CanThrow(); /* 0x28e770 */
 	zdb::IntersectStruct *TestTraverse(); /* 0x291500 */
 	bool GetCarryIntersectPoints(CPnt3D *, CPnt3D *); /* 0x291810 */
 	bool GetBackIntersectPoints(CPnt3D *, CPnt3D *); /* 0x2919a0 */
 	void ApplyFootPlant(); /* 0x291b20 */
+	static float GetSlopeOffset(zdb::CNode *root, const CPnt3D *dir, const CPnt3D *tail, const CPnt3D *tip); /* 0x291d70: no this */
 	bool RequestDelayedIntersect(const CPnt3D *, const CPnt3D *); /* 0x292400 */
-	static bool CollideAll(float); /* 0x2924d0: no this, the frame's time in f12; always 0 */
+	static bool CollideAll(float, void *); /* 0x2924d0: a task; no this, the frame's time in f12; always 0 */
 	bool CollideSeals(float); /* 0x2925e0 */
 	bool IsInLadderAnim(bool, bool, bool); /* 0x292bf0: which of the three blends count */
-	bool GetCollideCylinder(float *); /* 0x292cf0; guess: a cylinder record */
+	bool GetCollideCylinder(float *); /* 0x292cf0; nine floats */
 	bool ResolveCollision(CZSealBody *, float); /* 0x292e60 */
+	void TickRemoteState(); /* 0x2894e0 */
+	void ResetPlayerView(CSealCtrl *); /* port: inline in the ELF, twice (seal.cpp) */
+	void SetRemoteState(u8); /* 0x2896c0 */
 	void SetFade(float, float, u8); /* 0x295fb0: the goal, the rate, the priority */
 	bool CanUpdateStance(SEAL_STANCE); /* 0x296690: tests its low byte */
 	s16 GetAnimVariant() const { return m_anim_variant; } /* 0x2a0e90 */
@@ -2457,7 +2452,7 @@ public:
 	u32 m_hold_fire : 1; /* +0x266 (s2): bit 16, new: the hold-fire state itself, SOCOM 1's valve "<node>_valve_holdfire": the orders FIREATWILL and HOLDFIRE write it, InitAiBrain and AddBreachMember set it, AttackTick, DoSetStance and SetTarget read it. guess: the name */
 	u32 m_unused : 15;
 	u32 m_unk_268; /* +0x268 (s2): new: InitAiBrain clears it, no reader seen */
-	u32 m_unk_270; /* +0x270 (s2): new: 0 from the ctor, -1 from InitAiBrain, no reader seen */
+	u32 m_unk_270; /* +0x270 (s2): new: 0 from the ctor, -1 from InitAiBrain; bit 0: PrePostTick looks for walls (0x28f260 (s2)) */
 	u8 m_handle; /* +0x274 (s2): SEAL_HANDLE */
 	u8 m_role; /* +0x275 (s2): new: ai::PARAM "role": 0 none, 1 sniper, 2 gunner (CheckUseVehicle) */
 	u32 m_sleep_mask; /* +0x278 (s2): new: the teams a seal in the sleep region must be of to wake the AI (14 from the ctor; CheckSleep 0x2ab3b0 (s2)). guess: the name */
@@ -3319,7 +3314,7 @@ public:
 	void Open();
 	void Close();
 	static CCompassAnchor * CreateAnchor(const CPnt3D &, const char *);
-	void DeleteAnchor(CCompassAnchor *);
+	static bool DeleteAnchor(CCompassAnchor *);
 };
 /* @socom-skeleton end 8CCompass */
 /* @socom-skeleton decl 11CHandSignal */

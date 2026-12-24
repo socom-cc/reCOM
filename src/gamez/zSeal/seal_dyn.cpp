@@ -55,7 +55,7 @@ CAM_WIGGLE::CAM_WIGGLE()
 
 /* @socom-skeleton body Load__17CharacterDynamicsFRC8CRdrFile */
 /* release 0x296140: deviating; compiler only; sqrtf inline (sqrt.s) in the three-axis loop, other register and stack allocation */
-/* s2_proto 0x2d64f0: deviating; max_blink_rate is in degrees; of the prone pitch limits the sine is kept (was the cosine; the members keep their names), the aiming ones' still wait for part 3, see there; room for six cameras (was five) */
+/* s2_proto 0x2d64f0: deviating; max_blink_rate is in degrees; of the four prone pitch limits the sine is kept (was the cosine; the members keep their names); room for six cameras (was five) */
 void CharacterDynamics::Load(const CRdrFile &reader_ref)
 {
     _zrdr* reader = const_cast<CRdrFile *>(&reader_ref); /* port: the zrdr_find* calls take _zrdr * (Ghidra passes &param->super_zrdr) */
@@ -154,11 +154,10 @@ void CharacterDynamics::Load(const CRdrFile &reader_ref)
             m_proneZoomDeltaYaw = fval * RAD_TO_DEG;
         }
 
-        /* interim, until part 3 (seal_weapon.cpp): the ELF keeps the sines of these two (sinf, 0x2d6a50 (s2)), for the
-         * angle between the aim and the ground that its new aim function (0x3143a0 (s2)) holds against them. Our
-         * CalcAimGoal knows only the cosines: with the sines a prone seal would aim far steeper than its limits */
-        m_cosProneMaxAimPitch = cosf(m_proneMaxAimPitch);
-        m_cosProneMinAimPitch = cosf(m_proneMinAimPitch);
+        /* SOCOM 2 (0x2d6a50 (s2)): the sines of these two, for the angle between the aim and the ground that UpdateAimDir
+         * holds against them */
+        m_cosProneMaxAimPitch = sinf(m_proneMaxAimPitch);
+        m_cosProneMinAimPitch = sinf(m_proneMinAimPitch);
         m_cosProneMaxAimYaw = cosf(m_proneMaxAimYaw);
 
         if (zrdr_findreal(reader, "max_zoom_aim_pitch", &fval, 1))

@@ -2037,8 +2037,8 @@ void CSealCtrl::OnActionButton()
 	{
 		m_action = 0;
 		seal->ActionDisplayOn(false);
-		seal->ActionAvailableMask(0, false);
-		seal->ActionSelectionMask(0, false);
+		seal->m_action_available_mask = 0;
+		seal->m_action_selection_mask = 0;
 	}
 	else if (selected & 0x2000)
 	{
@@ -2165,8 +2165,8 @@ void CSealCtrl::OnActionButton()
 	if (!(selected & 0x4))
 		m_action = 0;
 
-	seal->ActionAvailableMask(0, false);
-	seal->ActionSelectionMask(0, false);
+	seal->m_action_available_mask = 0;
+	seal->m_action_selection_mask = 0;
 }
 
 /* @socom-skeleton stub GetThrowAverage__9CSealCtrlFv */

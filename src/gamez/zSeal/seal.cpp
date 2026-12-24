@@ -216,6 +216,7 @@
 #include "gamez/zNode/node_world.h" /* zdb::CWorld::m_world (zoom states) */
 #include "gamez/zGrid/zgrid.h" /* CGrid, CClutterAnimManager (~CZSealBody) */
 #include "gamez/zWeapon/zweapon.h" /* CZWeapon::ClearTimer (~CZSealBody) */
+#include "gamez/zVehicle/zvehicle.h" /* CTurret (MountTurret) */
 #include "Apps/FTS/hud/hud.h" /* CCompassAnchor (PostTick) */
 #include "gamez/zFTS/zfts.h" /* ftsGetPlayer, theMission (fire path) */
 #include "gamez/zNetwork/znet.h" /* theNetwork (CSealStats::Shot) */
@@ -225,11 +226,104 @@
 void PointAlongLine(const CPnt3D &, const CPnt3D &, float, CPnt3D &);
 float PlaneConstant(const CPnt3D &, const CPnt3D &);
 float LineIntersectPlane(float, const CPnt3D &, const CPnt3D &, const CPnt3D &);
+bool OKToStand(CZSealBody *seal, bool low); /* seal_body.cpp */
+bool IsClimbHit(const zdb::IntersectStruct *hit); /* seal_env.cpp */
 /* @socom-skeleton end include */
 /* @socom-skeleton decl forward */
 class CCompass;
 class CCompassAnchor;
 /* @socom-skeleton end forward */
+
+/* port: the ELF's inline entity-to-turret test, the twin of SealOfEntity: the entity if it is a turret, else NULL */
+static CTurret *TurretOfEntity(CEntity *ent)
+{
+	return ent != NULL && ent->m_type == CEntity::ENT_TYPE_TURRET ? static_cast<CTurret *>(ent) : NULL;
+}
+
+/* port: the ELF tests the controller for NULL at every question to it; these two do it once */
+static bool IsRemoteSeal(CZSealBody *seal)
+{
+	return seal->m_control != NULL && static_cast<CSealCtrl *>(seal->m_control)->IsRemote();
+}
+
+static bool IsPlayerSeal(CZSealBody *seal)
+{
+	return seal->m_control != NULL && static_cast<CSealCtrl *>(seal->m_control)->IsPlayer();
+}
+
+/* port: the ELF's inline test for the computer's seals */
+static bool IsAiSeal(CZSealBody *seal)
+{
+	return seal->m_control != NULL && static_cast<CSealCtrl *>(seal->m_control)->IsAi();
+}
+
+/* port: inline in the ELF at both places: the slide down the ladder is over (or the sounds are off) */
+static void StopLadderSlideSound()
+{
+	if (CZSealBody::m_ladder_slide_sndinst == NULL)
+		return;
+
+	CZSealBody::m_ladder_slide_sndinst->Stop();
+	CSndInstance::ReleaseSoundInstance(CZSealBody::m_ladder_slide_sndinst);
+	CZSealBody::m_ladder_slide_sndinst = NULL;
+}
+
+/* port: a compass anchor's name set anew, inline at its two uses in the ELF */
+static void SetAnchorName(CCompassAnchor *anchor, const char *name)
+{
+	if (anchor->m_name != NULL)
+		_zfree(anchor->m_name, "seal.cpp", 7553);
+
+	anchor->m_name = NULL;
+
+	if (name != NULL)
+		anchor->m_name = _zstrdup(name, "seal.cpp", 7558);
+}
+
+/* port: Apps/FTS/game/thezoom.cpp (no header declares it) */
+void SeeFarther(bool on, float dist);
+
+/* port: what ends a player's view, inline in the destructor (0x296b84 (s2)) and in OnDeath (0x28d0ac (s2)): no lens effect,
+ * night vision or binoculars, no heartbeat, rumble, weapon timer or zoom. Apps' SetLensEffect(1) (0x4b4a10 (s2), after SeeFarther) is
+ * not written yet */
+void CZSealBody::ResetPlayerView(CSealCtrl *control)
+{
+	m_kit.Apply_LensEffects(false, NULL);
+	m_kit.NVG_Enabled(false);
+	m_kit.Binocs_Enabled(false);
+	SeeFarther(false, 0.0f);
+
+	if (m_heartbeat_sndisnt != NULL)
+	{
+		m_heartbeat_sndisnt->Stop();
+		CSndInstance::ReleaseSoundInstance(m_heartbeat_sndisnt);
+		m_heartbeat_sndisnt = NULL;
+		m_heartbeat_curindex = -1;
+	}
+
+	control->StopRumbler();
+	CZWeapon::ClearTimer();
+	m_iszooming = false;
+	SetCurZoomState((ZOOMSTATE)0);
+	appCamera->SetZoom(1.0f);
+}
+
+/* port: the two questions of AdvancePiggyBack and RetreatPiggyBack, inline in the ELF: the seal of an entity unless he is a
+ * spectator, and whether the camera may go to him: alive or the player, for a spectator anyone; with own_team one of a common
+ * team bit who is no escortee */
+static CZSealBody *PiggyBackSeal(CEntity *entity)
+{
+	CZSealBody *seal = SealOfEntity(entity);
+	return seal != NULL && theNetwork.m_bNetwork && CZPersonaState::IsSpectator(seal) ? NULL : seal;
+}
+
+static bool PiggyBackTarget(CZSealBody *body, CZSealBody *seal, CZSealBody *player, bool own_team)
+{
+	if (!seal->m_isAlive && seal != player && !(theNetwork.m_bNetwork && CZPersonaState::IsSpectator(player)))
+		return false;
+
+	return !own_team || ((body->m_team & seal->m_team) != 0 && (seal->m_team & 0x20000) == 0);
+}
 
 /* port: zdb::IntersectStruct::GetMaxRegionShift 0x2553c0 (static, emitted in this unit; not
  * declared in the port): the index of the highest set region bit (0 for none) */
@@ -250,9 +344,10 @@ static u32 MaxRegionShift(u32 regions)
 }
 
 /* @socom-skeleton stub m_heartbeat_sound__10CZSealBody */
+/* s2_proto 0x5bccf0: deviating; compiler only; without values now, in .bss */
 CSnd *CZSealBody::m_heartbeat_sound[3] = {NULL, NULL, NULL};
 
-/* s2_proto 0x5595b0: new; ReInitDatabaseHandles sets the four; Tick and SetCurZoomState (part 3) will play them */
+/* new in SOCOM 2, 0x5595b0 (s2): ReInitDatabaseHandles sets the four; Tick and SetCurZoomState play them */
 CSnd *CZSealBody::m_ladder_slide_sound;
 /* s2_proto 0x5595b4: new */
 CSndInstance *CZSealBody::m_ladder_slide_sndinst;
@@ -262,6 +357,7 @@ CSnd *CZSealBody::m_nvg_on_sound;
 CSnd *CZSealBody::m_nvg_off_sound;
 
 /* @socom-skeleton stub stoppedV__10CZSealBody */
+/* s2_proto 0x51e900: deviating; compiler only; other constants stand behind it */
 const float CZSealBody::stoppedV = 0.0299999994f /* 0x3cf5c28f */;
 
 /* port: turnV__10CZSealBody (0x450d20, 4 bytes 0x3ccccccd) has no source owner yet; kept
@@ -269,9 +365,15 @@ const float CZSealBody::stoppedV = 0.0299999994f /* 0x3cf5c28f */;
 const float CZSealBody::turnV = 0.0250000004f /* 0x3ccccccd */;
 
 /* @socom-skeleton stub m_renderShadow__10CZSealBody */
+/* s2_proto: removed; the object of 0x48c9ac (release) is the next one */
+
+/* s2_proto 0x557f24: new; the same object */
 unsigned char CZSealBody::m_renderShadow = 1;
 
 /* @socom-skeleton stub velocityFactor */
+/* s2_proto: removed; the object of 0x48c9b0 (release) is the next one */
+
+/* s2_proto 0x557f48: new; the same object */
 float velocityFactor = 1.0f;
 
 /* @socom-skeleton stub m_allow_friendly_fire__10CZSealBody */
@@ -287,6 +389,7 @@ unsigned char CZSealBody::m_delayed_footbomb_creation;
 CSndInstance *CZSealBody::m_heartbeat_sndisnt;
 
 /* @socom-skeleton stub m_heartbeat_curindex__10CZSealBody */
+/* s2_proto 0x5595ac: deviating; compiler only; its place */
 int CZSealBody::m_heartbeat_curindex;
 
 /* @socom-skeleton stub player___10CZSealBody */
@@ -302,259 +405,410 @@ int CZSealBody::m_aim_anims[3];
 float CZSealBody::m_delayed_footbomb_creation_pos[3];
 
 /* @socom-skeleton stub m_compass__10CZSealBody */
+/* s2_proto 0x5bcce0: deviating; compiler only; only the size is not proven */
 CCompass CZSealBody::m_compass;
 
 /* @socom-skeleton stub dilr00__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51ea30 (release) is the next one */
+
+/* s2_proto 0x5bcd10: new; the same object; its destructor's record is 0x5bcd00 (was 0x51ea20 (release)) */
 namespace {
 zdb::DiIntersect dilr00(16); /* the seal chords (__sinit_seal.cpp: DiIntersect(16) each; was uchar[72]) */
 }
 
 /* @socom-skeleton stub dilr01__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51ea90 (release) is the next one */
+
+/* s2_proto 0x5bcd70: new; the same object; its destructor's record is 0x5bcd58 (was 0x51ea78 (release)) */
 namespace {
 zdb::DiIntersect dilr01(16);
 }
 
 /* @socom-skeleton stub dilr02__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51eaf0 (release) is the next one */
+
+/* s2_proto 0x5bcdd0: new; the same object; its destructor's record is 0x5bcdb8 (was 0x51ead8 (release)) */
 namespace {
 zdb::DiIntersect dilr02(16);
 }
 
 /* @socom-skeleton stub dilr03__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51eb50 (release) is the next one */
+
+/* s2_proto 0x5bce30: new; the same object; its destructor's record is 0x5bce18 (was 0x51eb38 (release)) */
 namespace {
 zdb::DiIntersect dilr03(16);
 }
 
 /* @socom-skeleton stub dilr04__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51ebb0 (release) is the next one */
+
+/* s2_proto 0x5bce90: new; the same object; its destructor's record is 0x5bce78 (was 0x51eb98 (release)) */
 namespace {
 zdb::DiIntersect dilr04(16);
 }
 
 /* @socom-skeleton stub dilr05__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51ec10 (release) is the next one */
+
+/* s2_proto 0x5bcef0: new; the same object; its destructor's record is 0x5bced8 (was 0x51ebf8 (release)) */
 namespace {
 zdb::DiIntersect dilr05(16);
 }
 
 /* @socom-skeleton stub dilr06__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51ec70 (release) is the next one */
+
+/* s2_proto 0x5bcf50: new; the same object; its destructor's record is 0x5bcf38 (was 0x51ec58 (release)) */
 namespace {
 zdb::DiIntersect dilr06(16);
 }
 
 /* @socom-skeleton stub dilr07__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51ecd0 (release) is the next one */
+
+/* s2_proto 0x5bcfb0: new; the same object; its destructor's record is 0x5bcf98 (was 0x51ecb8 (release)) */
 namespace {
 zdb::DiIntersect dilr07(16);
 }
 
 /* @socom-skeleton stub dilr08__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51ed30 (release) is the next one */
+
+/* s2_proto 0x5bd010: new; the same object; its destructor's record is 0x5bcff8 (was 0x51ed18 (release)) */
 namespace {
 zdb::DiIntersect dilr08(16);
 }
 
 /* @socom-skeleton stub dilr09__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51ed90 (release) is the next one */
+
+/* s2_proto 0x5bd070: new; the same object; its destructor's record is 0x5bd058 (was 0x51ed78 (release)) */
 namespace {
 zdb::DiIntersect dilr09(16);
 }
 
 /* @socom-skeleton stub dilr10__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51edf0 (release) is the next one */
+
+/* s2_proto 0x5bd0d0: new; the same object; its destructor's record is 0x5bd0b8 (was 0x51edd8 (release)) */
 namespace {
 zdb::DiIntersect dilr10(16);
 }
 
 /* @socom-skeleton stub dilr11__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51ee50 (release) is the next one */
+
+/* s2_proto 0x5bd130: new; the same object; its destructor's record is 0x5bd118 (was 0x51ee38 (release)) */
 namespace {
 zdb::DiIntersect dilr11(16);
 }
 
 /* @socom-skeleton stub dilr12__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51eeb0 (release) is the next one */
+
+/* s2_proto 0x5bd190: new; the same object; its destructor's record is 0x5bd178 (was 0x51ee98 (release)) */
 namespace {
 zdb::DiIntersect dilr12(16);
 }
 
 /* @socom-skeleton stub dilr13__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51ef10 (release) is the next one */
+
+/* s2_proto 0x5bd1f0: new; the same object; its destructor's record is 0x5bd1d8 (was 0x51eef8 (release)) */
 namespace {
 zdb::DiIntersect dilr13(16);
 }
 
 /* @socom-skeleton stub dilr14__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51ef70 (release) is the next one */
+
+/* s2_proto 0x5bd250: new; the same object; its destructor's record is 0x5bd238 (was 0x51ef58 (release)) */
 namespace {
 zdb::DiIntersect dilr14(16);
 }
 
 /* @socom-skeleton stub dilr15__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51efd0 (release) is the next one */
+
+/* s2_proto 0x5bd2b0: new; the same object; its destructor's record is 0x5bd298 (was 0x51efb8 (release)) */
 namespace {
 zdb::DiIntersect dilr15(16);
 }
 
 /* @socom-skeleton stub dilr16__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f030 (release) is the next one */
+
+/* s2_proto 0x5bd310: new; the same object; its destructor's record is 0x5bd2f8 (was 0x51f018 (release)) */
 namespace {
 zdb::DiIntersect dilr16(16);
 }
 
 /* @socom-skeleton stub dilr17__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f090 (release) is the next one */
+
+/* s2_proto 0x5bd370: new; the same object; its destructor's record is 0x5bd358 (was 0x51f078 (release)) */
 namespace {
 zdb::DiIntersect dilr17(16);
 }
 
 /* @socom-skeleton stub dilr18__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f0f0 (release) is the next one */
+
+/* s2_proto 0x5bd3d0: new; the same object; its destructor's record is 0x5bd3b8 (was 0x51f0d8 (release)) */
 namespace {
 zdb::DiIntersect dilr18(16);
 }
 
 /* @socom-skeleton stub dilr19__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f150 (release) is the next one */
+
+/* s2_proto 0x5bd430: new; the same object; its destructor's record is 0x5bd418 (was 0x51f138 (release)) */
 namespace {
 zdb::DiIntersect dilr19(16);
 }
 
 /* @socom-skeleton stub dilr20__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f1b0 (release) is the next one */
+
+/* s2_proto 0x5bd490: new; the same object; its destructor's record is 0x5bd478 (was 0x51f198 (release)) */
 namespace {
 zdb::DiIntersect dilr20(16);
 }
 
 /* @socom-skeleton stub dilr21__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f210 (release) is the next one */
+
+/* s2_proto 0x5bd4f0: new; the same object; its destructor's record is 0x5bd4d8 (was 0x51f1f8 (release)) */
 namespace {
 zdb::DiIntersect dilr21(16);
 }
 
 /* @socom-skeleton stub dilr22__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f270 (release) is the next one */
+
+/* s2_proto 0x5bd550: new; the same object; its destructor's record is 0x5bd538 (was 0x51f258 (release)) */
 namespace {
 zdb::DiIntersect dilr22(16);
 }
 
 /* @socom-skeleton stub dilr23__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f2d0 (release) is the next one */
+
+/* s2_proto 0x5bd5b0: new; the same object; its destructor's record is 0x5bd598 (was 0x51f2b8 (release)) */
 namespace {
 zdb::DiIntersect dilr23(16);
 }
 
 /* @socom-skeleton stub dilr24__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f330 (release) is the next one */
+
+/* s2_proto 0x5bd610: new; the same object; its destructor's record is 0x5bd5f8 (was 0x51f318 (release)) */
 namespace {
 zdb::DiIntersect dilr24(16);
 }
 
 /* @socom-skeleton stub dilr25__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f390 (release) is the next one */
+
+/* s2_proto 0x5bd670: new; the same object; its destructor's record is 0x5bd658 (was 0x51f378 (release)) */
 namespace {
 zdb::DiIntersect dilr25(16);
 }
 
 /* @socom-skeleton stub dilr26__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f3f0 (release) is the next one */
+
+/* s2_proto 0x5bd6d0: new; the same object; its destructor's record is 0x5bd6b8 (was 0x51f3d8 (release)) */
 namespace {
 zdb::DiIntersect dilr26(16);
 }
 
 /* @socom-skeleton stub dilr27__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f450 (release) is the next one */
+
+/* s2_proto 0x5bd730: new; the same object; its destructor's record is 0x5bd718 (was 0x51f438 (release)) */
 namespace {
 zdb::DiIntersect dilr27(16);
 }
 
 /* @socom-skeleton stub dilr28__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f4b0 (release) is the next one */
+
+/* s2_proto 0x5bd790: new; the same object; its destructor's record is 0x5bd778 (was 0x51f498 (release)) */
 namespace {
 zdb::DiIntersect dilr28(16);
 }
 
 /* @socom-skeleton stub dilr29__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f510 (release) is the next one */
+
+/* s2_proto 0x5bd7f0: new; the same object; its destructor's record is 0x5bd7d8 (was 0x51f4f8 (release)) */
 namespace {
 zdb::DiIntersect dilr29(16);
 }
 
 /* @socom-skeleton stub dilr30__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f570 (release) is the next one */
+
+/* s2_proto 0x5bd850: new; the same object; its destructor's record is 0x5bd838 (was 0x51f558 (release)) */
 namespace {
 zdb::DiIntersect dilr30(16);
 }
 
 /* @socom-skeleton stub dilr31__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f5d0 (release) is the next one */
+
+/* s2_proto 0x5bd8b0: new; the same object; its destructor's record is 0x5bd898 (was 0x51f5b8 (release)) */
 namespace {
 zdb::DiIntersect dilr31(16);
 }
 
 /* @socom-skeleton stub dilr32__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f630 (release) is the next one */
+
+/* s2_proto 0x5bd910: new; the same object; its destructor's record is 0x5bd8f8 (was 0x51f618 (release)) */
 namespace {
 zdb::DiIntersect dilr32(16);
 }
 
 /* @socom-skeleton stub dilr33__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f690 (release) is the next one */
+
+/* s2_proto 0x5bd970: new; the same object; its destructor's record is 0x5bd958 (was 0x51f678 (release)) */
 namespace {
 zdb::DiIntersect dilr33(16);
 }
 
 /* @socom-skeleton stub dilr34__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f6f0 (release) is the next one */
+
+/* s2_proto 0x5bd9d0: new; the same object; its destructor's record is 0x5bd9b8 (was 0x51f6d8 (release)) */
 namespace {
 zdb::DiIntersect dilr34(16);
 }
 
 /* @socom-skeleton stub dilr35__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f750 (release) is the next one */
+
+/* s2_proto 0x5bda30: new; the same object; its destructor's record is 0x5bda18 (was 0x51f738 (release)) */
 namespace {
 zdb::DiIntersect dilr35(16);
 }
 
 /* @socom-skeleton stub dilr36__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f7b0 (release) is the next one */
+
+/* s2_proto 0x5bda90: new; the same object; its destructor's record is 0x5bda78 (was 0x51f798 (release)) */
 namespace {
 zdb::DiIntersect dilr36(16);
 }
 
 /* @socom-skeleton stub dilr37__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f810 (release) is the next one */
+
+/* s2_proto 0x5bdaf0: new; the same object; its destructor's record is 0x5bdad8 (was 0x51f7f8 (release)) */
 namespace {
 zdb::DiIntersect dilr37(16);
 }
 
 /* @socom-skeleton stub dilr38__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f870 (release) is the next one */
+
+/* s2_proto 0x5bdb50: new; the same object; its destructor's record is 0x5bdb38 (was 0x51f858 (release)) */
 namespace {
 zdb::DiIntersect dilr38(16);
 }
 
 /* @socom-skeleton stub dilr39__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f8d0 (release) is the next one */
+
+/* s2_proto 0x5bdbb0: new; the same object; its destructor's record is 0x5bdb98 (was 0x51f8b8 (release)) */
 namespace {
 zdb::DiIntersect dilr39(16);
 }
 
 /* @socom-skeleton stub dilr40__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f930 (release) is the next one */
+
+/* s2_proto 0x5bdc10: new; the same object; its destructor's record is 0x5bdbf8 (was 0x51f918 (release)) */
 namespace {
 zdb::DiIntersect dilr40(16);
 }
 
 /* @socom-skeleton stub dilr41__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f990 (release) is the next one */
+
+/* s2_proto 0x5bdc70: new; the same object; its destructor's record is 0x5bdc58 (was 0x51f978 (release)) */
 namespace {
 zdb::DiIntersect dilr41(16);
 }
 
 /* @socom-skeleton stub dilr42__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51f9f0 (release) is the next one */
+
+/* s2_proto 0x5bdcd0: new; the same object; its destructor's record is 0x5bdcb8 (was 0x51f9d8 (release)) */
 namespace {
 zdb::DiIntersect dilr42(16);
 }
 
 /* @socom-skeleton stub dilr43__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51fa50 (release) is the next one */
+
+/* s2_proto 0x5bdd30: new; the same object; its destructor's record is 0x5bdd18 (was 0x51fa38 (release)) */
 namespace {
 zdb::DiIntersect dilr43(16);
 }
 
 /* @socom-skeleton stub dilr44__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51fab0 (release) is the next one */
+
+/* s2_proto 0x5bdd90: new; the same object; its destructor's record is 0x5bdd78 (was 0x51fa98 (release)) */
 namespace {
 zdb::DiIntersect dilr44(16);
 }
 
 /* @socom-skeleton stub dilr45__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51fb10 (release) is the next one */
+
+/* s2_proto 0x5bddf0: new; the same object; its destructor's record is 0x5bddd8 (was 0x51faf8 (release)) */
 namespace {
 zdb::DiIntersect dilr45(16);
 }
 
 /* @socom-skeleton stub dilr46__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51fb70 (release) is the next one */
+
+/* s2_proto 0x5bde50: new; the same object; its destructor's record is 0x5bde38 (was 0x51fb58 (release)) */
 namespace {
 zdb::DiIntersect dilr46(16);
 }
 
 /* @socom-skeleton stub dilr47__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51fbd0 (release) is the next one */
+
+/* s2_proto 0x5bdeb0: new; the same object; its destructor's record is 0x5bde98 (was 0x51fbb8 (release)) */
 namespace {
 zdb::DiIntersect dilr47(16);
 }
 
 /* @socom-skeleton stub dilr48__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51fc30 (release) is the next one */
+
+/* s2_proto 0x5bdf10: new; the same object; its destructor's record is 0x5bdef8 (was 0x51fc18 (release)) */
 namespace {
 zdb::DiIntersect dilr48(16);
 }
 
 /* @socom-skeleton stub dilr49__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x51fc90 (release) is the next one */
+
+/* s2_proto 0x5bdf70: new; the same object; its destructor's record is 0x5bdf58 (was 0x51fc78 (release)) */
 namespace {
 zdb::DiIntersect dilr49(16);
 }
 
-/* port: no skeleton stub - dilr 0x43a2a0 (.data): the 50 chord DIs by index */
+/* port: no skeleton stub - dilr 0x43a2a0 (.data), 0x44b0b0 (release), 0x50ad80 (s2): the 50 chord DIs by index */
 namespace {
 zdb::DiIntersect* dilr[50] = {
 	&dilr00, &dilr01, &dilr02, &dilr03, &dilr04, &dilr05, &dilr06, &dilr07, &dilr08, &dilr09,
@@ -572,14 +826,64 @@ static struct { zdb::IntersectStruct* hit; int chord; } l_int[64]; /* 512 bytes:
  * (0x254798 (release)). name: the user's decision, row M162 */
 static CPnt3D root_up;
 
+/* the sizes and the constants of the collisions and the wall chords; guesses: the names */
+/* s2_proto 0x557f5c: new */
+static float stand_radius = 6.0f;
+/* s2_proto 0x557f60: new */
+static float prone_radius = 8.0f;
+/* s2_proto 0x557f64: new; also the crouched cylinder's height in GetCollideCylinder */
+static float crouch_radius = 7.0f;
+/* s2_proto 0x557f68: new */
+static float prone_height = 6.0f;
+/* s2_proto 0x557f6c: new */
+static float crouch_height = 15.0f;
+/* s2_proto 0x557f70: new */
+static float stand_height = 19.1000004f /* 0x4198cccd */;
+/* release 0x48d990: new; this function-local static */
+/* release 0x48d994: new; its guard (lb 0x259ec8, sb 0x259ed8 (release)) */
+/* s2_proto 0x557f74: new; two AI seals in CollidePlayers; no guard, set in the image */
+static float ai_radius_scale = 0.600000024f /* 0x3f19999a */;
+/* s2_proto 0x557f78: new; ResolveCollision: the share of the speed along the contact given back */
+static float collide_restitution = 0.7f /* 0x3f333333 */;
+/* s2_proto 0x557f7c: new; the weight of an AI seal */
+static float ai_mass = 1.0f;
+/* s2_proto 0x557f80: new; any other seal's */
+static float others_mass = 2.5f;
+/* s2_proto 0x557f84: new; the speed across the contact grows by it */
+static float collide_slide = 1.60000005f /* 0x3fcccccd */;
+/* s2_proto 0x557f88: new; GetCollideCylinder: a firing seal's radius, times 1; a whole number */
+static int firing_scale = 1;
+/* s2_proto 0x5595c4: new; the fire anim's weight above which it is taken; a whole number */
+static int firing_threshold;
+/* s2_proto 0x557f8c: new */
+static float collide_min_move_sq = 0.010000001f /* 0x3c23d70b */;
+/* s2_proto 0x557f90: new; two AI seals in CollideSeals, on the squared distance */
+static float collide_ai_scale = 0.65f /* 0x3f266666 */;
+/* s2_proto 0x557f94: new; CollideAll's passes */
+static int collide_passes = 2;
+/* s2_proto 0x557f98: new; ApplyFootPlant: the anim's place round which the right foot stands */
+static float footplant_middle = 0.65f /* 0x3f266666 */;
+/* s2_proto 0x557f9c: new */
+static float footplant_range = 0.2499f /* 0x3e7fe5c9 */;
+/* s2_proto 0x5595fc: new; bit 0 (with the same bit of the controller's m_unk_270): the computer's seals look for walls with chords; all bits set by seal_ai.cpp's start-up code (0x54c898 (s2)), so the object is that file's; nothing changes it */
+u32 ai_wall_chords = 0xffffffff;
+/* s2_proto 0x557f4c: new; UpdateAiEvent: a seal's least noise (a range) */
+static float noise_min = 0.00999999978f /* 0x3c23d70a */;
+/* s2_proto 0x557f50: new; and the greatest */
+static float noise_max = 150.0f;
+/* s2_proto 0x557f54: new; one over the speed that makes it */
+static float noise_speed_scale = 0.0153846154f /* 0x3c7c0fc1 */;
+/* s2_proto 0x557f58: new; its share on the quietest ground */
+static float noise_material = 0.200000003f /* 0x3e4ccccd */;
+
 /* @socom-skeleton body SealInitCharacterDynamics__Fv */
 void SealInitCharacterDynamics()
 {
-    /* 0x258ec0: the file is only read while the dynamics are not loaded, from data/common
-     * (which becomes zrdr_read's current path). (was: read every time, with no path) */
+    /* 0x258ec0: the file is only read while the dynamics are not loaded, from data/common/zrdr
+     * ((s2); data/common before). (was: read every time, with no path) */
     if (!theCharacterDynamics.m_loaded)
     {
-        CRdrFile* dynamics = zrdr_read("dynamics.rdr", "data/common", 0);
+        CRdrFile* dynamics = zrdr_read("dynamics.rdr", "data/common/zrdr", 0);
 
         if (dynamics != NULL)
         {
@@ -595,15 +899,17 @@ void SealInitCharacterDynamics()
 
 /* @socom-skeleton body __ct__10CZSealBodyFPQ23zdb5CNodeP14CCharacterType */
 /* release 0x25d5e0: deviating; the release's new members set (m_crouch_to_stand, the concealment cache, m_action_anim / m_zoom_anim, m_pose_blend_wt, m_death_ticks, m_ladder_id 0xffff); the killer ids 255 (none) and the killer weapon -1; no vote members; the fixed character box -12..12 x 0..20 x -14..14 (was -10..10 x -2..20 x -10..10); m_projectiledi is a new 64-entry DiIntersect at the end (was deleted there) */
+/* s2_proto 0x2974a0: deviating; the skeleton is "skel_root" only; bodyPartMax body parts, their positions taken from the nodes (InitPartPositions); no grenade part, a launcher's at the upper spine; health and armour copied from the character's three blocks; SOCOM 2's new members set, those of the look, the fire and the crouch by their own constructors */
 CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT_TYPE_SEAL, node), CBody(), pa_di(8)
 {
 	/* 0x2577d0: the seal's state, kit and body parts from the instance's skeleton
-	 * (seal_body or skel_root), its weapons and sequences, the animation setup, then
+	 * (skel_root), its weapons and sequences, the animation setup, then
 	 * (when that succeeds) collision, health and the rest. A node without a skeleton
 	 * ends the program (exit(-1), ELF quirk kept). */
+	m_fade_pending = 0; /* 0x2974e0 (s2) */
+	m_fade_priority = 0;
 	m_MaxFollowerDistance = 0;
 	m_MaxFollowerDistanceNext = 0;
-	m_num_followers = 0;
 	m_crouch_to_stand = 0; /* 0x25d654 (release) */
 	m_desiredState = SEAL_STATE::stateStand;
 	m_desiredPeek = SEAL_PEEK::PEEK_NONE; /* 0x2578d0 stores 2 */
@@ -627,21 +933,26 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	m_accuracy.FactorY = 0.0f;
 	m_sealEx.m_seal = this;
 	m_camera = NULL;
+	m_footL = CPnt3D::zero;
+	m_footR = CPnt3D::zero;
 	m_advance_camera = false;
 	m_retreat_camera = false;
 	m_needs_respawn = false;
-	m_mounted = NULL; /* SOCOM 2 (zInput: CRemoteCtrl::PreTick reads it) */
 	m_fling_from = CPnt3D::zero; /* SOCOM 2 (0x29775c (s2)) */
 	m_fling_damage = 0.0f;
 	m_fling_radius = 0.0f;
 	m_do_drop_weapons = true;
-	m_recreated = false; /* SOCOM 2 (0x297e5c (s2)): CZKit::FirstTickSetup reads it; ReCreate sets it after this */
 	m_inAirHorizVel = CPnt3D::zero;
 	m_aim_dir = CPnt3D::unit_nz;
 	m_aim_goal = CPnt3D::unit_nz;
 	m_action_available_mask = 0;
 	m_action_selection_mask = 0;
 	m_action_display_on = false;
+	m_action_wait = 0;
+	m_num_followers = 0; /* 0x297840 (s2) */
+	m_input_hold = 0;
+	m_reticle_distSq = 100000.0f; /* the reticule is on nothing near (BitmapReticule::UpdateColor) */
+	m_anim_variant = 0;
 	m_concealment_frame = 0; /* 0x25d960 (release) */
 	m_concealment = 0.0f;
 	m_formation_clock = 0;
@@ -661,8 +972,7 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	m_interpolate_animations = 0;
 	m_lean_into_turns = 0;
 	m_do_weapon_recoil = 0;
-	m_check_player_collision = 0;
-	m_can_be_pushed = 0;
+	m_slide_descent = 0.0f; /* the ELF leaves it too: HandleSliding would land him with it in his first frame */
 #endif
 	CBody::BodySetState(0); /* 0x257bc8 calls CBody's, not CZSealBody's */
 	m_kit.Init();
@@ -690,18 +1000,15 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	m_adrenaline->m_goal = 0.0f;
 	m_adrenaline->m_value = 1.0f;
 
-	zdb::CNode* skeleton = node->FindChild("seal_body", true);
-
-	if (skeleton == NULL)
-		skeleton = node->FindChild("skel_root", true);
+	zdb::CNode* skeleton = node->FindChild("skel_root", true);
 
 	if (skeleton == NULL)
 	{
-		SOCOM_PORT_TRACE("SEAL: %s has no seal_body or skel_root node; exit(-1)", node->m_name);
+		SOCOM_PORT_TRACE("SEAL: %s has no skel_root node; exit(-1)", node->m_name);
 		exit(-1);
 	}
 
-	m_body_parts.resize(32, NULL);
+	m_body_parts.resize(bodyPartMax, NULL);
 	BodySetup(skeleton, NULL);
 	m_root = FindPart("skel_root");
 	m_lfoot = FindPart("lfoot");
@@ -733,6 +1040,8 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	m_leyeball = NULL;
 	m_reyeball = NULL;
 
+	InitPartPositions(); /* 0x297bf0 (s2) */
+
 	for (s32 i = 0; i < 5; i++)
 	{
 		m_weapons[i].m_part = NULL;
@@ -740,13 +1049,17 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	}
 
 	m_item = SEAL_ITEM::itemRifle;
+	m_weapon_state = 2;
 	AddWeapon(SEAL_ITEM::itemRifle);
 	AddWeapon(SEAL_ITEM::itemPistol);
-	AddWeapon(SEAL_ITEM::itemThrowable);
-	m_rifle = FindPart("rifle");
-	m_pistol = FindPart("pistol");
-	m_grenade = FindPart("grenade");
-	m_weapon_state = 2;
+	m_rifle = m_weapons[(int)SEAL_ITEM::itemRifle].m_part;
+	m_pistol = m_weapons[(int)SEAL_ITEM::itemPistol].m_part;
+
+	/* 0x297c34 (s2): the launcher's part is none of the body's parts */
+	zdb::CNode* launcher = new zdb::CNode();
+	m_deallocList.insert(m_deallocList.end(), launcher);
+	launcher->SetName("launcher");
+	m_weapons[(int)SEAL_ITEM::itemLauncher].m_part = NewBodyPart(launcher, m_spinehi);
 
 	zdb::CNode* weapon = new zdb::CNode();
 	m_deallocList.insert(m_deallocList.end(), weapon);
@@ -776,10 +1089,12 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	WepWaitOn();
 	m_am_stunned = false;
 	m_carry = NULL;
-	m_take_snapshot = true;
+	m_mounted = NULL;
+	m_recreated = false; /* 0x297e5c (s2): CZKit::FirstTickSetup reads it; ReCreate sets it after this */
 	m_skel_root = CPnt3D::zero;
 	m_was_turning = false;
 	m_animset = NULL;
+	m_prev_animset = NULL;
 	m_action_anim = NULL; /* 0x25e2b4 (release) */
 	m_zoom_anim = NULL;
 
@@ -839,43 +1154,19 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	SetWepHit(NULL);
 	m_health = 1.0f;
 
-	for (s32 i = 0; i < 6; i++)
-		m_armor[i] = 0.0f;
-
-	/* 0x2586f0: DAMAGE_LOCATION values 0 head, 3 body, 1 right arm, 2 left arm, 5 left
-	 * leg, 4 right leg. Armour only goes up (SOCOM 1's SetArmor, inlined) */
-	auto RaiseArmor = [this](DAMAGE_LOCATION location, f32 armor)
-	{
-		if (m_armor[(u8)location] < armor)
-			m_armor[(u8)location] = armor;
-	};
-	RaiseArmor((DAMAGE_LOCATION)0, chartype->m_healthParams.m_armor_head);
-	RaiseArmor((DAMAGE_LOCATION)3, chartype->m_healthParams.m_armor_body);
-	RaiseArmor((DAMAGE_LOCATION)1, chartype->m_healthParams.m_armor_rarm);
-	RaiseArmor((DAMAGE_LOCATION)2, chartype->m_healthParams.m_armor_larm);
-	RaiseArmor((DAMAGE_LOCATION)5, chartype->m_healthParams.m_armor_lleg);
-	RaiseArmor((DAMAGE_LOCATION)4, chartype->m_healthParams.m_armor_rleg);
+	/* 0x298000 (s2): the three blocks of the character's health, six values each by DAMAGE_LOCATION (the health, the full
+	 * health, the armour, which is not raised but taken) */
+	memcpy(m_loc_health, &chartype->m_healthParams.m_head_health, sizeof(m_loc_health));
+	memcpy(m_loc_healthMax, &chartype->m_healthParams.m_head_healthMax, sizeof(m_loc_healthMax));
+	memcpy(m_armor, &chartype->m_healthParams.m_armor_head, sizeof(m_armor));
 
 	for (s32 i = 0; i < 7; i++)
 		m_stunval[i] = 0.0f;
 
 	m_order_flag = false;
-	m_limp = false;
 	m_isinsmoke = false;
 	m_isingas = false;
 	m_iszooming = false;
-	m_loc_health[(int)DAMAGE_LOCATION::HEAD] = chartype->m_healthParams.m_head_health;
-	m_loc_healthMax[(int)DAMAGE_LOCATION::HEAD] = chartype->m_healthParams.m_head_healthMax;
-	m_loc_health[(int)DAMAGE_LOCATION::BODY] = chartype->m_healthParams.m_body_health;
-	m_loc_healthMax[(int)DAMAGE_LOCATION::BODY] = chartype->m_healthParams.m_body_healthMax;
-	m_loc_health[(int)DAMAGE_LOCATION::LARM] = chartype->m_healthParams.m_larm_health;
-	m_loc_healthMax[(int)DAMAGE_LOCATION::LARM] = chartype->m_healthParams.m_larm_healthMax;
-	m_loc_health[(int)DAMAGE_LOCATION::RARM] = chartype->m_healthParams.m_rarm_health;
-	m_loc_healthMax[(int)DAMAGE_LOCATION::RARM] = chartype->m_healthParams.m_rarm_healthMax;
-	m_loc_health[(int)DAMAGE_LOCATION::LLEG] = chartype->m_healthParams.m_lleg_health;
-	m_loc_healthMax[(int)DAMAGE_LOCATION::LLEG] = chartype->m_healthParams.m_lleg_healthMax;
-	m_loc_health[(int)DAMAGE_LOCATION::RLEG] = chartype->m_healthParams.m_rleg_health;
-	m_loc_healthMax[(int)DAMAGE_LOCATION::RLEG] = chartype->m_healthParams.m_rleg_healthMax;
 	m_lastprojectile = NULL;
 	m_tempprojectile = NULL;
 	m_projectileintersecthandle = -1;
@@ -885,10 +1176,10 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	m_hudwashit = false;
 	m_HudUpdateViewCone = false;
 	m_movespeedmod = 1.0f;
-	m_reticle_distSq = 100000.0f; /* SOCOM 2: the reticule is on nothing near (BitmapReticule::UpdateColor) */
 	m_killer_index = 255; /* the release's "no one" (0x25e7b8 (release); was -1); HandleKiller ignores 255 */
 	m_killer_weapon_index = -1; /* 0x25e7c0 (release); the prototype left it unset */
 	m_lastkiller_id = 255; /* 0x25e7c8 (release); was -1 */
+	m_last_shooter = CEntity::invalidId;
 	m_restrainable = false;
 	m_restrained = false;
 	m_invincible = false;
@@ -908,15 +1199,23 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	m_waterdepth = 0.0f;
 	RotateHead(0.0f, 0.0f);
 	m_zoomval = 500.0f;
-	CPnt3D toe(1.09000004f /* 0x3f8b851f */, 0.0f, 0.0f);
-	PartInSpace(m_lfoot, &toe, &m_footL, NULL);
-	PartInSpace(m_rfoot, &toe, &m_footR, NULL);
+	m_climb_request.m_state = 0; /* 0x298250 (s2) */
+	m_climb_request.m_kind = 0;
+	SetRemoteState(1); /* 0x298264 (s2), inline: with what the memory held, as in the target */
+	m_remote_state_time = 0.0f;
+	CPnt3D toe(1.09000006f /* 0x3f8b851f */, 0.0f, 0.0f);
+
+	if (m_lfoot != NULL)
+		PartInSpace(m_lfoot, &toe, &m_footL, NULL);
+
+	if (m_rfoot != NULL)
+		PartInSpace(m_rfoot, &toe, &m_footR, NULL);
 	m_last_foot = 2;
 	m_throttleQuadrant = -1;
 	m_prev_throttleQuadrant = -1;
 	m_onMaterial = 0;
 	m_descent = 0.0f;
-	m_airborne = true;
+	m_airborne = false; /* 0x298380 (s2); was set */
 	m_groundNormal = CPnt3D::unit_y;
 	m_nextJumpTimer = 0.0f;
 	m_jumped = false;
@@ -931,12 +1230,13 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	m_velW = CPnt3D::zero;
 	m_skel_y_w = 0.0f;
 	m_fix_skel_y = false;
-	m_death_ticks = 0; /* 0x25eb08 (release) */
 	pre_thr_strafe = 0.0f;
 	pre_thr_fb = 0.0f;
 	pre_thr_lr = 0.0f;
 	m_prev_thr_x = 0.0f;
 	m_prev_thr_z = 0.0f;
+	m_prev_thr_lr = 0.0f; /* 0x297550 (s2) */
+	m_unk_20c_4 = 0;
 	p0_pos0_w = CPnt3D::zero;
 	p0_pos1_w = CPnt3D::zero;
 	p0_d = 0.0f;
@@ -947,11 +1247,12 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	m_belowwateranim = NULL;
 	m_inwateranim = NULL;
 	m_wateranimnode.SetName("wateranimnode");
-	m_inwater = false;
+	m_inwater = false; /* 0x298540 (s2) */
 	m_detonation_countdown = NULL;
 	m_mpbomb_anchor = NULL;
 	m_mpbase_anchor = NULL;
 	m_hostage_anchor = NULL;
+	m_hostile_anchor = NULL; /* 0x298554 (s2) */
 	m_zoomstate = (ZOOMSTATE)0; /* 0x258e10: 0, the third-person view */
 	m_zoomstate_prev = (ZOOMSTATE)-1; /* 0x258e18: -1, unknown */
 	m_zoomstate_echo = false;
@@ -972,6 +1273,7 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 
 /* @socom-skeleton body OnMissionStart__10CZSealBodyFv */
 /* release 0x25d5a0: deviating; source unchanged; m_kit at +0x530 (was +0x520) */
+/* s2_proto 0x297460: deviating; compiler only; the kit's place */
 void CZSealBody::OnMissionStart()
 {
 	/* 0x257790: the kit's mission-start setup (armor, ammo load), then the controller */
@@ -980,13 +1282,12 @@ void CZSealBody::OnMissionStart()
 }
 
 /* @socom-skeleton body OnMissionEnd__10CZSealBodyFv */
+/* s2_proto 0x297420: deviating; the id is not tested, DestroyNetPickups does it */
 void CZSealBody::OnMissionEnd()
 {
-	/* 0x257740: a seal with an id drops its network pickups; then its controller's
+	/* 0x257740: the network pickups of the seal's id go; then its controller's
 	 * OnMissionEnd (vtable +0x60) */
-	if (m_id != CEntity::invalidId)
-		CPickup::DestroyNetPickups(m_id);
-
+	CPickup::DestroyNetPickups(m_id);
 	static_cast<CSealCtrl *>(m_control)->OnMissionEnd();
 }
 
@@ -999,26 +1300,30 @@ void CZSealBody::OnRecycleEntity(CEntity *entity)
 }
 
 /* @socom-skeleton stub GetRootPart__10CZSealBodyCFv */
+/* s2_proto 0x2973f0: deviating; compiler only; the member's place */
 CZBodyPart * CZSealBody::GetRootPart() const
 {
 	/* 0x257710 */
 	return m_root;
 }
 
-/* port: Apps/FTS/game/thezoom.cpp (no header declares it) */
-void SeeFarther(bool on, float dist);
-
 /* @socom-skeleton stub __dt__10CZSealBodyFv */
 /* release 0x25cd50: deviating; the blend overlay's anim goes back to the pool first; the ladder is released (0x297d50 (release)); player_ is cleared only when it is this seal; a player's view also stops seeing farther, its rumble stops and the zoom state and camera zoom are reset through SetCurZoomState(0) and SetZoom(1); the deleted control is cleared; CBody::PopBlend; m_action_anim cleared */
+/* s2_proto 0x296aa0: deviating; off the turret and out of the gear first; the hostile anchor goes too; the parts of all five weapons and m_weapon are deleted here and their numbers in the body cleared, as is every part numbered bodyPartMax or higher (-1 too, which is never freed); the pointers to the parts cleared; the motion reference points are gone */
 CZSealBody::~CZSealBody()
 {
 	/* the release first returns the blend overlay's anim to the pool and clears the
 	 * overlay when it holds a live anim (CBody::ClearBlendOverlay's body inline, under that
 	 * test, 0x25cd8c (release)) */
+	if (m_mounted)
+		DismountTurret(false); /* 0x296af0 (s2) */
+
 	if (m_overlay.m_anim != NULL && m_overlay.m_anim->m_anim != NULL)
 	{
 		ClearBlendOverlay();
 	}
+
+	ResetGear(); /* 0x296b38 (s2) */
 
 	/* 0x256fe0 (CEntity::RemoveAll): a carried seal is let go; the player template is
 	 * forgotten; the player's lens effects, night vision and binoculars go off, the
@@ -1027,12 +1332,10 @@ CZSealBody::~CZSealBody()
 	 * every blend popped, the motion reference points deleted, the kit uninitialised, the
 	 * adrenaline and the three compass anchors deleted; the model node leaves the grids,
 	 * the character texture sets (clib, flib) and its parent, the camera effects node goes,
-	 * the model releases the instance and the node is deleted. The eye parts are deleted,
-	 * the rifle, pistol, grenade and weapon parts go back into their body part slots (so
-	 * CBody deletes them), the projectile DI is deleted, slots 29-31 cleared, the weapon
-	 * vector released, the character type released, the selection task freed, the AI event
-	 * released, the eight motion helpers and the weapon hit deleted, and every node of the
-	 * dealloc list deleted. The members, CBody and CEntity follow. */
+	 * the model releases the instance and the node is deleted. The eye parts, the parts of the weapons and
+	 * the weapon part are deleted and taken out of the body's parts, so CBody deletes only the
+	 * others; the projectile DI is deleted, the character type released, the selection task freed, the AI event
+	 * released and every node of the dealloc list deleted. The members, CBody and CEntity follow. */
 	if (m_carry != NULL)
 	{
 		m_carry->m_carry = NULL;
@@ -1044,26 +1347,10 @@ CZSealBody::~CZSealBody()
 	CSealCtrl* control = static_cast<CSealCtrl*>(m_control);
 
 	if (control != NULL && control->IsPlayer())
-	{
-		m_kit.Apply_LensEffects(false, NULL);
-		m_kit.NVG_Enabled(false);
-		m_kit.Binocs_Enabled(false);
-		SeeFarther(false, 0.0f); /* 0x25ce58 (release) */
+		ResetPlayerView(control); /* 0x25ce58 (release) */
 
-		if (m_heartbeat_sndisnt != NULL)
-		{
-			m_heartbeat_sndisnt->Stop();
-			CSndInstance::ReleaseSoundInstance(m_heartbeat_sndisnt);
-			m_heartbeat_sndisnt = NULL;
-			m_heartbeat_curindex = -1;
-		}
-
-		control->StopRumbler(); /* 0x25ce88 (release) */
-		CZWeapon::ClearTimer();
-		m_iszooming = false;
-		SetCurZoomState((ZOOMSTATE)0); /* 0x25ceb8 (release) */
-		appCamera->SetZoom(1.0f); /* 0x25cec8 (release) */
-	}
+	if (ftsPlayer == this)
+		ftsPlayer = NULL; /* 0x296c40 (s2) */
 
 	m_zoomstate = (ZOOMSTATE)0;
 	m_zoomstate_prev = (ZOOMSTATE)-1;
@@ -1107,12 +1394,14 @@ CZSealBody::~CZSealBody()
 	m_kit.UnInit();
 	delete m_adrenaline;
 	m_adrenaline = NULL;
-	CZSealBody::m_compass.DeleteAnchor(m_mpbomb_anchor); /* port: DeleteAnchor is declared a member; the ELF one is static */
+	CCompass::DeleteAnchor(m_mpbomb_anchor);
 	m_mpbomb_anchor = NULL;
-	CZSealBody::m_compass.DeleteAnchor(m_mpbase_anchor);
+	CCompass::DeleteAnchor(m_mpbase_anchor);
 	m_mpbase_anchor = NULL;
-	CZSealBody::m_compass.DeleteAnchor(m_hostage_anchor);
+	CCompass::DeleteAnchor(m_hostage_anchor);
 	m_hostage_anchor = NULL;
+	CCompass::DeleteAnchor(m_hostile_anchor); /* 0x296da0 (s2) */
+	m_hostile_anchor = NULL;
 
 	zdb::CNode* parent = m_node->m_parent;
 	world->m_grid->gridRemoveNodeFromGrids(m_node);
@@ -1140,34 +1429,61 @@ CZSealBody::~CZSealBody()
 	delete m_leyelid;
 	m_leyelid = NULL;
 
-	CZBodyPart* weapons[3] = { m_rifle, m_pistol, m_grenade };
+	/* 0x296ed0 (s2): the weapons' parts, whether they are in the body's list or worn as gear */
+	for (u32 i = 0; i < 5; i++)
+		delete m_weapons[i].m_part;
 
-	for (s32 i = 0; i < 3; i++)
+	m_rifle = NULL;
+	m_pistol = NULL;
+	delete m_weapon;
+	m_weapon = NULL;
+	SetPart(bodyIdRifle, NULL);
+	SetPart(bodyIdPistol, NULL);
+	SetPart(bodyIdGrenade, NULL);
+	SetPart(bodyIdWeapon, NULL);
+
+	/* the parts that are gear (their nodes and memory stay with the gear). ELF quirk kept: one numbered -1 goes too and is
+	 * never freed */
+	int index = 0;
+
+	for (std::vector<CZBodyPart*>::iterator it = m_body_parts.begin(); it != m_body_parts.end(); ++it, index++)
 	{
-		u32 id = (u32)(s32)weapons[i]->m_id; /* ELF quirk kept: no NULL test */
-
-		if (id < m_body_parts.size())
-			m_body_parts[id] = weapons[i];
+		if (*it != NULL && !((u32)(s32)(*it)->m_id < bodyPartMax))
+			SetPart(index, NULL);
 	}
 
+	m_root = NULL;
+	m_lfoot = NULL;
+	m_rfoot = NULL;
+	m_lhand = NULL;
+	m_spinelo = NULL;
+	m_rhand = NULL;
+	m_hips = NULL;
+	m_head = NULL;
+	m_neck = NULL;
+	m_spinehi = NULL;
+	m_lthigh = NULL;
+	m_rthigh = NULL;
+	m_rcalf = NULL;
+	m_rbicep = NULL;
+	m_rforearm = NULL;
+	m_lbicep = NULL;
+	m_lforearm = NULL;
+	m_lscap = NULL;
+	m_rscap = NULL;
+	m_lshoulder_wgt = NULL;
+	m_rshoulder_wgt = NULL;
+	m_lcalf = NULL;
+	m_aimnodes = NULL;
+	m_ltoe = NULL;
+	m_rtoe = NULL;
 	delete m_projectiledi; /* the release neither tests nor clears it (0x25d1bc (release)) */
-	u32 weapon = (u32)(s32)m_weapon->m_id;
-
-	if (weapon < m_body_parts.size())
-		m_body_parts[weapon] = m_weapon;
-
-	/* the parts that are gear in the aux slots (SOCOM 1: 29 to 31) */
-	for (u32 i = 0; i < m_body_parts.size(); i++)
-	{
-		if (m_body_parts[i] != NULL && (u32)(s32)m_body_parts[i]->m_id >= bodyPartMax)
-			m_body_parts[i] = NULL;
-	}
-
+	memset(m_weapons, 0, sizeof(m_weapons));
 	m_node = NULL;
 	m_charType->Release();
 
 	if (m_select != NULL)
-		_free(m_select, "seal.cpp", 801); /* prototype 786 */
+		_zfree(m_select, "seal.cpp", 857); /* prototype 786, release 801 */
 
 	m_select = NULL;
 
@@ -1184,6 +1500,7 @@ CZSealBody::~CZSealBody()
 
 /* @socom-skeleton stub AddWeapon__10CZSealBodyF9SEAL_ITEM */
 /* release 0x25cc00: deviating; source unchanged; m_item and m_weapons at the release's offsets (+0xe88, +0xfac) */
+/* s2_proto 0x296950: deviating; compiler only; the members' places */
 bool CZSealBody::AddWeapon(SEAL_ITEM item)
 {
 	/* 0x256e90: a new named node (freed with the body) as the item's weapon part: the
@@ -1217,62 +1534,37 @@ bool CZSealBody::AddWeapon(SEAL_ITEM item)
 
 /* @socom-skeleton stub UpdateStance__10CZSealBodyFv */
 /* release 0x25c990: deviating; going prone is refused when IsStanceBlocked (the wanted state falls back to the current one); IsCurrentBlend inline (compiler) */
+/* s2_proto 0x296570: deviating; the question whether is CanUpdateStance's; on the run he dives to prone */
 void CZSealBody::UpdateStance()
 {
-	/* 0x256c80 (PreTick): the wanted stance (m_desiredState: the player's TRIANGLE, the AI's
-	 * DoSetStance) is taken from a cycling top blend (flag 0x40) or during a stance transition
-	 * (stand-to-crouch, crouch-to-prone, stand-to-prone): standing from crouched or prone
-	 * (not during crouch-to-prone) Stand(1); crouching from standing or prone Crouch; prone
-	 * from standing or crouched (not during stand-to-crouch) Prone; each marks the stance
-	 * changed and sets the state (SetStance) */
-	CZBodyAnimBlend *top = m_blends.Top();
-
-	if (!(top->m_flags & 0x40) && !IsCurrentBlend(AnimType::animTypeStand2Crouch)
-		&& !IsCurrentBlend(AnimType::animTypeCrouch2Prone) && !IsCurrentBlend(AnimType::animTypeStand2Prone))
+	/* 0x296570 (s2) (PreTick): the wanted stance (m_desiredState: the player's TRIANGLE, the AI's DoSetStance) is taken when
+	 * CanUpdateStance lets it; each marks the stance changed and sets the state (SetStance) */
+	if (!CanUpdateStance((SEAL_STANCE)m_desiredState))
 		return;
-
-	s8 state = m_state;
 
 	switch ((u8)m_desiredState)
 	{
 	case 0:
-		if ((s16)m_blends.Top()->m_animType == (s16)AnimType::animTypeCrouch2Prone)
-			return;
-
-		if (state == 1 || state == 2)
-		{
-			m_stancechanged = 1;
-			Stand(1);
-			SetStance(SEAL_STATE::stateStand);
-		}
+		m_stancechanged = 1;
+		Stand(1);
+		SetStance(SEAL_STATE::stateStand);
 		break;
 
 	case 1:
-		if (state == 0 || state == 2)
-		{
-			m_stancechanged = 1;
-			Crouch();
-			SetStance(SEAL_STATE::stateCrouch);
-		}
+		m_stancechanged = 1;
+		Crouch();
+		SetStance(SEAL_STATE::stateCrouch);
 		break;
 
 	case 2:
-		if ((s16)m_blends.Top()->m_animType == (s16)AnimType::animTypeStand2Crouch)
-			return;
+		m_stancechanged = 1;
 
-		/* the release keeps the stance when going prone is blocked ahead (0x25cb44 (release)) */
-		if (m_state != 2 && IsStanceBlocked())
-		{
-			m_desiredState = (SEAL_STATE)m_state;
-			return;
-		}
-
-		if (state == 0 || state == 1)
-		{
-			m_stancechanged = 1;
+		if (CanDiveToProne())
+			DiveToProne();
+		else
 			Prone();
-			SetStance(SEAL_STATE::stateProne);
-		}
+
+		SetStance(SEAL_STATE::stateProne);
 		break;
 
 	default:
@@ -1280,30 +1572,104 @@ void CZSealBody::UpdateStance()
 	}
 }
 
+/* s2_proto 0x296690: new; UpdateStance's question, with the room to stand, crouch or lie down asked for: a wanted stance there is no room for is given up (standing up) or waits */
+bool CZSealBody::CanUpdateStance(SEAL_STANCE stance)
+{
+	/* from a cycling blend (not in the idle state) or during a change of stance. Standing up: not while it lies down from
+	 * crouching; crouched or prone, with room above (OKToStand), else the wanted stance falls back. Crouching: not while it
+	 * drops from standing to prone; not from standing with something in the way within 1.2 x the fire point's reach; from
+	 * prone with room above. Lying down: not while it crouches down, nor with something in the way, nor when it could not aim
+	 * lying (CanProneAimNow) */
+	if (m_blends.Top()->m_flags & 0x40)
+	{
+		if (m_state == 7)
+			return false;
+	}
+	else if (!IsChangingStance())
+	{
+		return false;
+	}
+
+	switch ((u8)stance)
+	{
+	case 0:
+		if (IsCurrentBlend(AnimType::animTypeCrouch2Prone))
+			return false;
+
+		if (m_state == 1 || m_state == 2)
+		{
+			if (OKToStand(this, false))
+				return true;
+
+			m_desiredState = (SEAL_STATE)m_state;
+		}
+
+		return false;
+
+	case 1:
+		if (IsCurrentBlend(AnimType::animTypeStand2Prone))
+			return false;
+
+		if (m_state != 1
+			&& IsStanceBlocked(1.20000005f /* 0x3f99999a */ * sqrtf(m_curr_firepos.x * m_curr_firepos.x + m_curr_firepos.z * m_curr_firepos.z),
+				crouch_radius, 1.20000005f /* 0x3f99999a */ * theCharacterDynamics.m_stepHeight))
+			return false;
+
+		if (!CanCrouch())
+			return false;
+
+		if (m_state == 0)
+			return true;
+
+		if (m_state == 2)
+		{
+			if (OKToStand(this, true))
+				return true;
+
+			m_desiredState = (SEAL_STATE)m_state;
+		}
+
+		return false;
+
+	case 2:
+		if (IsCurrentBlend(AnimType::animTypeStand2Crouch))
+			return false;
+
+		if (m_state != 2
+			&& IsStanceBlocked(1.39999998f /* 0x3fb33333 */ * prone_radius, prone_radius, 0.5f * theCharacterDynamics.m_stepHeight))
+			return false;
+
+		if (!CanProneAimNow())
+			return false;
+
+		return m_state == 0 || m_state == 1;
+
+	default:
+		return false;
+	}
+}
+
 /* @socom-skeleton stub UpdateLODFlags__10CZSealBodyFv */
 /* release 0x25c3f0: deviating; sleeping / snoozing AI seals skipped; only three near seals lean and recoil and three animate footsteps (new statics 0x48d924, 0x48d92c, 0x48d934 with guards 0x48d928, 0x48d930, 0x48d938); a near seal sets this body's player collision check (no player test, no flag on the targets) */
+/* s2_proto 0x296080: deviating; the seals' own collision flag is no longer set here (every entity has it from its constructor); the third static is gone; the two limits are plain statics */
 void CZSealBody::UpdateLODFlags()
 {
 	/* 0x256820 (PreTick): detail flags by distance. Each seal in the target list: rendered,
 	 * its animations interpolate (else they snap to keys), its eyes blink within 80 (250
 	 * with this body's kit zoomed), it leans into turns and recoils within 500; unrendered,
-	 * those four are off. Its footsteps animate within 500. With a player controller a
-	 * target within 80 checks player collision (off further out) and so does the player;
-	 * any other controller sets it on every target and on itself. This body, rendered,
-	 * blinks, interpolates, leans and recoils; its footsteps always animate. ELF quirks
-	 * kept: a zoomed target beyond 250 keeps its blink flag; the player's own collision
-	 * flag is never cleared here. */
+	 * those four are off. Its footsteps animate within 500 (and its feet are planted, ApplyFootPlant). This body, rendered,
+	 * blinks, interpolates, leans and recoils; its footsteps always animate. ELF quirk
+	 * kept: a zoomed target beyond 250 keeps its blink flag. */
 	/* the release (0x25c3f0 (release)): the distances are 25 x 10^2, 6.25 x 10^2 ... squared
 	 * as before (6400, 62500, 250000); a sleeping or snoozing AI seal is skipped; only the
 	 * first three near seals (function-local statics, set once) lean and recoil, and only three
-	 * animate their footsteps; a near seal sets this body's player collision check (no
-	 * IsPlayer test, the targets' own flags untouched). The three statics take the data map's
+	 * animate their footsteps. The three statics take the data map's
 	 * rows of Tick's former debug statics: 0x48d924 / 0x48d92c / 0x48d934 (release) with their
 	 * guards 0x48d928 / 0x48d930 / 0x48d938; the third (2) is not read. names: the user's decision, row M163 */
+	/* s2_proto 0x557f40: new; set in the image (no guard) */
 	static s32 max_detail_seals = 3;
+	/* s2_proto 0x557f44: new */
 	static s32 max_footstep_seals = 3;
-	static s32 max_third = 2;
-	(void)max_third;
 	const f32 blink = 6400.0f;
 	const f32 blink_zoomed = 62500.0f;
 	const f32 detail = 250000.0f;
@@ -1375,8 +1741,6 @@ void CZSealBody::UpdateLODFlags()
 			seal->m_animate_footsteps = 0;
 		}
 
-		if (distSq < blink)
-			m_check_player_collision = 1; /* the release sets it a second time for a remote seal */
 	}
 
 	if (GetNode()->Rendered())
@@ -1394,19 +1758,34 @@ namespace { extern int curChord; } /* below */
 
 /* @socom-skeleton stub PreTick__10CZSealBodyFf */
 /* release 0x25bcd0: deviating; m_am_stunned no longer cleared; the ticks a body is dead without a dead state or blend counted (m_death_ticks); the carry break resets a homing blend or detaches by the root part; a homing carry stops turn and strafe (was the crouched-carry test); off a ladder / climb-off / turn-round the ladder is released; m_wephit NULL-tested */
+/* s2_proto 0x295880: deviating; the fade's step; the end of a remote seal's death (TickRemoteState) as his death; the count of the dead ticks and its death anim are gone (OnDeath and OnWeaponHit see to it); on a turret no throttles; the slide down a ladder counts as the ladder; Rotate180 stops the step too */
 void CZSealBody::PreTick(float dT)
 {
-	/* 0x2563e0: the controller's input for the frame (a dead body runs its post-mortem tick
-	 * instead); then a dead-but-alive check, the carry distance (over 28 the carry breaks),
-	 * stance, peek and weapons, and the throttles taken from the controller (zero while
-	 * dying, stunned, in the air or picking up a buddy; carrying limits them; a ladder stops
-	 * turn and strafe; carried / carrying stop strafing; no turn when the anims cannot turn). */
-	curChord = 0; /* the frame's seal chords start over (was: PostPreTick, 0x250f30, once per frame) */
+	/* 0x295880 (s2): the controller's input for the frame (a dead body runs its post-mortem tick instead); then the carry
+	 * distance (over 28 the carry breaks), stance, peek and weapons, and the throttles taken from the controller (zero while
+	 * dying, mounted, stunned, in the air or picking up a buddy; carrying limits them; a ladder stops turn and strafe;
+	 * carried / carrying stop strafing; no turn when the anims cannot turn). */
 	m_dT = dT;
 	m_fix_skel_y = 0;
 	m_animate_me = 1;
-	/* the release no longer clears m_am_stunned here when the seal is not stunned (the
-	 * prototype's 0x256438 .. 0x256458) */
+	m_snake_jump = 0;
+
+	/* SetFade's step (the opacity is the node's) */
+	if (m_fade_pending)
+	{
+		f32 opacity = GetNode()->m_Opacity + m_fade_rate * dT;
+
+		if ((!(m_fade_rate <= 0.0f) && !(opacity < m_fade_goal)) || (m_fade_rate < 0.0f && opacity <= m_fade_goal))
+		{
+			opacity = m_fade_goal;
+			m_fade_pending = 0;
+			m_fade_priority = 0;
+		}
+
+		GetNode()->m_Opacity = opacity;
+	}
+
+	curChord = 0; /* the frame's seal chords start over (once per seal, all before the first PrePostTick) */
 
 	if (appCamera->m_entity == this)
 		UpdateLODFlags();
@@ -1416,19 +1795,18 @@ void CZSealBody::PreTick(float dT)
 	if (ctrl == NULL)
 		return;
 
-	if (m_state == 8)
+	if (m_state == 8 || m_remote_died)
 	{
 		ctrl->PostMortemPreTick(dT);
-		bool remote = m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsRemote();
 
-		if (!remote)
+		if (!IsRemoteSeal(this))
 			ctrl->TickRumbler(dT);
 
 		PostMortemPreTick(dT);
 		return;
 	}
 
-	m_unk_105d_3 = 0; /* SOCOM 2 (0x295a50 (s2)): set, the ground would not be asked for */
+	m_unk_105d_3 = 0;
 	m_doPostTick = ctrl->PreTick(dT);
 
 	if (m_state == 10 && m_carry != NULL)
@@ -1438,47 +1816,37 @@ void CZSealBody::PreTick(float dT)
 		return;
 
 	CheckClimbRequest(&m_climb_request, this);
+	TickRemoteState();
 
-	if (!m_isAlive && m_state != 8 && m_state != 10 && m_blends.Top()->m_state != 8)
-	{
-		bool flag = false;
-		m_death_ticks++; /* 0x25be80 (release) */
-
-		/* interim: the test was in WeaponHitAnim, which has none in SOCOM 2 */
-		if (!(m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsRemote() && m_death_ticks < 30))
-			WeaponHitAnim(FindRandomDeathAnim((DAMAGE_LOCATION)3, &flag), SEAL_STATE::stateDead);
-	}
-
-	CZSealBody *carry = m_carry;
-
-	if (carry != NULL)
+	if (m_carry != NULL)
 	{
 		CPnt3D d;
-		GetPosW()->Sub(carry->GetPosW(), &d);
+		m_posW.Sub(&m_carry->m_posW, &d);
 
 		if (!(d.x * d.x + d.y * d.y + d.z * d.z <= 784.0f))
 		{
-			/* the release (0x25befc .. 0x25c1d0 (release)): a homing blend on top (this seal's or
-			 * the carried one's) is reset and the carry links broken; else a body attached
-			 * by its root part detaches (the attached side cleared to its base), and with
-			 * none the side without a parent is cleared and the links broken */
+			/* a homing blend on top (this seal's or the carried one's) is reset and the carry links broken; else a body
+			 * attached by its root part detaches (the attached side cleared to its base), and with none the carried one is
+			 * cleared and the links broken */
 			if (m_blends.Top()->m_homing.m_blend != NULL)
 			{
-				m_blends.Top()->m_homing = CHoming();
+				m_blends.Top()->m_homing.Clear();
 
 				if (m_carry != NULL)
+				{
 					m_carry->m_carry = NULL;
-
-				m_carry = NULL;
+					m_carry = NULL;
+				}
 			}
 			else if (m_carry->m_blends.Top()->m_homing.m_blend != NULL)
 			{
-				m_carry->m_blends.Top()->m_homing = CHoming();
+				m_carry->m_blends.Top()->m_homing.Clear();
 
 				if (m_carry != NULL)
+				{
 					m_carry->m_carry = NULL;
-
-				m_carry = NULL;
+					m_carry = NULL;
+				}
 			}
 			else if (GetRootPart()->m_parent != NULL || m_carry->GetRootPart()->m_parent != NULL)
 			{
@@ -1509,8 +1877,7 @@ void CZSealBody::PreTick(float dT)
 		}
 	}
 
-	CZBodyAnimBlend *top = m_blends.Top();
-	bool dying = top->m_state == 8;
+	bool dying = m_blends.Top()->m_state == 8;
 
 	if (!dying)
 	{
@@ -1523,7 +1890,7 @@ void CZSealBody::PreTick(float dT)
 	pre_thr_fb = ctrl->m_throttle[0];
 	pre_thr_strafe = ctrl->m_throttle[1];
 
-	if (dying || m_am_stunned || m_state == 6 || IsCurrentBlend((AnimType)AnimTypes::BuddyCarryPickup)
+	if (dying || m_mounted != NULL || m_am_stunned || m_state == 6 || IsCurrentBlend((AnimType)AnimTypes::BuddyCarryPickup)
 		|| IsCurrentBlend((AnimType)AnimTypes::BuddyCarriedPickup))
 	{
 		pre_thr_lr = 0.0f;
@@ -1531,18 +1898,22 @@ void CZSealBody::PreTick(float dT)
 		pre_thr_strafe = 0.0f;
 	}
 
-	/* the release: while either side of a carry homes, no turning or strafing (0x25c2a0
-	 * (release)); the prototype's crouched-carry test (callback, else the carry broken) is gone */
+	/* while either side of a carry homes, no turning or strafing */
 	if (m_carry != NULL && (m_blends.Top()->m_homing.m_blend != NULL || m_carry->m_blends.Top()->m_homing.m_blend != NULL))
 	{
 		pre_thr_lr = 0.0f;
 		pre_thr_strafe = 0.0f;
 	}
 
-	/* on a ladder, climbing off it or turning round: no turn or strafe; else the ladder is
-	 * released (0x25c2e4 .. 0x25c350 (release)) */
-	if (m_state == 5 || top->m_state == 5 || IsCurrentBlend(AnimType::animTypeClimbOffLadder)
-		|| IsCurrentBlend((AnimType)AnimTypes::Rotate180))
+	/* turning round: nothing; on a ladder, climbing off it or sliding down it: no turn or strafe; else the ladder is
+	 * released */
+	if (IsCurrentBlend((AnimType)AnimTypes::Rotate180))
+	{
+		pre_thr_lr = 0.0f;
+		pre_thr_fb = 0.0f;
+		pre_thr_strafe = 0.0f;
+	}
+	else if (IsInLadderAnim(true, true, true))
 	{
 		pre_thr_lr = 0.0f;
 		pre_thr_strafe = 0.0f;
@@ -1566,6 +1937,7 @@ void CZSealBody::PreTick(float dT)
 
 /* @socom-skeleton stub Tick__10CZSealBodyFf */
 /* release 0x25b160: deviating; no debug timers, no terrain scaling of the throttles; the death-anim count cleared while alive; no time-dead count; a crouch interrupt lets the carried body go; the moving-overlay time scaled by the loop time; the pitch stick raises the adrenaline (new static 0x48d944 with its guard, in init$2815's row 0x48d940); the debug format string @7771 (0x450f30) is gone; the kit's flag gates the sniper sway; HandleWeaponIntersect (from PostComputeNextPosition) and SmoothBlendWeights (from Post) run before ComputeNextPosition */
+/* s2_proto 0x294a30: deviating; the action's wait counted down; a jump asked for starts here (was CheckDIFwd1); the end of a dive; the idle state has no case of its own, the death no second way out; crouched, a step takes the launcher from the shoulder; the anims by AnimSet::PickVariant; no turn or strafe on a ladder; the sound of the slide down it; proximity explosives and the hostile anchor ticked; HandleWeaponIntersect asks for itself and both it and the motion wait for the ground (m_unk_105d_3) */
 void CZSealBody::Tick(float dT)
 {
 	/* @socom-skeleton stub g_debug_timer$2685 */
@@ -1575,26 +1947,23 @@ void CZSealBody::Tick(float dT)
 	/* @socom-skeleton stub g_memmarker_delay$2691 */
 	/* release: removed; the memory marker's 10 s delay (0x475ce0, guard init$2692 0x475ce4) */
 	/* @socom-skeleton stub adren_incr2$2814 */
-	static float adren_incr2 = 0.100000002f /* 0x3dcccccd */; /* init$2815 */
-	/* 0x255870: after the controller's tick: the forward wall check (with the action button,
-	 * or on a cycling blend unless the wall stops the body; hanging / ladder / idle states
-	 * have their own), the ground (PostCheckDIDown) and the terrain slowdown; then the
-	 * animation state: a running interruptible anim gives way to a strong throttle (> 0.1;
-	 * a moving reload / swap continues as an overlay) or to its end (CheckAnim), a cycling
-	 * blend follows the throttles (SealAnim); the blend's time step and the blend overlay;
-	 * the turn rate from the turn throttle; the adrenaline, scope and heartbeat with a
-	 * weapon; then Tick_0 (pose) and ComputeNextPosition. port: the ELF formats the memory
-	 * marker counter into an unused local string every 10 s; left out. */
+	/* s2_proto: removed; its 0.1 is in the code */
+	/* 0x294a30 (s2): after the controller's tick: the jump and the forward wall check (with the action button, or on a cycling
+	 * blend unless the wall stops the body; hanging / ladder states have their own), the end of a dive, the ground
+	 * (PostCheckDIDown); then the animation state: a running interruptible anim gives way to a strong throttle (> 0.1; a
+	 * moving reload / swap continues as an overlay) or to its end (CheckAnim), a cycling blend follows the throttles
+	 * (SealAnim); the blend's time step and the blend overlay; the turn rate from the turn throttle; the adrenaline, scope,
+	 * heartbeat and ladder slide sound with a weapon; then Tick_0 (pose) and ComputeNextPosition */
 	m_doCZSealBodyPostTick = false;
+
+	if (!(m_action_wait <= 0.0f))
+		m_action_wait -= dT;
 
 	if (!m_doPostTick)
 		return;
 
 	if (m_delayed_footbomb_creation && CPickup::m_isOpen && CreateMPBombPickup((const CPnt3D *)m_delayed_footbomb_creation_pos, false))
 		m_delayed_footbomb_creation = 0;
-
-	/* the release has no debug timers here (the prototype's 0x2558e8 .. 0x2559a0 are gone with
-	 * their three statics) */
 
 	if (m_lastprojectile != NULL)
 		m_lastprojectile = NULL;
@@ -1604,8 +1973,6 @@ void CZSealBody::Tick(float dT)
 	if (ctrl == NULL)
 		return;
 
-	/* the release only clears the death-anim count while alive (0x25b20c (release), +0x1170);
-	 * the time dead is no longer counted here (m_TimeSpentDead removed; GetTimeDead) */
 	if (m_isAlive)
 		m_numDeathAnimsPlayed = 0;
 
@@ -1622,7 +1989,17 @@ void CZSealBody::Tick(float dT)
 	if ((top->m_flags & 0x40) == 0)
 	{
 		if (ctrl->m_action)
-			CheckDIFwd1(pre_thr_fb, pre_thr_strafe);
+		{
+			if (m_fwdhit.m_node == NULL && m_action_jump)
+			{
+				m_action_jump = 0;
+				Jump();
+			}
+			else
+			{
+				CheckDIFwd1(pre_thr_fb, pre_thr_strafe);
+			}
+		}
 	}
 	else if (m_state == 4)
 	{
@@ -1631,38 +2008,38 @@ void CZSealBody::Tick(float dT)
 	}
 	else if (m_state == 5)
 	{
-		/* SOCOM 2 (0x294b90 (s2)): only while he climbs, over the climb's blend, which a way off that runs backwards returns to */
+		/* only while he climbs, over the climb's blend, which a way off that runs backwards returns to */
 		if (IsCurrentBlend(AnimType::animTypeClimbLadder) && !PostCheckDILadder())
 		{
 			PushBlend(AnimType::animTypeClimbOffLadder, 0, false);
 			m_alt = m_node->m_matrix.m_matrix[3][1];
 		}
 	}
-	else if (m_state == 7)
+	else if (m_action_jump)
 	{
-		CPnt3D pos = *GetPosW();
-		zdb::IntersectStruct *hit = SealGetAltitude(&pos, 1.0f);
-
-		if (hit != NULL)
-			m_alt = hit->m_pos.y;
-
-		if (idlehack != m_blends.Top()->m_animType) /* the release does not NULL-test the top blend */
-		{
-			Stand(1);
-			BodySetState(0);
-		}
+		m_action_jump = 0;
+		Jump();
 	}
 	else if (!DoWallStop())
 	{
 		CheckDIFwd1(pre_thr_fb, pre_thr_strafe);
 	}
 
+	/* the dive ends when it lies on the ground and slides no more */
+	if (IsCurrentBlend((AnimType)AnimTypes::DiveToProne) && !m_airborne
+		&& m_inAirHorizVel.x * m_inAirHorizVel.x + m_inAirHorizVel.y * m_inAirHorizVel.y + m_inAirHorizVel.z * m_inAirHorizVel.z == 0.0f)
+	{
+		PopBlend();
+		m_in_fall_anim = 0;
+		m_may_fall = 0;
+		LandWithDamage(m_jumpImpulse);
+		m_jumpImpulse = 0.0f;
+	}
+
 	PostCheckDIDown(pre_thr_fb, pre_thr_strafe, pre_thr_lr);
-	/* the release no longer scales the throttles by the terrain's motion factor here (the
-	 * prototype's 0x255bf4 .. 0x255c3c) */
 	velocityFactor = 1.0f;
 	top = m_blends.Top();
-	s8 bstate = top->m_state;
+	bool dying = top->m_state == 8;
 
 	if ((top->m_flags & 0x40) == 0)
 	{
@@ -1673,9 +2050,10 @@ void CZSealBody::Tick(float dT)
 			bool reversed = false;
 			f32 tfrac = 0.0f;
 
-			if ((CanInterrupt() && bstate != 8) || prev == (s16)AnimType::animTypeRifle2Pistol)
+			if ((CanInterrupt() && !dying) || prev == (s16)AnimType::animTypeRifle2Pistol)
 			{
-				go = fabsf(pre_thr_fb) > 0.100000002f /* 0x3dcccccd */ || fabsf(pre_thr_strafe) > 0.100000002f /* 0x3dcccccd */ || fabsf(pre_thr_lr) > 0.100000002f /* 0x3dcccccd */;
+				go = !(fabsf(pre_thr_fb) <= 0.100000003f /* 0x3dcccccd */) || !(fabsf(pre_thr_strafe) <= 0.100000003f /* 0x3dcccccd */)
+					|| !(fabsf(pre_thr_lr) <= 0.100000003f /* 0x3dcccccd */);
 
 				if (go)
 				{
@@ -1692,7 +2070,7 @@ void CZSealBody::Tick(float dT)
 			{
 				if (moved && prev == (s16)AnimType::animTypeStand2Crouch)
 				{
-					if (m_carry != NULL) /* the release lets the carried body go too (0x25b544 (release)) */
+					if (m_carry != NULL)
 						m_carry->m_carry = NULL;
 
 					m_carry = NULL;
@@ -1704,10 +2082,9 @@ void CZSealBody::Tick(float dT)
 				if (moved)
 				{
 					s16 moving = -1;
-					bool rifle = false;
 
 					if (prev == AnimTypes::RifleReload || prev == AnimTypes::RifleCrouchReload)
-						moving = AnimTypes::MovingRifleReload, rifle = true;
+						moving = AnimTypes::MovingRifleReload;
 					else if (prev == AnimTypes::PistolReload || prev == AnimTypes::PistolCrouchReload)
 						moving = AnimTypes::MovingPistolReload;
 					else if (prev == (s16)AnimType::animTypeRifle2Pistol)
@@ -1716,7 +2093,8 @@ void CZSealBody::Tick(float dT)
 					if (moving != -1)
 					{
 						ClearBlendOverlay();
-						ACTIVE_ANIM *active = m_active_anim_pool.GetActiveAnim(GetAnimByType((AnimType)moving), moving);
+						ACTIVE_ANIM *active = m_active_anim_pool.GetActiveAnim(m_animset->PickVariant((AnimType)moving), -1);
+						active->m_animType = (AnimType)moving;
 
 						if (prev == AnimTypes::RifleReload || prev == AnimTypes::RifleCrouchReload)
 							SetMovingRifleReload(active);
@@ -1727,11 +2105,9 @@ void CZSealBody::Tick(float dT)
 						else
 							SetMovingChangeToPistol(active);
 
-						m_overlay.m_ovlyT = tfrac * LoopTime(active->m_anim); /* the release scales by the anim's loop time (0x25b5c4 (release)) */
+						m_overlay.m_ovlyT = tfrac * LoopTime(active->m_anim);
 						m_overlay.m_triggerT = -4.0f;
 					}
-
-					(void)rifle;
 				}
 			}
 		}
@@ -1748,11 +2124,31 @@ void CZSealBody::Tick(float dT)
 			pre_thr_lr = 0.0f;
 		}
 
-		top = SealAnim(false);
-	}
+		/* crouched with the launcher on the shoulder: a step stands him up with the item he had before (not while he
+		 * reloads) */
+		if (m_animset == AnimSet::m_launcher && (s16)top->m_animType == (s16)AnimType::animTypeCrouch
+			&& (!(fabsf(pre_thr_fb) <= 0.100000003f /* 0x3dcccccd */) || !(fabsf(pre_thr_strafe) <= 0.100000003f /* 0x3dcccccd */)))
+		{
+			if (!IsReloading())
+			{
+				m_item = m_item_before;
+				BindAnimSet(m_prev_animset, false);
+				m_desiredState = SEAL_STATE::stateStand;
+				RePose(m_item);
+				top = SealAnim(false);
+				int index = m_kit.FindItemOfClass((u8)m_item);
 
-	if (m_state == 8)
-		return;
+				if (index != -1)
+					m_kit.SetCurItemByIndex(index);
+
+				ChangeWeapon((SEAL_ITEM)4, m_item, false);
+			}
+		}
+		else
+		{
+			top = SealAnim(false);
+		}
+	}
 
 	if (m_state == 10)
 		pre_thr_strafe = 0.0f;
@@ -1769,39 +2165,24 @@ void CZSealBody::Tick(float dT)
 	if (m_state == 4)
 		pre_thr_lr = 0.0f;
 
-	top = m_blends.Top();
+	if (IsCurrentBlend(AnimType::animTypeStand2Hang) || IsCurrentBlend(AnimType::animTypeHang2Climb)
+		|| IsCurrentBlend(AnimType::animTypeHangJumpDown) || IsCurrentBlend(AnimType::animTypeJumpLaunch)
+		|| IsCurrentBlend(AnimType::animTypeJumpFall) || IsCurrentBlend(AnimType::animTypeJumpLand)
+		|| IsCurrentBlend(AnimType::animTypeJumpLandHard) || IsCurrentBlend(AnimType::animTypeClimbCrate)
+		|| IsCurrentBlend(AnimType::animTypeHopdownForward))
+		pre_thr_lr = 0.0f;
 
-	if (top != NULL)
+	if (IsInLadderAnim(true, true, true))
 	{
-		s16 type = (s16)m_blends.Top()->m_animType;
-
-		if (type == (s16)AnimType::animTypeHopdownForward || type == (s16)AnimType::animTypeClimbCrate
-			|| type == (s16)AnimType::animTypeJumpLandHard || type == (s16)AnimType::animTypeJumpLand
-			|| type == (s16)AnimType::animTypeJumpFall || type == (s16)AnimType::animTypeJumpLaunch
-			|| type == (s16)AnimType::animTypeHangJumpDown || type == (s16)AnimType::animTypeHang2Climb
-			|| type == (s16)AnimType::animTypeStand2Hang)
-		{
-			pre_thr_lr = 0.0f;
-		}
-	}
-
-	if (m_state == 0)
-	{
-		s16 type = (s16)m_blends.Top()->m_animType;
-
-		if (type == (s16)AnimType::animTypeStand2Ladder || type == (s16)AnimType::animTypeStand2Ladder_P
-			|| type == (s16)AnimType::animTypeClimbOffLadder || type == (s16)AnimType::animTypeClimbOffLadder_P)
-		{
-			pre_thr_strafe = 0.0f;
-		}
+		pre_thr_lr = 0.0f;
+		pre_thr_strafe = 0.0f;
 	}
 
 	if (!IsCurrentBlend((AnimType)AnimTypes::Rotate180))
 		m_velR.y = theCharacterDynamics.m_turn_maxRate * pre_thr_lr;
 
-	CZFTSWeapon *weapon;
-	weapon = m_kit.GetCurItem();
-	bool player = m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsPlayer();
+	CZFTSWeapon *weapon = m_kit.GetCurItem();
+	bool player = IsPlayerSeal(this);
 
 	if (weapon != NULL && player)
 	{
@@ -1813,14 +2194,15 @@ void CZSealBody::Tick(float dT)
 
 		/* release 0x48d944: new; a second function-local static (sw 0x25b9c8, lwc1 0x25ba1c (release)). guess: the name */
 		/* release 0x48d948: new; its guard (lb 0x25b9b0, sb 0x25b9c0 (release)) */
-		static float adren_incr3 = 0.0500000008f /* 0x3d4ccccd */;
+		/* SOCOM 2: removed; its 0.05 is in the code */
 		AdrenalineIncr(fabsf(pre_thr_fb));
-		AdrenalineIncr(adren_incr2 * fabsf(pre_thr_lr));
+		AdrenalineIncr(0.100000002f /* 0x3dcccccd */ * fabsf(pre_thr_lr));
 		AdrenalineIncr(fabsf(pre_thr_strafe));
 
-		if (ctrl != NULL) /* the pitch stick raises it too (0x25ba14 (release)) */
-			AdrenalineIncr(adren_incr3 * fabsf(ctrl->m_pitch_stick));
-		f32 eps = 0.005f;
+		if (ctrl != NULL)
+			AdrenalineIncr(0.0500000008f /* 0x3d4ccccd */ * fabsf(ctrl->m_pitch_stick));
+
+		f32 eps = 0.00499999989f /* 0x3ba3d70a */;
 		CAiDecay *adrenaline = m_adrenaline;
 
 		if (adrenaline->m_goal != adrenaline->m_value)
@@ -1837,14 +2219,11 @@ void CZSealBody::Tick(float dT)
 				f32 step = -rate * dT;
 				adrenaline->m_value += step * (adrenaline->m_goal - adrenaline->m_value);
 
-				if (_close_enough(adrenaline->m_value, adrenaline->m_goal, 0.005f < step ? step : eps))
+				if (_close_enough(adrenaline->m_value, adrenaline->m_goal, eps < step ? step : eps))
 					adrenaline->m_value = adrenaline->m_goal;
 			}
 		}
 
-		/* the release tests the kit's flag first (byte +1 bit 7, 0x25baf8 (release); the
-		 * prototype's m_heartbeat_enabled was bit 6: taken as that flag one bit further,
-		 * guess) and runs the sniper sway only with it */
 		if (m_kit.m_heartbeat_enabled)
 		{
 			if (m_kit.IsUsingScope() || m_kit.IsUsingBinocs())
@@ -1854,10 +2233,23 @@ void CZSealBody::Tick(float dT)
 				TickHeartbeat();
 			else
 				StopAllHeartbeatSounds(); /* inline in the ELF */
+
+			if (IsCurrentBlend((AnimType)AnimTypes::LadderSlide))
+			{
+				if (m_ladder_slide_sndinst != NULL)
+					m_ladder_slide_sndinst->SetPos(&m_posW);
+				else if (m_ladder_slide_sound != NULL)
+					m_ladder_slide_sndinst = m_ladder_slide_sound->PlaySound3D(&m_posW, 1.0f, 0, NULL, 255);
+			}
+			else
+			{
+				StopLadderSlideSound();
+			}
 		}
 		else
 		{
 			StopAllHeartbeatSounds(); /* inline in the ELF */
+			StopLadderSlideSound();
 		}
 	}
 	else if (player)
@@ -1865,15 +2257,18 @@ void CZSealBody::Tick(float dT)
 		StopAllHeartbeatSounds(); /* inline in the ELF */
 	}
 
+	CheckProximityExplosives();
 	m_fixed_foot = 0;
 	Tick_0(-m_velR.y);
+	SmoothBlendWeights();
+	TickHostileAnchor();
 
-	/* the weapon intersection moved here from PostComputeNextPosition (0x25bc1c (release)) */
-	if ((m_blends.Top()->m_flags & 0x40) != 0 && m_fire.LinearWeight() > 0.0f && m_state != 5)
+	if (!m_unk_105d_3)
+	{
 		HandleWeaponIntersect();
+		ComputeNextPosition(dT);
+	}
 
-	SmoothBlendWeights(); /* 0x25bc78 (release): the blend easing Post did in the prototype */
-	ComputeNextPosition(dT);
 	m_doCZSealBodyPostTick = true;
 #ifdef SOCOM_PORT
 	if (player)
@@ -1892,6 +2287,7 @@ void CZSealBody::Tick(float dT)
 
 /* @socom-skeleton stub CreateAiEvent__10CZSealBodyFv */
 /* release 0x25b0c0: deviating; source unchanged; GetPosW reads CEntity's cached m_posW inline (no virtual call; zEntity) */
+/* s2_proto 0x294990: deviating; compiler only; the members' places */
 void CZSealBody::CreateAiEvent()
 {
 	/* 0x2557c0 (PostCreateSeal): every seal owns a persistent AI event at its position - an
@@ -1907,26 +2303,25 @@ void CZSealBody::CreateAiEvent()
 
 /* @socom-skeleton stub UpdateAiEvent__10CZSealBodyFv */
 /* release 0x25abd0: deviating; a sleeping or snoozing AI's event has range^2 1e-6; the noise range is clamped to 0.01 .. 120 (new statics 0x48d97c, 0x48d984 with guards 0x48d980, 0x48d988); the stance switch's table @7480 0x468e30 (release) follows the code; GetPosW inline */
+/* s2_proto 0x2945f0: deviating; the noise of a moving seal: 0.01 to 150 by his speed (of 65), then by the ground's material; the stance, the stealth of the character and the throttles' threshold no longer count; an invisible seal 0.01; the six constants of SOCOM 1 are four of the file */
 void CZSealBody::UpdateAiEvent()
 {
-	/* 0x255400 (PostTick): alive, the seal's event is its noise: an unseen ENTITY event whose
-	 * range is 1.8 x (0.5 + its x/z speed)^2 (speed 0 while its throttles are within 0.15),
-	 * scaled by stance (crouch 0.67, prone 0.33), by the ground's material (1.5 - its stealth
-	 * factor) and by the character's stealth (1 - stealth, 0.01..1); an invisible seal
-	 * makes 0.01. Dead, it becomes a visible CORPSE event with range 400, 10 above the body. */
 	/* @socom-skeleton stub _speed_bias$2840 */
-	static float _speed_bias = 0.5f;
+	/* s2_proto: removed; the noise is made anew, below */
 	/* @socom-skeleton stub _speed_scale$2843 */
-	static float _speed_scale = 1.8f;
+	/* s2_proto: removed; as the one above */
 	/* @socom-skeleton stub _crouch_scale$2846 */
-	static float _crouch_scale = 0.670000017f /* 0x3f2b851f */;
+	/* s2_proto: removed; as the one above; the stance no longer counts, a crouched seal is slower */
 	/* @socom-skeleton stub _prone_scale$2849 */
-	static float _prone_scale = 0.330000014f /* 0x3ea8f5c3 */;
+	/* s2_proto: removed; as the one above */
 	/* @socom-skeleton stub _default_scale$2852 */
-	static float _default_scale = 1.0f;
+	/* s2_proto: removed; as the one above */
 	/* @socom-skeleton stub _throttle_threshold$2855 */
-	static float _throttle_threshold = 0.150000006f /* 0x3e19999a */;
-
+	/* s2_proto: removed; any throttle counts */
+	/* 0x2945f0 (s2) (PostTick): alive, the seal's event is his noise: an unseen ENTITY event. With a throttle the range goes from
+	 * 0.01 to 150 with his speed, which is taken as a share of 65, times 1.8 on ground without stealth, 0.2 on the quietest;
+	 * else it is 0.01, as for an invisible seal. A sleeping or snoozing AI makes none. Dead, it becomes a visible CORPSE event
+	 * with range 400, 10 above the body */
 	if (m_aiEvent == NULL)
 		return;
 
@@ -1934,72 +2329,46 @@ void CZSealBody::UpdateAiEvent()
 	{
 		CSealCtrl *ctrl = static_cast<CSealCtrl *>(m_control);
 
-		/* the release: a sleeping or snoozing AI makes no noise (range^2 1e-6, 0x25af7c (release)) */
-		if (ctrl != NULL && ctrl->IsAi())
+		if (IsAiSeal(this))
 		{
 			CSealCtrlAi *ai = ctrl->GetSealCtrlAi();
 
 			if (ai->m_snoozing || ai->m_sleeping)
 			{
 				m_aiEvent->m_pos = m_posW;
-				m_aiEvent->m_rangeSq = 1.00000012e-06f /* 0x358637be (0x25af84 (release)); GCC r5900 rounds toward zero: 1.00000011e-06f would give 0x358637bd */;
+				m_aiEvent->m_rangeSq = 1.00000012e-06f /* 0x358637be; GCC r5900 rounds toward zero: 1.00000011e-06f would give 0x358637bd */;
 				m_aiEvent->m_type = CAiEvent::AIE_ENTITY;
 				m_aiEvent->m_visible = 0;
 				return;
 			}
 		}
 
-		f32 speed = 0.0f;
+		f32 range = noise_min;
 
-		if (!(fabsf(ctrl->m_throttle[1]) + fabsf(ctrl->m_throttle[0]) <= _throttle_threshold))
-			speed = fabsf(m_velW.z) + fabsf(m_velW.x);
-
-		f32 range = _speed_scale * ((_speed_bias + speed) * (_speed_bias + speed));
-
-		switch ((u8)GetStance(true))
+		if (!(fabsf(ctrl->m_throttle[0]) + fabsf(ctrl->m_throttle[1]) <= 0.0f))
 		{
-		case 0:
-			break;
-		case 1:
-			range *= _crouch_scale;
-			break;
-		case 2:
-			range *= _prone_scale;
-			break;
-		default:
-			range *= _default_scale;
-			break;
+			f32 speed = fabsf(sqrtf(m_velW.x * m_velW.x + m_velW.y * m_velW.y + m_velW.z * m_velW.z) * noise_speed_scale);
+			range = noise_min * (1.0f - speed) + noise_max * speed;
+
+			if (m_last_altitude.m_poly != NULL)
+			{
+				u32 material = m_last_altitude.m_poly->m_material;
+
+				if (material >= CMaterialExArray::m_materialex_list.size())
+					material = 0;
+
+				CMaterialEx *ex = CMaterialExArray::m_materialex_list[material];
+				f32 stealth = ex != NULL ? ex->m_stealth_factor : 0.5f;
+				range *= (2.0f - noise_material) + (-2.0f * (1.0f - noise_material)) * stealth;
+			}
+
+			if (m_invisible)
+				range = 0.00999999978f /* 0x3c23d70a */;
+
+			saturate<f32>(range, noise_min, noise_max);
 		}
 
-		if (m_last_altitude.m_poly != NULL)
-		{
-			u32 material = m_last_altitude.m_poly->m_material;
-
-			if (material >= CMaterialExArray::m_materialex_list.size())
-				material = 0;
-
-			CMaterialEx *ex = CMaterialExArray::m_materialex_list[material];
-
-			if (ex != NULL)
-				range *= 1.5f - ex->m_stealth_factor;
-		}
-
-		f32 stealth = GetCharacter()->m_aiParams.stealth;
-		f32 hide = 1.0f * (1.0f - stealth) + 0.0f * stealth;
-		saturate<f32>(hide, 0.01f, 1.0f);
-		range *= hide;
-
-		if (m_invisible)
-			range = 0.01f;
-
-		/* the release clamps the range to 0.01 .. 120 (two new function-local statics with
-		 * guards, 0x48d97c / 0x48d980 and 0x48d984 / 0x48d988 (release), 0x25aecc (release));
-		 * guess: the names */
-		static float _min_range = 0.00999999978f /* 0x3c23d70a */;
-		static float _max_range = 120.0f;
-		saturate<f32>(range, _min_range, _max_range);
-
-		m_aiEvent->m_pos = *GetPosW();
+		m_aiEvent->m_pos = m_posW;
 		m_aiEvent->m_rangeSq = range * range;
 		m_aiEvent->m_type = CAiEvent::AIE_ENTITY;
 		m_aiEvent->m_visible = 0;
@@ -2012,18 +2381,22 @@ void CZSealBody::UpdateAiEvent()
 	m_aiEvent->m_type = CAiEvent::AIE_CORPSE;
 	m_aiEvent->m_rangeSq = 160000.0f;
 	m_aiEvent->m_visible = 1;
-	CPnt3D pos = *GetPosW();
+	CPnt3D pos = m_posW;
 	pos.y += 10.0f;
 	m_aiEvent->m_pos = pos;
 }
 
 /* @socom-skeleton stub curChord__18@unnamed@seal_cpp@ */
+/* s2_proto: removed; the object of 0x48d98c (release) is the next one */
+
+/* s2_proto 0x5595c0: new; the same object */
 namespace {
 int curChord;
 }
 
 /* @socom-skeleton stub PostTick__10CZSealBodyFf */
 /* release 0x25a8d0: deviating; the region shifts moved to PostPostTick; the carried-body block needs a carrier and moves the root part's node; NormalizeToTerrain is called here (was in PostComputeNextPosition); the escortee anchor's route point; QueueAltitudeCheck after PostComputeNextPosition */
+/* s2_proto 0x294210: deviating; the carried body's cached place follows at once (UpdatePosW) */
 void CZSealBody::PostTick(float dT)
 {
 	/* 0x255080: the node's region shift from the ground region the player's camera sees;
@@ -2060,6 +2433,7 @@ void CZSealBody::PostTick(float dT)
 		m_next_quat = m_quat;
 		zdb::CNode *carried = m_carry->GetNode();
 		GetNode()->SetPosition(carried->m_matrix.m_matrix[3][0], carried->m_matrix.m_matrix[3][1], carried->m_matrix.m_matrix[3][2]);
+		UpdatePosW();
 	}
 
 	NormalizeToTerrain();
@@ -2070,9 +2444,19 @@ void CZSealBody::PostTick(float dT)
 
 		if (m_hostage_anchor->m_type == 4)
 		{
-			s32 state = GetFollowState();
+			/* 0 unless he is restrained; then 2 while his AI follows, else 1. The ELF also asks a remote control's net AI
+			 * state, on the way without an AI, where it is always NULL */
+			s32 state = 0;
 
-			if (state >= 0 && (u32)state < m_hostage_anchor->m_colors.size())
+			if (m_restrained)
+			{
+				CSealCtrlAi *ai = static_cast<CSealCtrl *>(m_control)->GetSealCtrlAi();
+
+				if (ai != NULL)
+					state = ai->AiStateIs(STATE_FOLLOW) ? 2 : 1;
+			}
+
+			if ((u32)state < m_hostage_anchor->m_colors.size())
 				m_hostage_anchor->m_cur_color = state;
 		}
 	}
@@ -2091,27 +2475,10 @@ void CZSealBody::PostTick(float dT)
 }
 
 /* release 0x25a800: new; name: the user's decision, row 86 */
-int CZSealBody::GetFollowState()
-{
-	/* the escortee anchor's route point (PostTick): 0 unless the seal is restrained; then 2
-	 * while its AI follows (STATE_FOLLOW), else 1. The release also asks the AI's
-	 * GetRemoteControl and a remote control's net AI state, but only on the path where there
-	 * is no AI, where that answer is always NULL (0x25a838 .. 0x25a8a8 (release); the
-	 * control's slot +0x38 is GetSealCtrlAi, __vt__9CSealCtrl 0x489ce0 (release)) */
-	s32 state = 0;
-
-	if (m_restrained)
-	{
-		CSealCtrlAi *ai = static_cast<CSealCtrl *>(m_control)->GetSealCtrlAi();
-
-		if (ai != NULL)
-			state = ai->AiStateIs(STATE_FOLLOW) ? 2 : 1;
-	}
-
-	return state;
-}
+/* SOCOM 2: removed; inlined in PostTick, its one caller */
 
 /* release 0x25a6d0: new; name: the user's decision, row 85 */
+/* s2_proto 0x2940e0: deviating; a carrier's carried body is NULL-tested */
 void CZSealBody::PostPostTick(float)
 {
 	/* CEntity's new slot after PostTick: the altitude batch is flushed (when anything is
@@ -2127,7 +2494,7 @@ void CZSealBody::PostPostTick(float)
 	if (camera->PlayerCanSeeRegion(region))
 		GetNode()->m_region_shift = MaxRegionShift(camera->GetPlayerCanSeeRegion());
 
-	if (m_state == 9)
+	if (m_state == 9 && m_carry != NULL)
 	{
 		CZSealBody *carry = m_carry;
 		u32 shift = GetNode()->m_region_shift;
@@ -2137,6 +2504,7 @@ void CZSealBody::PostPostTick(float)
 
 /* @socom-skeleton stub collideCylinders__FfffffffffffffR6CPnt3DR6CPnt3D */
 /* release 0x25a460: deviating; compiler only; sqrtf and the reciprocal inline (sqrt.s, div.s on the PS2 FPU, whose x / 0 is the largest float as the port's FLT_MAX), other scheduling */
+/* s2_proto 0x293ea0: deviating; compiler only; the arguments' order in the registers, the root's sign tested once */
 bool collideCylinders(float ox, float oy, float oz, float orad, float oheight, float sx, float sy, float sz, float srad, float sheight, float dx, float dy, float dz, CPnt3D &at, CPnt3D &normal)
 {
 	/* 0x254d90 (CollidePlayers): whether the upright cylinder at s (radius srad, height
@@ -2222,50 +2590,56 @@ bool collideCylinders(float ox, float oy, float oz, float orad, float oheight, f
 
 /* @socom-skeleton stub CollidePlayers__10CZSealBodyFR6CPnt3D */
 /* release 0x2598e0: deviating; no test while the seal neither moves nor turns; firing seals 1.75 x wider; a non-player against an AI seal: both cylinders 0.6 (new static 0x48d990 / 0x48d994) and a cut move slides along the contact (new statics 0x48d998, 0x48d99c, 0x48d9a0, 0x48d9a4, 0x48d9a8, 0x48d9ac); m_QueryCharacterAltitude at +0x178 bit 1; an AI's cut move reported to its stuck record (CAiStuck::UpdateSeal 0x2602e0, seal_ai.cpp) */
-bool CZSealBody::CollidePlayers(CPnt3D &dpos)
+/* s2_proto 0x2934b0: deviating; in a network game only; the frame's time instead of the move (it works on dpos itself); seven new constants of the file for the sizes (crouched 7 wide, upright 6); not while on a ladder, and a climb off a ladder that meets a seal is turned back; only two AI seals are taken narrower; no slide along the contact; an AI reports every contact, 0.1 s */
+bool CZSealBody::CollidePlayers(float)
 {
-	/* 0x2545e0 (ComputeNextPosition: this frame's move dpos): a live body that checks player
-	 * collision (UpdateLODFlags) against the seals in its target list. Cylinders by state:
-	 * prone radius 8 height 6, crouched 5.5 / 15, else 3.5 / 19.1 (a dead seal counts as
-	 * prone). A standing or crouched (or carrying) body not dying only asks for the
-	 * character altitude over a prone or dead seal (it can step on it). Skipped: inactive
-	 * seals, its carrier, the one it carries, and seals beyond 2.5 x (radii sum squared plus
-	 * the player's fire point reach). The player's fire point (moved) is pushed out of the
-	 * other's radius horizontally. Within the radii sum (squared distance), a seal in the
-	 * way of the move (x/z extents) whose cylinder the move hits removes the move's and the
-	 * in-air velocity's parts into the contact normal. True when something was pushed. */
+	/* 0x2934b0 (s2) (ComputeNextPosition, in a network game; without one CollideAll does it): a live body that checks
+	 * player collision (UpdateLODFlags) and moves or turns, against the seals in its target list. Cylinders by state: prone
+	 * radius 8 height 6, crouched 7 / 15, else 6 / 19.1 (a dead seal counts as prone); a firing one is 1.75 times wider. A
+	 * standing or crouched body only asks for the character altitude over a prone or dead seal (it can step on it).
+	 * Skipped: inactive seals, its carrier, the one it carries, and seals beyond 2.5 x (radii sum squared plus the player's
+	 * fire point reach). The player's fire point (moved) is pushed out of the other's radius horizontally. Within the radii
+	 * sum (squared distance), a seal in the way of the move (x/z extents) whose cylinder the move hits removes the move's
+	 * and the in-air velocity's parts into the contact normal. True when something was pushed. */
 	bool hit = false;
 	m_QueryCharacterAltitude = 0;
 
-	/* the release: no test while the seal's own frame move (the member dpos) and its turn are
-	 * negligible (0x259968 .. 0x2599bc (release)) */
-	if (this->dpos.x * this->dpos.x + this->dpos.y * this->dpos.y + this->dpos.z * this->dpos.z <= 0.000199999995f /* 0x3951b717 */
+	if (dpos.x * dpos.x + dpos.y * dpos.y + dpos.z * dpos.z <= 0.000199999995f /* 0x3951b717 */
 		&& fabsf(pre_thr_lr) <= 0.00100000005f /* 0x3a83126f */)
 		return false;
 
 	if (!m_isAlive || !m_check_player_collision)
 		return false;
 
-	f32 moveSq = dpos.x * dpos.x + dpos.y * dpos.y + dpos.z * dpos.z;
+	CZBodyAnimBlend *blend = m_blends.Top();
+	bool climbing_off = false;
+
+	/* on a ladder only the climb off it, forward, is tested */
+	if (m_state == 5 || blend->m_state == 5 || IsCurrentBlend(AnimType::animTypeClimbOffLadder))
+	{
+		climbing_off = IsCurrentBlend(AnimType::animTypeClimbOffLadder) && !(blend->m_flags & 0x20);
+
+		if (!climbing_off)
+			return false;
+	}
+
 	const CMatrix &self = m_node->m_matrix;
 	f32 px = self.m_matrix[3][0];
 	f32 py = self.m_matrix[3][1];
 	f32 pz = self.m_matrix[3][2];
-	s8 state = m_state;
-	f32 radius = state == 2 ? 8.0f : (state == 1 ? 5.5f : 3.5f);
-	f32 height = state == 2 ? 6.0f : (state == 1 ? 15.0f : 19.1000004f /* 0x4198cccd */);
+	s16 state = m_state;
+	f32 radius = state == 2 ? prone_radius : (state == 1 ? crouch_radius : stand_radius);
+	f32 height = state == 2 ? prone_height : (state == 1 ? crouch_height : stand_height);
 
-	/* a firing seal is wider (0x259aac (release)) */
-	if (m_fire.Weight() > 0.0500000008f /* 0x3d4ccccd */)
+	if (m_fire.Weight() > 0.050000002f /* 0x3d4ccccd */)
 		radius *= 1.75f;
 
 	f32 reach = 0.0f;
 
-	if (m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsPlayer())
+	if (IsPlayerSeal(this))
 		reach = m_curr_firepos.x * m_curr_firepos.x + m_curr_firepos.z * m_curr_firepos.z;
 
-	s8 top = m_blends.Top()->m_state;
-	bool upright = top != 8 && (state == 0 || state == 1 || state == 9);
+	bool upright = !(m_blends.Top()->m_state == 8 || m_state == 2 || m_state == 8 || m_state == 10);
 
 	for (CTargetList::iterator it = m_targets.begin(); it != m_targets.end(); ++it)
 	{
@@ -2275,10 +2649,10 @@ bool CZSealBody::CollidePlayers(CPnt3D &dpos)
 		if (seal == NULL)
 			continue;
 
-		bool low = seal->m_state == 2 || seal->m_state == 8;
-
 		if (!seal->GetNode()->m_active || seal->m_carry == this || m_carry == seal)
 			continue;
+
+		bool low = seal->m_state == 2 || seal->m_state == 8;
 
 		if (low && upright)
 		{
@@ -2286,29 +2660,30 @@ bool CZSealBody::CollidePlayers(CPnt3D &dpos)
 			continue;
 		}
 
-		f32 other = low ? 8.0f : (seal->m_state == 1 ? 5.5f : 3.5f);
+		f32 other = low ? prone_radius : (seal->m_state == 1 ? crouch_radius : stand_radius);
 
-		if (seal->m_fire.Weight() > 0.0500000008f /* 0x3d4ccccd */)
+		if (seal->m_fire.Weight() > 0.050000002f /* 0x3d4ccccd */)
 			other *= 1.75f;
 
 		f32 near = (radius + other) * (radius + other);
 
-		if (!(target->m_distSq < (near + reach) * 2.5f))
+		if (!(target->m_distSq < 2.5f * (near + reach)))
 			continue;
 
 		const CMatrix &om = seal->GetNode()->m_matrix;
 		CPnt3D at(om.m_matrix[3][0], om.m_matrix[3][1], om.m_matrix[3][2]);
 		f32 mine = radius;
-		bool aiTarget = false;
+		bool both_ai = false;
+		bool own_ai = false;
 
-		if (m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsPlayer())
+		if (IsPlayerSeal(this))
 		{
 			const CPnt3D *pos = reinterpret_cast<const CPnt3D *>(&m_node->m_matrix.m_matrix[3][0]);
 			CPnt3D fire;
 			pos->Add(&m_curr_firepos, &fire);
-			CPnt3D moved;
-			fire.Add(&dpos, &moved);
-			CPnt3D gap(moved.x, at.y, moved.z);
+			CPnt3D gap;
+			fire.Add(&dpos, &gap);
+			gap.y = at.y;
 			gap.Sub(&at, &gap);
 			f32 dist = sqrtf(gap.x * gap.x + gap.y * gap.y + gap.z * gap.z);
 
@@ -2331,18 +2706,21 @@ bool CZSealBody::CollidePlayers(CPnt3D &dpos)
 				dpos.Add(&shove, &dpos);
 				hit = true;
 			}
+
+			IsAiSeal(seal); /* asked and not used, as in the ELF (0x293aa8 (s2)) */
 		}
-		else if (seal->m_control != NULL && static_cast<CSealCtrl *>(seal->m_control)->IsAi())
+		else if (IsAiSeal(this))
 		{
-			/* the release: a non-player meets an AI seal with both cylinders at 0.6 (a
-			 * function-local static, 0x48d990 / guard 0x48d994 (release)) (0x259ea0 .. 0x259ef4
-			 * (release)). guess: the name */
-			/* release 0x48d990: new; this function-local static */
-			/* release 0x48d994: new; its guard (lb 0x259ec8, sb 0x259ed8 (release)) */
-			static float ai_radius_scale = 0.600000024f /* 0x3f19999a */;
-			aiTarget = true;
-			other *= ai_radius_scale;
-			mine *= ai_radius_scale;
+			if (IsAiSeal(seal))
+			{
+				both_ai = true;
+				mine *= ai_radius_scale;
+				other *= ai_radius_scale;
+			}
+			else
+			{
+				own_ai = true;
+			}
 		}
 
 		if (!(target->m_distSq < near))
@@ -2364,8 +2742,8 @@ bool CZSealBody::CollidePlayers(CPnt3D &dpos)
 		if (dz < 0.0f && (at.z < pz + (dz - sum) || !(at.z <= pz + sum)))
 			continue;
 
-		s8 ostate = seal->m_state;
-		f32 oheight = ostate == 2 ? 6.0f : (ostate == 1 ? 15.0f : 19.1000004f /* 0x4198cccd */);
+		s16 ostate = seal->m_state;
+		f32 oheight = ostate == 2 ? prone_height : (ostate == 1 ? crouch_height : stand_height);
 		CPnt3D contact;
 		CPnt3D normal;
 
@@ -2373,39 +2751,18 @@ bool CZSealBody::CollidePlayers(CPnt3D &dpos)
 			continue;
 
 		f32 into = dpos.x * normal.x + dpos.y * normal.y + dpos.z * normal.z;
-		bool cut_move = false;
 
 		if (into < 0.0f)
 		{
+			if (climbing_off)
+			{
+				ReverseClimbOffLadder();
+				return hit;
+			}
+
 			CPnt3D cut;
 			normal.Scale(into, &cut);
 			dpos.Sub(&cut, &dpos);
-			cut_move = true;
-
-			/* the release (0x25a118 .. 0x25a2f0 (release)): against an AI seal, when the cut
-			 * move keeps under half its length squared (ratio to the first move squared +
-			 * 0.001) or under 0.25, it slides along the contact by 0.95 x the cut, toward the
-			 * side away from the other seal; four new function-local statics with guards
-			 * (0.5 0x48d998 / 0x48d99c, 0.25 0x48d9a0 / 0x48d9a4, 0.95 0x48d9a8 / 0x48d9ac
-			 * (release)). guess: the names */
-			static float slide_ratio = 0.5f;
-			static float slide_min_sq = 0.25f;
-			static float slide_scale = 0.949999989f /* 0x3f733333 */;
-			f32 leftSq = dpos.x * dpos.x + dpos.y * dpos.y + dpos.z * dpos.z;
-			f32 ratio = leftSq / (moveSq + 0.00100000005f /* 0x3a83126f */);
-
-			if (aiTarget && (ratio < slide_ratio || leftSq < slide_min_sq))
-			{
-				CPnt3D side(-normal.z, 0.0f, normal.x);
-				CPnt3D toOther;
-				at.Sub(&m_posW, &toOther);
-				f32 dot = side.x * toOther.x + side.y * toOther.y + side.z * toOther.z;
-				CPnt3D slide;
-				side.Scale(into, &slide);
-				slide.Scale(slide_scale, &slide);
-				slide.Scale(dot < 0.0f ? 1.0f : -1.0f, &slide);
-				dpos.Add(&slide, &dpos);
-			}
 		}
 
 		into = m_inAirHorizVel.x * normal.x + m_inAirHorizVel.y * normal.y + m_inAirHorizVel.z * normal.z;
@@ -2419,58 +2776,324 @@ bool CZSealBody::CollidePlayers(CPnt3D &dpos)
 
 		hit = true;
 
-		/* the release: a cut move of an AI seal is reported to its stuck record
-		 * (CAiStuck::UpdateSeal 0x2602e0: the other seal, flag 1, 0.05 s; 0x25a370 ..
-		 * 0x25a3c4 (release)) */
-		CSealCtrl *own_ctrl = static_cast<CSealCtrl *>(m_control);
-
-		if (cut_move && own_ctrl != NULL && own_ctrl->IsAi())
+		if (both_ai || own_ai)
 		{
-			CSealCtrlAi *ai = own_ctrl->GetSealCtrlAi();
-			ai->m_stuck.UpdateSeal(0.0500000008f /* 0x3d4ccccd */, ai, seal, 1);
+			CSealCtrlAi *ai = static_cast<CSealCtrl *>(m_control)->GetSealCtrlAi();
+			ai->m_stuck.UpdateSeal(0.100000003f /* 0x3dcccccd */, ai, seal, 1);
 		}
 	}
 
 	return hit;
 }
 
+/* port: inline in the ELF, twice in ResolveCollision: whether a body goes along with a push: not a remote one nor one that
+ * must not be pushed, and the step must end on a walkable cell of the AI maps */
+static bool CanBePushed(CZSealBody *body, const CPnt3D &vel, float dT, bool near_enough)
+{
+	CPnt3D at;
+	vel.Scale(dT, &at);
+	body->next_posw.Add(&at, &at);
+
+	if (IsRemoteSeal(body) || !near_enough || !body->m_can_be_pushed)
+		return false;
+
+	CAiMapLoc loc;
+
+	if (!AiMaps.GetLocation(&at, loc))
+		return false;
+
+	CAiMap *map = AiMaps.GetMapByLoc(loc);
+	return map != NULL && map->IsWalkable(loc);
+}
+
+/* s2_proto 0x292e60: new; two seals that met: they part along the line between them by their weights, 0.7 of the speed given back, and slide past each other */
+bool CZSealBody::ResolveCollision(CZSealBody *other, float dT)
+{
+	/* (CollideSeals) both next velocities are split along the horizontal line between the next positions and across it. Along
+	 * it: the common speed by the weights (an AI 1, any other 2.5), with 0.7 of the difference given back; across it: 1.6 times
+	 * its own. A velocity whose step leaves the AI maps' walkable cells, or of a body that must not be pushed or is remote,
+	 * becomes 0 and the other gets the difference; when that happens to the second one the first is looked at again. The
+	 * moves of both follow. Always true */
+	CPnt3D &vel = m_next_velw;
+	CPnt3D &other_vel = other->m_next_velw;
+	f32 mass = IsAiSeal(this) ? ai_mass : others_mass;
+	f32 other_mass = IsAiSeal(other) ? ai_mass : others_mass;
+	CPnt3D normal;
+	other->next_posw.Sub(&next_posw, &normal);
+	normal.y = 0.0f;
+	normal.Normalize();
+	CPnt3D side(-normal.z, 0.0f, normal.x);
+
+	f32 along = vel.x * normal.x + vel.y * normal.y + vel.z * normal.z;
+	f32 other_along = other_vel.x * normal.x + other_vel.y * normal.y + other_vel.z * normal.z;
+	f32 across = vel.x * side.x + vel.y * side.y + vel.z * side.z;
+	f32 other_across = other_vel.x * side.x + other_vel.y * side.y + other_vel.z * side.z;
+	f32 back = collide_restitution * (along - other_along);
+	f32 common = ((mass * along + other_mass * other_along) - other_mass * back) / (mass + other_mass);
+
+	CPnt3D part;
+	CPnt3D slide;
+	side.Scale(across, &part);
+	part.Scale(collide_slide, &slide);
+	normal.Scale(common, &part);
+	part.Add(&slide, &vel);
+
+	side.Scale(other_across, &part);
+	part.Scale(collide_slide, &slide);
+	normal.Scale(back + common, &part);
+	part.Add(&slide, &other_vel);
+
+	bool moves = true;
+	bool other_moves = true;
+	bool again;
+
+	do
+	{
+		again = false;
+
+		if (moves && !CanBePushed(this, vel, dT, true))
+		{
+			other_vel.Sub(&vel, &other_vel);
+			vel.x = 0.0f;
+			vel.y = 0.0f;
+			vel.z = 0.0f;
+			moves = false;
+		}
+
+		/* the other one also not when it is too far to check collisions (UpdateLODFlags) */
+		if (other_moves && !CanBePushed(other, other_vel, dT, other->m_check_player_collision))
+		{
+			other_moves = false;
+
+			if (moves)
+			{
+				vel.Sub(&other_vel, &vel);
+				again = true;
+			}
+
+			other_vel.x = 0.0f;
+			other_vel.y = 0.0f;
+			other_vel.z = 0.0f;
+		}
+	} while (again);
+
+	vel.Scale(dT, &dpos);
+	other_vel.Scale(dT, &other->dpos);
+	return true;
+}
+
+/* s2_proto 0x292cf0: new; the body's upright cylinder after this frame's move; true */
+bool CZSealBody::GetCollideCylinder(float *cylinder)
+{
+	/* (CollideSeals) nine floats: height, radius, radius squared plus the reach, the player's fire point reach squared, top,
+	 * bottom, the place. ELF quirk kept: a crouched seal's height is its radius (7), not its height (15) */
+	cylinder[1] = stand_radius;
+	cylinder[0] = stand_height;
+	cylinder[3] = 0.0f;
+
+	if (m_state == 2)
+	{
+		cylinder[1] = prone_radius;
+		cylinder[0] = prone_height;
+	}
+	else if (m_state == 1)
+	{
+		cylinder[1] = crouch_radius;
+		cylinder[0] = crouch_radius;
+	}
+
+	if (m_fire.Weight() > (f32)firing_threshold)
+		cylinder[1] *= (f32)firing_scale;
+
+	if (IsPlayerSeal(this))
+		cylinder[3] = m_curr_firepos.x * m_curr_firepos.x + m_curr_firepos.z * m_curr_firepos.z;
+
+	CPnt3D at;
+	m_posW.Add(&dpos, &at);
+	cylinder[6] = at.x;
+	cylinder[7] = at.y;
+	cylinder[8] = at.z;
+	cylinder[4] = cylinder[7] + cylinder[0];
+	cylinder[5] = cylinder[7];
+	cylinder[2] = cylinder[3] + cylinder[1] * cylinder[1];
+	return true;
+}
+
+/* s2_proto 0x2925e0: new; the first seal of the target list whose cylinder the body's meets: both velocities resolved */
+bool CZSealBody::CollideSeals(float dT)
+{
+	/* (CollideAll, a single player game) the test CollidePlayers makes in a network game, on the places after the move. Not
+	 * for a dead body nor on a ladder but in the climb off it, forward, which a seal in the way turns back. An upright body
+	 * only asks for the character altitude over a prone or dead seal. Two AI seals: 0.65 of the squared distance. An AI
+	 * reports the seal to its stuck record and takes the new velocity as its own. True when two were parted */
+	bool climbing_off = false;
+	bool test = true;
+	m_QueryCharacterAltitude = 0;
+
+	if (!m_isAlive)
+		test = false;
+
+	if (!test)
+		return false;
+
+	CZBodyAnimBlend *blend = m_blends.Top();
+
+	if (IsInLadderAnim(true, true, true))
+	{
+		climbing_off = IsCurrentBlend(AnimType::animTypeClimbOffLadder) && !(blend->m_flags & 0x20);
+
+		if (!climbing_off)
+			test = false;
+	}
+
+	if (test && IsPlayerSeal(this) && theNetwork.m_bNetwork
+		&& dpos.x * dpos.x + dpos.y * dpos.y + dpos.z * dpos.z <= collide_min_move_sq)
+		test = false;
+
+	if (!test)
+		return false;
+
+	f32 own[9];
+	f32 theirs[9];
+	GetCollideCylinder(own);
+	bool upright = !(blend->m_state == 8 || m_state == 2 || m_state == 8 || m_state == 10);
+
+	for (CTargetList::iterator it = m_targets.begin(); it != m_targets.end(); ++it)
+	{
+		CZSealBody *seal = SealOfEntity(it->m_ent);
+
+		if (seal == NULL || !seal->GetNode()->m_active || seal->m_carry == this || m_carry == seal)
+			continue;
+
+		if ((seal->m_state == 2 || seal->m_state == 8) && upright)
+		{
+			m_QueryCharacterAltitude = 1;
+			continue;
+		}
+
+		seal->GetCollideCylinder(theirs);
+
+		if (!(theirs[5] <= own[4]) || theirs[4] < own[5])
+			continue;
+
+		f32 dist = ((own[6] - theirs[6]) * (own[6] - theirs[6]) + 0.0f) + (own[8] - theirs[8]) * (own[8] - theirs[8]);
+		f32 near = (own[2] + theirs[2]) + (2.0f * own[1]) * theirs[1];
+
+		if (IsAiSeal(this) && IsAiSeal(seal))
+			near *= collide_ai_scale;
+
+		if (!(dist < near))
+			continue;
+
+		if (climbing_off)
+		{
+			ReverseClimbOffLadder();
+			return false;
+		}
+
+		bool hit = ResolveCollision(seal, dT);
+
+		if (hit)
+		{
+			if (IsAiSeal(this))
+			{
+				CSealCtrlAi *ai = static_cast<CSealCtrl *>(m_control)->GetSealCtrlAi();
+				ai->m_stuck.UpdateSeal(dT, ai, seal, 0);
+				ai->SetFudgeVelW(&m_next_velw);
+			}
+
+			if (IsAiSeal(seal))
+			{
+				CSealCtrlAi *ai = static_cast<CSealCtrl *>(seal->m_control)->GetSealCtrlAi();
+				ai->m_stuck.UpdateSeal(dT, ai, this, 0);
+				ai->SetFudgeVelW(&seal->m_next_velw);
+			}
+		}
+
+		return hit;
+	}
+
+	return false;
+}
+
+/* s2_proto 0x2924d0: new; the task "body_collide_tick" (4.65, between Tick and PrePostTick) of a single player game; false */
+bool CZSealBody::CollideAll(float dT, void *)
+{
+	/* every seal that checks player collision (UpdateLODFlags) tests its target list, until two were parted; then a second
+	 * pass from the start, and no more: at most two pairs a frame */
+	if (theNetwork.m_bNetwork)
+		return false;
+
+	int pass = 0;
+	bool hit;
+
+	do
+	{
+		hit = false;
+
+		for (CEntityList::iterator it = CEntity::m_list.begin(); !hit && it != CEntity::m_list.end(); ++it)
+		{
+			CZSealBody *seal = SealOfEntity(*it);
+
+			if (seal != NULL && seal->m_check_player_collision)
+				hit = seal->CollideSeals(dT);
+		}
+	} while (++pass < collide_passes && hit);
+
+	return false;
+}
+
+/* s2_proto 0x292400: new; one of the frame's wall chords into the batch: characters and the body itself left out; false when the 50 are taken (was written out at every use) */
+bool CZSealBody::RequestDelayedIntersect(const CPnt3D *tail, const CPnt3D *tip)
+{
+	if (curChord >= 50)
+		return false;
+
+	dilr[curChord]->m_Type = 2;
+	zdb::CWorld::m_world->RegIntersectDelayed(dilr[curChord], tail, tip);
+	dilr[curChord]->m_Node = GetNode();
+	dilr[curChord]->m_IntersectCharacters = 0;
+	curChord++;
+	return true;
+}
+
 /* @socom-skeleton stub HandleSliding__10CZSealBodyFf */
 /* release 0x259400: deviating; source unchanged; IsCurrentBlend inline (removed as a function), GetPosW reads CEntity's cached m_posW, BodySetState a virtual call (CBody's new slot); members at the release's offsets */
+/* s2_proto 0x291e90: deviating; what is steep comes from the ground hit itself: its polygon's m_slidetype 1 never slides, 0 always; the first frame takes the speed along the slope from the last velocity; the uphill parts are no longer taken out; the ground is looked for lower, by the step, with its material's height; a rise against the slope stops the slide; the Slide anim not while the weapons change */
 void CZSealBody::HandleSliding(float dT)
 {
-	/* 0x254130 (ComputeNextPosition): on ground steeper than the slope limit
-	 * (m_groundNormal.y < m_maxSlopeCos) the body slides: the uphill parts of the frame's
-	 * motion and of the in-air velocity are taken out, the slide speed grows with gravity and
-	 * the steepness, and the motion becomes the downhill step (normal x / z scaled); the new
-	 * ground is searched along the step (1, 1.1, ... < 10 steps) and becomes the altitude;
-	 * fast enough (over a quarter of gravity) the Slide anim plays. On walkable ground (or in
-	 * the air) the Slide anim ends and a fast slide lands (HandleLanding). */
-	bool snapshot;
-
+	/* 0x291e90 (s2) (ComputeNextPosition): on ground that is too steep (the last altitude's normal below m_maxSlopeCos; the
+	 * polygon can say always or never) the body slides: the speed grows with gravity and the steepness and the motion becomes
+	 * the downhill step (normal x / z scaled); the new ground is searched along the step (1, 1.1, ... < 10 steps) and becomes
+	 * the altitude; fast enough (over a quarter of gravity) the Slide anim plays. On walkable ground (or in the air) the Slide
+	 * anim ends and a fast slide lands (HandleLanding) */
 	if (m_airborne)
 	{
 		if (IsCurrentBlend((AnimType)AnimTypes::Slide))
 		{
-			snapshot = m_take_snapshot;
-			m_take_snapshot = true;
 			PopBlend();
 			BodySetState(m_blends.Top()->m_state);
-			m_take_snapshot = snapshot;
 			m_slide_descent = 0.0f;
 		}
 
 		return;
 	}
 
-	if (!(m_groundNormal.y < theCharacterDynamics.m_maxSlopeCos))
+	bool steep = false;
+	f32 slope = m_last_altitude.m_norm.y;
+
+	if (!(slope <= 0.0f))
+	{
+		u32 slide = m_last_altitude.m_poly != NULL ? m_last_altitude.m_poly->m_slidetype : 4;
+		steep = slide != 1 && (slope < theCharacterDynamics.m_maxSlopeCos || slide == 0);
+	}
+
+	if (!steep)
 	{
 		if (IsCurrentBlend((AnimType)AnimTypes::Slide))
 		{
-			snapshot = m_take_snapshot;
-			m_take_snapshot = true;
 			PopBlend();
 			BodySetState(m_blends.Top()->m_state);
-			m_take_snapshot = snapshot;
 		}
 
 		if (!(m_slide_descent <= theCharacterDynamics.m_landFallRate) && m_state != 9 && m_state != 10)
@@ -2480,94 +3103,213 @@ void CZSealBody::HandleSliding(float dT)
 		return;
 	}
 
-	f32 gravity = theCharacterDynamics.m_gravity;
 	CPnt3D down(m_groundNormal.x, 0.0f, m_groundNormal.z);
+	f32 gravity = theCharacterDynamics.m_gravity;
 	down.Normalize();
-	CPnt3D part;
-	f32 d = dpos.x * down.x + dpos.y * down.y + dpos.z * down.z;
 
-	if (d < 0.0f)
+	if (m_slide_descent == 0.0f)
 	{
-		down.Scale(d, &part);
-		dpos.Sub(&part, &dpos);
+		/* the first frame: the horizontal speed's part along the ground, downhill positive */
+		CPnt3D flat(m_velW.x, 0.0f, m_velW.z);
+		f32 speed = flat.Normalize();
+		f32 dot = m_groundNormal.x * flat.x + m_groundNormal.y * flat.y + m_groundNormal.z * flat.z;
+		m_slide_descent = speed * sqrtf(1.0f - dot * dot);
+
+		if (dot < 0.0f)
+			m_slide_descent = -m_slide_descent;
+	}
+	else
+	{
+		m_slide_descent += (1.0f - m_groundNormal.y) * (gravity * dT);
 	}
 
-	d = m_inAirHorizVel.x * down.x + m_inAirHorizVel.y * down.y + m_inAirHorizVel.z * down.z;
-
-	if (d < 0.0f)
-	{
-		down.Scale(d, &part);
-		m_inAirHorizVel.Sub(&part, &m_inAirHorizVel);
-	}
-
-	m_slide_descent += (1.0f - m_groundNormal.y) * (gravity * dT);
 	f32 step = m_slide_descent * dT;
-	f32 along = step * m_groundNormal.y;
-	dpos.x = along * m_groundNormal.x;
-	dpos.z = along * m_groundNormal.z;
-	CPnt3D pos = *GetPosW();
+	dpos.x = (step * m_groundNormal.y) * m_groundNormal.x;
+	dpos.z = (step * m_groundNormal.y) * m_groundNormal.z;
+	CPnt3D pos = m_posW;
 	CPnt3D at;
-	pos.Add(&dpos, &at);
 	zdb::IntersectStruct *hit = NULL;
 
-	for (f32 scale = 1.0f; hit == NULL && scale < 10.0f; scale += 0.100000002f /* 0x3dcccccd */)
+	for (f32 scale = 1.0f; hit == NULL && scale < 10.0f; scale += 0.100000003f /* 0x3dcccccd */)
 	{
+		CPnt3D part;
 		dpos.Scale(scale, &part);
 		pos.Add(&part, &at);
-		hit = SealGetAltitude(&at, step);
+		at.y -= step;
+		hit = SealGetAltitude(&at, fabsf(step));
 	}
 
 	if (hit != NULL)
 	{
-		dpos.y = hit->m_pos.y - pos.y;
+		u32 material = hit->GetMaterial();
 
-		if (fabsf(dpos.y) <= step || !(hit->m_pos.y <= at.y))
+		if (material >= CMaterialExArray::m_materialex_list.size())
+			material = 0;
+
+		f32 ground = hit->m_pos.y + CMaterialExArray::m_materialex_list[material]->m_foot_step_offset;
+		dpos.y = ground - pos.y;
+
+		if (fabsf(dpos.y) <= fabsf(step))
 		{
-			m_alt = hit->m_pos.y;
+			m_alt = ground;
 			m_get_new_altitude = 1;
+		}
+
+		if (!(ground <= at.y) && !(hit->m_norm.y <= 0.0f))
+		{
+			CPnt3D rise(hit->m_norm.x, 0.0f, hit->m_norm.z);
+			rise.Normalize();
+
+			if (rise.x * down.x + rise.y * down.y + rise.z * down.z <= 0.0f)
+				m_slide_descent = 0.0f;
 		}
 	}
 
-	if (!(m_slide_descent <= 0.25f * gravity) && !IsCurrentBlend((AnimType)AnimTypes::Slide) && m_state != 10 && m_state != 9)
-	{
-		snapshot = m_take_snapshot;
-		m_take_snapshot = true;
+	if (!(m_slide_descent <= 0.25f * gravity) && !IsCurrentBlend((AnimType)AnimTypes::Slide) && m_state != 9 && m_state != 10
+		&& !IsChangingWeapons())
 		PushBlend((AnimType)AnimTypes::Slide, 6, false);
-		m_take_snapshot = snapshot;
+}
+
+/* s2_proto 0x291d70: new; how far a chord as long as tail to tip rises along the root bone, for a prone body (was written out at every use) */
+float CZSealBody::GetSlopeOffset(zdb::CNode *root, const CPnt3D *dir, const CPnt3D *tail, const CPnt3D *tip)
+{
+	CPnt3D d(tip->x - tail->x, tip->y - tail->y, tip->z - tail->z);
+	CPnt3D v;
+	dir->Scale(sqrtf(d.x * d.x + d.y * d.y + d.z * d.z), &v);
+	root->m_matrix.Rotate(&v, &v, 1);
+	return v.y;
+}
+
+/* s2_proto 0x291b20: new; a seal that turns on the spot: the move keeps the planted foot where it is, the right one round the middle of the anim's loop, the left one else */
+void CZSealBody::ApplyFootPlant()
+{
+	/* (ComputeNextPosition, a seal whose footsteps are animated) standing, a plain anim, no fire anim. A foot newly planted
+	 * keeps its place (m_footL, m_footR); then the move is what brings the turned foot back to it */
+	if (m_lfoot == NULL || m_rfoot == NULL)
+		return;
+
+	if (!(m_blends.Top()->m_flags & 0x40) || !m_is_turning || m_state != 0 || m_anim_variant != 0 || m_fire.LinearWeight() != 0.0f)
+		return;
+
+	f32 tfrac = m_blends.Top()->m_tfrac;
+	CPnt3D sole(1.09000006f /* 0x3f8b851f */, 0.0f, 0.0f);
+	CPnt3D foot;
+	CPnt3D turned;
+	CPnt3D at;
+
+	if (_close_enough(tfrac, footplant_middle, footplant_range))
+	{
+		PartInSpace(m_rfoot, &sole, &foot, NULL);
+
+		if (!m_footR_planted)
+		{
+			m_node->m_matrix.Transform(&foot, &m_footR, 1);
+			m_footR_planted = 1;
+			m_footL_planted = 0;
+		}
+
+		m_next_quat.Apply(&foot, &turned, 1);
+		m_footR.Sub(&turned, &at);
 	}
+	else
+	{
+		PartInSpace(m_lfoot, &sole, &foot, NULL);
+
+		if (!m_footL_planted)
+		{
+			m_node->m_matrix.Transform(&foot, &m_footL, 1);
+			m_footL_planted = 1;
+			m_footR_planted = 0;
+		}
+
+		m_next_quat.Apply(&foot, &turned, 1);
+		m_footL.Sub(&turned, &at);
+	}
+
+	at.Sub(&m_posW, &dpos);
+}
+
+/* s2_proto 0x2919a0: new; the wall chord behind a seal that walks backward: from the aim point back by 1.1 times the weapon's length and the move; false without an aim or fire point */
+bool CZSealBody::GetBackIntersectPoints(CPnt3D *tail, CPnt3D *tip)
+{
+	bool found = true;
+
+	if (m_curr_aimpt != NULL)
+		reinterpret_cast<const CPnt3D *>(&m_node->m_matrix.m_matrix[3][0])->Add(&m_curr_aimpos, tail);
+	else
+		found = false;
+
+	if (m_curr_firept == NULL)
+		return false;
+
+	tip->x = m_node->m_matrix.m_matrix[2][0];
+	tip->y = m_node->m_matrix.m_matrix[2][1];
+	tip->z = m_node->m_matrix.m_matrix[2][2];
+	tip->Scale(-1.0f, tip);
+#ifdef SOCOM_PORT
+	if (m_weapons[(u8)m_item].m_part == NULL) /* port: the ELF reads through address 0 */
+		return false;
+#endif
+	zdb::CNode *weapon = m_weapons[(u8)m_item].m_part->m_node;
+	const CBBox *box = weapon->m_use_parent_bbox ? weapon->m_parent->GetBBox() : &weapon->m_bbox;
+	tip->Scale(1.10000005f /* 0x3f8ccccd */ * fabsf(box->m_max.x - box->m_min.x), tip);
+	tip->Add(tail, tip); /* ELF quirk kept: without an aim point from what tail holds */
+	tip->Add(&dpos, tip);
+	tip->y = tail->y;
+	return found;
+}
+
+/* s2_proto 0x291810: new; the wall chord of a seal that carries another: to the carried one's feet (forward) or head, level with it; true */
+bool CZSealBody::GetCarryIntersectPoints(CPnt3D *tail, CPnt3D *tip)
+{
+	CZSealBody *carried = m_state == 9 ? m_carry : NULL;
+
+	if (!(m_velM.z <= 0.00999999978f /* 0x3c23d70a */))
+	{
+		CPnt3D zero(0.0f, 0.0f, 0.0f);
+		CPnt3D right;
+		PartInSpace(carried->m_lfoot, &zero, tip, NULL);
+		PartInSpace(carried->m_rfoot, &zero, &right, NULL);
+		tip->Add(&right, tip);
+		tip->Scale(0.5f, tip);
+		tip->z += 1.60000005f /* 0x3fcccccd */;
+	}
+	else
+	{
+		CPnt3D zero(0.0f, 0.0f, 0.0f);
+		PartInSpace(carried->m_head, &zero, tip, NULL);
+		tip->z -= 2.5f;
+	}
+
+	m_node->m_matrix.Transform(tip, 1);
+	tip->Add(&dpos, tip);
+	tail->x = m_node->m_matrix.m_matrix[3][0];
+	tail->y = m_node->m_matrix.m_matrix[3][1];
+	tail->z = m_node->m_matrix.m_matrix[3][2];
+	tail->y = tip->y;
+	return true;
 }
 
 /* @socom-skeleton stub ComputeNextPosition__10CZSealBodyFf */
 /* release 0x256090: deviating; Crouch2Prone's shift 8 per anim loop (was 5), not turned by the node; a body landing from a fall keeps moving and registers the dying chords; with m_carry set it stays only in state 10, stabbed or restrained, and BuddyCarryBody always moves; staying or climbing over no longer clears m_get_new_altitude; the falling / dying chords reach on by the scaled direction; the wall factor only above 0.01 forward; the player's second chord at the head's height + 2; IsFalling / IsLandingFromFall called (seal_body.cpp's new functions); members at the release's offsets */
+/* s2_proto 0x290f30: deviating; ends after the motion: the wall chords are PrePostTick's (0x28ef00 (s2)), after the collisions; the dive falls and flies as a jump does; a turning seal keeps the planted foot in its place (ApplyFootPlant); CollidePlayers in a network game only */
 void CZSealBody::ComputeNextPosition(float dT)
 {
 	/* @socom-skeleton stub MoveAwayFromWallFactor$3232 */
-	static float MoveAwayFromWallFactor = 1.75f; /* init$3233 */
-	/* 0x250f40: the frame's motion. The blend's pending offsets and the controller's fudge
-	 * velocities go into the model velocity (anim root motion) and the turn rate; vertical
-	 * anim motion is dropped unless the anim uses it; the next rotation is the current one
-	 * turned by half the turn rate times dT through Exp (the ELF's own convention); falls and
-	 * jumps move by the descent only; the world velocity is the model velocity in the next
-	 * rotation, and the move dpos is it times dT (in the air, plus the in-air horizontal
-	 * velocity, which bleeds off at 150/s once landed). Sliding and player collisions adjust
-	 * the move; a still body (no move, turn or fire) registers no chords (the prototype also
-	 * cleared m_get_new_altitude there; the release leaves it). A moving
-	 * body then registers its wall probe chords (0x251880-0x2540b8, the file's 50 DIs
-	 * through CWorld::RegIntersectDelayed; this frame's diTick batch answers them and
-	 * PostComputeNextPosition reads them): a falling body from the low spine to the head,
-	 * hands and feet (and along the move), a dying one the same without the move chord,
-	 * the player five stance-sized chords (step height ahead, chest ahead or along the
-	 * fire point, aim point to fire point, and the two sides), any other body one ahead
-	 * at step height. Each chord skips its own node and characters. */
+	/* s2_proto: removed; PrePostTick has it now, with the chords */
+	/* 0x290f30 (s2): the frame's motion. The blend's pending offsets and the controller's fudge velocities go into the model
+	 * velocity (anim root motion) and the turn rate; vertical anim motion is dropped unless the anim uses it; the next
+	 * rotation is the current one turned by half the turn rate times dT through Exp (the ELF's own convention); falls, jumps
+	 * and dives move by the descent only; the world velocity is the model velocity in the next rotation, and the move dpos is
+	 * it times dT (in the air, plus the in-air horizontal velocity, which bleeds off at 150/s once landed). Sliding and, in a
+	 * network game, player collisions adjust the move; else CollideAll does it, when every seal has its move */
 	CZBodyAnimBlend *top = m_blends.Top();
 
 	if (IsCurrentBlend(AnimType::animTypeCrouch2Prone))
 	{
-		/* 0x2560fc (release): the shift is 8 per loop of the anim (8 / TrueLoopTime of the
-		 * top blend's representative; was 5) and is stored as it is, no longer turned by the
-		 * node's matrix */
+		/* 8 per loop of the anim, back when it runs backwards */
 		CPnt3D shift = CPnt3D::zero;
-		f32 loop = LoopTime(m_blends.Top()->Representative()->m_anim);
+		f32 loop = LoopTime(top->Representative()->m_anim);
 		shift.z = ((top->m_flags & 0x20) == 0 ? 8.0f : -8.0f) / loop;
 		top->m_dpos = shift;
 	}
@@ -2601,14 +3343,12 @@ void CZSealBody::ComputeNextPosition(float dT)
 	CQuat turned;
 	spin.Mul(&m_next_quat, &turned);
 	turned.Normalize(&m_next_quat);
-	/* the release calls IsFalling (0x287470 (release)) and IsLandingFromFall (0x2873e0
-	 * (release)) here (0x256314, 0x256320 (release)), seal_body.cpp's new functions */
 	bool falling = IsFalling();
-	bool landing = IsLandingFromFall();
+	/* the ELF asks here whether the landing from a fall is done (IsLandingFromFall, IsDone) and drops the answer */
 	bool jumping = IsCurrentBlend(AnimType::animTypeJumpLaunch) || IsCurrentBlend(AnimType::animTypeJumpFall);
 	bool air = jumping || falling;
 
-	if (air)
+	if (air || IsCurrentBlend((AnimType)AnimTypes::DiveToProne))
 	{
 		m_velM.x = 0.0f;
 		m_velM.y = -m_descent;
@@ -2620,9 +3360,10 @@ void CZSealBody::ComputeNextPosition(float dT)
 	ctrl->m_fudge_velW = CPnt3D::zero;
 	m_next_velw.Scale(dT, &dpos);
 
-	if (m_airborne || air
-		|| (m_blends.Top() != NULL && ((s16)m_blends.Top()->m_animType == (s16)AnimType::animTypeJumpLand
-			|| (s16)m_blends.Top()->m_animType == (s16)AnimType::animTypeJumpLandHard)))
+	if (m_animate_footsteps)
+		ApplyFootPlant();
+
+	if (m_airborne || air || IsCurrentBlend((AnimType)AnimTypes::DiveToProne) || IsLanding())
 	{
 		m_next_velw.x = m_inAirHorizVel.x;
 		m_next_velw.z = m_inAirHorizVel.z;
@@ -2632,7 +3373,7 @@ void CZSealBody::ComputeNextPosition(float dT)
 		if (!m_airborne && !air)
 		{
 			CPnt3D bleed = m_inAirHorizVel;
-			f32 len = sqrtf(bleed.z * bleed.z + bleed.x * bleed.x);
+			f32 len = sqrtf(bleed.x * bleed.x + bleed.z * bleed.z);
 
 			if (len != 0.0f)
 			{
@@ -2657,386 +3398,8 @@ void CZSealBody::ComputeNextPosition(float dT)
 	if (!IsCurrentBlend((AnimType)AnimTypes::ClimbOver))
 		HandleSliding(dT);
 
-	CollidePlayers(dpos);
-	numChords = 0;
-	bool still = fabsf(dpos.x) < 0.000500000024f /* 0x3a03126f */ && fabsf(dpos.y) < 0.000500000024f /* 0x3a03126f */ && fabsf(dpos.z) < 0.000500000024f /* 0x3a03126f */;
-	f32 turn = fabsf(pre_thr_lr);
-	bool player_no_map = m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsPlayer() && !ai::do_aimap_collide;
-	bool move = true;
-
-	/* release 0x256784 .. 0x25689c: with m_carry set the body stays only in state 10 or
-	 * while stabbed or receiving restraints (the still test is skipped); a body landing from
-	 * a fall always moves; carrying a buddy (BuddyCarryBody) moves whatever came before,
-	 * state 8 included */
-	if (m_state == 8)
-		move = false;
-	else if (m_carry != NULL)
-	{
-		if (m_state == 10 || IsCurrentBlend((AnimType)AnimTypes::Stabbed) || IsCurrentBlend((AnimType)AnimTypes::ReceiveRestraints))
-			move = false;
-	}
-	else if (player_no_map)
-	{
-		if (still && turn <= 0.00100000005f /* 0x3a83126f */ && !landing && m_fire.Weight() == 0.0f)
-			move = false;
-	}
-	else if (still && !landing && m_fire.Weight() == 0.0f)
-	{
-		move = false;
-	}
-
-	if (IsCurrentBlend((AnimType)AnimTypes::BuddyCarryBody))
-		move = true;
-
-	/* in the release these two ways out no longer clear m_get_new_altitude (0x2568a4,
-	 * 0x25693c (release)) */
-	if (!move)
-	{
-		dpos = CPnt3D::zero;
-		chordStart = -1;
-	}
-	else if (IsCurrentBlend((AnimType)AnimTypes::ClimbOver)
-		|| (IsCurrentBlend(AnimType::animTypeClimbOffLadder) && (m_blends.Top()->m_flags & 0x20) != 0))
-	{
-		chordStart = -1;
-	}
-	else if (!(UseVelY() && !air))
-	{
-		/* the chord fan: radius and height by stance (a prone body flat: 8 and 6), the
-		 * direction of the move (still: the body's forward), its normal in xz for the side
-		 * chords, the step height (prone: half the height) */
-		bool prone_strafe = IsCurrentBlend((AnimType)AnimTypes::ProneRStrafe) || IsCurrentBlend((AnimType)AnimTypes::ProneLStrafe);
-		bool prone = IsCurrentBlend(AnimType::animTypeProne) || IsCurrentBlend(AnimType::animTypeProneCrawl)
-			|| IsCurrentBlend(AnimType::animTypeProneTurn) || prone_strafe;
-		SEAL_STATE stance = GetStance(true);
-		f32 radius = 3.5f;
-		f32 height = 19.1000004f /* 0x4198cccd */;
-
-		if (stance == SEAL_STATE::stateProne)
-		{
-			if (prone)
-			{
-				radius = 8.0f;
-				height = 6.0f;
-			}
-		}
-		else if (stance == SEAL_STATE::stateCrouch)
-		{
-			height = 15.0f;
-		}
-
-		CPnt3D dir;
-
-		if (still)
-		{
-			dir.x = m_node->m_matrix.m_matrix[2][0];
-			dir.y = m_node->m_matrix.m_matrix[2][1];
-			dir.z = m_node->m_matrix.m_matrix[2][2];
-			dir.Scale(-1.0f, &dir);
-		}
-		else
-		{
-			dir = dpos;
-		}
-
-		dir.Normalize();
-		CPnt3D unit_dir = dir;
-		dir.Scale(radius * 1.4f, &dir);
-		f32 step = theCharacterDynamics.m_stepHeight;
-		CPnt3D firepos = m_curr_firepos;
-		CPnt3D side;
-
-		if (still)
-		{
-			side.z = dir.x;
-			side.x = dir.z;
-		}
-		else
-		{
-			side.x = dpos.z;
-			side.z = dpos.x;
-		}
-
-		side.x = -side.x;
-		side.y = 0.0f;
-		side.Normalize();
-		CPnt3D side_in;
-		CPnt3D side_out;
-
-		if (prone_strafe)
-		{
-			dir.Scale(0.5f, &dir);
-			side.Scale(9.5500002f /* 0x4118cccd */, &side);
-		}
-		else
-		{
-			side.Scale(radius, &side);
-			side.Scale(0.300000012f /* 0x3e99999a */, &side_in);
-			side.Scale(1.20000005f /* 0x3f99999a */, &side_out);
-		}
-
-		if (prone)
-		{
-			step = height * 0.5f;
-			side_out.Scale(0.5f, &side_out);
-		}
-
-		/* the player's forward chord reach (the release computes it here, 0x256d24) */
-		CPnt3D ahead;
-		dir.Scale(1.10000003f /* 0x3f8ccccd */, &ahead);
-		chordStart = curChord;
-		numChords = 0;
-		m_get_new_altitude = 1;
-		CZBodyAnimBlend *blend = m_blends.Top();
-		zdb::CNode *node = m_node;
-		const CPnt3D *pos = reinterpret_cast<const CPnt3D *>(&node->m_matrix.m_matrix[3][0]);
-
-		/* queue one chord (false when the 50 are taken: the ELF then returns at once) */
-		auto chord = [this](const CPnt3D *tail, const CPnt3D *tip) {
-			if (curChord >= 50)
-				return false;
-
-			dilr[curChord]->m_Type = 2;
-			zdb::CWorld::m_world->RegIntersectDelayed(dilr[curChord], tail, tip);
-			dilr[curChord]->m_Node = GetNode();
-			dilr[curChord]->m_IntersectCharacters = 0;
-			curChord++;
-			return true;
-		};
-		/* prone: the chord's rise along the root bone's tilt */
-		CPnt3D move_dir;
-		auto lift = [this, &move_dir](const CPnt3D &tail, const CPnt3D &tip) {
-			const CMatrix &root = GetRootPart()->m_node->m_matrix;
-			CPnt3D d;
-			tip.Sub(&tail, &d);
-			CPnt3D v;
-			/* (x x + y y) + z z, the ELF's order (0x2531fc) */
-			move_dir.Scale(sqrtf(d.x * d.x + d.y * d.y + d.z * d.z), &v);
-			root.Rotate(&v, &v, 1);
-			return v.y;
-		};
-
-		if (falling || blend->m_state == 8 || landing)
-		{
-			/* falling: from the low spine along the move and to the head (front, left,
-			 * right), hands and feet; dying (blend state 8) or, in the release, landing
-			 * from a fall (0x257990 (release)): to the head front, hands and feet. Carried
-			 * bodies register none. */
-			if (m_carry == NULL)
-			{
-				CPnt3D move = dpos;
-
-				if (move.y < 0.0f)
-				{
-					move.y += m_dT * theCharacterDynamics.m_gravity * m_dT;
-
-					if (move.y > 0.0f)
-						move.y = 0.0f;
-				}
-
-				/* in the release the chords reach further, by the scaled direction (0x256e18,
-				 * 0x257a10 (release)) */
-				move.Add(&dir, &move);
-
-				CPnt3D tail;
-				CPnt3D tip;
-				PartInSpace(m_spinelo, NULL, &tail, NULL);
-				node->m_matrix.Transform(&tail, 1);
-
-				if (falling)
-				{
-					tail.Add(&move, &tip);
-
-					if (!chord(&tail, &tip))
-						return;
-				}
-
-				struct
-				{
-					CZBodyPart *part;
-					f32 x, z;
-					bool falling_only;
-				} const ends[] = {
-					{ m_head, 2.25f, 0.0f, false },
-					{ m_head, 2.25f, -4.0f, true },
-					{ m_head, 2.25f, 4.0f, true },
-					{ m_lhand, 2.0f, 0.0f, false },
-					{ m_rhand, 2.0f, 0.0f, false },
-					{ m_lfoot, 1.10000003f /* 0x3f8ccccd */, 0.0f, false },
-					{ m_rfoot, 1.10000003f /* 0x3f8ccccd */, 0.0f, false },
-				};
-
-				for (const auto &end : ends)
-				{
-					if (end.falling_only && !falling)
-						continue;
-
-					CPnt3D offset(end.x, 0.0f, end.z);
-					PartInSpace(end.part, &offset, &tip, NULL);
-					node->m_matrix.Transform(&tip, 1);
-					tip.Add(&move, &tip);
-
-					if (!chord(&tail, &tip))
-						return;
-				}
-			}
-		}
-		else if (player_no_map)
-		{
-			if (prone)
-			{
-				CQuat inverse;
-				inverse.vec.x = -m_quat.vec.x;
-				inverse.vec.y = -m_quat.vec.y;
-				inverse.vec.z = -m_quat.vec.z;
-				inverse.w = m_quat.w;
-				inverse.Apply(&dpos, &move_dir, 1);
-				move_dir.y = 0.0f;
-				move_dir.Normalize();
-			}
-
-			/* in the release only above 0.01 forward (0x2583b8 (release); was above 0) */
-			if ((m_state == 1 || m_state == 0) && m_velM.z > 0.00999999978f /* 0x3c23d70a */)
-				ahead.Scale(MoveAwayFromWallFactor, &ahead);
-
-			/* 1: at step height, ahead */
-			CPnt3D tail = *pos;
-			CPnt3D tip;
-			tail.Add(&ahead, &tip);
-			tip.Add(&dpos, &tip);
-			tail.y += step;
-			tip.y += step;
-
-			if (prone)
-				tip.y += lift(tail, tip);
-
-			if (!chord(&tail, &tip))
-				return;
-
-			/* 2: at the head's height, ahead; with a fire point and a move against the
-			 * facing (or none), along the facing by the fire point's reach unless the
-			 * body is free to turn (no fire overlay, not standing up or going down).
-			 * release: the height is the head part's body-space y plus 2 (PartInSpace,
-			 * 0x258668 / 0x25893c (release)), no longer the stance height */
-			tail = *pos;
-			CPnt3D head;
-			PartInSpace(m_head, NULL, &head, NULL);
-			head.y += 2.0f;
-			tail.y += head.y;
-
-			if (m_curr_firept == NULL)
-			{
-				tail.Add(&dir, &tip);
-			}
-			else
-			{
-				CPnt3D facing;
-				facing.x = m_node->m_matrix.m_matrix[2][0];
-				facing.y = m_node->m_matrix.m_matrix[2][1];
-				facing.z = m_node->m_matrix.m_matrix[2][2];
-				f32 limit = prone_strafe ? -0.200000003f /* 0x3e4ccccd */ : 0.0f;
-
-				/* (x x + y y) + z z, the ELF's order (0x253408) */
-				if (facing.x * unit_dir.x + facing.y * unit_dir.y + facing.z * unit_dir.z < limit || still)
-				{
-					CPnt3D reach;
-					firepos.Scale(1.10000003f /* 0x3f8ccccd */, &reach);
-					CZBodyAnimBlend *current = m_blends.Top();
-
-					if (((current->m_flags & 0x40) == 0 || m_fire.LinearWeight() <= 0.0f || m_state == 5) && m_state != 2
-						&& !IsCurrentBlend(AnimType::animTypeStand2Crouch) && !IsCurrentBlend(AnimType::animTypeCrouch2Prone)
-						&& !IsCurrentBlend(AnimType::animTypeStand2Prone))
-					{
-						tail.Add(&dir, &tip);
-					}
-					else
-					{
-						facing.Scale(facing.x * reach.x + facing.y * reach.y + facing.z * reach.z, &facing);
-						tail.Add(&facing, &tip);
-					}
-				}
-				else
-				{
-					tail.Add(&dir, &tip);
-				}
-			}
-
-			tip.Add(&dpos, &tip);
-
-			if (prone)
-				tip.y += lift(tail, tip);
-
-			if (!chord(&tail, &tip))
-				return;
-
-			/* 3: aim point to fire point (and the move), level at their mean height */
-			pos->Add(&m_curr_aimpos, &tail);
-			pos->Add(&m_curr_firepos, &tip);
-			tip.Add(&dpos, &tip);
-			tail.y = (tail.y + tip.y) * 0.5f;
-			tip.y = tail.y;
-
-			if (!chord(&tail, &tip))
-				return;
-
-			/* 4, 5: the sides at step height (a prone strafe: from ahead to the far sides) */
-			CPnt3D ahead_low;
-			dir.Scale(0.600000024f /* 0x3f19999a */, &ahead_low);
-
-			for (int right = 0; right < 2; right++)
-			{
-				if (prone_strafe)
-				{
-					pos->Add(&ahead_low, &tail);
-
-					if (right == 0)
-						pos->Sub(&side, &tip);
-					else
-						pos->Add(&side, &tip);
-				}
-				else if (right == 0)
-				{
-					pos->Add(&side_in, &tail);
-					pos->Add(&side_out, &tip);
-				}
-				else
-				{
-					pos->Sub(&side_in, &tail);
-					pos->Sub(&side_out, &tip);
-				}
-
-				tip.Add(&dir, &tip);
-				tip.Add(&dpos, &tip);
-
-				tail.y += step;
-				tip.y += step;
-
-				if (prone)
-					tip.y += lift(tail, tip);
-
-				if (!chord(&tail, &tip))
-					return;
-			}
-		}
-		else
-		{
-			/* any other body: one chord ahead at step height */
-			CPnt3D tail = *pos;
-			CPnt3D tip;
-			tail.Add(&dpos, &tip);
-			tip.Add(&dir, &tip);
-			tail.y += step;
-			tip.y += step;
-
-			if (!chord(&tail, &tip))
-				return;
-		}
-
-		numChords = curChord - chordStart;
-	}
-
-	if (UseVelY())
-		m_get_new_altitude = 1;
+	if (theNetwork.m_bNetwork)
+		CollidePlayers(dT);
 }
 
 /* s2_proto 0x291500: new; name: the user's decision; written ahead by zSeal part 4 (CanTraverse calls it); the wall above the forward hit */
@@ -3109,57 +3472,446 @@ zdb::IntersectStruct *CZSealBody::TestTraverse()
 }
 
 /* release 0x255da0: new; name: the user's decision, row 84; its body written by zSeal part D with GetNearestBlockingHit */
-bool CZSealBody::IsStanceBlocked()
+/* s2_proto 0x290bf0: deviating; the two lengths and the height are the caller's (CanUpdateStance); against the node's z axis first */
+bool CZSealBody::IsStanceBlocked(float behind, float ahead, float height)
 {
-	/* UpdateStance asks it before going prone: from the node's position raised by half
-	 * theCharacterDynamics' step height, two 11.2-long segments along the node's z axis, one
-	 * ahead and one behind, both turned by the last altitude's normal (CQuat::Align from
-	 * unit_y, Apply); true when GetNearestBlockingHit (0x2a8700 (release), seal_env.cpp)
-	 * finds a blocking hit on either */
+	/* 0x290bf0 (s2) (CanUpdateStance): from the node's position raised by height, a segment against the node's z axis (behind
+	 * long) and one along it (ahead long), both turned by the last altitude's normal (CQuat::Align from unit_y, Apply); true
+	 * when GetNearestBlockingHit (seal_env.cpp) finds a blocking hit on either */
 	const CMatrix &m = m_node->m_matrix;
 	CPnt3D fwd(m.m_matrix[2][0], m.m_matrix[2][1], m.m_matrix[2][2]);
 	fwd.Normalize();
-	fwd.Scale(11.2f /* 0x41333333 */, &fwd);
+	CPnt3D back(-fwd.x, -fwd.y, -fwd.z);
+	back.Scale(behind, &back);
+	fwd.Scale(ahead, &fwd);
 	CPnt3D p0(m.m_matrix[3][0], m.m_matrix[3][1], m.m_matrix[3][2]);
-	p0.y += 0.5f * theCharacterDynamics.m_stepHeight;
-	CPnt3D head1 = p0;
-	CPnt3D tail0;
-	p0.Add(&fwd, &tail0);
-	CPnt3D tail1;
-	head1.Sub(&fwd, &tail1);
+	p0.y += height;
+	CPnt3D p1 = p0;
+	CPnt3D end0;
+	p0.Add(&back, &end0);
+	CPnt3D end1;
+	p1.Add(&fwd, &end1);
 	CQuat turn;
 	CPnt3D unit_y(0.0f, 1.0f, 0.0f);
 	turn.Align(unit_y, m_last_altitude.m_norm);
 	CPnt3D v[2];
-	tail0.Sub(&p0, &v[0]);
-	tail1.Sub(&head1, &v[1]);
+	end0.Sub(&p0, &v[0]);
+	end1.Sub(&p1, &v[1]);
 	turn.Apply(v, v, 2);
-	p0.Add(&v[0], &tail0);
-	head1.Add(&v[1], &tail1);
+	p0.Add(&v[0], &end0);
+	p1.Add(&v[1], &end1);
 	zdb::IntersectStruct *hit0 = NULL;
 	zdb::IntersectStruct *hit1 = NULL;
-	GetNearestBlockingHit(&hit0, &p0, &tail0, &hit1, &head1, &tail1);
+	GetNearestBlockingHit(&hit0, &p0, &end0, &hit1, &p1, &end1);
 	return hit0 != NULL || hit1 != NULL;
 }
 
 /* @socom-skeleton stub PostPreTick__10CZSealBodyFf */
-/* SOCOM 2: gone with CEntity's slot (zEntity); PreTick starts the seal chords over, before the first Tick of the frame */
+/* s2_proto: removed; gone with CEntity's slot (zEntity); PreTick starts the seal chords over, before the first Tick of the frame */
 
 /* @socom-skeleton stub PrePostTick__10CZSealBodyFf */
-void CZSealBody::PrePostTick(float)
+/* s2_proto 0x28ef00: deviating; was empty: the wall chords of the frame, the second half of SOCOM 1's ComputeNextPosition, after the collisions have settled the move; the ammo pickups the seal stands in are cleaned up first; an AI has chords only while bit 0 of two words is set (it always is); a hand or foot that is gone gives its chord to the bone above; the aim-to-fire-point chord is gone, for it one behind (walking backward) or to the carried seal; the rise of a prone body's chords is GetSlopeOffset's */
+void CZSealBody::PrePostTick(float dT)
 {
-	/* 0x250f20: empty in the ELF */
+	/* s2_proto 0x557fa0: new; ComputeNextPosition's static of the name in SOCOM 1 */
+	static float MoveAwayFromWallFactor = 1.75f;
+	/* 0x28ef00 (s2) (the task after CollideAll's): a still body (no move, turn or fire) registers no chords and loses what is
+	 * left of the move; an AI for whom the two words forbid it registers none and keeps it (nobody clears them). A moving body registers its wall probe chords (the file's 50 DIs
+	 * through CWorld::RegIntersectDelayed; this frame's diTick batch answers them and PostComputeNextPosition reads them): a
+	 * falling body from the low spine to the head, hands and feet (and along the move), a dying or landing one the same
+	 * without the move chord, the player four or five stance-sized chords (step height ahead, the head's height ahead or
+	 * along the fire point, behind or to the carried body, and the two sides), any other body one ahead at step height. Each
+	 * chord skips its own node and characters */
+	std::list<CPickup *>::iterator it = CPickup::GetFirst();
+
+	for (CPickup *pickup = CPickup::GetNext(it, &m_posW, 20.0f, CPickup::PU_AMMO); pickup != NULL;
+		 pickup = CPickup::GetNext(it, &m_posW, 20.0f, CPickup::PU_AMMO))
+		CPickup::CleanupAmmoPickup(pickup);
+
+	bool falling = IsFalling();
+	bool landing = IsLandingFromFall() && m_blends.Top() != NULL && !m_blends.Top()->IsDone(dT);
+	bool air = IsCurrentBlend(AnimType::animTypeJumpLaunch) || IsCurrentBlend(AnimType::animTypeJumpFall) || falling;
+	numChords = 0;
+	bool still = fabsf(dpos.x) < 0.000500000024f /* 0x3a03126f */ && fabsf(dpos.y) < 0.000500000024f /* 0x3a03126f */ && fabsf(dpos.z) < 0.000500000024f /* 0x3a03126f */;
+	bool turning = !(fabsf(pre_thr_lr) <= 0.00100000005f /* 0x3a83126f */);
+	bool player_no_map = IsPlayerSeal(this) && !ai::do_aimap_collide;
+	f32 fire = m_fire.Weight();
+	bool move = true;
+	bool stop = true;
+
+	/* with a body in m_carry it stays only in state 10 or while stabbed or receiving restraints (the still test is
+	 * skipped); a body landing from a fall always moves; carrying a buddy (BuddyCarryBody) moves whatever came before,
+	 * state 8 included */
+	if (m_state == 8)
+	{
+		move = false;
+	}
+	else if (m_carry != NULL)
+	{
+		if (m_state == 10 || IsCurrentBlend((AnimType)AnimTypes::Stabbed) || IsCurrentBlend((AnimType)AnimTypes::ReceiveRestraints))
+			move = false;
+	}
+	else if (player_no_map)
+	{
+		if (still && !turning && !landing && fire == 0.0f && !IsChangingStance())
+			move = false;
+	}
+	else if (IsAiSeal(this) && !((ai_wall_chords & 1) != 0
+		&& (static_cast<CSealCtrl *>(m_control)->GetSealCtrlAi()->m_unk_270 & 1) != 0))
+	{
+		move = false;
+		stop = false;
+	}
+	else if (still && !landing && fire == 0.0f)
+	{
+		move = false;
+	}
+
+	if (IsCurrentBlend((AnimType)AnimTypes::BuddyCarryBody))
+		move = true;
+
+	if (!move)
+	{
+		if (stop)
+			dpos = CPnt3D::zero;
+		else
+			m_get_new_altitude = 1;
+
+		chordStart = -1;
+	}
+	else if (IsCurrentBlend((AnimType)AnimTypes::ClimbOver)
+		|| (IsCurrentBlend(AnimType::animTypeClimbOffLadder) && (m_blends.Top()->m_flags & 0x20) != 0))
+	{
+		chordStart = -1;
+	}
+	else if (!UseVelY() || air || IsCurrentBlend(AnimType::animTypeHangJumpDown))
+	{
+		/* the chord fan: radius and height by stance (a prone body flat: 8 and 6), the direction of the move (still: the
+		 * body's forward), its normal in xz for the side chords, the step height (prone: half the height) */
+		bool prone_strafe = IsCurrentBlend((AnimType)AnimTypes::ProneRStrafe) || IsCurrentBlend((AnimType)AnimTypes::ProneLStrafe);
+		bool prone = IsCurrentBlend(AnimType::animTypeProne) || IsCurrentBlend(AnimType::animTypeProneCrawl)
+			|| IsCurrentBlend(AnimType::animTypeProneTurn) || prone_strafe;
+		SEAL_STATE stance = GetStance(true);
+		f32 radius = 3.5f;
+		f32 height = stand_height;
+
+		if (stance == SEAL_STATE::stateProne)
+		{
+			if (prone)
+			{
+				radius = prone_radius;
+				height = prone_height;
+			}
+		}
+		else if (stance == SEAL_STATE::stateCrouch)
+		{
+			height = crouch_height;
+		}
+
+		CPnt3D dir;
+
+		if (still)
+		{
+			dir.x = m_node->m_matrix.m_matrix[2][0];
+			dir.y = m_node->m_matrix.m_matrix[2][1];
+			dir.z = m_node->m_matrix.m_matrix[2][2];
+			dir.Scale(-1.0f, &dir);
+		}
+		else
+		{
+			dir = dpos;
+		}
+
+		dir.Normalize();
+		CPnt3D unit_dir = dir;
+		dir.Scale(1.39999998f /* 0x3fb33333 */ * radius, &dir);
+		CPnt3D firepos = m_curr_firepos;
+		f32 step = theCharacterDynamics.m_stepHeight;
+		CPnt3D side;
+
+		if (still)
+		{
+			side.x = -dir.z;
+			side.z = dir.x;
+		}
+		else
+		{
+			side.x = -dpos.z;
+			side.z = dpos.x;
+		}
+
+		side.y = 0.0f;
+		side.Normalize();
+		CPnt3D side_in;
+		CPnt3D side_out;
+
+		if (prone_strafe)
+		{
+			dir.Scale(0.5f, &dir);
+			side.Scale(0.5f * stand_height, &side);
+		}
+		else
+		{
+			side.Scale(radius, &side);
+			side.Scale(0.300000012f /* 0x3e99999a */, &side_in);
+			side.Scale(1.20000005f /* 0x3f99999a */, &side_out);
+		}
+
+		if (prone)
+		{
+			side_out.Scale(0.5f, &side_out);
+			step = 0.5f * height;
+		}
+
+		CPnt3D ahead;
+		dir.Scale(1.10000005f /* 0x3f8ccccd */, &ahead);
+		chordStart = curChord;
+		numChords = 0;
+		m_get_new_altitude = 1;
+		bool dying = m_blends.Top()->m_state == 8;
+		zdb::CNode *node = m_node;
+		const CPnt3D *pos = reinterpret_cast<const CPnt3D *>(&node->m_matrix.m_matrix[3][0]);
+		CPnt3D tail;
+		CPnt3D tip;
+
+		if (falling || dying || landing)
+		{
+			/* falling: from the low spine along the move and to the head (front, left, right), hands and feet; dying or
+			 * landing from a fall: to the head front, hands and feet. Carried bodies register none */
+			if (m_carry == NULL)
+			{
+				CPnt3D reach = dpos;
+
+				if (reach.y < 0.0f)
+				{
+					reach.y += m_dT * (theCharacterDynamics.m_gravity * m_dT);
+
+					if (reach.y > 0.0f)
+						reach.y = 0.0f;
+				}
+
+				reach.Add(&dir, &reach);
+				PartInSpace(m_spinelo, NULL, &tail, NULL);
+				node->m_matrix.Transform(&tail, 1);
+
+				if (falling)
+				{
+					tail.Add(&reach, &tip);
+
+					if (!RequestDelayedIntersect(&tail, &tip))
+						return;
+				}
+
+				/* a hand or foot that is not there leaves its chord to the bone above; the right hand is not asked for */
+				struct
+				{
+					CZBodyPart *part;
+					f32 x, z;
+					bool falling_only;
+				} const ends[] = {
+					{ m_head, 2.25f, 0.0f, false },
+					{ m_head, 2.25f, -4.0f, true },
+					{ m_head, 2.25f, 4.0f, true },
+					{ m_lhand != NULL ? m_lhand : m_lforearm, m_lhand != NULL ? 2.0f : 4.5f, 0.0f, false },
+					{ m_rhand, 2.0f, 0.0f, false },
+					{ m_lfoot != NULL ? m_lfoot : m_lcalf, m_lfoot != NULL ? 1.10000005f /* 0x3f8ccccd */ : 4.5f, 0.0f, false },
+					{ m_rfoot != NULL ? m_rfoot : m_rcalf, m_rfoot != NULL ? 1.10000005f /* 0x3f8ccccd */ : 4.5f, 0.0f, false },
+				};
+
+				for (const auto &end : ends)
+				{
+					if (end.falling_only && !falling)
+						continue;
+
+					CPnt3D offset(end.x, 0.0f, end.z);
+					PartInSpace(end.part, &offset, &tip, NULL);
+					node->m_matrix.Transform(&tip, 1);
+					tip.Add(&reach, &tip);
+
+					if (!RequestDelayedIntersect(&tail, &tip))
+						return;
+				}
+			}
+		}
+		else if (player_no_map)
+		{
+			CPnt3D move_dir;
+
+			if (prone)
+			{
+				CQuat inverse;
+				inverse.vec.x = -m_quat.vec.x;
+				inverse.vec.y = -m_quat.vec.y;
+				inverse.vec.z = -m_quat.vec.z;
+				inverse.w = m_quat.w;
+				inverse.Apply(&dpos, &move_dir, 1);
+				move_dir.y = 0.0f;
+				move_dir.Normalize();
+			}
+
+			if ((m_state == 1 || m_state == 0) && !(m_velM.z <= 0.00999999978f /* 0x3c23d70a */))
+				ahead.Scale(MoveAwayFromWallFactor, &ahead);
+
+			/* 1: at step height, ahead */
+			tail = *pos;
+			tail.Add(&ahead, &tip);
+			tip.Add(&dpos, &tip);
+			tail.y += step;
+			tip.y += step;
+
+			if (prone)
+				tip.y += GetSlopeOffset(GetRootPart()->m_node, &move_dir, &tail, &tip);
+
+			if (!RequestDelayedIntersect(&tail, &tip))
+				return;
+
+			/* 2: 2 above the head, ahead; with a fire point and a move against the facing (or none), along the facing by the
+			 * fire point's reach unless the body is free to turn (no fire overlay, not standing up or going down) */
+			tail = *pos;
+			CPnt3D head;
+			PartInSpace(m_head, NULL, &head, NULL);
+			head.y += 2.0f;
+			tail.y += head.y;
+
+			if (m_curr_firept == NULL)
+			{
+				tail.Add(&dir, &tip);
+			}
+			else
+			{
+				CPnt3D facing;
+				facing.x = m_node->m_matrix.m_matrix[2][0];
+				facing.y = m_node->m_matrix.m_matrix[2][1];
+				facing.z = m_node->m_matrix.m_matrix[2][2];
+				f32 limit = prone_strafe ? -0.200000003f /* 0x3e4ccccd */ : 0.0f;
+
+				/* (x x + y y) + z z, the ELF's order */
+				if (facing.x * unit_dir.x + facing.y * unit_dir.y + facing.z * unit_dir.z < limit || still)
+				{
+					CPnt3D reach;
+					firepos.Scale(1.10000005f /* 0x3f8ccccd */, &reach);
+					CZBodyAnimBlend *current = m_blends.Top();
+
+					if (((current->m_flags & 0x40) == 0 || m_fire.LinearWeight() <= 0.0f || m_state == 5) && m_state != 2
+						&& !IsCurrentBlend(AnimType::animTypeStand2Crouch) && !IsCurrentBlend(AnimType::animTypeCrouch2Prone)
+						&& !IsCurrentBlend(AnimType::animTypeStand2Prone))
+					{
+						tail.Add(&dir, &tip);
+					}
+					else
+					{
+						facing.Scale(facing.x * reach.x + facing.y * reach.y + facing.z * reach.z, &facing);
+						tail.Add(&facing, &tip);
+					}
+				}
+				else
+				{
+					tail.Add(&dir, &tip);
+				}
+			}
+
+			tip.Add(&dpos, &tip);
+
+			if (prone)
+				tip.y += GetSlopeOffset(GetRootPart()->m_node, &move_dir, &tail, &tip);
+
+			if (!RequestDelayedIntersect(&tail, &tip))
+				return;
+
+			/* 3: to the carried body, or behind when walking backward */
+			if (m_state == 9 && m_carry != NULL)
+			{
+				if (GetCarryIntersectPoints(&tail, &tip) && !RequestDelayedIntersect(&tail, &tip))
+					return;
+			}
+			else if (m_velM.z < 0.0f)
+			{
+				if (GetBackIntersectPoints(&tail, &tip) && !RequestDelayedIntersect(&tail, &tip))
+					return;
+			}
+
+			/* the last two: the sides at step height (a prone strafe: from ahead to the far sides) */
+			CPnt3D ahead_low;
+			dir.Scale(0.600000024f /* 0x3f19999a */, &ahead_low);
+
+			for (int right = 0; right < 2; right++)
+			{
+				if (prone_strafe)
+				{
+					pos->Add(&ahead_low, &tail);
+
+					if (right == 0)
+						pos->Sub(&side, &tip);
+					else
+						pos->Add(&side, &tip);
+				}
+				else if (right == 0)
+				{
+					pos->Add(&side_in, &tail);
+					pos->Add(&side_out, &tip);
+				}
+				else
+				{
+					pos->Sub(&side_in, &tail);
+					pos->Sub(&side_out, &tip);
+				}
+
+				tip.Add(&dir, &tip);
+				tip.Add(&dpos, &tip);
+				tail.y += step;
+				tip.y += step;
+
+				if (prone)
+					tip.y += GetSlopeOffset(GetRootPart()->m_node, &move_dir, &tail, &tip);
+
+				if (!RequestDelayedIntersect(&tail, &tip))
+					return;
+			}
+		}
+		else
+		{
+			/* any other body: one chord ahead at step height */
+			tail = *pos;
+			tail.Add(&dpos, &tip);
+			tip.Add(&dir, &tip);
+			tail.y += step;
+			tip.y += step;
+
+			if (!RequestDelayedIntersect(&tail, &tip))
+				return;
+		}
+
+		numChords = curChord - chordStart;
+	}
+
+	if (UseVelY())
+		m_get_new_altitude = 1;
 }
 
 /* @socom-skeleton stub HandleWeaponIntersect__10CZSealBodyFv */
 /* release 0x255900: deviating; source unchanged; GetPosW reads CEntity's cached m_posW inline (zEntity); members at the release's offsets */
+/* s2_proto 0x28e9c0: deviating; called every frame and asks itself whether a weapon is up (a cycling blend, the fire anim, not on a ladder); false when both the aim point and the reticle's are farther than 30 */
 bool CZSealBody::HandleWeaponIntersect()
 {
-	/* 0x250a80 (PostComputeNextPosition, weapon raised): the barrel 1.1 lengths out from
+	/* 0x28e9c0 (s2) (Tick): the barrel 1.1 lengths out from
 	 * the aim point against the aimed surface. Moving into a steep surface strips the motion
 	 * (and air velocity) into it; a barrel through the surface pushes the body back along
 	 * the motion (still: along its z axis). Returns 1 when handled. */
+	if (!(m_blends.Top()->m_flags & 0x40) || m_fire.LinearWeight() <= 0.0f || m_state == 5)
+		return false;
+
 	if (!m_have_aim_norm || ai::do_aimap_collide)
+		return false;
+
+	CPnt3D aim;
+	CPnt3D to_aim;
+	CPnt3D to_reticle;
+	m_curr_aimpos.Add(GetPosW(), &aim);
+	m_aim_point.Sub(&aim, &to_aim);
+	m_reticle_pt.Sub(&aim, &to_reticle);
+
+	if (!(to_aim.x * to_aim.x + to_aim.y * to_aim.y + to_aim.z * to_aim.z <= 900.0f)
+		&& !(to_reticle.x * to_reticle.x + to_reticle.y * to_reticle.y + to_reticle.z * to_reticle.z <= 900.0f))
 		return false;
 
 	bool moved = dpos.x * dpos.x + dpos.y * dpos.y + dpos.z * dpos.z > 0.0002f;
@@ -3168,7 +3920,6 @@ bool CZSealBody::HandleWeaponIntersect()
 		return true;
 
 	CPnt3D fire;
-	CPnt3D aim;
 	CPnt3D tip;
 	CPnt3D d;
 	m_curr_firepos.Add(GetPosW(), &fire);
@@ -3240,28 +3991,88 @@ bool CZSealBody::HandleWeaponIntersect()
 	return true;
 }
 
+/* s2_proto 0x28e770: new; whether a grenade can leave the hand: nothing between the throw's release point and one ahead of it, by the stance; false without a throw anim */
+bool CZSealBody::CanThrow()
+{
+	const CPnt3D ahead(1.155273f /* 0x3f93dffc */, 13.3544302f /* 0x4155abbf */, -15.75f);
+	f32 power = static_cast<CSealCtrl *>(m_control)->m_trigger_power;
+	AnimType anim;
+	f32 frac;
+	f32 offset;
+	CPnt3D release;
+
+	if (!GetThrowAnim(power, anim, frac, offset, release))
+		return false;
+
+	f32 aim = m_aim_goal.y;
+	const THROW_PARAMS &params = GetDynamics()->m_throw_params;
+	bool toss = power < params.toss_power_threshold && aim < params.toss_aim_threshold;
+	CPnt3D from = release;
+	CPnt3D to = ahead;
+
+	if (m_state == 0)
+	{
+		if (toss)
+			to = CPnt3D(3.45706606f /* 0x405d4092 */, 12.4543324f, -10.0f);
+	}
+	else if (m_state == 1)
+	{
+		to = CPnt3D(0.924410999f /* 0x3f6ca633 */, 10.6313658f, -12.1000004f /* 0xc141999a */);
+	}
+	else if (m_state == 2)
+	{
+		if (toss)
+			to = CPnt3D(1.8195371f /* 0x3fe8e697 */, 5.58017683f, -10.6000004f /* 0xc129999a */);
+		else
+			to = CPnt3D(0.594009995f, 9.0822382f, -6.75f);
+	}
+	else
+	{
+		return true; /* 0x28e930 (s2): in any other state nothing is asked */
+	}
+
+	if (from.z < 0.0f)
+		from.z = 0.0f;
+
+	m_node->m_matrix.Transform(&from, 1);
+	m_node->m_matrix.Transform(&to, 1);
+	return zdb::CWorld::m_world->GetIntersect(&from, &to, true) == NULL;
+}
+
+/* port: inline in the ELF at every use: ground (not steep) or a volumetric material, no wall */
+static bool IsFloorHit(zdb::IntersectStruct *hit)
+{
+	u32 material = hit->GetMaterial();
+
+	if (material >= CMaterialExArray::m_materialex_list.size())
+		material = 0;
+
+	CMaterialEx *ex = CMaterialExArray::m_materialex_list[material];
+	return !(hit->m_norm.y <= theCharacterDynamics.m_maxSlopeCos) || (ex != NULL && ex->m_volumetric);
+}
+
 /* @socom-skeleton stub PostComputeNextPosition__10CZSealBodyFf */
 /* release 0x254830: deviating; smaller thresholds (moved 2e-5, turning 1e-6, ahead 1e-6); turning prone or crouched into a wall rises one stance; the slide keeps x / z only when moving; HandleWeaponIntersect moved to Tick and NormalizeToTerrain to PostTick; the repel's push is limited by a new static (0x48d9c0 / guard 0x48d9c4, inside init$3466's row 0x48d9bc; radius$3465 now 0x48d9b8), off by the controller's new flag; SetVertical also while carrying with the carry anim; the root's up axis kept (root_up, new 0x51fee0 .. 0x51fee4, 0x51fee8); an AI reports its first wall hit (CAiStuck::UpdatePos 0x260270) and its repel cell (UpdateCell 0x260160), an AI held by a seal (stuck level 4) gets no push */
+/* s2_proto 0x28d6e0: deviating; only the nearest hit of each chord; the move loses its part along each hit's normal (was: pushed back out of the wall); no slide and no rise of the stance any more: a wall ahead (its reach by the stance and the fire point) or on a probe from each hit stops the move; the wall hit is the nearest of the higher ones, and none in a corner of a wall to climb; on a turret the move stays and the seal stays where it is */
 void CZSealBody::PostComputeNextPosition(float dT)
 {
 	/* @socom-skeleton stub radius$3465 */
+	/* s2_proto 0x557fa4: deviating; set in the image (no guard) */
 	static float radius = 5.0f; /* init$3466 */
-	/* 0x24fc10: the frame's move lands. With probe chords (ComputeNextPosition, answered by
-	 * this frame's diTick batch) the wall hits of all chords are collected (floor-like
-	 * ones dropped: a normal steeper than the max slope, or a volumetric material); the
-	 * move is pushed out along the hit normals (levelled for steep walls, the largest push
-	 * per axis) and the in-air velocity loses its part into the walls. When the move is
-	 * still longer than 0.1, a side probe at step height (from the body, or after a turn
-	 * in place from the first hit, offset 3.5 to the side the move turned to, 5.25 ahead,
-	 * prone 11.46; this seal inactive) slides the move along a wall it meets (an axis
-	 * that would reverse stops), or, prone or crouch-walking while turning, stops the move
-	 * and the turn. The nearest hit of the first three chords becomes the wall hit (none
-	 * when moving without one). Then: the weapon intersect while firing, the next position
-	 * (with the AI map's cell repel when enabled), its height (SetVertical), the terrain
-	 * tilt, and the node's matrix from the next rotation; the rotation and world velocity
-	 * become current. ELF quirk kept: the 64-hit limit of l_int is tested per chord, so a
-	 * chord with many hits can run past it. Dot products and lengths are summed in the ELF's
-	 * order, (x x + y y) + z z. */
+	/* 0x557fa8 (s2): the longest push (the release's first-use static 0x48d9c0). guess: the name */
+	static float push_limit = 5.0f;
+	/* 0x28d6e0 (s2) (PostTick): the frame's move lands. With probe chords (PrePostTick, answered by this frame's diTick
+	 * batch) the nearest wall hit of each chord is collected (floor-like ones dropped: a normal steeper than the max slope,
+	 * or a volumetric material); the move loses its part along each hit's normal (levelled for steep walls), whichever way
+	 * it points, and the in-air velocity its part into the walls. Then a segment ahead at step height (this seal inactive)
+	 * and one from each hit along the move stop the move when they meet a wall (and the turn, prone or crouched). The nearest
+	 * hit of the first three chords becomes the wall hit (none when moving without one). Then: the next position (with the
+	 * AI map's cell repel when enabled), its height (SetVertical), the terrain tilt, and the node's matrix from the next
+	 * rotation; the rotation and world velocity become current. Dot products and lengths are summed in the ELF's order,
+	 * (x x + y y) + z z */
+	if (m_unk_105d_3)
+		return;
+
 	CZBodyAnimBlend *top = m_blends.Top();
 
 	if (numChords != 0)
@@ -3272,27 +4083,17 @@ void CZSealBody::PostComputeNextPosition(float dT)
 		{
 			zdb::DiIntersect *di = dilr[c];
 
-			for (int i = 0; i < di->m_Cnt; i++)
+			if (di->m_Cnt > 0)
 			{
-				l_int[hits].hit = &di->m_Intersects[i];
+				l_int[hits].hit = di->m_Cnt < 2 ? di->m_Intersects : di->GetNearestIntersect();
 				l_int[hits].chord = c;
 				hits++;
 			}
 		}
 
-		auto floorlike = [](zdb::IntersectStruct *hit) {
-			u32 material = hit->GetMaterial();
-
-			if (material >= CMaterialExArray::m_materialex_list.size())
-				material = 0;
-
-			CMaterialEx *ex = CMaterialExArray::m_materialex_list[material];
-			return theCharacterDynamics.m_maxSlopeCos < hit->m_norm.y || (ex != NULL && ex->m_volumetric);
-		};
-
 		for (int i = hits - 1; i >= 0; i--)
 		{
-			if (floorlike(l_int[i].hit))
+			if (IsFloorHit(l_int[i].hit))
 			{
 				if (i != hits - 1)
 					l_int[i] = l_int[hits - 1];
@@ -3301,35 +4102,31 @@ void CZSealBody::PostComputeNextPosition(float dT)
 			}
 		}
 
-		bool moved = 2e-05f /* 0x37a7c5ac; the prototype's 0.0002 */ < dpos.x * dpos.x + dpos.y * dpos.y + dpos.z * dpos.z;
-		f32 turn = fabsf(pre_thr_lr);
-		f32 move_x = dpos.x;
-		f32 move_z = dpos.z;
+		bool moved = !(dpos.x * dpos.x + dpos.y * dpos.y + dpos.z * dpos.z <= 1.99999995e-05f /* 0x37a7c5ac */);
+		bool turning = !(fabsf(pre_thr_lr) <= 1.0e-06f /* 0x358637bd */);
+		CPnt3D asked = dpos;
+
 		if (hits == 0)
 		{
 			if (moved)
-				m_fwdhit.m_node = NULL;
+				ClearStaleWallHit(false);
 		}
 		else
 		{
-			/* the release: an AI's controller reports the first wall hit to its stuck record
-			 * (CAiStuck::UpdatePos 0x260270, 0x254b1c .. 0x254b80 (release)) before the hits
-			 * are pushed out */
-			CSealCtrl *wall_ctrl = static_cast<CSealCtrl *>(m_control);
-
-			if (wall_ctrl != NULL && wall_ctrl->IsAi())
-			{
-				CSealCtrlAi *ai = wall_ctrl->GetSealCtrlAi();
-				ai->m_stuck.UpdatePos(dT, wall_ctrl->GetSealCtrlAi(), &l_int[0].hit->m_pos); /* the release asks GetSealCtrlAi twice */
-			}
-
 			CPnt3D from;
 			from.x = m_node->m_matrix.m_matrix[3][0];
 			from.y = m_node->m_matrix.m_matrix[3][1];
 			from.z = m_node->m_matrix.m_matrix[3][2];
 			CPnt3D to;
 			from.Add(&dpos, &to);
-			CPnt3D push(0.0f, 0.0f, 0.0f);
+
+			if (IsAiSeal(this))
+			{
+				CSealCtrlAi *ai = static_cast<CSealCtrl *>(m_control)->GetSealCtrlAi();
+				ai->m_stuck.UpdatePos(dT, ai, &l_int[0].hit->m_pos);
+			}
+
+			CPnt3D left = dpos;
 
 			for (int i = 0; i < hits; i++)
 			{
@@ -3339,25 +4136,9 @@ void CZSealBody::PostComputeNextPosition(float dT)
 					normal.y = 0.0f;
 
 				normal.Normalize();
-				CPnt3D d;
-				dilr[l_int[i].chord]->m_Tip.Sub(&l_int[i].hit->m_pos, &d);
-				f32 depth = normal.x * d.x + normal.y * d.y + normal.z * d.z;
-
-				if (depth < 0.0f)
-				{
-					CPnt3D out;
-					normal.Scale(-depth, &out);
-
-					if (fabsf(push.x) < fabsf(out.x))
-						push.x = out.x;
-
-					if (fabsf(push.y) < fabsf(out.y))
-						push.y = out.y;
-
-					if (fabsf(push.z) < fabsf(out.z))
-						push.z = out.z;
-				}
-
+				CPnt3D part;
+				normal.Scale(normal.x * left.x + normal.y * left.y + normal.z * left.z, &part);
+				left.Sub(&part, &left);
 				f32 into = m_inAirHorizVel.x * normal.x + m_inAirHorizVel.y * normal.y + m_inAirHorizVel.z * normal.z;
 
 				if (into < 0.0f)
@@ -3368,95 +4149,80 @@ void CZSealBody::PostComputeNextPosition(float dT)
 				}
 			}
 
-			dpos.Add(&push, &dpos);
+			dpos = left;
 			CPnt3D ahead = dpos;
+			f32 length = sqrtf(ahead.x * ahead.x + ahead.z * ahead.z);
 
-			if (1e-06f /* 0x358637bd; the prototype's 0.01 */ < ahead.x * ahead.x + ahead.y * ahead.y + ahead.z * ahead.z)
+			if (!(length <= 1.0e-06f /* 0x358637bd */))
 			{
-				CPnt3D side(-move_z, 0.0f, move_x);
-				side.Normalize();
-				side.Scale(3.5f, &side);
 				ahead.Normalize();
+				bool strafe = IsCurrentBlend((AnimType)AnimTypes::ProneRStrafe) || IsCurrentBlend((AnimType)AnimTypes::ProneLStrafe);
 				bool prone = IsCurrentBlend(AnimType::animTypeProne) || IsCurrentBlend(AnimType::animTypeProneCrawl)
-					|| IsCurrentBlend(AnimType::animTypeProneTurn) || IsCurrentBlend((AnimType)AnimTypes::ProneRStrafe)
-					|| IsCurrentBlend((AnimType)AnimTypes::ProneLStrafe);
-				ahead.Scale(prone ? 11.460001f : 5.25f, &ahead);
-				f32 reach = 1.0f;
-				CPnt3D probe;
+					|| IsCurrentBlend(AnimType::animTypeProneTurn) || strafe;
+				f32 reach;
 
-				if (turn <= 1e-06f /* 0x358637bd; the prototype's 0.001 */ || moved)
+				if (prone)
 				{
-					probe.x = m_node->m_matrix.m_matrix[3][0];
-					probe.y = m_node->m_matrix.m_matrix[3][1];
-					probe.z = m_node->m_matrix.m_matrix[3][2];
+					reach = 0.600000024f /* 0x3f19999a */ * stand_height;
 				}
 				else
 				{
-					reach = 2.0f;
-					probe.x = l_int[0].hit->m_pos.x;
-					probe.z = l_int[0].hit->m_pos.z;
-					probe.y = m_node->m_matrix.m_matrix[3][1];
-				}
+					/* at least as far as the fire point reaches along the move */
+					reach = m_state == 1 ? 1.5f * crouch_radius : 5.25f;
+					f32 fire_x = m_curr_firepos.x;
+					f32 fire_z = m_curr_firepos.z;
+					f32 fire = sqrtf(fire_x * fire_x + fire_z * fire_z);
 
-				if (0.0f < side.x * ahead.x + side.y * ahead.y + side.z * ahead.z)
-					probe.Add(&side, &probe);
-				else
-					probe.Sub(&side, &probe);
-
-				CPnt3D extent;
-				ahead.Scale(reach, &extent);
-				CPnt3D end;
-				probe.Add(&extent, &end);
-				probe.y += theCharacterDynamics.m_stepHeight;
-				end.y += theCharacterDynamics.m_stepHeight;
-				bool active = GetNode()->SetActive(false);
-				zdb::IntersectStruct *wall = zdb::CWorld::m_world->GetIntersect(&probe, &end);
-				GetNode()->SetActive(active);
-
-				if (wall != NULL && !floorlike(wall))
-				{
-					/* the release: turning prone or crouched into a wall stops the move and the
-					 * turn and rises one stance (prone -> crouch, crouch -> stand); then the
-					 * slide is computed in every case, its x and z kept only for a moving seal
-					 * (0x255268 .. 0x2554f8 (release)) */
-					if (!(turn <= 1e-06f) && (prone || m_state == 1))
+					if (fire != 0.0f)
 					{
-						m_next_quat = m_quat;
-						dpos = CPnt3D::zero;
-
-						if (prone)
-						{
-							m_desiredState = SEAL_STATE::stateCrouch;
-							m_stancechanged = 1;
-							Crouch();
-						}
-						else if (m_state == 1)
-						{
-							m_desiredState = SEAL_STATE::stateStand;
-							m_stancechanged = 1;
-							Stand(1);
-						}
+						fire_x *= 1.0f / fire;
+						fire_z *= 1.0f / fire;
 					}
 
-					CPnt3D normal = wall->m_norm;
+					fire *= ahead.x * fire_x + ahead.z * fire_z;
 
-					if (normal.y < theCharacterDynamics.m_maxSlopeCos)
-						normal.y = 0.0f;
+					if (reach < fire)
+						reach = fire;
+				}
 
-					normal.Normalize();
-					CPnt3D d;
-					end.Sub(&wall->m_pos, &d);
-					f32 depth = normal.x * d.x + normal.y * d.y + normal.z * d.z;
+				ahead.Scale(reach + length, &ahead);
+				bool stopped = false;
+				CPnt3D probe;
+				probe.x = m_node->m_matrix.m_matrix[3][0];
+				probe.y = m_node->m_matrix.m_matrix[3][1];
+				probe.z = m_node->m_matrix.m_matrix[3][2];
+				CPnt3D end;
+				probe.Add(&ahead, &end);
+				probe.y += theCharacterDynamics.m_stepHeight;
+				end.y += theCharacterDynamics.m_stepHeight;
 
-					if (depth < 0.0f)
+				/* -1: ahead of the seal; then from a tenth off each hit toward its chord's tail along the move, 2 at least */
+				for (int i = -1; i < hits && !stopped; i++)
+				{
+					if (i >= 0)
 					{
-						CPnt3D out;
-						normal.Scale(-depth, &out);
-						CPnt3D slid;
-						dpos.Add(&out, &slid);
-						dpos.x = moved && (dpos.x < 0.0f) == (slid.x < 0.0f) ? slid.x : 0.0f;
-						dpos.y = slid.y;
-						dpos.z = moved && (dpos.z < 0.0f) == (slid.z < 0.0f) ? slid.z : 0.0f;
+						l_int[i].hit->m_pos.Interp(&dilr[l_int[i].chord]->m_Tail, 0.100000003f /* 0x3dcccccd */, &probe);
+						end = dpos;
+
+						if (end.x * end.x + end.z * end.z < 4.0f)
+							end.Scale(2.0f / sqrtf(end.z * end.z + (end.x * end.x + end.y * end.y)), &end);
+
+						end.Add(&probe, &end);
+					}
+
+					bool active = GetNode()->SetActive(false);
+					zdb::IntersectStruct *wall = zdb::CWorld::m_world->GetIntersect(&probe, &end);
+					GetNode()->SetActive(active);
+
+					if (wall != NULL && !IsFloorHit(wall))
+					{
+						if (turning && (prone || m_state == 1))
+							m_next_quat = m_quat;
+
+						dpos.x = 0.0f;
+						dpos.y = 0.0f;
+						dpos.z = 0.0f;
+						stopped = true;
 					}
 				}
 			}
@@ -3474,7 +4240,8 @@ void CZSealBody::PostComputeNextPosition(float dT)
 					l_int[i].hit->m_pos.Sub(&dilr[c]->m_Tail, &d);
 					f32 dist = d.x * d.x + d.y * d.y + d.z * d.z;
 
-					if (nearest < 0 || dist < best)
+					/* nearer and higher than the one before */
+					if (nearest < 0 || (dist < best && !(l_int[i].hit->m_pos.y <= l_int[nearest].hit->m_pos.y)))
 					{
 						best = dist;
 						nearest = i;
@@ -3485,63 +4252,94 @@ void CZSealBody::PostComputeNextPosition(float dT)
 			if (nearest < 0)
 			{
 				if (moved)
-					SetWallHit(NULL, NULL, NULL);
+					ClearStaleWallHit(false);
 			}
 			else
 			{
-				SetWallHit(l_int[nearest].hit, &from, &to);
+				zdb::IntersectStruct *hit = l_int[nearest].hit;
+				SetWallHit(hit, &from, &to);
+
+				/* one to climb counts for nothing when another polygon meets the move at an angle */
+				if (IsClimbHit(hit))
+				{
+					CPnt3D flat(hit->m_norm.x, 0.0f, hit->m_norm.z);
+					f32 len = sqrtf(flat.x * flat.x + flat.z * flat.z);
+
+					if (len != 0.0f)
+					{
+						flat.x *= 1.0f / len;
+						flat.z *= 1.0f / len;
+					}
+
+					for (int i = 0; i < hits; i++)
+					{
+						if (i == nearest || hit->m_poly == l_int[i].hit->m_poly)
+							continue;
+
+						CPnt3D other(l_int[i].hit->m_norm.x, 0.0f, l_int[i].hit->m_norm.z);
+						len = sqrtf(other.x * other.x + other.z * other.z);
+
+						if (len != 0.0f)
+						{
+							other.x *= 1.0f / len;
+							other.z *= 1.0f / len;
+						}
+
+						if (flat.x * other.x + flat.z * other.z < 0.9f /* 0x3f666666 */)
+							SetWallHit(NULL, NULL, NULL);
+					}
+				}
 			}
 
 			pi_diTail = from;
 #ifdef SOCOM_PORT
-			if (m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsPlayer())
+			if (IsPlayerSeal(this))
 			{
 				static s32 traced;
 
 				if (traced++ % 30 == 0)
-					SOCOM_PORT_TRACE("SEAL: %d wall hits (chords %d..%d) move %.2f %.2f -> %.2f %.2f push %.2f %.2f wall %s",
-						hits, chordStart, chordStart + numChords - 1, move_x, move_z, dpos.x, dpos.z, push.x, push.z,
+					SOCOM_PORT_TRACE("SEAL: %d wall hits (chords %d..%d) move %.2f %.2f -> %.2f %.2f wall %s",
+						hits, chordStart, chordStart + numChords - 1, asked.x, asked.z, dpos.x, dpos.z,
 						nearest >= 0 && l_int[nearest].hit->m_node != NULL && l_int[nearest].hit->m_node->m_name != NULL
 							? l_int[nearest].hit->m_node->m_name : "-");
 			}
 #endif
 		}
+
+		if (m_animset == AnimSet::m_turret)
+			dpos = asked;
 	}
 
-	/* the release calls HandleWeaponIntersect from Tick (the prototype here) */
-	CPnt3D *pos = (CPnt3D *)&m_node->m_matrix.m_matrix[3][0];
-	pos->Add(&dpos, &next_posw);
+	if (m_animset != AnimSet::m_turret || !IsCurrentBlend(AnimType::animTypeStand))
+		reinterpret_cast<const CPnt3D *>(&m_node->m_matrix.m_matrix[3][0])->Add(&dpos, &next_posw);
+
 	CSealCtrl *ctrl = static_cast<CSealCtrl *>(m_control);
 
-	/* the release: the controller's new flag turns the repel off (0x255670 (release));
-	 * radius$3465 (now 0x48d9b8, guard 0x48d9bc (release)) stays the cell radius (0x2556ec
-	 * (release)) and a new function-local static (0x48d9c0 / guard 0x48d9c4 (release), 5) is
-	 * the longest push: a longer one is scaled down to it (0x255750 (release)) */
+	/* the controller's flag turns the repel off */
 	if (ai::do_aimap_collide || (ctrl->m_do_aimap_collide && !ctrl->m_no_aimap_collide))
 	{
-		static float push_limit = 5.0f; /* guess: the name */
 		CPnt3D repel = CPnt3D::zero;
 		f32 depth;
 		CAiMapLoc repel_loc;
 
-		/* SOCOM 2 (0x28e53c (s2)): around the cell the body stands in, not the last valid one */
+		/* around the cell the body stands in, not the last valid one */
 		if (AiMaps.GetCellRepelParams(m_mapLoc, &next_posw, radius, repel, depth, repel_loc))
 		{
-			/* the release (0x255700 .. 0x255744 (release)): an AI whose stuck record is at
-			 * level 4 (another seal in the way) gets no push; another AI reports its map cell
-			 * (CAiStuck::UpdateCell 0x260160) and is pushed; any other seal is pushed */
+			/* an AI held up by another seal gets no push; another AI reports the first cell that pushed and is pushed; any
+			 * other seal is pushed. interim (part 7): SOCOM 2 numbers the levels anew (1 a seal, 2 a cell, 4 a wall: 0x299de0,
+			 * 0x299f70, 0x29a090 (s2)) and tests 1 here; UpdateCell has a flag more, 0 here */
 			CSealCtrlAi *repel_ai = ctrl->GetSealCtrlAi();
 			bool push = repel_ai == NULL;
 
 			if (repel_ai != NULL && !(repel_ai->m_stuck.m_level & 4))
 			{
-				repel_ai->m_stuck.UpdateCell(dT, repel_ai, &repel_loc); /* SOCOM 2 (0x28e59c (s2)): the first cell that pushed */
+				repel_ai->m_stuck.UpdateCell(dT, repel_ai, &repel_loc);
 				push = true;
 			}
 
 			if (push)
 			{
-				if (push_limit < depth)
+				if (!(depth <= push_limit))
 					repel.Scale(push_limit / depth, &repel);
 
 				next_posw.Add(&repel, &next_posw);
@@ -3549,13 +4347,12 @@ void CZSealBody::PostComputeNextPosition(float dT)
 		}
 	}
 
-	m_altitude_queued = 0; /* SOCOM 2 (0x28e5f8 (s2)): SetVertical asks for the check of this frame */
+	m_altitude_queued = 0; /* SetVertical asks for the check of this frame */
 
-	/* the release also sets a carrier's height while its carry anim plays (0x255790 (release)) */
 	if (m_state != 10 || IsCurrentBlend((AnimType)AnimTypes::BuddyCarryBody))
 		next_posw.y = SetVertical();
 
-	/* NormalizeToTerrain runs from PostTick in the release; the root's up axis is kept for it */
+	/* NormalizeToTerrain runs from PostTick; the root's up axis is kept for it */
 	CPnt3D *up = (CPnt3D *)&GetRootPart()->m_node->m_matrix.m_matrix[1][0];
 	root_up = *up;
 	m_next_matrix.m_matrix[3][0] = next_posw.x;
@@ -3566,7 +4363,6 @@ void CZSealBody::PostComputeNextPosition(float dT)
 	m_quat = m_next_quat;
 	m_velW = m_next_velw;
 
-	/* the release tests the top blend taken at the start (sp+220, 0x255888 (release)) */
 	if (!UseVelY() && top != NULL && (top->m_flags & 0x40) == 0)
 	{
 		m_velW.y = m_my;
@@ -3576,6 +4372,7 @@ void CZSealBody::PostComputeNextPosition(float dT)
 
 /* @socom-skeleton stub NormalizeToTerrain__10CZSealBodyFv */
 /* release 0x254500: deviating; the tilt is scaled by interpolating the up axis toward the ground normal (CQuat::Pow gone) and set on the root part's node; a prone seal eases from the root's last up axis (root_up) by 0.2; called from PostTick now */
+/* s2_proto 0x28d3a0: deviating; the anim's window lies in its CZBodyAnim, the dive's is 0.5 .. 0.9; the tilt is also kept in the root part (m_rot) */
 void CZSealBody::NormalizeToTerrain()
 {
 	/* 0x24f9a0: the root part tilts toward the ground normal (in body space) by a weight from
@@ -3594,8 +4391,15 @@ void CZSealBody::NormalizeToTerrain()
 	}
 	else
 	{
-		a = top->Representative()->m_anim->m_terrnorm0;
-		b = top->Representative()->m_anim->m_terrnorm1;
+		CZSIScriptCommon *anim = top->Representative()->m_anim;
+		a = anim->m_terrnorm0;
+		b = anim->m_terrnorm1;
+
+		if (IsCurrentBlend((AnimType)AnimTypes::DiveToProne)) /* 0x28d400 (s2) */
+		{
+			a = 0.5f;
+			b = 0.9f /* 0x3f666666 */;
+		}
 	}
 
 	f32 t = top->m_tfrac;
@@ -3655,7 +4459,8 @@ void CZSealBody::NormalizeToTerrain()
 
 		CQuat tilt;
 		tilt.Align(CPnt3D::unit_y, target);
-		GetRootPart()->m_node->SetRotation(tilt); /* the release sets the root part's node (0x2547fc (release)); CQuat::Pow wrote the part's m_rot */
+	m_root->m_rot = tilt; /* 0x28d668 (s2) */
+	GetRootPart()->m_node->SetRotation(tilt);
 	}
 }
 
@@ -3669,6 +4474,7 @@ bool CZSealBody::IsInLadderAnim(bool top, bool exit, bool slide)
 }
 
 /* release 0x2544c0: new; name: the user's decision, row 83 */
+/* s2_proto 0x28d360: deviating; compiler only; the member's place */
 float CZSealBody::GetTimeDead()
 {
 	/* 0 while alive, else the mission time since the death (CTeamMateNames::Tick) */
@@ -3680,53 +4486,45 @@ float CZSealBody::GetTimeDead()
 
 /* @socom-skeleton body OnDeath__10CZSealBodyFv */
 /* release 0x2541f0: deviating; the ladder is released; the player's view is reset as in the destructor (seeing farther, heartbeat, zoom, camera zoom), the headset's line stopped outside a network game; the kill message moved to AnnounceKill; a remote seal's pistol and throwable models switch off */
+/* s2_proto 0x28cfb0: deviating; waiting voice lines dropped; off his turret (DismountTurret); the items fall in the next PostMortemPreTick (m_death_pending), the bomb of a network player here; the open voice channel is closed; the team valves recounted in single player too; a remote seal's rifle, pistol and launcher switched off, each when it has one; the others tell the state 2 (SetRemoteState) */
 void CZSealBody::OnDeath()
 {
 	/* 0x24f6d0 (SetHealth at 0 health): the entity dies (CEntity::OnDeath: not alive, the
 	 * controller told), its AI map cell is freed, the time noted. The local player's view
 	 * loses its lens effects, night vision and binoculars, goes back to third person, the
-	 * listener dies and the pad rumbles. Single player: the team valves count it down.
-	 * Network: a "fragged" message for a seal killer, the remote
-	 * voice messages (a hostage's own), and the team valves are recounted. */
+	 * listener dies and the pad rumbles. The team valves are recounted.
+	 * SOCOM 2: before all that a grenade in his hand flies (ThrowGrenadeOnDeath), and in a net game with respawn the
+	 * explosives he has out are gone (ClearProjectiles) */
+	m_kit.ThrowGrenadeOnDeath();
+
+	if (theMission.m_pNetGame != NULL && theMission.m_pNetGame->m_allow_respawn)
+		m_kit.ClearProjectiles();
+
 	CEntity::OnDeath();
 	CSnd::RemoveVocal(m_id); /* 0x28cff8 (s2): a dead man's line stops and his waiting ones are dropped */
+
+	if (m_mounted)
+		DismountTurret(false);
+
 	AiMaps.SetOccupied(m_mapLocValid, reinterpret_cast<const CAiMapLoc &>(CAiMapLoc::invalid), m_id);
 	m_time_of_death = theMission.m_timer;
 	ReleaseLadder(); /* 0x254230 (release) */
 	m_death_pending = 1; /* 0x28d054 (s2): PostMortemPreTick drops the items */
 
-	if (m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsPlayer()
-		&& !(m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsRemote()))
+	if (IsPlayerSeal(this) && !IsRemoteSeal(this))
 	{
 		CSealCtrl *control = static_cast<CSealCtrl *>(m_control);
 
 		/* the release resets the player's view as the destructor does (0x2542a0 .. 0x25434c
 		 * (release)) */
 		if (control != NULL)
-		{
-			m_kit.Apply_LensEffects(false, NULL);
-			m_kit.NVG_Enabled(false);
-			m_kit.Binocs_Enabled(false);
-			SeeFarther(false, 0.0f);
-
-			if (m_heartbeat_sndisnt != NULL)
-			{
-				m_heartbeat_sndisnt->Stop();
-				CSndInstance::ReleaseSoundInstance(m_heartbeat_sndisnt);
-				m_heartbeat_sndisnt = NULL;
-				m_heartbeat_curindex = -1;
-			}
-
-			control->StopRumbler();
-			CZWeapon::ClearTimer();
-			m_iszooming = false;
-			SetCurZoomState((ZOOMSTATE)0);
-			appCamera->SetZoom(1.0f);
-		}
+			ResetPlayerView(control);
 
 		CSnd::OnListenerDeath();
 
-		if (!theNetwork.m_bNetwork)
+		if (theNetwork.m_bNetwork)
+			theVoice->SetPushed(false); /* 0x28d18c (s2) */
+		else
 			static_cast<Headset *>(Headset::ftsGetHeadset())->StopCurrent(); /* 0x254370 (release) */
 
 		SetCurZoomState(ZOOMSTATE::ZOOMSTATE_3RDPERSON);
@@ -3734,61 +4532,51 @@ void CZSealBody::OnDeath()
 		if (control != NULL)
 		{
 			control->StopRumbler();
-			control->SetLowRumbleTime(0.180000008f /* 0x3e3851ec */, 175.0f);
+			control->SetLowRumbleTime(0.180000007f /* 0x3e3851eb */, 175.0f);
 			control->SetHighRumbleTime(0.04f);
 		}
 	}
 
 	/* the release announces kills in AnnounceKill (0x254020 (release)), called where the
-	 * killer is known; OnDeath only counts the team valves */
-	if (theNetwork.m_bNetwork && m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsPlayer())
+	 * killer is known */
+	if (theNetwork.m_bNetwork && IsPlayerSeal(this))
 		DropMPBomb(); /* 0x28d230 (s2); was in DropAllItems */
 
-	if (theNetwork.m_bNetwork)
-		theMission.RefreshTeamValves();
-	else
-		theMission.DecrementTeamValves(this);
+	theMission.RefreshTeamValves();
 
-	/* a remote seal's pistol and throwable models switch off (0x2543fc .. 0x2544a4 (release)) */
-	if (m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsRemote())
+	/* a remote seal's models switch off (0x28d26c (s2)): the rifle, the pistol, the launcher */
+	if (IsRemoteSeal(this))
 	{
-		CZBodyPart *pistol = m_weapons[1].m_part;
+		static const SEAL_ITEM slots[3] = { SEAL_ITEM::itemRifle, SEAL_ITEM::itemPistol, SEAL_ITEM::itemLauncher }; /* port: written out in the ELF */
 
-		if (pistol == NULL)
-			return;
+		for (int i = 0; i < 3; i++)
+		{
+			CZBodyPart *part = m_weapons[(int)slots[i]].m_part;
 
-		if (pistol->m_node == NULL)
-			return;
-
-		pistol->m_node->SetActive(false);
-		CZBodyPart *throwable = m_weapons[2].m_part;
-
-		if (throwable != NULL && throwable->m_node != NULL)
-			throwable->m_node->SetActive(false);
+			if (part != NULL && part->m_node != NULL)
+				part->m_node->SetActive(false);
+		}
 	}
+
+	if (!IsRemoteSeal(this))
+		SetRemoteState(2); /* 0x28d308 (s2), inline */
 }
 
 /* release 0x254020: new; name: the user's decision, row 82 */
+/* s2_proto 0x28cd70: deviating; three texts (a fall, weapon number 253, one's own weapon, another's); the friend's death is one of any common team bit; the lines go through SendRemoteMsg (0x31d1a0) with SOCOM 2's numbers */
 void CZSealBody::AnnounceKill()
 {
 	/* the network kill message the prototype's OnDeath posted, out on its own: only in a
 	 * network game, with a killer (not 255) and a killing weapon (> 0). An escortee's death
-	 * plays its own message (62); else "<killer> fragged <seal> with <weapon>"; then, unless
-	 * this is the player or the seal's net state has bit 30, the death message: 37 when the
-	 * seal and the player share team bit 0, else 36 spoken by the killer (the prototype: 36 by
-	 * the seal, the team test on the seal's side bit) */
-	if (!theNetwork.m_bNetwork)
-		return;
-
-	if (m_killer_index == 255)
-		return;
-
-	if (m_killer_weapon_index <= 0)
+	 * plays its own message (67); else the text; then, unless
+	 * this is the player or the seal's net state has bit 30, the death message: 39 when the
+	 * seal and the player share a team bit, else 38 spoken by the killer */
+	if (!theNetwork.m_bNetwork || m_killer_index == 255 || !(m_killer_weapon_index > 0))
 		return;
 
 	if ((m_team & 0x20000) != 0)
 	{
-		PlayRemoteMsg(this, CMD_MP_HOSTAGE_KILLED);
+		SendRemoteMsg(this, CMD_MP_HOSTAGE_KILLED, 0);
 		return;
 	}
 
@@ -3797,8 +4585,16 @@ void CZSealBody::AnnounceKill()
 	if (killer != NULL)
 	{
 		char text[264];
-		sprintf(text, "%s fragged %s with %s", killer->m_display_name, m_display_name,
-			CZWeapon::GetWeaponName((EQUIP_ITEM)(u8)m_killer_weapon_index));
+
+		if (m_killer_weapon_index == 253) /* a fall: no weapon */
+			sprintf(text, "%s falls to a grisly death, ending years of battle stress", killer->m_display_name);
+		else if (killer == this)
+			sprintf(text, "%s generously commits suicide with %s", killer->m_display_name,
+				CZWeapon::GetWeaponName((EQUIP_ITEM)(u8)m_killer_weapon_index));
+		else
+			sprintf(text, "%s fragged %s with %s", killer->m_display_name, m_display_name,
+				CZWeapon::GetWeaponName((EQUIP_ITEM)(u8)m_killer_weapon_index));
+
 		theMission.m_messenger.Add_Message(text, 0, false, 0, 0.0f);
 	}
 
@@ -3810,53 +4606,41 @@ void CZSealBody::AnnounceKill()
 	if (((state >> 30) & 1) != 0)
 		return;
 
-	bool mine = (m_team & 1) != 0;
-	bool players = (ftsGetPlayer()->m_team & 1) != 0;
-
-	if (players == mine)
-		PlayRemoteMsg(this, CMD_MP_FRIEND_DEAD);
+	if ((ftsGetPlayer()->m_team & m_team) != 0)
+		SendRemoteMsg(this, CMD_MP_FRIEND_DEAD, 0);
 	else if (killer != NULL)
-		PlayRemoteMsg(killer, CMD_MP_ENEMY_DEAD);
+		SendRemoteMsg(killer, CMD_MP_ENEMY_DEAD, 0);
 }
 
 /* @socom-skeleton stub SetHealth__10CZSealBodyFf15SEAL_DEATH_TYPE */
 /* release 0x253f10: deviating; a dead body given health stays dead (its old health kept; was revived and told to the controller) */
+/* s2_proto 0x28ccb0: deviating; an invincible body is no longer kept at 0.1 (the callers ask m_invincible: ReportWeaponHitDamage 0x2dc510); a death sets the health to 0 */
 float CZSealBody::SetHealth(float health, SEAL_DEATH_TYPE death)
 {
-	/* 0x24f590: an unchanged health does nothing. An invincible body keeps 0.1. A dead body
-	 * given health stays dead in the release; a live body brought to 0 dies
-	 * with the death type (OnDeath); otherwise the controller hears the change (new, old).
+	/* 0x24f590: an unchanged health does nothing. A dead body given health stays dead; a live body brought to 0 or below has
+	 * 0 and dies with the death type (OnDeath, virtual); otherwise the controller hears the change (new, old).
 	 * Returns the health. */
 	f32 old = m_health;
 
-	if (old == health)
-		return old;
-
-	if (health <= 0.0f && m_invincible)
-		health = 0.100000002f /* 0x3dcccccd */;
+	if (health == old)
+		return m_health;
 
 	bool alive = m_isAlive;
-	m_health = health;
-	CSealCtrl *control = static_cast<CSealCtrl *>(m_control);
 
-	/* the controller is called unchecked (0x24f634 / 0x24f6b0): every caller's seal has one */
 	if (!alive && !(health <= 0.0f))
-	{
-		/* the release keeps a dead body dead: the old health is put back (0x253fa8 (release));
-		 * the prototype told the controller, made the body alive and put it back into the
-		 * target lists */
-		m_health = old;
 		return m_health;
-	}
 
 	if (alive && health <= 0.0f)
 	{
+		m_health = 0.0f;
 		m_deathType = death;
 		OnDeath();
 		return m_health;
 	}
 
-	control->OnSetHealth(health, old);
+	/* the controller is called unchecked (0x24f634 / 0x24f6b0): every caller's seal has one */
+	m_health = health;
+	static_cast<CSealCtrl *>(m_control)->OnSetHealth(health, old);
 	return m_health;
 }
 
@@ -3869,13 +4653,16 @@ void CZSealBody::ResetToInitialState()
 
 /* @socom-skeleton stub _rethrow_grenade__FP6CValvePv */
 /* release 0x253e40: deviating; source unchanged; CPickup's members 4 bytes further (zEntity) */
+/* s2_proto 0x28cc10: deviating; the two speeds are set in the image (no guards) */
 void _rethrow_grenade(CValve *, void *data)
 {
 	/* 0x24f4c0 (the rethrow valve of PickupObject's grenade anim): the picked-up grenade
 	 * flies off along its node's z axis, 150 across and 80 up */
 	/* @socom-skeleton stub vScale$3575 */
+	/* s2_proto 0x557fac: deviating; set in the image (no guard) */
 	static float vScale = 80.0f;
 	/* @socom-skeleton stub hScale$3578 */
+	/* s2_proto 0x557fb0: deviating; set in the image (no guard) */
 	static float hScale = 150.0f;
 	CPickup *pickup = static_cast<CPickup *>(data);
 
@@ -3892,6 +4679,7 @@ void _rethrow_grenade(CValve *, void *data)
 
 /* @socom-skeleton stub PickupObject__10CZSealBodyFP7CPickup */
 /* release 0x253cb0: deviating; source unchanged; CPickup's and CEntity's members at the release's offsets (zEntity) */
+/* s2_proto 0x28ca80: deviating; compiler only; the members' places, the pickup's type is a byte */
 bool CZSealBody::PickupObject(CPickup *pickup)
 {
 	/* 0x24f330 (OnActionButton, TickPickups, CAiSPickup / CAiSNoAmmo): a living seal takes the
@@ -3940,75 +4728,105 @@ bool CZSealBody::PickupObject(CPickup *pickup)
 
 /* @socom-skeleton stub PostMortemPreTick__10CZSealBodyFf */
 /* release 0x253c20: deviating; source unchanged; the camera / respawn bytes 42 bytes further (+0xeed ..) */
+/* s2_proto 0x28c870: deviating; a pending death drops the items (and is told: remote state 3); a respawn waits until the node is off the screen (drawn: it is switched off first); the camera's steps not while a menu is open, back also after a respawn, and for a spectator over both teams */
 void CZSealBody::PostMortemPreTick(float)
 {
-	/* 0x24f2a0 (PreTick while dead, after the controller's): network: a requested respawn
-	 * (RemoteRespawn), else the spectator camera on / back; single player: a requested
-	 * respawn (DoRespawn). */
+	/* 0x24f2a0 (PreTick while dead, after the controller's): what the death anim did not drop falls; network: a requested
+	 * respawn (RemoteRespawn), then the spectator camera on / back; single player: a requested respawn (DoRespawn). A
+	 * respawn waits a frame while the node was drawn (Rendered 0x25ac20 (s2)) and switches it off. */
 	if (m_death_pending)
 	{
-		DropAllItems(); /* 0x28c894 (s2): what the death anim did not drop */
+		DropAllItems(); /* 0x28c894 (s2) */
 		m_death_pending = 0;
+
+		if (!IsRemoteSeal(this))
+			SetRemoteState(3); /* 0x28c8e0 (s2), inline */
 	}
 
 	if (theNetwork.m_bNetwork)
 	{
 		if (m_needs_respawn)
-			RemoteRespawn(true);
-
-		if (m_advance_camera)
 		{
-			AdvancePiggyBack();
-			return;
+			if (GetNode()->Rendered())
+				GetNode()->SetActive(false);
+			else
+				RemoteRespawn(true);
 		}
 
-		if (m_retreat_camera)
-			RetreatPiggyBack();
+		/* the control is not checked for NULL here (0x28c984 (s2)) */
+		if (!static_cast<CSealCtrl *>(m_control)->m_menustate && (m_advance_camera || m_retreat_camera))
+		{
+			bool own_team = !(theNetwork.m_bNetwork && CZPersonaState::IsSpectator(ftsGetPlayer()));
+
+			if (m_advance_camera)
+				AdvancePiggyBack(own_team);
+			else if (m_retreat_camera)
+				RetreatPiggyBack(own_team);
+		}
 	}
 	else if (m_needs_respawn)
 	{
-		DoRespawn();
+		if (GetNode()->Rendered())
+			GetNode()->SetActive(false);
+		else
+			DoRespawn();
 	}
 }
 
 /* @socom-skeleton stub AdvancePiggyBack__10CZSealBodyFv */
 /* release 0x253af0: deviating; a seal of team bit 0x20000 (an escortee) is skipped */
-void CZSealBody::AdvancePiggyBack()
+/* s2_proto 0x28c680: deviating; an argument: the team counts (not for a spectator); spectators are skipped, a spectator himself is no target; the search ends after one round; the kit of the seal it lands on draws its weapon anew */
+void CZSealBody::AdvancePiggyBack(bool own_team)
 {
 	/* 0x24f180 (a dead network player's spectator camera, forward): from the entity the camera
 	 * follows, the next seal in the entity list (wrapping to the first past the end) that is alive
-	 * or the player and shares a team bit with this seal; the camera attaches to it. Back at the
-	 * start nothing changes. */
+	 * or the player and, with own_team, shares a team bit with this seal and is no escortee; the camera attaches to it. Back
+	 * at the start, or once round, nothing changes. */
 	int start = CEntity::GetEntityIndex(appCamera->m_entity);
 	CZSealBody *player = ftsPlayer;
 	CZSealBody *seal = player;
 	int i = start + 1;
 
-	while (i != start)
+	for (int n = 0; i != start; n++)
 	{
-		seal = SealOfEntity(CEntity::m_list.GetEntityByIndex(i));
+		CEntity *entity = CEntity::m_list.GetEntityByIndex(i);
 
-		if (seal == NULL)
+		if (entity == NULL)
 		{
 			seal = ftsPlayer;
 			i = 0;
-			continue;
+		}
+		else
+		{
+			seal = PiggyBackSeal(entity);
+
+			if (seal != NULL && PiggyBackTarget(this, seal, player, own_team))
+				break;
+
+			i++;
+
+			if (!((u32)i < CEntity::m_list.size()))
+			{
+				seal = ftsPlayer;
+				i = 0;
+			}
 		}
 
-		if ((seal->m_isAlive || seal == player) && (m_team & seal->m_team) != 0
-			&& (seal->m_team & 0x20000) == 0) /* the release skips escortees (0x253bc0 (release)) */
-			break;
-
-		i++;
+		if (CEntity::m_list.size() < (u32)n)
+			i = start;
 	}
 
 	if (i != start)
+	{
 		appCamera->AttachTo(seal);
+		seal->m_kit.SetWeaponInfoChanged();
+	}
 }
 
 /* @socom-skeleton stub RetreatPiggyBack__10CZSealBodyFv */
 /* release 0x2539b0: deviating; a seal of team bit 0x20000 (an escortee) is skipped */
-void CZSealBody::RetreatPiggyBack()
+/* s2_proto 0x28c4a0: deviating; as AdvancePiggyBack */
+void CZSealBody::RetreatPiggyBack(bool own_team)
 {
 	/* 0x24f050: as AdvancePiggyBack, backward: below the first entity it wraps to the last; an
 	 * entity that is no seal is skipped */
@@ -4017,29 +4835,37 @@ void CZSealBody::RetreatPiggyBack()
 	CZSealBody *seal = player;
 	int i = start - 1;
 
-	while (i != start)
+	for (int n = 0; i != start; n++)
 	{
 		if (i < 0)
 			i = (int)CEntity::m_list.size() - 1;
 
-		seal = SealOfEntity(CEntity::m_list.GetEntityByIndex(i));
+		CEntity *entity = CEntity::m_list.GetEntityByIndex(i);
 
-		if (seal == NULL)
+		if (entity == NULL)
 		{
 			seal = ftsPlayer;
 			i--;
-			continue;
+		}
+		else
+		{
+			seal = PiggyBackSeal(entity);
+
+			if (seal != NULL && PiggyBackTarget(this, seal, player, own_team))
+				break;
+
+			i--;
 		}
 
-		if ((seal->m_isAlive || seal == player) && (m_team & seal->m_team) != 0
-			&& (seal->m_team & 0x20000) == 0) /* the release skips escortees (0x253a90 (release)) */
-			break;
-
-		i--;
+		if (CEntity::m_list.size() < (u32)n)
+			i = start;
 	}
 
 	if (i != start)
+	{
 		appCamera->AttachTo(seal);
+		seal->m_kit.SetWeaponInfoChanged();
+	}
 }
 
 /* port: the release's TeleportTo pair resets the last altitude hit to the new point, without
@@ -4056,6 +4882,7 @@ static void ResetLastAltitude(zdb::IntersectStruct *hit, const CPnt3D &pos)
 
 /* @socom-skeleton stub TeleportTo__10CZSealBodyFPC6CPnt3DPC5CQuat */
 /* release 0x2538c0: deviating; a new position also resets m_last_altitude to it (no poly or node, the normal up) */
+/* s2_proto 0x28c3e0: deviating; as the other one */
 void CZSealBody::TeleportTo(const CPnt3D *pos, const CQuat *rot)
 {
 	/* 0x24efe0: a new position also resets the altitude (looked up again); then the AI
@@ -4072,6 +4899,7 @@ void CZSealBody::TeleportTo(const CPnt3D *pos, const CQuat *rot)
 
 /* @socom-skeleton stub TeleportTo__10CZSealBodyFPC7CMatrix */
 /* release 0x2537d0: deviating; m_last_altitude is reset to the matrix's translation (no poly or node, the normal up) */
+/* s2_proto 0x28c330: deviating; the AI map location is no longer refreshed here (CEntity::TeleportTo does it) */
 void CZSealBody::TeleportTo(const CMatrix *mtx)
 {
 	/* 0x24ef80: as TeleportTo(pos, rot) with the matrix: the altitude from its translation,
@@ -4088,6 +4916,7 @@ void CZSealBody::TeleportTo(const CMatrix *mtx)
 
 /* @socom-skeleton stub SetSnakePathUpdate__10CZSealBodyFbUi */
 /* release 0x253750: deviating; source unchanged; m_snakePath and the flag word at the release's offsets (+0x38c, +0xf86) */
+/* s2_proto 0x28c2a0: deviating; compiler only; the members' places */
 void CZSealBody::SetSnakePathUpdate(bool on, unsigned int len)
 {
 	/* 0x24eee0 (UpdateFollowParams 75, InvalidateFollowParams 50 off, CSealCtrl::Initalize):
@@ -4100,39 +4929,44 @@ void CZSealBody::SetSnakePathUpdate(bool on, unsigned int len)
 }
 
 /* release 0x253700: new; name: the user's decision, row 81 */
+/* s2_proto 0x28c260: deviating; the stealth kill is not counted any more */
 bool CZSealBody::ExecuteAction_PickupBuddy(CZSealBody *buddy)
 {
-	/* the knife action's twin for picking a body up: CrouchToPickupBuddy and the round's
-	 * stealth-kill count rises (m_stats +0x30, 0x253724 (release)); false without a body */
+	/* the knife action's twin for picking a body up: CrouchToPickupBuddy; false without a body */
 	if (buddy == NULL)
 		return false;
 
 	CrouchToPickupBuddy(buddy);
-	m_stats.m_num_stealthkills++;
 	return true;
 }
 
 /* @socom-skeleton stub ExecuteAction_KnifeAttack__10CZSealBodyFP10CZSealBody */
 /* release 0x2536b0: deviating; the round's stats count the stealth kill (m_stats, was m_mp_stats); the seal first aligns with AlignToStabBuddy (0x27a890 (release), seal_body.cpp), which stabs from its blend's callback */
+/* s2_proto 0x28c1f0: deviating; four stealth points with the stealth kill, neither while restrained */
 void CZSealBody::ExecuteAction_KnifeAttack(CZSealBody *victim)
 {
-	/* 0x24ee90 (OnActionButton, knife 0x400): stab the victim (StabBuddy) and count a stealth
-	 * kill. port: void (v0 = 1 with a victim; no caller reads it) */
+	/* 0x24ee90 (OnActionButton, knife 0x400): the seal aligns with the victim, the blend's callback stabs him; a stealth kill
+	 * and its four points are counted. port: void (v0 = 1 with a victim; no caller reads it) */
 	if (victim == NULL)
 		return;
 
 	AlignToStabBuddy(victim); /* 0x2536cc (release) */
-	m_stats.m_num_stealthkills++; /* +0x500 (release) */
+
+	if (m_animset != AnimSet::m_restrained) /* his own set (0x28c218 (s2)) */
+	{
+		m_stats.m_num_stealthkills++;
+		m_stats.m_stealth_points += 4;
+	}
 }
 
 /* @socom-skeleton stub ExecuteAction_CQBAttack__10CZSealBodyFP10CZSealBody */
 /* release 0x253580: deviating; the victim records this seal as its killer, announces the kill (AnnounceKill) and runs HandleKiller with this seal's id before the anim */
+/* s2_proto 0x28c100: deviating; the round's stats count it (m_stats, was m_mp_stats), with two stealth points, not on one who is restrained already; no weapon-hit event any more */
 bool CZSealBody::ExecuteAction_CQBAttack(CZSealBody *victim)
 {
-	/* 0x24ed60 (OnActionButton, action 12): the victim's HUD hit flag; the "ai_cqb_attack"
-	 * anim activated with both seals' select commands (CZAnim::ActivateEx); started: the
-	 * seal's CQB count (network stats) rises and a weapon-hit AI event (range^2 4, 0.1 s,
-	 * owned by the seal) at the victim. v0 = started. */
+	/* 0x24ed60 (OnActionButton, action 12): the victim's HUD hit flag, his killer, the kill announced and handled; the
+	 * "ai_cqb_attack" anim activated with both seals' select commands (CZAnim::ActivateEx); started: the seal's CQB count
+	 * rises by one, his stealth points by two. v0 = started. */
 	if (victim == NULL)
 		return false;
 
@@ -4150,17 +4984,10 @@ bool CZSealBody::ExecuteAction_CQBAttack(CZSealBody *victim)
 	if (started == NULL)
 		return false;
 
-	m_mp_stats.m_num_cqb_used++;
-	CAiEvent *event = CAiEvent::Acquire();
-
-	if (event != NULL)
+	if (m_animset != AnimSet::m_restrained) /* his own set (0x28c1a0 (s2)) */
 	{
-		event->m_owner = m_id;
-		event->m_pos = *victim->GetPosW();
-		event->m_rangeSq = 4.0f;
-		event->m_duration = 0.100000002f /* 0x3dcccccd */;
-		event->m_type = CAiEvent::AIE_WEPHIT;
-		CAiEvent::Create(event);
+		m_stats.m_num_cqb_used++;
+		m_stats.m_stealth_points += 2;
 	}
 
 	return true;
@@ -4168,19 +4995,22 @@ bool CZSealBody::ExecuteAction_CQBAttack(CZSealBody *victim)
 
 /* @socom-skeleton stub ExecuteAction_ApplyRestraint__10CZSealBodyFP10CZSealBody */
 /* release 0x253530: deviating; the round's stats count the restraint (m_stats, was m_mp_stats); the seal first aligns with AlignToRestrainBuddy (0x27a420 (release), seal_body.cpp), which restrains from its blend's callback */
+/* s2_proto 0x28c0c0: deviating; does not count the restraint (CAiSHostage's Tick 0x334e80 does; ours counts it here until part 8, interim) */
 void CZSealBody::ExecuteAction_ApplyRestraint(CZSealBody *victim)
 {
-	/* 0x24ed10 (OnActionButton, restraint 0x800): restrain the victim (RestrainBuddy) and count
-	 * it. port: void (v0 = 1 with a victim; no caller reads it) */
+	/* 0x24ed10 (OnActionButton, restraint 0x800): the seal aligns with the victim, the blend's callback restrains him.
+	 * port: void (v0 = 1 with a victim; no caller reads it) */
 	if (victim == NULL)
 		return;
 
 	AlignToRestrainBuddy(victim); /* 0x25354c (release) */
-	m_stats.m_num_restrained++; /* +0x504 (release) */
+	/* interim, SOCOM 1's: CAiSHostage::Tick (0x33516c (s2), zSeal part 8) counts it through IncrRestrained */
+	m_stats.m_num_restrained++;
 }
 
 /* @socom-skeleton stub ExecuteDelayedAction_Climb__10CZSealBodyFv */
 /* release 0x253510: deviating; source unchanged; the flag word 44 bytes further (+0xf86) */
+/* s2_proto 0x28c0a0: deviating; compiler only; the flag word's place */
 bool CZSealBody::ExecuteDelayedAction_Climb()
 {
 	/* 0x24ecf0 (OnActionButton, the climb action): the pending climb flag (no reader in the
@@ -4191,6 +5021,7 @@ bool CZSealBody::ExecuteDelayedAction_Climb()
 
 /* @socom-skeleton stub ExecuteDelayedAction_Jump__10CZSealBodyFv */
 /* release 0x2534f0: deviating; source unchanged; the flag word 44 bytes further (+0xf86) */
+/* s2_proto 0x28c080: deviating; compiler only; the flag word's place */
 bool CZSealBody::ExecuteDelayedAction_Jump()
 {
 	/* 0x24ecd0 */
@@ -4198,7 +5029,199 @@ bool CZSealBody::ExecuteDelayedAction_Jump()
 	return true;
 }
 
+/* s2_proto 0x28bb10: new; the seal takes a turret (or a vehicle): its controller becomes the seal's, the camera goes along, the anim of stepping up is aligned with it */
+bool CZSealBody::MountTurret(CEntity *mount)
+{
+	/* from UseTurret, and for a remote seal from zFTS's 0x23e7e0 (s2): a remote seal may be falling or in the anim already.
+	 * What is refused here is told to the network (interim: UpdateLocalTurret 0x23e550 (s2) is zFTS's and not written) */
+	bool ok = mount != NULL && m_mounted == NULL;
+
+	if (ok && !m_isAlive)
+		ok = false;
+
+	if (ok && IsFalling() && !IsRemoteSeal(this))
+		ok = false;
+
+	if (ok && (IsCurrentBlend((AnimType)AnimTypes::Stand2Turret) || IsCurrentBlend((AnimType)AnimTypes::PistolStand2Turret)) && !IsRemoteSeal(this))
+		ok = false;
+
+	if (m_carry != NULL)
+		ok = false;
+
+	if (!ok)
+		return false;
+
+	mount->m_control = m_control;
+
+	if (appCamera->m_entity == this)
+	{
+		appCamera->AttachToEntity(mount, NULL);
+		appCamera->m_blend_view = true;
+		appCamera->m_blend_slow = true;
+		appCamera->m_blend_factor = 0.0f;
+	}
+
+	CTurret *turret = TurretOfEntity(mount);
+
+	if (turret != NULL)
+	{
+		/* the turret's gun becomes the last item of the kit, with the turret's rounds, and is taken in hand */
+		m_mounted_item = m_kit.GetSelectedItemNum();
+		int item = m_kit.GetNumItems();
+		m_kit.SetItemWithAmmo(item, turret->m_weapon, turret->m_ammo, turret->m_rounds);
+		m_kit.SetCurItemByIndex(item);
+		bool thermal = HasThermalScope(mount);
+		turret->ShowScopeNode(NULL, thermal);
+
+		if (m_zoomstate != ZOOMSTATE::ZOOMSTATE_3RDPERSON)
+		{
+			if (thermal)
+			{
+				turret->ShowNodes(false);
+				SetCurZoomState(ZOOMSTATE::ZOOMSTATE_1STPERSON_2);
+			}
+			else
+			{
+				SetCurZoomState(ZOOMSTATE::ZOOMSTATE_1STPERSON);
+			}
+		}
+	}
+
+	if (PushTurretAnim(m_item))
+	{
+		CZBodyAnimBlend *top = m_blends.Top();
+		CPnt3D target = CPnt3D::zero;
+		CPnt3D ref;
+		RefPoint(top->Representative()->m_anim, &ref);
+		ref.x = -ref.x;
+		ref.y = -ref.y;
+		ref.z = -ref.z;
+		CPnt3D norm = CPnt3D::unit_nz; /* the way the turret looks, level */
+		mount->GetMatrix()->Rotate(&norm, &norm, 1);
+		norm.y = 0.0f;
+		norm.Normalize();
+		CPnt3D at;
+		at.x = mount->m_node->m_matrix.m_matrix[3][0];
+		at.y = mount->m_node->m_matrix.m_matrix[3][1];
+		at.z = mount->m_node->m_matrix.m_matrix[3][2];
+		top->m_homing.m_blend = top;
+		top->m_homing.m_refpt_m = ref;
+		top->m_homing.m_norm_w = norm;
+		top->m_homing.m_int_w = at;
+		top->m_homing.m_refvec_m = CPnt3D::unit_nz;
+		top->m_homing.m_target_refpt_m = CPnt3D::zero;
+		top->m_homing.m_tick_count = 0;
+		top->m_homing.m_target_refpt_m = target;
+	}
+
+	m_mounted = mount;
+	return true;
+}
+
+/* s2_proto 0x28b980: new; the seal asks for a turret: at once outside a network game; in one the network decides who gets it.
+ * Not a turret somebody has, not a seal that is dead, falls, carries, is on one or steps up to one already */
+bool CZSealBody::UseTurret(CEntity *mount)
+{
+	bool ok = true;
+	CTurret *turret = TurretOfEntity(mount);
+
+	if (turret != NULL && turret->m_control != NULL)
+		ok = false;
+
+	if (!m_isAlive)
+		ok = false;
+
+	if (IsFalling())
+		ok = false;
+
+	if (ok && (mount == NULL || m_mounted != NULL))
+		ok = false;
+
+	if (ok && (IsCurrentBlend((AnimType)AnimTypes::Stand2Turret) || IsCurrentBlend((AnimType)AnimTypes::PistolStand2Turret)))
+		ok = false;
+
+	if (m_carry != NULL)
+		ok = false;
+
+	if (ok)
+	{
+		if (!theNetwork.m_bNetwork)
+			MountTurret(mount);
+
+		/* interim (zFTS): in a network game CZTurretState::RequestTurret (0x23e540 (s2)) asks for the turret; not written:
+		 * nobody gets one there */
+	}
+
+	return ok;
+}
+
+/* s2_proto 0x28b6a0: new; the seal lets go of what he is mounted on; while he still steps up to it only if he is dead, falls,
+ * is a remote one, or `force`. guess: the argument's name */
+void CZSealBody::DismountTurret(bool force)
+{
+	if ((IsCurrentBlend((AnimType)AnimTypes::Stand2Turret) || IsCurrentBlend((AnimType)AnimTypes::PistolStand2Turret))
+		&& m_isAlive && !IsFalling() && !IsRemoteSeal(this) && !force)
+		return;
+
+	CEntity *mount = m_mounted;
+
+	if (mount == NULL)
+		return;
+
+	m_mounted = NULL;
+
+	if (mount->m_control != m_control)
+		return;
+
+	mount->m_control = NULL;
+
+	if (appCamera->m_entity == this)
+	{
+		appCamera->ReattachToEntity(this, NULL);
+		appCamera->m_blend_view = true;
+		appCamera->m_blend_slow = true;
+		appCamera->m_blend_factor = 0.0f;
+		SetFade(1.0f, 1.0f, 1); /* inline in the ELF */
+	}
+
+	CTurret *turret = TurretOfEntity(mount);
+
+	if (turret != NULL)
+	{
+		/* the turret gets back what is left of its rounds, the seal takes his own item again */
+		int item = m_kit.GetSelectedItemNum();
+		turret->m_rounds = m_kit.GetAmmoCountTotal(item);
+		m_kit.SetCurItemByIndex(m_mounted_item);
+		m_kit.RemoveItemAndAmmo(item);
+
+		/* interim (zFTS): in a network game and for no remote seal: CZTurretState::UpdateLocalTurret(turret, true) 0x23e550 (s2) */
+		if (m_zoomstate == ZOOMSTATE::ZOOMSTATE_1STPERSON_2)
+			SetCurZoomState(ZOOMSTATE::ZOOMSTATE_1STPERSON);
+
+		turret->ShowNodes(true);
+		turret->ShowScopeNode(NULL, false);
+	}
+
+	PushTurretExitAnim(m_item);
+}
+
+/* s2_proto 0x28b540: new; a counting function of the stats run, with credit, for every other living seal of the seal's side.
+ * Both functions come as member pointers: which of his two stats, and what counts. guess: the arguments' types */
+void CSealStats::CreditTeammates(const CZSealBody &seal, CSealStats &(CZSealBody::*stats)(), void (CSealStats::*count)(const CZSealBody &, bool))
+{
+	for (CEntityList::iterator it = CEntity::m_list.begin(); it != CEntity::m_list.end(); ++it)
+	{
+		CZSealBody *mate = SealOfEntity(*it);
+
+		if (mate == NULL || mate == &seal || !mate->m_isAlive || (mate->m_team & seal.m_team) == 0)
+			continue;
+
+		((mate->*stats)().*count)(*mate, true);
+	}
+}
+
 /* @socom-skeleton stub Death__10CSealStatsFRC10CZSealBody */
+/* s2_proto 0x28b4d0: deviating; compiler only; the counter has 16 bits */
 void CSealStats::Death(const CZSealBody &body)
 {
 	/* 0x24ec60: single player, or the network player's own */
@@ -4216,10 +5239,11 @@ void CSealStats::DeductKill(const CZSealBody &body)
 
 	m_suicides++;
 	m_sMvpScore -= 2;
-	/* interim (part 3): UpdateTeamScores(1) (0x28a5b0 (s2)) is not written yet, as in the three below */
+	UpdateTeamScores(1);
 }
 
 /* release 0x2532f0: new; name: the user's decision, row 80 */
+/* s2_proto 0x28b1f0: deviating; compiler only; the counters have 16 bits */
 void CSealStats::Pack(MPSealStats *out)
 {
 	/* the network stats record (GetMPStats tail-calls it): cleared, kills and deaths; while
@@ -4241,6 +5265,7 @@ void CSealStats::Pack(MPSealStats *out)
 }
 
 /* @socom-skeleton stub HeadShot__10CSealStatsFRC10CZSealBody */
+/* s2_proto 0x28b180: deviating; compiler only; the counter has 16 bits */
 void CSealStats::HeadShot(const CZSealBody &body)
 {
 	/* 0x24eb00: single player, or the network player's own */
@@ -4266,12 +5291,84 @@ void CSealStats::Hit(const CZSealBody &body, const CZSealBody &victim)
 }
 
 /* release 0x2530e0: new; name: the user's decision, row 79 */
-void CSealStats::Bomb(const CZSealBody &seal)
+/* s2_proto 0x28af10: deviating; 4 points in a defuse game, else 2; in a defuse or a demolition game the living team mates get a credit each, which is what `credit` stands for */
+void CSealStats::Bomb(const CZSealBody &seal, bool credit)
 {
-	/* a base blown counted (CZBombState::ChangeBombState): outside a network game, or for the
-	 * network player */
+	/* a base blown counted (CZBombState::ChangeBombState), whoever did it; the points only outside a
+	 * network game, or for the network player */
+	if (credit)
+	{
+		m_defuse_credits++;
+		return;
+	}
+
+	CZNetGame *net = theMission.m_pNetGame;
+	bool demolition = net != NULL && net->m_game_type == MP_GAME_TYPE::MP_GAME_DEMOLITION;
+	bool defuse = net != NULL && net->m_game_type == MP_GAME_TYPE::MP_GAME_DEFUSE;
+
 	if (!theNetwork.m_bNetwork || &seal == ftsGetPlayer())
-		m_bases_blown++;
+	{
+		m_sMvpScore += defuse ? 4 : 2;
+		UpdateTeamScores(1);
+	}
+
+	m_bases_blown++;
+
+	if (theNetwork.m_bNetwork && (defuse || demolition))
+	{
+		m_defuse_credits++;
+		/* s2_proto 0x50ae48: new; the member pointer GetRoundStats; the next, 0x50ae58, is Bomb */
+		CreditTeammates(seal, &CZSealBody::GetRoundStats, &CSealStats::Bomb);
+	}
+}
+
+/* s2_proto 0x28ae10: new; a bomb defused: 2 points; in a defuse game the living team mates get a credit each, as in Bomb */
+void CSealStats::Defuse(const CZSealBody &seal, bool credit)
+{
+	if (credit)
+	{
+		m_defuse_credits++;
+		return;
+	}
+
+	bool defuse = theMission.m_pNetGame->m_game_type == MP_GAME_TYPE::MP_GAME_DEFUSE;
+
+	if (!theNetwork.m_bNetwork || &seal == ftsGetPlayer())
+	{
+		m_sMvpScore += 2;
+		UpdateTeamScores(1);
+	}
+
+	m_defuses++;
+
+	if (theNetwork.m_bNetwork && defuse)
+	{
+		m_defuse_credits++;
+		/* s2_proto 0x50ae68: new; the member pointer GetRoundStats; the next, 0x50ae78, is Defuse */
+		CreditTeammates(seal, &CZSealBody::GetRoundStats, &CSealStats::Defuse);
+	}
+}
+
+/* s2_proto 0x28ad90: new; a bomb placed: 2 points */
+void CSealStats::Plant(const CZSealBody &seal)
+{
+	if (theNetwork.m_bNetwork && &seal != ftsGetPlayer())
+		return;
+
+	m_plants++;
+	m_sMvpScore += 2;
+	UpdateTeamScores(1);
+}
+
+/* s2_proto 0x28acf0: new; an action of the map done that gives points (zFTS's messages) */
+void CSealStats::ActionAnim(const CZSealBody &seal, int points)
+{
+	if ((theNetwork.m_bNetwork && &seal != ftsGetPlayer()) || points <= 0)
+		return;
+
+	m_action_anims++;
+	m_sMvpScore += points;
+	UpdateTeamScores(1);
 }
 
 /* s2_proto 0x28ab90: new; a hostage killed: 2 points less, but 3 more for a terrorist in an escort game */
@@ -4292,12 +5389,14 @@ void CSealStats::ScoreDeath(const CZSealBody &body)
 		{
 			m_sMvpScore -= 2;
 		}
+
+		UpdateTeamScores(1);
 	}
 
 	m_hostages++;
 }
 
-/* s2_proto 0x28aa90: new; an enemy killed: 2 points. The kills while the unit's latest order is command 19 are counted apart. Interim (part 3): the net game's valve at +0x70 is not raised, our CZNetGame has none */
+/* s2_proto 0x28aa90: new; an enemy killed: 2 points. The kills while the unit's latest order is command 19 are counted apart; the net game's valve "total_mp_kills" goes up */
 void CSealStats::ScoreKill(const CZSealBody &body)
 {
 	if (theNetwork.m_bNetwork && &body != ftsGetPlayer())
@@ -4305,6 +5404,7 @@ void CSealStats::ScoreKill(const CZSealBody &body)
 
 	m_kills++;
 	m_sMvpScore += 2;
+	UpdateTeamScores(1);
 
 	if (&body == ftsGetPlayer())
 	{
@@ -4313,6 +5413,10 @@ void CSealStats::ScoreKill(const CZSealBody &body)
 		if (unit != NULL && unit->FrontCommand() == (FT_COMMAND)19)
 			m_order_kills++;
 	}
+
+	/* ELF: neither is tested. Ours has a net game in network games only: without one nothing listens to the valve */
+	if (theMission.m_pNetGame != NULL && theMission.m_pNetGame->m_pTotalKillsValve != NULL)
+		theMission.m_pNetGame->m_pTotalKillsValve->Set(theMission.m_pNetGame->m_pTotalKillsValve->m_value + 1);
 }
 
 /* s2_proto 0x28a9c0: new */
@@ -4328,11 +5432,16 @@ void CSealStats::IncrStealthKills(s16 count)
 }
 
 /* release 0x253070: new; name: the user's decision, row 78 */
+/* s2_proto 0x28ac70: deviating; a rescue gives 3 points */
 void CSealStats::Rescue(const CZSealBody &seal)
 {
 	/* a hostage rescue counted: outside a network game, or for the network player */
-	if (!theNetwork.m_bNetwork || &seal == ftsGetPlayer())
-		m_hostages_rescued++;
+	if (theNetwork.m_bNetwork && &seal != ftsGetPlayer())
+		return;
+
+	m_hostages_rescued++;
+	m_sMvpScore += 3;
+	UpdateTeamScores(1);
 }
 
 /* @socom-skeleton stub Kill__10CSealStatsFRC10CZSealBody */
@@ -4345,43 +5454,74 @@ void CSealStats::Kill(const CZSealBody &body)
 
 	m_team_kills++;
 	m_sMvpScore -= 2;
+	UpdateTeamScores(1);
 }
 
 /* @socom-skeleton stub Reset__10CSealStatsFv */
+/* s2_proto 0x28aa00: deviating; the counters of SOCOM 2, 16 bits each */
 void CSealStats::Reset()
 {
 	/* 0x24e8a0: every count zero */
 	m_headshots = 0;
 	m_headhits = 0;
 	m_hits = 0;
+	m_team_hits = 0;
 	m_shots = 0;
+	m_enemy_shots = 0;
 	m_kills = 0;
+	m_order_kills = 0;
+	m_suicides = 0;
 	m_washit = 0;
 	m_deaths = 0;
+	m_team_kills = 0;
 	m_hostages = 0;
 	m_num_times_seen = 0;
+	m_unk_20 = 0;
 	m_num_stealthkills = 0;
+	m_stealth_points = 0;
 	m_num_cqb_used = 0;
+	m_num_hostages_restrained = 0;
 	m_num_restrained = 0;
 	m_num_grenades_used = 0;
 	m_primary_rounds_fired = 0;
 	m_secondary_rounds_fired = 0;
+	m_defuse_credits = 0;
+	m_unk_34 = 0;
 	m_hostages_rescued = 0;
 	m_bases_blown = 0;
 	m_hit_percent = 0.0f;
 	m_sMvpScore = 0;
-	m_iRoundsWon = 0;
-	m_iRoundsTied = 0;
+	m_mvps = 0;
+	m_unk_40 = 0;
+	m_second_mvps = 0;
+	m_defuses = 0;
+	m_plants = 0;
+	m_action_anims = 0;
 }
 
 /* @socom-skeleton stub IncrTimesSeen__10CSealStatsFi */
+/* s2_proto 0x28a9e0: deviating; compiler only; the counter has 16 bits */
 void CSealStats::IncrTimesSeen(int count)
 {
 	/* 0x24e890 (CSealCtrlAi::OnSetTargetVisible: an enemy saw the seal) */
 	m_num_times_seen += count;
 }
 
+/* s2_proto 0x28a960: new */
+void CSealStats::IncrRestrained(s16 count)
+{
+	m_num_restrained += count;
+}
+
+/* s2_proto 0x28a980: new; CAiSHostage::Tick calls it in the place of IncrRestrained when the hostage's state 6 has the master's
+ * team in its mask. guess: the name */
+void CSealStats::IncrHostagesRestrained(s16 count)
+{
+	m_num_hostages_restrained += count;
+}
+
 /* @socom-skeleton stub IncrGrenadesUsed__10CSealStatsFi */
+/* s2_proto 0x28a940: deviating; compiler only; the counter has 16 bits */
 void CSealStats::IncrGrenadesUsed(int count)
 {
 	/* 0x24e880 */
@@ -4389,6 +5529,7 @@ void CSealStats::IncrGrenadesUsed(int count)
 }
 
 /* @socom-skeleton stub IncrPrimaryRoundsFired__10CSealStatsFi */
+/* s2_proto 0x28a920: deviating; compiler only; the counter has 16 bits */
 void CSealStats::IncrPrimaryRoundsFired(int count)
 {
 	/* 0x24e870 */
@@ -4396,6 +5537,7 @@ void CSealStats::IncrPrimaryRoundsFired(int count)
 }
 
 /* @socom-skeleton stub IncrSecondaryRoundsFired__10CSealStatsFi */
+/* s2_proto 0x28a900: deviating; compiler only; the counter has 16 bits */
 void CSealStats::IncrSecondaryRoundsFired(int count)
 {
 	/* 0x24e860 */
@@ -4407,41 +5549,86 @@ void CSealStats::IncrSecondaryRoundsFired(int count)
 
 /* @socom-skeleton stub Shot__10CSealStatsFRC10CZSealBody */
 /* release 0x252db0: deviating; the hit percentage is 0 without shots */
+/* s2_proto 0x28a7c0: deviating; the MVP score no longer follows the shots; in single player a shot of the other side also counts in the player's stats (m_enemy_shots) */
 void CSealStats::Shot(const CZSealBody &body)
 {
-	/* 0x24e6c0: a shot counted; the hit percentage (single player, or the network player)
-	 * and the MVP score: 256 x (kills + rounds tied + 2 x rounds won) + 256 x hits / shots,
-	 * each from the low halves of the counters (lh) */
+	/* 0x24e6c0: a shot counted, and the hit percentage (single player, or the network player) */
 	m_shots++;
+
+	if (!theNetwork.m_bNetwork && (ftsGetPlayer()->m_team & body.m_team) == 0)
+		ftsGetPlayer()->m_stats.m_enemy_shots++;
 
 	if (theNetwork.m_bNetwork && &body != ftsGetPlayer())
 		return;
 
 	m_hit_percent = m_shots != 0 ? (f32)m_hits / (f32)m_shots : 0.0f; /* 0x252e00 (release) */
+}
 
-	if (theNetwork.m_bNetwork && &body != ftsGetPlayer())
+/* s2_proto 0x28a5b0: new; a network game: the scores of all seals of each side together, and with `alive` one more for each still alive, into the net game's two valves "seals_team_score" and "terrs_team_score". guess: the argument's name */
+void CSealStats::UpdateTeamScores(int alive)
+{
+	if (!theNetwork.m_bNetwork)
 		return;
 
-	s16 rounds = (s16)((s16)m_kills + (s16)m_iRoundsTied + 2 * (s16)m_iRoundsWon);
-	s32 ratio = m_shots != 0 ? (m_hits << 8) / m_shots : 0;
-	m_sMvpScore = (s16)((rounds << 8) + ratio);
+	CZNetGame *net = theMission.m_pNetGame; /* ELF: untested */
+
+	if (net == NULL || net->m_pSealsScoreValve == NULL || net->m_pTerrsScoreValve == NULL)
+		return;
+
+	s32 seals = 0;
+	s32 terrs = 0;
+
+	for (CEntityList::iterator it = CEntity::m_list.begin(); it != CEntity::m_list.end(); ++it)
+	{
+		CZSealBody *seal = SealOfEntity(*it);
+
+		if (CZNetGame::OnSealTeam(seal))
+		{
+			seals += seal->m_stats.m_sMvpScore;
+
+			if (alive && seal->m_isAlive)
+				seals++;
+		}
+		else if (CZNetGame::OnTerrTeam(seal))
+		{
+			terrs += seal->m_stats.m_sMvpScore;
+
+			if (alive && seal->m_isAlive)
+				terrs++;
+		}
+	}
+
+	net->m_pSealsScoreValve->Set(seals);
+	net->m_pTerrsScoreValve->Set(terrs);
 }
 
 /* @socom-skeleton stub UpdateMvpScore__10CSealStatsFRC10CZSealBody */
+/* s2_proto 0x28b2d0: deviating; counts how often the seal was on the winning side (CMPExitState::Init) and gives 5 points; was the score worked out anew */
 void CSealStats::UpdateMvpScore(const CZSealBody &seal)
 {
-	/* 0x24e610: offline always, in a network game only for the player: the MVP score is
-	   (2 x rounds won + rounds tied + kills) x 256 + 256 x hits / shots (the halfwords of
-	   the counters, as the ELF reads them) */
+	/* 0x24e610: the points outside a network game always, in one only for the player */
+	m_mvps++;
+
 	if (theNetwork.m_bNetwork && &seal != ftsGetPlayer())
 		return;
 
-	s16 base = (s16)((s16)m_iRoundsTied + (s16)m_iRoundsWon * 2 + (s16)m_kills);
-	s32 accuracy = m_shots != 0 ? (m_hits << 8) / m_shots : 0;
-	m_sMvpScore = (s16)((base << 8) + accuracy);
+	m_sMvpScore += 5;
+	UpdateTeamScores(1);
+}
+
+/* s2_proto 0x28b350: new; a round survived (CMPExitState::Init): one point */
+void CSealStats::SecondMvp(const CZSealBody &seal)
+{
+	if (theNetwork.m_bNetwork && &seal != ftsGetPlayer())
+		return;
+
+	m_second_mvps++;
+	m_sMvpScore++;
+	UpdateTeamScores(1);
 }
 
 /* @socom-skeleton stub WasHit__10CSealStatsFRC10CZSealBody */
+/* s2_proto 0x28a540: deviating; compiler only; the counter has 16 bits */
 void CSealStats::WasHit(const CZSealBody &body)
 {
 	/* 0x24e5a0: single player, or the network player's own */
@@ -4451,96 +5638,54 @@ void CSealStats::WasHit(const CZSealBody &body)
 
 /* @socom-skeleton stub ActionAvailableMask__10CZSealBodyFv */
 /* release 0x252c80: deviating; source unchanged; the member 36 bytes further (+0xde4) */
-unsigned int CZSealBody::ActionAvailableMask()
-{
-	/* 0x24e590 */
-	return m_action_available_mask;
-}
+/* s2_proto: removed; inlined at every use; the definition is in zseal.h */
 
 /* @socom-skeleton stub ActionDisplayOn__10CZSealBodyFv */
 /* release 0x252c70: deviating; source unchanged; the member 36 bytes further (+0xdec) */
-unsigned char CZSealBody::ActionDisplayOn()
-{
-	/* 0x24e580 */
-	return m_action_display_on;
-}
+/* s2_proto: removed; inlined at every use; the definition is in zseal.h */
 
 /* @socom-skeleton stub ActionAvailableMask__10CZSealBodyFUib */
 /* release 0x252c20: deviating; source unchanged; the member 36 bytes further (+0xde4) */
+/* s2_proto 0x28a4f0: deviating; the action's bit is added or taken away; (0, false) no longer clears the mask and no action is set alone */
 void CZSealBody::ActionAvailableMask(unsigned int bit, bool add)
 {
-	/* 0x24e530: (0, false) clears the mask; otherwise the action's bit is added, or alone */
-	if (bit == 0 && !add)
-		m_action_available_mask = 0;
-	else if (add)
-		m_action_available_mask |= 1u << bit;
+	/* 0x24e530 */
+	if (add)
+		m_action_available_mask |= 1u << (u8)bit;
 	else
-		m_action_available_mask = 1u << bit;
+		m_action_available_mask &= ~(1u << (u8)bit);
 }
 
 /* @socom-skeleton stub ActionSelectionMask__10CZSealBodyFv */
 /* release 0x252c10: deviating; source unchanged; the member 36 bytes further (+0xde8) */
-unsigned int CZSealBody::ActionSelectionMask()
-{
-	/* 0x24e520 */
-	return m_action_selection_mask;
-}
+/* s2_proto: removed; inlined at every use; the definition is in zseal.h */
 
 /* @socom-skeleton stub ActionSelectionMask__10CZSealBodyFUib */
 /* release 0x252bc0: deviating; source unchanged; the member 36 bytes further (+0xde8) */
-void CZSealBody::ActionSelectionMask(unsigned int bit, bool add)
+/* s2_proto 0x28a4d0: deviating; always that action alone: no clearing by (0, false) and no adding any more */
+void CZSealBody::ActionSelectionMask(unsigned int bit, bool)
 {
-	/* 0x24e4d0: as ActionAvailableMask, for the selected action */
-	if (bit == 0 && !add)
-		m_action_selection_mask = 0;
-	else if (add)
-		m_action_selection_mask |= 1u << bit;
-	else
-		m_action_selection_mask = 1u << bit;
+	/* 0x24e4d0 */
+	m_action_selection_mask = 1u << (u8)bit;
 }
 
 /* @socom-skeleton stub ActionDisplayOn__10CZSealBodyFb */
 /* release 0x252bb0: deviating; source unchanged; the member 36 bytes further (+0xdec) */
-void CZSealBody::ActionDisplayOn(bool on)
-{
-	/* 0x24e4c0 */
-	m_action_display_on = on;
-}
+/* s2_proto: removed; inlined at every use; the definition is in zseal.h */
 
 /* @socom-skeleton stub ActionCommand__10CZSealBodyFv */
 /* release 0x252ba0: deviating; source unchanged; the member 36 bytes further (+0xdf0) */
-unsigned int CZSealBody::ActionCommand()
-{
-	/* 0x24e4b0 */
-	return m_action_command;
-}
+/* s2_proto: removed; inlined at every use; the definition is in zseal.h */
 
 /* @socom-skeleton stub ActionCommand__10CZSealBodyFUi */
 /* release 0x252b90: deviating; source unchanged; the member 36 bytes further (+0xdf0) */
-void CZSealBody::ActionCommand(unsigned int command)
-{
-	/* 0x24e4a0 */
-	m_action_command = command;
-}
+/* s2_proto: removed; inlined at every use; the definition is in zseal.h */
 
 /* release 0x252aa0: new; name: the user's decision, row 332 */
-int CCompassAnchor::AddColor(const CPnt3D &color)
-{
-	/* the index of an equal color already listed, else the color appended and its index
-	 * (CZSealBody::CreateHostageAnchor's four colours) */
-	u32 count = m_colors.size();
-
-	for (u32 i = 0; i < count; i++)
-	{
-		if (color.x == m_colors[i].x && color.y == m_colors[i].y && color.z == m_colors[i].z)
-			return i;
-	}
-
-	m_colors.insert(m_colors.end(), color);
-	return m_colors.size() - 1;
-}
+/* SOCOM 2: removed; inlined at every use (SetHostageAnchorColors); the definition is in hud.h */
 
 /* release 0x252a10: new; name: the user's decision, row 331 */
+/* s2_proto 0x28a430: deviating; compiler only; other registers */
 bool CCompassAnchor::GetCurrentColor(CPnt3D *out)
 {
 	/* MapCompass::Tick, which passes the result to the icon's SetColor (0x3ebaec .. 0x3ebb08
@@ -4564,6 +5709,7 @@ void CCompass::Open()
 }
 
 /* @socom-skeleton stub Close__8CCompassFv */
+/* s2_proto 0x28a3d0: deviating; compiler only; the vector's destructor is a function of its own */
 void CCompass::Close()
 {
 	/* 0x24e440 (CMission::Close): the list emptied and its storage released (the anchors are
@@ -4577,6 +5723,7 @@ void CCompass::Close()
 
 /* @socom-skeleton stub CreateAnchor__8CCompassFRC6CPnt3DPCc */
 /* release 0x2527d0: deviating; the 44-byte anchor: m_setup cleared, no current or last point (-1), an empty point list; line tags 5676 / 5681 */
+/* s2_proto 0x28a200: deviating; compiler only; the line numbers and the heap's functions of the name */
 CCompassAnchor * CCompass::CreateAnchor(const CPnt3D &pos, const char *name)
 {
 	/* 0x24e290: a shown anchor (no arrow, name or echo, type 0) at the point, with a copy of
@@ -4596,13 +5743,7 @@ CCompassAnchor * CCompass::CreateAnchor(const CPnt3D &pos, const char *name)
 	anchor->m_last_color = -1;
 	anchor->m_posW = pos;
 
-	if (anchor->m_name != NULL)
-		_free(anchor->m_name, "seal.cpp", 5676); /* prototype 4901 */
-
-	anchor->m_name = NULL;
-
-	if (name != NULL)
-		anchor->m_name = _strdup(name, "seal.cpp", 5681); /* prototype 4906 */
+	SetAnchorName(anchor, name);
 
 	CZSealBody::m_compass.push_back(anchor);
 	return anchor;
@@ -4610,13 +5751,15 @@ CCompassAnchor * CCompass::CreateAnchor(const CPnt3D &pos, const char *name)
 
 /* @socom-skeleton stub DeleteAnchor__8CCompassFP14CCompassAnchor */
 /* release 0x2526c0: deviating; the anchor's point vector is destroyed with it; line tag 5676 */
-void CCompass::DeleteAnchor(CCompassAnchor *anchor)
+/* s2_proto 0x28a0f0: deviating; compiler only; the line number and the heap's function of the name; it answers whether the anchor was listed, as before */
+bool CCompass::DeleteAnchor(CCompassAnchor *anchor)
 {
 	/* 0x24e1a0 (static in the ELF): out of CZSealBody::m_compass (swapped with the last entry,
-	 * the scan goes on), its name freed, deleted. port: void (the ELF returns whether it was
-	 * listed; no caller reads it) */
+	 * the scan goes on), its name freed, deleted. Returns whether it was listed (no caller reads it) */
+	bool listed = false;
+
 	if (anchor == NULL)
-		return;
+		return false;
 
 	CCompassAnchorVec &list = CZSealBody::m_compass;
 
@@ -4634,17 +5777,20 @@ void CCompass::DeleteAnchor(CCompassAnchor *anchor)
 		}
 
 		list.pop_back();
+		listed = true;
 	}
 
 	if (anchor->m_name != NULL)
-		_free(anchor->m_name, "seal.cpp", 5676); /* prototype 4901 */
+		_zfree(anchor->m_name, "seal.cpp", 7553);
 
 	anchor->m_name = NULL;
 	delete anchor; /* the release's delete destroys m_colors first (0x2527a0 (release)) */
+	return listed;
 }
 
 /* @socom-skeleton stub CompassAnchor_MPBomb__10CZSealBodyFP14CCompassAnchor */
 /* release 0x2526a0: deviating; source unchanged; m_mpbomb_anchor at +0xdd8 (was +0xdb4) */
+/* s2_proto 0x28a0d0: deviating; compiler only; the member by name */
 unsigned char CZSealBody::CompassAnchor_MPBomb(CCompassAnchor *anchor)
 {
 	/* 0x24e180: the anchor is stored; 1 when there was none before */
@@ -4655,6 +5801,7 @@ unsigned char CZSealBody::CompassAnchor_MPBomb(CCompassAnchor *anchor)
 
 /* @socom-skeleton stub CompassAnchor_MPBase__10CZSealBodyFP14CCompassAnchor */
 /* release 0x252680: deviating; source unchanged; m_mpbase_anchor at +0xddc (was +0xdb8) */
+/* s2_proto 0x28a0b0: deviating; compiler only; the member by name */
 unsigned char CZSealBody::CompassAnchor_MPBase(CCompassAnchor *anchor)
 {
 	/* 0x24e160: the anchor is stored; 1 when there was none before */
@@ -4668,27 +5815,23 @@ unsigned char CZSealBody::CompassAnchor_MPBase(CCompassAnchor *anchor)
 
 /* @socom-skeleton stub CurrentPickup__10CZSealBodyFv */
 /* release 0x252650: deviating; source unchanged; the controller's pickup id 8 bytes further (CSealCtrl +0x148 -> +0x150) */
+/* s2_proto 0x28a0a0: deviating; as CurrentPickupSecondary */
 CPickup * CZSealBody::CurrentPickup()
 {
 	/* 0x24e110 (CActionTxtrMachine::UpdateDriverPickup): the controller's offered pickup */
-	if (m_control == NULL)
-		return NULL;
-
 	return CPickup::FindNetPickup(static_cast<CSealCtrl *>(m_control)->m_curpickup_ID);
 }
 
 /* @socom-skeleton stub CurrentPickupSecondary__10CZSealBodyFv */
 /* release 0x252620: deviating; source unchanged; the controller's pickup id 8 bytes further (CSealCtrl +0x14c -> +0x154) */
+/* s2_proto 0x28a090: deviating; the controller is not tested for NULL any more; it holds the pickup itself, ours still its id (interim, part 9) */
 CPickup * CZSealBody::CurrentPickupSecondary()
 {
 	/* 0x24e0e0: the controller's offered secondary pickup */
-	if (m_control == NULL)
-		return NULL;
-
 	return CPickup::FindNetPickup(static_cast<CSealCtrl *>(m_control)->m_curpickup_secondary_ID);
 }
 
-/* port: three blocks SetCurZoomState repeats inline in the release (0x2522a0 (release)) */
+/* port: two blocks SetCurZoomState repeats inline in the ELF (0x2522a0 (release)) */
 static void StopZoomAnim(CZSealBody *seal)
 {
 	if (seal->m_zoom_anim != NULL)
@@ -4709,26 +5852,48 @@ static void StartZoomAnim(CZSealBody *seal)
 	}
 }
 
-static void ClearTargetVisibility(CZSealBody *seal)
+/* s2_proto 0x289fd0: new; every target of the player counts as unseen again (the views of the night vision and the binoculars; ran inline in the release) */
+void CZSealBody::ResetTargetVisibility()
 {
-	for (u32 i = 0; i < seal->m_targets.size(); i++)
+	if (m_control == NULL || !static_cast<CSealCtrl *>(m_control)->IsPlayer())
+		return;
+
+	for (u32 i = 0; i < m_targets.size(); i++)
 	{
-		seal->m_targets[i].m_visible = 0;
-		seal->m_targets[i].m_visibility = 0.0f;
+		m_targets[i].m_visible = 0;
+		m_targets[i].m_visibility = 0.0f;
 	}
+}
+
+/* port: the ELF has this inline in IncrZoomState and DecrZoomState: whether the mission says for the kind of the weapon in hand
+ * if the night vision goes with it, and what (mission.rdr weapon_overrides, CMission::Read 0x2237f0 (s2)). ELF quirk kept: the
+ * weapon is read untested, but only where the mission says something */
+static bool NightVisionOverride(CZFTSWeapon *weapon, bool *nvg)
+{
+	if (theMission.m_primary_nvg_given && CZWeapon::IsPrimary(weapon->m_ID))
+	{
+		*nvg = theMission.m_primary_nvg != 0;
+		return true;
+	}
+
+	if (theMission.m_secondary_nvg_given && CZWeapon::IsSecondary(weapon->m_ID))
+	{
+		*nvg = theMission.m_secondary_nvg != 0;
+		return true;
+	}
+
+	return false;
 }
 
 /* @socom-skeleton stub SetCurZoomState__10CZSealBodyF9ZOOMSTATE */
 /* release 0x2522a0: deviating; no TriggerPowerReset; NVG zoom range 2 (was 1.5); for a player the NVG and binocular views clear every target's visibility; the "zoom_control" anim (m_zoom_anim) runs in the binocular and weapon views and is stopped in the others */
+/* s2_proto 0x289d20: deviating; a sound as the night vision goes on and off; the first person and the night vision enlarge by 1.01 only (1.5 and 2 before); state 2 as the first person; the targets' reset is ResetTargetVisibility; the body's node is left alone (ours still hides it, interim) */
 void CZSealBody::SetCurZoomState(ZOOMSTATE zoom)
 {
-	/* 0x24df40: a new zoom state hides the body outside third person, marks a player
-	 * zooming, clears the camera offset outside first person and sets the zoom range (1,
-	 * 1.5, NVG 2, binoculars 9, a weapon's own range). The release no longer resets the
-	 * throw power here (0x2522c0 (release)); a player's NVG and binocular views make every
-	 * target unseen (m_visible and m_visibility cleared, 0x25240c, 0x2524bc (release)); the
-	 * binocular and weapon views start the "zoom_control" anim once (0x25252c, 0x2525d4
-	 * (release)), the other views stop it. */
+	/* 0x24df40: a new zoom state marks a player zooming, clears the camera offset outside
+	 * first person and sets the zoom range (1, 1.01, binoculars 9, a weapon's own range).
+	 * A player's NVG and binocular views make every target unseen; the binocular and weapon
+	 * views start the "zoom_control" anim once, the other views stop it. */
 	if (zoom == m_zoomstate)
 		return;
 
@@ -4736,8 +5901,22 @@ void CZSealBody::SetCurZoomState(ZOOMSTATE zoom)
 	m_zoomstate = zoom;
 	m_zoomstate_echo = true;
 
+	/* the night vision's two sounds (0x5595b8, 0x5595bc (s2)) */
+	if (m_zoomstate_prev == ZOOMSTATE::ZOOMSTATE_NVG)
+	{
+		if (m_nvg_off_sound != NULL)
+			m_nvg_off_sound->PlaySound((CSndInstance *)NULL, 255);
+	}
+	else if (m_zoomstate == ZOOMSTATE::ZOOMSTATE_NVG)
+	{
+		if (m_nvg_on_sound != NULL)
+			m_nvg_on_sound->PlaySound((CSndInstance *)NULL, 255);
+	}
+
+	/* interim (Apps/FTS, the view's code): SOCOM 1's hiding of the body outside third person. In SOCOM 2 no zoom step touches
+	 * the node; who keeps the own body out of the first-person picture there is not found yet. (255, now 1: opaque, as everywhere) */
 	if (m_zoomstate == ZOOMSTATE::ZOOMSTATE_3RDPERSON)
-		GetNode()->m_Opacity = 255.0f;
+		GetNode()->m_Opacity = 1.0f;
 	else
 		GetNode()->m_Opacity = 0.0f;
 
@@ -4757,23 +5936,18 @@ void CZSealBody::SetCurZoomState(ZOOMSTATE zoom)
 		StopZoomAnim(this);
 		break;
 	case ZOOMSTATE::ZOOMSTATE_1STPERSON:
-		m_zoom_range = 1.5f;
+	case ZOOMSTATE::ZOOMSTATE_1STPERSON_2:
+		m_zoom_range = 1.01f /* 0x3f8147ae */;
 		StopZoomAnim(this);
 		break;
 	case ZOOMSTATE::ZOOMSTATE_NVG:
-		m_zoom_range = 2.0f;
-
-		if (m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsPlayer())
-			ClearTargetVisibility(this);
-
+		m_zoom_range = 1.00999999f;
+		ResetTargetVisibility();
 		StopZoomAnim(this);
 		break;
 	case ZOOMSTATE::ZOOMSTATE_BINOCS:
 		m_zoom_range = 9.0f;
-
-		if (m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsPlayer())
-			ClearTargetVisibility(this);
-
+		ResetTargetVisibility();
 		StartZoomAnim(this);
 		m_kit.InitializeSniperKick();
 		break;
@@ -4786,8 +5960,7 @@ void CZSealBody::SetCurZoomState(ZOOMSTATE zoom)
 	case ZOOMSTATE::ZOOMSTATE_WEAPONDEF7:
 	case ZOOMSTATE::ZOOMSTATE_WEAPONDEF8:
 	{
-		CZFTSWeapon *weapon = NULL;
-		weapon = m_kit.GetCurItem();
+		CZFTSWeapon *weapon = m_kit.GetCurItem();
 		u32 index = (u32)((int)m_zoomstate - 4);
 
 		if (weapon != NULL && index < weapon->m_zoommode.size())
@@ -4806,45 +5979,58 @@ void CZSealBody::SetCurZoomState(ZOOMSTATE zoom)
 
 /* @socom-skeleton stub IncrZoomState__10CZSealBodyFv */
 /* release 0x252150: deviating; the binocular and weapon steps no longer call InitializeSniperKick (twice each); its jump table @4251 0x468d70 (release) follows the code (the new "zoom_control" 0x468da0 (release) lies in that row) */
+/* s2_proto 0x289a40: deviating; on a turret with a thermal scope the first step is state 2 and hides the turret, and there is no second; none out of first person with a rocket launcher or a full grenade launcher; the mission's word on the night vision, as in DecrZoomState */
 ZOOMSTATE CZSealBody::IncrZoomState()
 {
 	/* 0x24ddb0: one zoom step in (third -> first person -> NVG at night / binoculars or the
 	 * weapon's first zoom -> its next zooms); the new state is set and returned. The
-	 * prototype ran InitializeSniperKick twice on the binocular / weapon steps; the release
-	 * leaves the kick to SetCurZoomState. */
+	 * prototype ran InitializeSniperKick twice on the binocular / weapon steps; since the
+	 * release SetCurZoomState does it. */
 	ZOOMSTATE zoom = m_zoomstate;
+	CZFTSWeapon *held = m_kit.GetCurItem();
+	bool nvg = false;
+	bool said = NightVisionOverride(held, &nvg);
+	CZFTSWeapon *weapon = m_kit.GetCurItem();
 
 	switch (m_zoomstate)
 	{
 	case ZOOMSTATE::ZOOMSTATE_3RDPERSON:
-		zoom = ZOOMSTATE::ZOOMSTATE_1STPERSON;
-		break;
-	case ZOOMSTATE::ZOOMSTATE_1STPERSON:
-		if (!zdb::CWorld::m_world->m_night_mission)
+		if (HasMountedThermalScope())
 		{
-			CZFTSWeapon *weapon = NULL;
-			weapon = m_kit.GetCurItem();
-			zoom = ZOOMSTATE::ZOOMSTATE_BINOCS;
-
-			if (weapon != NULL && weapon->m_zoommode.size() >= 2)
-				zoom = ZOOMSTATE::ZOOMSTATE_WEAPONDEF1;
+			zoom = ZOOMSTATE::ZOOMSTATE_1STPERSON_2;
+			CTurret *turret = TurretOfEntity(m_mounted);
+#ifdef SOCOM_PORT
+			if (turret != NULL) /* untested in the ELF: the seal's own scope on something that is no turret */
+#endif
+			turret->ShowNodes(false);
 		}
 		else
 		{
-			zoom = ZOOMSTATE::ZOOMSTATE_NVG;
+			zoom = ZOOMSTATE::ZOOMSTATE_1STPERSON;
 		}
+		break;
+	case ZOOMSTATE::ZOOMSTATE_1STPERSON:
+		if (m_mounted != NULL)
+			break;
+
+		if (held != NULL && CZWeapon::IsRocketLauncher(held->m_ID))
+			break;
+
+		if (m_kit.GrenadeLauncherFull())
+			break;
+
+		if ((!said && zdb::CWorld::m_world->m_night_mission) || nvg)
+			zoom = ZOOMSTATE::ZOOMSTATE_NVG;
+		else if (weapon != NULL && weapon->m_zoommode.size() >= 2)
+			zoom = ZOOMSTATE::ZOOMSTATE_WEAPONDEF1;
+		else
+			zoom = ZOOMSTATE::ZOOMSTATE_BINOCS;
 		break;
 	case ZOOMSTATE::ZOOMSTATE_NVG:
 	case ZOOMSTATE::ZOOMSTATE_BINOCS:
-	{
-		CZFTSWeapon *weapon = NULL;
-		weapon = m_kit.GetCurItem();
-
-		if (weapon != NULL && weapon->m_zoommode.size() > 1)
+		if (weapon != NULL && weapon->m_zoommode.size() >= 2)
 			zoom = ZOOMSTATE::ZOOMSTATE_WEAPONDEF1;
-
 		break;
-	}
 	case ZOOMSTATE::ZOOMSTATE_WEAPONDEF1:
 	case ZOOMSTATE::ZOOMSTATE_WEAPONDEF2:
 	case ZOOMSTATE::ZOOMSTATE_WEAPONDEF3:
@@ -4852,15 +6038,9 @@ ZOOMSTATE CZSealBody::IncrZoomState()
 	case ZOOMSTATE::ZOOMSTATE_WEAPONDEF5:
 	case ZOOMSTATE::ZOOMSTATE_WEAPONDEF6:
 	case ZOOMSTATE::ZOOMSTATE_WEAPONDEF7:
-	{
-		CZFTSWeapon *weapon = NULL;
-		weapon = m_kit.GetCurItem();
-
 		if (weapon != NULL && (u32)((int)m_zoomstate - 3) < weapon->m_zoommode.size())
 			zoom = (ZOOMSTATE)((int)m_zoomstate + 1);
-
 		break;
-	}
 	default:
 		break;
 	}
@@ -4871,23 +6051,27 @@ ZOOMSTATE CZSealBody::IncrZoomState()
 
 /* @socom-skeleton stub DecrZoomState__10CZSealBodyFv */
 /* release 0x252050: deviating; leaving the binoculars and a weapon's first zoom calls CZKit::ClearSniperKick (0x2b3a80 (release); was InitializeSniperKick for the binoculars, nothing for the weapon) */
+/* s2_proto 0x289890: deviating; the mission can say for the primary and the secondary weapon whether its scope steps out to the night vision (NightVisionOverride); without one the night decides, as before */
 ZOOMSTATE CZSealBody::DecrZoomState()
 {
 	/* 0x24dcc0: one zoom step out (a weapon zoom's first step goes to first person, NVG at
 	 * night); the new state is set and returned */
 	ZOOMSTATE zoom = m_zoomstate;
+	bool nvg = false;
+	bool said = NightVisionOverride(m_kit.GetCurItem(), &nvg);
 
 	switch (m_zoomstate)
 	{
 	case ZOOMSTATE::ZOOMSTATE_1STPERSON:
+	case ZOOMSTATE::ZOOMSTATE_1STPERSON_2:
 		zoom = ZOOMSTATE::ZOOMSTATE_3RDPERSON;
 		break;
 	case ZOOMSTATE::ZOOMSTATE_NVG:
 		zoom = ZOOMSTATE::ZOOMSTATE_1STPERSON;
 		break;
 	case ZOOMSTATE::ZOOMSTATE_BINOCS:
-		zoom = ZOOMSTATE::ZOOMSTATE_1STPERSON;
 		m_kit.ClearSniperKick(); /* 0x2520a0 (release) */
+		zoom = ZOOMSTATE::ZOOMSTATE_1STPERSON;
 		break;
 	case ZOOMSTATE::ZOOMSTATE_WEAPONDEF1:
 	case ZOOMSTATE::ZOOMSTATE_WEAPONDEF2:
@@ -4898,8 +6082,7 @@ ZOOMSTATE CZSealBody::DecrZoomState()
 	case ZOOMSTATE::ZOOMSTATE_WEAPONDEF7:
 	case ZOOMSTATE::ZOOMSTATE_WEAPONDEF8:
 	{
-		CZFTSWeapon *weapon = NULL;
-		weapon = m_kit.GetCurItem();
+		CZFTSWeapon *weapon = m_kit.GetCurItem();
 
 		if (weapon != NULL)
 		{
@@ -4907,7 +6090,7 @@ ZOOMSTATE CZSealBody::DecrZoomState()
 
 			if (step < 1)
 			{
-				zoom = zdb::CWorld::m_world->m_night_mission ? ZOOMSTATE::ZOOMSTATE_NVG : ZOOMSTATE::ZOOMSTATE_1STPERSON;
+				zoom = (!said && zdb::CWorld::m_world->m_night_mission) || nvg ? ZOOMSTATE::ZOOMSTATE_NVG : ZOOMSTATE::ZOOMSTATE_1STPERSON;
 				m_kit.ClearSniperKick(); /* 0x2520f8 (release) */
 			}
 			else if (step < (s32)weapon->m_zoommode.size())
@@ -4925,6 +6108,7 @@ ZOOMSTATE CZSealBody::DecrZoomState()
 
 /* @socom-skeleton stub NetworkPlayerCreate__10CZSealBodyFv */
 /* release 0x251f10: deviating; source unchanged; CEntity's members at the release's offsets (zEntity) */
+/* s2_proto 0x289760: deviating; the type's name comes from the net game's record (+0x124) and the team from a static of zFTS (0x5593f4); ours still takes both from where SOCOM 1 had them, until zFTS has moved them */
 void CZSealBody::NetworkPlayerCreate()
 {
 	/* 0x24db80 (CMission, network game): the local player's seal: named after PLAYERNAMEVAR (a
@@ -4982,6 +6166,7 @@ void CZSealBody::SetFade(float goal, float rate, u8 priority)
 
 /* @socom-skeleton stub MakeGhost__10CZSealBodyFv */
 /* release 0x251d90: deviating; afterwards unit 24 issues CMD_RADIO_CHANNEL_THREE (31) for the seal */
+/* s2_proto 0x2892c0: deviating; the seal goes to state 8 (dead) at once; SetHealth is inlined; the number of the radio order is 33 */
 void CZSealBody::MakeGhost()
 {
 	/* 0x24da30 (a network player waiting to respawn): dead (death type 6), the node fully
@@ -4989,6 +6174,7 @@ void CZSealBody::MakeGhost()
 	 * transparency (15 when the node is off or transparent, else 15 x (1 - opacity)) and the
 	 * ghost bit */
 	SetHealth(0.0f, (SEAL_DEATH_TYPE)6);
+	BodySetState(8); /* 0x289338 (s2) */
 	zdb::CNode *node = GetNode();
 	node->m_Opacity = 0.0f;
 	node->SetActive(false);
@@ -5011,8 +6197,63 @@ void CZSealBody::MakeGhost()
 		unit->IssueCommand(this, CMD_RADIO_CHANNEL_THREE, NULL, false);
 }
 
+/* s2_proto 0x2896c0: new; what the network says of a remote seal: 1 alive, 2 dying, 3 dead (OnDeath and PostMortemPreTick set the last two on the seal's own machine). From dead to alive he respawns */
+void CZSealBody::SetRemoteState(u8 state)
+{
+	if (state == m_remote_state)
+		return;
+
+	bool respawn = m_remote_state == 3 && state == 1;
+	m_remote_state = state;
+
+	if (m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsRemote() && respawn)
+		m_needs_respawn = true;
+}
+
+/* s2_proto 0x2894e0: new; a network game: a seal the network calls dying or dead for more than 5 seconds while his body is not
+ * down yet is laid down here (health 0 of the kind 8, everything he held let go, a death anim of the torso, prone) */
+void CZSealBody::TickRemoteState()
+{
+	if (!theNetwork.m_bNetwork || m_remote_state == 1)
+		return;
+
+	if (!(m_remote_state_time <= 5.0f))
+	{
+		if (m_isAlive)
+			SetHealth(0.0f, (SEAL_DEATH_TYPE)8);
+
+		m_remote_died = 1;
+		ResetGear();
+		DropBody();
+		AbortWeaponChange();
+		ReleaseLadder();
+		m_am_stunned = 0;
+		ClearToBase(false);
+		CZBodyAnimBlend *blend = PushBlend(RandomDeathAnim(3, 2), 8, false, 13);
+
+		if (!m_limp)
+		{
+			BodySetState(8);
+		}
+		else
+		{
+			m_interp1 = 0.0f;
+			m_interp2 = 0.0f;
+#ifdef SOCOM_PORT
+			if (blend != NULL) /* the ELF writes through address 0 without the anim */
+#endif
+			blend->m_tfrac = 1.0f; /* the anim's last frame */
+		}
+
+		SetRemoteState(3);
+	}
+
+	m_remote_state_time += m_dT;
+}
+
 /* @socom-skeleton stub UnMakeGhost__10CZSealBodyFv */
 /* release 0x251c20: deviating; afterwards unit 24 issues CMD_RADIO_CHANNEL_ZERO (28) for the seal */
+/* s2_proto 0x289110: deviating; compiler only; the numbers of the radio orders are SOCOM 2's (30), IssueCommand takes a target */
 void CZSealBody::UnMakeGhost()
 {
 	/* 0x24d8f0 (CMPExitState, the round's end): the node opaque and on again, and the net state
@@ -5036,19 +6277,21 @@ void CZSealBody::UnMakeGhost()
 	CSealUnit *unit = CSealUnit::GetUnitByTeam(24);
 
 	if (unit != NULL)
-		unit->IssueCommand(this, CMD_RADIO_CHANNEL_ZERO, NULL, false);
+		unit->IssueCommand(this, CMD_RADIO_CHANNEL_ZERO, NULL, false); /* 30 */
 }
 
 /* @socom-skeleton stub OpenHeartbeatSounds__10CZSealBodyFv */
+/* s2_proto 0x2890c0: deviating; SOCOM 2's names of the three sounds */
 void CZSealBody::OpenHeartbeatSounds()
 {
 	/* 0x24d8a0 (ReInitDatabaseHandles): the three heartbeat loops */
-	m_heartbeat_sound[0] = CSnd::GetSoundByName("SND_HEARTBEAT_SLOW_LOOP");
-	m_heartbeat_sound[1] = CSnd::GetSoundByName("SND_HEARTBEAT_MEDIUM_LOOP");
-	m_heartbeat_sound[2] = CSnd::GetSoundByName("SND_HEARTBEAT_MED_FAST_LOOP"); /* the release's string 0x468d00 (release), new; the prototype's "SND_HEARTBEAT_FAST_LOOP" (@4073) */
+	m_heartbeat_sound[0] = CSnd::GetSoundByName("~HEART_SLOW");
+	m_heartbeat_sound[1] = CSnd::GetSoundByName("~HEART_MED");
+	m_heartbeat_sound[2] = CSnd::GetSoundByName("~HEART_MED_FAST");
 }
 
 /* @socom-skeleton stub CloseHeartbeatSounds__10CZSealBodyFv */
+/* s2_proto 0x289060: deviating; compiler only; the statics' new places */
 void CZSealBody::CloseHeartbeatSounds()
 {
 	/* 0x24d840: the playing loop stops (StopAllHeartbeatSounds, inline), the sounds go */
@@ -5056,6 +6299,32 @@ void CZSealBody::CloseHeartbeatSounds()
 	m_heartbeat_sound[0] = NULL;
 	m_heartbeat_sound[1] = NULL;
 	m_heartbeat_sound[2] = NULL;
+}
+
+/* s2_proto 0x288ed0: new; an armed mine (its time has run out) this seal comes near enough to goes off and leaves the list */
+void CZSealBody::CheckProximityExplosives()
+{
+	int count = CZWeapon::m_mine_list.GetCount();
+
+	for (int i = 0; i < count; i++)
+	{
+		CZProjectile *mine = CZWeapon::m_mine_list.GetMine(i);
+
+		if (!(mine->m_time <= 0.0f))
+			continue;
+
+		CPnt3D at = mine->m_framestartpos;
+		CPnt3D away;
+		at.Sub(&m_posW, &away);
+
+		if (away.x * away.x + away.y * away.y + away.z * away.z < mine->m_ammo->GetProximityDistance())
+		{
+			static_cast<PlacedExplosive *>(mine)->RemoteDetonate();
+			CZWeapon::m_mine_list.Remove(mine);
+			i--;
+			count--;
+		}
+	}
 }
 
 /* @socom-skeleton body StopAllHeartbeatSounds__10CZSealBodyFv */
@@ -5072,6 +6341,7 @@ void CZSealBody::StopAllHeartbeatSounds()
 
 /* @socom-skeleton stub TickHeartbeat__10CZSealBodyFv */
 /* release 0x251a00: deviating; on a change of loop the new loop's sound is NULL-tested (none: no instance, the index still taken); OpenHeartbeatSounds (exact) loads "SND_HEARTBEAT_MED_FAST_LOOP" (new 0x468d00 (release)) as the fast loop */
+/* s2_proto 0x288d90: deviating; compiler only; the slot of PlaySound */
 void CZSealBody::TickHeartbeat()
 {
 	/* 0x24d6e0 (Tick, the player scoped in with the heartbeat on): the loop follows the
@@ -5115,15 +6385,49 @@ void CZSealBody::TickHeartbeat()
 	}
 }
 
+/* s2_proto 0x2889b0: new; the escortee anchor's four colours, each once (its compass icon's); outside a network game icon and arrow are switched off the first time (was in CreateHostageAnchor) */
+void CZSealBody::SetHostageAnchorColors(CCompassAnchor *anchor)
+{
+	CPnt3D color;
+	color.x = 62.0f;
+	color.y = 49.0f;
+	color.z = 36.0f;
+	anchor->AddColor(color);
+	color.x = 80.0f;
+	color.y = 42.0f;
+	color.z = 30.0f;
+	anchor->AddColor(color);
+	color.x = 30.0f;
+	color.y = 42.0f;
+	color.z = 80.0f;
+	anchor->AddColor(color);
+	color.x = 30.0f;
+	color.y = 76.0f;
+	color.z = 80.0f;
+	anchor->AddColor(color);
+
+	if (!theNetwork.m_bNetwork)
+	{
+		if (!anchor->m_setup)
+			anchor->m_enabled = 0;
+
+		if (!anchor->m_setup)
+			anchor->m_arrow_enabled = 0;
+
+		anchor->m_setup = 1;
+	}
+}
+
 /* release 0x2517a0: new; name: the user's decision (sheet 2 row 223); the strings "ABLE" 0x468ca0 and "BRAVO" 0x468ca8 (release, new) */
+/* s2_proto 0x2887f0: deviating; the types 10 "ABLE" and 11 "BRAVO" (interim here still 8 and 9: the numbers are the compass' images, Apps' and zFTS's, which shift all types from 8 on by two); no escortee anchor for a terrorist in an escort game; the colours are SetHostageAnchorColors' */
 CCompassAnchor * CZSealBody::CreateHostageAnchor(int type, const char *name)
 {
 	/* the seal's compass anchor of the given type, made once (NULL when it has one): type 4
 	 * an escortee ("ESCORTEE") at the seal with four colours (its compass icon's, picked by the
-	 * follow state in PostTick), switched off (icon and
-	 * arrow) outside a network game the first time; 8 "ABLE" and 9 "BRAVO" at the origin;
+	 * follow state in PrePostTick), switched off (icon and
+	 * arrow) outside a network game the first time; 8 "ABLE" and 9 "BRAVO" (SOCOM 2: 10 and 11) at the origin;
 	 * other types none. A name replaces the anchor's; the type is stored and the anchor kept
-	 * in m_hostage_anchor (+0xde0 (release)). Replaces CompassAnchor_Hostage (removed). */
+	 * in m_hostage_anchor. Replaces CompassAnchor_Hostage (removed). */
 	CCompassAnchor *anchor = NULL;
 
 	if (m_hostage_anchor != NULL)
@@ -5139,49 +6443,19 @@ CCompassAnchor * CZSealBody::CreateHostageAnchor(int type, const char *name)
 	}
 	else if (type == 4)
 	{
-		anchor = CCompass::CreateAnchor(m_posW, "ESCORTEE");
-		CPnt3D color;
-		color.x = 62.0f;
-		color.y = 49.0f;
-		color.z = 36.0f;
-		anchor->AddColor(color);
-		color.x = 80.0f;
-		color.y = 42.0f;
-		color.z = 30.0f;
-		anchor->AddColor(color);
-		color.x = 30.0f;
-		color.y = 42.0f;
-		color.z = 80.0f;
-		anchor->AddColor(color);
-		color.x = 30.0f;
-		color.y = 76.0f;
-		color.z = 80.0f;
-		anchor->AddColor(color);
+		CZNetGame *net = theMission.m_pNetGame;
 
-		if (!theNetwork.m_bNetwork)
+		if (!theNetwork.m_bNetwork || net == NULL || !net->OnTerrTeam() || net->m_game_type != MP_GAME_TYPE::MP_GAME_ESCORT)
 		{
-			if (!anchor->m_setup)
-				anchor->m_enabled = 0;
-
-			if (!anchor->m_setup)
-				anchor->m_arrow_enabled = 0;
-
-			anchor->m_setup = 1;
+			anchor = CCompass::CreateAnchor(m_posW, "ESCORTEE");
+			SetHostageAnchorColors(anchor);
 		}
 	}
 
 	if (anchor != NULL)
 	{
 		if (name != NULL)
-		{
-			if (anchor->m_name != NULL)
-				_free(anchor->m_name, "seal.cpp", 5676);
-
-			anchor->m_name = NULL;
-
-			if (name != NULL)
-				anchor->m_name = _strdup(name, "seal.cpp", 5681);
-		}
+			SetAnchorName(anchor, name);
 
 		anchor->m_type = type;
 	}
@@ -5191,9 +6465,126 @@ CCompassAnchor * CZSealBody::CreateHostageAnchor(int type, const char *name)
 }
 
 /* release 0x251770: new; name: the user's decision (sheet 2 row 454) */
+/* s2_proto 0x2887c0: deviating; compiler only; the member by name */
 void CZSealBody::DeleteHostageAnchor()
 {
 	/* the escortee anchor goes (CCompass::DeleteAnchor tests NULL) */
 	m_compass.DeleteAnchor(m_hostage_anchor);
 	m_hostage_anchor = NULL;
 }
+
+/* s2_proto 0x288700: new; the turret given, or the one the seal is on, looks through a thermal scope: the turret's own or the seal's (item 195) */
+bool CZSealBody::HasThermalScope(CEntity *mounted)
+{
+	if (m_kit.HasItem((EQUIP_ITEM)195 /* 0xc3: guess: the thermal scope a seal carries, no name for it is known */))
+		return true;
+
+	CTurret *turret = TurretOfEntity(mounted != NULL ? mounted : m_mounted);
+	return turret != NULL && turret->m_thermal;
+}
+
+/* s2_proto 0x288620: new; the seal is on a turret (or in a vehicle) and has a thermal scope there */
+bool CZSealBody::HasMountedThermalScope()
+{
+	return m_mounted != NULL && HasThermalScope(NULL);
+}
+
+/* s2_proto 0x288510: new; the turret of the seal to that opacity, and the scope that goes with it shown (CameraZoom::HandleNewZoom 0x4b5130 (s2)) */
+void CZSealBody::UpdateTurretScope(float opacity)
+{
+	CTurret *turret = TurretOfEntity(m_mounted);
+
+	if (turret == NULL)
+		return;
+
+	turret->SetNodeOpacity(opacity);
+	turret->ShowScopeNode(NULL, HasThermalScope(m_mounted));
+}
+
+/* s2_proto 0x288360: new; the compass mark "HOSTILE ACQUIRED" of a seal of the player's side (team bit 1): at the enemy his
+ * AI aims at, while it is seen or was seen in the last 3 seconds; else none */
+void CZSealBody::TickHostileAnchor()
+{
+	if ((m_team & 2) == 0 || (m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsPlayer()))
+		return;
+
+	bool shown = false;
+	CSealCtrlAi *ai = static_cast<CSealCtrl *>(m_control)->GetSealCtrlAi(); /* ELF: the controller untested */
+
+	if (ai != NULL)
+	{
+		bool stale = true;
+
+		if (ai->m_target.IsTargetValid())
+			stale = !(ai->m_target.IsTargetValid() && ai->m_target.m_target.m_visible)
+				&& !(ai->m_target.GetTimeSinceLastSighting() <= 3.0f);
+
+		CEntity *enemy = ai->m_target.m_target.m_ent;
+
+		if (!stale && enemy != NULL && (enemy->m_team & 2) == 0)
+		{
+			if (m_hostile_anchor == NULL)
+			{
+				m_hostile_anchor = CCompass::CreateAnchor(enemy->m_posW, "HOSTILE ACQUIRED");
+				m_hostile_anchor->m_type = 0; /* interim: SOCOM 2 has 9 here; our compass (Apps) knows that number as "BRAVO" */
+				m_hostile_anchor->m_enabled = false; /* interim: so not shown until it has the image; not in SOCOM 2 */
+			}
+			else
+			{
+				m_hostile_anchor->m_posW = enemy->m_posW;
+			}
+
+			shown = true;
+		}
+	}
+
+	if (!shown && m_hostile_anchor != NULL)
+	{
+		CCompass::DeleteAnchor(m_hostile_anchor);
+		m_hostile_anchor = NULL;
+	}
+}
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x2973a0: new; GEAR_PART::~GEAR_PART; for the vector of the gear's parts */
+/* s2_proto 0x2986c0: new; GEAR_PART::GEAR_PART; for the same */
+/* s2_proto 0x298650: new; library instance; std::vector<T *>::~vector */
+/* s2_proto 0x50ae58: new; CSealStats::Bomb's pointer to a member function */
+/* s2_proto 0x50ae78: new; CSealStats::Defuse's pointer to a member function */
+/* s2_proto 0x519c98: deviating; the string "~HEART_FAST" (was "SND_HEARTBEAT_MED_FAST_LOOP") */
+/* s2_proto 0x519eb8: deviating; CEntity::deletedId; only its place */
+/* s2_proto 0x51e948: new; the string "ESCORTEE" */
+/* s2_proto 0x51e958: new; the string "ABLE" */
+/* s2_proto 0x51e960: new; the string "BRAVO" */
+/* s2_proto 0x51e978: deviating; the string "~HEART_SLOW" */
+/* s2_proto 0x51e988: deviating; the string "~HEART_MED" */
+/* s2_proto 0x51e9d0: new; the jump table of DecrZoomState */
+/* s2_proto 0x51ea10: new; the jump table of IncrZoomState */
+/* s2_proto 0x51ea18: deviating; inside that table */
+/* s2_proto 0x51ea60: deviating; the jump table of SetCurZoomState */
+/* s2_proto 0x51ead0: new; the string "%s falls to a grisly death, ending years of battle stress" */
+/* s2_proto 0x51eb10: new; the string "%s generously commits suicide with %s" */
+/* s2_proto 0x51eb58: new; the string "rifle" */
+/* s2_proto 0x51eb60: new; the string "pistol" */
+/* s2_proto 0x51eb80: new; the string "skel_root" */
+/* s2_proto 0x51ec78: new; the string "launcher" */
+/* s2_proto 0x51ec88: new; the string "weapon" */
+/* s2_proto 0x51ec90: new; the string "rifle_out" */
+/* s2_proto 0x51ecc0: deviating; the string "data/common/zrdr" */
+/* s2_proto 0x5541c0: deviating; CZSealBody's virtual table (zseal.h) */
+/* s2_proto 0x557f34: new; bodyIdGrenade, which seal_cfg.cpp defines */
+/* s2_proto 0x558624: new; AnimTypes::BuddyCarryBody, which anim.cpp defines */
+/* s2_proto 0x558684: new; AnimTypes::Ladder2Slide, which anim.cpp defines */
+/* s2_proto 0x558694: new; AnimTypes::LadderSlideLand, which anim.cpp defines */
+/* s2_proto 0x558768: new; AnimTypes::Stand2Turret, which anim.cpp defines */
+/* s2_proto 0x55876c: new; AnimTypes::PistolStand2Turret, which anim.cpp defines */
+/* s2_proto 0x55977c: new; AnimSet::m_restrained, which anim.cpp defines */
+/* s2_proto: removed; the strings 0x468ca0 "ABLE", 0x468ca8 "BRAVO", 0x468e58 "rifle", 0x468e60 "pistol", 0x468e90 "skel_root", 0x468f88 "weapon", 0x468f90 "rifle_out": the same text stands at new places */
+/* s2_proto: removed; the string 0x468e80 "seal_body": the constructor names no body any more */
+/* s2_proto: removed; 0x468d40, 0x468e30: the jump tables of DecrZoomState (0x51e9d0 (s2)) and of UpdateAiEvent's stances (gone) */
+/* s2_proto: removed; objects: 0x48c9b4, 0x48c9b8 UpdateAiEvent's bounds by reference, 0x48d920 player_, 0x48d928, 0x48d92c, 0x48d930, 0x48d934, 0x48d938 UpdateLODFlags' statics and guards (0x557f40, 0x557f44 (s2)) */
+/* s2_proto: removed; objects: 0x48d93c, 0x48d940, 0x48d944, 0x48d948 Tick's two shares of the adrenaline and their guards */
+/* s2_proto: removed; objects: 0x48d94c, 0x48d950, 0x48d954, 0x48d958, 0x48d95c, 0x48d960, 0x48d964, 0x48d968, 0x48d96c, 0x48d970, 0x48d974, 0x48d978, 0x48d97c, 0x48d980, 0x48d984, 0x48d988 UpdateAiEvent's statics and guards */
+/* s2_proto: removed; objects: 0x48d994 to 0x48d9ac the statics and guards of CollidePlayers and HandleSliding, 0x48d998, 0x48d99c, 0x48d9a0, 0x48d9a4, 0x48d9a8, 0x48d9ac, 0x48d9b0 MoveAwayFromWallFactor (0x557fa0 (s2)), 0x48d9b4 its guard */
+/* s2_proto: removed; objects: 0x48d9bc, 0x48d9cc, 0x48d9d4 the guards of radius, vScale and hScale */
+/* s2_proto: removed; the object 0x44b0b0: dilr, the table of the fifty, stands at 0x50ad80 (s2), outside the map */

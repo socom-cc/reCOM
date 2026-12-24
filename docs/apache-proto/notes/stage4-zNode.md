@@ -93,8 +93,7 @@ No marks, behaviour kept but for what is listed.
   with 0x262880) and from the root to the instance in `CreateInstanceNode` (0x1ebae0); `Activate` (0x1ef684) puts a character node into
   the phase 2 sets and `State` (0x1ecc70) takes it out.
 - **zUI:** `CGameMenu::LoadFromDesign` (0x3eb490) calls `LoadDesignLibs`; `HUDRegisterCommands` (0x224a60) registers more.
-- **zSeal, zCharacter:** `SetDescendantRenderGroup` in 0x2832d0 (0x2fe3d0 and `m_placed_explosive` are done, `stage4-zSeal.md` part 5);
-  `m_projectedmap` in `SealProcessAltitude` (0x2ee820); both
+- **zSeal:** `m_projectedmap` in `SealProcessAltitude` (0x2ee820); both
   character flags in the new `CZSealBody::PlantSatchel` (0x2da530).
 - **Apps:** zBone's calls in `LoadWorld` and `UnloadTheWorld` (`stage4-zBone.md`); `LoadWorld` adds
   `m_specMapTexture` to both common buffers and every character set after the light map (0x4b0a50).

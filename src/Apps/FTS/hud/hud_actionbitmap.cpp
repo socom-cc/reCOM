@@ -795,7 +795,7 @@ void CZActionBitmap::HudTick(MENU_STATE state)
 
 	if (recoIsRecognizing() && (u8)state == 2)
 	{
-		owner->ActionAvailableMask(0, false);
+		owner->m_action_available_mask = 0;
 		f32 level = 0.25f * (recoGetNumHeads() - 1.0f);
 		machine.m_reco_speechIcon.On();
 		machine.m_reco_speechIcon.SetPos(290, 368, 322, 400);
@@ -806,7 +806,7 @@ void CZActionBitmap::HudTick(MENU_STATE state)
 		machine.m_reco_speechmeterBKGD[1].On();
 		machine.m_reco_speechmeter[1].On();
 		machine.m_reco_speechmeter[1].SetPos(332, 400, 329, top);
-		owner->ActionAvailableMask(0, false);
+		owner->m_action_available_mask = 0;
 		machine.Open(0);
 
 		for (u32 i = 0; i < 18; i++) /* release: new (0x3f6604.. (release)) */
@@ -859,7 +859,7 @@ void CZActionBitmap::HudTick(MENU_STATE state)
 	}
 
 	u32 before = owner->ActionAvailableMask();
-	owner->ActionAvailableMask(0, false);
+	owner->m_action_available_mask = 0;
 	control->SampleActionAvailable();
 	u32 mask = owner->ActionAvailableMask();
 
@@ -873,7 +873,7 @@ void CZActionBitmap::HudTick(MENU_STATE state)
 	if (active)
 		owner->ActionSelectionMask(machine[0]->m_action_id, false);
 	else
-		owner->ActionSelectionMask(0, false);
+		owner->m_action_selection_mask = 0;
 }
 
 /* @socom-skeleton stub Init__19CZStaticRadioBitmapFP4CHUD */

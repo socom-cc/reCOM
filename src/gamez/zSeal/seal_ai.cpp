@@ -1441,6 +1441,7 @@ void CSealCtrlAi::InitAiBrain()
 	 * seed courage, discipline, the view (fov in degrees, range, sensitivity). */
 	CZSealBody* seal = static_cast<CZSealBody *>(m_entity);
 
+	m_unk_270 = 0xffffffff; /* 0x2b06f0 (s2); without it the seal looks for no walls (CZSealBody::PrePostTick 0x28f26c (s2)) */
 	m_aware.m_value = 0.0f;
 	m_aware.m_goal = 0.0f;
 	CValve* alive = m_valve[(u32)SEAL_VALVE::VALVE_ALIVE];

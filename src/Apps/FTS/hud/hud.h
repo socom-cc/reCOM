@@ -1181,7 +1181,21 @@ public:
 	std::vector<CPnt3D> m_colors; /* release: new member at +0x20 (MSL vector: size +0x24, data +0x28); constructed by CreateAnchor, destroyed by DeleteAnchor (0x252808, 0x2527a0 (release)), filled by AddColor (0x252aa0 (release)). name: the user's decision, row M14 */
 
 	bool GetCurrentColor(CPnt3D *out); /* release: new (0x252a10 (release)), seal.cpp; name: the user's decision, row 331 */
-	int AddColor(const CPnt3D &color); /* release: new (0x252aa0 (release)), seal.cpp; name: the user's decision, row 332 */
+	int AddColor(const CPnt3D &color) /* release: new (0x252aa0 (release)), seal.cpp; name: the user's decision, row 332 */
+	{
+		/* in line in SOCOM 2 (CZSealBody::SetHostageAnchorColors 0x2889b0 (s2)): the index of an equal color already listed, else
+		 * the color appended and its index */
+		u32 count = m_colors.size();
+
+		for (u32 i = 0; i < count; i++)
+		{
+			if (color.x == m_colors[i].x && color.y == m_colors[i].y && color.z == m_colors[i].z)
+				return i;
+		}
+
+		m_colors.insert(m_colors.end(), color);
+		return m_colors.size() - 1;
+	}
 };
 
 /* port: DWARF class_type nav_package (die 0x302ada, hud_mapcompass.cpp CU), byte_size 20; element of navpoint_vec */

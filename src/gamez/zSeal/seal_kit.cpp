@@ -1573,7 +1573,7 @@ void CZKit::ChangeItemState(u8, u8 to, int, bool first)
 
 		OBJ_ANIM &launcher = m_body->m_weapons[(int)SEAL_ITEM::itemLauncher];
 
-		m_body->SetPartAsGear(launcher.m_part, launcher.m_gear); /* no part, no gear: nothing (part 3 makes the part) */
+		m_body->SetPartAsGear(launcher.m_part, launcher.m_gear);
 		return;
 	}
 
@@ -3360,9 +3360,7 @@ void CZKit::HandleFireWeapon(int index, float power, float delay)
 	}
 	else if (CZWeapon::GetIDType(id) == EQUIP_ITEM::EQUIP_GRENADE)
 	{
-		/* interim (part 3): the target also asks CZSealBody::CanThrow (0x28e770 (s2)), whether nothing stands in
-		 * front of the hand; not written yet, so a throw is not refused for that, as in SOCOM 1 */
-		bool ready = m_body->IsReadyToFire();
+		bool ready = m_body->IsReadyToFire() && m_body->CanThrow(); /* nothing in front of the hand (0x2f6e0c (s2)) */
 
 		if (power < body->GetDynamics()->m_throw_params.m_abort_threshold || !ready)
 		{

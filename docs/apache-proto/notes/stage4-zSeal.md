@@ -7,7 +7,7 @@ Addresses are SOCOM 2's unless tagged.
 | --- | --- | --- |
 | 1 | `zseal.h` (layouts, declarations, numbers); `seal_cfg`, `seal_create`, `seal_ctrl`, `seal_command`, `seal_ik`, `seal_ex`, `seal_handsig`, `seal_squirm`, `seal_aiparams` | written 2026-12-23 |
 | 2 | `seal_body`, `seal_anim`, `seal_dyn` | written and checked 2026-12-23 |
-| 3 | `seal`, `seal_weapon` | SOCOM 1's |
+| 3 | `seal`, `seal_weapon` | written 2026-12-24 |
 | 4 | `seal_env` | written and checked 2026-12-23 |
 | 5 | `seal_kit` | written and checked 2026-12-23 |
 | 6 | `seal_tasks`, `seal_aifollow` | written and checked 2026-12-23 |
@@ -15,7 +15,7 @@ Addresses are SOCOM 2's unless tagged.
 | 8 | `seal_aistate`, `seal_aigroup`, `seal_airesponse`, `seal_aievent`, `seal_aiscan`, `seal_ailines`, `seal_aiturret`, `seal_aimoves` | SOCOM 1's |
 | 9 | `seal_unit`, `seal_control`, `seal_sensors`, `ai_target` | SOCOM 1's |
 
-The module has no row in `stage4-modules.tsv` until part 9 is done.
+The module has no row in `stage4-modules.tsv` until all nine parts are done.
 
 Second agent (part 1, 2026-12-23): one fault, shown by running: a freed hostage who was told to hold a second time went on following (SOCOM 1's step back to the restrained state was
 dropped, the new hostage state cannot be reached yet); corrected (interim, `OnCommand`; `t1` shows that one call
@@ -33,9 +33,7 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 - Hold fire is a bit of the AI (`m_hold_fire`), not a valve. `SetHoldFire` and `InitAiBrain` write both; the readers of `m_valve_holdfire` are in `seal_ai` (7),
   `seal_aievent` (8) and `seal_unit` (9). `m_valve_shotat` and the two enumerators go with them.
   A script that sets "<node>_valve_holdfire" by name changes the valve only, while `AllowCommand` reads the bit.
-- `PlayRemoteMsg(seal, message)` is still called straight in `seal.cpp` (3: 0x28cd70) and by zFTS's message handler; the target calls
-  `SendRemoteMsg` (0x31d1a0), which is written.
-- Stats: who a kill counts for is done (part 4: `HandleKiller`, `CSealStats`). Left: `UpdateMvpScore` +5, the second +1, planting and defusing +2, `UpdateTeamScores` (0x28a5b0), the net game's valves (3).
+- `PlayRemoteMsg(seal, message)` is still called straight by zFTS's message handler; the target calls `SendRemoteMsg` (0x31d1a0), which is written.
 
 **Part 2** (`seal_body`, `seal_anim`, `seal_dyn`): done but for these points, which wait for others (more under "Part 2", "Interim").
 - `RestrainBuddy` uses `PushHostageState(3, 0)`: only TOGETHER with the state masks (part 8): with our mask of state 23 a FOLLOW cannot be pushed over the hostage state, and he never follows
@@ -44,31 +42,12 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 - `m_lateral`, `m_blend_overlay` and `m_use_vel_y` are written into the shared records and stay for the session, as in the target.
 - `MixAnims` gives an active anim no type at the ends of the range (the target's). Who reads `m_animType` must bear -1.
 
-**Part 3** (`seal`, `seal_weapon`)
-- A rocket launcher in the hand has no body part until this part makes it: `AimWeapon` then takes its direction from an unset quaternion (`PartInSpace` with NULL writes nothing); no shot leaves.
-- `PreTick`: the fade that `SetFade` asks for (0x295880 to 0x295990). Until then a player who comes back in a network game stays invisible (`ReCreate` starts him at 0).
-- The constructor (0x2974a0): the launcher's part (0x297c34); its two lines for `m_check_player_collision` and `m_can_be_pushed` go, `CEntity`'s constructor sets both now. From part 5: it also
-  clears `m_fade_priority` (0x297540), which `SetFade` compares, and `m_num_followers`, `m_input_hold`, `m_action_wait`, `m_remote_state`, `m_remote_state_time`, `m_hostile_anchor`; ours sets none of them. `m_recreated` is set.
-- `~CZSealBody` (0x296aa0): leaves the turret, `ResetGear`, removes the hostile anchor, deletes the parts of all five `m_weapons`; ours gives rifle, pistol and grenade back to the body, and a
-  launcher's part would not be covered. It also sets every part to NULL whose id is `bodyPartMax` or more, -1 included, which is never freed then.
-- `IncrZoomState` over the new state 2. `BodyWepPart` is interim, `m_weapons` has the parts. `m_grenade`, `m_death_ticks`. `CreepTick`'s second argument.
-- From part 2: `UpdateStance` (0x296570) calls `DiveToProne` (0x2bb4d0) when `CanDiveToProne` (0x2c18b0) says so. A dive ends in two of this part's functions, and nothing may start one before both have it: `ComputeNextPosition` (0x290f30) moves a
-  dive like a fall and lets its speed run out on the ground (0x2912f0, 0x291380), and `Tick`, before `PostCheckDIDown`, lands it when the speed is 0 (0x294ce0: `PopBlend`, both fall bits off, `LandWithDamage(m_jumpImpulse)`, `m_jumpImpulse` 0). `CollideSeals` (0x2925e0) and
-  `CollidePlayers` (0x2934b0) call `ReverseClimbOffLadder` (0x2bc430). `DismountTurret` (0x28b6a0) is not written: four places of `seal_body.cpp` name it. `GetAnimByType` (1695), `LoopTime` (1706, 2546), `m_take_snapshot` are SOCOM 1's helpers and go with their callers
-  in `seal.cpp`, `CanProneAim` with `seal_weapon.cpp`. The prone limits of the aim pitch are kept as cosines until 0x2d6a50 reads sines (`seal_dyn.cpp`, comment).
-- `Tick` takes the turn and the strafe away for every anim of a ladder or a slide (0x295398 to 0x295438), ours in state 5 and in some of them; and for the launcher's crouch (0x295120).
-- `PrePostTick` (0x28ef00, 7404 bytes); the task `CollideAll` (0x2924d0) at 4.65; `ResolveCollision`, which reads `m_can_be_pushed`.
-- `HandleSliding` (0x291e90) reads `m_slidetype`. `Tick` jumps itself (0x294c08, 0x294c8c): then the `Jump()` in `CheckDIFwd1` (`seal_env.cpp`) goes. `PreTick`'s test of `m_death_ticks` before `WeaponHitAnim`.
-  `DismountTurret`, `MountTurret`: `AlignForPickup` calls the first. `UnpackStats` (`fts_net_seal.cpp`) still has SOCOM 1's packed stats.
-- `SetDescendantRenderGroup` in 0x2832d0. The voice library in 0x28cfb0 (`OnDeath`).
-- `OnDeath` begins with `CZKit::ThrowGrenadeOnDeath` (0x2f1070, at 0x28cfc4: a man killed while he throws) and, in a net game, `CZKit::ClearProjectiles` (0x2f1010, at 0x28cfe8). Both are written; ours calls neither yet.
-- `CanThrow` (0x28e770): `HandleFireWeapon` asks it before a throw (0x2f6e44); the place has a comment.
-- `ExecuteAction_CQBAttack` (0x28c100): with the anim started, one stealth kill more (+0x5d8) and two stealth points (+0x5d0), but for one anim set (0x28c19c).
-- The jump: `Tick` jumps before it looks at walls (0x294c08); ours drops the jump in front of a wall, as SOCOM 1 did (`CheckDIFwd1`, interim).
+**Part 3** (`seal`, `seal_weapon`): done; what stands in it until others are done is listed in its section ("Interim").
 
 **Part 4** (`seal_env`): done; what stands in it until others are done is listed in its section.
 
 **Part 5** (`seal_kit`): done; what stands in it until others are done is listed in its section ("Interim").
+- Apps/FTS and zFTS, because of part 3: the types of a compass mark from 8 on move by two (`Interim` of part 3). zFTS: `RequestTurret` (0x23e540), `UpdateLocalTurret` (0x23e550), what `NetworkPlayerCreate` (0x289760) reads. Apps/FTS: `SetLensEffect(1)` (0x4b4a10), the own body in first person, the rest of `CMPExitState::Init` (0x4e3b00).
 
 **Part 6** (`seal_tasks`, `seal_aifollow`): done but for these points, which wait for others (more under "Part 6", "Interim").
 - The general commands `NVG_NOISE` (0x52) and `EXECUTE_ACTION` (0x55, 0x22c950), and the numbers from 0x3b on: zFTS.
@@ -93,6 +72,7 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
   (0x2a0fe0) with the limit 0.12 in `SetSpeed`; `get_state` still gives 7 for "restrained" (a compiled SOCOM 2 script with INSTATE holds 23 and would not match; the prototype's scripts have none); `CAiSFollow::UpdateLook`: `ChooseLookDir`'s third argument is a flag word (4); `LookAroundTick` asks the state's `CanLookAround`
   (0x3314e0, written, called by nobody yet); the byte 0x5595e0 (comment in `CAiSFollow::Tick`).
 - `OnDeath` calls `PlantSatchel` (0x2da530). Nothing sets `m_attack_time`, which `IsAttackTimerDone` (0x2a4b50) reads. `CAiStuck`'s level 4 is reported through `UpdatePos`.
+- From part 3: `UpdateCell` with the fourth argument, the levels of `CAiStuck` anew (1 a seal, 2 a cell, 4 a wall): `PostComputeNextPosition` (0x28e5a0) then asks bit 1 for "held by a seal", ours still 4. `CreepTick`'s second argument. The word 0x5595fc, all bits set, is an object of `seal_ai.cpp` (0x54c898); it stands in `seal.cpp`.
 
 **Part 8** (states, groups, responses, events, scans, lines, turret, moves)
 - `GetStateMask` (`UpdateStackFlags` 0x32b4d0, jump table 0x525030) is still the release's. States 0, 1, 2, 8 to 13 and 17 are equal, 7 is another state (0x188d0040), all others have bit 24 (PLAN) in
@@ -111,6 +91,7 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 - The mode 8 (`AIM_UNKNOWN`) of an empty stack; `AIL_GROUP`, `AIL_VEHICLE`, `CAiSUseVehicle`.
 - From part 6: `CAiState::Tick` answers `m_result` in the target, ours "goes on" (`CAiSFollow::Tick`, two places); the line to the goal (0x5c1b20) that `CAiSFollow::Tick` draws; `CTState::Tick`'s push of "use vehicle" (`UseVehicle` 0x340940, `SetUseTime` 0x340840); `ai::GROUP`: `CAiGroup::Create` (0x33fa70), `AddAnim` (0x33eee0)
   and `Find` (0x33f8c0), until then a group is done at once and nobody is moved; `m_setup = 1` in `CTMacro::Tick`; `SetDefaultLookParams`' second argument in `SetLookTarget`.
+- From part 3: `CAiSHostage::Tick` counts the restraint (0x33516c, `IncrRestrained`, `IncrHostagesRestrained`); the line in `ExecuteAction_ApplyRestraint` (`seal.cpp`) goes then.
 
 **Part 9** (`seal_unit`, `seal_control`, `seal_sensors`, `ai_target`)
 - **C4** (part 5's check): `OnActionButton` (0x2ce500) places it: `CanFire`, `HasItemWithAmmo(0x97)` (0x2ce698), `m_reticle_distSq` < 396 (0x2ce6a8), the node under the reticule `IsAlive(GetC4Damage())` (0x2ce6e4), then
@@ -135,6 +116,7 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
   state after the order, which gives every follower the first place of the formation. `m_hold_up` has no reader left.
 - `PreTick` (0x2d13a0) clears the trigger power after a player's throw; until then `TickExplosives` does. `AllowCommand` for the detonator takes TGT_CLAYMORE (18); `SetupDetonator` still gives the item.
 - `TickAimPitch` (0x2cfbc0) sets throttle 3 (0x2cfe3c, 0x2cfedc). The controller's interim members; the slot `PerformCollisionActions` is gone.
+- From part 3: the controller holds its two pickups as pointers (`CurrentPickup` 0x28a0a0, `CurrentPickupSecondary` 0x28a090; ours looks them up by id); `CSealCtrl::PreTick` clears `m_recreated` (0x2d0650); `UseTurret` (0x28b980) has no caller yet.
 
 **Others, because of part 1**
 - zFTS: `CNodeAction::Open` (0x22d510) reads the action's teams and once-only bit (`m_team_mask`, `m_once` keep the constructor's values until then). `AiOrdersPacketHandler` (0x2332b0) takes a target
@@ -146,7 +128,7 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 - zFTS, from part 4: the messages for a climb (0x231b20 to 0x231b70, 0x231a30, 0x231a60). Until then `ImpactFront` calls `HandleClimbOK` straight, and nobody calls `HandleClimbAsk`.
 - zNetwork: `m_new_stats`, `m_full_update_time` (`fts_net_seal.cpp`).
 - zFTS, because of part 5: `CMission::Read` (0x2237f0) fills the four words of the night vision goggles (+0x17c to +0x188) that `SetCurItemByIndex` reads: whether the primary or the secondary weapon keeps the night vision on. Until then the world's night flag
-  alone decides. `DecrZoomState` (0x289890), `IncrZoomState` (0x289a40; both part 3) and `HandleNewZoom` (0x4b4f90) read them too.
+  alone decides. `DecrZoomState` (0x289890), `IncrZoomState` (0x289a40) and `HandleNewZoom` (0x4b4f90) read them too.
 - Apps/FTS, because of part 5: `CHUDBitmapReticule` maps SOCOM 2's reticule numbers 7 and 9 to SOCOM 1's pictures 6 and 8. `HudTick` (0x4d6ae8) is the only reader of the reload timer. `UpdateColor`: the distance is worked out in the
   scope too (0x4d6108 to 0x4d6328; only a blocked reticule skips it), and C4 is coloured by distance < 396 (0x4d6378); ours skips type 5 and asks `IsAlive` only.
 
@@ -290,7 +272,7 @@ takes the throw that `FlingBodyDelayed` (0x2bbc30) kept. `LandWithDamage` (0x2bd
 **The pose stack.** `CSealAnim` holds the depth and the body itself. `AnimBlend` adds the positions up in the lowest frame, only for the parts that this one poses. `AnimOverlay` takes the weight as it is.
 
 **Others.** The binoculars are a zoom, not anims. `ClimbLadder`, `ClimbLadderDown`, `SlideLadderDown` were cut into a question and a step. A captive set down holds its arms by the overlay GuardRestrainedArms.
-`theCharacterDynamics`: `max_blink_rate` in degrees, the sines of the prone pitch limits (with zoom; those without stay cosines until part 3, comment), room for six cameras (five are read), the defaults of its two inner records in functions of their own.
+`theCharacterDynamics`: `max_blink_rate` in degrees, the sines of the prone pitch limits, room for six cameras (five are read), the defaults of its two inner records in functions of their own.
 
 ## Corrected in part 1
 
@@ -366,6 +348,134 @@ Where the port differs: `RandomDeathAnim` tests the fallback lists for an entry;
 
 - Not run in PCSX2.
 - The seventeen test hooks that wrapped `GetTerrainMotionFactor()` wrap `PostCheckDIDown` now, which `Tick` calls for every seal in every frame; the hook's work runs after it, at the place in the frame where it ran before. Compiled, not run.
+
+# Part 3: a character's frame (`seal`, `seal_weapon`)
+
+Second agent (part 3): pending.
+
+Map rows of the two files: 104 deviating functions, 41 new, 6 exact, 12 removed, and their data. Every deviating and new function was read in the instructions of `s2_proto.elf`. Ghidra read-only.
+
+## The order of a frame
+
+`CCoreState::Init` (0x4b19e0) makes the tasks, `auxUnload` (0x4b0f10) takes them out; ours has the same now.
+
+| Task | Priority | What it does with a seal | Reads |
+| --- | --- | --- | --- |
+| `entity_pre_tick` | 1.0 | `PreTick` (0x295880) of each: the fade's step, `curChord` = 0, the three throttles, the detail flags | the controller |
+| `entity_tick` | 4.6 | `Tick` (0x294a30) of each: the jump, the end of a dive, the ground (`PostCheckDIDown`), the anims, then `ComputeNextPosition` (0x290f30): `m_next_quat`, `m_next_velw`, `dpos`. In a network game it ends with `CollidePlayers` | the throttles |
+| `body_collide_tick` | 4.65 | new: `CollideAll` (0x2924d0), single player only: two seals that would meet change each other's `m_next_velw` and `dpos` | every seal's `dpos` of this frame |
+| `entity_preposttick` | 4.7 | `PrePostTick` (0x28ef00) of each: the wall chords of the move, into the batch | `dpos` after the collisions |
+| `diTick` | 5.0 | the world answers the batch | the chords |
+| `entity_post_tick` | 6.0 | `PostTick` (0x294210) of each: `PostComputeNextPosition` (0x28d6e0) takes the wall's part out of the move and moves the node, then the kit, the stun, the steps; after all of them `PostPostTick` (0x2940e0) of each: the altitude's batch, the carried body | the answers |
+
+So the walls are looked for with the move that the collisions left. SOCOM 1 registered them inside `Tick`, before any other seal had moved.
+
+## What SOCOM 2 changed
+
+**Collisions.** Each seal is an upright cylinder (`GetCollideCylinder`) after this frame's move. `CollideSeals` finds the first one it meets; `ResolveCollision` parts them along the line between them by their weights (AI 1, others more), gives 0.7 of the speed back
+and lets them slide past each other. Both have to have `m_check_player_collision`, and `CanBePushed` decides who moves. In a network game SOCOM 1's way stays: `CollidePlayers`, each against the others, with the sizes of seven new constants.
+A climb off a ladder that meets a seal is turned back. A seal that turns on the spot keeps the planted foot in its place (`ApplyFootPlant`).
+
+**Walls.** `PostComputeNextPosition` takes only the nearest hit of each chord and takes out of the move the part along its normal; SOCOM 1 pushed the body back out of the wall. A wall ahead stops the move, and the stance no longer rises there. `HandleWeaponIntersect` runs every frame.
+An AI looks for walls only while bit 0 is set in a word of the program (0x5595fc) and in one of his controller (+0x270). The start-up code and `InitAiBrain` (0x2b06f0) set all bits and nothing clears them, so he always does.
+
+**Tick.** The jump starts here, before the wall is looked at (0x294c08, 0x294c8c); the end of a dive (0x294ce0); no turn or strafe on a ladder or a slide; crouched, a step takes the launcher from the shoulder; mines near the seal go off (`CheckProximityExplosives`).
+`HandleSliding` asks the polygon (`m_slidetype`) whether it is steep. A moving seal's noise comes from his speed and the ground's material alone.
+
+**Turrets.** `UseTurret` asks for one (in a network game the network decides), `MountTurret` puts the turret's weapon in the hands as an item of its own and hands the controller over, `DismountTurret` gives the rounds back to the turret and the old item to the hands.
+`OnDeath`, `KnockDown`, `FlingBody`, a stab, a restraint and a buddy pickup dismount. The turret's or the seal's thermal scope (`HasThermalScope`, item 195) gives a zoom step of its own (2).
+
+**Death.** `OnDeath`: the grenade in the hand is thrown (`ThrowGrenadeOnDeath`), waiting voice lines go, the items fall in the next `PostMortemPreTick`, the compass marks go. A remote seal has a state (1 alive, 2 dying, 3 dead: `SetRemoteState`) and dies after 5 seconds if his body did not (`TickRemoteState`).
+
+**Stats.** All counters have 16 bits, 17 are new. The score follows events (a kill 2, a rescue 3, a bomb placed or defused 2, a round won 5, survived 1, a stealth kill 2 or 4; a team mate, a suicide, a hostage 2 less), no longer the hits and shots.
+`UpdateTeamScores` fills the net game's valves "seals_team_score" and "terrs_team_score".
+
+**The body.** The five weapons' parts and gear are one table (`m_weapons`); the grenade has no part, the launcher has one at the upper spine; the constructor makes it, so `AimWeapon` has a direction for a launcher in the hand, which it lacked between the parts. The destructor deletes all five and clears every number of `bodyPartMax` and above (-1 too).
+
+**Aim.** Up and down is the direction's height (was its z). Lying down, an aim beyond the pitch is refused and the one of the frame before kept; he no longer gets up for it. What is further than 30 can always be aimed at.
+
+## Gone, and where the work went
+
+- The empty `PostPreTick`: `PreTick` starts the chords over. `GetAnimByType`: `AnimSet::PickVariant`. `CanProneAim`: in line in `UpdateAimDir`. Six accessors of the action masks: in line, they are in `zseal.h`. `m_death_ticks`: `OnDeath` and `OnWeaponHit` start the death's anim. `m_take_snapshot`: nothing read it.
+- `CMPExitState::Init` counted the rounds won and tied; now every winner and every survivor gets his points (`UpdateMvpScore`, `SecondMvp`), as at 0x4e3b00.
+
+## Which data it can load
+
+SOCOM 1's data still runs. SOCOM 2's is needed for: the heartbeat's three sounds and the night vision's, the ladder slide's; the two team valves (made by the menus; NULL until then, tested); `weapon_overrides` in `mission.rdr`; the hip node's name "skel_root" (SOCOM 1's characters have it too);
+the launcher gear and the anim sets "launcher" and "turret"; the compass picture of the hostile mark; the thermal scope (item 195).
+
+## Interim, and who ends it
+
+- Part 7: the stuck record's levels. SOCOM 2 counts them anew (1 a seal, 2 a cell, 4 a wall; ours 4, 1, 2), so `PostComputeNextPosition` asks for ours; `UpdateCell`'s fourth argument. `CreepTick`'s second argument. `InitAiBrain` sets +0x270 already (one line, forced; see "Checks").
+- Part 8: `ExecuteAction_ApplyRestraint` counts the restraint; the target leaves it to `CAiSHostage::Tick` (0x33516c).
+- Part 9: `CurrentPickup` and `CurrentPickupSecondary` hold a pickup in the target, an id in ours. `m_recreated` is cleared by `CSealCtrl::PreTick` (0x2d0650). Nobody calls `UseTurret` yet (`CanUseTurret`, `ActionAvailable`).
+- zFTS: `CZTurretState::RequestTurret` (0x23e540) and `UpdateLocalTurret` (0x23e550): in a network game nobody gets a turret. `CMission::Read` (0x2237f0) and the four words of the night vision. `UnpackStats` (`fts_net_seal.cpp`) has SOCOM 1's packed stats.
+  `NetworkPlayerCreate` takes the type's name and the team from where SOCOM 1 had them (the target: the net game's +0x124, the static 0x5593f4). `CMission::DecrementTeamValves` has no caller left. The numbers of a compass mark (below) come from zFTS as well.
+- Apps/FTS: a compass mark has 36 types in SOCOM 2 (10 "ABLE", 11 "BRAVO", 9 hostile, letters from 12), ours 34. All types from 8 on move together, in the pictures, the maps' numbers and zFTS; so ours keeps 8 and 9 for the two, and the hostile mark is made with type 0 and switched off.
+  `SetLensEffect(1)` (0x4b4a10) in `SetCurZoomState`; what hides the own body in first person there (ours still sets the node's opacity). The rest of `CMPExitState::Init`: the spectators, the round's bonuses (0x4e4db0).
+
+## Guesses
+
+- Names: the members and constants marked "guess" in the sources: `ai_wall_chords`, `push_limit`, the sizes of the cylinders and the noise's four, `CanBePushed`, `NightVisionOverride`, `PiggyBackTarget` and the other small static functions (in line in the target), the arguments of the stats functions.
+- That item 195 is a thermal scope the seal carries, and what `m_unk_20`, `m_unk_34`, `m_unk_40` of the stats count.
+
+## Quirks of the target kept in the source
+
+- `CollideAll` stops a pass at the first pair it resolves, and makes two passes: at most two pairs a frame. A crouched seal's cylinder is as high as it is wide (7).
+- `CalcAimGoal`, lying: the cosine of the goal is held against the sines of the limits; nearly every pitch passes there, `UpdateAimDir` refuses it afterwards.
+- `CanThrow` says yes in every state but standing, crouched and prone. `RefreshTeamValves` at each death in single player too. A part numbered -1 is cleared and never freed.
+- `PickupObject` answers the activation's address where it did something; its caller (0x329630) only asks for not 0.
+- `GetRootPart` is called for nothing in `Tick`; the tip of the weapon's chord starts from what the tail holds when there is no aim point.
+
+## Where the source stands apart from the map
+
+- 0x5595fc (`ai_wall_chords`) is mapped to `seal.cpp`, which alone reads it, but `seal_ai.cpp`'s start-up code (0x54c898) gives it its value: it is that file's object. Not moved.
+- 0x557fa8 (the longest push, 5) and 0x5595b0 (the ladder slide's sound) have no row in the data map.
+- For the port only: the constructor clears the five detail flags and `m_slide_descent`, which the target leaves to the heap; a missing rifle or pistol part in `GetNodePos` and a missing part of the item in hand in `GetBackIntersectPoints` are tested.
+
+## Changed in the layouts of the earlier parts
+
+- `zseal.h`: out are `GetFollowState`, `m_death_ticks`, `m_take_snapshot`, `GetAnimByType`, `CanProneAim`, `m_grenade`. `CSealStats` has the target's functions and counters by name. `CollideAll(float, void *)`, `CollidePlayers(float)`, `UpdateTurretScope(float)`, `ResetPlayerView(CSealCtrl *)`, `SetRemoteState(u8)`,
+  `AdvancePiggyBack(bool)`, `RetreatPiggyBack(bool)`, `IsStanceBlocked` with three sizes, static `GetSlopeOffset`; `UseTurret`, `MountTurret`, `HasThermalScope` take an entity; `CCompass::DeleteAnchor` is static and answers; the action masks' accessors are in line. The comment of the controller's +0x270.
+
+## Touched outside part 3
+
+No marks unless said; behaviour as before unless said.
+- `seal_body.cpp`: `KnockDown`, `FlingBody`, `AlignToStabBuddy`, `StabBuddy` dismount; `seal_env.cpp`: `AlignForPickup` too, and `CheckDIFwd1` no longer jumps. `seal_cfg.cpp`: the helper `GetAnimByType` is gone, `SetupGear` no longer waits for the launcher's part. `seal_dyn.cpp`: the sines of the two pitch limits.
+- `seal_kit.cpp`: a throw asks `CanThrow` (0x2f6e0c). `seal_ai.cpp`, `InitAiBrain`: the word +0x270.
+- `st_core.cpp`: the task. `st_mpexit.cpp`: the round's points and the new counters' sums. `fts_mission.cpp`: the net game's three valves (0x2209c4) and their start value (0x220c40). `fts_net_bomb.cpp`: `Plant`, `Defuse`, `Bomb` (0x238bbc, 0x238c10). `znet.h`: the three valves.
+- `hud.h`: `CCompassAnchor::AddColor` is in line. `hud_actionbitmap.cpp`, `seal_control.cpp`: the masks are cleared by themselves; the setters no longer do it.
+
+## Checks
+
+- `srcmarks.py --lane apache-proto --check gamez/zSeal`, with a row put in for the run: nothing of the rows of these two files. `srcmarks.py --all`, both lanes: exit 0. `literals.py`: 1119, 0 off. `strcmp.py`: each text that SOCOM 2 changed in these functions is followed. `audit docblocks`,
+  `audit source-trace`, `guard provider`, `audit docs --strict`: ok.
+- `sweep.sh` on the directories that include a changed header: `gamez/zSeal`, `zFTS`, `zNetwork`, `zAI`, `zAnim`, `zCamera`, `zCharacter`, `zEntity`, `zGame`, `zInput`, `zLobby`, `zNode`, `zSound`, `zSystem`, `zVehicle`, `zWeapon`, `Apps`; after the merge of parts 5 and 6: no failure; `gamez/zSeal` 29 units. The test hooks, with and without trace: 40 of 41 compile; `hook_spawn.cpp` fails at members of `CDynTexList` that are private since an earlier part, not by this one. The functions they wrap are still called from another file than their own.
+- An emulated R5900 (untracked), the target's instructions against our compiled source: the whole body, the objects around it, the statics, the arguments, the calls with their arguments and the answer compared as raw words; floats within 5e-6 pass (the largest difference taken as equal: 1e-6).
+  - Single calls: the 137 functions that have code of ours, 150 to 1500 random scenes each, a directed search for the branches not yet taken, and for the 25 that random scenes passed too seldom (turrets, the ways of a frame, the aim, the ghosts) scenes set up for them, until nearly every instruction had run in eight scenes that end; every function without a difference but for these: the interim points (the compass types, the pickups by id, the own body's opacity where he has no node),
+    the port's test for a missing turret (`IncrZoomState`), the order of the writes before `exit` when a character lacks a part (constructor), the bits of a number that is none on both sides (`ComputeNextPosition`), chords past the end of the array (`PostComputeNextPosition`).
+  - Never reached: 156 of the 15776 instructions: ways that the function itself has shut before (the opacity it has just set, a second question whether he lives, in `PostTick` the remote controller's state where there is no controller, in `CalcAimGoal` a state it has
+    refused above), the compiler's second half of a conversion from an unsigned number, tests of one thing twice.
+  - Sequences of whole frames (`PreTick`, `Tick`, `CollideAll`, `PrePostTick`, `PostTick`, `PostPostTick`, each side on its own state): 1050 worlds of 8 to 14 frames, about 63,000 calls; between the frames he walks, stands, crouches, lies down, jumps, falls, lands, is on a ladder and off it, on a turret and off it, is hurt, dies, lives again,
+    is remote, stunned, in smoke. No difference but the hostile mark's type and a carrier without a node (both sides end at the bad address, one call apart). About half the worlds end early at a bad address on both sides.
+  - Constructor and destructor on memory filled with two kinds of garbage: no bit that only one side sets, but those cleared for the port. The destructor (300 scenes): the same calls up to the members' own destructors, and the same blocks freed, each once.
+    Neither side gives a value to: `m_limp`, `m_item_before`, `m_mounted_item`, `m_action_command`, the four times of the weapon's sequence, `chordStart`, `next_posw`, `m_crouch_thr_*`, `m_crouch_wt_*`, `m_twist_back`, `m_local_drot`, `m_deathType`, `m_time_of_death`, `m_ClientIndex`, `m_stunned`,
+    `m_left_game`, `m_joined_unit`, `m_doPostTick`, `m_doCZSealBodyPostTick`, `m_aimpt_attainable`, `m_firept_attainable`, `m_inside`, `m_footL_planted`, `m_footR_planted`, `m_unk_105d_3`, `m_death_pending`, `m_fwdlook`, the places in `m_fwdhit` and `m_wephit`, `m_climb_request`'s ladder and direction, `m_jumpImpulse`,
+    `m_aim_point`, `m_reticle_pt`, `m_fixed_foot`, `m_fade_goal`, `m_fade_rate`, `m_last_reticule`, the last altitude's place and time, `m_last_valid_maploc`, `m_last_valid_CPnt`, `m_default_animset`, `m_CurrentBlendAnimType`, `m_cachedReticuleSeal`, `m_useCachedReticuleSeal`, `m_QueryCharacterAltitude`, the three numbers of the remote shots,
+    `m_my`, `m_numDeathAnimsPlayed`, `m_slide_descent`. All but the last are written before they are read (`seal_create`, `PreTick`, `PrePostTick`) or do no harm; `m_slide_descent` is cleared for the port.
+  - The functions of other files that this part touched, `KnockDown`, `FlingBody`, `StabBuddy`, `AlignToStabBuddy`, `AlignForPickup`, `CheckDIFwd1` and the fire function 0x2f6830 with its `CanThrow`: 120 to 200 scenes each, 0 differ.
+  - Controls: single instructions of the target altered, the same scenes run again (an exception does not count as noticed). First look, all functions but the destructor: 10603 alterations, 8043 noticed, 1160 end in an exception. Second look, 1717 alterations of the instructions left open, with 200 scenes and a
+    search: 452 noticed, 84 end in an exception, 1181 without effect. The destructor, with a tool of its own: 368, 138 noticed, 40 in an exception. What stays without effect: the low half of a constant (below the tolerance), a zero stored over a zero or read from another place, a value stored and written again before the
+    end, a register saved or a value copied that is not used, a question asked twice, a tolerance test of three lengths where one of them decides, stores into the object that goes away, statics and members of the camera that the harness does not compare (the heartbeat's sounds 0x5bccf0 to 0x5bccf8, the camera's +0x480
+    and +0x484, `root_up` 0x5be1c0). The functions with many of them (`PostComputeNextPosition`, `HandleWeaponIntersect`, `CollideSeals`, `CollidePlayers`, `ResolveCollision`, `ComputeNextPosition`, `TestTraverse`, `IsStanceBlocked`, `GetBackIntersectPoints`, `PostPostTick`, `SetWeaponState`, the compass
+    functions, the destructor) were read once more side by side with the target: they agree.
+- One fault of this part's first version, found by the sequences: `PrePostTick` asked for one of the two words of an AI's wall chords, not both, and nothing had set the second one (`InitAiBrain`, 0x2b06f0): no AI would have looked for a wall.
+- Stand-ins on both sides, so not tested: the altitude queue's intersections (`CWorld`, `DiIntersect`), the sounds, the kit, the controller, the anims' own functions, the camera, the valves' callbacks, the AI map; `CZTurretState`'s two and `SetLensEffect` are asked by the target alone and left out of the comparison.
+- Only read: the static initialisers (0x54bf00, 0x54d830), the instances of the library's templates, `st_core.cpp`, `st_mpexit.cpp`, `fts_mission.cpp`, `fts_net_bomb.cpp`.
+
+## Open points
+
+- Not run in PCSX2. No turret, no network game and no dive was played.
 
 # Part 4: a character's movement in the world (`seal_env`)
 
@@ -450,11 +560,10 @@ Part 2 was written beside this part and ended in places that only the two togeth
 ## Interim: what stands in until others are done
 
 - SOCOM 1's `GetTerrainMotionFactor()` stays for `CSealCtrlAi` (7).
-- `CheckDIFwd1` still calls `Jump()`: the target's `Tick` jumps itself (0x294c08, 0x294c8c; part 3). `PreTick`'s test of `m_death_ticks` (3). The dive's end (3, above).
 - `HandleClimbOK` is called straight in a network game: zFTS has no message for it (0x231b20 to 0x231b70, 0x231a30, 0x231a60), so nobody calls `HandleClimbAsk`.
-- `UnpackStats` (`fts_net_seal.cpp`): SOCOM 1's packed stats. `UpdateTeamScores` (0x28a5b0) and the net game's valves are missing in the stats (3).
+- `UnpackStats` (`fts_net_seal.cpp`): SOCOM 1's packed stats (zFTS).
 - `ScanTick` (`seal_aiscan.cpp`, 8) turns SOCOM 1's turns a second into the radians that `SetLookDir` takes now.
-- `IsAttackTimerDone`: nothing sets `m_attack_time` yet (7). `AlignForPickup` leaves out `DismountTurret` (3). `Reload(true)` is `CZKit::AdvanceLauncherReload`'s (5).
+- `IsAttackTimerDone`: nothing sets `m_attack_time` yet (7). `Reload(true)` is `CZKit::AdvanceLauncherReload`'s (5).
 
 ## Touched outside the part
 
@@ -505,7 +614,7 @@ No marks but those named above.
 ## Open points
 
 - Not run in PCSX2: walking, falling, ladders, climbing, water, doors and the actions in reach were not played.
-- Nothing may start a dive before part 3 has its end (`Tick` 0x294ce0, `ComputeNextPosition`). A body thrown by a car keeps the throw until the next hit, as in the target.
+- A body thrown by a car keeps the throw until the next hit, as in the target.
 - The ladder's climb in a network game waits for zFTS's messages.
 
 # Part 5: the kit (`seal_kit.cpp`)
@@ -578,8 +687,7 @@ A box of more than eight entries: the pickup request has room for eight (`fts_ne
 
 ## Interim, and who ends it
 
-- The trigger power after a player's throw (part 9), `CanThrow` (3), the detonator's `AllowCommand` (9): each has a comment in the source and stands in its part's list above. Nothing makes the launcher's body part
-  yet (3). `ThrowGrenadeOnDeath` and `ClearProjectiles` have no caller until `OnDeath` is done (3).
+- The trigger power after a player's throw and the detonator's `AllowCommand` (part 9): each has a comment in the source and stands in its part's list above.
 - `m_reticle_distSq` is written by `UpdateColor` of the HUD, as in the target; `OnActionButton` asks it for C4 (part 9).
 
 ## Touched outside part 5
@@ -635,7 +743,7 @@ Closed at the merge, each read at both ends in the instructions.
 ## Open points
 
 - Not run in PCSX2: firing, reloading, changing, grenades, satchels and claymores, picking up and dropping were not played after this part.
-- Nobody can be seen to use a launcher until its body part is made (3), nor a turret (9).
+- Nobody can be seen to use a turret (9).
 
 # Part 6: the script commands and the state FOLLOW (`seal_tasks`, `seal_aifollow`)
 

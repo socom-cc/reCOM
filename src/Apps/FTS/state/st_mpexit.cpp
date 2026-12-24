@@ -347,8 +347,7 @@ CMPExitState::CMPExitState()
 bool CMPExitState::Init()
 {
 	/* 0x3dcee0 (pushed at a network round's end): fire modes saved, the anim packet buffer
-	 * freed, talk blocked; the player's round won (the winner's team bit) or tied (a winner
-	 * that is neither 0 nor 8) is counted, the round's stats are added to the game's (hit
+	 * freed, talk blocked; the winners and the living are counted, the round's stats are added to the game's (hit
 	 * share recomputed), the debrief variables set; decals and the three message queues
 	 * cleared; the round or final debrief (readerx.zar, run/mpzanim.zar) opens; every seal's
 	 * round stats are reset, its node hidden and its bomb gear removed. After the last round
@@ -362,16 +361,20 @@ bool CMPExitState::Init()
 		theVoice->SetPushed(false); /* was m_block_talk, which SOCOM 2's voice does not have */
 	CZSealBody *player = ftsGetPlayer();
 
-	if (((1 << winner) & player->m_team) != 0)
+	/* SOCOM 2's counting (0x4e3b00 .. 0x4e3c28 (s2)): every seal of the winners, and every living one. The spectators, whom it
+	 * leaves out, and the bonuses of the round (0x4e4db0 (s2)) come with the rest of this file's SOCOM 2 */
+	for (CEntityList::iterator it = CEntity::m_list.begin(); it != CEntity::m_list.end(); ++it)
 	{
-		player->m_stats.m_iRoundsWon++;
-		player->m_stats.UpdateMvpScore(*player);
-	}
+		CZSealBody *seal = SealOfEntity(*it);
 
-	if (winner != 0 && winner != 8)
-	{
-		player->m_stats.m_iRoundsTied++;
-		player->m_stats.UpdateMvpScore(*player);
+		if (seal == NULL)
+			continue;
+
+		if ((winner == 0 && CZNetGame::OnSealTeam(seal)) || (winner == 8 && CZNetGame::OnTerrTeam(seal)))
+			seal->m_stats.UpdateMvpScore(*seal);
+
+		if (seal->m_isAlive)
+			seal->m_stats.SecondMvp(*seal);
 	}
 
 	CSealStats &game = player->m_mp_stats;
@@ -394,8 +397,23 @@ bool CMPExitState::Init()
 	game.m_hostages_rescued += round.m_hostages_rescued;
 	game.m_bases_blown += round.m_bases_blown;
 	game.m_sMvpScore += round.m_sMvpScore;
-	game.m_iRoundsWon += round.m_iRoundsWon;
-	game.m_iRoundsTied += round.m_iRoundsTied;
+	/* SOCOM 2's new counters */
+	game.m_team_hits += round.m_team_hits;
+	game.m_enemy_shots += round.m_enemy_shots;
+	game.m_order_kills += round.m_order_kills;
+	game.m_suicides += round.m_suicides;
+	game.m_team_kills += round.m_team_kills;
+	game.m_unk_20 += round.m_unk_20;
+	game.m_stealth_points += round.m_stealth_points;
+	game.m_num_hostages_restrained += round.m_num_hostages_restrained;
+	game.m_defuse_credits += round.m_defuse_credits;
+	game.m_unk_34 += round.m_unk_34;
+	game.m_defuses += round.m_defuses;
+	game.m_plants += round.m_plants;
+	game.m_action_anims += round.m_action_anims;
+	game.m_mvps += round.m_mvps;
+	game.m_unk_40 += round.m_unk_40;
+	game.m_second_mvps += round.m_second_mvps;
 	game.m_hit_percent = game.m_shots != 0 ? (f32)game.m_hits / (f32)game.m_shots : 0.0f; /* the zero test is new (0x3fbe40 (release)) */
 	CZSealState::UpdateLocalSeal(player); /* 0x3fbe7c (release) */
 	SetMpStatUiVars();

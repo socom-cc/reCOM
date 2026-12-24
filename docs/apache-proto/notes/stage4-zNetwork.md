@@ -103,7 +103,7 @@ Data: `network.rdr` is only in SOCOM 2's data; without it the network does not s
 
 ## Open points
 
-- zAnim, zFTS, zSeal and Apps/FTS: these use the voice in the target and are not all written: 0x4edd60, 0x4eddc0, 0x4ee120, 0x1f9160, 0x4f6810, 0x4c5860, 0x4b99f0, 0x28cfb0,
+- zAnim, zFTS, zSeal and Apps/FTS: these use the voice in the target and are not all written: 0x4edd60, 0x4eddc0, 0x4ee120, 0x1f9160, 0x4f6810, 0x4c5860, 0x4b99f0,
   0x4f3600, 0x4f3d70, 0x4f43e0, 0x4d1b20, 0x4e6890, 0x1f4ae0, 0x1f7e20, 0x1f7c30, 0x2339d0, 0x233f20, 0x23e550, 0x23e540, 0x234890, 0x22fda0, 0x44bc50, 0x1f2850, 0x230530.
 - `OnChatMessage` of the core state (0x4b2110) and the menu state (0x4b8940).
 - The radio icon for channel 10, the spectators' (0x4f7060).

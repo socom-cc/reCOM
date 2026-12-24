@@ -413,7 +413,7 @@ public:
 	CPnt3D m_freefly_max;
 	CSpectatorCamList m_spectator_cams;
 	/* SOCOM 2: new, +0x17c .. +0x188 (s2): mission.rdr's weapon_overrides (primary, secondary): whether such a weapon keeps the
-	 * night vision on, over the world's own flag (SetCurItemByIndex; in the target also DecrZoomState, IncrZoomState, HandleNewZoom). Nothing fills them until CMission::Read
+	 * night vision on, over the world's own flag (SetCurItemByIndex; DecrZoomState, IncrZoomState; in the target also HandleNewZoom). Nothing fills them until CMission::Read
 	 * (0x2237f0 (s2)) is worked: no overrides. guess: the names */
 	bool m_primary_nvg_given;
 	s32 m_primary_nvg;

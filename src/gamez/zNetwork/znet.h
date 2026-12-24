@@ -364,6 +364,10 @@ public:
 	CValve* m_pAiTeam00Valve;      /* release: new member; +0x54 (release), "aiteam_00", set by Initialize 0x1f6724 (release). name: the user's decision, row M149 */
 	CValve* m_pAiTeam08Valve;      /* release: new member; +0x58 (release), "aiteam_08", set by Initialize 0x1f6738 (release). name: the user's decision, row M150 */
 
+	CValve* m_pTotalKillsValve; /* SOCOM 2: new; +0x70 (s2), "total_mp_kills" (CSealStats::ScoreKill). guess: the three names, from the valves' */
+	CValve* m_pSealsScoreValve; /* SOCOM 2: new; +0x74 (s2), "seals_team_score", NULL when the menus have not made it (CSealStats::UpdateTeamScores) */
+	CValve* m_pTerrsScoreValve; /* SOCOM 2: new; +0x78 (s2), "terrs_team_score", as the one before */
+
 	CUIVariable* m_uiv_SealList;
 	CUIVariable* m_uiv_TerrList;
 	CUIVariable* m_uiv_NoneList;

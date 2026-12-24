@@ -404,6 +404,7 @@ bool CCoreState::Init()
 	zTaskScheduler.AddTask("weapon_pre_tick", CZWeapon::PreTick, 3.0f, NULL);
 	zTaskScheduler.AddTask("CAiEventTick", CAiEvent::Tick, 4.5f, NULL);
 	zTaskScheduler.AddTask("entity_tick", CEntity::TickAll, 4.6f, NULL);
+	zTaskScheduler.AddTask("body_collide_tick", CZSealBody::CollideAll, 4.6500001f /* 0x4094cccd */, NULL); /* SOCOM 2: new (0x4b1bac (s2)) */
 	zTaskScheduler.AddTask("entity_preposttick", CEntity::PrePostTickAll, 4.7f, NULL); /* SOCOM 2: new; the next one at 4.8 (was 4.7) */
 	zTaskScheduler.AddTask("ai_direg_tick", CSealCtrlAi::PrePostTick, 4.8f, NULL);
 	zTaskScheduler.AddTask("entity_post_tick", CEntity::PostTickAll, 6.0f, NULL);
@@ -724,6 +725,7 @@ void CCoreState::auxUnload()
 	zTaskScheduler.RemoveTask("ai_direg_tick", false);
 	zTaskScheduler.RemoveTask("entity_post_tick", false);
 	zTaskScheduler.RemoveTask("entity_tick", false);
+	zTaskScheduler.RemoveTask("body_collide_tick", false); /* SOCOM 2: new (0x4b1084 (s2)) */
 	zTaskScheduler.RemoveTask("entity_preposttick", false); /* SOCOM 2: new */
 	zTaskScheduler.RemoveTask("weapon_post_tick", false);
 	zTaskScheduler.RemoveTask("ai_route_planner", false);

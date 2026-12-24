@@ -3313,8 +3313,9 @@ CZBodyAnimBlend * CZSealBody::KnockDown(bool back, int state)
 
 	if (m_animset == AnimSet::m_turret)
 	{
-		/* interim: SOCOM 2 first lets a remote body dismount (DismountTurret(true), 0x28b6a0 (s2), part 3); nothing
-		 * mounts a turret yet */
+		if (m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsRemote())
+			DismountTurret(true);
+
 		if (m_item == SEAL_ITEM::itemPistol)
 			ParentPistolToRHand(this);
 		else
@@ -3930,7 +3931,10 @@ CZBodyAnimBlend * CZSealBody::FlingBody()
 
 	DropBody();
 	AbortWeaponChange(); /* the release (0x27f7fc (release); 0x2a3230 (release), seal_env.cpp, the user's name row 154) */
-	/* interim: here a mounted body leaves its turret (DismountTurret(true), 0x28b6a0 (s2), part 3); nothing mounts one yet */
+
+	if (m_mounted != NULL)
+		DismountTurret(true);
+
 	ClearToBase(false); /* a call in the release (the prototype's loop was this, inline) */
 	ReleaseLadder(); /* release (0x27f810 (release)) */
 	u8 stance = m_isAlive ? (u8)m_state : 8;
@@ -5517,7 +5521,8 @@ CZBodyAnimBlend * CZSealBody::AlignToStabBuddy(CZSealBody *buddy)
 	if (m_carry != NULL && m_blends.Top()->m_homing.m_blend != NULL)
 		return blend;
 
-	/* interim: a mounted buddy leaves its turret here (DismountTurret(true), 0x28b6a0 (s2), part 3); nothing mounts one yet */
+	if (buddy->m_mounted != NULL)
+		buddy->DismountTurret(true);
 
 	if (!(m_velM.x * m_velM.x + m_velM.y * m_velM.y + m_velM.z * m_velM.z <= 100.0f))
 		return blend;
@@ -5569,7 +5574,9 @@ CZBodyAnimBlend * CZSealBody::StabBuddy(CZSealBody *victim)
 	if (victim == NULL)
 		return m_blends.Top();
 
-	/* interim: a mounted victim leaves its turret first (DismountTurret(true), 0x28b6a0 (s2), part 3); nothing mounts one yet */
+	if (victim->m_mounted != NULL)
+		victim->DismountTurret(true);
+
 	victim->DropAllItems(); /* the release drops the items first, always (0x27a690 (release)) */
 	victim->SetHealth(0.0f, (SEAL_DEATH_TYPE)1);
 	victim->ClearStack(1, true);

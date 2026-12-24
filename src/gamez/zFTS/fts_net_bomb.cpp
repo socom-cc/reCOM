@@ -354,7 +354,10 @@ void CZBombState::ChangeBombState()
 		body = CZSealState::GetBodyFromObjectIndex(m_BombStatus.HolderObjectIndex);
 
 		if (body != NULL)
+		{
 			body->m_kit.HandlePlaceMPBomb(&m_BombStatus.BombLocation);
+			body->m_stats.Plant(*body); /* 0x238bbc (s2) */
+		}
 		else
 			CZSealBody::CreateMPBombPickup(&m_BombStatus.BombLocation, true); /* 0x20a3b4 (release) */
 		break;
@@ -362,7 +365,10 @@ void CZBombState::ChangeBombState()
 		body = CZSealState::GetBodyFromObjectIndex(m_BombStatus.DefuserObjectIndex);
 
 		if (body != NULL)
+		{
 			body->HandleBombDefuse();
+			body->m_stats.Defuse(*body, false); /* 0x238c10 (s2) */
+		}
 
 		if (game != NULL)
 			game->m_clock.m_clock_running = false;
@@ -372,7 +378,7 @@ void CZBombState::ChangeBombState()
 
 		/* 0x20a40c (release): the holder's round stats (+0x4d0 (release)) count the bomb */
 		if (body != NULL)
-			body->m_stats.Bomb(*body);
+			body->m_stats.Bomb(*body, false);
 
 		if (m_BombStatus.pBombAnimation != NULL && CPickup::m_mpbombnode != NULL)
 		{

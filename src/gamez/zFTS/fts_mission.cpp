@@ -2913,6 +2913,16 @@ void CMission::OnMissionStart()
 			valves[i]->MakeCallbacks(VALVE_STATE::VSTATE_PERMANENT);
 	}
 
+	/* 0x220c40 (s2): the two sides' scores of a network game (CSealStats::UpdateTeamScores) */
+	if (theNetwork.m_bNetwork && m_pNetGame != NULL)
+	{
+		if (m_pNetGame->m_pSealsScoreValve != NULL)
+			m_pNetGame->m_pSealsScoreValve->Set(0);
+
+		if (m_pNetGame->m_pTerrsScoreValve != NULL)
+			m_pNetGame->m_pTerrsScoreValve->Set(0);
+	}
+
 	zdb::CWorld::m_world->m_diIntDelayCnt = 0;
 
 	CInput::Flush();
@@ -3047,6 +3057,9 @@ bool CZNetGame::Initialize()
 	m_pAiTeam00Valve = CValve::Create("aiteam_00", 0, VALVE_TYPE::VTYPE_PERM);
 	/* release 0x465928: new; the string "aiteam_08" */
 	m_pAiTeam08Valve = CValve::Create("aiteam_08", 0, VALVE_TYPE::VTYPE_PERM);
+	m_pTotalKillsValve = CValve::Create("total_mp_kills", 0, VALVE_TYPE::VTYPE_PERM); /* 0x2209c4 .. 0x220a00 (s2) */
+	m_pSealsScoreValve = CValve::GetByName("seals_team_score");
+	m_pTerrsScoreValve = CValve::GetByName("terrs_team_score");
 
 	return true;
 }

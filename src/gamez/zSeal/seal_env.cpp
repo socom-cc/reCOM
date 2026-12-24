@@ -1209,8 +1209,7 @@ zdb::IntersectStruct * CZSealBody::SealGetAltitude(CPnt3D *pos, float above)
 /* s2_proto 0x2ed6d0: deviating; two throttles; a jump action only ends here (Tick jumps); the unused probe point is gone; the wall is faced from 0.3 (was 0.65), a ladder's short top piece from both sides; no answer (was: sliding along); a remote seal does not climb by itself */
 void CZSealBody::CheckDIFwd1(float &fb, float &strafe)
 {
-	/* 0x2a1bb0: a pending jump action is dropped (interim: SOCOM 2's Tick jumps; ours leaves that to this function, so without a
-	 * forward hit it still jumps here, part 3). With a hit and
+	/* 0x2a1bb0: a pending jump action is dropped (Tick jumps). With a hit and
 	 * a shallow approach (the way from the probe's tail against the hit normal, or the body's z against it,
 	 * under 0.3) nothing happens; otherwise the body stops at the
 	 * wall: impact, the fb/strafe throttles and the velocities cleared (the hit is kept only
@@ -1218,10 +1217,6 @@ void CZSealBody::CheckDIFwd1(float &fb, float &strafe)
 	if (m_action_jump)
 	{
 		m_action_jump = 0;
-
-		if (m_fwdhit.m_node == NULL)
-			Jump();
-
 		return;
 	}
 
@@ -2226,7 +2221,7 @@ CZBodyAnimBlend * CZSealBody::PreClimbLadderDown()
 
 /* @socom-skeleton stub AlignForPickup__10CZSealBodyFP6CPnt3DP6CPnt3D */
 /* release 0x2ad9a0: deviating; the refpoint passed in (BuddyPickupRefpoint 0x5086d0 removed); the normal a level, normalised, negated copy of dir; the tick count cleared; the target refpoint is the refpoint */
-/* s2_proto 0x2ea570: deviating; only while carrying; a carried seal on a turret dismounts (nothing mounts one yet) */
+/* s2_proto 0x2ea570: deviating; only while carrying; a carried seal on a turret dismounts */
 void CZSealBody::AlignForPickup(CPnt3D *refpoint, CPnt3D *pos, CPnt3D *dir)
 {
 	/* the release passes the model refpoint first (0x2ad9a0 (release); seal_body.cpp's three
@@ -2255,8 +2250,9 @@ void CZSealBody::AlignForPickup(CPnt3D *refpoint, CPnt3D *pos, CPnt3D *dir)
 	blend->m_homing.m_target_refpt_m = CPnt3D::zero;
 	blend->m_homing.m_tick_count = 0;
 	blend->m_homing.m_target_refpt_m = *refpoint;
-	/* SOCOM 2: if (m_carry->m_mounted != NULL) m_carry->DismountTurret(true); part 3 writes it (0x28b6a0 (s2)) with
-	 * MountTurret, the only setter of m_mounted */
+
+	if (m_carry->m_mounted != NULL)
+		m_carry->DismountTurret(true);
 }
 
 /* @socom-skeleton stub PostCheckDILadder__10CZSealBodyFRfRfRf */
