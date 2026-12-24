@@ -405,7 +405,7 @@ static float decelRate[3] = {0.0f, 0.0f, 10.0f};
 /* s2_proto 0x50aed0: new; what the rates are multiplied by in each AI_MODE. guess: the name */
 static float modeRate[9] = {5.0f, 1.0f, 1.0f, 2.0f, 1.0f, 1.0f, 5.0f, 5.0f, 1.0f};
 
-/* interim: SOCOM 2 has no such table (a search for its bytes finds nothing); the menu (orders.cpp) and part 9 (seal_unit.cpp) read it yet */
+/* interim: SOCOM 2 has no such table (a search for its bytes finds nothing); only the orders menu (orders.cpp, Apps/FTS) reads it yet */
 const EQUIP_ITEM CSealCtrlAi::aiDeployList[11] = {(EQUIP_ITEM)121, (EQUIP_ITEM)122, (EQUIP_ITEM)123, (EQUIP_ITEM)126, (EQUIP_ITEM)171, (EQUIP_ITEM)173, (EQUIP_ITEM)175, (EQUIP_ITEM)152, (EQUIP_ITEM)255};
 
 /* @socom-skeleton stub aiDeployList__11CSealCtrlAi */

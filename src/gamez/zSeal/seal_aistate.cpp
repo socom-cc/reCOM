@@ -1089,7 +1089,7 @@ void CAiSAvoid::OnSignal(CAiState::SIGNAL signal, CSealCtrlAi *ai)
 }
 
 /* release 0x2fa470: new; name: the user's decision, row 132 (CAiSAvoid::SetAvoid, a static); whether a seal closer than 15 (the squared distance under 225, 0x48cee8 (release), new) must give way to another: to a non-AI seal when either moves (faster than 10, is_moving 100: 0x48cee0 (release), new) while it stands or crouches and is not invisible; to an AI seal that is not prone and not already avoiding this one; never for an AI seal that can be restrained and is not */
-/* s2_proto 0x336060: deviating; moving is above 50 (squared; was 100, 0x558908 (s2)); the rest compiler only */
+/* s2_proto 0x336060: deviating; moving is above 50 (squared; was 100, 0x558908 (s2)); the way is given to an invisible seal too; the rest compiler only */
 bool CAiSAvoid::SetAvoid(f32 distSq, CZSealBody *seal, CZSealBody *other)
 {
 	static const f32 avoidRangeSq = 225.0f; /* 0x558910 (s2) */
@@ -1112,7 +1112,7 @@ bool CAiSAvoid::SetAvoid(f32 distSq, CZSealBody *seal, CZSealBody *other)
 		if (ok)
 			ok = stance == 1 || stance == 0;
 
-		yield = ok && !other->m_invisible;
+		yield = ok; /* 0x3360f8 (s2): an invisible one counts too */
 	}
 	else
 	{

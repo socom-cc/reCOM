@@ -12,7 +12,7 @@ Addresses are SOCOM 2's unless tagged.
 | 5 | `seal_kit` | written and checked 2026-12-23 |
 | 6 | `seal_tasks`, `seal_aifollow` | written and checked 2026-12-23 |
 | 7 | `seal_ai` | written and checked 2026-12-24 |
-| 8 | `seal_aistate`, `seal_aigroup`, `seal_airesponse`, `seal_aievent`, `seal_aiscan`, `seal_ailines`, `seal_aiturret`, `seal_aimoves` | written 2026-12-24, with the turning round of the Ticks in the whole module |
+| 8 | `seal_aistate`, `seal_aigroup`, `seal_airesponse`, `seal_aievent`, `seal_aiscan`, `seal_ailines`, `seal_aiturret`, `seal_aimoves` | written and checked 2026-12-24, with the turning round of the Ticks in the whole module |
 | 9 | `seal_unit`, `seal_control`, `seal_sensors`, `ai_target` | written and checked 2026-12-24 |
 
 All nine parts are merged since 2026-12-24.
@@ -786,7 +786,9 @@ Every place says `interim` and names the part that ends it; the lists above have
 
 # Part 8: the states of an AI, their stack, its responses, groups, events, looks, lines and the gun (`seal_aistate`, `seal_airesponse`, `seal_aigroup`, `seal_aievent`, `seal_aiscan`, `seal_ailines`, `seal_aiturret`, `seal_aimoves`)
 
-Second agent (part 8): pending.
+Second agent (part 8 and the module as a whole, 2026-12-24): one fault, shown by running: `CAiSAvoid::SetAvoid` (0x336060) did not give way to an invisible seal, a test of SOCOM 1's that the target has not; corrected. The turned Ticks are right for every state, the tables of 27 state classes equal slot by slot.
+Read whole beside the target: all states but the middle of FOLLOW (part 6), `CAiGroup`, `HandleEvent`, `ScanTick` and the look setters, the lines, the responses; ANIMATE's callback lists and GRENADE's four callbacks (never run by anybody). Run with fresh seeds, 0 differ: 60 lives of states, 150 events, 24 hostage stories, 60 at the gun, 60 groups, 60 on a leash.
+A second mission in one run: the rush counter, the group ids, the groups and the scan window start anew (read). Not compared: destructors, most `GetStatus` texts, `CAiRange::Contains`; turrets of zVehicle, anims, sounds and the network are stand-ins in all tests.
 
 Every deviating and new function of the eight files, and the seven states of `seal_ai.cpp`, was read in the instructions of `s2_proto.elf`. Ghidra read-only.
 

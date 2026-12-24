@@ -1444,7 +1444,7 @@ public:
 	CZBodyAnimBlend * ClearStack(unsigned int, bool); /* returns the last top blend in both executables (0x27d1c0 / 0x288960 (release): v0 kept; was void); SealAnim's default case uses it in the release */
 	CZBodyAnimBlend * PopBlend();
 	/* SOCOM 2: the last argument: not 0 when the caller tells the network itself (SendPushBlend). The 0 is written out at every
-	 * call there; the default here only spares the functions of parts 3 to 9 that are SOCOM 1's still */
+	 * call there; here it is the default */
 	CZBodyAnimBlend * PushBlend(AnimType, int, bool, int kind = 0);
 	bool IsCurrentBlend(AnimType) const; /* 0x2b4ea0 (s2), seal_anim.cpp; inline in the release */
 	bool CanTurn(); /* 0x27bfd0: 0/1 */
@@ -1524,7 +1524,7 @@ public:
 	AnimType FPAnim(AnimType, SEAL_ITEM); /* 0x2c9280 (s2) */
 	AnimType FirePosAnim(AnimType); /* 0x2c9270 (s2) */
 	AnimType BaseAnim_0(AnimType, SEAL_ITEM);
-	/* port: no symbols - interim, for parts 2 to 4 (seal_cfg.cpp) */
+	/* port: no symbol: a helper of the source (seal_cfg.cpp) */
 	static f32 LoopTime(CZSIScriptCommon *);
 
 	bool AnimSetup(bool rebind); /* SOCOM 2: always true, which the ctor (0x297e9c (s2)) does not test; it passes false */

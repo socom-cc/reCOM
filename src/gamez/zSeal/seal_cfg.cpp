@@ -270,8 +270,7 @@ AnimType CZSealBody::BaseAnim_0(AnimType type, SEAL_ITEM item)
 /* release 0x28a610: deviating; BodyAddAnim takes the archive index -1 (load by name); the script's ready flag is a byte at +0x4 (zAnim's CZSIScriptCommon); members at the release's offsets */
 /* s2_proto: removed; CScriptArchive::ReadMotionRdr (0x2044a0 (s2)) reads the records, with their flags by motion.rdr's own tags, AnimSet::Load (0x318140 (s2)) takes the transitions; the first body is set up as every other */
 
-/* Interim, until the last user is worked (parts 3 and 4 of zSeal: seal.cpp, seal_env.cpp;
- * docs/apache-proto/notes/stage4-zSeal.md): SOCOM 2 has neither of these two, both are written out there */
+/* SOCOM 2 has no such helper, the product is written out at each place; kept as one (seal.cpp, seal_env.cpp) */
 
 /* port: no symbol - the loop time and the share of it that is played (CZBodyAnim::TrueLoopTime until SOCOM 2) */
 f32 CZSealBody::LoopTime(CZSIScriptCommon *anim)
