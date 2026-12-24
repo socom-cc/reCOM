@@ -959,6 +959,12 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	 * the prototype deleted any one here */
 	m_projectiledi = new zdb::DiIntersect(64);
 	m_ladder_id = 65535; /* none (0x25ecb4 (release)) */
+	/* SOCOM 2: 0x298190 to 0x298414 (s2); the memory of a seal is not cleared */
+	m_altitude_queued = 0;
+	m_in_fall_anim = 0;
+	m_may_fall = 0;
+	m_remote_died = 0;
+	m_snake_jump = 0;
 }
 
 /* @socom-skeleton body OnMissionStart__10CZSealBodyFv */
@@ -1419,6 +1425,7 @@ void CZSealBody::PreTick(float dT)
 		return;
 	}
 
+	m_unk_105d_3 = 0; /* SOCOM 2 (0x295a50 (s2)): set, the ground would not be asked for */
 	m_doPostTick = ctrl->PreTick(dT);
 
 	if (m_state == 10 && m_carry != NULL)

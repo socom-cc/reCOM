@@ -1276,7 +1276,7 @@ public:
 	u32 m_altitude_queued : 1; /* +0x105d (s2): new: an altitude check of the seal waits in the batch (QueueAltitudeCheck, ProcessQueuedAltitude). guess: the name */
 	u32 m_in_fall_anim : 1; /* bit 1, new: a jump's or a fall's anim runs. guess: the name */
 	u32 m_may_fall : 1; /* bit 2, new: a fall may start. guess: the name */
-	u32 m_unk_105d_3 : 1; /* bit 3, new: read by PostCheckDIDown, PostComputeNextPosition, the altitude queue and Tick; no writer seen but the ctor */
+	u32 m_unk_105d_3 : 1; /* bit 3, new: read by PostCheckDIDown, PostComputeNextPosition, the altitude queue and Tick; PreTick clears it in each frame (0x295a50 (s2)), nothing sets it */
 	u32 m_death_pending : 1; /* bit 4, new: OnDeath sets it, PostMortemPreTick answers it. guess: the name */
 	u32 m_remote_died : 1; /* bit 5, new: TickRemoteState sets it, PreTick reads it. guess: the name */
 	u32 m_snake_jump : 1; /* bit 6, new: Jump sets it, UpdateAiMapLoc hands it to CAiPath::AddSnakePoint (flag 8), PreTick clears it. guess: the name */

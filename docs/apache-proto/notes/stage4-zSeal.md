@@ -8,7 +8,7 @@ Addresses are SOCOM 2's unless tagged.
 | 1 | `zseal.h` (layouts, declarations, numbers); `seal_cfg`, `seal_create`, `seal_ctrl`, `seal_command`, `seal_ik`, `seal_ex`, `seal_handsig`, `seal_squirm`, `seal_aiparams` | written 2026-12-23 |
 | 2 | `seal_body`, `seal_anim`, `seal_dyn` | written and checked 2026-12-23 |
 | 3 | `seal`, `seal_weapon` | SOCOM 1's |
-| 4 | `seal_env` | written 2026-12-23 |
+| 4 | `seal_env` | written and checked 2026-12-23 |
 | 5 | `seal_kit` | SOCOM 1's |
 | 6 | `seal_tasks`, `seal_aifollow` | SOCOM 1's |
 | 7 | `seal_ai` | SOCOM 1's |
@@ -58,7 +58,10 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 - `PrePostTick` (0x28ef00, 7404 bytes); the task `CollideAll` (0x2924d0) at 4.65; `ResolveCollision`, which reads `m_can_be_pushed`.
 - `HandleSliding` (0x291e90) reads `m_slidetype`. `Tick` jumps itself (0x294c08, 0x294c8c): then the `Jump()` in `CheckDIFwd1` (`seal_env.cpp`) goes. `PreTick`'s test of `m_death_ticks` before `WeaponHitAnim`.
   `DismountTurret`, `MountTurret`: `AlignForPickup` calls the first. `UnpackStats` (`fts_net_seal.cpp`) still has SOCOM 1's packed stats.
-- `SetDescendantRenderGroup` in 0x2832d0. The voice library in 0x28cfb0.
+- `SetDescendantRenderGroup` in 0x2832d0. The voice library in 0x28cfb0 (`OnDeath`).
+- `OnDeath` begins with `CZKit::ThrowGrenadeOnDeath` (0x2f1070, at 0x28cfc4: a man killed while he throws) and, in a net game, `CZKit::ClearProjectiles` (0x2f1010, at 0x28cfe8). Ours calls neither.
+- `ExecuteAction_CQBAttack` (0x28c100): with the anim started, one stealth kill more (+0x5d8) and two stealth points (+0x5d0), but for one anim set (0x28c19c).
+- The jump: `Tick` jumps before it looks at walls (0x294c08); ours drops the jump in front of a wall, as SOCOM 1 did (`CheckDIFwd1`, interim).
 
 **Part 4** (`seal_env`): done; what stands in it until others are done is listed in its section.
 
@@ -354,7 +357,11 @@ Where the port differs: `RandomDeathAnim` tests the fallback lists for an entry;
 
 # Part 4: a character's movement in the world (`seal_env`)
 
-Second agent (part 4): pending.
+Second agent (part 4, 2026-12-23): one fault: the constructor and `PreTick` (part 3's) did not give the new bits of +0x105d a value, and a seal's memory is not cleared: with bit 3 set by chance he walks at one height, through
+steps and into a slope, and never falls (run); with bits 1 and 2 an anim holds its last frame (read). Corrected (0x298190 to 0x298414, 0x295a50). In `seal_env.cpp` no difference was found. Read: the damage functions whole, with
+the parts that the random scenes never reached, falls, the altitude queue, climbs, ladders, `AimWeapon`. Run with objects of its own: the sequences with new seeds (92 worlds, 22700 steps), and a walk over uneven ground (steps,
+ledges, a slope, holes, a floor above, jumps; 94 worlds of up to 100 frames) through the functions in the order of our tick: the heights follow the ground, only the differences named below. No frame of the altitude check is lost or
+done twice; the shares of 255 and the radians agree at both ends. Not compared: `CanUse...`, `GetProximity...`, `DropItem`, `PlantSatchel`, a landing on another seal or a vehicle, water; the walls are stand-ins.
 
 Map rows of the file: 162 deviating functions, 36 new, 10 exact, 42 removed, and their data. Every deviating and new function was read in the instructions
 of `s2_proto.elf`. Ghidra read-only.
@@ -394,7 +401,7 @@ The body follows one goal (`PitchAnim`), which is the line from the weapon to th
 - Names: `m_elevation`, `m_dropsatchelanim`, the four sound statics, the second argument of `HandleKiller`, the argument of `Reload`, `IsClimbHit`, `DropAllItemsCallback` (0x2dc910), the local statics `level_edge`, `near_dx`,
   `near_dy`, `g_explosionLocations`, `g_explosionLocationChances`; each has a comment with what reads it.
 - `CZNetGame` +0x109 is taken for `m_game_type`. `OnSealTeam` (0x239ff0) looks at the body's own team bit, as `OnTerrTeam` does (part 1).
-- `HandleGasDamage` (0x2db4c0) and `HandleSmokeDamage` (0x2db470), names of the approved list, look exchanged: the first stuns as a smoke grenade, the second as tear gas.
+- `HandleGasDamage` (0x2db4c0) and `HandleSmokeDamage` (0x2db470), names of the approved list, are exchanged: the first stuns as a smoke grenade (item 0x7a, `m_isinsmoke`), the second as tear gas (0x7d, `m_isingas`). `HandleSmokeAndGas` calls each at the right place.
 
 ## Quirks of the target kept in the source
 
@@ -410,7 +417,7 @@ The body follows one goal (`PitchAnim`), which is the line from the weapon to th
   arguments); what SOCOM 1's function did is `ScaleThrottlesBySlope` (0x2ee1b0).
 - The map calls the slot 0x2197f0 `GetPosW`; by what it does it is `UpdatePosW`.
 - Data that the data map has as removed and new are the same objects: `FLASHBANG_DOT`, `RESTRAINT_DOT`, `do_shadows`, the shadow's bounds, `interpolate_shadow`, `snake_point_arg`, `near_dx`, `near_dy`, two `ios_base::Init`, `m_dropanim`,
-  `m_dropbombanim`, `m_blooddriptexhandles`. 0x516dd0 has two rows. The marks say it at each.
+  `m_dropbombanim`, `m_blooddriptexhandles`. 0x516dd0 (the type record of `zdb::CNodeEx`) has three rows, the one with "new" is too many. The marks say it at each.
 - 42 functions are gone; their marks say where the work went: the twelve `Damage...`, the four `Get...Damage` and the six `Set...Damage` into `DamageLocation` and `SetLocationDamage`; `HandleStunFromHit` into `HandleStunDamage`;
   `HandleStunRecovery` into `TickStun`; `DamageRandomLocation` into `HandleGrenadeExplosion`; `RemotePickupItem` into `PickupItem`; `SetArmor` into the constructor. Dropped for good: `DestroyAimAnims`, `SetMoveWeaponEncumbMod`,
   `FindHighestProximityDamage`, `SetMPStats`.

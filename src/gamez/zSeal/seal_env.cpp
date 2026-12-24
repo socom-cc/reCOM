@@ -7302,7 +7302,7 @@ void CZSealBody::RemoteWeaponDamageNonVictim(DAMAGE_LOCATION location, CZSealBod
 
 /* @socom-skeleton stub FindHighestProximityDamage__10CZSealBodyFP12CZProjectile */
 /* release 0x29bd60: deviating; source unchanged; GetPosW inline (CEntity's cached m_posW) */
-/* s2_proto: removed; nothing called it */
+/* s2_proto: removed; its callers, the Damage... functions, went into DamageLocation (0x2dfe40 (s2)) */
 
 /* @socom-skeleton stub GetNumExplosiveHits__10CZSealBodyFP12CZProjectile */
 /* release 0x29bab0: deviating; 8 base fragments within 30 of the blast (was 3 within 20); the random part 1, 2, 4, 5, 6, 7 (was 1..6); GetPosW inline */
