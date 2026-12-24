@@ -10,7 +10,7 @@ Addresses are SOCOM 2's unless tagged.
 | 3 | `seal`, `seal_weapon` | SOCOM 1's |
 | 4 | `seal_env` | written and checked 2026-12-23 |
 | 5 | `seal_kit` | SOCOM 1's |
-| 6 | `seal_tasks`, `seal_aifollow` | written 2026-12-23 |
+| 6 | `seal_tasks`, `seal_aifollow` | written and checked 2026-12-23 |
 | 7 | `seal_ai` | SOCOM 1's |
 | 8 | `seal_aistate`, `seal_aigroup`, `seal_airesponse`, `seal_aievent`, `seal_aiscan`, `seal_ailines`, `seal_aiturret`, `seal_aimoves` | SOCOM 1's |
 | 9 | `seal_unit`, `seal_control`, `seal_sensors`, `ai_target` | SOCOM 1's |
@@ -82,6 +82,7 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 - `CTComm::Tick`: the messages come with part 9 (`PlayCommandMsg`). `CTComm::Parse` knows SOCOM 2's names of orders only: a text script with an old one gives no record now.
 
 **Part 7** (`seal_ai`)
+- `CheckSleep` (0x2ab3b0) is the only reader of the region and the teams that `SetSleepRegion` stores; not written yet. `CheckUseVehicle` (0x3409e0), called by `PreTick` (0x2abef0), acts on role 2; only declared.
 - From part 2: `GetTerrainMotionFactor()` without arguments is SOCOM 1's and has one caller left, `seal_ai.cpp` (2333).
 - `LadderClimbTick` (0x2a9650) calls `CanSlideLadderDown` and `SlideLadderDown` (0x2a9f98, 0x2a9fe0).
 - `SetStanceDelayed(-1.0)` draws 0.25 + 0.95 x a random share; ours 0.15 + 0.6. `PlayAiSound(sound, chance, flag)` (slot +0x24) answers bool, takes a chance and the
@@ -95,7 +96,7 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 - `ChooseLookDir` (0x29b080): 3, 5 or 8 directions by its flags, each count with its two neighbours. `LookAroundTick` over both halves (`AI_LOOKAROUND::GetCount`).
 - `CAiSBreach::Tick`, `PostSoundEvent`: `GetEventRadius`.
 - From part 6: `PostSoundEvent(0)` (0x2a0650) in `CTSound::Tick`, ours (250, 0.5); `SetHoldFire(false)` in `CTFireMode::Tick`; the bored anim sets: `SetAnimSet(1)` (0x2a0bf0) in `CTSetAnimSet::Tick`, whose `Parse` keeps the name until then, `IsAnimSet(1)`
-  (0x2a0fe0) with the limit 0.12 in `SetSpeed`; `get_state` still gives 7 for "restrained"; `CAiSFollow::UpdateLook`: `ChooseLookDir`'s third argument is a flag word (4); `LookAroundTick` asks the state's `CanLookAround`
+  (0x2a0fe0) with the limit 0.12 in `SetSpeed`; `get_state` still gives 7 for "restrained" (a compiled SOCOM 2 script with INSTATE holds 23 and would not match; the prototype's scripts have none); `CAiSFollow::UpdateLook`: `ChooseLookDir`'s third argument is a flag word (4); `LookAroundTick` asks the state's `CanLookAround`
   (0x3314e0, written, called by nobody yet); the byte 0x5595e0 (comment in `CAiSFollow::Tick`).
 - `OnDeath` calls `PlantSatchel` (0x2da530). Nothing sets `m_attack_time`, which `IsAttackTimerDone` (0x2a4b50) reads. `CAiStuck`'s level 4 is reported through `UpdatePos`.
 
@@ -114,8 +115,7 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 - `m_scan_angle` is one number in SOCOM 2 (the header has a range still), with `SetDefaultLookParams`' (0x334970) second bool. `CAiGroup` and its enumerations are declared, all but `AddAnim` (0x33eee0; the comment in the class says why).
 - `ScanTick`: `SetLookDir` takes radians a second (part 4); SOCOM 1's turns are multiplied in `seal_aiscan.cpp` (interim).
 - The mode 8 (`AIM_UNKNOWN`) of an empty stack; `AIL_GROUP`, `AIL_VEHICLE`, `CAiSUseVehicle`.
-- From part 6: `CAiState::Tick` answers `m_result` in the target, ours "goes on" (`CAiSFollow::Tick`, two places); `CAiSGoto::Tick` still lets a leader wait for the farthest follower (`m_MaxFollowerDistance`, written by `CAiSFollow::Tick` and
-  `InvalidateFollowParams` for it alone); the line to the goal (0x5c1b20) that `CAiSFollow::Tick` draws; `CTState::Tick`'s push of "use vehicle" (`UseVehicle` 0x340940, `SetUseTime` 0x340840); `ai::GROUP`: `CAiGroup::Create` (0x33fa70), `AddAnim` (0x33eee0)
+- From part 6: `CAiState::Tick` answers `m_result` in the target, ours "goes on" (`CAiSFollow::Tick`, two places); the line to the goal (0x5c1b20) that `CAiSFollow::Tick` draws; `CTState::Tick`'s push of "use vehicle" (`UseVehicle` 0x340940, `SetUseTime` 0x340840); `ai::GROUP`: `CAiGroup::Create` (0x33fa70), `AddAnim` (0x33eee0)
   and `Find` (0x33f8c0), until then a group is done at once and nobody is moved; `m_setup = 1` in `CTMacro::Tick`; `SetDefaultLookParams`' second argument in `SetLookTarget`.
 
 **Part 9** (`seal_unit`, `seal_control`, `seal_sensors`, `ai_target`)
@@ -505,7 +505,11 @@ No marks but those named above.
 
 # Part 6: the script commands and the state FOLLOW (`seal_tasks`, `seal_aifollow`)
 
-Second agent (part 6): pending.
+Second agent (part 6, 2026-12-23): one fault: near his place a follower takes the leader's speed now (0x32faf4), and `CAiSGoto::Tick` still let a leader stop for a follower 12 or 25 cells behind: both stood for good (6 of 10 starts
+of Bravo with a freed hostage, `CAiSFollow::Tick` and `FollowTick` run, the map, the walking and the wait stand-ins). SOCOM 2 still has the comparison (0x329118 to 0x329178, for a seal with followers), but nobody writes the distance any
+more (searched in the whole ELF), so it is 0 and nobody waits; both ends are so in ours now, 0 of 10 stand, with the target's distances. Read, no other difference: all functions of FOLLOW, the eleven in other files, the way
+from the order to the movement, GROUP, MOVE, INSTATE; the table 0x313570 and the strings by script. Run with fresh seeds: all commands (only GROUP differs, interim), 37 sequences of 300 and 360 frames with a leader who walks, stops and turns,
+0 differ. Read less than the rest: Parse to End of GOTO, LOOKAT, SOUND, TURRET, FIREWEAPON, CREATE, INVIEW, MAP, PARAM, STATE, ANIMATE were only run; the "compiler only" marks of `seal_tasks.cpp` but for `CTMove` were not checked again.
 
 Map rows of the two files: 104 deviating functions, 25 new, 3 exact, 14 removed, and their data. Every deviating and new function was read in the instructions of `s2_proto.elf`. Ghidra read-only.
 
@@ -558,7 +562,7 @@ Every place says `interim` and names the part that ends it; the lists above have
 
 - New and marked, because the commands need them: `seal_ai.cpp` `RestoreAiMode` 0x2ab190, `SetNoTurnTravel` 0x2ab980, `SetSpeed` 0x2aed50, `SetSleepRegion` 0x2ab550, `IsTeamInRegion` 0x2ab630, `TeleportTo` 0x2a2bf0, `get_lookat` 0x2b2300, `get_role` 0x2b2700, and 0x299320 (in `zai.h`); `seal_aiscan.cpp` `SetLookTarget` 0x334840; `seal_control.cpp`
   `SetControlsEnabled` 0x2d3910.
-- Without a mark: `seal_ai.cpp`: the interim members' start values, `GetFollowMaster(true)`, `InitAiBrain` clears `m_role`, `m_sleep_mask` and `m_sleep_region` (0x2b085c, 0x2b0850, 0x2b084c): nobody did, and PARAM compares the role; `seal.cpp`: `m_num_followers` starts at 0 (0x297898); `seal_unit.cpp`, `OrderSeal`: the offset goes to the state, after the order; `seal_aistate.cpp`, `CAiSGoto::Tick`: SOCOM 1's `HasFollower` written out; `zbody.h`: a friend.
+- Without a mark: `seal_ai.cpp`: the interim members' start values, `GetFollowMaster(true)`, `InitAiBrain` clears `m_role`, `m_sleep_mask` and `m_sleep_region` (0x2b085c, 0x2b0850, 0x2b084c): nobody did, and PARAM compares the role; `seal.cpp`: `m_num_followers` starts at 0 (0x297898); `seal_unit.cpp`, `OrderSeal`: the offset goes to the state, after the order; `seal_aistate.cpp`, `CAiSGoto::Tick`: asks `m_num_followers` (0x329118); `zbody.h`: a friend.
 
 ## Checks
 

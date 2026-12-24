@@ -618,16 +618,6 @@ int CAiSFollow::Tick(float dT, CSealCtrlAi *ctrl)
 		m_on_trail = false;
 	}
 
-	if (!(seal->m_team & 0x40000000))
-	{
-		/* interim (part 8): CAiSGoto::Tick still lets a leader wait for the farthest follower (SOCOM 1); nothing in SOCOM 2
-		 * writes or reads the two numbers but UpdateFollowParams */
-		s32 d = (s32)AiMaps.GetLocationDelta(here, master->m_mapLocValid);
-
-		if (master->m_MaxFollowerDistanceNext < d)
-			master->m_MaxFollowerDistanceNext = d;
-	}
-
 	bool hide = HandleFollowTickHideCheck(ctrl, arrived, (mode >= 4 && mode <= 6) || mode == 7, &mode);
 	HandleFollowTickStance(ctrl, arrived || close, hide);
 	ctrl->SetNoTurnTravel(arrived || hide);
@@ -997,7 +987,7 @@ CZSealBody * CSealCtrlAi::GetFollowMaster(bool head)
 
 /* @socom-skeleton stub HasFollower__10CZSealBodyFv */
 /* release 0x2f6260: deviating; source unchanged; m_has_follower at +0x461 (CZSealBody's +8 shift) */
-/* s2_proto: removed; the follower count (m_num_followers) took its place; CAiSGoto::Tick, its only caller, asks nobody any more */
+/* s2_proto: removed; the follower count (m_num_followers) took its place, in CAiSGoto::Tick too (0x329118 (s2)) */
 
 /* @socom-skeleton stub InvalidateFollowParams__10CZSealBodyFv */
 /* release 0x2f61f0: deviating; source unchanged; the follow flags at +0x460 / +0x461 (CZSealBody's +8 shift) */
@@ -1005,9 +995,6 @@ CZSealBody * CSealCtrlAi::GetFollowMaster(bool head)
 void CZSealBody::InvalidateFollowParams()
 {
 	/* every PreTick: the follow parameters are stale; a seal nobody follows loses its formation and its trail */
-	if (!m_follow_params_are_current)
-		m_MaxFollowerDistance = -1; /* interim (part 8): nobody followed in the last frame: HasFollower's answer for CAiSGoto::Tick */
-
 	if (m_num_followers <= 0)
 	{
 		m_saved_formation_dir_is_valid = 0;
