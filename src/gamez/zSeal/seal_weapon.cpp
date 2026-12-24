@@ -42,7 +42,7 @@ void PointAlongLine(const CPnt3D &, const CPnt3D &, float, CPnt3D &); /* port: z
 static unsigned char MultiplayerMsgStrings[28];
 
 /* @socom-skeleton stub nullAimPoint */
-static int nullAimPoint[3];
+static int nullAimPoint[3]; /* the static initialiser (0x54d874) sets three floats of -9999999.0 (0xcb18967f); nothing reads them there or here */
 
 /* @socom-skeleton stub GetWeaponState__10CZSealBodyCFv */
 /* release 0x2d1c50: deviating; source unchanged; the weapon state at the release's offset */

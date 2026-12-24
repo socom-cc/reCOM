@@ -5414,7 +5414,7 @@ void CSealStats::ScoreKill(const CZSealBody &body)
 			m_order_kills++;
 	}
 
-	/* ELF: neither is tested. Ours has a net game in network games only: without one nothing listens to the valve */
+	/* ELF: neither is tested; CMission::Init always makes a net game, the tests are the port's */
 	if (theMission.m_pNetGame != NULL && theMission.m_pNetGame->m_pTotalKillsValve != NULL)
 		theMission.m_pNetGame->m_pTotalKillsValve->Set(theMission.m_pNetGame->m_pTotalKillsValve->m_value + 1);
 }

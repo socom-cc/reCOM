@@ -7,7 +7,7 @@ Addresses are SOCOM 2's unless tagged.
 | --- | --- | --- |
 | 1 | `zseal.h` (layouts, declarations, numbers); `seal_cfg`, `seal_create`, `seal_ctrl`, `seal_command`, `seal_ik`, `seal_ex`, `seal_handsig`, `seal_squirm`, `seal_aiparams` | written 2026-12-23 |
 | 2 | `seal_body`, `seal_anim`, `seal_dyn` | written and checked 2026-12-23 |
-| 3 | `seal`, `seal_weapon` | written 2026-12-24 |
+| 3 | `seal`, `seal_weapon` | written and checked 2026-12-24 |
 | 4 | `seal_env` | written and checked 2026-12-23 |
 | 5 | `seal_kit` | written and checked 2026-12-23 |
 | 6 | `seal_tasks`, `seal_aifollow` | written and checked 2026-12-23 |
@@ -47,7 +47,6 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
 **Part 4** (`seal_env`): done; what stands in it until others are done is listed in its section.
 
 **Part 5** (`seal_kit`): done; what stands in it until others are done is listed in its section ("Interim").
-- Apps/FTS and zFTS, because of part 3: the types of a compass mark from 8 on move by two (`Interim` of part 3). zFTS: `RequestTurret` (0x23e540), `UpdateLocalTurret` (0x23e550), what `NetworkPlayerCreate` (0x289760) reads. Apps/FTS: `SetLensEffect(1)` (0x4b4a10), the own body in first person, the rest of `CMPExitState::Init` (0x4e3b00).
 
 **Part 6** (`seal_tasks`, `seal_aifollow`): done but for these points, which wait for others (more under "Part 6", "Interim").
 - The general commands `NVG_NOISE` (0x52) and `EXECUTE_ACTION` (0x55, 0x22c950), and the numbers from 0x3b on: zFTS.
@@ -116,7 +115,8 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
   state after the order, which gives every follower the first place of the formation. `m_hold_up` has no reader left.
 - `PreTick` (0x2d13a0) clears the trigger power after a player's throw; until then `TickExplosives` does. `AllowCommand` for the detonator takes TGT_CLAYMORE (18); `SetupDetonator` still gives the item.
 - `TickAimPitch` (0x2cfbc0) sets throttle 3 (0x2cfe3c, 0x2cfedc). The controller's interim members; the slot `PerformCollisionActions` is gone.
-- From part 3: the controller holds its two pickups as pointers (`CurrentPickup` 0x28a0a0, `CurrentPickupSecondary` 0x28a090; ours looks them up by id); `CSealCtrl::PreTick` clears `m_recreated` (0x2d0650); `UseTurret` (0x28b980) has no caller yet.
+- From part 3: the controller holds its two pickups as pointers (`CurrentPickup` 0x28a0a0, `CurrentPickupSecondary` 0x28a090; ours looks them up by id); `CSealCtrl::PreTick` clears `m_recreated` (0x2d0650); `UseTurret` (0x28b980) has no caller yet, nor `DismountTurret` from the action button: `OnActionButton` calls them at 0x2ceb94 and 0x2cebc4.
+- With the first caller of `UseTurret` the interim opacity of `SetCurZoomState` shows: `DismountTurret` calls `SetFade(1, 1, 1)` as the target does, and in first person the player's own body then comes in. End both together (see Apps/FTS, the own body).
 
 **Others, because of part 1**
 - zFTS: `CNodeAction::Open` (0x22d510) reads the action's teams and once-only bit (`m_team_mask`, `m_once` keep the constructor's values until then). `AiOrdersPacketHandler` (0x2332b0) takes a target
@@ -131,6 +131,9 @@ its part; whoever writes the part takes them out. A member that SOCOM 2 has is a
   alone decides. `DecrZoomState` (0x289890), `IncrZoomState` (0x289a40) and `HandleNewZoom` (0x4b4f90) read them too.
 - Apps/FTS, because of part 5: `CHUDBitmapReticule` maps SOCOM 2's reticule numbers 7 and 9 to SOCOM 1's pictures 6 and 8. `HudTick` (0x4d6ae8) is the only reader of the reload timer. `UpdateColor`: the distance is worked out in the
   scope too (0x4d6108 to 0x4d6328; only a blocked reticule skips it), and C4 is coloured by distance < 396 (0x4d6378); ours skips type 5 and asks `IsAlive` only.
+- Apps/FTS and zFTS, because of part 3: the types of a compass mark from 8 on move by two (`Interim` of part 3). zFTS: `RequestTurret` (0x23e540), `UpdateLocalTurret` (0x23e550), what `NetworkPlayerCreate` (0x289760) reads. Apps/FTS: `SetLensEffect(1)` (0x4b4a10), the own body in first person, the rest of `CMPExitState::Init` (0x4e3b00).
+- Apps/FTS, from part 3's check: `CameraZoom::HandleNewZoom` calls `UpdateTurretScope` (0x288510, at 0x4b5130), which nobody calls in ours. The second loop of `CMPExitState::Init` (0x4e40f0) leaves the seals' statistics alone; ours resets them.
+- Respawn by the button (0x2cdd70) also wants the dead player's node at opacity 0 (0x2cdee4, the node's +0x9c). Nothing in ours fades a dead player; who does it in the target is not settled (0x212ac0, 0x2d0cb0, 0x2d0d14 write that member).
 
 # Part 1: layouts, declarations, shared numbers, and nine files
 
@@ -351,7 +354,10 @@ Where the port differs: `RandomDeathAnim` tests the fallback lists for an entry;
 
 # Part 3: a character's frame (`seal`, `seal_weapon`)
 
-Second agent (part 3): pending.
+Second agent (part 3, 2026-12-24): no fault. One gap in the tests, closed: the sequences of whole frames below have a stand-in for `ComputeNextPosition` (0x290f30), because `Tick` calls it through the table of virtual functions; with the
+real one in its place, 200 and 250 worlds (18509 calls), and 580 worlds with a respawn over the same memory filled with two patterns, no difference but rounding. Read whole beside the target and equal: the constructor and destructor,
+the six tasks, `ComputeNextPosition`, `CollideSeals`, `ResolveCollision`, `OnDeath`, the turret's three, `SetFade`, the remote state, the statistics, the aim, all forced edits outside, the static initialisers. Not compared: what the stand-ins
+replace; the 156 instructions that never ran, as a list. What it found for later parts stands in the lists above.
 
 Map rows of the two files: 104 deviating functions, 41 new, 6 exact, 12 removed, and their data. Every deviating and new function was read in the instructions of `s2_proto.elf`. Ghidra read-only.
 
@@ -470,7 +476,7 @@ No marks unless said; behaviour as before unless said.
     and +0x484, `root_up` 0x5be1c0). The functions with many of them (`PostComputeNextPosition`, `HandleWeaponIntersect`, `CollideSeals`, `CollidePlayers`, `ResolveCollision`, `ComputeNextPosition`, `TestTraverse`, `IsStanceBlocked`, `GetBackIntersectPoints`, `PostPostTick`, `SetWeaponState`, the compass
     functions, the destructor) were read once more side by side with the target: they agree.
 - One fault of this part's first version, found by the sequences: `PrePostTick` asked for one of the two words of an AI's wall chords, not both, and nothing had set the second one (`InitAiBrain`, 0x2b06f0): no AI would have looked for a wall.
-- Stand-ins on both sides, so not tested: the altitude queue's intersections (`CWorld`, `DiIntersect`), the sounds, the kit, the controller, the anims' own functions, the camera, the valves' callbacks, the AI map; `CZTurretState`'s two and `SetLensEffect` are asked by the target alone and left out of the comparison.
+- Stand-ins on both sides, so not tested: the altitude queue's intersections (`CWorld`, `DiIntersect`), the sounds, the kit, the controller, the anims' own functions, the camera, the valves' callbacks, the AI map, and in the sequences `ComputeNextPosition` (see the second agent's line); `CZTurretState`'s two and `SetLensEffect` are asked by the target alone and left out of the comparison.
 - Only read: the static initialisers (0x54bf00, 0x54d830), the instances of the library's templates, `st_core.cpp`, `st_mpexit.cpp`, `fts_mission.cpp`, `fts_net_bomb.cpp`.
 
 ## Open points
