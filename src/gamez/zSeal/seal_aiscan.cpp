@@ -211,6 +211,27 @@ bool CSealCtrl::SetLookPosW(AI_LOOK look, const CPnt3D *pos)
 	return true;
 }
 
+/* s2_proto 0x334840: new; a look at an entity: at the point it is aimed at by (GetTargetPosW), as SetLookPosW takes one */
+bool CSealCtrl::SetLookTarget(AI_LOOK look, CEntity *entity)
+{
+	if ((s8)look < (s8)m_look_mode)
+		return false;
+
+	if (entity == NULL)
+		return true; /* ELF quirk (0x334870 (s2)): nothing is looked at, but the answer is yes */
+
+	CPnt3D pos;
+	const CPnt3D *at = entity->GetTargetPosW(&pos);
+
+	if ((s8)look < (s8)m_look_mode)
+		return false;
+
+	m_look_data = *at;
+	m_look_type = LOOK_POSW;
+	SetDefaultLookParams(look); /* a second argument in SOCOM 2 (part 8): whether the type of the look has changed */
+	return true;
+}
+
 /* @socom-skeleton stub SetLookDirW__9CSealCtrlF7AI_LOOKPC6CPnt3Db */
 bool CSealCtrl::SetLookDirW(AI_LOOK look, const CPnt3D *dir, bool normalized)
 {

@@ -123,20 +123,121 @@
 #include "gamez/zValve/zvalve.h" /* VALVE_CMD_DATA (CTValve) */
 #include "gamez/zEntity/zentity.h" /* CEntity::m_list (CTLookAt) */
 #include "gamez/zFTS/zfts.h" /* ParseTeamBlock (CTInView) */
+#include "gamez/zFTS/fts_action.h" /* CNodeAction::m_actions */
+#include "gamez/zVehicle/zvehicle.h" /* CVehicleRdrEntry, CTurret */
 /* @socom-skeleton decl forward */
 class TASK_SELECT;
 struct _zanim_cmd_hdr;
 /* @socom-skeleton end forward */
 
 /* @socom-skeleton stub ai_cmdid */
+/* s2_proto 0x5bf1f0: deviating; in .bss */
 unsigned char ai_cmdid[24] = {0};
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
+/* s2_proto 0x5bf1d0: deviating; the header's string table, a CSTable for 1024 bytes */
 static unsigned char MultiplayerMsgStrings[28];
 
 /* Task command records. DWARF has TASK_HDR and TASK_SELECT only; these layouts come from
  * the handlers that read them and the member names are invented. */
-struct TASK_MOVE : public TASK_HDR /* ai::MOVE and ai::DOOR (Begin 0x2b9c90) */
+/* A task's entity by name: the name as a number of the anim until the first tick, then the entity's id. In line in
+ * every function of SOCOM 2 that has one; the names are invented */
+struct TASK_ENTITY
+{
+	u16 m_mode; /* +0x0: 0 none, 1 by its name, 2 by its id */
+	u16 m_name; /* +0x2: CZAnim::AddName */
+	u32 m_id;   /* +0x4: CEntity::invalidId when no entity had the name: it is asked once */
+
+	void Set(const char *name)
+	{
+		m_name = 0;
+		m_id = (u32)CEntity::invalidId;
+		m_mode = 0;
+
+		if (name != NULL && ZAnim.m_CurAnim != NULL)
+		{
+			m_name = ZAnim.m_CurAnim->AddName(name);
+			m_mode = 1;
+		}
+	}
+
+	CEntity *Get()
+	{
+		if (m_mode == 1)
+		{
+			CEntity *e = CEntity::m_list.GetEntity(ZAnim.m_CurAnim != NULL ? ZAnim.m_CurAnim->GetName(m_name) : NULL);
+			m_id = e != NULL ? e->m_id : (u32)CEntity::invalidId;
+			m_mode = 2;
+			return e;
+		}
+
+		return m_mode == 2 ? CEntity::m_list.GetEntityById(m_id) : NULL;
+	}
+};
+
+struct TASK_CREATE : public TASK_HDR /* ai::CREATE (Parse 0x313120 (s2), 372 bytes) */
+{
+	TASK_ENTITY m_entity;       /* +0x08 the seal to destroy: nothing sets it */
+	u32 m_flags;                /* +0x10 1 "create", 2 "destroy" */
+	CVehicleRdrEntry m_vehicle; /* +0x14 the vehicle to load: nothing fills it */
+};
+
+struct TASK_GROUP : public TASK_HDR /* ai::GROUP (Parse 0x30f620, Begin 0x30f040 (s2)) */
+{
+	u8 m_members;        /* +0x08 the names in m_data */
+	u8 m_entries;        /* +0x09 */
+	u8 m_positions : 1;  /* +0x0a a location for each member follows the names */
+	u8 m_teleport : 1;
+	u8 m_unused : 6;
+	f32 m_radius;        /* +0x0c 10, read by nothing. guess: the name, by the group's */
+	CAiMapLoc m_loc;     /* +0x10 "origin" */
+	u32 m_group;         /* +0x14 the running group's id */
+	u8 m_data[4];        /* +0x18 the names, the locations, then each entry: its count of actions and those */
+};
+
+struct TASK_TURRET : public TASK_HDR /* ai::TURRET (Parse 0x304da0 (s2), 24 bytes) */
+{
+	u32 m_flags;          /* +0x08 1 "has_target", 2 "is_active", 4 "set_active" */
+	u32 m_value;          /* +0x0c "set_active"'s */
+	TASK_ENTITY m_entity; /* +0x10 */
+};
+
+struct TASK_INSTATE : public TASK_HDR /* ai::INSTATE (Parse 0x30e540 (s2), 20 bytes) */
+{
+	u32 m_state : 31;     /* +0x08 AI_STATE */
+	u32 m_anywhere : 1;   /* "stack": anywhere on the stack, else only on top */
+	TASK_ENTITY m_entity; /* +0x0c */
+};
+
+struct TASK_INVIEW : public TASK_HDR /* ai::INVIEW (Parse 0x30e090 (s2), 32 bytes) */
+{
+	u32 m_item;           /* +0x08 the EQUIP_ITEM the viewer must use, 0 any */
+	u32 m_teams;          /* +0x0c a target of one of these teams, 0: the one named */
+	TASK_ENTITY m_viewer; /* +0x10 */
+	TASK_ENTITY m_target; /* +0x18 */
+};
+
+struct TASK_RANGE : public TASK_HDR /* ai::INRANGE (Parse 0x305b40 (s2), 20 bytes) */
+{
+	f32 m_range;          /* +0x08 squared */
+	TASK_ENTITY m_entity; /* +0x0c */
+};
+
+struct TASK_REGION : public TASK_HDR /* ai::INREGION (Parse 0x305720 (s2), 28 bytes) */
+{
+	enum REGION_MODE { REGION_NONE, REGION_ENTITY, REGION_TEAM, REGION_WEAPON, REGION_NODE };
+	CAiMapLoc m_loc;          /* +0x08 the region's place */
+	CAiMap::region *m_region; /* +0x0c */
+	union                     /* +0x10 by m_mode */
+	{
+		TASK_ENTITY m_entity;
+		u32 m_what;           /* the team bits, the weapon's id or the node's argument */
+	};
+	u8 m_cookie;              /* +0x18 AiMaps' at the region's look-up */
+	u8 m_mode;                /* +0x19 REGION_MODE */
+};
+
+struct TASK_MOVE : public TASK_HDR /* ai::MOVE (Begin 0x2b9c90) */
 {
 	CPnt3D m_pos;    /* +0x08 the rdr's ofs / pos */
 	CPnt3D m_dir;    /* +0x14 a facing in the target seal's space (mode 4) */
@@ -154,19 +255,11 @@ struct TASK_FIREMODE : public TASK_HDR /* ai::FIREMODE (Parse 0x2bd3a0, Begin 0x
 	u8 m_trigger;      /* +0x18 bit 0: a trigger timing was given */
 };
 
-struct TASK_ACTION : public TASK_HDR /* ai::ACTION (Parse 0x2be520, 16 bytes) */
+struct TASK_MAP : public TASK_HDR /* ai::MAP (Parse 0x30c530 (s2), 20 bytes) */
 {
-	s32 m_valve;            /* +0x08 the anim's valve index ("action", CZAnim::AddValve) */
-	u16 m_state;            /* +0x0c the valve value wanted ("state", 1 default) */
-	u8 m_auto_return : 1;   /* +0x0e "auto_return" */
-	u8 m_unk_0e : 7;
-};
-
-struct TASK_MAP : public TASK_HDR /* ai::MAP (Parse 0x2ba8a0, 20 bytes) */
-{
-	u8 m_mode;       /* +0x08: 1 clear_action, 2 set a region's type */
-	u32 m_type;      /* +0x0c the region type ("set_type", CAiMap::region::GetTypeName) */
-	CAiMapLoc m_loc; /* +0x10 the region ("region" "name") */
+	u8 m_mode;       /* +0x08: 1 clear_action, 2 set a region's type; a line's: 3 shown or not, 4 its type, 5 its id */
+	u32 m_type;      /* +0x0c the value: the region type ("set_type", regionTypeName), the line's */
+	CAiMapLoc m_loc; /* +0x10 the region ("region" "name") or the line's first cell */
 };
 
 struct TASK_PAINT : public TASK_HDR /* ai::PAINT (Parse 0x2b98d0, 20 bytes) */
@@ -176,13 +269,6 @@ struct TASK_PAINT : public TASK_HDR /* ai::PAINT (Parse 0x2b98d0, 20 bytes) */
 	u16 m_value;     /* +0x10 the soil / boundary / region type */
 	u8 m_mode;       /* +0x12: 1 soil, 2 boundary, 3 region type */
 	u8 m_unk_13;
-};
-
-struct TASK_SPECIAL : public TASK_HDR /* ai::SPECIAL (Parse 0x2b6450, 12 bytes) */
-{
-	u8 m_index;      /* +0x08 the anim argument command running (from 1) */
-	u8 m_phase : 4;  /* +0x09: 0 begin, 1 tick, 2 end */
-	u8 m_unk_09 : 4;
 };
 
 struct TASK_FIREWEAPON : public TASK_HDR /* ai::FIREWEAPON (Parse 0x2bd060, 44 bytes) */
@@ -197,30 +283,33 @@ struct TASK_FIREWEAPON : public TASK_HDR /* ai::FIREWEAPON (Parse 0x2bd060, 44 b
 	CPnt3D m_pos;       /* +0x14 */
 };
 
-struct TASK_PLAY : public TASK_HDR /* ai::ANIMATE (Tick 0x2b7640) */
+struct TASK_PLAY : public TASK_HDR /* ai::ANIMATE (Create 0x309d30, Tick 0x308ef0 (s2), 52 bytes and the anims behind the first) */
 {
 	Rfloat m_prewait;      /* +0x08 */
 	Rfloat m_postwait;     /* +0x10 */
-	f32 m_pre_timer;       /* +0x18 Begin: the prewait drawn; negative once the anim started */
-	f32 m_post_timer;      /* +0x1c Begin: the postwait drawn; done when negative */
-	/* +0x20: release: one word of bits (was a halfword: bit 0, 8 bits of count, 7 unused) */
-	u32 m_keep_state : 1;  /* bit 0: End leaves the seal's desired state alone; release: the tag "skip_end" sets it (Parse 0x2c9950 (release)) */
-	u32 m_count : 8;       /* bits 1-8 */
-	u32 m_stance : 8;      /* release: new member; bits 9-16: the stance the anim is pushed in ("stance", get_stance 0-2), 11 none: the seal's state (Create 0x2c9b40, Tick 0x2c92e8 (release)). name: the user's decision, row M173 */
-	u32 m_unknown : 15;
-	s32 m_anims[1];        /* +0x24 m_count anim types, one picked at random */
+	f32 m_pre_timer;       /* +0x18 Begin: the prewait drawn */
+	f32 m_post_timer;      /* +0x1c Begin: the postwait drawn */
+	u8 m_count;            /* +0x20 */
+	u8 m_stance;           /* +0x21 the stance the anim is pushed in, 11: the seal's state; nothing writes it. name: the user's decision, row M173 */
+	u8 m_phase;            /* +0x22 0 prewait, 1 start, 3 postwait, 4 the anim runs ("blocking"); Create and Parse write the stance here */
+	u8 m_keep_state : 1;   /* +0x23 bit 0: End leaves the seal's desired state alone ("skip_end") */
+	u8 m_blocking : 1;     /* bit 1 "blocking" */
+	u8 m_unused : 6;
+	TASK_ENTITY m_entity;  /* +0x24 */
+	s32 m_type;            /* +0x2c the anim type started, -1 none */
+	s32 m_anims[1];        /* +0x30 m_count anim types, one picked at random */
 };
 
-struct TASK_SIGNAL : public TASK_HDR /* ai::SIGNAL (Tick 0x2b6c50) */
+struct TASK_SIGNAL : public TASK_HDR /* ai::SIGNAL (Parse 0x307cb0 (s2)) */
 {
-	u8 m_signal;      /* +0x08 AI_SIGNAL */
-	char m_entity[1]; /* +0x0c the entity to signal instead of the select's seal ("" for none) */
+	u32 m_signal;         /* +0x08 AI_SIGNAL */
+	TASK_ENTITY m_entity; /* +0x0c the entity to signal instead of the select's seal */
 };
 
-struct TASK_COMM : public TASK_HDR /* ai::COMM (Parse 0x2be230, 16 bytes) */
+struct TASK_COMM : public TASK_HDR /* ai::COMM (Parse 0x313490 (s2), 16 bytes) */
 {
-	s32 m_team; /* +0x08 the team's bit number (rdr "team", -1 default) */
-	u16 m_cmd;  /* +0x0c FT_COMMAND (rdr "cmd", CSealCtrl::GetCommandId) */
+	u32 m_team; /* +0x08 the team's bit number */
+	u32 m_cmd;  /* +0x0c FT_COMMAND (rdr "cmd", CSealCtrl::GetCommandId) */
 };
 
 struct TASK_DEBUG : public TASK_HDR /* ai::DEBUG (Parse 0x2bdc90) */
@@ -235,14 +324,16 @@ struct TASK_HOLD : public TASK_HDR /* ai::HOLD (Parse 0x2bc030) */
 	f32 m_timer;   /* +0x10 Begin: the time drawn */
 };
 
-struct TASK_PARAM : public TASK_HDR /* ai::PARAM (Parse 0x2b93d0) */
+struct TASK_PARAM : public TASK_HDR /* ai::PARAM (Parse 0x30ad50 (s2), 24 bytes) */
 {
-	u16 m_param;     /* +0x08 get_param 0x2b96a0: 1 courage, 2 health, 3 speed, 4 accuracy,
-	                  * 5 sleep, 6 stance, 7 aware, 8 aware_decay, 9 inside, 10 outside,
-	                  * 11 weapon_up, 12 spray, 13 docorpse; the release: 14 deepsleeper */
-	u16 m_op;        /* +0x0a CValve::ParseOperator: "=" (OP_EQUAL, SOCOM 2: 11, was 7) assigns, 0..6 compare (Tick) */
-	f32 m_value;     /* +0x0c */
-	char m_entity[4]; /* +0x10 the seal entity to use instead of the select's ("" none) */
+	u16 m_param;          /* +0x08 the number of the name in get_param */
+	u16 m_op;             /* +0x0a CValve::ParseOperator: "=" (OP_EQUAL, SOCOM 2: 11, was 7) assigns, 1..6 compare (Tick) */
+	union                 /* +0x0c by the parameter */
+	{
+		f32 m_value;
+		s32 m_int;        /* a whole number, a flag, the stance, the role, a region's packed place */
+	};
+	TASK_ENTITY m_entity; /* +0x10 the seal to use instead of the select's */
 };
 
 struct TASK_STANCE : public TASK_HDR /* ai::STANCE (Parse 0x2b6010) */
@@ -262,19 +353,19 @@ struct TASK_SETMODE : public TASK_HDR /* ai::SETMODE (Parse 0x2b73a0) */
 	u32 m_unused : 14;
 };
 
-struct TASK_SETANIMSET : public TASK_HDR /* ai::SETANIMSET (Parse 0x2b7130) */
+struct TASK_SETANIMSET : public TASK_HDR /* ai::SETANIMSET (Parse 0x308380 (s2), 24 bytes) */
 {
-	u8 m_default : 1; /* +0x08: it becomes the seal's default set too */
-	u8 m_unused : 7;
-	char m_name[4];   /* +0x0c the anim set's name */
+	u32 m_flags;          /* +0x08 2 one of the seal's bored sets, 4 "default": it becomes the seal's default set too */
+	u16 m_name;           /* +0x0c the anim set's name (CZAnim::AddName), 0xffff none */
+	TASK_ENTITY m_entity; /* +0x10 */
 };
 
 struct TASK_MACRO : public TASK_HDR /* ai::MACRO (Parse 0x2bacd0) */
 {
-	CZAnim *m_anim;    /* +0x08 Begin: the anim of that name */
-	u8 m_blocking : 1; /* +0x0c (not read by the handlers: a macro always covers the script) */
-	u8 m_unused : 7;
-	char m_name[4];    /* +0x10 the anim's name */
+	CZAnim *m_anim;     /* +0x08 Begin: the anim of that name */
+	u32 m_blocking : 1; /* +0x0c (not read by the handlers: a macro always covers the script) */
+	u32 m_unused : 31;
+	char m_name[4];     /* +0x10 the anim's name */
 };
 
 struct TASK_PURSUE : public TASK_HDR /* ai::PURSUE (Parse 0x2b81a0) */
@@ -296,30 +387,32 @@ struct TASK_EVENT : public TASK_HDR /* ai::EVENT (Parse 0x2bd860, 36 bytes) */
 	u8 m_unused : 4;
 };
 
-struct TASK_GOTO : public TASK_HDR /* ai::GOTO (Begin 0x2bc300, Parse 0x2bc4f0) */
+struct TASK_GOTO : public TASK_HDR /* ai::GOTO (Begin 0x310dd0, Parse 0x3114e0 (s2)) */
 {
 	f32 m_speed;          /* +0x08 the AI's speed (0..1) */
 	u16 m_wait : 1;       /* +0x0c the script waits for the arrival */
-	u16 m_armed : 1;      /* Begin routes only when set; it clears it, End sets it on arrival */
+	u16 m_armed : 1;      /* Begin routes only when set; End sets it */
 	u16 m_count : 8;      /* the locations */
 	u16 m_unused : 4;
 	u16 m_waypoints : 1;  /* bit 14: a route through all of them, else one picked at random */
 	u16 m_random : 1;     /* bit 15: a random spot of each location's region */
+	u8 m_teleport : 1;    /* +0x0e "teleport" */
+	u8 m_unk_0e : 7;
 	u32 m_locs[1];        /* +0x10 m_count locations, map id << 26 | x << 13 | y */
 };
 
-struct TASK_LOOKAT : public TASK_HDR /* ai::LOOKAT (Tick 0x2badf0, Begin 0x2bb0b0) */
+struct TASK_LOOKAT : public TASK_HDR /* ai::LOOKAT (Create 0x30d960, Tick 0x30cf20 (s2)) */
 {
+	enum LOOK_STATE { LOOK_TIMED = 1, LOOK_SET = 4 }; /* m_state; its bit 2 ("wait", with LOOK_TIMED) is read by nothing */
 	Rfloat m_time;    /* +0x08 how long (min, range; -1: until the next look) */
 	f32 m_timer;      /* +0x10 Begin: the time drawn */
 	f32 m_rate;       /* +0x14 the turn rate */
-	u8 m_mode : 4;    /* +0x18: 1 a point, 2 an entity, 3 nothing, 4 an AI map direction */
-	u8 m_unused : 4;
-	u8 m_pad[2];
-	u8 m_dir;         /* +0x1b CAiMap::DIR (mode 4) */
+	u32 m_mode : 4;   /* +0x18: 1 a point, 2 an entity, 3 an AI map direction */
+	u32 m_state : 4;
+	u32 m_flags : 16; /* CSealCtrl::SetLookFlags' ("flags", get_lookat) */
+	u32 m_dir : 8;    /* CAiMap::DIR (mode 3) */
 	CPnt3D m_pos;     /* +0x1c (mode 1) */
-	s32 m_entity;     /* +0x28 the entity's id: -1 none, -3 not looked up yet (by m_name) */
-	char m_name[4];   /* +0x2c the entity's name ("player": the first entity) */
+	TASK_ENTITY m_entity; /* +0x28 (mode 2) */
 };
 
 struct TASK_WAIT : public TASK_HDR /* ai::WAIT (Begin 0x2b4230, Tick 0x2b4030) */
@@ -334,14 +427,16 @@ struct TASK_VALVE : public TASK_HDR /* ai::VALVE (Tick 0x2b4450) */
 	u8 m_which;           /* +0x14 SEAL_VALVE: the AI's own valve */
 };
 
-struct TASK_STATE : public TASK_HDR /* ai::STATE (Tick 0x2b5820) */
+struct TASK_STATE : public TASK_HDR /* ai::STATE (Parse 0x306510, Tick 0x305d90 (s2)) */
 {
-	u8 m_state;       /* +0x08 AI_STATE */
-	u32 m_flags;      /* +0x0c RUSH: or'd into the state's flags */
-	f32 m_unused;     /* +0x10 */
-	f32 m_time;       /* +0x14 RUSH */
-	CPnt3D m_offset;  /* +0x18 FOLLOW: the offset; RUSH: +0x18 the range */
-	char m_names[4];  /* +0x24 the entity name */
+	u16 m_state;          /* +0x08 AI_STATE */
+	u16 m_op;             /* +0x0a 0 "push", 1 "popif", 2 "popto", 3 "pop" */
+	TASK_ENTITY m_entity; /* +0x0c "ai": the seal to use instead of the select's */
+	u32 m_flags;          /* +0x14 RUSH: or'd into the state's flags; ACTION: the valve value wanted */
+	u32 m_unused;         /* +0x18 */
+	f32 m_time;           /* +0x1c RUSH, USEVEHICLE */
+	CPnt3D m_offset;      /* +0x20 FOLLOW: the offset; RUSH: x the range */
+	char m_names[4];      /* +0x2c the entity's or the action's name */
 };
 
 
@@ -355,10 +450,10 @@ static CAiMapLoc task_loc(u32 word)
 	return loc;
 }
 
-/* 0x2b4190: the index-th command argument of that command type of the running anim (the
- * select tasks: the AI's own, or the one CNodeAction::ExecuteAction passes for the seal
- * that uses an action); NULL when there is none */
-_zanim_cmd_hdr *taskFindParam(unsigned int type, int index)
+/* The seal of a task's select argument, in line in every handler of the target: the index-th SELECT record (ai_cmdid+8) of
+ * the running anim's arguments (the AI's own, or the one CNodeAction::ExecuteAction passes for the seal that uses an
+ * action); NULL when there is none. SOCOM 1 had the search as a function, 0x2c59d0 (release) */
+static CZSealBody *taskSeal(u32 index)
 {
 	CZAnimArgList *args = ZAnim.m_CurAnim->m_arg_list;
 
@@ -372,17 +467,71 @@ _zanim_cmd_hdr *taskFindParam(unsigned int type, int index)
 		if (cmd == NULL)
 			return NULL;
 
-		if (cmd->data_type == type && index-- == 0)
-			return cmd;
+		if (cmd->data_type == *(u16 *)&ai_cmdid[8] && index-- == 0)
+			return reinterpret_cast<TASK_SELECT *>(cmd)->m_seal;
 	}
 }
 
-/* the seal of a task's select argument (inline in every handler of the ELF:
- * taskFindParam(ai_cmdid+8, the task's m_seal_index)->m_seal) */
-static CZSealBody *taskSeal(u32 index)
+/* these too are in line in the target's handlers */
+static CZSealBody *asSeal(CEntity *e)
 {
-	TASK_SELECT *select = reinterpret_cast<TASK_SELECT *>(taskFindParam(*(u16 *)&ai_cmdid[8], index));
-	return select != NULL ? select->m_seal : NULL;
+	return e != NULL && (u8)e->m_type == CEntity::ENT_TYPE_SEAL ? static_cast<CZSealBody *>(e) : NULL;
+}
+
+static CSealCtrl *taskCtrl(CZSealBody *seal)
+{
+	return seal != NULL ? static_cast<CSealCtrl *>(seal->m_control) : NULL;
+}
+
+static CSealCtrlAi *taskAi(CSealCtrl *ctrl)
+{
+	return ctrl != NULL ? ctrl->GetSealCtrlAi() : NULL;
+}
+
+/* a task with an entity of its own is about that one, also when there is no such seal */
+static void taskEntity(TASK_ENTITY &entity, CZSealBody *&seal, CSealCtrl *&ctrl, CSealCtrlAi *&ai)
+{
+	if (entity.m_mode == 0)
+		return;
+
+	seal = asSeal(entity.Get());
+	ctrl = taskCtrl(seal);
+	ai = taskAi(ctrl);
+}
+
+/* the values of a command or of one of its tags (_zrdr::GetArraySize, Get, GetInt ... in line; each stands NULL) */
+static s32 zrdrCount(const _zrdr *reader)
+{
+	return reader != NULL && reader->type == ZRDR_ARRAY ? (s32)reader->length : 0;
+}
+
+static const _zrdr *zrdrItem(const _zrdr *reader, s32 index)
+{
+	return (u32)index < (u32)zrdrCount(reader) ? &reader->array[index] : NULL;
+}
+
+static const char *zrdrText(const _zrdr *reader, s32 index)
+{
+	const _zrdr *v = zrdrItem(reader, index);
+	return v != NULL && v->type == ZRDR_STRING ? v->string : NULL;
+}
+
+static f32 zrdrReal(const _zrdr *reader, s32 index)
+{
+	const _zrdr *v = zrdrItem(reader, index);
+	return v != NULL ? v->GetFloat() : 0.0f;
+}
+
+static s32 zrdrInt(const _zrdr *reader, s32 index)
+{
+	const _zrdr *v = zrdrItem(reader, index);
+	return v == NULL ? 0 : v->type == ZRDR_INTEGER ? v->integer : v->type == ZRDR_REAL ? (s32)v->real : 0;
+}
+
+/* the room a text gets at a record's end */
+static u32 taskNameSize(const char *text)
+{
+	return text != NULL ? (strlen(text) + 3) & ~3u : 0;
 }
 
 /* port: file-local for the Parse functions' inline header set-up: a zeroed record of that
@@ -390,14 +539,40 @@ static CZSealBody *taskSeal(u32 index)
  * word) and its size in the header */
 static _zanim_cmd_hdr *task_alloc(u32 size, u16 type)
 {
-	_zanim_cmd_hdr *hdr = (_zanim_cmd_hdr *)_calloc(size, 1, "seal_tasks.cpp", 27);
+	_zanim_cmd_hdr *hdr = (_zanim_cmd_hdr *)_calloc(size, 1, "seal_tasks.cpp", 135);
 	hdr->data_size = size;
 	hdr->data_type = type;
 	return hdr;
 }
 
-/* CAiMap::region::GetTypeName 0x2b9aa0 (this unit; jump table 0x4548d0): a region type's
-   name. port: file-local (zai.h declares no GetTypeName) */
+/* a record of ai::STATE (in line in its Parse) */
+static TASK_STATE *taskState(u8 state, u16 op, const char *name)
+{
+	TASK_STATE *task = (TASK_STATE *)task_alloc(taskNameSize(name) + 48, *(u16 *)&ai_cmdid[0]);
+	task->m_state = state;
+	task->m_op = op;
+
+	if (name != NULL)
+		strcpy(task->m_names, name);
+
+	return task;
+}
+
+/* interim (zFTS): CNodeAction::GetActionByName 0x22d450 (s2): the node action whose valve has the name */
+static CNodeAction *actionByName(const char *name)
+{
+	for (CNodeAction::Container::iterator it = CNodeAction::m_actions.begin(); it != CNodeAction::m_actions.end(); ++it)
+	{
+		CNodeAction *action = *it;
+
+		if (action != NULL && action->m_valve != NULL && strcmp(action->m_valve->m_name, name) == 0)
+			return action;
+	}
+
+	return NULL;
+}
+
+/* a region type's name (in line in CTMap and CTPaint; SOCOM 1 had it as a function, 0x2cb260 (release)) */
 static const char *regionTypeName(u8 type)
 {
 	static const char *const names[7] = { "DEFAULT", "EXTRACT_ZONE", "SAFE_HOUSE", "WORM_HOLE", "ROUTER", "HUD_VISIBLE", "GUARD" };
@@ -405,20 +580,22 @@ static const char *regionTypeName(u8 type)
 }
 
 /* @socom-skeleton body RegisterCommands__11CSealCtrlAiFv */
+/* s2_proto 0x313570: deviating; 34 commands in this order (a compiled script holds a command's number): CREATE, DRAIN, GROUP and TURRET are new, ACTION, DOOR and SPECIAL gone, LOOKAT has an End */
 bool CSealCtrlAi::RegisterCommands()
 {
-	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::ACTION", CTAction::Parse, NULL, CTAction::Tick, NULL);
 	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::COMM", CTComm::Parse, NULL, CTComm::Tick, NULL);
+	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::CREATE", CTCreate::Parse, NULL, CTCreate::Tick, NULL);
 	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::DEBUG", CTDebug::Parse, NULL, CTDebug::Tick, NULL);
-	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::DOOR", CTDoor::Parse, CTDoor::Begin, CTDoor::Tick, CTDoor::End);
+	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::DRAIN", CTDrain::Parse, CTDrain::Begin, CTDoor::Tick, CTDoor::End);
 	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::EVENT", CTEvent::Parse, CTEvent::Begin, CTEvent::Tick, NULL);
 	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::FIREMODE", CTFireMode::Parse, CTFireMode::Begin, CTFireMode::Tick, NULL);
 	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::FIREWEAPON", CTFireWeapon::Parse, CTFireWeapon::Begin, CTFireWeapon::Tick, NULL);
 	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::GOTO", CTGoto::Parse, CTGoto::Begin, CTGoto::Tick, CTGoto::End);
+	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::GROUP", CTGroup::Parse, CTGroup::Begin, CTGroup::Tick, CTGroup::End);
 	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::HOLD", CTHold::Parse, CTHold::Begin, CTHold::Tick, CTHold::End);
 	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::INSTATE", CTInState::Parse, NULL, CTInState::Tick, NULL);
 	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::INVIEW", CTInView::Parse, NULL, CTInView::Tick, NULL);
-	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::LOOKAT", CTLookAt::Parse, CTLookAt::Begin, CTLookAt::Tick, NULL);
+	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::LOOKAT", CTLookAt::Parse, CTLookAt::Begin, CTLookAt::Tick, CTLookAt::End);
 	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::MACRO", CTMacro::Parse, CTMacro::Begin, CTMacro::Tick, NULL);
 	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::MAP", CTMap::Parse, NULL, CTMap::Tick, NULL);
 	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::MOVE", CTMove::Parse, CTMove::Begin, CTMove::Tick, CTMove::End);
@@ -428,9 +605,8 @@ bool CSealCtrlAi::RegisterCommands()
 	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::ANIMATE", CTPlay::Parse, CTPlay::Begin, CTPlay::Tick, CTPlay::End);
 	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::INRANGE", CTRange::Parse, NULL, CTRange::Tick, NULL);
 	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::INREGION", CTRegion::Parse, NULL, CTRegion::Tick, NULL);
-	/* 0x2beb5c: ai_cmdid+8 is ai::SELECT's command type (taskFindParam's key, CTSelect::Create)
-	 * and +0xc ai::SPECIAL's; every other id is stored in the first word (sw, 0x2be680...), so
-	 * it ends as ai::WAIT's (the Parse functions' header type) */
+	/* 0x2beb5c: ai_cmdid+8 is ai::SELECT's command type (taskSeal's key, CTSelect::Create); every other id is stored in the
+	 * first word, so it ends as ai::WAIT's (the Parse functions' header type) */
 	*(u16 *)&ai_cmdid[8] = ZAnim.AddCmd("ai::SELECT", CTSelect::Parse, NULL, CTSelect::Tick, NULL);
 	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::SETMODE", CTSetMode::Parse, NULL, CTSetMode::Tick, NULL);
 	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::SETANIMSET", CTSetAnimSet::Parse, NULL, CTSetAnimSet::Tick, NULL);
@@ -439,8 +615,8 @@ bool CSealCtrlAi::RegisterCommands()
 	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::STANCE", CTStance::Parse, CTStance::Begin, CTStance::Tick, CTStance::End);
 	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::STATE", CTState::Parse, NULL, CTState::Tick, NULL);
 	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::STOPALL", CTStopAll::Parse, NULL, CTStopAll::Tick, NULL);
-	*(u16 *)&ai_cmdid[12] = ZAnim.AddCmd("ai::SPECIAL", CTSpecial::Parse, CTSpecial::Begin, CTSpecial::Tick, CTSpecial::End);
 	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::TEAM", CTTeam::Parse, NULL, CTTeam::Tick, NULL);
+	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::TURRET", CTTurret::Parse, NULL, CTTurret::Tick, NULL);
 	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::VALVE", CTValve::Parse, NULL, CTValve::Tick, NULL);
 	*(u32 *)&ai_cmdid[0] = ZAnim.AddCmd("ai::WAIT", CTWait::Parse, CTWait::Begin, CTWait::Tick, NULL); /* 0x2bedb8: Tick__6CTWait (was CTValve::Tick) */
 
@@ -448,93 +624,41 @@ bool CSealCtrlAi::RegisterCommands()
 }
 
 /* @socom-skeleton body Parse__8CTActionFP5_zrdr */
-_zanim_cmd_hdr* CTAction::Parse(_zrdr* reader)
-{
-	/* 0x2be520 (written, untested): "action" (a valve of the anim being loaded), "state"
-	 * (the value wanted, 0xffff when not given), "auto_return"; no action: no record */
-	u32 state = 0xffff;
-	bool autoReturn = false;
-	char *action = zrdr_findstring(reader, "action");
-	zrdr_finduint(reader, "state", &state, 1);
-	zrdr_findbool(reader, "auto_return", &autoReturn);
-
-	if (action == NULL)
-		return NULL;
-
-	TASK_ACTION *task = (TASK_ACTION *)task_alloc(16, *(u16 *)&ai_cmdid[0]);
-	task->m_valve = ZAnim.m_CurAnim->AddValve(action);
-	task->m_state = (u16)state;
-	task->m_auto_return = autoReturn ? 1 : 0;
-	return (_zanim_cmd_hdr *)task;
-}
+/* s2_proto: removed; ai::ACTION is gone: ai::STATE "push" "action" names the node action by its valve (CTState::Tick 0x305d90) */
 
 /* @socom-skeleton body Tick__8CTActionFP14_zanim_cmd_hdrPf */
 /* release 0x2cfa80: deviating; both PushAiState calls pass false; the states at the release's offsets */
-bool CTAction::Tick(_zanim_cmd_hdr* header, f32* dT)
-{
-	/* 0x2be2f0: the AI uses the node action whose valve is the anim's valve m_valve until the
-	 * valve has m_state (STATE_ACTION); with auto_return a GOTO back to where it stands is
-	 * pushed under it first. Always done at once (the frame's time used up) */
-	TASK_ACTION *task = reinterpret_cast<TASK_ACTION *>(header);
-	CZSealBody *seal = taskSeal(task->m_seal_index);
-	CSealCtrlAi *ai = seal != NULL ? static_cast<CSealCtrl *>(seal->m_control)->GetSealCtrlAi() : NULL;
-
-	if (ai != NULL)
-	{
-		CNodeAction *action = CNodeAction::FindActionByValve(ZAnim.m_CurAnim->GetValve(task->m_valve));
-
-		if (action != NULL)
-		{
-			if (task->m_auto_return && ai->PushAiState(STATE_GOTO, false)) /* the release: false (0x2cfb50 (release)) */
-			{
-				CAiState *top = ai->GetAiState();
-				/* the check-casts (0x2be3dc, 0x2be4bc) cannot fail: a successful push leaves the state on top */
-				CAiSGoto *go = top->m_state == STATE_GOTO ? static_cast<CAiSGoto *>(top) : NULL;
-				go->m_dest = ai->m_entity->m_mapLocValid;
-				go->m_setup = 1;
-			}
-
-			if (ai->PushAiState(STATE_ACTION, false)) /* the release: false (0x2cfc30 (release)) */
-			{
-				CAiState *top = ai->GetAiState();
-				CAiSAction *act = top->m_state == STATE_ACTION ? static_cast<CAiSAction *>(top) : NULL;
-				act->m_action = action;
-				act->m_value = task->m_state;
-				act->m_setup = 1;
-			}
-		}
-	}
-
-	*dT = 0.0f;
-	return true;
-}
+/* s2_proto: removed; as its Parse; nothing goes back to where the seal stood ("auto_return") any more */
 
 /* @socom-skeleton body Parse__6CTCommFP5_zrdr */
+/* s2_proto 0x313490: deviating; "team" is needed, and an order's name that CSealCtrl::GetCommandId knows; else no record */
 _zanim_cmd_hdr* CTComm::Parse(_zrdr* reader)
 {
-	/* 0x2be230 (written, untested): "team" (-1 none), "cmd" (CSealCtrl::GetCommandId) */
+	u32 team = 0;
+
+	if (!zrdr_finduint(reader, "team", &team, 1))
+		return NULL;
+
+	u8 cmd = (u8)CSealCtrl::GetCommandId(zrdr_findstring(reader, "cmd"));
+
+	if (cmd == 0)
+		return NULL;
+
 	TASK_COMM *task = (TASK_COMM *)task_alloc(16, *(u16 *)&ai_cmdid[0]);
-	task->m_team = -1;
-	task->m_cmd = 0;
-	zrdr_findint(reader, "team", &task->m_team, 1);
-	task->m_cmd = (u8)CSealCtrl::GetCommandId(zrdr_findstring(reader, "cmd"));
+	task->m_team = team;
+	task->m_cmd = cmd;
 	return (_zanim_cmd_hdr *)task;
 }
 
 /* @socom-skeleton body Tick__6CTCommFP14_zanim_cmd_hdrPf */
 /* release 0x2cf5d0: deviating; the Debug line removed (@9201 0x454aa0 removed); the target test is IsTargetValid */
+/* s2_proto 0x3131e0: deviating; 28 puts the team's AI to sleep as 27 wakes it (new); the order that made a whole team aware (26) is gone, and with it the order's target entity */
 bool CTComm::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
-	/* 0x2bde00: a team order. 27: every AI seal of the team wakes up (SetSleeping false; all
-	 * five m8 uses: team 8, the sleeping reinforcements); 26: with a living target of its own
-	 * the select's AI raises every AI of the team to AIA_GENERAL. Any command but 0 is then
-	 * issued to the team's unit (IssueCommand, with the select's seal and the target). Done at
-	 * once, the frame's time used up. */
+	/* an order to a team's unit. The select's seal is its source. Done at once, the frame's time used up */
 	TASK_COMM *task = reinterpret_cast<TASK_COMM *>(header);
 	CZSealBody *seal = taskSeal(task->m_seal_index);
-	CSealCtrlAi *ai = seal != NULL ? static_cast<CSealCtrl *>(seal->m_control)->GetSealCtrlAi() : NULL;
 	u8 cmd = (u8)task->m_cmd;
-	CEntity *target = NULL;
 
 	if (cmd == 0)
 	{
@@ -542,23 +666,13 @@ bool CTComm::Tick(_zanim_cmd_hdr* header, f32* dT)
 		return true;
 	}
 
-	if (cmd == CMD_AWARE || cmd == CMD_AWAKE)
+	if (cmd == CMD_SLEEP || cmd == CMD_AWAKE)
 	{
-		CEntity *cur = ai != NULL ? ai->m_target.m_target.m_ent : NULL;
-
-		/* the release (0x2cf680 (release)): CAiTarget::IsTargetValid (0x300940 (release)) */
-		if (cmd == CMD_AWARE && !(ai != NULL && ai->m_target.IsTargetValid()))
-			goto issue;
-
-		if (cmd == CMD_AWARE)
-			target = cur;
-
 		for (std::list<CEntity*>::iterator it = CEntity::m_list.begin(); it != CEntity::m_list.end(); ++it)
 		{
-			CEntity *e = *it;
-			CZSealBody *s = e != NULL && (u8)e->m_type == 2 ? static_cast<CZSealBody *>(e) : NULL;
+			CZSealBody *s = asSeal(*it);
 
-			if (s == NULL || !((1u << task->m_team) & s->m_team))
+			if (s == NULL || !((1u << (task->m_team & 0x1f)) & s->m_team))
 				continue;
 
 			CSealCtrl *ctrl = static_cast<CSealCtrl *>(s->m_control);
@@ -566,27 +680,50 @@ bool CTComm::Tick(_zanim_cmd_hdr* header, f32* dT)
 			if (ctrl == NULL || !ctrl->IsAi())
 				continue;
 
-			if (cmd == CMD_AWARE)
-			{
-				/* the release: the Debug line is gone */
-				ctrl->GetSealCtrlAi()->SetAiAware(AIA_GENERAL, NULL);
-			}
-			else
-			{
 #ifdef SOCOM_PORT
-				SOCOM_PORT_TRACE("AI: COMM wake: %s", s->m_node->m_name);
+			SOCOM_PORT_TRACE("AI: COMM %s: %s", cmd == CMD_SLEEP ? "sleep" : "wake", s->m_node->m_name);
 #endif
-				ctrl->GetSealCtrlAi()->SetSleeping(false);
-			}
+			ctrl->GetSealCtrlAi()->SetSleeping(cmd == CMD_SLEEP);
 		}
 	}
 
-issue:
-	{
-		CSealUnit *unit = CSealUnit::GetUnitByTeam(task->m_team);
+	CSealUnit *unit = CSealUnit::GetUnitByTeam(task->m_team);
 
-		if (unit != NULL)
-			unit->IssueCommand(seal, (FT_COMMAND)cmd, target, false);
+	if (unit != NULL)
+		unit->IssueCommand(seal, (FT_COMMAND)cmd, NULL, false);
+
+	*dT = 0.0f;
+	return true;
+}
+
+/* s2_proto 0x313120: new; ai::CREATE: only the tags "create" and "destroy" are read. The target's fault, kept: neither the seal to destroy nor the vehicle to load is put in the record */
+_zanim_cmd_hdr* CTCreate::Parse(_zrdr* reader)
+{
+	TASK_CREATE *task = (TASK_CREATE *)task_alloc(sizeof(TASK_CREATE), *(u16 *)&ai_cmdid[0]);
+
+	if (zrdr_findtag(reader, "create") != NULL)
+		task->m_flags |= 1;
+	else if (zrdr_findtag(reader, "destroy") != NULL)
+		task->m_flags |= 2;
+
+	return (_zanim_cmd_hdr *)task;
+}
+
+/* s2_proto 0x312f00: new; loads the record's vehicle (1) or destroys its seal (2); done at once, the frame's time used up */
+bool CTCreate::Tick(_zanim_cmd_hdr* header, f32* dT)
+{
+	TASK_CREATE *task = reinterpret_cast<TASK_CREATE *>(header);
+
+	if (task->m_flags & 1)
+	{
+		theMission.LoadVehicle(&task->m_vehicle, false);
+	}
+	else if (task->m_flags & 2)
+	{
+		CZSealBody *seal = asSeal(task->m_entity.Get());
+
+		if (seal != NULL)
+			CZSealBody::Destroy(seal);
 	}
 
 	*dT = 0.0f;
@@ -595,38 +732,34 @@ issue:
 
 /* @socom-skeleton body Parse__7CTDebugFP5_zrdr */
 /* release 0x2cf460: deviating; compiler only; GetInt's float conversion inline (cvt.w.s, was fptosi) */
+/* s2_proto 0x312d30: deviating; "on" and "off" in any case give 1 and 0 (was a number, which gives no record now), any other text only itself */
 _zanim_cmd_hdr* CTDebug::Parse(_zrdr* reader)
 {
-	/* 0x2bdc90 (written, untested): the command's first value: a number turns the AI debug
-	 * output on / off ("Enabling DEBUG" / "Disabling DEBUG info" as the text), a string is a
-	 * text to print (m_enable -1); anything else: no record. ELF quirks kept: a list without
-	 * values is read through NULL (its type at address 0); the record's command type is not
-	 * set (the loader's) */
-	_zrdr *value = reader->IsArray() && reader->GetArraySize() != 0 ? &reader->array[0] : NULL;
+	/* the target leaves the record's command type unset (the loader sets it) */
+	const _zrdr *value = zrdrItem(reader, 0);
 	s32 enable = -1;
 	const char *text = NULL;
 
-	if (value->type == ZRDR_INTEGER)
-	{
-		enable = value->GetInt(); /* the inline GetInt (both executables: fptosi 0x2bdd00, cvt.w.s 0x2cf4dc (release)) */
-		text = enable != 0 ? "Enabling DEBUG" : "Disabling DEBUG info";
-	}
-	else if (value->type == ZRDR_STRING)
+	if (value == NULL || value->type == ZRDR_INTEGER)
+		return NULL;
+
+	if (value->type == ZRDR_STRING)
 	{
 		text = value->string;
+
+		if (strcasecmp(text, "on") == 0)
+			enable = 1;
+		else if (strcasecmp(text, "off") == 0)
+			enable = 0;
 	}
+
+	if (enable != -1)
+		text = enable != 0 ? "DEBUG on" : "DEBUG off";
 
 	if (text == NULL)
 		return NULL;
 
-	u32 len = strlen(text);
-
-	if (len & 3)
-		len += 4 - (len & 3);
-
-	u32 size = len + 16;
-	TASK_DEBUG *task = (TASK_DEBUG *)_calloc(size, 1, "seal_tasks.cpp", 27);
-	task->m_cmd.data_size = size;
+	TASK_DEBUG *task = (TASK_DEBUG *)task_alloc(taskNameSize(text) + 16, 0);
 	strcpy(task->m_text, text);
 	task->m_enable = enable;
 	return (_zanim_cmd_hdr *)task;
@@ -634,6 +767,7 @@ _zanim_cmd_hdr* CTDebug::Parse(_zrdr* reader)
 
 /* @socom-skeleton body Tick__7CTDebugFP14_zanim_cmd_hdrPf */
 /* release 0x2cf350: deviating; the debug bit only cleared; the Debug text removed (@8932 0x454a68 removed) */
+/* s2_proto 0x312b90: deviating; compiler only; the select's seal looked up in line */
 bool CTDebug::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2bdb70: the AI's debug output is switched (1 / 0) and the text goes to it. A select
@@ -663,20 +797,13 @@ bool CTDebug::Tick(_zanim_cmd_hdr* header, f32* dT)
 }
 
 /* @socom-skeleton body Parse__6CTDoorFP5_zrdr */
-_zanim_cmd_hdr* CTDoor::Parse(_zrdr* reader)
-{
-	/* 0x2bdb60: as ai::MOVE */
-	return CTMove::Parse(reader);
-}
+/* s2_proto: removed; ai::DOOR is gone; ai::DRAIN has its Tick and End */
 
 /* @socom-skeleton body Begin__6CTDoorFP14_zanim_cmd_hdr */
-void CTDoor::Begin(_zanim_cmd_hdr* header)
-{
-	/* 0x2bdb50 (tail call): ai::DOOR is ai::MOVE (Parse 0x2bdb60 too) */
-	CTMove::Begin(header);
-}
+/* s2_proto: removed; as CTDoor's Parse */
 
 /* @socom-skeleton body Tick__6CTDoorFP14_zanim_cmd_hdrPf */
+/* s2_proto 0x312930: deviating; compiler only; the select's seal looked up in line. ai::DRAIN's now */
 bool CTDoor::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2bda90: as CTMove::Tick */
@@ -685,15 +812,28 @@ bool CTDoor::Tick(_zanim_cmd_hdr* header, f32* dT)
 }
 
 /* @socom-skeleton body End__6CTDoorFP14_zanim_cmd_hdr */
+/* s2_proto 0x312810: deviating; compiler only; as its Tick */
 void CTDoor::End(_zanim_cmd_hdr* header)
 {
 	/* 0x2bda20: nothing (as CTMove::End) */
 }
 
+/* s2_proto 0x312b80: new; ai::DRAIN: never a record, so a script cannot have the command */
+_zanim_cmd_hdr* CTDrain::Parse(_zrdr* reader)
+{
+	return NULL;
+}
+
+/* s2_proto 0x312a60: new; the seal is looked up and nothing done with him */
+void CTDrain::Begin(_zanim_cmd_hdr* header)
+{
+}
+
 /* @socom-skeleton body Parse__7CTEventFP5_zrdr */
+/* s2_proto 0x312640: deviating; compiler only; the command's number is read as a word, the allocation's line is another */
 _zanim_cmd_hdr* CTEvent::Parse(_zrdr* reader)
 {
-	/* 0x2bd860 (written, untested): "type" (CAiEvent::GetEventFromString, GENERIC (1) by
+	/* 0x2bd860: "type" (CAiEvent::GetEventFromString, GENERIC (1) by
 	 * default), "pos", "node" (the anim's node argument: pos in its space), "range",
 	 * "duration", "vis" (its presence) */
 	TASK_EVENT *task = (TASK_EVENT *)task_alloc(36, *(u16 *)&ai_cmdid[0]);
@@ -729,6 +869,7 @@ void CTEvent::Begin(_zanim_cmd_hdr* header)
 
 /* @socom-skeleton body Tick__7CTEventFP14_zanim_cmd_hdrPf */
 /* release 0x2ced80: deviating; default duration 0.15 and range 75 from new statics 0x48e050, 0x48e054, 0x48e058, 0x48e05c */
+/* s2_proto 0x3123d0: deviating; compiler only; the point by CMatrix::Transform (was the VU0 code in line); the defaults 0x5583d4 (0.15) and 0x5583d8 (75) initialised data, no guards */
 bool CTEvent::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2bd5e0: an AI event the AIs around react to (scripted noise at a door or a switch):
@@ -787,9 +928,10 @@ bool CTEvent::Tick(_zanim_cmd_hdr* header, f32* dT)
 
 /* @socom-skeleton body Parse__10CTFireModeFP5_zrdr */
 /* release 0x2ceb20: deviating; the hint's new bits 14-31 cleared (no effect on the calloc'd record) */
+/* s2_proto 0x312160: deviating; compiler only; the command's number is read as a word, the allocation's line is another */
 _zanim_cmd_hdr* CTFireMode::Parse(_zrdr* reader)
 {
-	/* 0x2bd3a0 (written, untested): the weapon hint (quiet 0, again 2, auto 1, burst 1),
+	/* 0x2bd3a0: the weapon hint (quiet 0, again 2, auto 1, burst 1),
 	 * "weapon" (a kit index), "trigger" (down, up; 0.1 / 0.8 by default), "fullauto" or
 	 * "burst" (their presence: required) */
 	TASK_FIREMODE *task = (TASK_FIREMODE *)task_alloc(28, *(u16 *)&ai_cmdid[0]);
@@ -832,6 +974,7 @@ _zanim_cmd_hdr* CTFireMode::Parse(_zrdr* reader)
 
 /* @socom-skeleton body Begin__10CTFireModeFP14_zanim_cmd_hdr */
 /* release 0x2ce9a0: deviating; the trigger timer summed in float; no SetCurFireMode; CAiTrigger at the release's offset */
+/* s2_proto 0x311f40: deviating; m_hold_fire is cleared in line (interim: SetHoldFire, until every reader of the valve has changed: part 7) */
 void CTFireMode::Begin(_zanim_cmd_hdr* header)
 {
 	/* 0x2bd1a0: the seal takes the weapon the hint names (ChooseWeapon); a given trigger timing
@@ -868,6 +1011,7 @@ void CTFireMode::Begin(_zanim_cmd_hdr* header)
 }
 
 /* @socom-skeleton body Tick__10CTFireModeFP14_zanim_cmd_hdrPf */
+/* s2_proto 0x311e10: deviating; compiler only; the select's seal looked up in line */
 bool CTFireMode::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2bd100: done at once; without an AI (no select seal, or not an AI) the frame's time is
@@ -883,9 +1027,10 @@ bool CTFireMode::Tick(_zanim_cmd_hdr* header, f32* dT)
 }
 
 /* @socom-skeleton body Parse__12CTFireWeaponFP5_zrdr */
+/* s2_proto 0x311d70: deviating; compiler only; the command's number is read as a word, the allocation's line is another */
 _zanim_cmd_hdr* CTFireWeapon::Parse(_zrdr* reader)
 {
-	/* 0x2bd060 (written, untested): "weapon" (CZWeapon::GetWeaponId); not armed */
+	/* 0x2bd060: "weapon" (CZWeapon::GetWeaponId); not armed */
 	TASK_FIREWEAPON *task = (TASK_FIREWEAPON *)task_alloc(44, *(u16 *)&ai_cmdid[0]);
 	task->m_item = (u8)CZWeapon::GetWeaponId(zrdr_findstring(reader, "weapon"));
 	task->m_armed = 0;
@@ -894,6 +1039,7 @@ _zanim_cmd_hdr* CTFireWeapon::Parse(_zrdr* reader)
 
 /* @socom-skeleton body Begin__12CTFireWeaponFP14_zanim_cmd_hdr */
 /* release 0x2ce7a0: deviating; source unchanged; CZSealBody's m_kit at the release's offset */
+/* s2_proto 0x311c20: deviating; compiler only; the select's seal looked up in line */
 void CTFireWeapon::Begin(_zanim_cmd_hdr* header)
 {
 	/* 0x2bcfa0: armed only when the select's seal is an AI with the item in its kit */
@@ -907,6 +1053,7 @@ void CTFireWeapon::Begin(_zanim_cmd_hdr* header)
 
 /* @socom-skeleton body Tick__12CTFireWeaponFP14_zanim_cmd_hdrPf */
 /* release 0x2ce570: deviating; the deploy pushed with false, option bit 31 set, no +0x40 word; the target test is IsTargetValid */
+/* s2_proto 0x311930: deviating; the select's seal looked up in line; the deploy state's option flags are added to (were set) */
 bool CTFireWeapon::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2bcd70: once armed: the AI deploys the item (STATE_DEPLOY, option 1) at the task's
@@ -923,13 +1070,13 @@ bool CTFireWeapon::Tick(_zanim_cmd_hdr* header, f32* dT)
 	}
 
 	task->m_armed = 0;
-	CPnt3D at;
-	bool ok = false;
+	CPnt3D at(0.0f, 0.0f, 0.0f); /* the target leaves it unset */
+	bool ok = true;     /* ELF quirk kept (also in the release, 0x2ce684 (release)): without a valid target the item is deployed all the
+	                     * same, at the unset point */
 
 	if (task->m_has_pos)
 	{
 		at = task->m_pos;
-		ok = true;
 	}
 	else if (task->m_has_loc)
 	{
@@ -941,20 +1088,15 @@ bool CTFireWeapon::Tick(_zanim_cmd_hdr* header, f32* dT)
 
 		/* the release (0x2ce684 (release)): CAiTarget::IsTargetValid (0x300940 (release)) */
 		if (ai->m_target.IsTargetValid())
-		{
 			at = *target->GetPosW();
-			ok = true;
-		}
 	}
 
-	/* the release (0x2ce6d4, 0x2ce710 (release)): pushed with false; option flags 0x80000001;
-	 * CAiSDeploy has no +0x40 word in the release (the item at +0x3c), so it is not cleared */
 	if (ok && ai->PushAiState(STATE_DEPLOY, false))
 	{
 		CAiState *top = ai->GetAiState();
 		/* the check-cast of 0x2bcf04 cannot fail: a successful push leaves STATE_DEPLOY on top */
 		CAiSDeploy *deploy = top->m_state == STATE_DEPLOY ? static_cast<CAiSDeploy *>(top) : NULL;
-		deploy->m_option_flags = 0x80000001;
+		deploy->m_option_flags |= 0x80000001;
 		deploy->m_target = at;
 		deploy->m_offset = CPnt3D::zero;
 		deploy->m_item = task->m_item;
@@ -966,9 +1108,10 @@ bool CTFireWeapon::Tick(_zanim_cmd_hdr* header, f32* dT)
 }
 
 /* @socom-skeleton body Parse__6CTGotoFP5_zrdr */
+/* s2_proto 0x3114e0: deviating; the tag "teleport" */
 _zanim_cmd_hdr* CTGoto::Parse(_zrdr* reader)
 {
-	/* 0x2bc910 (written, untested): "speed" (1), "node" (a list of AI map location names),
+	/* 0x2bc910: "speed" (1), "node" (a list of AI map location names),
 	 * else "region" (a list of region names: a random spot of each), "waypts" (its presence:
 	 * a route through all of them); no location: no record. The record waits for the arrival
 	 * and is armed. ELF quirk kept: "timer" is read and dropped */
@@ -1039,21 +1182,22 @@ _zanim_cmd_hdr* CTGoto::Parse(_zrdr* reader)
 
 	task->m_waypoints = waypts ? 1 : 0;
 	task->m_random = random ? 1 : 0;
+	task->m_teleport = zrdr_findtag(reader, "teleport") != NULL ? 1 : 0;
 	return (_zanim_cmd_hdr *)task;
 }
 
 /* @socom-skeleton body Begin__6CTGotoFP14_zanim_cmd_hdr */
 /* release 0x2cdb30: deviating; the route debug print removed (@8240 0x454a10 removed); the task look cleared at the end */
+/* s2_proto 0x310dd0: deviating; with "teleport" the seal is put on the place, on the last one of a way; the goto stays armed */
 void CTGoto::Begin(_zanim_cmd_hdr* header)
 {
-	/* 0x2bc300: an armed goto routes the AI to one of its locations (picked at random when
-	 * there are several and they are not all waypoints) or through all of them, each a
-	 * random spot of the location's region with bit 15; then (armed or not) the AI's speed is
-	 * set, path mode on, standing, and the task disarmed (End re-arms it on arrival) */
+	/* 0x2bc300: an armed goto routes the AI to one of its locations (picked at random when there are several and they are not
+	 * all waypoints) or through all of them, each a random spot of the location's region with bit 15; then the AI's speed is
+	 * set, path mode on, standing */
 	TASK_GOTO *task = reinterpret_cast<TASK_GOTO *>(header);
 	CZSealBody *seal = taskSeal(task->m_seal_index);
-	CSealCtrl *ctrl = seal != NULL ? static_cast<CSealCtrl *>(seal->m_control) : NULL;
-	CSealCtrlAi *ai = ctrl != NULL ? ctrl->GetSealCtrlAi() : NULL;
+	CSealCtrl *ctrl = taskCtrl(seal);
+	CSealCtrlAi *ai = taskAi(ctrl);
 
 	if (seal == NULL || ctrl == NULL || ai == NULL)
 		return;
@@ -1087,117 +1231,504 @@ void CTGoto::Begin(_zanim_cmd_hdr* header)
 			goal = loc;
 
 		if (goal.x != none.x || goal.y != none.y)
-			ok = ai->SetRoute(goal);
+			ok = task->m_teleport ? ai->TeleportTo(goal, CAiMap::DIR_COUNT) : ai->SetRoute(goal);
 	}
 	else if (count >= 2)
 	{
-		std::vector<CAiMapLoc> goals;
-		goals.reserve(count);
-
-		for (int i = 0; i < count; i++)
+		if (task->m_teleport)
 		{
-			CAiMapLoc loc = task_loc(task->m_locs[i]);
-
-			if (task->m_random)
-			{
-				CAiMap::region *region = AiMaps.GetRegion(loc);
-				CAiMapLoc spot;
-
-				if (region != NULL && AiMaps.GetRandomLoc(region, spot))
-					goals.push_back(spot);
-			}
-			else
-				goals.push_back(loc);
+			/* the record's word itself: "region" is not asked */
+			ok = ai->TeleportTo(task_loc(task->m_locs[count - 1]), CAiMap::DIR_COUNT);
 		}
+		else
+		{
+			std::vector<CAiMapLoc> goals;
+			goals.reserve(count);
 
-		ok = ai->SetRoute(goals.data(), goals.size());
+			for (int i = 0; i < count; i++)
+			{
+				CAiMapLoc loc = task_loc(task->m_locs[i]);
+
+				if (task->m_random)
+				{
+					CAiMap::region *region = AiMaps.GetRegion(loc);
+					CAiMapLoc spot;
+
+					if (region != NULL && AiMaps.GetRandomLoc(region, spot))
+						goals.push_back(spot);
+				}
+				else
+					goals.push_back(loc);
+			}
+
+			ok = ai->SetRoute(goals.data(), goals.size());
+		}
 	}
 
-	/* the release: the debug print of the route is gone (0x2bc868 .. 0x2bc8a0, removed) */
 	(void)ok;
 
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("AI: %s: GOTO (%d:%d,%d) x%d speed %.2f -> %s", seal->m_node->m_name, task->m_locs[0] >> 26, (task->m_locs[0] >> 13) & 0x1fff, task->m_locs[0] & 0x1fff, count, task->m_speed, ok ? "route" : "NO ROUTE");
 #endif
-	f32 speed = task->m_speed;
-	ai->m_speed = speed < 0.0f ? 0.0f : (speed > 1.0f ? 1.0f : speed); /* _saturate<f> 0..1 */
+	ai->SetSpeed(task->m_speed);
 	ai->SetAiMode(AIM_PATH);
 	ai->SetStance((SEAL_STANCE)0);
 	ai->ClearLook(AIL_TASK); /* the release (0x2ce0c4 (release)): the task look cleared (AI_LOOK 3) */
-	task->m_armed = 0;
 }
 
 /* @socom-skeleton body Tick__6CTGotoFP14_zanim_cmd_hdrPf */
 /* release 0x2cda20: deviating; path mode set on every tick */
+/* s2_proto 0x310c30: deviating; a teleport is done at once */
 bool CTGoto::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2bc210: a waiting goto (bit 0) holds the script until the route is complete; the
 	 * frame's time is used up either way */
 	TASK_GOTO *task = reinterpret_cast<TASK_GOTO *>(header);
 	CZSealBody *seal = taskSeal(task->m_seal_index);
-	CSealCtrl *ctrl = seal != NULL ? static_cast<CSealCtrl *>(seal->m_control) : NULL;
-	CSealCtrlAi *ai = ctrl != NULL ? ctrl->GetSealCtrlAi() : NULL;
+	CSealCtrl *ctrl = taskCtrl(seal);
+	CSealCtrlAi *ai = taskAi(ctrl);
+	bool done = true;
 
-	if (seal == NULL || ctrl == NULL || ai == NULL)
+	if (seal != NULL && ctrl != NULL && ai != NULL && !task->m_teleport)
 	{
-		*dT = 0.0f;
-		return true;
+		ai->SetAiMode(AIM_PATH); /* the release (0x2cdacc (release)): path mode kept on every tick */
+		done = ai->GetRouteComplete();
+
+		if (!task->m_wait)
+			done = true;
 	}
 
-	ai->SetAiMode(AIM_PATH); /* the release (0x2cdacc (release)): path mode kept on every tick */
-	bool done = ai->GetRouteComplete();
 	*dT = 0.0f;
-
-	if (!task->m_wait)
-		return true;
-
 	return done;
 }
 
 /* @socom-skeleton body End__6CTGotoFP14_zanim_cmd_hdr */
 /* release 0x2cd930: deviating; the Debug line removed (@8069 0x4549f8 removed) */
+/* s2_proto 0x310ac0: deviating; armed again however it ended (was: with the route complete), and a goto that was waited for clears the route */
 void CTGoto::End(_zanim_cmd_hdr* header)
 {
-	/* 0x2bc100: arrived: the goto is armed again for the next time the script reaches it */
 	TASK_GOTO *task = reinterpret_cast<TASK_GOTO *>(header);
 	CZSealBody *seal = taskSeal(task->m_seal_index);
-	CSealCtrl *ctrl = seal != NULL ? static_cast<CSealCtrl *>(seal->m_control) : NULL;
-	CSealCtrlAi *ai = ctrl != NULL ? ctrl->GetSealCtrlAi() : NULL;
+	CSealCtrl *ctrl = taskCtrl(seal);
+	CSealCtrlAi *ai = taskAi(ctrl);
 
 	if (seal == NULL || ctrl == NULL || ai == NULL)
 		return;
 
-	if (!ai->GetRouteComplete())
-		return;
-
-	/* the release: the Debug line is gone */
 	task->m_armed = 1;
+
+	if (task->m_wait)
+		ai->ClearRoute();
+
 #ifdef SOCOM_PORT
-	SOCOM_PORT_TRACE("AI: %s: GOTO arrived (%d:%d,%d)", seal->m_node->m_name, seal->m_mapLocValid.m_mapid, seal->m_mapLocValid.x, seal->m_mapLocValid.y);
+	SOCOM_PORT_TRACE("AI: %s: GOTO ends (%d:%d,%d)", seal->m_node->m_name, seal->m_mapLocValid.m_mapid, seal->m_mapLocValid.x, seal->m_mapLocValid.y);
 #endif
 }
 
-/* @socom-skeleton body Parse__6CTHoldFP5_zrdr */
-_zanim_cmd_hdr* CTHold::Parse(_zrdr* reader)
+/* s2_proto 0x3106c0: new; a place or angles: three numbers; "grp" and three: beside the group; "rel", a member's index and three: beside him. The target's fault, kept: three numbers are stored but answered with false */
+bool CAiGroup::pos_ref::Parse(const _zrdr *reader, u32 flags)
 {
-	/* 0x2bc030 (written, untested): "wait" (-1: hold on); a bare true / false: -1 / 0 */
-	TASK_HOLD *task = (TASK_HOLD *)task_alloc(20, *(u16 *)&ai_cmdid[0]);
-	task->m_wait.m_min = -1.0f;
-	task->m_wait.m_range = 0.0f;
-	task->m_timer = 0.0f;
-	zrdr_findRfloat(reader, "wait", &task->m_wait);
-	bool b = false;
+	s32 count = zrdrCount(reader);
+	const char *what = zrdrText(reader, 0);
 
-	if (zrdr_tobool(reader, &b))
+	if (count == 3)
 	{
-		task->m_wait.m_min = b ? -1.0f : 0.0f;
-		task->m_wait.m_range = 0.0f;
+		m_flags = flags;
+		m_v.x = zrdrReal(reader, 0);
+		m_v.y = zrdrReal(reader, 1);
+		m_v.z = zrdrReal(reader, 2);
+	}
+	else if (count == 4 && what != NULL && strcmp(what, "grp") == 0)
+	{
+		m_flags = flags | 0x800;
+		m_v.x = zrdrReal(reader, 1);
+		m_v.y = zrdrReal(reader, 2);
+		m_v.z = zrdrReal(reader, 3);
+		return true;
+	}
+	else if (count == 5 && what != NULL && strcmp(what, "rel") == 0 && _zrdr::IsType(reader, 1, ZRDR_INTEGER))
+	{
+		m_flags = flags | 0x400 | (u8)zrdrInt(reader, 1);
+		m_v.x = zrdrReal(reader, 2);
+		m_v.y = zrdrReal(reader, 3);
+		m_v.z = zrdrReal(reader, 4);
+		return true;
 	}
 
+	return false;
+}
+
+/* CTGroup::Parse's buffer for what follows the record's head (in line there; the names are the port's) */
+struct GROUP_BUFFER
+{
+	u8 m_data[0x800];
+	u8 *m_at;
+	u32 m_left; /* 0 once something did not fit: no record then */
+
+	bool Add(const void *data, u32 size)
+	{
+		if (size <= m_left)
+		{
+			memcpy(m_at, data, size);
+			m_at += size;
+			m_left -= size;
+			return true;
+		}
+
+		if (m_left != 0)
+			memcpy(m_at, data, m_left);
+
+		m_left = 0;
+		return false;
+	}
+
+	bool AddText(const char *text)
+	{
+		if (text == NULL)
+			text = ""; /* the target reads through NULL */
+
+		return Add(text, strlen(text) + 1);
+	}
+};
+
+/* s2_proto 0x30f620: new; ai::GROUP: "members" (at least two names), "origin" (a location), "position" (a location for each member), "teleport" (looked for beside "options", not in it: the target's fault, kept), "script": entries of actions that start together */
+_zanim_cmd_hdr* CTGroup::Parse(_zrdr* reader)
+{
+	GROUP_BUFFER data;
+	data.m_at = data.m_data;
+	data.m_left = sizeof(data.m_data);
+	CAiMapLoc origin;
+	memcpy(&origin, CAiMapLoc::invalid, 4);
+	s32 members = 0;
+	s32 entries = 0;
+	bool positions = false;
+	bool teleport = false;
+	bool ok = false;
+	_zrdr *list = zrdr_findtag(reader, "members");
+
+	if (list != NULL)
+	{
+		s32 count = zrdrCount(list);
+		ok = count >= 2;
+
+		for (s32 i = 0; ok && i < count; i++)
+		{
+			const char *name = zrdrText(list, i);
+
+			if (name == NULL)
+				continue; /* not a string */
+
+			members++;
+			ok = data.AddText(name);
+		}
+	}
+
+	if (!ok)
+		return NULL;
+
+	AiMaps.GetLocation(zrdr_findstring(reader, "origin"), origin);
+	list = zrdr_findtag(reader, "position");
+
+	if (list != NULL && members == zrdrCount(list))
+	{
+		positions = true;
+
+		for (s32 i = 0; ok && i < members; i++)
+		{
+			CAiMapLoc loc;
+			memset(&loc, 0, 4); /* the target leaves it unset */
+			ok = AiMaps.GetLocation(zrdrText(list, i), loc);
+			data.Add(&loc, 4);
+		}
+	}
+
+	if (zrdr_findtag(reader, "options") != NULL)
+		teleport = zrdr_findtag(reader, "teleport") != NULL;
+
+	list = zrdr_findtag(reader, "script");
+
+	if (list != NULL)
+	{
+		entries = zrdrCount(list);
+
+		for (s32 i = 0; ok && i < entries; i++)
+		{
+			const _zrdr *entry = zrdrItem(list, i);
+			u32 count = zrdrCount(entry) / 2;
+			data.Add(&count, 4);
+
+			for (u32 k = 0; ok && (s32)k < (s32)count; k++)
+			{
+				const char *what = zrdrText(entry, 2 * k);
+				const _zrdr *value = zrdrItem(entry, 2 * k + 1);
+				u32 word = 0;
+				f32 wait = 0.0f;
+
+				if (what == NULL)
+					what = ""; /* the target compares through NULL */
+
+				if (strcmp(what, "sound") == 0 || strcmp(what, "zanim") == 0)
+				{
+					word = zrdrInt(value, 0) | (what[0] == 's' ? 0x200 : 0x500);
+					const char *name = zrdrText(value, 1);
+
+					if (zrdr_findreal(value, "wait", &wait, 1))
+						word |= 0x10000;
+
+					data.Add(&word, 4);
+					data.AddText(name);
+
+					if (word & 0x10000)
+						data.Add(&wait, 4);
+				}
+				else if (strcmp(what, "anim") == 0)
+				{
+					f32 loop = 0.0f;
+					word = zrdrInt(value, 0) | 0x100;
+					const char *name = zrdrText(value, 1);
+					s32 type = name != NULL ? (s16)FindAnimType(name) : -1;
+
+					if (zrdr_findreal(value, "wait", &wait, 1))
+						word |= 0x10000;
+
+					if (zrdr_findreal(value, "loop", &loop, 1))
+						word |= 0x20000;
+
+					data.Add(&word, 4);
+					data.Add(&type, 4);
+
+					if (word & 0x10000)
+						data.Add(&wait, 4);
+
+					if (word & 0x20000)
+						data.Add(&loop, 4);
+				}
+				else if (strcmp(what, "camera") == 0)
+				{
+					CAiGroup::pos_ref pos;
+					CAiGroup::pos_ref look;
+					pos.m_flags = 0;
+					look.m_flags = 0;
+					word = 0x300;
+					ok = pos.Parse(zrdr_findtag(value, "pos"), 0x100)
+						&& (look.Parse(zrdr_findtag(value, "rot"), 0x200) || look.Parse(zrdr_findtag(value, "lookat"), 0x100));
+
+					if (!ok)
+						break;
+
+					if (zrdr_findreal(value, "wait", &wait, 1))
+						word |= 0x10000;
+
+					data.Add(&word, 4);
+					data.Add(&pos, 16);
+					data.Add(&look, 16);
+
+					if (word & 0x10000)
+						data.Add(&wait, 4);
+				}
+				else if (strcmp(what, "music") == 0)
+				{
+					const char *name = zrdrText(value, 0);
+					word = 0x400;
+
+					if (zrdr_findreal(value, "wait", &wait, 1))
+						word |= 0x10000;
+
+					data.Add(&word, 4);
+					data.AddText(name);
+
+					if (word & 0x10000)
+						data.Add(&wait, 4);
+				}
+			}
+		}
+	}
+
+	if (!ok || data.m_left == 0 || entries <= 0)
+		return NULL;
+
+	u32 size = sizeof(data.m_data) - data.m_left;
+	TASK_GROUP *task = (TASK_GROUP *)task_alloc(((size + 3) & ~3u) + 28, *(u16 *)&ai_cmdid[0]);
+	memcpy(task->m_data, data.m_data, size);
+	task->m_members = members;
+	task->m_entries = entries;
+	task->m_positions = positions;
+	task->m_teleport = teleport;
+	task->m_radius = 10.0f;
+	task->m_loc = origin;
+	return (_zanim_cmd_hdr *)task;
+}
+
+/* s2_proto 0x30f040: new; makes the group: its members, their places, its entries with their actions, and starts it */
+void CTGroup::Begin(_zanim_cmd_hdr* header)
+{
+	TASK_GROUP *task = reinterpret_cast<TASK_GROUP *>(header);
+	CAiGroup *group = NULL; /* interim (part 8): CAiGroup::Create(task->m_members), 0x33fa70 (s2), and all its functions below have no body yet; without a group Tick is done at once */
+
+	if (group == NULL)
+		return;
+
+	task->m_group = group->m_id;
+	group->m_loc = task->m_loc;
+	const u8 *data = task->m_data;
+
+	for (s32 i = 0; i < task->m_members; i++)
+	{
+		CZSealBody *seal = asSeal(CEntity::m_list.GetEntity((const char *)data));
+		data += strlen((const char *)data) + 1;
+		CSealCtrl *ctrl = taskCtrl(seal);
+
+		if (ctrl != NULL && ctrl->IsAi())
+			group->AddMember(ctrl->GetSealCtrlAi());
+	}
+
+	for (s32 i = 0; task->m_positions && i < task->m_members; i++, data += 4)
+	{
+		CAiMapLoc loc;
+		memcpy(&loc, data, 4);
+		group->SetMemberLoc(i, loc);
+	}
+
+	group->m_flags = (group->m_flags & ~4u) | (task->m_teleport ? 4 : 0);
+
+	for (s32 i = 0; i < task->m_entries; i++)
+	{
+		u32 count;
+		memcpy(&count, data, 4);
+		data += 4;
+		group->BeginEntry(); /* count in the second register: not read there */
+
+		for (u32 k = 0; k < count; k++)
+		{
+			u32 word;
+			f32 wait = 0.0f;
+			const char *name = (const char *)data + 4;
+			memcpy(&word, data, 4);
+			data += 4;
+
+			switch (word & 0xff00)
+			{
+			case 0x100:
+			{
+				s32 type;
+				f32 loop = 0.0f;
+				memcpy(&type, data, 4);
+				data += 4;
+
+				if (word & 0x10000)
+				{
+					memcpy(&wait, data, 4);
+					data += 4;
+				}
+
+				if (word & 0x20000)
+				{
+					memcpy(&loop, data, 4);
+					data += 4;
+				}
+
+				/* interim (part 8, whose header text names the function): group->AddAnim((u8)word, (s16)type, loop, wait) */
+				(void)type;
+				(void)loop;
+				break;
+			}
+			case 0x200:
+			case 0x400:
+			case 0x500:
+				data += strlen(name) + 1;
+
+				if (word & 0x10000)
+				{
+					memcpy(&wait, data, 4);
+					data += 4;
+				}
+
+				if ((word & 0xff00) == 0x200)
+				{
+					group->AddSound((u8)word, name, wait);
+					break;
+				}
+
+				if ((word & 0xff00) == 0x400)
+				{
+					group->AddSound(name, wait);
+					break;
+				}
+
+				group->AddZAnim((u8)word, name, wait);
+#ifdef SOCOM_PORT
+				break;
+#endif
+				/* 0x30f4d0 (s2): no jump here: a zanim is followed by a camera made of the 32 bytes behind it, and the rest of the
+				 * record is read from there (a wild count). The port leaves out that camera */
+			case 0x300:
+			{
+				CAiGroup::pos_ref pos;
+				CAiGroup::pos_ref look;
+				memcpy(&pos, data, 16);
+				memcpy(&look, data + 16, 16);
+				data += 32;
+
+				if (word & 0x10000)
+				{
+					memcpy(&wait, data, 4);
+					data += 4;
+				}
+
+				group->AddCamera(&pos, &look, wait);
+				break;
+			}
+			default:
+				break;
+			}
+		}
+
+		group->EndEntry();
+	}
+
+	group->Start();
+}
+
+/* s2_proto 0x30ef10: new; done when the group is no more; the frame's time is used up */
+bool CTGroup::Tick(_zanim_cmd_hdr* header, f32* dT)
+{
+	/* interim (part 8): return CAiGroup::Find(task->m_group) == NULL, 0x33f8c0 (s2); Begin makes no group yet */
+	*dT = 0.0f;
+	return true;
+}
+
+/* s2_proto 0x30ee00: new; the group goes on without the script */
+void CTGroup::End(_zanim_cmd_hdr* header)
+{
+	reinterpret_cast<TASK_GROUP *>(header)->m_group = 0;
+}
+
+/* @socom-skeleton body Parse__6CTHoldFP5_zrdr */
+/* s2_proto 0x30ec40: deviating; the command's own value is a time too, then "wait", then true (-1) or false (1 second, was 0); none of them: no record */
+_zanim_cmd_hdr* CTHold::Parse(_zrdr* reader)
+{
+	Rfloat wait;
+	wait.m_min = 0.0f;
+	wait.m_range = 0.0f;
+	bool on = false;
+
+	if (!zrdr_toRfloat(reader, &wait) && !zrdr_findRfloat(reader, "wait", &wait))
+	{
+		if (!zrdr_tobool(reader, &on))
+			return NULL;
+
+		wait.m_min = on ? -1.0f : 1.0f;
+		wait.m_range = 0.0f;
+	}
+
+	TASK_HOLD *task = (TASK_HOLD *)task_alloc(20, *(u16 *)&ai_cmdid[0]);
+	task->m_wait = wait;
+	task->m_timer = 0.0f;
 	return (_zanim_cmd_hdr *)task;
 }
 
 /* @socom-skeleton body Begin__6CTHoldFP14_zanim_cmd_hdr */
+/* s2_proto 0x30eab0: deviating; compiler only; the select's seal looked up in line */
 void CTHold::Begin(_zanim_cmd_hdr* header)
 {
 	/* 0x2bbf30: the hold time is drawn; any hold puts the AI in hold mode (2) */
@@ -1220,6 +1751,7 @@ void CTHold::Begin(_zanim_cmd_hdr* header)
 }
 
 /* @socom-skeleton body Tick__6CTHoldFP14_zanim_cmd_hdrPf */
+/* s2_proto 0x30e930: deviating; compiler only; the select's seal looked up in line */
 bool CTHold::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2bbe50: done when the time has run out (at once for -1); the frame's time is used up */
@@ -1241,19 +1773,19 @@ bool CTHold::Tick(_zanim_cmd_hdr* header, f32* dT)
 }
 
 /* @socom-skeleton body End__6CTHoldFP14_zanim_cmd_hdr */
+/* s2_proto 0x30e7f0: deviating; back to the mode before (RestoreAiMode), was idle */
 void CTHold::End(_zanim_cmd_hdr* header)
 {
-	/* 0x2bbda0: back to mode 1, except after an endless hold (-1) */
+	/* 0x2bbda0: the hold mode ends, except after an endless hold (-1) */
 	TASK_HOLD *task = reinterpret_cast<TASK_HOLD *>(header);
-	CZSealBody *seal = taskSeal(task->m_seal_index);
-	CSealCtrlAi *ai = seal != NULL ? static_cast<CSealCtrl *>(seal->m_control)->GetSealCtrlAi() : NULL;
+	CSealCtrlAi *ai = taskAi(taskCtrl(taskSeal(task->m_seal_index)));
 
 	if (ai != NULL && task->m_timer != -1.0f)
-		ai->SetAiMode((AI_MODE)1);
-
+		ai->RestoreAiMode();
 }
 
 /* @socom-skeleton stub get_state_fixup__FPCc */
+/* s2_proto 0x30e690: deviating; "restrained" is the hostage state 23, 7 is another one now. SOCOM 1's get_state still knows the name as 7 (part 7) */
 AI_STATE get_state_fixup(const char *name)
 {
 	/* 0x2bbc70: the state by its name, else the scripts' older names. ELF quirk kept:
@@ -1275,57 +1807,35 @@ AI_STATE get_state_fixup(const char *name)
 		return (AI_STATE)20;
 	if (strcasecmp(name, "reloading") == 0)
 		return (AI_STATE)20;
+	if (strcasecmp(name, "restrained") == 0)
+		return STATE_HOSTAGE;
 	if (strcasecmp(name, "rushing") == 0)
 		return (AI_STATE)29;
 	return state;
 }
 
-/* ai::INSTATE record (Tick 0x2bb9c0; Parse 0x2bbb00 stores get_state_fixup's state) */
-struct TASK_INSTATE : public TASK_HDR
-{
-	u8 m_state;       /* +0x08 AI_STATE */
-	u8 m_pad[2];
-	u8 m_unused : 7;  /* +0x0b */
-	u8 m_anywhere : 1; /* bit 7: anywhere on the state stack, else the top state */
-	char m_entity[4]; /* +0x0c the seal entity to test instead of the select's ("" none) */
-};
-
 /* @socom-skeleton body Parse__9CTInStateFP5_zrdr */
+/* s2_proto 0x30e540: deviating; the entity as a reference (was its name in the record) */
 _zanim_cmd_hdr* CTInState::Parse(_zrdr* reader)
 {
-	/* 0x2bbb00 (written, untested): "entity", "state" (get_state_fixup; 0: no record),
-	 * "stack" (its presence: anywhere on the stack) */
+	/* 0x2bbb00: "entity", "state" (get_state_fixup; 0: no record), "stack" (its presence: anywhere on the stack) */
 	char *name = zrdr_findstring(reader, "entity");
-	char *state = zrdr_findstring(reader, "state");
+	u8 state = (u8)get_state_fixup(zrdr_findstring(reader, "state"));
 	bool stack = zrdr_findtag(reader, "stack") != NULL;
-	AI_STATE st = get_state_fixup(state);
 
-	if ((u8)st == 0)
+	if (state == 0)
 		return NULL;
 
-	u32 len = name != NULL ? strlen(name) : 0;
-
-	if (len & 3)
-		len += 4 - (len & 3);
-
-	TASK_INSTATE *task = (TASK_INSTATE *)task_alloc(len + 16, *(u16 *)&ai_cmdid[0]);
-	task->m_state = (u8)st;
-	task->m_pad[0] = 0;
-	task->m_pad[1] = 0;
-	task->m_unused = 0;
+	TASK_INSTATE *task = (TASK_INSTATE *)task_alloc(20, *(u16 *)&ai_cmdid[0]);
+	task->m_state = state;
 	task->m_anywhere = stack ? 1 : 0;
-
-	if (name != NULL)
-		strcpy(task->m_entity, name);
-	else
-		task->m_entity[0] = '\0';
-
+	task->m_entity.Set(name);
 	return (_zanim_cmd_hdr *)task;
 }
 
-
 /* @socom-skeleton body Tick__9CTInStateFP14_zanim_cmd_hdrPf */
 /* release 0x2cd170: deviating; a remote seal (no AI) is tested through its AI net state */
+/* s2_proto 0x30e240: deviating; the entity as a reference; the stack asked by its mask */
 bool CTInState::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2bb9c0 (the m8 objectives: Snow3 restrained / following / rescued): whether the
@@ -1333,25 +1843,16 @@ bool CTInState::Tick(_zanim_cmd_hdr* header, f32* dT)
 	 * stacked one). Not done (false) without the seal or its AI. */
 	TASK_INSTATE *task = reinterpret_cast<TASK_INSTATE *>(header);
 	CZSealBody *seal = taskSeal(task->m_seal_index);
-	CSealCtrlAi *ai = seal != NULL ? static_cast<CSealCtrl *>(seal->m_control)->GetSealCtrlAi() : NULL;
-
-	if (task->m_entity[0] != '\0')
-	{
-		CEntity *e = CEntity::m_list.GetEntity(task->m_entity);
-		seal = e != NULL && (u8)e->m_type == 2 ? static_cast<CZSealBody *>(e) : NULL;
-		ai = seal != NULL ? static_cast<CSealCtrl *>(seal->m_control)->GetSealCtrlAi() : NULL;
-	}
+	CSealCtrl *ctrl = taskCtrl(seal);
+	CSealCtrlAi *ai = taskAi(ctrl);
+	taskEntity(task->m_entity, seal, ctrl, ai);
 
 	if (seal == NULL)
 		return false;
 
 	if (ai == NULL)
 	{
-		/* the release (0x2cd298 .. 0x2cd308 (release)): a remote seal's top AI state comes
-		 * from its net state word (the ELF compares the task's word without bit 31, i.e. the
-		 * state with the zero padding) */
-		CSealCtrl *ctrl = static_cast<CSealCtrl *>(seal->m_control);
-
+		/* the release (0x2cd298 .. 0x2cd308 (release)): a remote seal's top AI state comes from its net state word */
 		if (ctrl == NULL || !ctrl->IsRemote())
 			return false;
 
@@ -1362,26 +1863,17 @@ bool CTInState::Tick(_zanim_cmd_hdr* header, f32* dT)
 	}
 
 	if (task->m_anywhere)
-		return ai->FindAiState((AI_STATE)task->m_state) != NULL;
+		return ((ai->m_stateStack.m_state_mask >> (task->m_state & 0x1f)) & 1) != 0;
 
 	return ai->AiStateIs((AI_STATE)task->m_state);
 }
 
-/* ai::INVIEW record (Tick 0x2bb680; Parse 0x2bb800) */
-struct TASK_INVIEW : public TASK_HDR
-{
-	s32 m_item;       /* +0x08 EQUIP_ITEM the viewer must be using (0: any) */
-	u32 m_teams;      /* +0x0c a team mask: any visible target of those teams (0: the named target) */
-	char m_names[4];  /* +0x10 the viewer's name, then the target's */
-};
-
 /* @socom-skeleton body Parse__8CTInViewFP5_zrdr */
+/* s2_proto 0x30e090: deviating; the two entities as references (were their names in the record) */
 _zanim_cmd_hdr* CTInView::Parse(_zrdr* reader)
 {
-	/* 0x2bb800 (written, untested): "viewer" (none: no record), "target" and / or "team" (a
-	 * team list, ParseTeamBlock; neither: no record), "equip" (the weapon the viewer must
-	 * use). The target's name follows the viewer's right after its terminator (ELF: the
-	 * record's size counts both names rounded up to 4) */
+	/* 0x2bb800: "viewer" (none: no record), "target" and / or "team" (a team list, ParseTeamBlock; neither: no record),
+	 * "equip" (the weapon the viewer must use) */
 	char *viewer = zrdr_findstring(reader, "viewer");
 	char *target = zrdr_findstring(reader, "target");
 	char *equip = zrdr_findstring(reader, "equip");
@@ -1390,33 +1882,17 @@ _zanim_cmd_hdr* CTInView::Parse(_zrdr* reader)
 	if (viewer == NULL || (target == NULL && teams == 0))
 		return NULL;
 
-	u32 lv = strlen(viewer);
-
-	if (lv & 3)
-		lv += 4 - (lv & 3);
-
-	u32 lt = target != NULL ? strlen(target) : 0;
-
-	if (lt & 3)
-		lt += 4 - (lt & 3);
-
-	TASK_INVIEW *task = (TASK_INVIEW *)task_alloc(lv + 20 + lt, *(u16 *)&ai_cmdid[0]);
-	strcpy(task->m_names, viewer);
-	char *second = task->m_names + strlen(viewer) + 1;
-
-	if (target != NULL)
-		strcpy(second, target);
-	else
-		second[0] = '\0';
-
+	TASK_INVIEW *task = (TASK_INVIEW *)task_alloc(32, *(u16 *)&ai_cmdid[0]);
+	task->m_viewer.Set(viewer);
+	task->m_target.Set(target);
 	task->m_item = equip != NULL ? (u8)CZWeapon::GetWeaponId(equip) : 0;
 	task->m_teams = teams;
 	return (_zanim_cmd_hdr *)task;
 }
 
-
 /* @socom-skeleton body Tick__8CTInViewFP14_zanim_cmd_hdrPf */
 /* release 0x2ccdf0: deviating; a player viewer sees the named target only inside its view cone */
+/* s2_proto 0x30dac0: deviating; the two entities as references; a record without a viewer takes the select's seal */
 bool CTInView::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2bb680 (m8 SpotKola: Snow3 in the player's view): the named viewer seal (using the
@@ -1424,14 +1900,16 @@ bool CTInView::Tick(_zanim_cmd_hdr* header, f32* dT)
 	 * in its target list. The frame's time is used up. */
 	TASK_INVIEW *task = reinterpret_cast<TASK_INVIEW *>(header);
 	bool seen = false;
-	CEntity *e = CEntity::m_list.GetEntity(task->m_names);
-	CZSealBody *viewer = e != NULL && (u8)e->m_type == 2 ? static_cast<CZSealBody *>(e) : NULL;
+	CZSealBody *viewer = taskSeal(task->m_seal_index);
+
+	if (task->m_viewer.m_mode != 0)
+		viewer = asSeal(task->m_viewer.Get());
 
 	if (viewer != NULL && (task->m_item == 0 || viewer->m_kit.IsUsingItem((EQUIP_ITEM)(u8)task->m_item)))
 	{
 		if (task->m_teams == 0)
 		{
-			CEntity *target = CEntity::m_list.GetEntity(task->m_names + strlen(task->m_names) + 1);
+			CEntity *target = task->m_target.Get();
 			CTarget *t = viewer->m_targets.FindTarget(target);
 
 			/* the release (0x2cced8 .. 0x2ccf1c (release)): a player viewer must also have the
@@ -1464,82 +1942,69 @@ bool CTInView::Tick(_zanim_cmd_hdr* header, f32* dT)
 }
 
 /* @socom-skeleton body Parse__8CTLookAtFP5_zrdr */
+/* s2_proto 0x30d4e0: deviating; the record from Create; the list "flags" (get_lookat; "!" takes one away); "dir" is mode 3 (was 4); "dbnode" gone; "wait" makes the look a timed one the script waits for */
 _zanim_cmd_hdr* CTLookAt::Parse(_zrdr* reader)
 {
-	/* 0x2bb1c0 (written, untested): what to look at: "entity" (mode 2, by name), "pos"
-	 * (mode 1), "region" (mode 1: its centre cell), "dbnode", "net" / "node" (mode 1: the
-	 * AI map location's cell), "dir" (mode 4: an AI map direction); "wait" (a range), "rate"
-	 * (0.85). ELF quirk kept: "dbnode" finds the world node and builds its matrix, then
-	 * drops it (the mode stays 0); port: the lookup is left out (no effect) */
+	/* 0x2bb1c0: what to look at: "entity" (mode 2), "pos" (mode 1), "region" (mode 1: its centre cell), "net" / "node"
+	 * (mode 1: the AI map location's cell), "dir" (mode 3: an AI map direction); "wait" (a range), "rate" */
 	char *name = zrdr_findstring(reader, "entity");
-	u32 len = name != NULL ? strlen(name) : 0;
-
-	if (len & 3)
-		len += 4 - (len & 3);
-
-	TASK_LOOKAT *task = (TASK_LOOKAT *)task_alloc(len + 48, *(u16 *)&ai_cmdid[0]);
-	task->m_mode = name != NULL ? 2 : 0;
-	task->m_entity = name != NULL ? -3 /* unknownId 0x44cd80 */ : CEntity::invalidId;
-	task->m_rate = 0.850000024f /* 0x3f59999a */;
-	task->m_timer = 0.0f;
-	task->m_time.m_min = 0.0f;
-	task->m_time.m_range = 0.0f;
-
-	if (name != NULL)
-		strcpy(task->m_name, name);
-	else
-		task->m_name[0] = '\0';
+	TASK_LOOKAT *task = (TASK_LOOKAT *)CTLookAt::Create(name);
+	CPnt3D pos;
+	char *str;
+	_zrdr *tag;
 
 	if (name != NULL)
 	{
 		task->m_mode = 2;
 	}
-	else
+	else if (zrdr_findPNT3D(reader, "pos", &pos))
 	{
-		CPnt3D pos;
-		char *str;
-		_zrdr *tag;
+		task->m_pos = pos;
+		task->m_mode = 1;
+	}
+	else if ((str = zrdr_findstring(reader, "region")) != NULL)
+	{
+		CAiMapLoc loc;
+		CAiMap::region *region = AiMaps.GetRegion(str, loc);
 
-		if (zrdr_findPNT3D(reader, "pos", &pos))
+		if (region != NULL)
+		{
+			CAiMapLoc center;
+			region->GetCenter(center);
+
+			if (AiMaps.GetCellCenter(center, &task->m_pos) != NULL)
+				task->m_mode = 1;
+		}
+	}
+	else if ((tag = zrdr_findtag(reader, "net")) != NULL || (tag = zrdr_findtag(reader, "node")) != NULL)
+	{
+		CAiMapLoc loc;
+
+		if (AiMaps.GetLocation(zrdrText(tag, 0), loc) && AiMaps.GetCellCenter(loc, &pos) != NULL)
 		{
 			task->m_pos = pos;
 			task->m_mode = 1;
 		}
-		else if ((str = zrdr_findstring(reader, "region")) != NULL)
-		{
-			CAiMapLoc loc;
-			CAiMap::region *region = AiMaps.GetRegion(str, loc);
+	}
+	else if ((str = zrdr_findstring(reader, "dir")) != NULL)
+	{
+		task->m_dir = (u8)CAiMap::GetDirByName(str);
+		task->m_mode = 3;
+	}
 
-			if (region != NULL)
-			{
-				CAiMapLoc center;
-				region->GetCenter(center);
+	tag = zrdr_findtag(reader, "flags");
 
-				if (AiMaps.GetCellCenter(center, &task->m_pos) != NULL)
-					task->m_mode = 1;
-			}
-		}
-		else if (zrdr_findstring(reader, "dbnode") != NULL)
-		{
-			/* see above */
-		}
-		else if ((tag = zrdr_findtag(reader, "net")) != NULL || (tag = zrdr_findtag(reader, "node")) != NULL)
-		{
-			_zrdr *v = tag->IsArray() && tag->GetArraySize() != 0 ? &tag->array[0] : NULL;
-			CAiMapLoc loc;
+	for (s32 i = 0; i < zrdrCount(tag); i++)
+	{
+		const char *flag = zrdrText(tag, i);
 
-			if (AiMaps.GetLocation(v != NULL && v->type == ZRDR_STRING ? v->string : NULL, loc)
-				&& AiMaps.GetCellCenter(loc, &pos) != NULL)
-			{
-				task->m_pos = pos;
-				task->m_mode = 1;
-			}
-		}
-		else if ((str = zrdr_findstring(reader, "dir")) != NULL)
-		{
-			task->m_dir = (u8)CAiMap::GetDirByName(str);
-			task->m_mode = 4;
-		}
+		if (flag == NULL)
+			continue;
+
+		if (flag[0] == '!')
+			task->m_flags &= ~(sealai::get_lookat(flag + 1) & 0xff);
+		else
+			task->m_flags |= sealai::get_lookat(flag) & 0xff;
 	}
 
 	Rfloat wait;
@@ -1547,23 +2012,39 @@ _zanim_cmd_hdr* CTLookAt::Parse(_zrdr* reader)
 	wait.m_range = 0.0f;
 
 	if (zrdr_findRfloat(reader, "wait", &wait))
+	{
 		task->m_time = wait;
+		task->m_state |= TASK_LOOKAT::LOOK_TIMED | 2;
+	}
 
 	zrdr_findreal(reader, "rate", &task->m_rate, 1);
 	return (_zanim_cmd_hdr *)task;
 }
 
+/* s2_proto 0x30d960: new; an ai::LOOKAT record, at an entity or (NULL) at nothing yet: an endless look with the look flag 1 */
+_zanim_cmd_hdr* CTLookAt::Create(const char *name)
+{
+	TASK_LOOKAT *task = (TASK_LOOKAT *)task_alloc(taskNameSize(name) + 48, *(u16 *)&ai_cmdid[0]); /* the name's room is not used */
+	task->m_mode = name != NULL ? 2 : 0;
+	task->m_flags = 1;
+	task->m_rate = 0.850000024f /* 0x3f59999a */;
+	task->m_timer = CAiTimer::infinite;
+	task->m_time.m_min = CAiTimer::infinite;
+	task->m_time.m_range = 0.0f;
+	task->m_state = 0;
+	task->m_entity.Set(name);
+	return (_zanim_cmd_hdr *)task;
+}
+
 /* @socom-skeleton body Begin__8CTLookAtFP14_zanim_cmd_hdr */
+/* s2_proto 0x30d1a0: deviating; the look is told here (was in every tick), unless a look above the task's is on; a look nobody waits for lasts 3 s */
 void CTLookAt::Begin(_zanim_cmd_hdr* header)
 {
-	/* 0x2bb0b0: the look's time is drawn */
 	TASK_LOOKAT *task = reinterpret_cast<TASK_LOOKAT *>(header);
-	CZSealBody *seal = taskSeal(task->m_seal_index);
-	CSealCtrl *ctrl = seal != NULL ? static_cast<CSealCtrl *>(seal->m_control) : NULL;
+	CSealCtrl *ctrl = taskCtrl(taskSeal(task->m_seal_index));
 
-	/* 0x2bb134: as in Tick, the seal and its controller are tested, not the AI (the ELF calls
-	 * GetSealCtrlAi and drops the result): a seal without an AI draws its time too */
-	if (seal == NULL || ctrl == NULL)
+	/* 0x2bb134: the seal and its controller are tested, not the AI: a seal without an AI looks too */
+	if (ctrl == NULL)
 		return;
 
 	f32 t = task->m_time.m_min;
@@ -1572,69 +2053,24 @@ void CTLookAt::Begin(_zanim_cmd_hdr* header)
 		t = task->m_time.m_min + task->m_time.m_range * ((f32)rand() * (1.0f / 2147483648.0f));
 
 	task->m_timer = t;
-}
+	task->m_state &= ~TASK_LOOKAT::LOOK_SET;
 
-/* @socom-skeleton body Tick__8CTLookAtFP14_zanim_cmd_hdrPf */
-/* release 0x2cc570: deviating; the task look is AI_LOOK 3 (the prototype's AIL_TASK 5: the release renumbered AI_LOOK); GetPosW inline */
-bool CTLookAt::Tick(_zanim_cmd_hdr* header, f32* dT)
-{
-	/* 0x2badf0: every tick the AI is told to look (as a task look, 5) at the point, the
-	 * entity or the direction, at the task's rate; the task ends when its time runs out (the
-	 * look cleared) or at once for an endless look (left on for 3 s) */
-	TASK_LOOKAT *task = reinterpret_cast<TASK_LOOKAT *>(header);
-	CZSealBody *seal = taskSeal(task->m_seal_index);
-	CSealCtrl *ctrl = seal != NULL ? static_cast<CSealCtrl *>(seal->m_control) : NULL;
-
-	/* 0x2bae74: the seal and its controller are tested, not the AI (the ELF calls
-	 * GetSealCtrlAi and drops the result): a seal without an AI looks too */
-	if (seal == NULL || ctrl == NULL)
-	{
-		*dT = 0.0f;
-		return true;
-	}
+	if ((s8)ctrl->m_look_mode >= AIL_TASK + 1)
+		return;
 
 	bool set = false;
 
 	switch (task->m_mode)
 	{
 	case 1:
-		set = ctrl->SetLookPosW(AIL_TASK, &task->m_pos); /* the release: 3 (was AIL_TASK 5) */
+		set = ctrl->SetLookPosW(AIL_TASK, &task->m_pos);
 		break;
-
 	case 2:
-	{
-		CEntity *entity = NULL;
-
-		if (task->m_entity != CEntity::invalidId)
-		{
-			if (task->m_entity == -3) /* CEntity::unknownId 0x44cd80 */
-			{
-				entity = CEntity::m_list.GetEntity(task->m_name);
-
-				if (entity != NULL)
-					task->m_entity = entity->m_id;
-				else if (strcasecmp(task->m_name, "player") == 0)
-				{
-					entity = CEntity::m_list.GetEntityByIndex(0);
-
-					if (entity != NULL)
-						task->m_entity = entity->m_id;
-				}
-			}
-			else
-				entity = CEntity::m_list.GetEntityById(task->m_entity);
-		}
-
-		if (entity != NULL)
-			set = ctrl->SetLookPosW(AIL_TASK, entity->GetPosW()); /* the release: 3 */
-
+		set = ctrl->SetLookTarget(AIL_TASK, task->m_entity.Get());
 		break;
-	}
-
-	case 4:
-		set = ctrl->SetLookDirW(AIL_TASK, (CAiMap::DIR)task->m_dir); /* the release: 3 */
+	case 3:
+		set = ctrl->SetLookDirW(AIL_TASK, (CAiMap::DIR)task->m_dir);
 		break;
-
 	default:
 		break;
 	}
@@ -1642,34 +2078,64 @@ bool CTLookAt::Tick(_zanim_cmd_hdr* header, f32* dT)
 	if (set)
 	{
 		ctrl->SetLookRate(task->m_rate);
-		ctrl->SetLookFlags(1);
+		ctrl->SetLookFlags(task->m_flags);
+		task->m_state |= TASK_LOOKAT::LOOK_SET;
 	}
 
-	if (task->m_timer == CAiTimer::infinite)
+	ctrl->SetLookTimer(task->m_state & TASK_LOOKAT::LOOK_TIMED ? task->m_timer : 3.0f);
+}
+
+/* @socom-skeleton body Tick__8CTLookAtFP14_zanim_cmd_hdrPf */
+/* release 0x2cc570: deviating; the task look is AI_LOOK 3 (the prototype's AIL_TASK 5: the release renumbered AI_LOOK); GetPosW inline */
+/* s2_proto 0x30cf20: deviating; only an entity is told again; done when the look could not be set or nobody waits, never with an endless time (was at once), else when the time has run out */
+bool CTLookAt::Tick(_zanim_cmd_hdr* header, f32* dT)
+{
+	TASK_LOOKAT *task = reinterpret_cast<TASK_LOOKAT *>(header);
+	CSealCtrl *ctrl = taskCtrl(taskSeal(task->m_seal_index));
+	bool done = true;
+
+	/* 0x2bae74: the seal and its controller are tested, not the AI */
+	if (ctrl != NULL && (task->m_state & TASK_LOOKAT::LOOK_SET))
 	{
-		ctrl->SetLookTimer(3.0f);
-		*dT = 0.0f;
-		return true;
+		if (task->m_mode == 2)
+		{
+			CEntity *entity = task->m_entity.Get();
+
+			if (entity != NULL)
+				ctrl->SetLookTarget(AIL_TASK, entity);
+		}
+
+		if (task->m_state & TASK_LOOKAT::LOOK_TIMED)
+		{
+			done = false;
+
+			if (task->m_timer != CAiTimer::infinite)
+			{
+				task->m_timer -= *dT;
+				done = task->m_timer != CAiTimer::infinite && task->m_timer <= 0.0f;
+			}
+		}
 	}
 
-	task->m_timer -= *dT;
-	bool done = task->m_timer != CAiTimer::infinite && task->m_timer <= 0.0f;
 	*dT = 0.0f;
+	return done;
+}
 
-	if (done)
-	{
-		ctrl->ClearLook(AIL_ALL);
-		return true;
-	}
+/* s2_proto 0x30cde0: new; a look with a time ends with the command (Tick did it) */
+void CTLookAt::End(_zanim_cmd_hdr* header)
+{
+	TASK_LOOKAT *task = reinterpret_cast<TASK_LOOKAT *>(header);
+	CSealCtrl *ctrl = taskCtrl(taskSeal(task->m_seal_index));
 
-	ctrl->SetLookTimer(task->m_timer);
-	return false;
+	if (ctrl != NULL && (task->m_state & TASK_LOOKAT::LOOK_TIMED))
+		ctrl->ClearLook(AIL_TASK);
 }
 
 /* @socom-skeleton body Parse__7CTMacroFP5_zrdr */
+/* s2_proto 0x30ccc0: deviating; compiler only; the name's length by strlen's new address; the command's number a word, the allocation's line */
 _zanim_cmd_hdr* CTMacro::Parse(_zrdr* reader)
 {
-	/* 0x2bacd0 (written, untested): "anim" (none: no record), "blocking" (its presence) */
+	/* 0x2bacd0: "anim" (none: no record), "blocking" (its presence) */
 	char *name = zrdr_findstring(reader, "anim");
 	bool blocking = zrdr_findtag(reader, "blocking") != NULL;
 
@@ -1689,6 +2155,7 @@ _zanim_cmd_hdr* CTMacro::Parse(_zrdr* reader)
 }
 
 /* @socom-skeleton body Begin__7CTMacroFP14_zanim_cmd_hdr */
+/* s2_proto 0x30cb90: deviating; compiler only; the select's seal looked up in line */
 void CTMacro::Begin(_zanim_cmd_hdr* header)
 {
 	/* 0x2babe0: the anim is looked up by name (for an AI seal) */
@@ -1703,6 +2170,7 @@ void CTMacro::Begin(_zanim_cmd_hdr* header)
 
 /* @socom-skeleton body Tick__7CTMacroFP14_zanim_cmd_hdrPf */
 /* release 0x2cc1b0: deviating; PushAiState(STATE_SCRIPT, true); CAiSScript at the release's offsets */
+/* s2_proto 0x30c910: deviating; the new script state takes over the critical flag of the one it covers; pushed with 5 (was 1: over a script, now over the states the mask holds back as well) */
 bool CTMacro::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2baa30: the macro anim runs with the seal's select task and node as arguments, as a
@@ -1722,19 +2190,21 @@ bool CTMacro::Tick(_zanim_cmd_hdr* header, f32* dT)
 
 	if (handle != NULL)
 	{
+		CAiState *below = ai->GetAiState();
+		u8 critical = below != NULL && below->m_state == STATE_SCRIPT ? static_cast<CAiSScript *>(below)->m_critical : 0;
 		u32 nobind = ai->m_nobindanimset;
 		ai->m_nobindanimset = 1;
 #ifdef SOCOM_PORT
 		SOCOM_PORT_TRACE("AI: %s macro %s", seal->m_node->m_name, task->m_name);
 #endif
 
-		/* the release (0x2cc29c (release)): the push's second argument is true (was false) */
-		if (ai->PushAiState(STATE_SCRIPT, true))
+		if (ai->PushAiState(STATE_SCRIPT, 5))
 		{
 			CAiState *state = ai->GetAiState();
 			CAiSScript *script = state->m_state == STATE_SCRIPT ? static_cast<CAiSScript *>(state) : NULL; /* ELF: NULL is written through */
 			script->m_anim = handle;
-			script->m_setup = 1;
+			script->m_critical = critical;
+			script->m_setup = 1; /* interim (part 8): the target leaves it to the push */
 		}
 
 		ai->m_nobindanimset = nobind;
@@ -1745,9 +2215,10 @@ bool CTMacro::Tick(_zanim_cmd_hdr* header, f32* dT)
 }
 
 /* @socom-skeleton body Parse__5CTMapFP5_zrdr */
+/* s2_proto 0x30c530: deviating; "line" { "name" "set_visible" / "set_type" / "set_id" }: modes 3 to 5. The target's fault, kept: the tag "line" is compared with "region"'s, which is NULL there, so the branch is run only without one and gives no record */
 _zanim_cmd_hdr* CTMap::Parse(_zrdr* reader)
 {
-	/* 0x2ba8a0 (written, untested): "clear_action" (its presence: mode 1), else "region"
+	/* 0x2ba8a0: "clear_action" (its presence: mode 1), else "region"
 	 * { "name" "set_type" }: mode 2 with the region's location and the type of that name
 	 * (1..6, else 0); a region not found or no type: no record */
 	bool flag;
@@ -1763,7 +2234,47 @@ _zanim_cmd_hdr* CTMap::Parse(_zrdr* reader)
 	_zrdr *region = zrdr_findtag(reader, "region");
 
 	if (region == NULL)
-		return NULL;
+	{
+		_zrdr *line = region;
+
+		/* ELF quirk (0x30c754 (s2)): the tag found is not kept but compared: with a "line" there is no record, and without one the
+		 * three modes below look for their tags in nothing */
+		if (zrdr_findtag(reader, "line") != line)
+			return NULL;
+
+		CAiMapLoc start;
+		bool visible;
+		s32 value;
+
+		if (!AiMaps.GetLocation(zrdr_findstring(line, "name"), start))
+			return NULL;
+
+		u8 mode;
+
+		if (zrdr_findbool(line, "set_visible", &visible))
+		{
+			mode = 3;
+			value = visible ? 1 : 0;
+		}
+		else if (zrdr_findint(line, "set_type", &value, 1))
+		{
+			mode = 4;
+		}
+		else if (zrdr_findint(line, "set_id", &value, 1))
+		{
+			mode = 5;
+		}
+		else
+		{
+			return NULL;
+		}
+
+		task = (TASK_MAP *)task_alloc(20, *(u16 *)&ai_cmdid[0]);
+		task->m_mode = mode;
+		task->m_loc = start;
+		task->m_type = value;
+		return (_zanim_cmd_hdr *)task;
+	}
 
 	CAiMapLoc loc;
 
@@ -1791,6 +2302,7 @@ _zanim_cmd_hdr* CTMap::Parse(_zrdr* reader)
 }
 
 /* @socom-skeleton body Tick__5CTMapFP14_zanim_cmd_hdrPf */
+/* s2_proto 0x30c2b0: deviating; the root node's own action, else one above it (GetAction did both); modes 3 to 5: a line's shown bit, type and id */
 bool CTMap::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2ba710: mode 1 (clear_action): the anim's node action (its root node's, else an
@@ -1800,7 +2312,9 @@ bool CTMap::Tick(_zanim_cmd_hdr* header, f32* dT)
 
 	if (task->m_mode == 1)
 	{
-		CNodeAction *action = CNodeAction::GetAction(ZAnim.m_CurAnim->GetRootNode(), true);
+		/* CNode::GetNodeEx 0x2e4170 (s2) is new: SOCOM 1's GetAction starts with the node's own action */
+		zdb::CNode *root = ZAnim.m_CurAnim->GetRootNode(false);
+		CNodeAction *action = root != NULL ? CNodeAction::GetAction(root, true) : NULL;
 		CAiMapLoc loc;
 		CAiMap::action *act = NULL;
 
@@ -1822,15 +2336,31 @@ bool CTMap::Tick(_zanim_cmd_hdr* header, f32* dT)
 		if (region != NULL)
 			AiMaps.SetRegionType(region, (CAiMap::region::TYPE)(u8)task->m_type);
 	}
+	else if (task->m_mode >= 3 && task->m_mode <= 5)
+	{
+		CAiMap *map = AiMaps.GetMapByLoc(task->m_loc);
+		CAiMap::line *line = map != NULL ? map->m_lineTable.FindByLocation(task->m_loc) : NULL;
+
+		if (line != NULL)
+		{
+			if (task->m_mode == 3)
+				line->m_shown = task->m_type != 0;
+			else if (task->m_mode == 4)
+				line->m_type = task->m_type & 0x1f;
+			else
+				line->m_id = (u8)task->m_type;
+		}
+	}
 
 	*dT = 0.0f;
 	return true;
 }
 
 /* @socom-skeleton body Parse__6CTMoveFP5_zrdr */
+/* s2_proto 0x30bff0: deviating; compiler only; the command's number is read as a word, the allocation's line is another */
 _zanim_cmd_hdr* CTMove::Parse(_zrdr* reader)
 {
-	/* 0x2ba460 (written, untested): the target: "node" (mode 1: the anim's node argument),
+	/* 0x2ba460: the target: "node" (mode 1: the anim's node argument),
 	 * "relseal" (mode 3: a select index), "self" (mode 2); "pos" or "ofs", "offset" or
 	 * "dist", "dir" (with relseal: mode 4, a facing), "blocking" (bit 5), "ai" (the select
 	 * index) */
@@ -1879,9 +2409,10 @@ _zanim_cmd_hdr* CTMove::Parse(_zrdr* reader)
 
 /* @socom-skeleton body Begin__6CTMoveFP14_zanim_cmd_hdr */
 /* release 0x2cb450: deviating; source unchanged; GetPosW and the vector length inline (sqrt.s); CSealCtrl members at the release's offsets */
+/* s2_proto 0x30b880: deviating; compiler only; the seals looked up in line; 0.4 s (0x5583dc) initialised data, no guard */
 void CTMove::Begin(_zanim_cmd_hdr* header)
 {
-	/* 0x2b9c90 (also ai::DOOR's Begin, a tail call at 0x2bdb50): the task's seal gets a move
+	/* 0x2b9c90: the task's seal gets a move
 	 * goal (GOAL_MOVE) for its controller's slide (CSealCtrl::SlideTick, 0.4 s, also for the
 	 * player who uses an action), by mode:
 	 *   1 a node of the anim: the point m_pos in the node's space; the seal goes to m_dist
@@ -2038,6 +2569,7 @@ void CTMove::Begin(_zanim_cmd_hdr* header)
 }
 
 /* @socom-skeleton body Tick__6CTMoveFP14_zanim_cmd_hdrPf */
+/* s2_proto 0x30b750: deviating; compiler only; the select's seal looked up in line */
 bool CTMove::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2b9bd0: done at once (the slide goes on by itself); the rest of the frame's time is
@@ -2048,15 +2580,17 @@ bool CTMove::Tick(_zanim_cmd_hdr* header, f32* dT)
 }
 
 /* @socom-skeleton body End__6CTMoveFP14_zanim_cmd_hdr */
+/* s2_proto 0x30b630: deviating; compiler only; the select's seal looked up in line */
 void CTMove::End(_zanim_cmd_hdr* header)
 {
 	/* 0x2b9b30: nothing (the ELF looks the seal up and calls GetSealCtrlAi for nothing) */
 }
 
 /* @socom-skeleton body Parse__7CTPaintFP5_zrdr */
+/* s2_proto 0x30b3d0: deviating; compiler only; the region types' names (GetTypeName) in line, by the table 0x522240 */
 _zanim_cmd_hdr* CTPaint::Parse(_zrdr* reader)
 {
-	/* 0x2b98d0 (written, untested): "region" (AiMaps' region; none: no record), then one of
+	/* 0x2b98d0: "region" (AiMaps' region; none: no record), then one of
 	 * "soil" (mode 1: the soil of that name, cell bit 4), "boundary" (0..2: mode 2, bit 8),
 	 * "reg_type" (mode 3: the region type 1..6 of that name, else 0; mask 0) */
 	char *name = zrdr_findstring(reader, "region");
@@ -2103,6 +2637,7 @@ _zanim_cmd_hdr* CTPaint::Parse(_zrdr* reader)
 }
 
 /* @socom-skeleton body Tick__7CTPaintFP14_zanim_cmd_hdrPf */
+/* s2_proto 0x30b310: deviating; compiler only; AiMaps at its new address, the frame's time cleared at one place */
 bool CTPaint::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2b9820: the region at m_loc: modes 1 (soil) and 2 have its cells tiled with m_value
@@ -2133,78 +2668,98 @@ bool CTPaint::Tick(_zanim_cmd_hdr* header, f32* dT)
 
 /* @socom-skeleton stub get_param__FPCc */
 /* release 0x2cae40: deviating; "deepsleeper" (string 0x46bac8, new) is parameter 14 */
-int get_param(const char *name)
+/* s2_proto 0x313d60: deviating; the name by the number (was the number by the name); five new ones, 15 to 19 */
+const char *get_param(u8 param)
 {
-	/* 0x2b96a0: ai::PARAM's parameter number (TASK_PARAM::m_param); 0 for none. There is
-	   no name for 4 (accuracy). */
-	if (name == NULL)
-		return 0;
-	if (strcmp(name, "courage") == 0)
-		return 1;
-	if (strcmp(name, "health") == 0)
-		return 2;
-	if (strcmp(name, "speed") == 0)
-		return 3;
-	if (strcmp(name, "sleep") == 0)
-		return 5;
-	if (strcmp(name, "stance") == 0)
-		return 6;
-	if (strcmp(name, "aware_decay") == 0)
-		return 8;
-	if (strcmp(name, "aware") == 0)
-		return 7;
-	if (strcmp(name, "inside") == 0)
-		return 9;
-	if (strcmp(name, "outside") == 0)
-		return 10;
-	if (strcmp(name, "weapon_up") == 0)
-		return 11;
-	if (strcmp(name, "spray") == 0)
-		return 12;
-	if (strcmp(name, "docorpse") == 0)
-		return 13;
-	/* the release: a fourteenth, "deepsleeper" (0x46bac8 (release), new) */
-	return strcmp(name, "deepsleeper") == 0 ? 14 : 0;
+	/* ai::PARAM's parameters (TASK_PARAM::m_param) */
+	static const char *const names[20] = { "param_none", "courage", "health", "speed", "accuracy", "sleep", "stance", "aware",
+		"aware_decay", "inside", "outside", "weapon_up", "spray", "docorpse", "deepsleeper", "nofade", "visrange", "throttle",
+		"role", "sleep_region" };
+	return param < 20 ? names[param] : "param_none";
 }
 
 /* @socom-skeleton body Parse__7CTParamFP5_zrdr */
+/* s2_proto 0x30ad50: deviating; the value by the parameter: a real, a whole number, a stance, a role or a region (was a real); names without regard to case; the entity as a reference */
 _zanim_cmd_hdr* CTParam::Parse(_zrdr* reader)
 {
-	/* 0x2b93d0 (written, untested): the command's values: the parameter (get_param), an
-	 * operator (CValve::ParseOperator), a number, and with four values the entity (with more,
-	 * "entity"); under three values: no record. "ai" the select index */
-	s32 count = reader->GetArraySize();
+	/* 0x2b93d0: the command's values: the parameter (get_param), an operator (CValve::ParseOperator), the value, and with four
+	 * values the entity (with more, "entity"); under three values: no record. "ai" the select index */
+	s32 count = zrdrCount(reader);
 
 	if (count < 3)
 		return NULL;
 
-	_zrdr *v = reader->array;
-	const char *name = v[0].type == ZRDR_STRING ? v[0].string : NULL;
-	OP_TYPE op = CValve::ParseOperator(v[1].type == ZRDR_STRING ? v[1].string : NULL);
-	f32 value = v[2].type == ZRDR_REAL ? v[2].real : v[2].type == ZRDR_INTEGER ? (f32)v[2].integer : 0.0f;
-	char *entity = NULL;
+	const char *name = zrdrText(reader, 0);
+	OP_TYPE op = CValve::ParseOperator(zrdrText(reader, 1));
+	u8 param = 0;
+
+	for (u8 i = 0; name != NULL && i < 20; i++)
+	{
+		if (strcasecmp(name, get_param(i)) == 0)
+		{
+			param = i;
+			break;
+		}
+	}
+
+	const char *text = zrdrText(reader, 2);
+	u32 value;
+
+	switch (param)
+	{
+	case 5:
+	case 7:
+	case 9:
+	case 10:
+	case 11:
+	case 13:
+	case 14:
+	case 15:
+		value = zrdrInt(reader, 2);
+		break;
+	case 6:
+		if (text == NULL)
+			return NULL;
+
+		value = (s8)sealai::get_stance(text);
+		break;
+	case 18:
+		if (text == NULL)
+			return NULL;
+
+		value = sealai::get_role(text);
+		break;
+	case 19:
+	{
+		CAiMapLoc loc;
+		memcpy(&loc, CAiMapLoc::invalid, 4);
+
+		if (text != NULL && AiMaps.GetRegion(text, loc) == NULL)
+			return NULL;
+
+		value = ((u32)loc.m_mapid << 26) | ((u32)loc.x << 13) | (u32)loc.y;
+		break;
+	}
+	default:
+	{
+		f32 real = zrdrReal(reader, 2);
+		memcpy(&value, &real, 4);
+		break;
+	}
+	}
+
+	const char *entity = NULL;
 
 	if (count == 4)
-		entity = v[3].type == ZRDR_STRING ? v[3].string : NULL;
+		entity = zrdrText(reader, 3);
 	else if (count >= 5)
 		entity = zrdr_findstring(reader, "entity");
 
-	u8 param = (u8)get_param(name);
-	u32 len = entity != NULL ? strlen(entity) : 0;
-
-	if (len & 3)
-		len += 4 - (len & 3);
-
-	TASK_PARAM *task = (TASK_PARAM *)task_alloc(len + 20, *(u16 *)&ai_cmdid[0]);
+	TASK_PARAM *task = (TASK_PARAM *)task_alloc(24, *(u16 *)&ai_cmdid[0]);
 	task->m_param = param;
 	task->m_op = (u8)op;
-	task->m_value = value;
-
-	if (entity != NULL)
-		strcpy(task->m_entity, entity);
-	else
-		task->m_entity[0] = '\0';
-
+	task->m_int = value;
+	task->m_entity.Set(entity);
 	task->m_seal_index = 0;
 	zrdr_finduint(reader, "ai", &task->m_seal_index, 1);
 	return (_zanim_cmd_hdr *)task;
@@ -2212,26 +2767,28 @@ _zanim_cmd_hdr* CTParam::Parse(_zrdr* reader)
 
 /* @socom-skeleton body Tick__7CTParamFP14_zanim_cmd_hdrPf */
 /* release 0x2c9e40: deviating; parameter 14 "deepsleeper" set and compared (jump tables 0x46ba00, 0x46b9c0, new); the compare is called for some parameters (taskParamCompare, its table 0x46ba40 new) and inlined for others (jump tables 0x46b900, 0x46b920, 0x46b940, 0x46b960, 0x46b980, 0x46b9a0, new); the prototype's tables removed: 0x4545e0, 0x454600, 0x454620, 0x454640, 0x454660, 0x454680, 0x4546a0, 0x4546c0, 0x4546e0, 0x454700, 0x454720, 0x454740, 0x454760, 0x4547a0; the saturate bounds 0 and 1 moved: 0x48cb98, 0x48cb9c new, 0x475088, 0x47508c removed (also CTGoto::Begin's) */
+/* s2_proto 0x30a350: deviating; the work is ApplyParam's; the entity as a reference; the frame's time is used up without a seal too */
 /* release 0x2caa90: new; taskParamCompare: name: the user's decision, row 170; the compare of
  * CTParam::Tick (inlined per parameter in the prototype, jump table 0x454740 ...; the release
  * calls it for sleep, stance, docorpse, deepsleeper, inside, outside, weapon_up and inlines it
  * for the rest; its jump table 0x46ba40 (release), new): the current value against the task's */
-static bool taskParamCompare(u32 op, f32 cur, f32 value)
+/* s2_proto 0x313f90: deviating; compiler only; a template by its two copies, this one for f32 and 0x313ed0 (s2) for int; CTParam::ApplyParam calls them for every parameter */
+template <class T> static bool taskParamCompare(const T *cur, u8 op, const T *value)
 {
 	switch (op)
 	{
 	case 1:
-		return cur != value;
+		return *cur != *value;
 	case 2:
-		return cur == value;
+		return *cur == *value;
 	case 3:
-		return !(cur <= value);
+		return !(*cur <= *value);
 	case 4:
-		return cur < value;
+		return *cur < *value;
 	case 5:
-		return !(cur < value);
+		return !(*cur < *value);
 	case 6:
-		return cur <= value;
+		return *cur <= *value;
 	default:
 		return true;
 	}
@@ -2239,41 +2796,35 @@ static bool taskParamCompare(u32 op, f32 cur, f32 value)
 
 bool CTParam::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
-	/* 0x2b8230: on the select's seal (or the named seal entity): "=" sets a parameter
-	 * (courage goal, health, speed, accuracy, sleeping, awareness, weapon ready, spray time,
-	 * corpse), the other ops compare one and the task is done when the compare holds. The
-	 * frame's time is used up (not when there is no seal). 9 / 10 test whether the seal's AI
-	 * map cell is inside / outside. */
+	/* 0x2b8230: on the select's seal (or the named seal entity) */
 	TASK_PARAM *task = reinterpret_cast<TASK_PARAM *>(header);
-	CZSealBody *seal = NULL;
+	CZSealBody *seal = taskSeal(task->m_seal_index);
 
-	if (task->m_entity[0] != 0)
-	{
-		CEntity *entity = CEntity::m_list.GetEntity(task->m_entity);
+	if (task->m_entity.m_mode != 0)
+		seal = asSeal(task->m_entity.Get());
 
-		if (entity != NULL && (u8)entity->m_type == CEntity::ENT_TYPE_SEAL)
-			seal = static_cast<CZSealBody *>(entity);
-	}
-	else
-	{
-		seal = taskSeal(task->m_seal_index);
-	}
+	bool done = ApplyParam(seal, taskAi(taskCtrl(seal)), task);
+	*dT = 0.0f;
+	return done;
+}
 
-	if (seal == NULL)
-		return true;
-
-	CSealCtrlAi *ai = static_cast<CSealCtrl *>(seal->m_control)->GetSealCtrlAi();
+/* s2_proto 0x30a570: new; Tick's work: "=" sets the parameter (always done; the health also of a seal without an AI), another operator compares it: whether it holds. A parameter there is nothing to compare for holds (was never) */
+bool CTParam::ApplyParam(CZSealBody *seal, CSealCtrlAi *ai, const TASK_PARAM *task)
+{
+	u8 op = (u8)task->m_op;
 	AI_PARAMS *params = ai != NULL ? &ai->m_aiParams : NULL;
-	u32 op = task->m_op & 0xff;
 	f32 v = task->m_value;
-	bool done = true;
+	s32 n = task->m_int;
 
-	if (op == OP_EQUAL) /* 11 in SOCOM 2 (0x30a5ac (s2)) */
+	if (op == OP_EQUAL)
 	{
+		bool handled = false;
+
 		if (ai != NULL)
 		{
+			handled = true;
 #ifdef SOCOM_PORT
-			SOCOM_PORT_TRACE("AI: %s param %d = %g", seal->m_node->m_name, (int)task->m_param, (double)v);
+			SOCOM_PORT_TRACE("AI: %s param %s = %g (%d)", seal->m_node->m_name, get_param(task->m_param), (double)v, (int)n);
 #endif
 
 			switch (task->m_param)
@@ -2281,105 +2832,142 @@ bool CTParam::Tick(_zanim_cmd_hdr* header, f32* dT)
 			case 1:
 				ai->m_courage.m_goal = v;
 				break;
-			case 2:
-				seal->SetHealth(v, (SEAL_DEATH_TYPE)0);
-				break;
 			case 3:
-				ai->m_speed = v;
-				saturate<f32>(ai->m_speed, 0.0f, 1.0f);
+				ai->SetSpeed(v);
 				break;
 			case 4:
 				params->accuracy = v;
 				break;
 			case 5:
-				ai->SetSleeping(v != 0.0f);
+				ai->SetSleeping(n != 0);
+				break;
+			case 6:
+				ai->SetStanceDelayed((SEAL_STANCE)(s8)n, -1.0f);
 				break;
 			case 7:
-				ai->SetAiAware((AI_AWARE)(s32)v, NULL);
+				ai->SetAiAware((AI_AWARE)(u8)n, NULL);
+				break;
+			case 0:
+			case 2: /* below */
+				handled = false;
+				break;
+			case 8: /* aware_decay, inside, outside: nothing to set */
+			case 9:
+			case 10:
 				break;
 			case 11:
-				ai->m_weapon_ready = v != 0.0f;
+				ai->m_weapon_ready = n != 0;
 				break;
 			case 12:
 				ai->SetSprayTimer(v);
 				break;
 			case 13:
-				ai->m_do_corpse = v != 0.0f;
+				ai->m_do_corpse = n != 0;
 				break;
 			case 14: /* the release (0x2ca0cc (release)): "deepsleeper" */
-				ai->m_deep_sleeper = v != 0.0f;
+				ai->m_deep_sleeper = n != 0;
+				break;
+			case 15:
+				ai->m_nofade = n != 0;
+				break;
+			case 16:
+				ai->SetViewRange(v);
+				break;
+			case 17:
+				ai->m_throttle[0] = v;
+				break;
+			case 18:
+				ai->m_role = (u8)n;
+				break;
+			case 19:
+				ai->SetSleepRegion(task_loc((u32)n), 0);
 				break;
 			default:
+				handled = false;
 				break;
 			}
 		}
 
-		*dT = 0.0f;
+		if (!handled && seal != NULL && task->m_param == 2)
+			seal->SetHealth(v, (SEAL_DEATH_TYPE)0);
+
 		return true;
 	}
+
+	if (ai == NULL)
+		return true;
+
+	f32 real;
+	s32 number;
 
 	switch (task->m_param)
 	{
 	case 1:
-		done = ai != NULL && taskParamCompare(op, ai->m_courage.m_value, v);
+		real = ai->m_courage.m_value;
 		break;
 	case 2:
-		done = taskParamCompare(op, seal->m_health, v);
+		real = seal->m_health;
 		break;
 	case 3:
-		done = ai != NULL && taskParamCompare(op, ai->m_speed, v);
+		real = ai->m_speed;
 		break;
 	case 4:
-		done = ai != NULL && taskParamCompare(op, params->accuracy, v);
-		break;
-	case 5:
-		done = ai != NULL && taskParamCompare(op, ai->m_sleeping ? 1.0f : 0.0f, v);
-		break;
-	case 6:
-		done = ai != NULL && taskParamCompare(op, (f32)ai->m_stance, v);
+		real = params->accuracy;
 		break;
 	case 8:
-		done = ai != NULL && taskParamCompare(op, params->aware_decay, v);
-		break;
-	case 11:
-		done = ai != NULL && taskParamCompare(op, ai->m_weapon_ready ? 1.0f : 0.0f, v);
+		real = params->aware_decay;
 		break;
 	case 12:
-		done = ai != NULL && taskParamCompare(op, ai->m_sprayTimer, v);
+		real = ai->m_sprayTimer;
 		break;
-	case 13:
-		done = ai != NULL && taskParamCompare(op, ai->m_do_corpse ? 1.0f : 0.0f, v);
+	case 16:
+		real = params->visual_range;
 		break;
-	case 14: /* the release (0x2ca6e0 (release)): "deepsleeper" */
-		done = ai != NULL && taskParamCompare(op, ai->m_deep_sleeper ? 1.0f : 0.0f, v);
-		break;
+	case 5:
+		number = ai->m_sleeping;
+		return taskParamCompare(&number, op, &n);
+	case 6:
+		number = (s8)ai->m_stance;
+		return taskParamCompare(&number, op, &n);
+	case 7:
+		number = (u8)ai->GetAiAware();
+		return taskParamCompare(&number, op, &n);
 	case 9:
 	case 10:
 	{
-		/* 0x2b8d1c / 0x2b8f54: the m_inside flag of the seal's AI map cell (its last valid
-		 * location; no cell counts as outside): 9 compares inside as 1, 10 outside as 1 */
-		CAiMapLoc loc = seal->m_mapLocValid;
-		CAiMap *map = AiMaps.GetMapByIndex(loc.m_mapid);
-		CAiCell *cell = map != NULL ? map->GetCell(loc) : NULL;
-		bool inside = cell != NULL && cell->m_inside;
-		done = taskParamCompare(op, (task->m_param == 9 ? inside : !inside) ? 1.0f : 0.0f, v);
-		break;
+		/* 0x2b8d1c / 0x2b8f54: whether the seal's cell (his last valid location; no cell counts as outside) is an indoor one */
+		CAiMap *map = AiMaps.GetMapByLoc(seal->m_mapLocValid);
+		bool inside = map != NULL && map->IsInside(seal->m_mapLocValid);
+		number = task->m_param == 9 ? inside : !inside;
+		return taskParamCompare(&number, op, &n);
 	}
+	case 11:
+		number = ai->m_weapon_ready;
+		return taskParamCompare(&number, op, &n);
+	case 13:
+		number = ai->m_do_corpse;
+		return taskParamCompare(&number, op, &n);
+	case 14:
+		number = ai->m_deep_sleeper;
+		return taskParamCompare(&number, op, &n);
+	case 15:
+		number = ai->m_nofade;
+		return taskParamCompare(&number, op, &n);
+	case 18:
+		number = ai->m_role;
+		return taskParamCompare(&number, op, &n);
 	default:
-		/* 0, 7 and 15 on (no compare; 14 in the prototype): 0x2b84c0 / table 0x454760 go to
-		 * the end with v0 still 0, so the task is never done */
-		done = false;
-		break;
+		return true;
 	}
 
-	*dT = 0.0f;
-	return done;
+	return taskParamCompare(&real, op, &v);
 }
 
 /* @socom-skeleton body Parse__8CTPursueFP5_zrdr */
+/* s2_proto 0x30a2c0: deviating; compiler only; the command's number is read as a word, the allocation's line is another */
 _zanim_cmd_hdr* CTPursue::Parse(_zrdr* reader)
 {
-	/* 0x2b81a0 (written, untested: the m8 scripts are compiled): "duration" (-1 none) */
+	/* 0x2b81a0 "duration" (-1 none) */
 	TASK_PURSUE *task = (TASK_PURSUE *)task_alloc(12, *(u16 *)&ai_cmdid[0]);
 	task->m_duration = -1.0f;
 	zrdr_findreal(reader, "duration", &task->m_duration, 1);
@@ -2388,6 +2976,7 @@ _zanim_cmd_hdr* CTPursue::Parse(_zrdr* reader)
 
 /* @socom-skeleton body Begin__8CTPursueFP14_zanim_cmd_hdr */
 /* release 0x2c9cc0: deviating; PushAiState's second argument false; CAiSPursue at the release's offsets */
+/* s2_proto 0x30a140: deviating; compiler only; the select's seal looked up in line; CAiSPursue's members at their new places */
 void CTPursue::Begin(_zanim_cmd_hdr* header)
 {
 	/* 0x2b80b0: the AI pursues its target (STATE_PURSUE; the release: not unique) for the
@@ -2407,6 +2996,7 @@ void CTPursue::Begin(_zanim_cmd_hdr* header)
 }
 
 /* @socom-skeleton body Tick__8CTPursueFP14_zanim_cmd_hdrPf */
+/* s2_proto 0x309fd0: deviating; compiler only; AiStateIs and the select's seal in line */
 bool CTPursue::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2b8000: done when the script state is on top again (the pursuit has ended); the
@@ -2419,6 +3009,7 @@ bool CTPursue::Tick(_zanim_cmd_hdr* header, f32* dT)
 }
 
 /* @socom-skeleton body End__8CTPursueFP14_zanim_cmd_hdr */
+/* s2_proto 0x309ec0: deviating; compiler only; the select's seal looked up in line */
 void CTPursue::End(_zanim_cmd_hdr* header)
 {
 	/* 0x2b7f80: the seal's AI controller is looked up and nothing is done with it (ELF: the
@@ -2432,12 +3023,13 @@ void CTPursue::End(_zanim_cmd_hdr* header)
 
 /* @socom-skeleton body Create__6CTPlayFiPUiff */
 /* release 0x2c99e0: deviating; the new stance field set to 11 (none) */
+/* s2_proto 0x309d30: deviating; "no stance" goes into the byte at +0x22, which Begin clears: the target's fault, kept (Tick reads +0x21) */
 _zanim_cmd_hdr* CTPlay::Create(s32 count, u32* anims, f32 prewait, f32 postwait)
 {
 	/* 0x2b7dd0: an ai::ANIMATE record of count anim types (one is picked at random) with
 	   fixed waits before and after; the ELF answers the record in v0 (CTPlay::Parse) and
 	   marks it quad aligned */
-	u32 size = (count - 1) * 4 + 40;
+	u32 size = (count - 1) * 4 + 52;
 	TASK_PLAY *task = (TASK_PLAY *)task_alloc(size, *(u16 *)&ai_cmdid[0]);
 	task->m_cmd.quad_align = 1;
 	task->m_count = count;
@@ -2448,7 +3040,7 @@ _zanim_cmd_hdr* CTPlay::Create(s32 count, u32* anims, f32 prewait, f32 postwait)
 			task->m_anims[i] = anims[i];
 	}
 
-	task->m_stance = 11; /* the release (0x2c9b40 (release)): no stance given (was the 7 bits 0) */
+	task->m_phase = 11;
 	task->m_prewait.m_min = prewait;
 	task->m_prewait.m_range = 0.0f;
 	task->m_postwait.m_min = postwait;
@@ -2458,9 +3050,10 @@ _zanim_cmd_hdr* CTPlay::Create(s32 count, u32* anims, f32 prewait, f32 postwait)
 
 /* @socom-skeleton body Parse__6CTPlayFP5_zrdr */
 /* release 0x2c9770: deviating; "stance" and "skip_end" (string 0x46b8c0, new) read */
+/* s2_proto 0x309ab0: deviating; "blocking" and "entity"; the stance goes into the byte at +0x22 (see Create) */
 _zanim_cmd_hdr* CTPlay::Parse(_zrdr* reader)
 {
-	/* 0x2b7c40 (written, untested): "anim" (a list of anim type names; FindAnimType, -1
+	/* 0x2b7c40: "anim" (a list of anim type names; FindAnimType, -1
 	 * unknown; none: no record), "prewait", "postwait" (ranges), "ai" (the select index) */
 	_zrdr *anims = zrdr_findtag(reader, "anim");
 
@@ -2487,12 +3080,17 @@ _zanim_cmd_hdr* CTPlay::Parse(_zrdr* reader)
 		s8 st = (s8)sealai::get_stance(stance);
 
 		if (st == 0 || st == 1 || st == 2)
-			task->m_stance = (u8)st;
+			task->m_phase = (u8)st;
 	}
 
 	task->m_keep_state = zrdr_findtag(reader, "skip_end") != NULL;
 	zrdr_findRfloat(reader, "prewait", &task->m_prewait);
 	zrdr_findRfloat(reader, "postwait", &task->m_postwait);
+
+	if (zrdr_findtag(reader, "blocking") != NULL)
+		task->m_blocking = 1;
+
+	task->m_entity.Set(zrdr_findstring(reader, "entity"));
 	task->m_seal_index = 0;
 	zrdr_finduint(reader, "ai", &task->m_seal_index, 1);
 	return (_zanim_cmd_hdr *)task;
@@ -2500,11 +3098,15 @@ _zanim_cmd_hdr* CTPlay::Parse(_zrdr* reader)
 
 /* @socom-skeleton body Begin__6CTPlayFP14_zanim_cmd_hdr */
 /* release 0x2c95f0: deviating; sets the keep-state bit at the end (End then keeps the seal's state) */
+/* s2_proto 0x309630: deviating; the phase and the running type start anew; the entity's seal */
 void CTPlay::Begin(_zanim_cmd_hdr* header)
 {
 	/* 0x2b7ae0: the waits before and after the anim are drawn from their ranges */
 	TASK_PLAY *task = reinterpret_cast<TASK_PLAY *>(header);
 	CZSealBody *seal = taskSeal(task->m_seal_index);
+
+	if (task->m_entity.m_mode != 0)
+		seal = asSeal(task->m_entity.Get());
 
 	if (seal == NULL || seal->m_control == NULL)
 		return;
@@ -2522,14 +3124,20 @@ void CTPlay::Begin(_zanim_cmd_hdr* header)
 	/* the release (0x2c9734 (release)): the keep-state bit is set once the task begins, so End
 	 * (unchanged) no longer stands the seal up, "skip_end" or not. A release quirk, kept */
 	task->m_keep_state = 1;
+	task->m_phase = 0;
+	task->m_type = -1;
 }
 
 /* @socom-skeleton body End__6CTPlayFP14_zanim_cmd_hdr */
+/* s2_proto 0x308b20: deviating; the entity's seal */
 void CTPlay::End(_zanim_cmd_hdr* header)
 {
 	/* 0x2b7a10: the seal goes back to standing unless the task keeps its state */
 	TASK_PLAY *task = reinterpret_cast<TASK_PLAY *>(header);
 	CZSealBody *seal = taskSeal(task->m_seal_index);
+
+	if (task->m_entity.m_mode != 0)
+		seal = asSeal(task->m_entity.Get());
 
 	if (seal == NULL || seal->m_control == NULL)
 		return;
@@ -2540,20 +3148,19 @@ void CTPlay::End(_zanim_cmd_hdr* header)
 
 /* @socom-skeleton body Tick__6CTPlayFP14_zanim_cmd_hdrPf */
 /* release 0x2c91f0: deviating; anims pushed as blends in the task's stance (else the seal's state); Debug (@5795 0x454590 removed), the put-down/get case, the negative fallback and the CQB sound gone */
+/* s2_proto 0x308ef0: deviating; in phases, one a tick: the prewait, the anim, with "blocking" until another one is on top, the postwait; the entity's seal; the CQB victim no longer drops all his things */
 bool CTPlay::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
-	/* 0x2b7640: after the prewait one of the task's anim types (at random) plays on the
-	 * seal: the put-down / get anims (64, 65, 67, 68) as a blend unless already on top; the
-	 * CQB victim falls (the direction by the first select's seal, FindDeathAnimTypeCQB) drop
-	 * the carried body, clear the stack and kill the seal (an invincible one only plays the
-	 * fall); the CQB attacks as a blend in the stance; any other type as the idle state's
-	 * anim (SetStanceIdle). Then the postwait runs; done when it is below 0. The frame's
-	 * time is used up. ELF quirks kept: a prewait that ends at exactly 0 plays again next
-	 * tick; a negative type plays type 1. port: one anim is not drawn at random (the ELF's
-	 * rand() % count runs for every count but 1, also 0: a division by zero GCC would trap). */
+	/* 0x2b7640: after the prewait one of the task's anim types (at random) plays on the seal: the CQB victim falls (the
+	 * direction by the first select's seal, FindDeathAnimTypeCQB) drop the carried body, clear the stack and kill the seal (an
+	 * invincible one only plays the fall); the CQB attacks and any other type (unless already on top) as a blend in the
+	 * stance. The frame's time is used up. The stance is always 0: nothing writes +0x21. port: one anim is not drawn at
+	 * random (the ELF's rand() % count runs for every count but 1, also 0: a division by zero GCC would trap). */
 	TASK_PLAY *task = reinterpret_cast<TASK_PLAY *>(header);
 	CZSealBody *seal = taskSeal(task->m_seal_index);
-	CSealCtrl *ctrl = seal != NULL ? static_cast<CSealCtrl *>(seal->m_control) : NULL;
+	CSealCtrl *ctrl = taskCtrl(seal);
+	CSealCtrlAi *ai = taskAi(ctrl);
+	taskEntity(task->m_entity, seal, ctrl, ai);
 
 	if (seal == NULL || ctrl == NULL)
 	{
@@ -2561,92 +3168,107 @@ bool CTPlay::Tick(_zanim_cmd_hdr* header, f32* dT)
 		return true;
 	}
 
-	CSealCtrlAi *ai = ctrl->GetSealCtrlAi();
+	bool done = false;
 
-	if (task->m_pre_timer < 0.0f)
+	switch (task->m_phase)
 	{
-		task->m_post_timer -= *dT;
-	}
-	else
-	{
+	case 0:
 		task->m_pre_timer -= *dT;
 
 		if (task->m_pre_timer <= 0.0f)
+			task->m_phase = 1;
+
+		break;
+
+	case 1:
+	{
+		s32 stance = task->m_stance;
+
+		if (stance == 11)
+			stance = (s16)seal->m_state;
+
+		s32 pick = task->m_count < 2 ? 0 : rand() % (s32)task->m_count;
+		s32 raw = task->m_anims[pick];
+
+		if (raw != -1)
 		{
-			u32 count = task->m_count;
-			/* the release (0x2c92cc .. 0x2c92f0 (release)): the stance the anim is pushed in,
-			 * the task's or (11) the seal's state */
-			s32 stance = task->m_stance;
-
-			if (stance == 11)
-				stance = (s8)seal->m_state;
-
-			s32 pick = count < 2 ? 0 : rand() % (s32)count;
-			s32 raw = task->m_anims[pick];
-
-			if (raw != -1)
-			{
-				s16 type = (s16)raw;
-
-				/* the release: the Debug line and the negative-type fallback are gone */
+			s16 type = (s16)raw;
+			task->m_type = type;
 
 #ifdef SOCOM_PORT
-				SOCOM_PORT_TRACE("TASK: animate type %d (of %u), state %d", (int)type, count, (int)seal->m_state);
+			SOCOM_PORT_TRACE("TASK: animate type %d (of %u), state %d", (int)type, (unsigned)task->m_count, (int)seal->m_state);
 #endif
 
-				if (type == AnimTypes::CQBVictimFallBackwards || type == AnimTypes::CQBVictimFallForwards)
+			if (type == AnimTypes::CQBVictimFallBackwards || type == AnimTypes::CQBVictimFallForwards)
+			{
+				CZSealBody *attacker = taskSeal(0);
+				AnimType fall = attacker->FindDeathAnimTypeCQB(seal);
+
+				if (ai != NULL)
+					ai->m_nobindanimset = 1;
+
+				seal->DropBody();
+				seal->ClearStack(1, true);
+
+				if (seal->m_invincible)
 				{
-					CZSealBody *attacker = taskSeal(0);
-					AnimType fall = attacker->FindDeathAnimTypeCQB(seal);
-
-					if (ai != NULL)
-						ai->m_nobindanimset = 1;
-
-					seal->DropBody();
-					seal->ClearStack(1, true);
-
-					if (seal->m_invincible)
-					{
-						seal->WeaponHitAnim(fall, (SEAL_STATE)0);
-					}
-					else
-					{
-						seal->WeaponHitAnim(fall, (SEAL_STATE)8);
-						seal->SetHealth(0.0f, SEAL_DEATH_TYPE::DEATH_CQB);
-						seal->SetHudHitFlag();
-						seal->DropAllItems();
-						/* the release: the CQB sound is no longer played here */
-					}
+					seal->WeaponHitAnim(fall, (SEAL_STATE)0);
 				}
-				else if (type == AnimTypes::CQB || type == AnimTypes::PistolCQB)
+				else
 				{
-					if (ai != NULL)
-						ai->m_nobindanimset = 1;
-
-					seal->PushBlend((AnimType)type, stance, false);
-				}
-				else if ((s16)seal->m_blends.Top()->m_animType != type)
-				{
-					/* the release (0x2c9490 (release)): any other type is pushed as a blend in
-					 * the stance unless already on top (was: 64/65/67/68 as a blend in stance
-					 * 0, the rest as the idle state's anim) */
-					seal->PushBlend((AnimType)type, stance, false);
+					seal->WeaponHitAnim(fall, (SEAL_STATE)8);
+					seal->SetHealth(0.0f, SEAL_DEATH_TYPE::DEATH_CQB);
+					seal->SetHudHitFlag();
 				}
 			}
+			else if (type == AnimTypes::CQB || type == AnimTypes::PistolCQB)
+			{
+				if (ai != NULL)
+					ai->m_nobindanimset = 1;
+
+				seal->PushBlend((AnimType)type, stance, false);
+			}
+			else if ((s16)seal->m_blends.Top()->m_animType != type)
+			{
+				seal->PushBlend((AnimType)type, stance, false);
+			}
 		}
+
+		task->m_phase = task->m_blocking ? 4 : 3;
+		break;
 	}
 
-	bool done = task->m_post_timer < 0.0f;
+	case 3:
+		task->m_post_timer -= *dT;
+		done = task->m_post_timer <= 0.0f;
+		break;
+
+	case 4:
+	{
+		CZBodyAnimBlend *top = seal->m_blends.Top();
+
+		if (top == NULL || (s16)top->m_animType != task->m_type)
+			task->m_phase = 3;
+
+		break;
+	}
+
+	default: /* the target answers what the compare left; no function sets another phase after Begin */
+		done = true;
+		break;
+	}
+
 	*dT = 0.0f;
 	return done;
 }
 
 /* @socom-skeleton stub Create__8CTSelectFP10CZSealBody */
+/* s2_proto 0x308a60: deviating; the line tag 135 (was 27) */
 TASK_SELECT * CTSelect::Create(CZSealBody *seal)
 {
 	/* 0x2b7590: a 16-byte select task for seal and its AI controller (GetSealCtrlAi), of
 	 * command type ai_cmdid+8 (a u16) */
-	TASK_SELECT *task = (TASK_SELECT *)_calloc(16, 1, "seal_tasks.cpp", 27);
+	TASK_SELECT *task = (TASK_SELECT *)_calloc(16, 1, "seal_tasks.cpp", 135);
 	task->m_cmd.data_size = 16;
 	task->m_cmd.data_type = *(u16 *)&ai_cmdid[8];
 	task->m_seal = seal;
@@ -2665,19 +3287,19 @@ TASK_SELECT * CTSelect::Create(CZSealBody *seal)
 }
 
 /* @socom-skeleton body Parse__8CTSelectFP5_zrdr */
+/* s2_proto 0x308910: deviating; no record without a name or without a seal of that name (was one without a seal) */
 _zanim_cmd_hdr* CTSelect::Parse(_zrdr* reader)
 {
-	/* 0x2b74b0 (written, untested): the command's first value names the seal (an entity of
-	 * type 2) and its AI controller; else both NULL. ELF: the value is read as a string
-	 * without a type test */
-	TASK_SELECT *task = (TASK_SELECT *)task_alloc(16, *(u16 *)&ai_cmdid[8]);
-	task->m_seal = NULL;
-	task->m_ai = NULL;
-	CEntity *e = CEntity::m_list.GetEntity(reader->array[0].string);
-	CZSealBody *seal = e != NULL && e->m_type == 2 ? static_cast<CZSealBody *>(e) : NULL;
-	task->m_seal = seal;
-	task->m_ai = seal != NULL ? static_cast<CSealCtrl *>(seal->m_control)->GetSealCtrlAi() : NULL;
-	return (_zanim_cmd_hdr *)task;
+	/* 0x2b74b0: the command's first value names the seal */
+	if (!_zrdr::IsType(reader, 0, ZRDR_STRING))
+		return NULL;
+
+	CZSealBody *seal = asSeal(CEntity::m_list.GetEntity(zrdrText(reader, 0)));
+
+	if (seal == NULL)
+		return NULL;
+
+	return (_zanim_cmd_hdr *)CTSelect::Create(seal);
 }
 
 /* @socom-skeleton body Tick__8CTSelectFP14_zanim_cmd_hdrPf */
@@ -2689,9 +3311,10 @@ bool CTSelect::Tick(_zanim_cmd_hdr* header, f32* dT)
 
 /* @socom-skeleton body Parse__9CTSetModeFP5_zrdr */
 /* release 0x2c8dc0: deviating; no record without a mode name; the values "always" and "respawn_only" (string 0x46b8a0, new) */
+/* s2_proto 0x308690: deviating; compiler only; the list's items looked up through _zrdr::Get's new form; the command's number a word, the allocation's line */
 _zanim_cmd_hdr* CTSetMode::Parse(_zrdr* reader)
 {
-	/* 0x2b73a0 (written, untested): the command's first value names the AI mode (get_mode;
+	/* 0x2b73a0: the command's first value names the AI mode (get_mode;
 	 * 1 by default), "ai" the select index (+4). ELF quirk kept: a list without values reads
 	 * the type through NULL (0x2b7438) */
 	/* the release (0x2c8dc0 (release)): no record without a first value that is a string; the
@@ -2728,10 +3351,10 @@ _zanim_cmd_hdr* CTSetMode::Parse(_zrdr* reader)
 
 /* @socom-skeleton body Tick__9CTSetModeFP14_zanim_cmd_hdrPf */
 /* release 0x2c8c40: deviating; mode 0 sleeps only "always" or before a respawn unless "respawn_only"; GetPosW inline */
+/* s2_proto 0x3084e0: deviating; a player told to hold gets no goal to stand on any more */
 bool CTSetMode::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
-	/* 0x2b7250: an AI takes the mode (0: it goes to sleep); a player seal told to hold gets a
-	 * position goal where it stands. A missing seal or controller uses up the frame's time. */
+	/* 0x2b7250: an AI takes the mode (0: it goes to sleep). A missing seal or controller uses up the frame's time. */
 	TASK_SETMODE *task = reinterpret_cast<TASK_SETMODE *>(header);
 	CZSealBody *seal = taskSeal(task->m_seal_index);
 	CSealCtrl *ctrl = seal != NULL ? static_cast<CSealCtrl *>(seal->m_control) : NULL;
@@ -2761,144 +3384,126 @@ bool CTSetMode::Tick(_zanim_cmd_hdr* header, f32* dT)
 		return true;
 	}
 
-	if (task->m_mode == 2 && ctrl->SetGoalPos((GOAL_TYPE)3, seal->GetPosW(), 3.0f))
-	{
-		ctrl->m_goal_pos_tolerance = -1.0f;
-		ctrl->m_goal_timer.m_timer = 1.5f;
-		ctrl->m_goal_timer.m_period.m_min = 1.5f;
-		ctrl->m_goal_timer.m_period.m_range = 0.0f;
-	}
-
 	return true;
 }
 
 /* @socom-skeleton body Parse__12CTSetAnimSetFP5_zrdr */
+/* s2_proto 0x308380: deviating; the set's name as a number of the anim, "entity" (new); a name with "bored" in it stands for one of the seal's bored sets; "default" by its presence (was its value) */
 _zanim_cmd_hdr* CTSetAnimSet::Parse(_zrdr* reader)
 {
-	/* 0x2b7130 (written, untested): "name" (none: no record), "default"; the name is kept in
-	 * the record (its size rounded up to 4) */
 	char *name = zrdr_findstring(reader, "name");
-	bool def = false;
-	zrdr_findbool(reader, "default", &def);
 
 	if (name == NULL)
 		return NULL;
 
-	u32 len = strlen(name);
+	TASK_SETANIMSET *task = (TASK_SETANIMSET *)task_alloc(24, *(u16 *)&ai_cmdid[0]);
 
-	if (len & 3)
-		len += 4 - (len & 3);
+	/* interim (part 7): the name of a bored set is kept, for the bind by name in Tick; the target leaves it 0 */
+	if (strstr(name, "bored") != NULL)
+		task->m_flags |= 2;
 
-	TASK_SETANIMSET *task = (TASK_SETANIMSET *)task_alloc(len + 16, *(u16 *)&ai_cmdid[0]);
-	task->m_default = def ? 1 : 0;
-	strcpy(task->m_name, name);
+	task->m_name = 0xffff; /* 0x5583d0 (s2), -1 */
+
+	if (ZAnim.m_CurAnim != NULL)
+		task->m_name = ZAnim.m_CurAnim->AddName(name);
+
+	if (zrdr_findtag(reader, "default") != NULL)
+		task->m_flags |= 4;
+
+	task->m_entity.Set(zrdr_findstring(reader, "entity"));
 	return (_zanim_cmd_hdr *)task;
 }
 
 /* @socom-skeleton body Tick__12CTSetAnimSetFP14_zanim_cmd_hdrPf */
 /* release 0x2c8a40: deviating; source unchanged; CZSealBody's anim set members at the release's offsets */
+/* s2_proto 0x307f40: deviating; the entity's seal; the frame's time is used up */
 bool CTSetAnimSet::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2b7050: the seal binds the anim set of that name (and keeps it as its default) */
 	TASK_SETANIMSET *task = reinterpret_cast<TASK_SETANIMSET *>(header);
 	CZSealBody *seal = taskSeal(task->m_seal_index);
-	CSealCtrl *ctrl = seal != NULL ? static_cast<CSealCtrl *>(seal->m_control) : NULL;
+	CSealCtrl *ctrl = taskCtrl(seal);
+	CSealCtrlAi *ai = taskAi(ctrl);
+	taskEntity(task->m_entity, seal, ctrl, ai);
 
-	if (seal == NULL || ctrl == NULL)
+	if (seal != NULL && ctrl != NULL)
 	{
-		*dT = 0.0f;
-		return true;
+		/* interim (part 7): with the flag 2 the target calls ai->SetAnimSet(1) (0x2a0bf0 (s2)), which draws one of the bored
+		 * sets, and binds no name; until then the set of the name, as in SOCOM 1. A compiled script of SOCOM 2 has no name
+		 * there (0, the anim's first name): nothing is bound */
+		const char *name = task->m_name != 0xffff && ZAnim.m_CurAnim != NULL ? ZAnim.m_CurAnim->GetName(task->m_name) : NULL;
+
+		if ((task->m_flags & 2) && name != NULL && strstr(name, "bored") == NULL)
+			name = NULL;
+
+		if (name != NULL)
+		{
+			seal->BindAnimSet(name);
+
+			if (task->m_flags & 4)
+				seal->m_default_animset = seal->m_animset;
+		}
 	}
 
-	seal->BindAnimSet(task->m_name);
-
-	if (task->m_default)
-		seal->m_default_animset = seal->m_animset;
-
+	*dT = 0.0f;
 	return true;
 }
 
 /* @socom-skeleton body GetSignalByName__8CTSignalFPCc */
 /* release 0x2c8940: deviating; a seventh signal name "AISIG_AUTOSTOP" (string 0x46b858, new; table @5478 0x46b870) */
-AiSig CTSignal::GetSignalByName(const char* signal)
-{
-	/* 0x2b6f60: the signal whose name (jump table 0x454560) matches, case ignored; NULL or
-	 * no match: AISIG_UNKNOWN */
-	/* the release: a seventh, "AISIG_AUTOSTOP" (0x46b858 (release), new; jump table @5478) */
-	static const char *const names[7] = { "AISIG_UNKNOWN", "AISIG_ANIMCOMPLETE", "AISIG_BEGINCRITICAL",
-		"AISIG_ENDCRITICAL", "AISIG_SUSPEND", "AISIG_RELEASE", "AISIG_AUTOSTOP" };
-
-	if (signal == NULL)
-		return AiSig::AISIG_UNKNOWN;
-
-	for (u32 i = 0; i < 7; i++)
-	{
-		if (strcasecmp(signal, names[i]) == 0)
-			return (AiSig)(u8)i;
-	}
-
-	return AiSig::AISIG_UNKNOWN;
-}
+/* s2_proto: removed; in line in CTSignal::Parse, its only caller */
 
 /* @socom-skeleton body Parse__8CTSignalFP5_zrdr */
+/* s2_proto 0x307cb0: deviating; the entity as a reference; an unknown signal gives no record (was AISIG_UNKNOWN); a value that names the signal may have others behind it */
 _zanim_cmd_hdr* CTSignal::Parse(_zrdr* reader)
 {
-	/* 0x2b6d60 (written, untested): "signal" (GetSignalByName), "entity"; with neither, the
-	 * command's single string value is the signal; a bare command: AISIG_ANIMCOMPLETE.
-	 * ELF quirk kept: the record's command type is not set (the loader's) */
-	char *signal = zrdr_findstring(reader, "signal");
+	/* 0x2b6d60: "signal", "entity"; with neither, the command's first string value is the signal; a bare command:
+	 * AISIG_ANIMCOMPLETE. ELF quirk kept: the record's command type is not set (the loader's) */
+	static const char *const names[7] = { "AISIG_UNKNOWN", "AISIG_ANIMCOMPLETE", "AISIG_BEGINCRITICAL",
+		"AISIG_ENDCRITICAL", "AISIG_SUSPEND", "AISIG_RELEASE", "AISIG_AUTOSTOP" };
+	const char *signal = zrdr_findstring(reader, "signal");
 	char *entity = zrdr_findstring(reader, "entity");
-	s32 count = reader->GetArraySize();
 
-	if (signal == NULL && entity == NULL && count == 1 && reader->array[0].type == ZRDR_STRING)
-		signal = reader->array[0].string;
+	if (signal == NULL && entity == NULL && _zrdr::IsType(reader, 0, ZRDR_STRING))
+		signal = zrdrText(reader, 0);
 
-	if (signal == NULL && count == 0)
-		signal = const_cast<char *>("AISIG_ANIMCOMPLETE");
+	if (signal == NULL && zrdrCount(reader) == 0)
+		signal = "AISIG_ANIMCOMPLETE";
 
-	if (signal == NULL)
+	u8 number = 0;
+
+	for (u8 i = 0; signal != NULL && i < 7; i++)
+	{
+		if (strcasecmp(signal, names[i]) == 0)
+		{
+			number = i;
+			break;
+		}
+	}
+
+	if (number == 0)
 		return NULL;
 
-	u32 len = entity != NULL ? strlen(entity) : 0;
-
-	if (len & 3)
-		len += 4 - (len & 3);
-
-	u32 size = len + 16;
-	TASK_SIGNAL *task = (TASK_SIGNAL *)_calloc(size, 1, "seal_tasks.cpp", 27);
-	task->m_cmd.data_size = size;
-	*(u32 *)&task->m_signal = (u8)CTSignal::GetSignalByName(signal);
-
-	if (entity != NULL)
-		strcpy(task->m_entity, entity);
-	else
-		task->m_entity[0] = '\0';
-
+	TASK_SIGNAL *task = (TASK_SIGNAL *)task_alloc(taskNameSize(entity) + 20, 0); /* the name's room is not used */
+	task->m_signal = number;
+	task->m_entity.Set(entity);
 	return (_zanim_cmd_hdr *)task;
 }
 
 /* @socom-skeleton body Tick__8CTSignalFP14_zanim_cmd_hdrPf */
+/* s2_proto 0x3078e0: deviating; the select's seal in line, the entity as a reference (its id kept once it is found) */
 bool CTSignal::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2b6c50: the anim signal (AISIG_ANIMCOMPLETE...) for the AI controller of the select's
 	 * seal, or of the named seal entity when the task names one (none when that is no seal);
-	 * a seal without AI (the player using an action) gets nothing. The frame's time is used
-	 * up. ELF quirk kept: the select's controller is not NULL-tested. */
+	 * a seal without AI (the player using an action) gets nothing. The frame's time is used up */
 	TASK_SIGNAL *task = reinterpret_cast<TASK_SIGNAL *>(header);
 	CZSealBody *seal = taskSeal(task->m_seal_index);
-	CSealCtrlAi *ai = seal != NULL ? static_cast<CSealCtrl *>(seal->m_control)->GetSealCtrlAi() : NULL;
+	CSealCtrl *ctrl = taskCtrl(seal);
+	CSealCtrlAi *ai = taskAi(ctrl);
+	taskEntity(task->m_entity, seal, ctrl, ai);
 
-	if (task->m_entity[0] != 0)
-	{
-		CEntity *entity = CEntity::m_list.GetEntity(task->m_entity);
-
-		if (entity != NULL && (u8)entity->m_type == CEntity::ENT_TYPE_SEAL)
-			ai = static_cast<CSealCtrl *>(entity->m_control)->GetSealCtrlAi();
-		else
-			ai = NULL;
-	}
-
-	if (ai != NULL)
+	if (seal != NULL && ctrl != NULL && ai != NULL)
 		ai->AnimSignal(ZAnim.m_CurAnim, (AI_SIGNAL)task->m_signal);
 
 	*dT = 0.0f;
@@ -2923,9 +3528,10 @@ struct TASK_SOUND : public TASK_HDR /* ai::SOUND (Tick 0x2b64b0) */
 
 /* @socom-skeleton body Parse__7CTSoundFP5_zrdr */
 /* release 0x2c8180: deviating; "aware" (default 4) and "event" (string 0x46b7b8, new) read */
+/* s2_proto 0x307480: deviating; compiler only; the list's items looked up through _zrdr::Get's new form; the command's number a word, the allocation's line */
 _zanim_cmd_hdr* CTSound::Parse(_zrdr* reader)
 {
-	/* 0x2b6840 (written, untested): "name" (or "NAME"): a list of sound names (none, or no
+	/* 0x2b6840: "name" (or "NAME"): a list of sound names (none, or no
 	 * string in it: no record); "entity"; "blocking", "sitrep", "broadcast" (their presence).
 	 * The entity's name comes first in the record, then the sound names. ELF quirk kept: the
 	 * names are copied from the first m_names values only (a value that is not a string
@@ -3022,6 +3628,7 @@ void CTSound::Begin(_zanim_cmd_hdr* header)
 }
 
 /* @socom-skeleton body End__7CTSoundFP14_zanim_cmd_hdr */
+/* s2_proto 0x307420: deviating; compiler only; the saved registers */
 void CTSound::End(_zanim_cmd_hdr* header)
 {
 	/* 0x2b67e0: the instance is let finish on its own */
@@ -3035,6 +3642,7 @@ void CTSound::End(_zanim_cmd_hdr* header)
 
 /* @socom-skeleton body Tick__7CTSoundFP14_zanim_cmd_hdrPf */
 /* release 0x2c7d20: deviating; a dead speaker is silent; an AI speaker's "event" posts a sound event (PostSoundEvent(250, 0.5)); an unnamed broadcast plays without a speaker; CSnd's m_type at the release's offset */
+/* s2_proto 0x306fd0: deviating; the sound event is PostSoundEvent(0) (interim: SOCOM 1's (250, 0.5), until part 7 gives the function its new arguments) */
 bool CTSound::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2b64b0: once, one of the task's sounds (picked at random from the names after the
@@ -3130,93 +3738,24 @@ bool CTSound::Tick(_zanim_cmd_hdr* header, f32* dT)
 }
 
 /* @socom-skeleton body Parse__9CTSpecialFP5_zrdr */
-_zanim_cmd_hdr* CTSpecial::Parse(_zrdr* reader)
-{
-	/* 0x2b6450 (written, untested): no arguments; the record type is ai::SPECIAL's own id */
-	return task_alloc(12, *(u16 *)&ai_cmdid[12]);
-}
+/* s2_proto: removed; ai::SPECIAL is gone: a node action's animation runs its own commands (zAnim's CallRef) */
 
 /* @socom-skeleton body Begin__9CTSpecialFP14_zanim_cmd_hdr */
 /* release 0x2c7c70: deviating; no debug output (@4994 0x454470 removed) */
-void CTSpecial::Begin(_zanim_cmd_hdr* header)
-{
-	/* 0x2b63d0: from the anim's first argument command (index 1), phase 0; the release has no
-	 * debug line (the prototype's Debug "CTSpecial::BEGIN") */
-	TASK_SPECIAL *task = reinterpret_cast<TASK_SPECIAL *>(header);
-	task->m_index = 1;
-	task->m_phase = 0;
-}
+/* s2_proto: removed; as its Parse */
 
 /* @socom-skeleton body End__9CTSpecialFP14_zanim_cmd_hdr */
 /* release 0x2c7ba0: deviating; no debug output (@4976 0x454450 removed); line tag 2865 */
-void CTSpecial::End(_zanim_cmd_hdr* header)
-{
-	/* 0x2b62d0: the anim's argument commands from index 1 on are wiped (10s) and freed (they
-	 * are built at run time for the special); back to index 1, phase 0. The release has no
-	 * debug line (the prototype's Debug "CTSpecial::COMPLETE") */
-	TASK_SPECIAL *task = reinterpret_cast<TASK_SPECIAL *>(header);
-
-	for (int i = 1;; i++)
-	{
-		CZAnimArgList *args = ZAnim.m_CurAnim->m_arg_list;
-		_zanim_cmd_hdr *cmd = args != NULL ? args->GetCmd(i) : NULL;
-
-		if (cmd == NULL)
-			break;
-
-		memset(cmd, 10, cmd->data_size);
-		_free(cmd, "seal_tasks.cpp", 2865); /* was 2768 */
-	}
-
-	task->m_index = 1;
-	task->m_phase = 0;
-}
+/* s2_proto: removed; as its Parse */
 
 /* @socom-skeleton body Tick__9CTSpecialFP14_zanim_cmd_hdrPf */
-bool CTSpecial::Tick(_zanim_cmd_hdr* header, f32* dT)
-{
-	/* 0x2b6150: runs the anim's argument commands one after another as sub-commands (each
-	 * one's Begin, Tick until done, End); done when there is none left */
-	TASK_SPECIAL *task = reinterpret_cast<TASK_SPECIAL *>(header);
-	CZAnimArgList *args = ZAnim.m_CurAnim->m_arg_list;
-	_zanim_cmd_hdr *cmd = args != NULL ? args->GetCmd(task->m_index) : NULL;
-	/* CZAnimMain::GetCmdEntry(Us) is gone in SOCOM 2: the entry straight from the command's set */
-	zanim_cmd *entry = cmd != NULL ? &ZAnim.m_cmdset_list[(cmd->data_type >> 8) & 0xff].cmd_list[cmd->data_type & 0xff] : NULL;
-	bool done = true;
-
-	if (entry != NULL)
-	{
-		done = false;
-
-		if (task->m_phase == 0)
-		{
-			if (entry->begin != NULL)
-				reinterpret_cast<void (*)(_zanim_cmd_hdr *)>(entry->begin)(cmd);
-
-			task->m_phase = 1;
-		}
-
-		if (task->m_phase == 1 && entry->tick != NULL && reinterpret_cast<bool (*)(_zanim_cmd_hdr *, float *)>(entry->tick)(cmd, dT))
-			task->m_phase = 2;
-
-		if (task->m_phase == 2)
-		{
-			if (entry->end != NULL)
-				reinterpret_cast<void (*)(_zanim_cmd_hdr *)>(entry->end)(cmd);
-
-			task->m_phase = 0;
-			task->m_index++;
-		}
-	}
-
-	*dT = 0.0f;
-	return done;
-}
+/* s2_proto: removed; as its Parse */
 
 /* @socom-skeleton body Parse__8CTStanceFP5_zrdr */
+/* s2_proto 0x306e80: deviating; compiler only; the command's number is read as a word, the allocation's line is another */
 _zanim_cmd_hdr* CTStance::Parse(_zrdr* reader)
 {
-	/* 0x2b6010 (written, untested): "stance" (get_stance), "peek" (left -1, right 1, up 0,
+	/* 0x2b6010: "stance" (get_stance), "peek" (left -1, right 1, up 0,
 	 * else 2), "delay" (0) */
 	char *stance = zrdr_findstring(reader, "stance");
 	char *peek = zrdr_findstring(reader, "peek");
@@ -3244,6 +3783,7 @@ _zanim_cmd_hdr* CTStance::Parse(_zrdr* reader)
 
 /* @socom-skeleton body Begin__8CTStanceFP14_zanim_cmd_hdr */
 /* release 0x2c7820: deviating; the peek through CSealCtrlAi::SetStanceTimer (infinite, forced) */
+/* s2_proto 0x306d30: deviating; compiler only; the select's seal looked up in line */
 void CTStance::Begin(_zanim_cmd_hdr* header)
 {
 	/* 0x2b5f70: the stance and the peek are set, the delay starts */
@@ -3264,6 +3804,7 @@ void CTStance::Begin(_zanim_cmd_hdr* header)
 
 /* @socom-skeleton body End__8CTStanceFP14_zanim_cmd_hdr */
 /* release 0x2c7760: deviating; the held peek ends through CSealCtrlAi::SetStanceTimer(0, 2, true) */
+/* s2_proto 0x306be0: deviating; compiler only; the select's seal looked up in line */
 void CTStance::End(_zanim_cmd_hdr* header)
 {
 	/* 0x2b5eb0: a peek held for a while ends */
@@ -3279,6 +3820,7 @@ void CTStance::End(_zanim_cmd_hdr* header)
 }
 
 /* @socom-skeleton body Tick__8CTStanceFP14_zanim_cmd_hdrPf */
+/* s2_proto 0x306a70: deviating; compiler only; the select's seal looked up in line */
 bool CTStance::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2b5de0: done when the delay has run out; the frame's time is used up */
@@ -3299,61 +3841,94 @@ bool CTStance::Tick(_zanim_cmd_hdr* header, f32* dT)
 
 /* @socom-skeleton body Parse__7CTStateFP5_zrdr */
 /* release 0x2c7470: deviating; RUSH contacts by default, "nocontact" (string 0x46b738, new; @4767 "contact" 0x454418 removed) turns it off */
+/* s2_proto 0x306510: deviating; "popif", "popto" and "pop" take states away (new); a pushed "action" needs the "action" and has a "state" for it, a pushed "use vehicle" the "vehicle" and "timer"; "ai" names another seal */
 _zanim_cmd_hdr* CTState::Parse(_zrdr* reader)
 {
-	/* 0x2b5bd0 (written, untested): "push" (the state, get_state; none / 0: no record);
-	 * RUSH (29): "entity", "timer", "range", "contact" (its presence: flag 4); FOLLOW (9):
-	 * "entity" (required) and "offset" ((0, 0, 20) by default) */
-	char *push = zrdr_findstring(reader, "push");
+	/* 0x2b5bd0: "push" (the state, get_state; 0: no record): RUSH (29): "entity", "timer", "range", "nocontact" (its
+	 * presence: no flag 4); FOLLOW (9): "entity" (required) and "offset" ((0, 0, 20) by default) */
+	TASK_STATE *task = NULL;
+	const char *push = zrdr_findstring(reader, "push");
+	const char *name = push;
 
-	if (push == NULL)
-		return NULL;
-
-	AI_STATE st = sealai::get_state(push);
-	u8 state = (u8)st;
-
-	if (state == 0)
-		return NULL;
-
-	char *name = NULL;
-
-	if (state == 29 || state == 9)
-		name = zrdr_findstring(reader, "entity");
-
-	if (state == 9 && name == NULL)
-		return NULL;
-
-	u32 len = name != NULL ? strlen(name) : 0;
-
-	if (len & 3)
-		len += 4 - (len & 3);
-
-	TASK_STATE *task = (TASK_STATE *)task_alloc(len + 40, *(u16 *)&ai_cmdid[0]);
-	*(u32 *)&task->m_state = state;
-
-	if (name != NULL)
-		strcpy(task->m_names, name);
-	else
-		task->m_names[0] = '\0';
-
-	if (state == 29)
+	if (push != NULL)
 	{
-		zrdr_findreal(reader, "timer", &task->m_time, 1);
-		zrdr_findreal(reader, "range", &task->m_offset.x, 1);
+		u8 state = (u8)sealai::get_state(push);
+		bool needed = true;
 
-		/* the release (0x2c7630 .. 0x2c765c (release)): contact (flag 4) is the default, the
-		 * tag "nocontact" (0x46b738 (release), new; was "contact", @4767) clears it */
-		task->m_flags = 4;
+		if (state == 0)
+			return NULL;
 
-		if (zrdr_findtag(reader, "nocontact") != NULL)
-			task->m_flags &= ~4u;
+		switch (state)
+		{
+		case STATE_ACTION:
+			name = zrdr_findstring(reader, "action");
+			break;
+		case STATE_USEVEHICLE:
+			name = zrdr_findstring(reader, "vehicle");
+			break;
+		case STATE_FOLLOW:
+			name = zrdr_findstring(reader, "entity");
+			break;
+		case STATE_RUSH:
+			name = zrdr_findstring(reader, "entity");
+			needed = false;
+			break;
+		default: /* the state's own name goes into the record */
+			break;
+		}
+
+		if (needed && name == NULL)
+			return NULL;
+
+		task = taskState(state, 0, name);
+
+		if (state == STATE_USEVEHICLE)
+		{
+			task->m_time = -1.0f;
+			zrdr_findreal(reader, "timer", &task->m_time, 1);
+		}
+		else if (state == STATE_RUSH)
+		{
+			zrdr_findreal(reader, "timer", &task->m_time, 1);
+			zrdr_findreal(reader, "range", &task->m_offset.x, 1);
+
+			/* the release (0x2c7630 .. 0x2c765c (release)): contact (flag 4) is the default */
+			task->m_flags = 4;
+
+			if (zrdr_findtag(reader, "nocontact") != NULL)
+				task->m_flags &= ~4u;
+		}
+		else if (state == STATE_FOLLOW)
+		{
+			task->m_offset.x = 0.0f;
+			task->m_offset.y = 0.0f;
+			task->m_offset.z = 20.0f;
+			zrdr_findPNT3D(reader, "offset", &task->m_offset);
+		}
+		else if (state == STATE_ACTION)
+		{
+			zrdr_finduint(reader, "state", &task->m_flags, 1);
+		}
 	}
-	else if (state == 9)
+	else if ((name = zrdr_findstring(reader, "popif")) != NULL)
 	{
-		task->m_offset.x = 0.0f;
-		task->m_offset.y = 0.0f;
-		task->m_offset.z = 20.0f;
-		zrdr_findPNT3D(reader, "offset", &task->m_offset);
+		task = taskState((u8)sealai::get_state(name), 1, NULL);
+	}
+	else if ((name = zrdr_findstring(reader, "popto")) != NULL)
+	{
+		task = taskState((u8)sealai::get_state(name), 2, NULL);
+	}
+	else if (zrdr_findtag(reader, "pop") != NULL)
+	{
+		task = taskState(0, 3, NULL);
+	}
+
+	if (task != NULL)
+	{
+		const char *ai = zrdr_findstring(reader, "ai");
+
+		if (ai != NULL)
+			task->m_entity.Set(ai);
 	}
 
 	return (_zanim_cmd_hdr *)task;
@@ -3361,96 +3936,98 @@ _zanim_cmd_hdr* CTState::Parse(_zrdr* reader)
 
 /* @socom-skeleton body Tick__7CTStateFP14_zanim_cmd_hdrPf */
 /* release 0x2c7040: deviating; pushed with false; RUSH: option bit 31 with each change, the target valid (IsTargetValid), else the player when not on the seal's team */
+/* s2_proto 0x305d90: deviating; the pops, the pushed action and vehicle; the entity's AI; a follower's master and place go to the state (were the controller's); a push sets nothing up by hand but clears it for an action that is not there */
 bool CTState::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
-	/* 0x2b5820: the AI state is pushed (critical); a FOLLOW state gets its master (the
-	 * entity named after the task's strings) and offset (+0x18), a RUSH state its
-	 * parameters (+0x14 time, +0x18 range squared, flags +0xc) and target (that seal, else
-	 * the AI's target); always done. A time / range of 0 clears its flag (1 / 2); the target
-	 * name is the first of the task's strings. ELF: the new top state is not NULL-tested. */
+	/* 0x2b5820: always done, the frame's time used up. ELF: the new top state is not NULL-tested. */
 	TASK_STATE *task = reinterpret_cast<TASK_STATE *>(header);
 	CZSealBody *seal = taskSeal(task->m_seal_index);
-	CSealCtrlAi *ai = seal != NULL ? static_cast<CSealCtrl *>(seal->m_control)->GetSealCtrlAi() : NULL;
+	CSealCtrl *ctrl = taskCtrl(seal);
+	CSealCtrlAi *ai = taskAi(ctrl);
+	taskEntity(task->m_entity, seal, ctrl, ai);
 	*dT = 0.0f;
 
 	if (ai == NULL)
 		return true;
 
-	u8 state = task->m_state;
+	u8 state = (u8)task->m_state;
 
-	if (!ai->PushAiState((AI_STATE)state, false)) /* the release: false (0x2c70e8 (release)) */
+	switch (task->m_op)
+	{
+	case 1:
+		ai->PopAiState((AI_STATE)state);
+		return true;
+	case 2:
+		ai->PopToAiState((AI_STATE)state);
+		return true;
+	case 3:
+		ai->PopAiState();
+		return true;
+	case 0:
+		break;
+	default:
+		return true;
+	}
+
+	/* interim (part 8): the state is SOCOM 1's RESTRAINED here still, and UseVehicle (0x340940 (s2)) not written: nothing is
+	 * pushed. The target: the entity's id to ai->UseVehicle, and the time to CAiSUseVehicle::SetUseTime (0x340840 (s2)) */
+	if (state == STATE_USEVEHICLE)
+		return true;
+
+	if (!ai->PushAiState((AI_STATE)state, 0))
 		return true;
 
 	CAiState *top = ai->GetAiState();
 
-	if (state == STATE_FOLLOW)
+	if (state == STATE_ACTION)
 	{
-		CAiState *follow = top->m_state == STATE_FOLLOW ? top : NULL;
-		CEntity *e = CEntity::m_list.GetEntity(task->m_names);
-		CZSealBody *master = e != NULL && (u8)e->m_type == 2 ? static_cast<CZSealBody *>(e) : NULL;
+		CAiSAction *act = top->m_state == STATE_ACTION ? static_cast<CAiSAction *>(top) : NULL;
+		CNodeAction *action = actionByName(task->m_names);
+
+		if (action != NULL)
+			act->SetAction(ai, action, task->m_flags);
+		else
+			act->m_setup = 0;
+	}
+	else if (state == STATE_FOLLOW)
+	{
+		CAiSFollow *follow = top->m_state == STATE_FOLLOW ? static_cast<CAiSFollow *>(top) : NULL;
+		CZSealBody *master = asSeal(CEntity::m_list.GetEntity(task->m_names));
 
 		if (master != NULL)
 		{
-			ai->SetFollowMaster(master);
-			ai->SetFollowOffset(&task->m_offset);
-			follow->m_setup = 1;
+			follow->SetMaster(ai, master);
+			follow->SetFollowOffset(&task->m_offset);
 		}
 	}
 	else if (state == STATE_RUSH)
 	{
-		/* the release (0x2c7128 .. 0x2c7384 (release)): every option change also sets bit 31;
-		 * the AI's own target counts when CAiTarget::IsTargetValid holds (0x300940 (release));
-		 * without one
-		 * the player is rushed when he shares no team bit with the seal */
+		/* the release (0x2c7128 .. 0x2c7384 (release)): every option change also sets bit 31; the AI's own target counts when
+		 * CAiTarget::IsTargetValid holds (0x300940 (release)); without one the player is rushed when he shares no team bit
+		 * with the seal. SetTarget sets the state up */
 		CAiSRush *rush = top->m_state == STATE_RUSH ? static_cast<CAiSRush *>(top) : NULL;
 		f32 time = task->m_time;
-		rush->m_time = time;
-		rush->m_option_flags |= 0x80000000;
-
-		if (0.0f == time)
-			rush->m_option_flags &= ~1u;
-		else
-			rush->m_option_flags |= 1;
-
-		rush->m_option_flags |= 0x80000000;
 		f32 range = task->m_offset.x;
+		rush->m_time = time;
 		rush->m_range_sq = range * range;
-		rush->m_option_flags |= 0x80000000;
-
-		if (0.0f == range)
-			rush->m_option_flags &= ~2u;
-		else
-			rush->m_option_flags |= 2;
-
-		rush->m_option_flags |= 0x80000000;
-		rush->m_option_flags |= task->m_flags;
-		CEntity *e = CEntity::m_list.GetEntity(task->m_names);
-		CZSealBody *target = e != NULL && (u8)e->m_type == 2 ? static_cast<CZSealBody *>(e) : NULL;
+		rush->m_option_flags &= ~3u;
+		rush->m_option_flags |= 0x80000000 | (0.0f == time ? 0 : 1) | (0.0f == range ? 0 : 2) | task->m_flags;
+		CZSealBody *target = asSeal(CEntity::m_list.GetEntity(task->m_names));
 
 		if (target != NULL)
 		{
 			rush->SetTarget(target);
-			rush->m_setup = 1;
+		}
+		else if (ai->m_target.IsTargetValid())
+		{
+			rush->SetTarget(asSeal(ai->m_target.m_target.m_ent));
 		}
 		else
 		{
-			CEntity *te = ai->m_target.m_target.m_ent;
+			CZSealBody *player = ftsGetPlayer();
 
-			if (ai->m_target.IsTargetValid())
-			{
-				rush->SetTarget((u8)te->m_type == 2 ? static_cast<CZSealBody *>(te) : NULL);
-				rush->m_setup = 1;
-			}
-			else
-			{
-				CZSealBody *player = ftsGetPlayer();
-
-				if (player != NULL && (seal->m_team & player->m_team) == 0)
-				{
-					rush->SetTarget(player);
-					rush->m_setup = 1;
-				}
-			}
+			if (player != NULL && (seal->m_team & player->m_team) == 0)
+				rush->SetTarget(player);
 		}
 	}
 
@@ -3458,9 +4035,10 @@ bool CTState::Tick(_zanim_cmd_hdr* header, f32* dT)
 }
 
 /* @socom-skeleton body Parse__9CTStopAllFP5_zrdr */
+/* s2_proto 0x305cb0: deviating; compiler only; the command's number is read as a word, the allocation's line is another */
 _zanim_cmd_hdr* CTStopAll::Parse(_zrdr* reader)
 {
-	/* 0x2b5750 (written, untested): the command's own true / false (default true: the AI
+	/* 0x2b5750: the command's own true / false (default true: the AI
 	 * off), "inactive"; the flags byte Tick reads (bit 0 off, bit 1 inactive) */
 	bool off = true;
 	zrdr_tobool(reader, &off);
@@ -3473,73 +4051,38 @@ _zanim_cmd_hdr* CTStopAll::Parse(_zrdr* reader)
 }
 
 /* @socom-skeleton body Tick__9CTStopAllFP14_zanim_cmd_hdrPf */
+/* s2_proto 0x305c50: deviating; the controls of every seal go off and on with the AI (CSealCtrl::SetControlsEnabled) */
 bool CTStopAll::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2b5700: ai::STOPALL (true / false): the AI off (bit 0 of the byte at +8) or on;
 	 * bit 1 is passed inverted as the second argument */
 	u8 flags = reinterpret_cast<u8*>(header)[8];
 	CSealCtrlAi::SetAiEnabled((flags & 1) == 0, (flags & 2) == 0);
+	CSealCtrl::SetControlsEnabled((flags & 1) == 0);
 	return true;
 }
 
-/* ai::INRANGE record (Tick 0x2b53f0) */
-struct TASK_RANGE : public TASK_HDR
-{
-	f32 m_range;      /* +0x08 compared with the squared distance (Parse squares it) */
-	s32 m_entity;     /* +0x0c the entity's id: CEntity::invalidId none, -3 not looked up yet */
-	char m_name[4];   /* +0x10 the entity's name ("player": the first entity) */
-};
-
 /* @socom-skeleton body Parse__7CTRangeFP5_zrdr */
+/* s2_proto 0x305b40: deviating; the entity as a reference; none: no record (was one that is never done) */
 _zanim_cmd_hdr* CTRange::Parse(_zrdr* reader)
 {
-	/* 0x2b55d0 (written, untested): "entity" (kept by name, looked up on the first tick),
-	 * "range" (1000 by default; kept squared) */
+	/* 0x2b55d0: "entity", "range" (1000 by default; kept squared) */
 	char *name = zrdr_findstring(reader, "entity");
 	f32 range = 1000.0f;
 	zrdr_findreal(reader, "range", &range, 1);
-	u32 len = name != NULL ? strlen(name) : 0;
 
-	if (len & 3)
-		len += 4 - (len & 3);
-
-	TASK_RANGE *task = (TASK_RANGE *)task_alloc(len + 20, *(u16 *)&ai_cmdid[0]);
-	task->m_range = range * range;
-	task->m_entity = name != NULL ? -3 /* unknownId 0x44cd80 */ : CEntity::invalidId;
-
-	if (name != NULL)
-		strcpy(task->m_name, name);
-	else
-		task->m_name[0] = '\0';
-
-	return (_zanim_cmd_hdr *)task;
-}
-
-
-/* the entity of a task's id / name (inline in CTRange::Tick and CTRegion::Tick): invalidId
- * none, -3 (unknownId 0x44cd80) looked up by name once ("player" is the first entity), else by
- * its id */
-static CEntity *taskEntity(s32 &id, const char *name)
-{
-	if (id == CEntity::invalidId)
+	if (name == NULL)
 		return NULL;
 
-	if (id != -3)
-		return CEntity::m_list.GetEntityById((u32)id);
-
-	CEntity *e = CEntity::m_list.GetEntity(name);
-
-	if (e == NULL && strcasecmp(name, "player") == 0)
-		e = CEntity::m_list.GetEntityByIndex(0);
-
-	if (e != NULL)
-		id = (s32)e->m_id;
-
-	return e;
+	TASK_RANGE *task = (TASK_RANGE *)task_alloc(20, *(u16 *)&ai_cmdid[0]);
+	task->m_range = range * range;
+	task->m_entity.Set(name);
+	return (_zanim_cmd_hdr *)task;
 }
 
 /* @socom-skeleton body Tick__7CTRangeFP14_zanim_cmd_hdrPf */
 /* release 0x2c6c40: deviating; source unchanged; GetPosW inline (the cached positions, was the virtual) */
+/* s2_proto 0x305910: deviating; the entity as a reference ("player" is no name for the first entity any more) */
 bool CTRange::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2b53f0 (Snow3's on_aware0: Snow2 within 40): whether the entity is within the range of
@@ -3553,7 +4096,7 @@ bool CTRange::Tick(_zanim_cmd_hdr* header, f32* dT)
 		return true;
 	}
 
-	CEntity *e = taskEntity(task->m_entity, task->m_name);
+	CEntity *e = task->m_entity.Get();
 
 	if (e == NULL)
 		return false;
@@ -3563,62 +4106,58 @@ bool CTRange::Tick(_zanim_cmd_hdr* header, f32* dT)
 	return d.x * d.x + d.y * d.y + d.z * d.z <= task->m_range;
 }
 
-/* ai::INREGION record (Tick 0x2b4c50) */
-struct TASK_REGION : public TASK_HDR
-{
-	CAiMapLoc m_loc;           /* +0x08 the region's location (map id, x, y) */
-	CAiMap::region *m_region;  /* +0x0c looked up from m_loc, again when AiMaps' cookie changes */
-	u8 m_team;                 /* +0x10 a team's bit number: any live member of it (0: an entity) */
-	u8 m_cookie;               /* +0x11 AiMaps.m_cookie at the lookup */
-	u16 m_pickup;              /* +0x12 non-zero: a pickup mode (see Tick) */
-	s32 m_entity;              /* +0x14 the entity's id: invalidId: the select's seal, -3 by name */
-	char m_name[4];            /* +0x18 the entity's name ("player": the first entity) */
-};
-
 /* @socom-skeleton body Parse__8CTRegionFP5_zrdr */
+/* s2_proto 0x305720: deviating; one thing is looked for: an entity (a reference), else a weapon, else an anim's node ("dbnode", new), else a list of teams (was a team's number); without one, or without the region, no record */
 _zanim_cmd_hdr* CTRegion::Parse(_zrdr* reader)
 {
-	/* 0x2b5260 (written, untested): "entity" (by name, else the select's seal), "region"
-	 * (AiMaps' region of that name), "weapon" (the pickup mode: that weapon id), "team" (a
-	 * team bit number). port: the location starts invalid (the ELF keeps the stack's word
-	 * when the region is not found) */
 	char *name = zrdr_findstring(reader, "entity");
 	char *region = zrdr_findstring(reader, "region");
 	char *weapon = zrdr_findstring(reader, "weapon");
-	u32 team = 0;
-	zrdr_finduint(reader, "team", &team, 1);
+	_zrdr *node = zrdr_findtag(reader, "dbnode");
+	u32 teams = ParseTeamBlock(zrdr_findtag(reader, "team")); /* 0x1d1d60 (s2), the vehicles' copy of the function */
 	CAiMapLoc loc;
-	memcpy(&loc, CAiMapLoc::invalid, 4);
-	AiMaps.GetRegion(region, loc);
-	u32 len = name != NULL ? strlen(name) : 0;
 
-	if (len & 3)
-		len += 4 - (len & 3);
+	if (AiMaps.GetRegion(region, loc) == NULL)
+		return NULL;
 
-	TASK_REGION *task = (TASK_REGION *)task_alloc(len + 28, *(u16 *)&ai_cmdid[0]);
+	TASK_REGION *task = (TASK_REGION *)task_alloc(28, *(u16 *)&ai_cmdid[0]);
 	task->m_loc = loc;
 	task->m_region = NULL;
-	task->m_team = (u8)team;
-	task->m_pickup = 0;
-	task->m_entity = name != NULL ? -3 /* unknownId 0x44cd80 */ : CEntity::invalidId;
 	task->m_cookie = 0;
 
 	if (name != NULL)
-		strcpy(task->m_name, name);
+	{
+		task->m_entity.Set(name);
+		task->m_mode = TASK_REGION::REGION_ENTITY;
+	}
+	else if (weapon != NULL)
+	{
+		task->m_what = (u8)CZWeapon::GetWeaponId(weapon);
+		task->m_mode = TASK_REGION::REGION_WEAPON;
+	}
+	else if (node != NULL)
+	{
+		task->m_what = ZAnim.m_CurAnim->LoadNodeNames(node);
+		task->m_mode = TASK_REGION::REGION_NODE;
+	}
+	else if (teams != 0)
+	{
+		task->m_what = teams;
+		task->m_mode = TASK_REGION::REGION_TEAM;
+	}
 	else
-		task->m_name[0] = '\0';
-
-	if (weapon != NULL)
-		task->m_pickup = (u8)CZWeapon::GetWeaponId(weapon);
+	{
+		_zfree(task, "seal_tasks.cpp", 140);
+		return NULL;
+	}
 
 	return (_zanim_cmd_hdr *)task;
 }
 
-
 /* inline in CTRegion::Tick: a location inside the region (same map, within its extent) */
-static bool regionHolds(const CAiMap::region *region, const CAiMapLoc &task, const CAiMapLoc &loc)
+static bool regionHolds(const CAiMap::region *region, const CAiMapLoc &loc)
 {
-	if (task.m_mapid != loc.m_mapid)
+	if (region->m_loc.m_mapid != loc.m_mapid)
 		return false;
 
 	s32 dx = (s32)loc.x - (s32)region->m_loc.x;
@@ -3628,89 +4167,65 @@ static bool regionHolds(const CAiMap::region *region, const CAiMapLoc &task, con
 
 /* @socom-skeleton body Tick__8CTRegionFP14_zanim_cmd_hdrPf */
 /* release 0x2c64a0: deviating; source unchanged; CPickup's members at the release's offsets */
+/* s2_proto 0x305230: deviating; by the record's mode; the select's seal no longer counts when no entity is named; a thrown or placed weapon by its own number; a node's place (new) */
 bool CTRegion::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
-	/* 0x2b4c50 (the m8 objectives: InsertObj, SearchLodge, Extract...): whether the entity -
-	 * the select's seal (id invalidId), a named one, or any live member of a team (m_team: its
-	 * bit number) - stands in the AI map region (by its m_mapLoc). The region is looked up
-	 * again when AiMaps' cookie changed. A missing entity clears the name's first byte.
-	 * The pickup mode (m_pickup != 0, 0x2b4ccc): any pickup of types 4-7 whose data's +0xc
-	 * object has the id m_pickup at +0x60 (the place of CZFTSWeapon::m_ID), by
-	 * CAiMaps::GetLocation of its position (written, untested: no script of the m8 disc
-	 * uses it, and the port names no pickup types 4-7; their data layout is not known). */
+	/* 0x2b4c50 (the m8 objectives: InsertObj, SearchLodge, Extract...): whether what the record names is in the AI map
+	 * region. The region is looked up again when AiMaps' cookie changed */
 	TASK_REGION *task = reinterpret_cast<TASK_REGION *>(header);
-	CAiMap::region *region;
+	bool looked = task->m_region != NULL && task->m_cookie == AiMaps.m_cookie;
 
-	if (task->m_region != NULL && task->m_cookie == AiMaps.m_cookie)
-	{
-		region = task->m_region;
-	}
-	else
-	{
-		task->m_cookie = AiMaps.m_cookie;
-		region = AiMaps.GetRegion(task->m_loc);
-		task->m_region = region;
-	}
+	if (task->m_region != NULL)
+		task->m_cookie = AiMaps.m_cookie; /* after the first look-up, not at it: one look-up too many */
+
+	if (!looked)
+		task->m_region = AiMaps.GetRegion(task->m_loc);
+
+	CAiMap::region *region = task->m_region;
 
 	if (region == NULL)
 		return false;
 
-	if (task->m_pickup != 0)
+	switch (task->m_mode)
+	{
+	case TASK_REGION::REGION_WEAPON:
 	{
 		std::list<CPickup *>::iterator it = CPickup::GetFirst();
 		bool in = false;
 
 		for (CPickup *pickup = CPickup::GetNext(it, CPickup::PU_NONE); !in && pickup != NULL; pickup = CPickup::GetNext(it, CPickup::PU_NONE))
 		{
-			u32 type = pickup->m_type;
-
-			if (type < 4 || type > 7 || pickup->m_data == NULL)
-				continue;
-
-			/* port: raw reads, the layout of these pickups' data is not known */
-			const u8 *object = *(const u8 *const *)((const u8 *)pickup->m_data + 0xc);
-
-			if (object == NULL || object[0x60] != task->m_pickup)
-				continue;
-
+			PlacedExplosive *placed = pickup->AsPlacedExplosive();
+			CZProjectile *thrown = pickup->AsProjectile();
+			CZWeapon *weapon = placed != NULL ? placed->m_weapon : thrown != NULL ? thrown->m_weapon : NULL;
 			CAiMapLoc loc;
 
-			if (AiMaps.GetLocation(pickup->GetPosW(), loc))
-				in = regionHolds(region, task->m_loc, loc);
+			if (weapon != NULL && (u32)(u8)weapon->m_ID == task->m_what && AiMaps.GetLocation(pickup->GetPosW(), loc))
+				in = regionHolds(region, loc);
 		}
 
 		return in;
 	}
 
-	if (task->m_team == 0)
+	case TASK_REGION::REGION_ENTITY:
 	{
-		CEntity *e;
-
-		if (task->m_entity == CEntity::invalidId)
-			e = taskSeal(task->m_seal_index);
-		else
-			e = taskEntity(task->m_entity, task->m_name);
-
-		if (e == NULL)
-		{
-			task->m_name[0] = '\0';
-			return false;
-		}
-
-		return regionHolds(region, task->m_loc, e->m_mapLoc);
+		CEntity *e = task->m_entity.Get();
+		return e != NULL && regionHolds(region, e->m_mapLoc);
 	}
 
-	u32 bit = 1u << task->m_team;
+	case TASK_REGION::REGION_TEAM:
+		return IsTeamInRegion(region, task->m_what);
 
-	for (CEntityList::iterator it = CEntity::m_list.begin(); it != CEntity::m_list.end(); ++it)
+	case TASK_REGION::REGION_NODE:
 	{
-		CEntity *e = *it;
-
-		if (e != NULL && e->m_isAlive && (bit & e->m_team) != 0 && regionHolds(region, task->m_loc, e->m_mapLoc))
-			return true;
+		zdb::CNode *node = ZAnim.m_CurAnim->GetNode(task->m_what, false);
+		CAiMapLoc loc;
+		return node != NULL && AiMaps.GetLocation(reinterpret_cast<const CPnt3D *>(node->m_matrix.m_matrix[3]), loc) && regionHolds(region, loc);
 	}
 
-	return false;
+	default:
+		return false;
+	}
 }
 
 /* ai::TEAM record (Tick 0x2b49f0) */
@@ -3721,9 +4236,10 @@ struct TASK_TEAM : public TASK_HDR
 };
 
 /* @socom-skeleton body Parse__6CTTeamFP5_zrdr */
+/* s2_proto 0x305110: deviating; compiler only; the command's number is read as a word, the allocation's line is another */
 _zanim_cmd_hdr* CTTeam::Parse(_zrdr* reader)
 {
-	/* 0x2b4b40 (written, untested): "join" / "leave" / "ismember" with a list of team
+	/* 0x2b4b40: "join" / "leave" / "ismember" with a list of team
 	 * numbers (ftmask_create); none: no record */
 	u32 ftmask_create(_zrdr *); /* seal_env.cpp 0x2a4bf0; no header declares it */
 	s32 op = -1;
@@ -3751,9 +4267,9 @@ _zanim_cmd_hdr* CTTeam::Parse(_zrdr* reader)
 	return (_zanim_cmd_hdr *)task;
 }
 
-
 /* @socom-skeleton body Tick__6CTTeamFP14_zanim_cmd_hdrPf */
 /* release 0x2c6230: deviating; the mission's team valves refreshed after each team change (CMission::RefreshTeamValves) */
+/* s2_proto 0x304f10: deviating; the seal moves to his new teams' unit too (CSealUnit::InitalizeSealUnit) */
 bool CTTeam::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2b49f0: the select's seal joins (0) or leaves (1) the teams of the mask, its AI's event
@@ -3771,6 +4287,7 @@ bool CTTeam::Tick(_zanim_cmd_hdr* header, f32* dT)
 			if (ai != NULL)
 				ai->UpdateEventMask();
 
+			CSealUnit::InitalizeSealUnit(seal);
 			theMission.RefreshTeamValves(); /* the release (0x2c6324 (release)) */
 		}
 		else if (task->m_op == 1)
@@ -3780,6 +4297,7 @@ bool CTTeam::Tick(_zanim_cmd_hdr* header, f32* dT)
 			if (ai != NULL)
 				ai->UpdateEventMask();
 
+			CSealUnit::InitalizeSealUnit(seal);
 			theMission.RefreshTeamValves(); /* the release (0x2c635c (release)) */
 		}
 	}
@@ -3788,11 +4306,67 @@ bool CTTeam::Tick(_zanim_cmd_hdr* header, f32* dT)
 	return true;
 }
 
+/* s2_proto 0x304da0: new; ai::TURRET: "name" (none: no record), then one of "has_target", "is_active", "set_active" (a true or false) */
+_zanim_cmd_hdr* CTTurret::Parse(_zrdr* reader)
+{
+	char *name = zrdr_findstring(reader, "name");
+
+	if (name == NULL)
+		return NULL;
+
+	TASK_TURRET *task = (TASK_TURRET *)task_alloc(24, *(u16 *)&ai_cmdid[0]);
+	bool on = false;
+	task->m_entity.Set(name);
+
+	if (zrdr_findtag(reader, "has_target") != NULL)
+	{
+		task->m_flags |= 1;
+	}
+	else if (zrdr_findtag(reader, "is_active") != NULL)
+	{
+		task->m_flags |= 2;
+	}
+	else if (zrdr_findbool(reader, "set_active", &on))
+	{
+		task->m_flags |= 4;
+		task->m_value = on;
+	}
+
+	return (_zanim_cmd_hdr *)task;
+}
+
+/* s2_proto 0x304b20: new; whether the turret has a target or is switched on, or switches it; done without a turret of the name. The frame's time is used up */
+bool CTTurret::Tick(_zanim_cmd_hdr* header, f32* dT)
+{
+	TASK_TURRET *task = reinterpret_cast<TASK_TURRET *>(header);
+	CEntity *e = task->m_entity.Get();
+	bool done = true;
+
+	if (e != NULL && (u8)e->m_type == CEntity::ENT_TYPE_TURRET)
+	{
+		CTurret *turret = static_cast<CTurret *>(e);
+
+		if (task->m_flags & 1)
+			done = turret->HasValidTarget();
+		else if (task->m_flags & 2)
+			done = turret->m_flags.m_enabled;
+		else if (task->m_flags & 4)
+		{
+			turret->m_flags.m_enabled = task->m_value != 0;
+			done = true;
+		}
+	}
+
+	*dT = 0.0f;
+	return done;
+}
+
 /* @socom-skeleton body Parse__7CTValveFP5_zrdr */
 /* release 0x2c5d50: deviating; compiler only; the float-to-int conversion inline (cvt.w.s, was fptosi) */
+/* s2_proto 0x304660: deviating; compiler only; the list's items looked up through _zrdr::Get's new form; the command's number a word, the allocation's line */
 _zanim_cmd_hdr* CTValve::Parse(_zrdr* reader)
 {
-	/* 0x2b4510 (written, untested): values: the AI's own valve (CSealCtrlAi::get_valve; VALVE_ERROR
+	/* 0x2b4510: values: the AI's own valve (CSealCtrlAi::get_valve; VALVE_ERROR
 	 * none: no record), then an operator (alone: that compare with 0; none: "!=" 0), then
 	 * the operand: a number, or a valve name (ParseValveName: an input valve's index, else
 	 * the anim's valve of that name; flags 0x8 | 0x10, 0x4 for an input valve) */
@@ -3848,6 +4422,7 @@ _zanim_cmd_hdr* CTValve::Parse(_zrdr* reader)
 }
 
 /* @socom-skeleton body Tick__7CTValveFP14_zanim_cmd_hdrPf */
+/* s2_proto 0x304500: deviating; compiler only; the select's seal looked up in line */
 bool CTValve::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2b4450: the AI's own valve (SEAL_VALVE) is compared as the task says; without an AI
@@ -3869,9 +4444,10 @@ bool CTValve::Tick(_zanim_cmd_hdr* header, f32* dT)
 }
 
 /* @socom-skeleton body Parse__6CTWaitFP5_zrdr */
+/* s2_proto 0x3043b0: deviating; compiler only; the command's number is read as a word, the allocation's line is another */
 _zanim_cmd_hdr* CTWait::Parse(_zrdr* reader)
 {
-	/* 0x2b4300 (written, untested): "wait" (a time or a range); none: no record. ELF quirk
+	/* 0x2b4300: "wait" (a time or a range); none: no record. ELF quirk
 	 * kept: the timer is drawn twice */
 	Rfloat wait;
 	wait.m_min = 0.0f;
@@ -3895,6 +4471,7 @@ _zanim_cmd_hdr* CTWait::Parse(_zrdr* reader)
 }
 
 /* @socom-skeleton body Begin__6CTWaitFP14_zanim_cmd_hdr */
+/* s2_proto 0x304250: deviating; compiler only; the select's seal looked up in line */
 void CTWait::Begin(_zanim_cmd_hdr* header)
 {
 	/* 0x2b4230: the wait's time is drawn (the select's controller is asked for its AI, the
@@ -3909,6 +4486,7 @@ void CTWait::Begin(_zanim_cmd_hdr* header)
 }
 
 /* @socom-skeleton body Tick__6CTWaitFP14_zanim_cmd_hdrPf */
+/* s2_proto 0x304080: deviating; compiler only; the select's seal looked up in line */
 bool CTWait::Tick(_zanim_cmd_hdr* header, f32* dT)
 {
 	/* 0x2b4030: done when the time has run out (never for -1); the time is drawn again for
@@ -3935,3 +4513,84 @@ bool CTWait::Tick(_zanim_cmd_hdr* header, f32* dT)
 	*dT = 0.0f;
 	return done;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x521e90: new; the string "has_target" */
+/* s2_proto 0x521ea0: new; the string "is_active" */
+/* s2_proto 0x521eb0: new; the string "set_active" */
+/* s2_proto 0x521f00: new; the string "team" */
+/* s2_proto 0x521f28: new; the string "vehicle" */
+/* s2_proto 0x521f30: new; the string "action" */
+/* s2_proto 0x521f38: new; the string "state" */
+/* s2_proto 0x521f50: new; the string "nocontact" */
+/* s2_proto 0x521f60: new; the string "popif" */
+/* s2_proto 0x521f68: new; the string "popto" */
+/* s2_proto 0x521f70: new; the string "pop" */
+/* s2_proto 0x521f78: new; the string "ai" */
+/* s2_proto 0x521fa8: new; the string "up" */
+/* s2_proto 0x521fb0: new; the string "NAME" */
+/* s2_proto 0x5220d8: new; the string "respawn_only" */
+/* s2_proto 0x5222b8: new; the string "line" */
+/* s2_proto 0x5222c0: new; the string "set_visible" */
+/* s2_proto 0x5222d0: new; the string "set_id" */
+/* s2_proto 0x522308: new; the string "flags" */
+/* s2_proto 0x5223b8: new; the string "members" */
+/* s2_proto 0x5223c0: new; the string "origin" */
+/* s2_proto 0x5223c8: new; the string "position" */
+/* s2_proto 0x5223d8: new; the string "options" */
+/* s2_proto 0x5223e0: new; the string "teleport" */
+/* s2_proto 0x5223f0: new; the string "script" */
+/* s2_proto 0x5223f8: new; the string "sound" */
+/* s2_proto 0x522400: new; the string "loop" */
+/* s2_proto 0x522408: new; the string "zanim" */
+/* s2_proto 0x522410: new; the string "camera" */
+/* s2_proto 0x522418: new; the string "rot" */
+/* s2_proto 0x522420: new; the string "lookat" */
+/* s2_proto 0x522428: new; the string "music" */
+/* s2_proto 0x522430: new; the string "grp" */
+/* s2_proto 0x522438: new; the string "rel" */
+/* s2_proto 0x522480: new; the string "on" */
+/* s2_proto 0x522488: new; the string "off" */
+/* s2_proto 0x522490: new; the string "DEBUG on" */
+/* s2_proto 0x5224a0: new; the string "DEBUG off" */
+/* s2_proto 0x5224b0: new; the string "create" */
+/* s2_proto 0x5224b8: new; the string "destroy" */
+/* s2_proto 0x5224c8: new; the string "param_none" */
+/* s2_proto 0x5224d8: new; the string "courage" */
+/* s2_proto 0x5224e0: new; the string "health" */
+/* s2_proto 0x5224e8: new; the string "accuracy" */
+/* s2_proto 0x5224f8: new; the string "sleep" */
+/* s2_proto 0x522500: new; the string "aware_decay" */
+/* s2_proto 0x522548: new; the string "deepsleeper" */
+/* s2_proto 0x522558: new; the string "nofade" */
+/* s2_proto 0x522560: new; the string "visrange" */
+/* s2_proto 0x522570: new; the string "throttle" */
+/* s2_proto 0x522580: new; the string "role" */
+/* s2_proto 0x522588: new; the string "sleep_region" */
+/* s2_proto 0x522630: deviating; the string "ai" */
+/* s2_proto 0x522658: new; the string "ai::TURRET" */
+/* s2_proto 0x522780: new; the string "ai::GROUP" */
+/* s2_proto 0x522810: new; the string "ai::DRAIN" */
+/* s2_proto 0x522830: new; the string "ai::CREATE" */
+/* s2_proto 0x522850: new; the string "UNKNOWN" */
+/* s2_proto 0x522130: new; CTParam::ApplyParam's switch over the parameters it sets by name */
+/* s2_proto 0x522180: new; its switch over the parameters it adds to and sets */
+/* s2_proto 0x5221d0: new; CTParam::Parse's switch over the parameter's kind of value */
+/* s2_proto 0x522240: new; CTPaint::Parse's switch over the region types' names (in line there and in CTMap::Parse) */
+/* s2_proto 0x5222e0: new; CTMap::Parse's */
+/* s2_proto 0x5225a0: new; the switch of the parameters' names (0x313d60 (s2)) */
+/* s2_proto 0x5225f0: new; CTParam's compare: the switches over the operator, for a number and for whole ones (0x313ed0 (s2)) */
+/* s2_proto 0x5583d0: new; 65535, the name a SETANIMSET without one keeps */
+/* s2_proto 0x5583d4: new; 0.15, ai::EVENT's duration without one (0x48e050 before; no guard any more) */
+/* s2_proto 0x5583d8: new; 75, its range (0x48e058 before) */
+/* s2_proto 0x5583dc: new; 0.4, CTMove::Tick's time by the goal (0x48e060 before) */
+/* s2_proto 0x313ed0: new; the copy of taskParamCompare for int (above) */
+/* s2_proto 0x5bf1b8: new; the record that ends this unit's string table at the program's end (__sinit_seal_tasks.cpp) */
+/* s2_proto: removed; (0x4649f0) the entity id "unknown" of the unit's own copy: the references read CEntity's */
+/* s2_proto: removed; (0x46b688, 0x46b6a0) the type records of CNodeEx and CNodeAction for the dynamic_cast of ai::STATE and ai::MAP */
+/* s2_proto: removed; (0x46bb60) the switch of the region types' names as a function; (0x46b900, 0x46b920, 0x46b940, 0x46b960, 0x46b980, 0x46b9a0, 0x46b9c0, 0x46ba00, 0x48cb9c) the switches of CTParam::Tick, one for each parameter, and a 1.0: one compare serves them all */
+/* s2_proto: removed; (0x46b6e0 "player", 0x46b700 "team", 0x46b738 "nocontact", 0x46b770 "up", 0x46b780 "NAME", 0x46ba60 "courage", 0x46ba68 "health", 0x46ba78 "sleep", 0x46ba80 "aware_decay", 0x46bac8 "deepsleeper", 0x46bb58 "UNKNOWN", 0x46bc08 "state") strings of SOCOM 1's release; those that are still asked for stand above */
+/* s2_proto: removed; (0x46bcc0 "Enabling DEBUG", 0x46bcd0 "Disabling DEBUG info") ai::DEBUG says it in other words */
+/* s2_proto: removed; (0x46bcf0 "action", 0x46bcf8 "auto_return", 0x46bd08 "ai::ACTION", 0x46bd38 "ai::DOOR", 0x46bed0 "ai::SPECIAL") the commands that are gone */
+/* s2_proto: removed; (0x48e050, 0x48e054, 0x48e058, 0x48e05c, 0x48e060, 0x48e064) the statics of ai::EVENT and ai::MOVE and their guards: initialised data above */
+/* s2_proto: removed; (0x521688) the end record of this unit's string table (above) */

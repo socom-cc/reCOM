@@ -357,6 +357,8 @@ namespace sealai
 		}
 	}
 	SEAL_STANCE get_stance(const char* name);
+	u32 get_lookat(const char *name); /* 0x2b2300 (s2): a look flag */
+	u8 get_role(const char *name); /* 0x2b2700 (s2): SEAL_AI_PARAMS::m_role */
 
 	AI_STATE get_state(const char* name);
 	const char* get_state(AI_STATE state);
@@ -1446,7 +1448,6 @@ public:
 	static void CloseHeartbeatSounds();
 	void TickHeartbeat();
 	static void AcquireRemoteAi(CZSealBody *);
-	unsigned char HasFollower();
 	void InvalidateFollowParams();
 	static SEAL_STANCE GetStanceFromState(SEAL_STATE, SEAL_STANCE);
 	void Animate();
@@ -1906,7 +1907,7 @@ public:
 	s32 m_point_ticks; /* +0xb8 (s2) */
 	CValve* m_radio_channel_valve; /* +0xbc (s2) */
 	u32 m_radio_channel; /* +0xc0 (s2): release: new member at +0xa4 (the class is 168 bytes: new(168) in Create, CreateSinglePlayerUnits, CreateMultiPlayerUnits); the voice channel IssueCommand's CMD_RADIO_CHANNEL_* last set (0..5), passed to CZNetVoice::Channel on a repeat (0x2e2f28, 0x2e2f64 (release)); zeroed where the unit's valve is made (Create 0x2ead4c, 0x2e75e0, 0x2e8820 (release)). name: the user's decision, row M195 */
-	u8 m_hold_up; /* interim (parts 6 and 9): dropped in SOCOM 2 */
+	u8 m_hold_up; /* interim (part 9), nobody reads it: dropped in SOCOM 2 */
 	CTarget* m_leader_target; /* interim: dropped in SOCOM 2, only the ctor clears the two (part 9) */
 	CTarget* m_follower_target;
 	/* port: inline helpers for the MSL list reads the ELF inlines (front() of an empty list
@@ -2227,7 +2228,7 @@ public:
 	/* @socom-skeleton end 9CSealCtrl */
 	/* SOCOM 2's new functions of the later parts (s2); as in CZSealBody */
 	bool IsActionButtonDown(); /* 0x2d0160 (part 9) */
-	static void SetControlsEnabled(bool); /* 0x2d3910 (part 9): no this */
+	static void SetControlsEnabled(bool); /* 0x2d3910: no this; its readers PreTick, Tick and PostTick: part 9 */
 	float GetLookDot(); /* 0x3343a0 (part 8) */
 	bool LookAtCell(AI_LOOK, const CAiMapLoc *); /* 0x334720 (part 8) */
 	bool SetLookTarget(AI_LOOK, CEntity *); /* 0x334840 (part 8) */
@@ -2472,7 +2473,7 @@ public:
 	u32 m_unk_268; /* +0x268 (s2): new: InitAiBrain clears it, no reader seen */
 	u32 m_unk_270; /* +0x270 (s2): new: 0 from the ctor, -1 from InitAiBrain, no reader seen */
 	u8 m_handle; /* +0x274 (s2): SEAL_HANDLE */
-	u8 m_vehicle_use; /* +0x275 (s2): new: how the AI may use a vehicle (CheckUseVehicle). guess: the name */
+	u8 m_role; /* +0x275 (s2): new: ai::PARAM "role": 0 none, 1 sniper, 2 gunner (CheckUseVehicle) */
 	u32 m_sleep_mask; /* +0x278 (s2): new: the teams a seal in the sleep region must be of to wake the AI (14 from the ctor; CheckSleep 0x2ab3b0 (s2)). guess: the name */
 	CAiMap::region* m_sleep_region; /* +0x27c (s2): new: SetSleepRegion (0x2ab550 (s2)). guess: the name */
 	s8 m_stance; /* +0x280 (s2): SEAL_STANCE (DWARF: NONE -1, STAND 0, CROUCH 1, PRONE 2, IDLE 3) */
@@ -2553,22 +2554,6 @@ public:
 
 	/* interim: SOCOM 2 dropped these; the functions of the parts named still use them and take them out with their own rewrite */
 	bool m_holdCover;
-	CZSealBody* m_last_master; /* part 6, as every one to m_followStay */
-	CPnt3D m_master_last_pos;
-	CPnt3D m_master_head;
-	s32 m_saved_distance_to_masterSQ;
-	f32 m_last_route_error;
-	CPnt3D m_followOfs;
-	CPnt3D m_followScan;
-	CPnt3D m_followPoint;
-	f32 m_followError;
-	f32 m_followDistance;
-	f32 m_followStance;
-	f32 m_followSlop;
-	f32 m_followTimer;
-	s32 m_followMode;
-	CPnt3D m_followLastValidGoal;
-	bool m_followStay;
 	f32 m_stuckTimer; /* part 7, as the rest */
 	CAiMapLoc m_last_loc;
 	CPnt3D m_pathGoalVec;
@@ -2595,7 +2580,7 @@ public:
 	{
 		CPnt3D m_v; /* +0x0 */
 		u32 m_flags; /* +0xc: 0x100 set, 0x200 angles, 0x400 from the member whose index is the low byte, 0x800 from the group's place */
-		bool Parse(const _zrdr *, u32); /* 0x3106c0 (seal_tasks.cpp, part 6) */
+		bool Parse(const _zrdr *, u32); /* 0x3106c0 (seal_tasks.cpp) */
 		bool Resolve(const CAiGroup *, CPnt3D *); /* 0x33f3f0 */
 	};
 	class action /* 16 bytes; the table 0x554ed0 (s2): destructor, Tick, Stop */
@@ -2826,15 +2811,9 @@ public:
 	void SetAiEvent(CAiEvent::EVENT, float, const CPnt3D *);
 	void EventTick(float);
 	bool HandleEvent(const CAiEvent *); /* 0x2dcd60: true when the event was taken */
-	void SetFollowMaster(CZSealBody *);
-	void SetFollowOffset(const CPnt3D *);
-	CZSealBody * GetFollowMaster(int *);
-	bool HandleFollowTickHideCheck(bool, bool, CAiMapLoc, void *); /* 0x2e1510 returns its 2nd argument or 0 */
-	void HandleFollowTickStance(bool, bool, float);
-	bool HandleFollowTickMasterPath(); /* 0x2e11b0: 0 while the master's trail is too short */
-	bool HandleFollowTickPointMode(); /* 0x2e10d0: 0 while the unit points something out */
+	bool SetFollowMaster(CZSealBody *); /* 0x3308f0 (s2): whether he was taken; the rest of the follow code is CAiSFollow's */
+	CZSealBody * GetFollowMaster(bool head); /* 0x330710 (s2): head: the first of the chain */
 	void FollowTick(float);
-	bool CheckFollowFireLane(u8 mode); /* release 0x2f63c0, new (seal_aifollow.cpp); name: the user's decision, row 117 */
 	CAiState * GetAiState(); /* 0x2dbd70: the top of the stack, else the shared CAiSUnknown */
 	CAiState * GetAiState() const; /* 0x2dbd20 */
 	CAiState * FindAiState(AI_STATE) const; /* 0x2dbc30: the stacked state of that type or NULL; the release 0x2ef5f0 returns whether one is stacked (state mask) */
@@ -2899,6 +2878,9 @@ public:
 	void RestoreAiMode(); /* 0x2ab190 */
 	void SetNoTurnTravel(bool); /* 0x2ab980 */
 	void UpdateSpeed(); /* 0x2aedc0 */
+	void SetSpeed(float); /* 0x2aed50: the travel speed, 0..1 */
+	bool SetSleepRegion(const CAiMapLoc &, u32 teams); /* 0x2ab550: the region that wakes the AI, for seals of the teams (0: 14) */
+	bool TeleportTo(const CAiMapLoc &, CAiMap::DIR); /* 0x2a2bf0: 8 keeps the direction */
 	void PlayAnimType(AnimType, SEAL_STATE); /* 0x2aedd0 */
 	bool StopAnim(AnimType); /* 0x2aee20: animTypeUndefined for any */
 	void SetUnderFire(float, CEntity *); /* 0x2afc90 */
@@ -2914,7 +2896,7 @@ public:
 	bool HandleHeardEvent(float, const CPnt3D *, CEntity *, bool); /* 0x32ccf0 */
 	static float GetHearingAttenuation(const CAiMapLoc *, const CAiMapLoc *, const CPnt3D *, const CPnt3D *, float); /* 0x32e5c0: no this */
 	bool GetGoalPos(CPnt3D *, CAiMapLoc *, u8); /* 0x330d80: by the AI_MODE given */
-	void GetGoalPos(CPnt3D *, CAiMapLoc *); /* 0x330f40: by GetEffectiveAiMode */
+	bool GetGoalPos(CPnt3D *, CAiMapLoc *); /* 0x330f40: by GetEffectiveAiMode */
 	u8 GetEffectiveAiMode(); /* 0x331000: an AI_MODE */
 	bool IsInEventState(); /* 0x339b40 */
 	CAiState *GetRescuedState(); /* 0x31f8e0 (seal_unit.cpp, part 9) */
@@ -2978,13 +2960,6 @@ public:
 	/* @socom-skeleton end 15CSealCtrlSquirm */
 };
 
-class CTAction
-{
-public:
-	static _zanim_cmd_hdr* Parse(_zrdr* reader);
-	static bool Tick(_zanim_cmd_hdr* header, f32* delta);
-};
-
 class CTComm
 {
 public:
@@ -2992,14 +2967,14 @@ public:
 	static bool Tick(_zanim_cmd_hdr* header, f32* delta);
 };
 
-class CTCreate /* new in SOCOM 2 (part 6): 0x312f00, 0x313120 (s2) */
+class CTCreate /* new in SOCOM 2: 0x312f00, 0x313120 (s2) */
 {
 public:
 	static _zanim_cmd_hdr* Parse(_zrdr* reader);
 	static bool Tick(_zanim_cmd_hdr* header, f32* delta);
 };
 
-class CTDrain /* new in SOCOM 2 (part 6): 0x312a60, 0x312b80 (s2) */
+class CTDrain /* new in SOCOM 2: 0x312a60, 0x312b80 (s2) */
 {
 public:
 	static void Begin(_zanim_cmd_hdr* header);
@@ -3013,12 +2988,10 @@ public:
 	static bool Tick(_zanim_cmd_hdr* header, f32* delta);
 };
 
-class CTDoor
+class CTDoor /* SOCOM 2: ai::DRAIN's Tick and End; no Parse and no Begin any more */
 {
 public:
-	static void Begin(_zanim_cmd_hdr* header);
 	static void End(_zanim_cmd_hdr* header);
-	static _zanim_cmd_hdr* Parse(_zrdr* reader);
 	static bool Tick(_zanim_cmd_hdr* header, f32* delta);
 };
 
@@ -3055,7 +3028,7 @@ public:
 	static bool Tick(_zanim_cmd_hdr* header, f32* delta);
 };
 
-class CTGroup /* new in SOCOM 2 (part 6): 0x30ee00 to 0x30f620 (s2) */
+class CTGroup /* new in SOCOM 2: 0x30ee00 to 0x30f620 (s2) */
 {
 public:
 	static void Begin(_zanim_cmd_hdr* header);
@@ -3090,8 +3063,8 @@ public:
 class CTLookAt
 {
 public:
-	static void End(_zanim_cmd_hdr* header); /* 0x30cde0 (s2), new (part 6) */
-	static _zanim_cmd_hdr* Create(const char *); /* 0x30d960 (s2), new (part 6): a record for one seal by name. guess: the parameter */
+	static void End(_zanim_cmd_hdr* header); /* 0x30cde0 (s2), new */
+	static _zanim_cmd_hdr* Create(const char *); /* 0x30d960 (s2), new: a record for an entity by name */
 	static void Begin(_zanim_cmd_hdr* header);
 	static _zanim_cmd_hdr* Parse(_zrdr* reader);
 	static bool Tick(_zanim_cmd_hdr* header, f32* delta);
@@ -3128,9 +3101,12 @@ public:
 	static bool Tick(_zanim_cmd_hdr* header, f32* delta);
 };
 
+struct TASK_PARAM; /* seal_tasks.cpp */
+
 class CTParam
 {
 public:
+	static bool ApplyParam(CZSealBody *, CSealCtrlAi *, const TASK_PARAM *); /* 0x30a570 (s2), new */
 	static _zanim_cmd_hdr* Parse(_zrdr* reader);
 	static bool Tick(_zanim_cmd_hdr* header, f32* delta);
 };
@@ -3196,21 +3172,11 @@ public:
 class CTSignal
 {
 public:
-	static AiSig GetSignalByName(const char* signal);
 	static _zanim_cmd_hdr* Parse(_zrdr* reader);
 	static bool Tick(_zanim_cmd_hdr* header, f32* delta);
 };
 
 class CTSound
-{
-public:
-	static void Begin(_zanim_cmd_hdr* header);
-	static void End(_zanim_cmd_hdr* header);
-	static _zanim_cmd_hdr* Parse(_zrdr* reader);
-	static bool Tick(_zanim_cmd_hdr* header, f32* delta);
-};
-
-class CTSpecial
 {
 public:
 	static void Begin(_zanim_cmd_hdr* header);
@@ -3249,7 +3215,7 @@ public:
 	static bool Tick(_zanim_cmd_hdr* header, f32* delta);
 };
 
-class CTTurret /* new in SOCOM 2 (part 6): 0x304b20, 0x304da0 (s2) */
+class CTTurret /* new in SOCOM 2: 0x304b20, 0x304da0 (s2) */
 {
 public:
 	static _zanim_cmd_hdr* Parse(_zrdr* reader);
@@ -3464,7 +3430,7 @@ public:
 /* @socom-skeleton end 2ai */
 /* new free functions of the later parts of zSeal (s2); names approved */
 CZSealBody *FindTeammateInRange(CZSealBody *, float *, u32); /* 0x2a8cd0 (part 7): FindSealInRange for the seal's own team */
-bool IsTeamInRegion(const void *, u32); /* 0x2ab630 (part 7); guess: the region's type is not settled */
+bool IsTeamInRegion(const CAiMap::region *, u32 teams); /* 0x2ab630 (seal_ai.cpp) */
 void SealAiPostTick(); /* 0x302f60 (part 9): a zTask callback; guess: its type */
 void SendRemoteMsg(CZSealBody *, u8, int); /* 0x31d1a0 (part 9): a CMD_MP_ number; 1: ESCORTEE_FOLLOWING goes to the others too */
 bool IsSameUnit(CZSealBody *, CZSealBody *); /* 0x323d50 (part 9) */

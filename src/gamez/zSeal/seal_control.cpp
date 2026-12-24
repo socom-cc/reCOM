@@ -2278,3 +2278,12 @@ void CSealCtrl::SetLowRumbleTime(float time, float strength)
 	if (m_rumbletime < time)
 		m_rumbletime = time;
 }
+
+static bool g_bControlsEnabled = true; /* 0x558274 (s2). guess: the name. interim (part 9): its readers CSealCtrl::PreTick, Tick and PostTick do nothing without it in SOCOM 2 */
+
+/* s2_proto 0x2d3910: new; every controller off or on (ai::STOPALL) */
+void CSealCtrl::SetControlsEnabled(bool enabled)
+{
+	if (g_bControlsEnabled != enabled)
+		g_bControlsEnabled = enabled;
+}

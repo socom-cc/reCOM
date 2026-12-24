@@ -943,6 +943,13 @@ public:
 		return &m_layers[layer]->m_cells[m_scanlines[loc.y].GetCell(loc.x)];
 	}
 
+	/* whether a location's cell is an indoor one (0x299320 (s2), new; its mark in seal_ai.cpp) */
+	bool IsInside(const CAiMapLoc &loc) const
+	{
+		const CAiCell *cell = GetCell(loc);
+		return cell != NULL && cell->IsInside();
+	}
+
 	/* s2_proto 0x1b2f50: new; an accessor */
 	int GetMapId() const { return m_mapid; }
 
@@ -1147,7 +1154,8 @@ struct line_data /* DWARF: line_data, byte_size 4 */
 	u32 m_id : 8;
 	u32 m_polygon : 1;
 	u32 m_outline : 1;
-	u32 m_unused : 17;
+	u32 m_shown : 1; /* s2: bit 15: ai::MAP "set_visible" (CTMap::Tick 0x30c2b0 (s2)); no reader found. guess: the name */
+	u32 m_unused : 16;
 };
 
 class CAiMap::line : public CAiMapLocVec, public line_data /* DWARF: CAiMap::line, byte_size 16 */
@@ -1636,32 +1644,50 @@ class CAiSFollow : public CAiState
 {
 public:
 	/* SOCOM 2 keeps the follow parameters in the state (272 bytes), not in the controller: SetMaster 0x330980, SetFormation
-	 * 0x3309c0, OnSignal 0x331690, Tick 0x330a20, UpdateLook 0x3313d0, CheckMaster 0x331520 (s2) (part 6). guess: every name */
+	 * 0x3309c0, SetFollowOffset 0x330a20, OnSignal 0x331760, Tick 0x32ed50, UpdateLook 0x3313d0, CheckMaster 0x331520 (s2).
+	 * guess: the names of the members */
 	CZSealBody *m_master; /* +0x58 (s2) */
 	CPnt3D m_offset; /* +0x5c (s2): the place beside the master, in his frame */
 	f32 m_offset_len; /* +0x68 (s2) */
-	f32 m_scan_time; /* +0x6c (s2) */
-	u32 m_scan_count; /* +0x70 (s2): 8 from OnSignal 4 */
+	f32 m_slop; /* +0x6c (s2): how near the place is near enough: 15 from OnSignal 0 */
+	u32 m_follow_flags; /* +0x70 (s2): AIFF_ */
 	s32 m_place; /* +0x74 (s2): SetFormation's place in the formation */
-	s8 m_formation; /* +0x78 (s2): SetFormation's kind; 1 from OnSignal 4 */
-	u8 m_flags_79[9]; /* +0x79 .. +0x81 (s2): one-byte flags and stances, written by Tick and OnSignal */
-	u32 m_unk_84; /* +0x84 (s2) */
-	CPnt3D m_unk_88; /* +0x88 (s2) */
-	f32 m_unk_94; /* +0x94 (s2) */
-	f32 m_unk_98; /* +0x98 (s2) */
-	CPnt3D m_unk_9c; /* +0x9c (s2) */
-	CPnt3D m_unk_a8; /* +0xa8 (s2) */
-	CPnt3D m_unk_b4; /* +0xb4 (s2) */
-	f32 m_unk_c0; /* +0xc0 (s2) */
-	CPnt3D m_unk_c4; /* +0xc4 (s2) */
-	CPnt3D m_unk_d0; /* +0xd0 (s2) */
-	f32 m_unk_dc; /* +0xdc (s2) */
-	CPnt3D m_unk_e0; /* +0xe0 (s2) */
-	f32 m_unk_ec; /* +0xec (s2) */
-	CPnt3D m_unk_f0; /* +0xf0 (s2) */
-	CAiMapLoc m_unk_fc; /* +0xfc (s2) */
-	CPnt3D m_unk_100; /* +0x100 (s2) */
-	f32 m_unk_10c; /* +0x10c (s2) */
+	s8 m_formation; /* +0x78 (s2): SetFormation's kind; 1 from OnSignal 0 */
+	bool m_on_trail; /* +0x79 (s2): he stands on the master's trail (path flag 8) */
+	bool m_wait_trail; /* +0x7a (s2): the trail is still too short to follow */
+	u8 m_unk_7b; /* +0x7b (s2): only cleared */
+	bool m_goal_on_trail; /* +0x7c (s2) */
+	bool m_hiding; /* +0x7d (s2) */
+	bool m_arrived; /* +0x7e (s2) */
+	u8 m_unk_7f; /* +0x7f (s2): no access seen */
+	bool m_creep; /* +0x80 (s2): this tick he stands, or creeps to the goal position */
+	bool m_follow_route; /* +0x81 (s2): this tick he walks his route */
+	f32 m_next_look; /* +0x84 (s2): on the state stack's clock */
+	CPnt3D m_last_valid_goal; /* +0x88 (s2): only read, for a difference nobody uses */
+	f32 m_timer; /* +0x94 (s2): seconds above 0; below 0 HandleFollowTickHideCheck's countdown */
+	f32 m_unk_98; /* +0x98 (s2): no access seen */
+	/* what Tick reads each time: directions of length 1 with the length beside them */
+	CPnt3D m_master_vel_dir; /* +0x9c (s2) */
+	CPnt3D m_master_pos; /* +0xa8 (s2) */
+	CPnt3D m_formation_dir; /* +0xb4 (s2) */
+	f32 m_master_speed; /* +0xc0 (s2): of m_master_vel_dir */
+	CPnt3D m_vel_dir; /* +0xc4 (s2) */
+	CPnt3D m_pos; /* +0xd0 (s2) */
+	f32 m_vel_speed; /* +0xdc (s2) */
+	CPnt3D m_to_master; /* +0xe0 (s2) */
+	f32 m_master_dist; /* +0xec (s2) */
+	CPnt3D m_goal; /* +0xf0 (s2) */
+	CAiMapLoc m_goal_loc; /* +0xfc (s2) */
+	CPnt3D m_to_goal; /* +0x100 (s2) */
+	f32 m_goal_dist; /* +0x10c (s2) */
+	enum { AIFF_LOOK_SET = 2, AIFF_LANE_BLOCKED = 4, AIFF_MASTER_LOOKS = 8 }; /* UpdateLook, CheckFollowFireLane, CheckMaster */
+	void SetFollowOffset(const CPnt3D *); /* 0x330a20 (s2) */
+	bool CheckMaster(CSealCtrlAi *); /* 0x331520 (s2), new */
+	bool UpdateLook(CSealCtrlAi *); /* 0x3313d0 (s2), new */
+	bool HandleFollowTickHideCheck(CSealCtrlAi *, bool arrived, bool hiding, u8 *mode); /* 0x330160 (s2): the controller's in SOCOM 1, as the next two */
+	void HandleFollowTickStance(CSealCtrlAi *, bool stopped, bool hiding); /* 0x32ff50 (s2) */
+	bool CheckFollowFireLane(CSealCtrlAi *, u8 mode); /* 0x330a70 (s2) */
+	virtual bool CanLookAround() const; /* 0x3314e0 (s2), new override */
 	void SetMaster(CSealCtrlAi *, CZSealBody *); /* 0x330980 (s2), new */
 	void SetFormation(int formation, int place); /* 0x3309c0 (s2), new */
 

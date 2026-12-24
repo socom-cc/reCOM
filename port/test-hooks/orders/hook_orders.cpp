@@ -80,7 +80,7 @@ void team_trace(CZSealBody *player, float t)
             SOCOM_PORT_TRACE("HOOK: t%.1f team %s (unit %d) at %.0f %.0f dist %.0f state %s mode %d fmode %d alive %d",
                 t, seal->m_node->m_name, (*u)->m_unit_num, p->x, p->z, sqrtf(dx * dx + dz * dz),
                 s8 >= 0 && s8 < 30 ? g_state_names[s8] : "-", ai != NULL ? (int)ai->m_mode : -1,
-                ai != NULL ? (int)ai->m_followMode : -1, (int)seal->m_isAlive);
+                s8 == (int)STATE_FOLLOW ? (int)st->m_substate : -1, (int)seal->m_isAlive);
         }
     }
 

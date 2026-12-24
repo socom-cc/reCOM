@@ -76,6 +76,7 @@ class CBody
 	friend class CBlendOverlay; /* port: CBlendOverlay::Tick 0x1e1210 / Trigger 0x1e1700 set the blend interpolation */
 	friend class CWeaponSel; /* port: CWeaponSel::OnOpen 0x3d3de0 reads the seal's m_state */
 	friend class CSealCtrlAi; /* port: FollowTick 0x2df1c0 reads the master's m_state */
+	friend class CAiSFollow; /* port: CAiSFollow::Tick 0x32ed50 (s2) reads the master's m_state */
 	friend class CAiSHold; /* port: CAiSHold::Tick 0x2e6ef0 plays its anim in the seal's m_state */
 	friend class CAiSSurrender; /* port: CAiSSurrender::Tick 0x2e7340 sets the top blend's callback */
 	friend class CAiSAnimate; /* port: CAiSAnimate::Tick 0x25ad00 reads the seal's top blend */

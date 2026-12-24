@@ -96,12 +96,11 @@ Behaviour kept, no marks but the one named.
 
 ## Owed by other modules
 
-- **zSeal, zFTS, zValve, zCamera (the command numbers):** the registrations must stand in the target's order before SOCOM 2's scripts can run.
+- **zFTS, zValve, zCamera (the command numbers):** the registrations must stand in the target's order before SOCOM 2's scripts can run.
   The general set: `RESET_BODY_PARTS` (0x2d57d0) takes 0x3b, just before VALVE, so everything from there on is one too low in ours (its VALVE
   records run our VBIT); `NVG_NOISE` (0x52) and `EXECUTE_ACTION` (0x55, 0x22c950) are missing; `REMOVE_DECALS` is 0x56, ours 0x51.
-  The set `ai::` (0x313570): CREATE 0x202, DRAIN 0x204, GROUP 0x209 and TURRET 0x220 are new; ACTION, DOOR and SPECIAL are gone; only DEBUG,
-  EVENT, FIREMODE, FIREWEAPON, GOTO and TEAM have the right number; `ai::LOOKAT` has an End (`CTLookAt::End`). M51's own archive has 188 VALVE
-  records and 936 of 1305 `ai::` records with such a number, uizanim 4383 VALVE records. Files: `seal_tasks.cpp`, `fts_mission.cpp`.
+  The set `ai::` (0x313570) stands in the target's order since part 6 of zSeal, `ai::LOOKAT` has its End. M51's own archive has 188 VALVE
+  records, uizanim 4383. File: `fts_mission.cpp`.
 - **zSeal:** its own use of the table's modes; `ReadMotionRdr` still calls `AddBlendable`, which only repeats what `Load` did.
 
 ## Checks

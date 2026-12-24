@@ -1567,7 +1567,7 @@ int CAiSGoto::Tick(float, CSealCtrlAi *ai)
 		/* the release (0x2edd54 .. 0x2ede0c (release)): every travel tick, a seal with followers
 		 * stops for one far behind (12 cells with escortees in the unit, else 25); a leader
 		 * is not sped up */
-		if (seal->HasFollower())
+		if (seal->m_MaxFollowerDistance >= 0) /* interim: SOCOM 1's HasFollower: somebody followed in the last frame (InvalidateFollowParams) */
 		{
 			/* release 0x48e150: new; the follower wait with escortees (12, set on the first use; guard 0x48e154 (release), new); guess: the name */
 			static int EscortWaitDistance = 12;

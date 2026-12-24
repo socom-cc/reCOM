@@ -603,6 +603,7 @@ CZSealBody::CZSealBody(zdb::CNode* node, CCharacterType* chartype) : CEntity(ENT
 	 * ends the program (exit(-1), ELF quirk kept). */
 	m_MaxFollowerDistance = 0;
 	m_MaxFollowerDistanceNext = 0;
+	m_num_followers = 0;
 	m_crouch_to_stand = 0; /* 0x25d654 (release) */
 	m_desiredState = SEAL_STATE::stateStand;
 	m_desiredPeek = SEAL_PEEK::PEEK_NONE; /* 0x2578d0 stores 2 */

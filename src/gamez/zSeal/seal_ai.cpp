@@ -1289,15 +1289,6 @@ CSealCtrlAi::CSealCtrlAi()
 	m_dicipline.m_value = 1.0f; /* release: new; +0x630 / +0x634 (0x27589c, 0x2758a4 (release)) */
 	m_dicipline.m_goal = 1.0f;
 	m_master = NULL;
-	m_followOfs.x = 30.0f;
-	m_followOfs.y = 0.0f;
-	m_followOfs.z = 30.0f;
-	m_followSlop = 3.0f;
-	m_followScan.x = 0.0f;
-	m_followScan.y = 0.0f;
-	m_followScan.z = -1.0f;
-	m_followStance = -1.0f;
-	m_followMode = 0;
 	m_padid = 1;
 	m_recycleTimer = 0.0f;
 	/* the prototype cleared the ladder-state byte here (sb zero,824); the release has no store
@@ -1502,6 +1493,9 @@ void CSealCtrlAi::InitAiBrain()
 	m_ai_no_wallstop = 1; /* 0x274aec (release) */
 	m_deep_sleeper = 0; /* 0x274b10 (release) */
 	m_recycleTimer = 0.0f;
+	m_role = 0; /* 0x2b085c, 0x2b0850, 0x2b084c (s2): what ai::PARAM "role" and "sleepregion" set */
+	m_sleep_mask = 0;
+	m_sleep_region = NULL;
 
 	if (seal->m_team & 2)
 	{
@@ -2375,7 +2369,7 @@ void CSealCtrlAi::PostTick(float dT)
 
 		if (region != NULL)
 		{
-			CZSealBody *master = GetFollowMaster(NULL);
+			CZSealBody *master = GetFollowMaster(true);
 
 			/* the release passes a2 0 (0x27269c (release)): SetAiState hands it to
 			 * CanPushAiState as its flags word; the port's SetAiState asks with 0 */
@@ -3106,10 +3100,6 @@ void CSealCtrlAi::SetAiMode(AI_MODE mode)
 		m_pathGoalDot = 0.0f;
 		break;
 	case AIM_FOLLOW:
-		m_followError = 0.0f;
-		m_followPoint = CPnt3D::zero;
-		m_followTimer = 0.0f;
-		m_followMode = 0;
 		/* fall through */
 	case AIM_HOLD:
 		m_throttle_goal[0] = 0.0f;
@@ -9494,4 +9484,131 @@ CAiState *CSealCtrlAi::PushHostageState(int phase, u32 options)
 		state->m_option_flags |= 0x80000000 | options;
 
 	return state;
+}
+
+/* s2_proto 0x2ab190: new; the mode before the last change comes back, idle is remembered */
+void CSealCtrlAi::RestoreAiMode()
+{
+	SetAiMode((AI_MODE)m_last_mode);
+	m_last_mode = AIM_IDLE;
+}
+
+/* s2_proto 0x2ab980: new; walking without turning: never an escortee (team bit 0x20000), nor a seal with nothing in his hands */
+void CSealCtrlAi::SetNoTurnTravel(bool on)
+{
+	CZSealBody *seal = static_cast<CZSealBody *>(m_entity);
+
+	if ((seal->m_team & 0x20000) || seal->m_kit.GetCurItem() == NULL)
+		on = false;
+
+	m_noturn_travel = on;
+}
+
+/* s2_proto 0x2aed50: new; the speed asked for (m_travel_speed) and the one gone at, 0 to 1 */
+void CSealCtrlAi::SetSpeed(float speed)
+{
+	m_travel_speed = speed;
+	m_speed = speed;
+	/* interim (part 7): 0.12 at most with one of the bored anim sets (IsAnimSet(1), 0x2a0fe0): SetAnimSet does not choose them yet */
+	saturate<f32>(m_speed, 0.0f, 1.0f);
+}
+
+/* s2_proto 0x2ab550: new; the region whose visitors wake the AI, and the teams that count (0: 14); no location: none. Whether it is as asked */
+bool CSealCtrlAi::SetSleepRegion(const CAiMapLoc &loc, u32 teams)
+{
+	if (teams == 0)
+		teams = 14;
+
+	const CAiMapLoc &none = reinterpret_cast<const CAiMapLoc &>(CAiMapLoc::invalid);
+	m_sleep_mask = 0;
+
+	if (loc.x == none.x && loc.y == none.y)
+	{
+		m_sleep_region = NULL;
+		return true;
+	}
+
+	m_sleep_region = AiMaps.GetRegion(loc);
+
+	if (m_sleep_region == NULL)
+		return false;
+
+	m_sleep_mask = teams;
+	return true;
+}
+
+/* s2_proto 0x2ab630: new; whether a living entity of the teams stands in the region (CTRegion::Tick had it in line) */
+bool IsTeamInRegion(const CAiMap::region *region, u32 teams)
+{
+	if (region == NULL || teams == 0)
+		return false;
+
+	for (CEntityList::iterator it = CEntity::m_list.begin(); it != CEntity::m_list.end(); ++it)
+	{
+		CEntity *e = *it;
+
+		if (e == NULL || !e->m_isAlive || (teams & e->m_team) == 0 || e->m_mapLoc.m_mapid != region->m_loc.m_mapid)
+			continue;
+
+		s32 dx = (s32)e->m_mapLoc.x - (s32)region->m_loc.x;
+		s32 dy = (s32)e->m_mapLoc.y - (s32)region->m_loc.y;
+
+		if (dx >= 0 && dx < (s32)region->m_dx && dy >= 0 && dy < (s32)region->m_dy)
+			return true;
+	}
+
+	return false;
+}
+
+/* s2_proto 0x2a2bf0: new; puts the seal on a cell's centre, facing the direction given (8: as he stands). No such cell: false */
+bool CSealCtrlAi::TeleportTo(const CAiMapLoc &loc, CAiMap::DIR dir)
+{
+	CEntity *seal = m_entity;
+	CPnt3D pos;
+
+	if (AiMaps.GetCellCenter(loc, &pos) == NULL)
+		return false;
+
+	CQuat quat = seal->m_quat;
+
+	if ((u8)dir != 8)
+		CAiMap::GetDirQuat(dir, quat, true);
+
+	seal->TeleportTo(&pos, &quat);
+	return true;
+}
+
+/* s2_proto 0x299320: new; CAiMap::IsInside, in line in zai.h */
+
+namespace sealai {
+/* s2_proto 0x2b2300: new; a look flag by its script name, 0 for none */
+u32 get_lookat(const char *name)
+{
+	static const char *const names[8] = { "alignbody", "nobodyrot", "scan", "randomscan", "weaponup", "weaponready", "headbob", "modified" };
+
+	if (name == NULL)
+		return 0;
+
+	for (int i = 0; i < 8; i++)
+	{
+		if (strcasecmp(name, names[i]) == 0)
+			return (1 << i) & 0xff;
+	}
+
+	return 0;
+}
+
+/* s2_proto 0x2b2700: new; an AI's role by its script name: 1 sniper, 2 gunner, else 0 */
+u8 get_role(const char *name)
+{
+	static const char *const names[3] = { "unknown", "sniper", "gunner" };
+
+	for (int i = 0; name != NULL && i < 3; i++)
+	{
+		if (strcmp(names[i], name) == 0)
+			return (u8)i;
+	}
+
+	return 0;
+}
 }

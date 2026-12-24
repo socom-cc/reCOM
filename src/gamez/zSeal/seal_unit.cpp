@@ -390,17 +390,12 @@ void OrderSeal(CZSealBody *seal, CZSealBody *source, FT_COMMAND cmd, void *data,
 {
 	CSealCtrl *ctrl = static_cast<CSealCtrl *>(seal->m_control);
 
-	if ((cmd == CMD_FOLLOW || cmd == CMD_REGROUP) && source != NULL && ctrl->GetSealCtrlAi() != NULL)
-	{
-		/* the place beside the master, which SOCOM 1's OnCommand took from the data and its
-		 * follow functions (part 6) read from the controller */
-		CPnt3D offset(15.0f, 0.0f, -15.0f);
+	/* the place beside the master, which SOCOM 1's OnCommand took from the data */
+	bool follows = (cmd == CMD_FOLLOW || cmd == CMD_REGROUP) && source != NULL && ctrl->GetSealCtrlAi() != NULL;
+	CPnt3D offset(15.0f, 0.0f, -15.0f);
 
-		if (data != NULL)
-			offset = *(const CPnt3D *)data;
-
-		ctrl->GetSealCtrlAi()->SetFollowOffset(&offset);
-	}
+	if (follows && data != NULL)
+		offset = *(const CPnt3D *)data;
 
 	bool regroup = cmd == CMD_REGROUP;
 
@@ -412,6 +407,10 @@ void OrderSeal(CZSealBody *seal, CZSealBody *source, FT_COMMAND cmd, void *data,
 
 	/* SOCOM 1: a seal who followed already confirms a REGROUP all the same */
 	CSealCtrlAi *ai = ctrl->GetSealCtrlAi();
+
+	/* the order gave every follower the first place of the formation; the unit's places come with part 9 (RefreshFollow 0x320410 (s2)) */
+	if (follows && ai != NULL && ai->AiStateIs(STATE_FOLLOW))
+		static_cast<CAiSFollow *>(ai->GetAiState())->SetFollowOffset(&offset);
 
 	if (regroup && source != NULL && ai != NULL && ai->AiStateIs(STATE_FOLLOW))
 		ai->GetAiState()->m_unk_0c_1 = quiet || ai->m_unit->FrontSeal() != seal;
