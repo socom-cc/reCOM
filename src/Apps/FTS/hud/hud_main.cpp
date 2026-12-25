@@ -83,11 +83,15 @@
 #include "gamez/zTwoD/ztwod.h"
 #include "gamez/zUtil/util_stable.h"
 /* @socom-skeleton end include */
+#include "gamez/zUtil/util_localization.h"
+#include "gamez/zValve/zvalve.h"
+#include "gamez/zVideo/zvid.h"
 
 /* @socom-skeleton stub c_szCornerBoxesTx */
 static char *const c_szCornerBoxesTx = "newweapnbkrnd.tif";
 
 /* @socom-skeleton stub g_fElemsFadeInTime__22@unnamed@hud_main_cpp@ */
+/* s2_proto 0x558be4: deviating; source unchanged; the same -1, only the size in the map is open */
 namespace {
 float g_fElemsFadeInTime = -1.0f;
 }
@@ -108,7 +112,8 @@ static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton stub m_hud_textcolor__4CHUD */
 /* release 0x577f90: deviating; source unchanged; the same 86, 63, 27, 128 set by __sinit_hud_main.cpp (0x486e54 (release)); CHUD::Init now overwrites it with the world's text specs, and the fading texts and the message queues use its alpha */
-CPnt4D CHUD::m_hud_textcolor(86.0f, 63.0f, 27.0f, 128.0f); /* __sinit_hud_main.cpp 0x46f764 */
+/* 0x5fd010 (s2): another first value (was 86, 63, 27, 128), which CHUD::Init overwrites */
+CPnt4D CHUD::m_hud_textcolor(120.0f, 60.0f, 95.0f, 80.0f); /* __sinit_hud_main.cpp 0x46f764 */
 
 /* @socom-skeleton stub X_WeaponBackground */
 static C2DBitmap X_WeaponBackground;
@@ -116,8 +121,36 @@ static C2DBitmap X_WeaponBackground;
 /* release 0x48e8f0: new; the "HelpWindowsEnabled" valve (0x47b940 (release)), looked up by hudInit and read by hudHelpWindowsEnabled / hudToggleHelpWindows. name: the user's decision, row M19 */
 static CValve* g_pHelpWindowsValve;
 
+/* the places of texts, new in SOCOM 2. guess: all these names */
+/* 0x558be8 (s2): moves the glyphs of every text while a HUD exists (C2DString::SetGlyphOffsetY1), and the next one */
+static f32 g_fGlyphOffsetY1 = 5.0f;
+/* 0x558bec (s2): C2DString::SetGlyphOffsetY2 */
+static f32 g_fGlyphOffsetY2 = 6.0f;
+/* 0x558bf0 (s2): the clock of a network game, and the next one */
+static f32 g_fClockX = 500.0f;
+/* 0x558bf4 (s2) */
+static f32 g_fClockY = 433.0f;
+/* 0x558bf8 (s2): the count of players, and the next one */
+static f32 g_fNumConnectedX = 587.0f;
+/* 0x558bfc (s2) */
+static f32 g_fNumConnectedY = 433.0f;
+/* 0x558c00 (s2): the centre of the six lines for a dead player and a spectator, then the first one's height and the distance */
+static f32 g_fPiggybackTextX = 324.0f;
+/* 0x558c04 (s2) */
+static f32 g_fPiggybackTextY = 380.0f;
+/* 0x558c08 (s2) */
+static f32 g_fPiggybackTextSpacing = 18.0f;
+/* 0x558c10 (s2): 1, never written: Init loads the night vision's range text */
+static bool g_bLoadRangeText = true;
+
+/* interim (Apps/FTS/state): SOCOM 2 puts most elements into phase 1 (HUDSET2), which its CCoreState::Tick
+ * draws too (0x4b1870 (s2)); ours draws only 0 and 2 and loads no textures for 1. Until then the phases of
+ * the release: 0, or -1 (by the element's textures). Both are 1 in SOCOM 2 */
+enum { HUD_PHASE_MIDDLE = 0, HUD_PHASE_MIDDLE_BY_TEXTURE = -1 };
+
 /* @socom-skeleton body hudInit__Fv */
 /* release 0x3dcff0: deviating; after the tactical map types the help popups are read: hud.rdr's "EventPopups" (0x47b908) "Common" (0x47b918) settings (0x4213c0 (release)) and each "PopupDefinitions" (0x47b920) entry (0x421620 (release)), part B's new hudReadHelpPopupSettings and hudReadHelpPopup (hud_scorepopup.cpp); after the file is freed the "HelpWindowsEnabled" valve (0x47b940) is cached in 0x48e8f0 */
+/* s2_proto 0x4c0910: deviating; compiler only; the inline readers' loops written out otherwise */
 s32 hudInit()
 {
 	/* 0x3bd010: hud.rdr's TacMap Polygons and Lines entries give the tactical map's polygon
@@ -163,6 +196,7 @@ bool hudHelpWindowsEnabled()
 }
 
 /* release 0x3dcf50: new; name: the user's decision (name sheet 2 row 242); flips the "HelpWindowsEnabled" valve (CValve::Set inline: its callbacks run on a change); caller CZPauseTest::HandleSelectionInput (part B) */
+/* s2_proto 0x4c0860: deviating; source unchanged; CValve::Set inline: the value is 16 bits wide now (zValve) */
 void hudToggleHelpWindows()
 {
 	if (g_pHelpWindowsValve == NULL)
@@ -173,26 +207,31 @@ void hudToggleHelpWindows()
 
 /* @socom-skeleton body __ct__4CHUDFv */
 /* release 0x3dc090: deviating; the new m_timerbackground (a C2DBitmap after m_timertext) constructed; members moved (85664 bytes, was 84320; C2DString 140 bytes, MapCompass, CZNewHudMap, CTeamNames, CTeamMateNames and CZPauseTest resized); the CHudBrightText, CZActionBitmap, CZStaticRadioBitmap, CZDynamicRadioBitmap and CTeamMateNames tables of the release */
+/* s2_proto 0x4bfa10: deviating; the new members, and the ones that moved (0x1a000 bytes); the map made here and only without a network; the texts of "HudC" loaded; the orders menu, the radio pictures and the lens flare are no members any more */
 CHUD::CHUD()
 {
 	/* 0x3bc180: the members construct in order (m_WeaponBackground is a CPlainBmp, the
 	 * three bright texts SetTrans 128, m_phase three plain C2Ds); the scalars below are
 	 * the ctor's own stores. theHUD is set here too. */
-	m_hudrettype = 0;
+	m_hudrettype = -1;
 	m_usehudret = false;
 	m_hudretchanged = false;
 	m_firemodetex = NULL;
 	m_messageTime = 0.0f;
 	theHUD = this;
+	m_newmap = !theNetwork.m_bNetwork ? new CZNewHudMap : NULL;
+	C2DString::GetLocale()->Load("HudC", CLocale::Init()); /* SOCOM 2: new; CMission::Init has loaded it already */
 }
 
 /* @socom-skeleton body GetHUDOwner__4CHUDFv */
+/* s2_proto 0x4bfa00: deviating; source unchanged; CAppCamera::m_entity moved */
 CZSealBody* CHUD::GetHUDOwner()
 {
     return appCamera->m_entity;
 }
 
 /* @socom-skeleton stub HudText_to_upper__4CHUDFPc */
+/* s2_proto 0x4bf990: deviating; compiler only; one register move stands two instructions later */
 void CHUD::HudText_to_upper(char *text)
 {
 	/* 0x3bc100 */
@@ -204,6 +243,7 @@ void CHUD::HudText_to_upper(char *text)
 
 /* @socom-skeleton stub ReleaseHUD__4CHUDFPP4CHUD */
 /* release 0x3dbf20: deviating; source unchanged; m_newmap and the message queues moved */
+/* s2_proto 0x4bf810: deviating; the lens flares released (interim); the map only when there is one */
 unsigned char CHUD::ReleaseHUD(CHUD **hudp)
 {
 	/* 0x3bc010 (CCoreState::auxUnload): the mission's three message queues are emptied, the
@@ -221,6 +261,7 @@ unsigned char CHUD::ReleaseHUD(CHUD **hudp)
 	theMission.m_messenger.Clear_Messages();
 	theMission.m_ammoMessenger.Clear_Messages();
 	theMission.m_Subtitles.Clear_Messages();
+	/* interim (part 4): SOCOM 2 releases m_lensflares here (CLensFlareManager::Release) */
 	hud->reticuletexture = NULL;
 	hud->m_curweapon = 0;
 	hud->m_curseal = 0;
@@ -229,7 +270,10 @@ unsigned char CHUD::ReleaseHUD(CHUD **hudp)
 		delete hud->m_myfont;
 
 	hud->m_myfont = NULL;
-	hud->m_newmap.UninitMap();
+
+	if (hud->m_newmap != NULL)
+		hud->m_newmap->UninitMap();
+
 	CZPlayerMapItem::m_conetex = NULL;
 	CZPlayerMapItem::m_alivebliptex = NULL;
 	CZPlayerMapItem::m_deadbliptex = NULL;
@@ -242,21 +286,32 @@ unsigned char CHUD::ReleaseHUD(CHUD **hudp)
 
 /* @socom-skeleton stub __dt__4CHUDFv */
 /* release 0x3db2d0: deviating; source unchanged; the members' destruction follows the layout: the new m_timerbackground and CTeamNames' new second background destroyed, the C2DString arrays with 140-byte strides, the C2D-family tables of the release (0x48a7b0 C2DBitmap, 0x48bc40 CHudBrightText, 0x48bcc0 CWeaponSel, 0x48bd20 CInGameWeaponSel, 0x48bd80 CZActionBitmap, 0x48bde0 CZStaticRadioBitmap, 0x48be40 CZDynamicRadioBitmap, 0x48bea0 CLetterBox, 0x48bf00 CLensFlareSaturate, 0x48bf60 CZPauseTest, 0x48c180 BitmapReticule, 0x48c1e0 CTeamNames, 0x48c240 PoseBitmap, 0x48c310 CTeamMateNames, 0x48c3f0 CFader: each one slot larger, the new C2D slot +0x20) */
+/* s2_proto 0x4be9d0: deviating; the orders menu cleared and without a network the recogniser stopped (interim: ~OrdersMenu does it), the map deleted, the texts of "HudCommon" dropped, the zoom reset (interim), the message line and the glyph offsets */
 CHUD::~CHUD()
 {
 	/* 0x3bb420 (ReleaseHUD): the action icons' machine text wiped and theHUD cleared; the
 	 * rest (2.9 KB in the ELF) is the members' destruction */
 	m_actionbitmap.UnInit();
+	/* interim (part 3): theOrdersMenu.Clear(), and without a network recoUnInit(); ~OrdersMenu does it today */
+	delete m_newmap;
+	m_newmap = NULL;
 	theHUD = NULL;
+	C2DString::GetLocale()->Unload("HudCommon"); /* ELF quirk: the list is called "HudC", which stays loaded */
+	/* interim (Apps/FTS/game): ResetZoom() (0x4b58e0 (s2)) */
+	theMission.m_msg_editor.UnInit();
+	C2DString::SetGlyphOffsetY1(0.0f);
+	C2DString::SetGlyphOffsetY2(0.0f);
 }
 
 /* @socom-skeleton stub DrawPhase__4CHUDFQ23zdb12_RenderPhasePQ23zdb7CCamera */
 /* release 0x3db290: deviating; source unchanged; m_phase moved */
+/* s2_proto 0x4be960: deviating; only while m_visible is set (the scripts' HUD_ON and HUD_OFF); m_phase moved */
 void CHUD::DrawPhase(zdb::_RenderPhase phase, zdb::CCamera *camera)
 {
 	/* 0x3bb3e0: the phase's C2D container (HUDSET1 12 -> m_phase[0] ... HUDSETSMALL 14 ->
 	 * m_phase[2]) draws its elements through its virtual Draw; ELF quirk: no range test */
-	m_phase[(phase & 0xff) - zdb::HUDSET1].Draw(camera);
+	if (m_visible)
+		m_phase[(phase & 0xff) - zdb::HUDSET1].Draw(camera);
 }
 
 /* @socom-skeleton stub GetTextureByName__FPQ23zdb6CWorldPCc */
@@ -269,6 +324,7 @@ zdb::CTexture * GetTextureByName(zdb::CWorld *, const char *name)
 
 /* @socom-skeleton body ReInit_Uninit__4CHUDFv */
 /* release 0x3db070: deviating; OrdersMenu::Disable takes the close-sound flag (false here, Apps/FTS/game); members moved, the C2DString arrays with 140-byte strides */
+/* s2_proto 0x4be680: deviating; the map only without a network; the six lines and the range at the reticule wiped too; the parts' own steps are interim (named in place) */
 void hudTurnOffScorePopup(); /* hud_scorepopup.cpp 0x421d40 (no header declares it) */
 
 void CHUD::ReInit_Uninit()
@@ -278,13 +334,15 @@ void CHUD::ReInit_Uninit()
 	 * the action icons and the reticule are released, the HUD texts' strings freed, the
 	 * pause menu, stance icon, order menu, flashes, team-mate names, map items and the
 	 * score popup cleared */
-	m_newmap.UninitMap();
-
 	if (!theNetwork.m_bNetwork)
+	{
 		m_teamnames.Clear();
+		m_newmap->UninitMap();
+	}
 
 	m_weaponsel.UnInit();
 	m_ingameweaponsel.UnInit();
+	/* interim (part 2): in a network game m_weaponexchange.ReInit_Uninit() */
 	m_missioncams.UnInit();
 	m_actionbitmap.UnInit();
 	m_bitmapReticule.UnInit();
@@ -294,7 +352,15 @@ void CHUD::ReInit_Uninit()
 	m_ammotype.ClearAndWipe();
 	m_weaponname.ClearAndWipe();
 	m_rangetext.ClearAndWipe();
+
+	for (u32 i = 0; i < 6; i++)
+		m_piggyback_text[i].ClearAndWipe();
+
+	m_piggyback_time = -1.0f;
+	m_piggyback_cam = -1;
+	/* interim (part 2): m_ammodisplay.ReInit() */
 	m_zoomleveltext.ClearAndWipe();
+	m_retrangetext.ClearAndWipe();
 	m_message.ClearAndWipe();
 	m_timertext.ClearAndWipe();
 
@@ -304,16 +370,19 @@ void CHUD::ReInit_Uninit()
 	m_pausetest.ClosePauseMenu();
 	m_pausetest.Clear();
 	m_poseBitmap.Clear();
-	m_ordermenu.ClearText();
-	m_ordermenu.Disable(false); /* release: OrdersMenu::Disable's new parameter, 0 (0x3db1f0 (release)) */
+	m_ordermenu.ClearText(); /* interim (part 3) */
 	m_FlashFXVector.Reset();
 	m_teamMateNames.UnInit();
+	/* interim (part 4): m_infobox.ReInit_Uninit(), m_spectatorinfo.ReInit_Uninit() */
 	CZPlayerMapItem::MissionEndCleanup();
 	hudTurnOffScorePopup();
+	m_ordermenu.Disable(false); /* release: OrdersMenu::Disable's new parameter, 0 (0x3db1f0 (release)). interim (part 3): theOrdersMenu's, and its m_shutdown set */
+	/* interim (part 4): m_lensflares.ReInit_Uninit(); (part 3): theOrdersMenu.ReInit_Uninit() */
 }
 
 /* @socom-skeleton body ReInit_Init__4CHUDFv */
 /* release 0x3daed0: deviating; the three message queues get the HUD font again (m_font, which Clear_Messages now clears: zTwoD) before the viewer is set; at the end the help popups' shown flags are cleared (hudResetHelpPopups, 0x4211b0 (release), hud_scorepopup.cpp) */
+/* s2_proto 0x4be340: deviating; the six lines, the message line cleared, "STARTING ROUND %d OF %d" or "PLAYING TIEBREAKER ROUND" in a network game, the map only without one; the parts' own steps are interim (named in place) */
 void CHUD::ReInit_Init()
 {
 	/* 0x3bb050 (CCoreState::OnPop after a replay; a network game's mission start): the HUD
@@ -323,10 +392,15 @@ void CHUD::ReInit_Init()
 	 * and the letterbox go through theHUD */
 	theHUD->On();
 	theHUD->m_letterbox.RemoveLetterbox();
-	m_piggyback_text1.Off();
-	m_piggyback_text2.Off();
-	m_piggyback_text3.Off();
-	m_newmap.InitMap(zdb::CWorld::m_world);
+
+	for (u32 i = 0; i < 6; i++)
+	{
+		m_piggyback_text[i].Off();
+		m_piggyback_text[i].SetTrans(100.0f);
+	}
+
+	m_piggyback_time = -1.0f;
+	m_piggyback_cam = -1;
 	ZoomOut();
 
 	if (!theNetwork.m_bNetwork)
@@ -334,21 +408,54 @@ void CHUD::ReInit_Init()
 	else
 		m_teamnames.Off();
 
-	m_pausetest.Init();
-	m_poseBitmap.Init(zdb::CWorld::m_world);
+	m_pausetest.Init(); /* interim (part 4): ReInit() in SOCOM 2, whose Init loads the pictures too */
+	m_poseBitmap.Init(zdb::CWorld::m_world); /* interim (part 2): ReInit() */
+	/* interim (part 4): m_infobox.ReInit_Init(), m_spectatorinfo.ReInit_Init() */
 
 	if (theNetwork.m_bNetwork)
-		m_teamMateNames.Init(m_myfont);
+	{
+		m_teamMateNames.Init(m_myfont); /* interim (part 4): ReInit() */
+	}
 	else
-		m_teamMateNames.Off();
+	{
+		m_teamMateNames.Off(); /* interim (part 4): SOCOM 2 leaves them on */
+		m_infobox.Off();
+		m_spectatorinfo.Off();
+		m_newmap->InitMap(zdb::CWorld::m_world);
+	}
 
 	/* new in the release (0x3db00c (release)) */
 	theMission.m_Subtitles.m_font = m_myfont;
 	theMission.m_messenger.m_font = m_myfont;
 	theMission.m_ammoMessenger.m_font = m_myfont;
-	m_newmap.m_viewer = ftsGetPlayer();
-	m_newmap.ReInit();
+	theMission.m_msg_editor.Clear();
+
+	/* new: the round, by the host's valves. As the target, the tiebreaker is told by the count alone */
+	if (theMission.m_pNetGame != NULL && theNetwork.m_bNetwork)
+	{
+		char text[128];
+		CValve* max_rounds = CValve::GetByName("mp_max_rounds");
+		CValve* round_count = CValve::GetByName("mp_round_count");
+		s32 rounds = max_rounds != NULL ? max_rounds->m_value : -1;
+		s32 round = round_count != NULL ? round_count->m_value + 1 : -1;
+
+		if (rounds >= round)
+			sprintf(text, "STARTING ROUND %d OF %d", round, rounds);
+		else
+			sprintf(text, "PLAYING TIEBREAKER ROUND");
+
+		theMission.m_messenger.Add_Message(text, 0, true, 0, 0.9f /* 0x3f666666 */);
+	}
+
+	if (!theNetwork.m_bNetwork)
+	{
+		m_newmap->m_viewer = ftsGetPlayer();
+		m_newmap->ReInit();
+	}
+
 	hudResetHelpPopups(); /* release: new (0x4211b0 (release), hud_scorepopup.cpp) */
+	/* interim: m_bitmapReticule.ReInit_Init(), m_ammodisplay.ReInit() (part 2), ResetZoom(), theOrdersMenu.ReInit_Init()
+	 * (part 3), m_weaponsel.ResetSelectedIcon() (part 2), m_lensflares.ReInit_Init() (part 4) */
 }
 
 /* port: file-local helper, not an ELF function - Init (0x3bae94) and Tick (0x3b9c7c) both print
@@ -364,32 +471,37 @@ static void hud_num_connected_text(CHUD* hud)
 	else
 		sprintf(tempstr, "%d", count);
 
-	hud->m_num_connected.SetString(tempstr);
+	hud->m_num_connected.SetString(tempstr, true);
 }
 
 /* @socom-skeleton body Init__4CHUDFPQ23zdb6CWorld */
 /* release 0x3d9e50: deviating; the HUD text colour is taken from the world (CWorld's new WorldTextSpecs words, +0xcc, zNode) first; no SetXSpacing; offline the clock is loaded empty at 0,0 and placed at 540,180 (m_pos 8640, 2880), with a network game at 530,437 as before; the clock's new background (SetPos 515,439,620,423 networked, else 532,182,586,166; black, SetTrans 38.4, untextured) added after the clock and switched off with it offline; hudTurnOffScorePopup before the score popup is added; then the help popups' shown flags cleared (hudResetHelpPopups, 0x4211b0 (release)) */
+/* s2_proto 0x4bd3d0: deviating; a fixed text colour (128, 128, 128, 80); its own font and glyph offsets; six lines for a dead player or a spectator, the range at the reticule, the message line; the texts at scale 0.9 and in the chosen language; the clock and the count of a network game elsewhere; most elements in phase 1 (interim: HUD_PHASE_MIDDLE); X_WeaponBackground last, small and first in its phases; the steps of the other parts are interim (named in place) */
 void CHUD::Init(zdb::CWorld* world)
 {
 	/* 0x3ba0b0: the HUD font and elements, each added to a draw phase (-1: by its
 	 * textures' render phase, strings to HUDSETSMALL), then the zoomed-out layout */
-	/* in the release: the HUD text colour from the world's text specs (0x3d9e7c (release)) */
-	m_hud_textcolor.x = world->m_world_text_specs[0];
-	m_hud_textcolor.y = world->m_world_text_specs[1];
-	m_hud_textcolor.z = world->m_world_text_specs[2];
-	m_hud_textcolor.w = world->m_world_text_specs[3];
+	/* SOCOM 2: a fixed text colour (the release took the world's text specs) */
+	/* interim (part 4): m_lensflares.Init() first in SOCOM 2; m_LensFlareFade.Init() below stands for it */
+	m_hud_textcolor.x = 128.0f;
+	m_hud_textcolor.y = 128.0f;
+	m_hud_textcolor.z = 128.0f;
+	m_hud_textcolor.w = 80.0f;
 	m_hudmode = ZOOMOUT;
 	m_ison = true;
+	m_visible = true;
 
-	zdb::CTexHandle* rethandle = zdb::CAssetMgr::m_assets.GetTexHandle("reticuletex.tif");
+	zdb::CAssetMgr::m_assets.GetTexHandle("reticuletex.tif"); /* SOCOM 2: the answer is dropped (was the picture of "weapon") */
 	zdb::CTexHandle* handle = zdb::CAssetMgr::m_assets.GetTexHandle("reticuletex.tif");
 	reticuletexture = handle != NULL ? handle->m_texture : NULL;
 	m_curweapon = 0;
 	m_curseal = 0;
 
 	m_myfont = new C2DFont();
-	m_myfont->Load(theMission.m_fontsRdr, "arialblack");
-	/* the release no longer sets the x spacing here (C2DFont::SetXSpacing is removed, zTwoD) */
+	/* SOCOM 2: its own font, when its picture is loaded */
+	m_myfont->Load(theMission.m_fontsRdr, zdb::CAssetMgr::m_assets.GetTexHandle("font_text_01.tif") != NULL ? "font_text_01" : "arialblack");
+	C2DString::SetGlyphOffsetY1(g_fGlyphOffsetY1);
+	C2DString::SetGlyphOffsetY2(g_fGlyphOffsetY2);
 
 	zdb::CTexHandle* boxes = zdb::CAssetMgr::m_assets.GetTexHandle(c_szCornerBoxesTx);
 	m_weapontopx = -10.0f;
@@ -397,40 +509,40 @@ void CHUD::Init(zdb::CWorld* world)
 	m_weaponbotx = m_weapontopx + 173.0f;
 	m_weaponboty = 438.0f;
 
-	X_WeaponBackground.Load(m_weapontopx, m_weapontopy, m_weaponbotx, m_weaponboty, boxes);
-	X_WeaponBackground.C2DBitmap::SetTrans(0.0f);
-	X_WeaponBackground.SetUV(0.03f, 0.0f, 0.96f, 1.0f);
-	X_WeaponBackground.C2D::On();
-	Add2D(&X_WeaponBackground, 0, true); /* the same bitmap in all three phases */
-	Add2D(&X_WeaponBackground, 1, true);
-	Add2D(&X_WeaponBackground, 2, true);
+	/* interim (part 4): SOCOM 2 makes the team-mate names here, always; they add themselves to phase 1. Below: only in a network game */
 
 	m_bitmapReticule.m_parent = this;
 	m_bitmapReticule.Init(world, m_myfont);
-	Add2D(&m_bitmapReticule, 0, true);
+	Add2D(&m_bitmapReticule, HUD_PHASE_MIDDLE, true);
 	Add2D(&m_letterbox, 2, true);
 
-	m_piggyback_text1.Load(0.800000012f /* 0x3f4ccccd */, "YOU HAVE DIED", m_myfont, 52, 25);
-	m_piggyback_text2.Load(0.800000012f /* 0x3f4ccccd */, "Use the directional buttons to cycle through teammates", m_myfont, 52, 45);
-	m_piggyback_text3.Load(0.800000012f /* 0x3f4ccccd */, "Press the R2 button to select weapons for the next round", m_myfont, 52, 65);
-	m_piggyback_text1.Off();
-	m_piggyback_text2.Off();
-	m_piggyback_text3.Off();
-	Add2D(&m_piggyback_text1, -1, true);
-	Add2D(&m_piggyback_text2, -1, true);
-	Add2D(&m_piggyback_text3, -1, true);
+	/* SOCOM 2: six lines (were three with texts of their own); what they say is set by Tick */
+	for (u32 i = 0; i < 6; i++)
+	{
+		C2DString* line = &m_piggyback_text[i];
+		s32 y = (s32)(25.0f + (f32)i * g_fPiggybackTextSpacing);
 
+		line->Load(0.9f /* 0x3f666666 */, C2DString::GetText(0xec46), m_myfont, 52.0f, (f32)y, true);
+		line->Off();
+		line->m_color.x = 100.0f;
+		line->m_color.y = 100.0f;
+		line->m_color.z = 20.0f;
+		Add2D(line, -1, true);
+	}
+
+	m_piggyback_time = -1.0f;
+	m_piggyback_seal = NULL;
+	m_piggyback_cam = -1;
+
+	/* interim (part 2): the release's weapon box; SOCOM 2 shows m_ammodisplay */
 	m_WeaponBackground.C2DBitmap::Load(m_weapontopx, m_weapontopy, m_weaponbotx, m_weaponboty, boxes);
-	m_WeaponBackground.SetUV(0.01f, 0.01f, 1.0f, 1.01f);
+	m_WeaponBackground.SetUV(0.01f /* 0x3c23d70a */, 0.01f /* 0x3c23d70a */, 1.0f, 1.01f /* 0x3f8147ae */);
 	Add2D(&m_WeaponBackground, 0, true);
 
-	weapon.Load(530.0f, 395.0f, rethandle);
-	weapon.SetTrans(100.0f);
-	Add2D(&weapon, 0, true);
+	/* SOCOM 2: the picture "weapon" is neither loaded nor drawn any more; On and ZoomOut still switch it */
+	C2DString* texts[4] = { &m_ammocount, &m_magscount, &m_ammotype, &m_weaponname };
 
-	C2DString* texts[5] = { &m_ammocount, &m_magscount, &m_ammotype, &m_weaponname, &m_zoomleveltext };
-
-	for (int i = 0; i < 5; i++)
+	for (int i = 0; i < 4; i++)
 	{
 		texts[i]->Load(0.800000012f /* 0x3f4ccccd */, "00", m_myfont, 150, 150);
 		texts[i]->m_color = m_hud_textcolor;
@@ -439,19 +551,31 @@ void CHUD::Init(zdb::CWorld* world)
 	}
 
 	m_firemodetex = zdb::CAssetMgr::m_assets.GetTexHandle("firemode.tif");
-	m_firemode.Load(10.0f, 385.0f, m_firemodetex);
-	Add2D(&m_firemode, -1, true);
+	m_firemode_icon.Load(10.0f, 385.0f, m_firemodetex);
+	Add2D(&m_firemode_icon, -1, true);
 	m_firemodename.m_color = m_hud_textcolor;
 	m_firemodename.Off(); /* ELF: not added to a phase */
+	/* end of the interim step */
 
-	m_message.Load(0.9f, "00", m_myfont, 100, 200);
+	m_zoomleveltext.Load(0.9f /* 0x3f666666 */, "00", m_myfont, 150.0f, 150.0f, true);
+	m_zoomleveltext.m_color = m_hud_textcolor;
+	m_zoomleveltext.Off();
+	Add2D(&m_zoomleveltext, -1, true);
+
+	m_retrangetext.Load(0.9f /* 0x3f666666 */, "", m_myfont, 100.0f, 100.0f, true); /* SOCOM 2: new */
+	m_retrangetext.m_color = m_hud_textcolor;
+	m_retrangetext.Off();
+	Add2D(&m_retrangetext, -1, true);
+
+	m_message.Load(0.9f /* 0x3f666666 */, "00", m_myfont, 100.0f, 200.0f, true);
 	m_message.m_color = m_hud_textcolor;
 	Add2D(&m_message, -1, true);
 	m_message.Off();
+	m_message.m_isCentered = true;
 
 	for (int i = 0; i < 30; i++)
 	{
-		m_perfstats[i].Load(0.9f, "00", m_myfont, 10, 30);
+		m_perfstats[i].Load(0.9f /* 0x3f666666 */, "00", m_myfont, 10.0f, 30.0f, true);
 		m_perfstats[i].m_color = m_hud_textcolor;
 		Add2D(&m_perfstats[i], -1, true);
 		m_perfstats[i].Off();
@@ -461,16 +585,19 @@ void CHUD::Init(zdb::CWorld* world)
 	m_mapcompass.SetTexture(handle != NULL ? handle->m_texture : NULL);
 	m_mapcompass.InitHUD_Compass(world);
 	m_mapcompass.SetPos(486.0f, 2.0f, 614.0f, 130.0f);
-	m_mapcompass.SetTrans(76.8000031f /* 0x4299999a */);
+	m_mapcompass.SetTrans(100.0f);
 	m_mapcompass.SetScale(1.0f);
 
-	m_newmap.InitMap(world);
-	m_newmap.m_parent = this;
-	m_newmap.m_viewer = appCamera->m_entity;
-	m_newmap.SetMapScreenPos(486.0f, 2.0f, 614.0f, 130.0f);
-	m_newmap.SetWorldWidth(1200.0f);
-	m_newmap.m_scale = 1.0f;
-	Add2D(&m_newmap, -1, true);
+	if (!theNetwork.m_bNetwork)
+	{
+		m_newmap->InitMap(world);
+		m_newmap->m_parent = this;
+		m_newmap->m_viewer = appCamera->m_entity;
+		m_newmap->SetMapScreenPos(486.0f, 2.0f, 614.0f, 130.0f);
+		m_newmap->SetWorldWidth(1200.0f);
+		m_newmap->m_scale = 1.0f;
+		Add2D(m_newmap, HUD_PHASE_MIDDLE_BY_TEXTURE, true);
+	}
 
 	m_missioncams.Init();
 	Add2D(&m_missioncams, -1, true);
@@ -479,7 +606,7 @@ void CHUD::Init(zdb::CWorld* world)
 	{
 		m_teamnames.m_myfont = m_myfont;
 		m_teamnames.Init();
-		Add2D(&m_teamnames, -1, true);
+		Add2D(&m_teamnames, HUD_PHASE_MIDDLE_BY_TEXTURE, true);
 	}
 	else
 	{
@@ -488,13 +615,13 @@ void CHUD::Init(zdb::CWorld* world)
 
 	if (theNetwork.m_bNetwork)
 	{
-		m_timertext.Load(0.800000012f /* 0x3f4ccccd */, "00:00", m_myfont, 530, 437);
-		m_timerbackground.SetPos(515, 439, 620, 423); /* release: new */
+		m_timertext.Load(0.9f /* 0x3f666666 */, "00:00", m_myfont, g_fClockX, g_fClockY, true);
+		m_timerbackground.SetPos(515, 461, 620, 445); /* release: new; 22 lower in SOCOM 2 */
 	}
 	else
 	{
 		/* in the release: loaded at 0,0 and placed directly (540,180); was 530,337 */
-		m_timertext.Load(0.800000012f /* 0x3f4ccccd */, "", m_myfont, 0, 0);
+		m_timertext.Load(0.9f /* 0x3f666666 */, "", m_myfont, 0.0f, 0.0f, true);
 		m_timertext.SetPos(540, 180);
 		m_timerbackground.SetPos(532, 182, 586, 166); /* release: new */
 	}
@@ -505,20 +632,24 @@ void CHUD::Init(zdb::CWorld* world)
 	m_timerbackground.SetColor(0.0f, 0.0f, 0.0f);
 	m_timerbackground.SetTrans(38.4000016f /* 0x4219999a */);
 	m_timerbackground.SetHasTexture(false);
-	Add2D(&m_timerbackground, -1, true);
 
 	if (!theNetwork.m_bNetwork)
 	{
 		m_timertext.Off();
 		m_timerbackground.Off(); /* release: new */
+		Add2D(&m_timerbackground, -1, true); /* SOCOM 2: without a network only */
 	}
 
-	m_rangetext.Load(0.800000012f /* 0x3f4ccccd */, "0000", m_myfont, 475, 425);
-	m_rangetext.m_color.x = 80.0f;
-	m_rangetext.m_color.y = 80.0f;
-	m_rangetext.m_color.z = 80.0f;
-	m_rangetext.Off();
-	Add2D(&m_rangetext, -1, true);
+	if (g_bLoadRangeText)
+	{
+		m_rangetext.Load(0.9f /* 0x3f666666 */, "0000", m_myfont, 475.0f, 425.0f, true);
+		m_rangetext.m_color.x = 128.0f;
+		m_rangetext.m_color.y = 128.0f;
+		m_rangetext.m_color.z = 128.0f;
+		m_rangetext.m_color.w = 80.0f;
+		m_rangetext.Off();
+		Add2D(&m_rangetext, -1, true);
+	}
 
 	m_poseBitmap.m_myfont = m_myfont;
 	m_poseBitmap.Init(world);
@@ -526,7 +657,7 @@ void CHUD::Init(zdb::CWorld* world)
 
 	m_actionbitmap.Init(this, m_myfont);
 	Add2D(&m_actionbitmap, -1, true);
-	m_static_radio_bitmap.Init(this);
+	m_static_radio_bitmap.Init(this); /* interim (part 4): in m_infobox; and the next three */
 	m_dynamic_radio_bitmap.Init(this);
 	Add2D(&m_static_radio_bitmap, -1, true);
 	Add2D(&m_dynamic_radio_bitmap, -1, true);
@@ -534,17 +665,25 @@ void CHUD::Init(zdb::CWorld* world)
 	theMission.m_messenger.Init(m_myfont, theMission.m_messagesRdr);
 	theMission.m_ammoMessenger.Init(m_myfont, theMission.m_smallmessagesRdr);
 	theMission.m_Subtitles.Init(m_myfont, theMission.m_subtitlesRdr);
-	Add2D(&theMission.m_messenger, 0, true);
-	Add2D(&theMission.m_ammoMessenger, 0, true);
-	Add2D(&theMission.m_Subtitles, 0, true);
+	Add2D(&theMission.m_messenger, HUD_PHASE_MIDDLE, true);
+	Add2D(&theMission.m_ammoMessenger, HUD_PHASE_MIDDLE, true);
+	Add2D(&theMission.m_Subtitles, HUD_PHASE_MIDDLE, true);
+
+	/* SOCOM 2: new; the line the player types a message in */
+	theMission.m_msg_editor.Init(m_myfont);
+	theMission.m_msg_editor.SetMaxLength(128);
+	Add2D(&theMission.m_msg_editor, HUD_PHASE_MIDDLE, true);
 
 	m_weaponsel.Init(world, m_myfont);
-	Add2D(&m_weaponsel, 0, true);
+	Add2D(&m_weaponsel, HUD_PHASE_MIDDLE, true);
 	m_weaponsel.m_parent = this;
 	m_ingameweaponsel.Init(world, m_myfont);
-	Add2D(&m_ingameweaponsel, 0, true);
+	Add2D(&m_ingameweaponsel, HUD_PHASE_MIDDLE, true);
 	m_ingameweaponsel.m_parent = this;
+	/* interim (part 2): in a network game m_weaponexchange.Init() */
 
+	/* interim (part 3): theOrdersMenu.Setup(mode), mode 0 alone, 1 in a network game, 2 for a spectator
+	 * (g_559e28 forces 1), its m_shutdown set, and without a network recoInit2() (LoadTextures does it today) */
 	m_ordermenu.Load(0.0f, 0.0f, 640.0f, 448.0f);
 	m_ordermenu.LoadTextures(world, m_myfont);
 
@@ -557,9 +696,9 @@ void CHUD::Init(zdb::CWorld* world)
 	}
 	else
 	{
-		/* 0x3bae38 (multiplayer, untested): the connected-client count at 587,437 ("%dm"
+		/* 0x3bae38 (multiplayer, untested): the connected-client count at 587,433 ("%dm"
 		 * for the session master) */
-		m_num_connected.Load(0.800000012f /* 0x3f4ccccd */, "00m", m_myfont, 587, 437);
+		m_num_connected.Load(0.9f /* 0x3f666666 */, "00m", m_myfont, g_fNumConnectedX, g_fNumConnectedY, true);
 		m_num_connected.m_color = m_hud_textcolor;
 		hud_num_connected_text(this);
 		Add2D(&m_num_connected, -1, true);
@@ -567,7 +706,15 @@ void CHUD::Init(zdb::CWorld* world)
 
 	m_bmpFade.FadeIn(0.5f);
 	Add2D(&m_bmpFade, -1, true);
+	/* interim (part 4): m_infobox.Init(m_myfont), m_spectatorinfo.Init(m_myfont) */
 
+	if (!theNetwork.m_bNetwork)
+	{
+		m_infobox.Off();
+		m_spectatorinfo.Off();
+	}
+
+	/* interim (part 4): the release's place of the team-mate names */
 	if (!theNetwork.m_bNetwork)
 		m_teamMateNames.Off();
 	else
@@ -575,11 +722,21 @@ void CHUD::Init(zdb::CWorld* world)
 
 	Add2D(&m_teamMateNames, -1, true);
 	hudTurnOffScorePopup(); /* release: new (0x3dae64 (release)) */
-	Add2D(hudGetScorePopupPtr(), 0, true);
+	Add2D(hudGetScorePopupPtr(), HUD_PHASE_MIDDLE, true);
 	hudResetHelpPopups(); /* release: new (0x4211b0 (release), hud_scorepopup.cpp) */
-	m_LensFlareFade.Init();
+	m_LensFlareFade.Init(); /* interim (part 4) */
 	ZoomOut();
 	g_fElemsFadeInTime = 0.0f;
+	/* interim (part 2): m_ammodisplay.Init(m_myfont) */
+
+	/* the same bitmap first in all three phases; SOCOM 2: here, small, and before the others */
+	X_WeaponBackground.Load(0.0f, 0.0f, 10.0f, 10.0f, boxes);
+	X_WeaponBackground.C2DBitmap::SetTrans(0.0f);
+	X_WeaponBackground.SetUV(0.0299999994f /* 0x3cf5c28f */, 0.0f, 0.959999979f /* 0x3f75c28f */, 1.0f);
+	X_WeaponBackground.C2D::On();
+	Add2D(&X_WeaponBackground, 0, false);
+	Add2D(&X_WeaponBackground, 1, false);
+	Add2D(&X_WeaponBackground, 2, false);
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("HUD: Init done: phases %d %d %d elements; font tex %p; compass tex %p; reticule tex %p; boxes %p",
 		(int)m_phase[0].size(), (int)m_phase[1].size(), (int)m_phase[2].size(),
@@ -592,15 +749,19 @@ void CHUD::Init(zdb::CWorld* world)
 
 /* @socom-skeleton stub PauseGame__4CHUDFv */
 /* release 0x3d9df0: deviating; the pause menu is recognised by the camera seal's menu state (statePauseTestMenu), no longer by CZPauseTest::m_on */
+/* s2_proto 0x4bd370: deviating; the orders menu pauses the game too */
 unsigned char CHUD::PauseGame()
 {
 	/* 0x3ba040: the game pauses while the pause menu is on or the camera's seal has the
-	   full-screen map menu up, but never in a network game */
+	   full-screen map menu or (SOCOM 2) the orders menu up, but never in a network game */
 	MENU_STATE state = static_cast<CSealCtrl*>(appCamera->m_entity->m_control)->GetMenuState();
 	bool pause = state == statePauseTestMenu; /* release: was m_pausetest.m_on */
 
 	if (!pause)
 		pause = state == stateFullScreenMapMenu;
+
+	if (!pause)
+		pause = state == stateOrders; /* SOCOM 2: new; CHUD::Tick, which hands the menu its pad, runs on */
 
 	if (pause)
 		pause = !theNetwork.m_bNetwork;
@@ -608,139 +769,354 @@ unsigned char CHUD::PauseGame()
 	return pause;
 }
 
-/* port: the multiplayer death line of CHUD::Tick (0x3d8c58.. and 0x3d8f20.. (release), twice
-   inline there): "You are a ghost ..." for a ghost, else the killing cause by the dead player's
-   killer index and weapon index */
-static void hud_death_message(CHUD* hud, CZSealBody* player, char* buf)
+/* port: the end of the next three functions, written out in each: the six lines centred under one another
+ * near the bottom; off while the pause menu is up */
+static void hud_place_piggyback_text(CHUD* hud, MENU_STATE menustate)
 {
-	if (theMission.m_pNetGame->m_am_a_ghost)
+	for (u32 i = 0; i < 6; i++)
 	{
-		hud->m_piggyback_text1.SetString("You are a ghost. In the next round you will play as a team member.");
-		return;
+		C2DString* line = &hud->m_piggyback_text[i];
+
+		line->m_isCentered = true;
+		line->SetPos((s32)g_fPiggybackTextX, (s32)(g_fPiggybackTextY + (f32)i * g_fPiggybackTextSpacing));
+		line->UpdatePos();
+
+		if (menustate != statePauseTestMenu)
+			line->On();
+		else
+			line->Off();
 	}
-
-	CEntity* killer = CEntity::m_list.GetEntityById(player->m_killer_index);
-	CEntity* sealkiller = killer != NULL && killer->m_type == CEntity::ENT_TYPE_SEAL ? killer : NULL;
-	s32 cause = player->m_killer_weapon_index;
-
-	if (cause == 253)
-		sprintf(buf, "YOU COMMITTED SUICIDE");
-	else if (cause == 154)
-		sprintf(buf, "YOU WERE KILLED BY HEAVY EXPLOSIVES");
-	else if (cause == 156)
-		sprintf(buf, "YOU WERE KILLED BY EXPLODING BARREL");
-	else
-		sprintf(buf, "YOU WERE KILLED%s%s WITH %s", sealkiller != NULL ? " BY " : "",
-			sealkiller != NULL ? sealkiller->m_node->m_name : "", CZWeapon::GetWeaponName((EQUIP_ITEM)(cause & 0xff)));
-
-	hud->m_piggyback_text1.SetString(buf);
 }
 
-/* port: the piggy-back texts back at their Init places, left-aligned (the release stores
-   m_isCentered and m_pos directly: 52,25 / 52,45 / 52,65); ELF quirk: the
-   second text's m_isCentered is cleared twice and the third's not at all */
-static void hud_piggyback_home(CHUD* hud)
+/* s2_proto 0x4bcfb0: new; the six lines while the dead player watches a team mate */
+void CHUD::UpdateGhostTeammatesText(MENU_STATE menustate)
 {
-	hud->m_piggyback_text1.m_isCentered = false;
-	hud->m_piggyback_text1.SetPos(52, 25);
-	hud->m_piggyback_text2.m_isCentered = false;
-	hud->m_piggyback_text2.SetPos(52, 45);
-	hud->m_piggyback_text2.m_isCentered = false;
-	hud->m_piggyback_text3.SetPos(52, 65);
+	ftsGetPlayer(); /* the target drops the answer */
+
+	if (theMission.m_pNetGame->m_am_a_ghost)
+	{
+		m_piggyback_text[0].SetString("You are a ghost.  You will play the next", true);
+		m_piggyback_text[1].SetString("round as a real player.  Use the \xa3 and", true);
+		m_piggyback_text[2].SetString("\xaf directional buttons to cycle through", true);
+		m_piggyback_text[3].SetString("living teammates.", true);
+
+		for (u32 i = 4; i < 6; i++)
+			m_piggyback_text[i].SetString(" ", true);
+	}
+	else
+	{
+		m_piggyback_text[0].SetString("You have died.  Use the \xa3 and \xaf", true);
+		m_piggyback_text[1].SetString("directional buttons to cycle through", true);
+		m_piggyback_text[2].SetString("living teammates.", true);
+
+		for (u32 i = 3; i < 6; i++)
+			m_piggyback_text[i].SetString(" ", true);
+	}
+
+	theHUD->Off();
+
+	if (menustate != statePauseTestMenu)
+	{
+		m_teamMateNames.On();
+		m_infobox.On();
+		theMission.m_messenger.On();
+		theMission.m_msg_editor.On();
+		/* interim (part 2): m_ammodisplay.On() */
+
+		if (theNetwork.m_bNetwork && CZPersonaState::IsSpectator())
+			m_spectatorinfo.On();
+	}
+
+	/* ELF: a colour that nothing reads. guess: the name */
+	/* 0x5fd0b0 (s2): the colour, set at the first call */
+	/* 0x559e30 (s2): its guard */
+	static CPnt3D text_color(100.0f, 100.0f, 20.0f);
+
+	hud_place_piggyback_text(this, menustate);
+}
+
+/* s2_proto 0x4bc970: new; the six lines in the dead player's own view: the button that opens the weapons, the
+ * one that brings him back where the game allows it, or the ones that go through the team mates */
+void CHUD::UpdateGhostText(MENU_STATE menustate)
+{
+	CZSealBody* player = ftsGetPlayer();
+	char text[64];
+
+	if (theMission.m_pNetGame->m_am_a_ghost)
+	{
+		m_piggyback_text[0].SetString("You are a ghost.  You will play the next", true);
+		sprintf(text, "round as a real player.  %c Select new", CCtrlrConfigs::GetMappedButton(PadBtnFunc::Inventory) == 11 ? '\xbe' : '\xbd');
+		m_piggyback_text[1].SetString(text, true);
+
+		if (theMission.m_pNetGame->m_allow_respawn)
+		{
+			f32 time_dead = theMission.m_timer - player->m_time_of_death;
+			zdb::CNode* node = player != NULL ? player->GetNode() : NULL;
+			bool faded = node != NULL && node->m_Opacity == 0.0f;
+
+			if (!CZPersonaState::IsSpectator() && faded && !(time_dead <= 5.0f))
+				m_piggyback_text[2].SetString("weapons. Press the \xa6 button to respawn.", true);
+			else
+				m_piggyback_text[2].SetString("weapons.", true);
+
+			m_piggyback_text[3].SetString(" ", true);
+		}
+		else
+		{
+			m_piggyback_text[2].SetString("weapons. Use the \xa3 and \xaf directional", true);
+			m_piggyback_text[3].SetString("buttons to cycle through living teammates.", true);
+		}
+
+		for (u32 i = 4; i < 6; i++)
+			m_piggyback_text[i].SetString(" ", true);
+	}
+	else
+	{
+		sprintf(text, "You have died.  %c Select new weapons.", CCtrlrConfigs::GetMappedButton(PadBtnFunc::Inventory) == 11 ? '\xbe' : '\xbd');
+		m_piggyback_text[0].SetString(text, true);
+
+		if (theMission.m_pNetGame->m_allow_respawn)
+		{
+			f32 time_dead = theMission.m_timer - player->m_time_of_death;
+			zdb::CNode* node = player != NULL ? player->GetNode() : NULL;
+			bool faded = node != NULL && node->m_Opacity == 0.0f;
+
+			if (!CZPersonaState::IsSpectator() && faded && !(time_dead <= 5.0f))
+				m_piggyback_text[1].SetString("Press the \xa6 button to respawn.", true);
+			else
+				m_piggyback_text[1].SetString(" ", true);
+
+			m_piggyback_text[2].SetString(" ", true);
+		}
+		else
+		{
+			m_piggyback_text[1].SetString("Use the \xa3 and \xaf directional buttons", true);
+			m_piggyback_text[2].SetString("to cycle through living teammates", true);
+		}
+
+		for (u32 i = 3; i < 6; i++)
+			m_piggyback_text[i].SetString(" ", true);
+	}
+
+	if (menustate != statePauseTestMenu)
+	{
+		theHUD->On();
+		theMission.m_ammoMessenger.Off();
+		theMission.m_Subtitles.Off();
+		m_mapcompass.Off();
+
+		if (theNetwork.m_bNetwork && !CZPersonaState::IsSpectator())
+			m_spectatorinfo.Off();
+	}
+	else
+	{
+		theHUD->Off();
+	}
+
+	hud_place_piggyback_text(this, menustate);
+}
+
+/* s2_proto 0x4bc590: new; without a network: "KILLED BY" (text 0xec4f) over the killer's name in capitals,
+ * both centred, the HUD off and the letterbox in. Was inline in Tick */
+void CHUD::UpdateKilledByText(MENU_STATE menustate)
+{
+	if (menustate != stateNone)
+		return;
+
+	CEntity* killer = CEntity::m_list.GetEntityById(ftsGetPlayer()->m_lastkiller_id);
+
+	if (killer != NULL)
+	{
+		char text[256];
+		CEntity* sealkiller = killer->m_type == CEntity::ENT_TYPE_SEAL ? killer : NULL;
+
+		m_piggyback_text[0].SetString(C2DString::GetText(0xec4f));
+		m_piggyback_text[0].m_isCentered = true;
+		m_piggyback_text[0].SetPos((s32)(0.5f * (f32)zVid.renderWidth), 25);
+		m_piggyback_text[0].On();
+		/* ELF: no test of sealkiller for NULL (a killer that is no seal) */
+		strcpy(text, sealkiller != NULL && sealkiller->m_display_name != NULL ? sealkiller->m_display_name : "???");
+
+		u32 length = strlen(text);
+
+		for (u32 i = 0; i < length; i++)
+			text[i] = toupper(text[i]);
+
+		m_piggyback_text[1].SetString(text, true);
+		m_piggyback_text[1].m_isCentered = true;
+		m_piggyback_text[1].SetPos((s32)(0.5f * (f32)zVid.renderWidth), (s32)(25.0f + g_fPiggybackTextSpacing));
+		m_piggyback_text[1].On();
+	}
+	else
+	{
+		m_piggyback_text[0].SetString(" ", true);
+		m_piggyback_text[1].SetString(" ", true);
+	}
+
+	/* the target asks the network game without a test for NULL */
+	if (theMission.m_pNetGame != NULL && theMission.m_pNetGame->m_am_a_ghost)
+	{
+		m_piggyback_text[0].SetString(" ", true);
+		m_piggyback_text[1].SetString(" ", true);
+	}
+
+	for (u32 i = 2; i < 6; i++)
+		m_piggyback_text[i].SetString(" ", true);
+
+	for (u32 i = 0; i < 6; i++)
+	{
+		if (menustate != statePauseTestMenu) /* always: see the test at the top */
+			m_piggyback_text[i].On();
+		else
+			m_piggyback_text[i].Off();
+	}
+
+	theHUD->Off();
+	theHUD->m_letterbox.AddLetterbox();
+}
+
+/* s2_proto 0x4bc320: new; the six lines for a spectator, the HUD off but for the names, the info boxes and the messages */
+void CHUD::UpdateSpectatorText(MENU_STATE menustate)
+{
+	ftsGetPlayer(); /* the target drops the answer */
+	m_piggyback_text[0].SetString("You are a spectator.  Use the directional", true);
+	m_piggyback_text[1].SetString("buttons to cycle through active players.", true);
+	m_piggyback_text[2].SetString("\xa6 Use the Free-Motion Camera.", true);
+
+	for (u32 i = 3; i < 6; i++)
+		m_piggyback_text[i].SetString(" ", true);
+
+	theHUD->Off();
+
+	if (menustate != statePauseTestMenu)
+	{
+		m_teamMateNames.On();
+		m_infobox.On();
+		m_spectatorinfo.On();
+		theMission.m_messenger.On();
+		theMission.m_msg_editor.On();
+	}
+
+	hud_place_piggyback_text(this, menustate);
 }
 
 /* @socom-skeleton stub Tick__4CHUDFf */
 /* release 0x3d8bb0: deviating; the death texts rewritten (a multiplayer cause line: "You are a ghost ..." 0x47b6d0, "YOU COMMITTED SUICIDE" 0x47b720, "YOU WERE KILLED BY HEAVY EXPLOSIVES" 0x47b740, "... EXPLODING BARREL" 0x47b770, "YOU WERE KILLED%s%s WITH %s" 0x47b7a0 with " BY " 0x47b7c0; single player "KILLED BY" 0x47b7c8 and the killer's name in capitals ("???" 0x47b7d8) centred at 320; the texts placed by m_pos; @3711 "KILLED BY:" 0x464640 gone); the orders menu hides the death texts and the team-mate names, the zoomed-out network HUD shows the names; the weapon menus only for the player's own seal with the pad and no menu but the weapon menu; NVG_Enabled called, its result unused; the three message queues take m_hud_textcolor each tick (C2DMessage_Q::SetColor, zTwoD); a changed weapon recolours the weapon box and texts; the clock through the new UpdateClockText (0x3d6e70 (release); the statics seconds$3049 0x4769d8 and init$3050 0x4769dc removed with it); the fading texts' opacity scaled by m_hud_textcolor.w; hudTickScorePopup takes dT (part B) */
+/* s2_proto 0x4bb3e0: deviating; the lines of a dead player or a spectator in functions of their own, faded out after 20 s; the living player's HUD switched on every frame without a menu; the clock and the count first; the message line, the messages of the queue, the info boxes; the reticule last; the map only without a network. The steps of the other parts are interim (named in place) */
 void CHUD::Tick(float dT)
 {
 	/* 0x3b94e0: death and spectator handling, then every element's HUD tick for the
 	 * camera's seal (pad = the player's), the mission clock, the elements' fade-in */
 	/* @socom-skeleton stub wasalive$2787 */
+	/* s2_proto: removed; not paired in the data map, but the same object: 0x559e34 (s2) */
+	/* s2_proto 0x559e34: new; the same object */
 	static unsigned char wasalive;
 	/* @socom-skeleton stub tempstr$3048 */
 	/* (the clock text buffer tempstr$3048 is UpdateClockText's in the release) */
 	/* @socom-skeleton stub seconds$3049 */
 	/* release: removed; seconds$3049 (0x4769d8) and its guard init$3050 (0x4769dc): the clock moved into UpdateClockText (0x3d6e70 (release)), which keeps its own (0x48e908, guard 0x48e90c (release)) */
-	CZSealBody* seal = appCamera->m_entity;
 	CZSealBody* player = ftsGetPlayer();
-	MENU_STATE menustate = static_cast<CSealCtrl*>(seal->m_control)->GetMenuState();
-	char deathtext[128]; /* ELF: sp+144 / sp+272 / sp+400, one per branch (frame 656) */
+	MENU_STATE menustate = static_cast<CSealCtrl*>(player->m_control)->GetMenuState(); /* SOCOM 2: the player's (was the camera's seal's) */
+	CZSealBody* seal = appCamera->m_entity;
+	s32 cam = -1;
+	bool changed = false;
 
-	if (seal != player && !player->m_isAlive && theNetwork.m_bNetwork)
-	{
-		/* 0x3d8c3c (release) (multiplayer, untested): the dead player watches a team mate:
-		 * the cause of death, the second text on, the third off, the HUD off but the
-		 * team-mate names on, the letterbox in */
-		m_piggyback_text1.On();
-		hud_death_message(this, player, deathtext);
-		m_piggyback_text2.On();
-		m_piggyback_text3.Off();
-		theHUD->Off();
-		m_teamMateNames.On();
-		theHUD->m_letterbox.AddLetterbox();
-		hud_piggyback_home(this);
-	}
-	else if (seal == player && !player->m_isAlive && menustate == stateNone && theNetwork.m_bNetwork)
-	{
-		/* 0x3d8ee8 (release) (multiplayer, untested): the dead player's own view: the HUD
-		 * back on, the letterbox out, the cause of death and the two hints on, the
-		 * messengers off */
-		theHUD->On();
-		theHUD->m_letterbox.RemoveLetterbox();
-		m_piggyback_text1.On();
-		hud_death_message(this, player, deathtext);
-		m_piggyback_text2.On();
-		m_piggyback_text3.On();
-		theMission.m_messenger.Off();
-		theMission.m_ammoMessenger.Off();
-		hud_piggyback_home(this);
-	}
-	else if (!player->m_isAlive && menustate == stateNone && !theNetwork.m_bNetwork)
-	{
-		CEntity* killer = CEntity::m_list.GetEntityById(player->m_lastkiller_id);
+	/* the target tests the orbit record's address: 0 only without a camera */
+	if (theNetwork.m_bNetwork && CZPersonaState::IsSpectator() && appCamera != NULL)
+		cam = appCamera->m_orbit.m_cam_index;
 
-		if (killer == NULL)
+	if (m_piggyback_seal != seal || m_piggyback_cam != cam)
+	{
+		m_piggyback_time = 0.0f;
+		m_piggyback_seal = seal;
+		m_piggyback_cam = cam;
+		changed = true;
+	}
+
+	/* the first four lines fade out within half a second when they have stood for 20 s */
+	if (!(m_piggyback_time < 0.0f))
+	{
+		m_piggyback_time += dT;
+
+		if (!(m_piggyback_time <= 20.0f) && !(m_piggyback_text[0].m_color.w <= 0.0f))
 		{
-			m_piggyback_text1.Off();
-			m_piggyback_text2.Off();
-			hud_piggyback_home(this);
+			f32 trans = 100.0f * (1.0f - (m_piggyback_time - 20.0f) / 0.5f);
+
+			if (trans < 0.0f)
+			{
+				m_piggyback_time = -1.0f;
+				trans = 0.0f;
+			}
+
+			m_piggyback_text[0].SetTrans(trans);
+			m_piggyback_text[1].SetTrans(trans);
+			m_piggyback_text[2].SetTrans(trans);
+			m_piggyback_text[3].SetTrans(trans);
+		}
+		else if (changed)
+		{
+			m_piggyback_text[0].SetTrans(100.0f);
+			m_piggyback_text[1].SetTrans(100.0f);
+			m_piggyback_text[2].SetTrans(100.0f);
+			m_piggyback_text[3].SetTrans(100.0f);
+		}
+	}
+
+	if (!player->m_isAlive)
+	{
+		if (theNetwork.m_bNetwork)
+		{
+			if (CZPersonaState::IsSpectator())
+				UpdateSpectatorText(menustate);
+			else if (seal != player)
+				UpdateGhostTeammatesText(menustate);
+			else
+				UpdateGhostText(menustate);
 		}
 		else
 		{
-			/* release: "KILLED BY" over the killer's name in capitals, both centred at 320 */
-			CEntity* sealkiller = killer->m_type == CEntity::ENT_TYPE_SEAL ? killer : NULL;
+			UpdateKilledByText(menustate);
+		}
+	}
+	else
+	{
+		if (seal != player)
+		{
+			UpdateGhostTeammatesText(menustate);
+		}
+		else if (menustate == stateNone)
+		{
+			On();
+			m_letterbox.RemoveLetterbox();
 
-			m_piggyback_text1.On();
-			m_piggyback_text1.SetString("KILLED BY");
-			m_piggyback_text2.On();
-			strcpy(deathtext, sealkiller->m_display_name != NULL ? sealkiller->m_display_name : "???"); /* ELF: no NULL test of sealkiller */
-
-			for (u32 i = 0; i < strlen(deathtext); i++)
-				deathtext[i] = toupper(deathtext[i]);
-
-			m_piggyback_text2.SetString(deathtext);
-			m_piggyback_text1.m_isCentered = true;
-			m_piggyback_text1.SetPos(320, 25);
-			m_piggyback_text2.m_isCentered = true;
-			m_piggyback_text2.SetPos(320, 45);
+			for (u32 i = 0; i < 6; i++)
+				m_piggyback_text[i].Off();
 		}
 
-		m_piggyback_text3.Off();
-		theHUD->Off();
-		theHUD->m_letterbox.AddLetterbox();
+		if (theNetwork.m_bNetwork && !CZPersonaState::IsSpectator())
+			m_spectatorinfo.Off();
 	}
+
+	m_letterbox.Tick(dT);
+	m_bmpFade.Tick(dT);
+	UpdateClockText(); /* release: the clock moved into the new function (0x3d99a4 (release)) */
+
+	if (theNetwork.m_bNetwork)
+		hud_num_connected_text(this); /* 0x3b9c7c (multiplayer, untested) */
 
 	if (menustate == stateOrders)
 	{
 		/* new in the release (0x3d9418 (release)) */
-		m_piggyback_text1.Off();
-		m_piggyback_text2.Off();
-		m_piggyback_text3.Off();
+		for (u32 i = 0; i < 6; i++)
+			m_piggyback_text[i].Off();
+
 		m_teamMateNames.Off();
 	}
-	else if (m_hudmode != ZOOMIN && theNetwork.m_bNetwork)
+	else if (theNetwork.m_bNetwork && m_hudmode == ZOOMIN)
 	{
-		m_teamMateNames.On(); /* release: new (0x3d94b4 (release)) */
+		m_infobox.Off();
+		m_timertext.Off();
+		m_num_connected.Off();
 	}
 
 	if (seal == NULL)
@@ -751,20 +1127,27 @@ void CHUD::Tick(float dT)
 		m_weaponsel.OnClose();
 		m_weaponsel.AfterCloseFirst();
 		m_weaponsel.AfterClose();
-		theMission.m_messenger.Off();
-		theMission.m_ammoMessenger.Off();
+		/* interim (part 2): m_weaponsel.ResetSelectedIcon() */
+
+		if (!theNetwork.m_bNetwork)
+		{
+			theMission.m_messenger.Off();
+			theMission.m_ammoMessenger.Off();
+		}
+
+		m_piggyback_seal = NULL;
 	}
 
 	u32 padid = static_cast<CSealCtrl*>(player->m_control)->m_padid;
 	CPad* pad = padid == 0 ? CInput::m_pads[0] : NULL;
 
-	/* in the release: the player's own seal only, with a pad, no menu but the weapon menu */
-	if (pad != NULL && menustate < stateOrders && seal == player)
+	/* in the release: the player's own seal only, with a pad, no menu but the weapon menu; SOCOM 2: not for a spectator */
+	if (pad != NULL && menustate < stateOrders && (!theNetwork.m_bNetwork || !CZPersonaState::IsSpectator()))
 	{
-		if (seal->m_isAlive)
+		if (seal->m_isAlive && seal == player)
 			m_weaponsel.HudTick(pad, dT);
-		else if (theNetwork.m_bNetwork)
-			m_ingameweaponsel.HudTick(pad, dT);
+		else if (theNetwork.m_bNetwork && seal == player)
+			m_ingameweaponsel.HudTick(pad, dT); /* interim (part 2): m_weaponexchange.Tick(dT) */
 	}
 
 	if (!theNetwork.m_bNetwork)
@@ -772,16 +1155,17 @@ void CHUD::Tick(float dT)
 
 	if (static_cast<CSealCtrl*>(seal->m_control)->UpdateHudWeapon())
 	{
-		m_newmap.UpdateExplosives();
+		if (!theNetwork.m_bNetwork)
+			m_newmap->UpdateExplosives();
+
 		weapon.Off();
 	}
 
 	CZKit* kit = &seal->m_kit;
 
-	/* ELF quirk: the item id is compared as a byte (< 400 is always true), so every
-	 * throwable drives the grenade bar */
-	if (kit->GetCurItemType() == SEAL_ITEM::itemThrowable &&
-		((u8)kit->GetCurItem()->m_ID < 400 || (u8)kit->GetCurItem()->m_ID >= 450))
+	/* 0x4bbb3c, 0x4bbb54 (s2): the low byte of the item id is compared, as in the release: always true, every throwable drives the grenade bar */
+	if (kit->GetCurItemType() == SEAL_ITEM::itemThrowable
+		&& ((s32)kit->GetCurItem()->m_ID < 400 || (s32)kit->GetCurItem()->m_ID >= 450))
 	{
 		f32 power = static_cast<CSealCtrl*>(seal->m_control)->m_trigger_power;
 
@@ -795,34 +1179,48 @@ void CHUD::Tick(float dT)
 	}
 
 	/* the orders menu (the result is discarded); the pad is passed unchecked, as the ELF (NULL
-	 * only for a network spectator) */
+	 * only for a network spectator). interim (part 3): theOrdersMenu.Tick(dT) always, then its HandlePad */
 	if (menustate == stateNone || menustate == stateOrders)
 		m_ordermenu.HandlePad(pad, dT);
 
-	m_mapcompass.Tick(seal);
-	m_bitmapReticule.HudTick(dT);
+	m_mapcompass.Tick(dT);
 	m_poseBitmap.Tick(dT);
 	m_actionbitmap.HudTick(menustate);
-	m_static_radio_bitmap.HudTick(menustate);
-	m_dynamic_radio_bitmap.HudTick(menustate);
+	m_static_radio_bitmap.HudTick(menustate); /* interim (part 4): m_infobox.Tick */
+	m_dynamic_radio_bitmap.HudTick(menustate); /* interim (part 4): m_infobox.Tick */
 
 	if (pad != NULL)
 		m_pausetest.HudTick(pad, dT);
 
 	m_missioncams.HudTick(pad, dT);
-	m_newmap.HudTick(pad, dT);
+
+	if (!theNetwork.m_bNetwork)
+		m_newmap->HudTick(pad, dT);
+
 	theMission.m_messenger.Tick(dT);
 	theMission.m_ammoMessenger.Tick(dT);
 	theMission.m_Subtitles.Tick(dT);
+	theMission.m_msg_editor.Tick(dT); /* SOCOM 2: new, and the messages that wait in the queue */
+
+	CMsgQueueEntry message;
+
+	while (theMission.m_msg_queue.HasMessage())
+	{
+		theMission.m_msg_queue.Pop(&message);
+		theMission.m_messenger.Add_Message(message.m_text, message.m_type, false, 0, 0.0f);
+	}
+
 	seal->m_kit.NVG_Enabled(); /* release: called, its result unused (0x3d97fc (release)) */
 
+	/* interim (part 2): SOCOM 2 sets up m_ammodisplay here, also without an item, and switches the box, the
+	 * mode and the four texts off */
 	if (kit->GetCurItem() != NULL && kit->WeaponInfoChanged())
 	{
 		SetupAmmoCount(seal);
 		SetupFiremode(seal);
 		/* in the release: the weapon box and texts recoloured (0x3d9878 (release)), as ZoomOut */
 		m_WeaponBackground.SetColor(128.0f, 128.0f, 128.0f);
-		m_firemode.SetColor(80.0f, 80.0f, 80.0f);
+		m_firemode_icon.SetColor(80.0f, 80.0f, 80.0f);
 		m_firemodename.m_color = m_hud_textcolor;
 		m_ammocount.m_color = m_hud_textcolor;
 		m_magscount.m_color = m_hud_textcolor;
@@ -830,16 +1228,9 @@ void CHUD::Tick(float dT)
 		m_weaponname.m_color = m_hud_textcolor;
 	}
 
-	UpdateClockText(); /* release: the clock moved into the new function (0x3d99a4 (release)) */
 	DoRangeText(seal, menustate);
 
-	if (theNetwork.m_bNetwork)
-		hud_num_connected_text(this); /* 0x3b9c7c (multiplayer, untested) */
-
-	m_letterbox.Tick(dT);
-	m_bmpFade.Tick(dT);
-
-	if (m_messageTime > 0.0f)
+	if (!(m_messageTime <= 0.0f))
 	{
 		m_messageTime -= dT;
 
@@ -851,23 +1242,39 @@ void CHUD::Tick(float dT)
 	}
 
 	wasalive = seal->m_isAlive;
+	m_teamMateNames.xMargin = m_letterbox.m_curpos;
+
+	/* interim (part 4): SOCOM 2 ticks the names without a network too */
+	if (theNetwork.m_bNetwork)
+		m_teamMateNames.Tick(dT);
 
 	if (theNetwork.m_bNetwork)
 	{
-		m_teamMateNames.xMargin = m_letterbox.m_curpos;
-		m_teamMateNames.Tick(dT);
+		m_infobox.Tick(dT);
+		m_spectatorinfo.Tick(dT);
+
+		/* the map button hides who watches; the target asks a missing pad too */
+		if (pad != NULL)
+		{
+			if (CCtrlrConfigs::GetButtonState(PadBtnFunc::TacMap, *pad) == KEY_FALLING
+				|| CCtrlrConfigs::GetButtonState(PadBtnFunc::TacMap, *pad) == KEY_DOWN)
+				m_spectatorinfo.Off();
+		}
 	}
 
-	if (g_fElemsFadeInTime >= 0.0f)
+	m_bitmapReticule.HudTick(dT);
+
+	if (!(g_fElemsFadeInTime < 0.0f))
 	{
 		CHUD* hud = theHUD;
 		g_fElemsFadeInTime += dT;
 
-		/* in the release: the three texts' opacity scaled by the HUD text colour's alpha (was 128) */
+		/* in the release: the three texts' opacity scaled by the HUD text colour's alpha (was 128).
+		 * interim (part 2): SOCOM 2 fades m_ammodisplay in (0, 2 x (time - 1), 1) and keeps these at 0 */
 		if (g_fElemsFadeInTime <= 1.0f)
 		{
 			hud->m_WeaponBackground.SetTrans(0.0f);
-			hud->m_firemode.SetTrans(0.0f);
+			hud->m_firemode_icon.SetTrans(0.0f);
 			hud->m_weaponname.SetTrans(0.0f * m_hud_textcolor.w);
 			hud->m_ammocount.SetTrans(0.0f * m_hud_textcolor.w);
 			hud->m_magscount.SetTrans(0.0f * m_hud_textcolor.w);
@@ -877,7 +1284,7 @@ void CHUD::Tick(float dT)
 		{
 			f32 opacity = (g_fElemsFadeInTime - 1.0f) * 2.0f;
 			hud->m_WeaponBackground.SetTrans(opacity * 76.8000031f /* 0x4299999a */);
-			hud->m_firemode.SetTrans(opacity * 128.0f);
+			hud->m_firemode_icon.SetTrans(opacity * 128.0f);
 			hud->m_weaponname.SetTrans(opacity * m_hud_textcolor.w);
 			hud->m_ammocount.SetTrans(opacity * m_hud_textcolor.w);
 			hud->m_magscount.SetTrans(opacity * m_hud_textcolor.w);
@@ -886,23 +1293,43 @@ void CHUD::Tick(float dT)
 		else
 		{
 			hud->m_WeaponBackground.SetTrans(76.8000031f /* 0x4299999a */);
-			hud->m_firemode.SetTrans(128.0f);
+			hud->m_firemode_icon.SetTrans(128.0f);
 			hud->m_weaponname.SetTrans(1.0f * m_hud_textcolor.w);
 			hud->m_ammocount.SetTrans(1.0f * m_hud_textcolor.w);
 			hud->m_magscount.SetTrans(1.0f * m_hud_textcolor.w);
 			hud->m_teamnames.SetOpacity(1.0f);
 		}
 
-		if (g_fElemsFadeInTime > 1.5f)
+		if (!(g_fElemsFadeInTime <= 1.5f))
 			g_fElemsFadeInTime = -1.0f;
 	}
 
 	/* ELF: the pad pointer as the reference, NULL included (read only in a network game); the
-	   release passes dT too (0x3d9db4 (release)) */
+	   release passes dT too (0x3d9db4 (release)); interim (part 4): SOCOM 2 the pad, the menu state and dT (0x4bc200 (s2)) */
 	hudTickScorePopup(*pad, dT);
+
+	/* SOCOM 2: new; what is typed on a USB keyboard goes into the message line. Not in a LAN game */
+	if (theNetwork.m_bNetwork && !ComeFromLan())
+		ftsTickKeyboard();
+
+	if (!theNetwork.m_bNetwork && player->m_isAlive && menustate == stateNone)
+	{
+		if (seal != player)
+		{
+			m_infobox.Tick(dT);
+		}
+		else
+		{
+			m_infobox.Off();
+
+			for (u32 i = 0; i < 6; i++)
+				m_piggyback_text[i].Off();
+		}
+	}
 }
 
 /* @socom-skeleton stub Flash__4CHUDFfRC6CPnt3Dfff */
+/* s2_proto 0x4bb270: deviating; compiler only; m_FlashFXVector moved, the colour stored by C2DBitmap::SetColor */
 /* release 0x3d8a50: deviating; source unchanged; m_FlashFXVector moved; the CFlashFX table (0x48c390 (release)) one slot larger */
 void CHUD::Flash(float brightness, const CPnt3D &color, float fadeout, float duration, float fadein)
 {
@@ -919,22 +1346,26 @@ void CHUD::Flash(float brightness, const CPnt3D &color, float fadeout, float dur
 
 /* @socom-skeleton stub PreDITick__4CHUDFf */
 /* release 0x3d8a40: deviating; source unchanged; m_LensFlareFade moved */
+/* s2_proto 0x4bb260: deviating; the lens flares' (interim: still the release's one) */
 void CHUD::PreDITick(float dT)
 {
-	/* 0x3b9370: tail call */
+	/* 0x3b9370: tail call. interim (part 4): m_lensflares.PreDITick(dT) in SOCOM 2 */
 	m_LensFlareFade.PreDITick(dT);
 }
 
 /* @socom-skeleton stub PostDITick__4CHUDFf */
 /* release 0x3d8a20: deviating; source unchanged; m_LensFlareFade moved, its Tick one slot further */
+/* s2_proto 0x4bb240: deviating; does nothing any more (interim: still the release's lens flare) */
 void CHUD::PostDITick(float dT)
 {
-	/* 0x3b9350: virtual tail call (vptr +12, slot 7 = CLensFlareSaturate::Tick) */
+	/* 0x3b9350: virtual tail call (vptr +12, slot 7 = CLensFlareSaturate::Tick).
+	 * interim (part 4): empty in SOCOM 2 (0x4bb240 (s2) returns at once) */
 	m_LensFlareFade.Tick(dT);
 }
 
 /* @socom-skeleton body On__4CHUDFv */
 /* release 0x3d87b0: deviating; the clock's new background (m_timerbackground) on with the clock; members moved, slots one further */
+/* s2_proto 0x4baf10: deviating; without a network the clock only while time runs; a spectator gets no action icons, reticule, stance, weapon menu, zoom, range or ammunition; the message line, the info boxes and the compass on too; the ammo display and the team-mate names are interim */
 void CHUD::On()
 {
 	/* 0x3b90f0: every element on, then the zoom layout and the full-screen map again */
@@ -943,91 +1374,124 @@ void CHUD::On()
 	if (theNetwork.m_bNetwork)
 		m_num_connected.On();
 
-	m_timertext.On();
-	m_timerbackground.On(); /* release: new */
-	m_actionbitmap.On();
-	m_static_radio_bitmap.On();
-	m_dynamic_radio_bitmap.On();
+	/* SOCOM 2: without a network the clock only when the mission counts its time */
+	if (theNetwork.m_bNetwork || theMission.GetGameTime() > 0)
+	{
+		m_timertext.On();
+		m_timerbackground.On(); /* release: new */
+	}
+
+	if (!theNetwork.m_bNetwork || !CZPersonaState::IsSpectator())
+	{
+		m_actionbitmap.On();
+		m_static_radio_bitmap.On(); /* interim (part 4) */
+		m_dynamic_radio_bitmap.On(); /* interim (part 4) */
+		m_bitmapReticule.On();
+		m_poseBitmap.On();
+		m_ingameweaponsel.On();
+		/* interim (part 2): in a network game m_weaponexchange.On() */
+		m_zoomleveltext.On();
+		m_retrangetext.On();
+		/* interim (part 2): m_ammodisplay.On(); these five until then */
+		m_weaponname.On();
+		m_magscount.On();
+		m_ammocount.On();
+		m_WeaponBackground.On();
+		m_firemode_icon.On();
+		theMission.m_ammoMessenger.On();
+	}
+
 	m_teamnames.On();
-	m_bitmapReticule.On();
-	m_poseBitmap.On();
-	m_newmap.On();
+
+	if (!theNetwork.m_bNetwork)
+		m_newmap->On();
+
 	m_rangetext.On();
 	m_weaponsel.On();
-	m_ingameweaponsel.On();
-	m_zoomleveltext.On();
-	m_weaponname.On();
-	m_magscount.On();
-	m_ammocount.On();
-	m_WeaponBackground.On();
-	m_firemode.On();
 	theMission.m_messenger.On();
-	theMission.m_ammoMessenger.On();
+	theMission.m_msg_editor.On();
 
 	if (m_hudmode == ZOOMOUT)
 		ZoomOut();
 	else
 		ZoomIn();
 
-	if (m_newmap.m_isFullScreen)
+	if (m_newmap != NULL && m_newmap->m_isFullScreen)
 		SwitchToFullScreenMap();
 
-	if (theNetwork.m_bNetwork)
+	if (theNetwork.m_bNetwork) /* interim (part 4): SOCOM 2 always */
 		m_teamMateNames.On();
+
+	if (theNetwork.m_bNetwork)
+	{
+		m_infobox.On();
+		m_spectatorinfo.On();
+	}
+
+	m_mapcompass.On(); /* SOCOM 2: new */
 }
 
 /* @socom-skeleton body Off__4CHUDFv */
 /* release 0x3d8560: deviating; in a network game the mission clock stays on (only the client count goes off), else the clock and its new background go off; at the end the camera seal's CZKit::m_auto_aim_active (kit +2 bit 0, seal +0x532, the auto-aim point's valid flag) is cleared (0x3d8780 (release)); members moved, slots one further */
+/* s2_proto 0x4bac90: deviating; in a network game the count of players stays on too; the message line, the range at the reticule, the info boxes and the compass off as well; the ammo display is interim */
 void CHUD::Off()
 {
 	/* 0x3b8ed0 */
-	if (theNetwork.m_bNetwork)
-	{
-		m_num_connected.Off();
-	}
-	else
+	if (!theNetwork.m_bNetwork)
 	{
 		m_timertext.Off();
 		m_timerbackground.Off(); /* release: new */
+		m_num_connected.Off(); /* SOCOM 2: here; in a network game the count stays on like the clock */
 	}
 
 	m_actionbitmap.Off();
-	m_static_radio_bitmap.Off();
-	m_dynamic_radio_bitmap.Off();
+	m_static_radio_bitmap.Off(); /* interim (part 4) */
+	m_dynamic_radio_bitmap.Off(); /* interim (part 4) */
 	m_teamnames.Off();
 	m_bitmapReticule.Off();
 	m_poseBitmap.Off();
-	m_newmap.Off();
+
+	if (!theNetwork.m_bNetwork)
+		m_newmap->Off();
+
 	m_rangetext.Off();
 	m_weaponsel.Off();
 	m_ingameweaponsel.Off();
+	/* interim (part 2): in a network game m_weaponexchange.Off() */
 	m_zoomleveltext.Off();
+	m_retrangetext.Off();
+	/* interim (part 2): m_ammodisplay.Off(); these six until then */
 	m_weaponname.Off();
 	m_ammotype.Off();
 	m_magscount.Off();
 	m_ammocount.Off();
 	m_WeaponBackground.Off();
-	m_firemode.Off();
+	m_firemode_icon.Off();
+	m_teamMateNames.Off();
 
 	if (theNetwork.m_bNetwork)
-		m_teamMateNames.Off();
+	{
+		m_infobox.Off();
+		m_spectatorinfo.Off();
+	}
 
 	m_ison = false;
 	theMission.m_messenger.Off();
 	theMission.m_ammoMessenger.Off();
+	theMission.m_msg_editor.Off();
 	/* in the release: then clears the camera seal's CZKit::m_auto_aim_active (bit 0 of kit +2,
 	   seal +0x532): the flag of the auto-aim point that CheckDIShoot stores in the kit and the
 	   reticule's auto-aim lines (0x3f0130 (release)) draw (0x3d8780..0x3d879c (release); the
 	   entity read unchecked) */
-#ifdef SOCOM_PORT
-	if (appCamera->m_entity == NULL) /* port: no write through a missing camera seal */
-		return;
-#endif
-	appCamera->m_entity->m_kit.m_auto_aim_active = 0;
+	if (appCamera->m_entity != NULL) /* port: no write through a missing camera seal; the target does not ask */
+		appCamera->m_entity->m_kit.m_auto_aim_active = 0;
+
+	m_mapcompass.Off(); /* SOCOM 2: new */
 }
 
 /* @socom-skeleton stub IsOn__4CHUDFv */
 /* release 0x3d8550: deviating; source unchanged; m_ison moved (+0x14e95 (release)) */
+/* s2_proto 0x4bac70: deviating; m_ison is a bit now */
 unsigned char CHUD::IsOn()
 {
 	/* 0x3b8ec0 */
@@ -1036,6 +1500,7 @@ unsigned char CHUD::IsOn()
 
 /* @socom-skeleton stub ZoomOut__4CHUDFv */
 /* release 0x3d81a0: deviating; the mission clock is no longer switched on here; the zoom text through the new UpdateZoomText (0x3d79c0 (release)), was inline ("ZOOM: %0.1fX" @3225 0x464630 into zoomtext$2973); members moved, slots one further */
+/* s2_proto 0x4baa20: deviating; the map only without a network; the message queues' colour 128; the info boxes; the ammo display is interim */
 void CHUD::ZoomOut()
 {
 	/* 0x3b8a50: the normal (not scoped) layout: compass, weapon box and texts in the HUD
@@ -1045,7 +1510,7 @@ void CHUD::ZoomOut()
 	CZSealBody* seal = appCamera->m_entity;
 	CZFTSWeapon* item = seal->m_kit.GetCurItem(); /* ELF: before the NULL test of seal */
 
-	if (m_newmap.m_isFullScreen)
+	if (!theNetwork.m_bNetwork && m_newmap->m_isFullScreen)
 		return;
 
 	m_hudmode = ZOOMOUT;
@@ -1061,57 +1526,69 @@ void CHUD::ZoomOut()
 
 	seal->m_kit.SetCurReticule(false);
 
+	/* interim (part 2): SOCOM 2: m_ammodisplay.On() unless a scope (CZKit::IsUsingScope) or the night vision is
+	 * in use, then its SetupAmmoCount(seal) */
 	if (item != NULL)
 	{
 		SetupAmmoCount(seal);
 		SetupFiremode(seal);
 	}
 
-	m_firemode.On();
+	m_firemode_icon.On();
 	m_firemodename.On();
 	m_ammotype.Off();
 	m_weaponname.On();
 	m_WeaponBackground.On();
 	m_WeaponBackground.SetColor(128.0f, 128.0f, 128.0f);
-	m_firemode.SetColor(80.0f, 80.0f, 80.0f);
+	m_firemode_icon.SetColor(80.0f, 80.0f, 80.0f);
 	m_firemodename.m_color = m_hud_textcolor;
 	m_ammocount.m_color = m_hud_textcolor;
 	m_magscount.m_color = m_hud_textcolor;
 	m_ammotype.m_color = m_hud_textcolor;
 	m_weaponname.m_color = m_hud_textcolor;
-	theMission.m_messenger.SetBkgColor(80.0f, 80.0f, 80.0f);
-	theMission.m_ammoMessenger.SetBkgColor(80.0f, 80.0f, 80.0f);
+	/* end of the interim step */
+
+	theMission.m_messenger.SetBkgColor(128.0f, 128.0f, 128.0f); /* SOCOM 2: 128 (was 80) */
+	theMission.m_ammoMessenger.SetBkgColor(128.0f, 128.0f, 128.0f);
 
 	if (item != NULL && item->m_ID == EQUIP_ITEM::DESIGNATOR)
 	{
+		/* interim (part 2): m_ammodisplay.Off() */
 		m_ammotype.Off();
 		m_magscount.Off();
 		m_ammocount.Off();
-		m_firemode.Off();
+		m_firemode_icon.Off();
 	}
 
 	if (!theNetwork.m_bNetwork)
+	{
 		m_teamnames.On();
+		m_newmap->On();
+	}
 
 	m_poseBitmap.On();
-	m_newmap.On();
 	UpdateZoomText(); /* release: the new function (0x3d84b0 (release)) */
 	m_actionbitmap.On();
-	m_static_radio_bitmap.On();
-	m_dynamic_radio_bitmap.On();
+	m_static_radio_bitmap.On(); /* interim (part 4) */
+	m_dynamic_radio_bitmap.On(); /* interim (part 4) */
 
 	if (theNetwork.m_bNetwork)
+	{
 		m_teamMateNames.On();
+		m_infobox.On();
+		m_spectatorinfo.On();
+	}
 }
 
 /* @socom-skeleton stub ZoomIn__4CHUDFv */
 /* release 0x3d7f30: deviating; the mission clock is no longer switched off here; with night vision only the weapon box goes off (the green colouring of the box, the texts and the two message queues is gone); the zoom text through the new UpdateZoomText (0x3d8100 (release)); members moved, slots one further */
+/* s2_proto 0x4ba820: deviating; the map only without a network; the info boxes off, the team-mate names no longer; the ammo display is interim */
 void CHUD::ZoomIn()
 {
 	/* 0x3b86a0: the scoped layout: compass, timer and weapon off; with night vision the
 	 * weapon box and texts turn green, otherwise they go off */
 
-	if (m_newmap.m_isFullScreen)
+	if (!theNetwork.m_bNetwork && m_newmap->m_isFullScreen)
 		return;
 
 	m_hudmode = ZOOMIN;
@@ -1135,12 +1612,13 @@ void CHUD::ZoomIn()
 		m_ammotype.Off();
 		m_magscount.Off();
 		m_ammocount.Off();
-		m_firemode.Off();
+		m_firemode_icon.Off();
 	}
 
+	/* interim (part 2): SOCOM 2 switches m_ammodisplay off, whatever is in use (it still asks IsUsingScope and NVG_Enabled) */
 	if (!seal->m_kit.NVG_Enabled())
 	{
-		m_firemode.Off();
+		m_firemode_icon.Off();
 		m_firemodename.Off();
 		m_ammocount.Off();
 		m_magscount.Off();
@@ -1159,24 +1637,33 @@ void CHUD::ZoomIn()
 		m_teamnames.Off();
 
 	m_poseBitmap.Off();
-	m_newmap.Off();
+
+	if (!theNetwork.m_bNetwork)
+		m_newmap->Off();
+
 	UpdateZoomText();
 	m_actionbitmap.Off();
-	m_static_radio_bitmap.Off();
-	m_dynamic_radio_bitmap.Off();
+	m_static_radio_bitmap.Off(); /* interim (part 4) */
+	m_dynamic_radio_bitmap.Off(); /* interim (part 4) */
 
+	/* SOCOM 2: the team-mate names stay on */
 	if (theNetwork.m_bNetwork)
-		m_teamMateNames.Off();
+	{
+		m_infobox.Off();
+		m_spectatorinfo.Off();
+	}
 }
 
 /* @socom-skeleton stub SwitchToFullScreenMap__4CHUDFv */
 /* release 0x3d7d80: deviating; source unchanged; the members moved (C2DString 4 bytes larger, the new m_timerbackground), the message queues' offsets in CMission */
+/* s2_proto 0x4ba6a0: deviating; the map only without a network; the range at the reticule, the message line and the info box off too; the ammo display is interim */
 void CHUD::SwitchToFullScreenMap()
 {
 	/* 0x3b84f0 */
 	m_bitmapReticule.Off();
 	m_teamnames.Off();
-	m_firemode.Off();
+	/* interim (part 2): m_ammodisplay.Off(); these seven until then */
+	m_firemode_icon.Off();
 	m_firemodename.Off();
 	m_ammocount.Off();
 	m_magscount.Off();
@@ -1184,33 +1671,45 @@ void CHUD::SwitchToFullScreenMap()
 	m_weaponname.Off();
 	m_WeaponBackground.Off();
 	m_poseBitmap.Off();
-	m_newmap.On();
+
+	if (!theNetwork.m_bNetwork)
+		m_newmap->On();
+
 	m_zoomleveltext.Off();
+	m_retrangetext.Off();
 	theMission.m_messenger.Off();
 	theMission.m_Subtitles.Off();
+	theMission.m_msg_editor.Off();
 	m_actionbitmap.Off();
-	m_static_radio_bitmap.Off();
-	m_dynamic_radio_bitmap.Off();
+	m_static_radio_bitmap.Off(); /* interim (part 4) */
+	m_dynamic_radio_bitmap.Off(); /* interim (part 4) */
 
 	if (theNetwork.m_bNetwork)
+	{
 		m_teamMateNames.Off();
+		m_infobox.Off();
+	}
 }
 
 /* @socom-skeleton stub SwitchToCompassMap__4CHUDFv */
 /* release 0x3d7c30: deviating; source unchanged; the members moved (C2DString 4 bytes larger, the new m_timerbackground), the message queues' offsets in CMission */
+/* s2_proto 0x4ba530: deviating; the range at the reticule, the message line and the info box on too; the ammo display is interim */
 void CHUD::SwitchToCompassMap()
 {
 	/* 0x3b83a0 */
 	m_bitmapReticule.On();
 	m_teamnames.On();
-	m_firemode.On();
+	/* interim (part 2): m_ammodisplay.On(); these four until then */
+	m_firemode_icon.On();
 	SetupAmmoCount(appCamera->m_entity);
 	m_weaponname.On();
 	m_WeaponBackground.On();
 	m_poseBitmap.On();
 	m_zoomleveltext.On();
+	m_retrangetext.On();
 	theMission.m_messenger.On();
 	theMission.m_Subtitles.On();
+	theMission.m_msg_editor.On();
 
 	if (m_hudmode == ZOOMOUT)
 		ZoomOut();
@@ -1218,13 +1717,17 @@ void CHUD::SwitchToCompassMap()
 		ZoomIn();
 
 	if (theNetwork.m_bNetwork)
+	{
 		m_teamMateNames.On();
+		m_infobox.On();
+	}
 
 	g_fElemsFadeInTime = 0.0f;
 }
 
 /* @socom-skeleton stub Add2D__4CHUDFP3C2Dib */
 /* release 0x3d7ad0: deviating; source unchanged; GetAssetLibs one slot further (the C2D table's new slot), m_phase moved */
+/* s2_proto 0x4ba370: deviating; source unchanged in effect; m_phase moved */
 void CHUD::Add2D(C2D *element, int phase, bool append)
 {
 	/* 0x3b8240: phase -1 takes the render phase of the element's first textured asset
@@ -1243,11 +1746,10 @@ void CHUD::Add2D(C2D *element, int phase, bool append)
 				renderphase = (u8)(s8)(*i)->m_renderphase;
 		}
 
-		if (renderphase < zdb::HUDSET1)
-			phase = 2;
-		else if (renderphase <= zdb::HUDSETSMALL)
-			phase = renderphase - zdb::HUDSET1;
-		else
+		/* SOCOM 2: any phase from HUDSET1 on counts; one past HUDSETSMALL is 2 as before (another order of the tests) */
+		phase = renderphase < zdb::HUDSET1 ? 2 : renderphase - zdb::HUDSET1;
+
+		if (phase > 2)
 			phase = 2;
 	}
 
@@ -1258,6 +1760,7 @@ void CHUD::Add2D(C2D *element, int phase, bool append)
 }
 
 /* release 0x3d79c0: new; name: the user's decision (name sheet row 5); the zoom read from the viewer's zoom state (binoculars 9, a weapon zoom CZKit::GetCurZoom, else 0; the jump table 0x47b6a0 (release)); "ZOOM: %2.1fx" (0x47b690 (release)) at 20,420 into its own buffer (0x44c330 (release), "uninit" before the first print); was inline in ZoomIn / ZoomOut ("ZOOM: %0.1fX" at 512,430) */
+/* s2_proto 0x4ba240: deviating; shown from 1.01 on (was 1.5), at scale 0.9; the new state between third and first person counts like them */
 void CHUD::UpdateZoomText()
 {
 	/* release 0x44c330: new; a 32-byte initialised .data buffer of this unit */
@@ -1269,7 +1772,7 @@ void CHUD::UpdateZoomText()
 
 	f32 zoom = 0.0f;
 
-	/* ELF: a 12-entry jump table on the zoom state (0x47b6a0 (release)): third person, first
+	/* ELF: a jump table on the zoom state (13 entries in SOCOM 2, 0x545d20 (s2)), 12 in the release (0x47b6a0 (release)): third person, first
 	   person and night vision leave 0 (NVG through a target of its own that loads only the
 	   1.5 of the test below), binoculars 9 */
 	switch (seal->m_zoomstate)
@@ -1291,7 +1794,7 @@ void CHUD::UpdateZoomText()
 		break;
 	}
 
-	if (zoom <= 1.5f)
+	if (zoom <= 1.0099999905f /* 0x3f8147ae */) /* SOCOM 2: was 1.5 */
 	{
 		m_zoomleveltext.Off();
 		return;
@@ -1299,18 +1802,19 @@ void CHUD::UpdateZoomText()
 
 	sprintf(zoomtext, "ZOOM: %2.1fx", (double)zoom);
 	m_zoomleveltext.On();
-	m_zoomleveltext.Load(0.800000012f /* 0x3f4ccccd */, zoomtext, m_myfont, 20, 420);
+	m_zoomleveltext.Load(0.9f /* 0x3f666666 */, zoomtext, m_myfont, 20.0f, 420.0f, true);
 }
 
 /* @socom-skeleton stub SetupFiremode__4CHUDFP10CZSealBody */
 /* release 0x3d74a0: deviating; returns at once while the kit is zoomed (CZKit::IsZoomed, 0x3d7504 (release)); the C2DString slots one further; cvt.w.s inline (was fptosi) */
+/* s2_proto: removed; it lives on in CAmmoDisplay::SetupFiremode (0x4f59f0 (s2), hud_ammo.cpp). interim (part 2): still called here */
 void CHUD::SetupFiremode(CZSealBody *seal)
 {
 	/* 0x3b7ce0: the fire mode bitmap (a strip of firemode.tif: one, three or all rounds)
 	 * and its name ("NONE", "SINGLE", "BURST", "AUTO"); a launcher grenade mode shows the
 	 * grenade's icon and name. Off for items without a fire mode graphic and zoomed past
 	 * 1.5x; the designator hides it. */
-	if (!theHUD->m_ison || theHUD->m_newmap.m_isFullScreen)
+	if (!theHUD->m_ison || (theHUD->m_newmap != NULL && theHUD->m_newmap->m_isFullScreen))
 		return;
 
 	CZKit *kit = &seal->m_kit;
@@ -1323,8 +1827,8 @@ void CHUD::SetupFiremode(CZSealBody *seal)
 
 	if (!kit->CurItemShowsAmmo() || !(kit->GetCurZoom() <= 1.5f)) /* ELF: c.le.s */
 	{
-		m_firemode.SetUV(0.0f, 0.0f, 0.0f, 0.0f);
-		m_firemode.Load(0.0f, 0.0f, 0.0f, 0.0f, m_firemodetex);
+		m_firemode_icon.SetUV(0.0f, 0.0f, 0.0f, 0.0f);
+		m_firemode_icon.Load(0.0f, 0.0f, 0.0f, 0.0f, m_firemodetex);
 		m_firemodename.Off();
 	}
 	else
@@ -1334,34 +1838,34 @@ void CHUD::SetupFiremode(CZSealBody *seal)
 		f32 textx = m_weapontopx + 90.0f;
 		f32 texty = m_weapontopy + 24.0f;
 		f32 right = left + 32.0f;
-		m_firemode.On();
+		m_firemode_icon.On();
 		FIREMODE mode = kit->GetCurFireMode();
 
 		if (mode == FIREMODE::SAFETY)
 		{
-			m_firemode.SetUV(0.0f, 0.0f, 0.0f, 0.0f);
-			m_firemode.Load(0.0f, 0.0f, 0.0f, 0.0f, m_firemodetex);
+			m_firemode_icon.SetUV(0.0f, 0.0f, 0.0f, 0.0f);
+			m_firemode_icon.Load(0.0f, 0.0f, 0.0f, 0.0f, m_firemodetex);
 			m_firemodename.Load(0.800000012f /* 0x3f4ccccd */, "NONE", m_myfont, (s32)textx, (s32)texty);
 			m_firemodename.On();
 		}
 		else if (mode == FIREMODE::SINGLE)
 		{
-			m_firemode.SetUV(0.0f, 0.75f, 1.0f, 1.0f);
-			m_firemode.Load(left, top + 24.0f, right, top + 32.0f, m_firemodetex);
+			m_firemode_icon.SetUV(0.0f, 0.75f, 1.0f, 1.0f);
+			m_firemode_icon.Load(left, top + 24.0f, right, top + 32.0f, m_firemodetex);
 			m_firemodename.Load(0.800000012f /* 0x3f4ccccd */, "SINGLE", m_myfont, (s32)textx, (s32)texty);
 			m_firemodename.On();
 		}
 		else if (mode == FIREMODE::BURST)
 		{
-			m_firemode.SetUV(0.0f, 0.25f, 1.0f, 1.0f);
-			m_firemode.Load(left, top + 8.0f, right, top + 32.0f, m_firemodetex);
+			m_firemode_icon.SetUV(0.0f, 0.25f, 1.0f, 1.0f);
+			m_firemode_icon.Load(left, top + 8.0f, right, top + 32.0f, m_firemodetex);
 			m_firemodename.Load(0.800000012f /* 0x3f4ccccd */, "BURST", m_myfont, (s32)textx, (s32)texty);
 			m_firemodename.On();
 		}
 		else if (mode == FIREMODE::AUTOFIRE)
 		{
-			m_firemode.SetUV(0.0f, 0.0f, 1.0f, 1.0f);
-			m_firemode.Load(left, top, right, top + 32.0f, m_firemodetex);
+			m_firemode_icon.SetUV(0.0f, 0.0f, 1.0f, 1.0f);
+			m_firemode_icon.Load(left, top, right, top + 32.0f, m_firemodetex);
 			m_firemodename.Load(0.800000012f /* 0x3f4ccccd */, "AUTO", m_myfont, (s32)textx, (s32)texty);
 			m_firemodename.On();
 		}
@@ -1370,8 +1874,8 @@ void CHUD::SetupFiremode(CZSealBody *seal)
 			/* SOCOM 2: the mode is the launched grenade's item number */
 			int grenade = kit->GetItemIndexWithAmmo((EQUIP_ITEM)(u8)mode);
 			zdb::CTexHandle *icon = kit->GetFiremodeGraphic(grenade);
-			m_firemode.SetUV(0.0500000008f /* 0x3d4ccccd */, 0.0f, 1.0f, 1.0f);
-			m_firemode.Load(left, top + 16.0f, icon);
+			m_firemode_icon.SetUV(0.0500000008f /* 0x3d4ccccd */, 0.0f, 1.0f, 1.0f);
+			m_firemode_icon.Load(left, top + 16.0f, icon);
 			const char *name = grenade != -1 ? kit->GetItemName(grenade) : NULL;
 
 			if (name != NULL)
@@ -1382,22 +1886,24 @@ void CHUD::SetupFiremode(CZSealBody *seal)
 	CZFTSWeapon *item = kit->GetCurItem();
 
 	if (item != NULL && item->m_ID == EQUIP_ITEM::DESIGNATOR)
-		m_firemode.Off();
+		m_firemode_icon.Off();
 }
 
 /* @socom-skeleton stub SetupAmmoCount__4CHUDFP10CZSealBody */
 /* release 0x3d7170: deviating; returns at once while the kit is zoomed (CZKit::IsZoomed); the texts 40 to the right of the box's left edge (a guarded local static 40, 0x48e900, its guard 0x48e904 (release); was 60); the item fetched first; cvt.w.s inline (was fptosi) */
+/* s2_proto 0x4f5740: deviating; CAmmoDisplay's in SOCOM 2, in hud_ammo.cpp. interim (part 2): still the release's, with the texts of CHUD */
 void CHUD::SetupAmmoCount(CZSealBody *seal)
 {
 	/* 0x3b79d0: the weapon box texts: the item's name, then "<rounds>/<capacity>" and
 	 * "<n> MAGS" (spare mags; none: off) below it - both off without a capacity or zoomed
 	 * past 1.5x. The designator shows no ammo or fire mode. */
 	/* @socom-skeleton stub newstr$3014 */
+	/* s2_proto: removed; with the text it held: CAmmoDisplay::SetupAmmoCount (0x4f5740 (s2)) prints elsewhere. interim (part 2) */
 	static char newstr[80];
 	CZKit *kit = &seal->m_kit;
 	CZFTSWeapon *item = kit->GetCurItem(); /* release: before the HUD tests (0x3d71a0 (release)) */
 
-	if (!theHUD->m_ison || theHUD->m_newmap.m_isFullScreen)
+	if (!theHUD->m_ison || (theHUD->m_newmap != NULL && theHUD->m_newmap->m_isFullScreen))
 		return;
 
 	if (kit->IsZoomed()) /* release: new (0x3d71d4 (release)) */
@@ -1448,12 +1954,13 @@ void CHUD::SetupAmmoCount(CZSealBody *seal)
 		m_ammotype.Off();
 		m_magscount.Off();
 		m_ammocount.Off();
-		m_firemode.Off();
+		m_firemode_icon.Off();
 	}
 }
 
 /* @socom-skeleton stub DoRangeText__4CHUDFP10CZSealBody10MENU_STATE */
 /* release 0x3d6fe0: deviating; source unchanged; the seal's position is read inline from CEntity::m_posW (+0x1c, zEntity; was the virtual GetPosW), sqrt.s inline (was the sqrtf call), the kit +0x530 and the CHUD members moved, the C2DString slots one further */
+/* s2_proto 0x4ba080: deviating; the text at scale 0.9; m_ison a bit, the members moved */
 void CHUD::DoRangeText(CZSealBody *seal, MENU_STATE menustate)
 {
 	/* 0x3b7820: with night vision (and no full-screen map), the range to the reticule's
@@ -1479,7 +1986,7 @@ void CHUD::DoRangeText(CZSealBody *seal, MENU_STATE menustate)
 			CPnt3D d;
 			di->m_pos.Sub(seal->GetPosW(), &d);
 			sprintf(tempstr, "%5.1fM", (double)(sqrtf(d.x * d.x + d.y * d.y + d.z * d.z) * 0.100000002f /* 0x3dcccccd */));
-			m_rangetext.Load(0.800000012f /* 0x3f4ccccd */, tempstr, m_myfont, 523, 429);
+			m_rangetext.Load(0.9f /* 0x3f666666 */, tempstr, m_myfont, 523.0f, 429.0f);
 			m_rangetext.m_color.x = 25.0f;
 			m_rangetext.m_color.y = 127.0f;
 			m_rangetext.m_color.z = 25.0f;
@@ -1492,6 +1999,7 @@ void CHUD::DoRangeText(CZSealBody *seal, MENU_STATE menustate)
 }
 
 /* release 0x3d6e70: new; name: the user's decision (name sheet row 233); the mission clock, from CHUD::Tick: "%02d:%02d" (@3084) into tempstr$3048 (0x578100 (release)) when the second changes (its guarded static 0x48e908, guard 0x48e90c (release)), then the clock and its background shown, hidden for a dead viewer in single player; a negative time empties the clock and hides the background in single player */
+/* s2_proto 0x4b9f00: deviating; in a network game the background is left as it is; the last second set in the data (no guard) */
 void CHUD::UpdateClockText()
 {
 	static char tempstr[120]; /* tempstr$3048 (0x578100 (release); the prototype's CHUD::Tick static) */
@@ -1513,7 +2021,9 @@ void CHUD::UpdateClockText()
 		else
 		{
 			m_timertext.On();
-			m_timerbackground.On();
+
+			if (!theNetwork.m_bNetwork) /* SOCOM 2: new */
+				m_timerbackground.On();
 		}
 	}
 
@@ -1523,3 +2033,137 @@ void CHUD::UpdateClockText()
 		m_timerbackground.Off();
 	}
 }
+
+/* s2_proto 0x4b9ea0: new; the range at the reticule (BitmapReticule::HudTick), empty while its text is off */
+void CHUD::SetRangeText(const char* text)
+{
+	m_retrangetext.SetString(m_retrangetext.IsOn() ? text : "", true);
+}
+
+/* the next three: BitmapReticule::ChangeReticule moves a text with the reticule's kind */
+/* s2_proto 0x4b9e80: new */
+void SetTextPos(C2DString* text, f32 x, f32 y)
+{
+	text->SetPos((s32)x, (s32)y);
+}
+
+/* s2_proto 0x4b9e70: new */
+void ShowText(C2DString* text)
+{
+	text->On();
+}
+
+/* s2_proto 0x4b9e30: new; off, and out of the picture */
+void HideText(C2DString* text)
+{
+	text->Off();
+	text->SetPos(-100, -100);
+}
+
+/* s2_proto 0x4c0b50: new; a text of the list with one number in it (CWeaponSel::PlaceWeaponText, hud_weaponsel.cpp) */
+void C2DString::FormatTextInt(char* buffer, int size, int id, int value)
+{
+	char number[28];
+	const char* args[1];
+
+	sprintf(number, "%d", value);
+	args[0] = number;
+	FormatText(buffer, size, id, args, 1);
+}
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x4bf400: new; CWeaponPicker::~CWeaponPicker, written out by the compiler from the class in hud.h */
+/* s2_proto 0x4bf510: new; CategorySlot::~CategorySlot, as the one before */
+/* s2_proto 0x4bf5b0: new; SlotList::~SlotList, as the one before */
+/* s2_proto 0x4bf610: new; SelectedSlot::~SelectedSlot, as the one before */
+/* 0x4bf690 (s2): compiler only; written out by the compiler from the class in hud.h, whose members moved and whose C2D tables are new (~CHudBrightText) */
+/* s2_proto 0x4bf6f0: new; CWhosTalking::~CWhosTalking, as the one before */
+/* s2_proto 0x4bff20: new; library instance; std::vector<CFlashFX*>::~vector */
+/* s2_proto 0x4c0010: new; CMPInfoBox::~CMPInfoBox, as the one before */
+/* 0x4c04c0 (s2): compiler only; written out by the compiler from the class in hud.h, whose members moved and whose C2D tables are new (~PoseBitmap) */
+/* 0x5509c0 (s2): the C++ stream objects are gone; the text colour starts as 120, 60, 95, 80 */
+/* 0x3dc5a0 (release, gone): ~CLensFlareSaturate: the class is gone, m_lensflares (CLensFlareManager) does its work. interim (part 4): still a member of ours */
+/* s2_proto 0x50cba4: deviating; compiler only; threadsafeSema, the C++ library's semaphore for the texts */
+/* s2_proto 0x513100: new; the string "uninit" */
+/* s2_proto 0x545ce0: new; an empty string */
+/* s2_proto 0x545d60: new; the string "You are a spectator.  Use the directional" */
+/* s2_proto 0x545d90: new; the string "buttons to cycle through active players." */
+/* s2_proto 0x545dc0: new; the string "\\xa6 Use the Free-Motion Camera." */
+/* s2_proto 0x545de0: new; the string " " */
+/* s2_proto 0x545de8: new; the string "???" */
+/* s2_proto 0x545df0: new; the string "You are a ghost.  You will play the next" */
+/* s2_proto 0x545e20: new; the string "round as a real player.  %c Select new" */
+/* s2_proto 0x545e50: new; the string "weapons. Press the \\xa6 button to respawn." */
+/* s2_proto 0x545e78: new; the string "weapons." */
+/* s2_proto 0x545e90: new; the string "weapons. Use the \\xa3 and \\xaf directional" */
+/* s2_proto 0x545ec0: new; the string "buttons to cycle through living teammates." */
+/* s2_proto 0x545ef0: new; the string "You have died.  %c Select new weapons." */
+/* s2_proto 0x545f20: new; the string "Press the \\xa6 button to respawn." */
+/* s2_proto 0x545f40: new; the string "Use the \\xa3 and \\xaf directional buttons" */
+/* s2_proto 0x545f70: new; the string "to cycle through living teammates" */
+/* s2_proto 0x545fa0: new; the string "round as a real player.  Use the \\xa3 and" */
+/* s2_proto 0x545fd0: new; the string "\\xaf directional buttons to cycle through" */
+/* s2_proto 0x546000: new; the string "living teammates." */
+/* s2_proto 0x546020: new; the string "You have died.  Use the \\xa3 and \\xaf" */
+/* s2_proto 0x546040: new; the string "directional buttons to cycle through" */
+/* s2_proto 0x546070: new; the string "reticuletex.tif" */
+/* s2_proto 0x546080: new; the string "font_text_01.tif" */
+/* s2_proto 0x546098: new; the string "font_text_01" */
+/* s2_proto 0x5460b8: new; the string "00" */
+/* s2_proto 0x5460e8: new; the string "mp_max_rounds" */
+/* s2_proto 0x5460f8: new; the string "mp_round_count" */
+/* s2_proto 0x546110: new; the string "STARTING ROUND %d OF %d" */
+/* s2_proto 0x546130: new; the string "PLAYING TIEBREAKER ROUND" */
+/* s2_proto 0x546150: new; the string "HudCommon" */
+/* s2_proto 0x546160: new; the string "HudC" */
+/* s2_proto 0x5552f0: deviating; the table of C2DBitmap; the class's own functions stand at other addresses and C2D's table has new slots */
+/* s2_proto 0x556a80: deviating; the table of CHudBrightText; the class's own functions stand at other addresses and C2D's table has new slots */
+/* s2_proto 0x556b10: deviating; the table of CInGameWeaponSel; the class's own functions stand at other addresses and C2D's table has new slots */
+/* s2_proto 0x556b80: deviating; the table of CZActionBitmap; the class's own functions stand at other addresses and C2D's table has new slots */
+/* s2_proto 0x556bf0: deviating; the table of CLetterBox; the class's own functions stand at other addresses and C2D's table has new slots */
+/* s2_proto 0x556c60: new; the table of CLensFlareManager */
+/* s2_proto 0x556ce0: deviating; the table of CZPauseTest; the class's own functions stand at other addresses and C2D's table has new slots */
+/* s2_proto 0x556f60: deviating; the table of BitmapReticule; the class's own functions stand at other addresses and C2D's table has new slots */
+/* s2_proto 0x556fd0: deviating; the table of CWeaponSel; the class's own functions stand at other addresses and C2D's table has new slots */
+/* s2_proto 0x557040: deviating; the table of CTeamNames; the class's own functions stand at other addresses and C2D's table has new slots */
+/* s2_proto 0x5570b0: deviating; the table of PoseBitmap; the class's own functions stand at other addresses and C2D's table has new slots */
+/* s2_proto 0x557190: new; the table of CMPTeammateNames (interim (part 4): ours is CTeamMateNames) */
+/* s2_proto 0x557500: new; the table of CMPInfoBox */
+/* s2_proto 0x557570: new; the table of CWhosTalking */
+/* s2_proto 0x5575e0: deviating; the table of CZDynamicRadioBitmap; the class's own functions stand at other addresses and C2D's table has new slots */
+/* s2_proto 0x557650: deviating; the table of CZStaticRadioBitmap; the class's own functions stand at other addresses and C2D's table has new slots */
+/* s2_proto 0x5576c0: new; the table of SelectedSlot */
+/* s2_proto 0x557740: new; the table of CategorySlot */
+/* s2_proto 0x557840: new; the table of SlotList */
+/* s2_proto 0x5fcfe0: new; the end-of-program record of MultiplayerMsgStrings (its destructor's place in the chain) */
+/* s2_proto 0x5fd0b4: new; the colour that UpdateGhostTeammatesText sets and nothing reads: its second number */
+/* s2_proto 0x5fd0b8: new; and its third */
+/* s2_proto 0x606ca0: new; theOrdersMenu (OrdersMenu, part 3): CHUD::Init, Tick, ReInit_Init, ReInit_Uninit and ~CHUD call it */
+/* s2_proto 0x607a5d: new; a flag of theOrdersMenu (m_shutdown, part 3): Init and ReInit_Uninit set it */
+/* s2_proto 0x6081a0: new; the handwriting recogniser's state (recoInit2 and recoUnInit get it; part 3) */
+/* 0x47b650 (release, gone): an empty string; the same as 0x545ce0 (s2) */
+/* s2_proto: removed; 0x47b660: the string "%d/%d" */
+/* s2_proto: removed; 0x47b668: the string "%d MAGS" */
+/* s2_proto: removed; 0x47b678: the string "SINGLE" */
+/* s2_proto: removed; 0x47b680: the string "BURST" */
+/* s2_proto: removed; 0x47b688: the string "AUTO" */
+/* 0x47b6d0 (release, gone): the string "You are a ghost. In the next round you will play as a team member." */
+/* 0x47b720 (release, gone): the string "YOU COMMITTED SUICIDE" */
+/* 0x47b740 (release, gone): the string "YOU WERE KILLED BY HEAVY EXPLOSIVES" */
+/* 0x47b770 (release, gone): the string "YOU WERE KILLED BY EXPLODING BARREL" */
+/* 0x47b7a0 (release, gone): the string "YOU WERE KILLED%s%s WITH %s" */
+/* 0x47b7c0 (release, gone): the string " BY " */
+/* 0x47b7c8 (release, gone): the string "KILLED BY" */
+/* 0x47b7d8 (release, gone): the string "???" */
+/* s2_proto: removed; 0x47b7e0: the string "reticuletex.tif" */
+/* s2_proto: removed; 0x47b800: the string "YOU HAVE DIED" */
+/* s2_proto: removed; 0x47b810: the string "Use the directional buttons to cycle through teammates" */
+/* s2_proto: removed; 0x47b850: the string "Press the R2 button to select weapons for the next round" */
+/* s2_proto: removed; 0x47b890: the string "00" */
+/* s2_proto: removed; 0x48bf00: the table of CLensFlareSaturate; interim (part 4): the class still stands in ours */
+/* s2_proto: removed; 0x48c310: the table of CTeamMateNames, CMPTeammateNames in SOCOM 2; interim (part 4) */
+/* s2_proto: removed; 0x48e8fc: guard of wasalive */
+/* 0x48e90c (release, gone): guard of UpdateClockText's last second */
+/* s2_proto: removed; 0x577f40: the end-of-program record of MultiplayerMsgStrings; not paired in the data map, but the same object: 0x5fcfe0 (s2) */
+/* s2_proto: removed; 0x577f70: the end-of-program record of a C++ stream object */
+/* s2_proto: removed; 0x577f80: the end-of-program record of the other */

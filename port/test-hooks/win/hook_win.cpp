@@ -1085,7 +1085,7 @@ extern "C" int __wrap_scePadRead(int port, int slot, unsigned char *rdata)
              * TRIANGLE closes it unless the script opened it for a look */
             static unsigned int close_at = 0;
 
-            if (theHUD != NULL && theHUD->m_newmap.m_isFullScreen && !skipcams_playing()
+            if (theHUD != NULL && theHUD->m_newmap != NULL && theHUD->m_newmap->m_isFullScreen && !skipcams_playing()
                 && !(g_map_at != 0 && g_reads >= g_map_at && g_reads < g_map_at + 130) && g_reads >= close_at)
             {
                 SOCOM_PORT_TRACE("HOOK: tick %u map open: TRIANGLE", g_reads);

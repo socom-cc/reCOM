@@ -766,7 +766,7 @@ void CZActionBitmap::HudTick(MENU_STATE state)
 	if (!theHUD->IsOn())
 		return;
 
-	if (theHUD->m_newmap.m_isFullScreen)
+	if ((theHUD->m_newmap != NULL && theHUD->m_newmap->m_isFullScreen))
 		return;
 
 	CZSealBody *owner = theHUD->GetHUDOwner();
@@ -917,7 +917,7 @@ void CZStaticRadioBitmap::Init(CHUD *parent)
 void CZStaticRadioBitmap::HudTick(MENU_STATE)
 {
 	/* 0x3d55f0: network games only (with the HUD on and the compass map) */
-	if (!theNetwork.m_bNetwork || !theHUD->IsOn() || theHUD->m_newmap.m_isFullScreen)
+	if (!theNetwork.m_bNetwork || !theHUD->IsOn() || (theHUD->m_newmap != NULL && theHUD->m_newmap->m_isFullScreen))
 		return;
 
 	/* 0x3d5644 (multiplayer, untested): the voice channel's icon (radio off, team, defense,
@@ -996,7 +996,7 @@ void CZDynamicRadioBitmap::HudTick(MENU_STATE)
 	/* @socom-skeleton stub off_time$2914 */
 	static float off_time = 0.0f; /* init$2915 */
 
-	if (!theNetwork.m_bNetwork || !theHUD->IsOn() || theHUD->m_newmap.m_isFullScreen)
+	if (!theNetwork.m_bNetwork || !theHUD->IsOn() || (theHUD->m_newmap != NULL && theHUD->m_newmap->m_isFullScreen))
 		return;
 
 	/* 0x3d5394 (multiplayer, untested): talking shows the "ok to talk" icon, a voice being

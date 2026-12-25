@@ -71,6 +71,7 @@ float CZClaymoreMapItem::m_explosionV1;
 static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton stub __ct__17CZClaymoreMapItemFP10CZSealBodyP12CZProjectile */
+/* s2_proto 0x4c9e90: deviating; compiler only; the fan 40 bytes */
 CZClaymoreMapItem::CZClaymoreMapItem(CZSealBody *owner, CZProjectile *projectile)
 {
 	/* 0x3c33c0 (CZNewHudMap::UpdateExplosives): a placed claymore's map icon, 3 units */
@@ -81,6 +82,7 @@ CZClaymoreMapItem::CZClaymoreMapItem(CZSealBody *owner, CZProjectile *projectile
 }
 
 /* port: stub __dt__17CZClaymoreMapItemFv (no owner in the render) */
+/* s2_proto 0x4c9aa0: deviating; compiler only; C2DBitmapPoly's destructor in line */
 CZClaymoreMapItem::~CZClaymoreMapItem()
 {
 	/* 0x3c2fd0: member and base destruction only */
@@ -101,6 +103,7 @@ static void ClaymorePlace(CZNewHudMap *map, C2DBitmapPoly *graphic, const CPnt3D
 
 /* @socom-skeleton stub Tick__17CZClaymoreMapItemFP11CZNewHudMapf */
 /* release 0x3e3010: deviating; source unchanged; the projectile's position members 8 bytes further (zWeapon's CZProjectile) */
+/* s2_proto 0x4c9b90: deviating; compiler only; the fan 40 bytes (was 44), the map's viewer and the projectile's position moved */
 bool CZClaymoreMapItem::Tick(CZNewHudMap *map, float dT)
 {
 	/* 0x3c30c0: hidden without a viewer or when the owner is not on the viewer's team; a
@@ -148,3 +151,8 @@ void CZClaymoreMapItem::Draw(zdb::CCamera *camera)
 	/* 0x3c30a0: virtual tail call */
 	m_graphic.Draw(camera);
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x5fe0f8: new; the destructor record of MultiplayerMsgStrings */
+/* s2_proto: removed; 0x5786d0: the destructor record of MultiplayerMsgStrings; now 0x5fe0f8 (s2) */
+/* 0x550ee0 (s2): __sinit_hud_claymoremapitem.cpp; compiler only */

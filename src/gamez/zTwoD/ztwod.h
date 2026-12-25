@@ -435,6 +435,7 @@ public:
 	static const char* GetText(int id);
 	static const char* Localize(const char* string);
 	static void FormatText(char* buffer, int size, int id, const char** args, int numargs);
+	static void FormatTextInt(char* buffer, int size, int id, int value); /* 0x4c0b50 (s2), new, Apps/FTS/hud/hud_main.cpp */
 	static void SetGlyphOffsetY1(f32 offset);
 	static void SetGlyphOffsetY2(f32 offset);
 

@@ -76,7 +76,7 @@ unsigned char WordIntersectionTest(int, int, int, int, C2DString *); /* port: hu
 namespace {
 /* DWARF: 28 bytes (_line @4, _it @8, _map @0xc, _pt @0x10). The points of an AI-map line in
  * map draw coordinates for C2DWidePolyline::SetSegments; cells off the map are skipped.
- * port: the ctor is inline in CZLineMap::TickLine (0x3c8f0c) */
+ * port: the ctor is inline in CZLineMap::TickLine (0x3c8f0c), in CZLineMap::TickPolyline in SOCOM 2 (0x4cfc4c (s2)) */
 class CAiLinePtItr : public CPtItr
 {
 public:
@@ -88,11 +88,8 @@ public:
 
 		while (IsValid())
 		{
-			if (_map.m_map->GetCellCenter(*_it, &_pt) != NULL)
-			{
-				_pt = _map.m_hudmap->WorldToDraw(_pt);
+			if (_map.GetCellDrawPos(&_pt, *_it)) /* 0x4d12d4 (s2) */
 				return;
-			}
 
 			_it++;
 		}
@@ -117,7 +114,7 @@ public:
 		{
 			if (_map.m_map->GetCellCenter(*_it, &_pt) != NULL)
 			{
-				_pt = _map.m_hudmap->WorldToDraw(_pt);
+				_pt = _map.WorldToDraw(_pt);
 				return;
 			}
 
@@ -135,15 +132,15 @@ public:
 /* @socom-skeleton stub _linedata */
 /* port: values from __sinit_hud_linemap.cpp (0x46fe48-0x4701a4), 20-byte entries from 0x465560 */
 static const LINE_DATA _linedata[9] = {
-	{ { 200.0f, 200.0f, 200.0f }, 100.0f, 1.0f },
-	{ { 200.0f, 0.0f, 200.0f }, 100.0f, 1.0f },
-	{ { 0.0f, 255.0f, 0.0f }, 100.0f, 1.0f },
-	{ { 30.0f, 255.0f, 30.0f }, 255.0f, 1.0f },
-	{ { 60.0f, 60.0f, 60.0f }, 100.0f, 1.0f },
-	{ { 200.0f, 200.0f, 0.0f }, 100.0f, 1.0f },
-	{ { 0.0f, 0.0f, 255.0f }, 100.0f, 1.0f },
-	{ { 255.0f, 0.0f, 0.0f }, 100.0f, 1.0f },
-	{ { 0.0f, 255.0f, 0.0f }, 100.0f, 1.0f }
+	LINE_DATA(200.0f, 200.0f, 200.0f, 100.0f, 1.0f),
+	LINE_DATA(200.0f, 0.0f, 200.0f, 100.0f, 1.0f),
+	LINE_DATA(0.0f, 255.0f, 0.0f, 100.0f, 1.0f),
+	LINE_DATA(30.0f, 255.0f, 30.0f, 255.0f, 1.0f),
+	LINE_DATA(60.0f, 60.0f, 60.0f, 100.0f, 1.0f),
+	LINE_DATA(200.0f, 200.0f, 0.0f, 100.0f, 1.0f),
+	LINE_DATA(0.0f, 0.0f, 255.0f, 100.0f, 1.0f),
+	LINE_DATA(255.0f, 0.0f, 0.0f, 100.0f, 1.0f),
+	LINE_DATA(0.0f, 255.0f, 0.0f, 100.0f, 1.0f)
 };
 
 /* @socom-skeleton stub g_fPulseTrans__25@unnamed@hud_linemap_cpp@ */
@@ -183,6 +180,7 @@ float CZLineMap::m_rgbo[2][4];
 float CZLineMap::m_uvo[2][4];
 
 /* @socom-skeleton body hudAddLineType__FP5_zrdr */
+/* s2_proto 0x4d11c0: deviating; the opacity times 127 (was 128) */
 bool hudAddLineType(_zrdr* node)
 {
     /* 0x3caa50 (hudInit's TacMap Lines): the type's entry of g_mapLineProps (find_or_insert);
@@ -198,7 +196,7 @@ bool hudAddLineType(_zrdr* node)
     zrdr_findPNT3D(node, "Color", &line.color);
     f32 opacity = 1.0f;
     zrdr_findreal(node, "Opacity", &opacity);
-    line.opacity = 128.0f * opacity;
+    line.opacity = 127.0f * opacity; /* SOCOM 2: was 128 */
     f32 width = 1.0f;
     bool found = zrdr_findreal(node, "Width", &width);
     line._fWidth = width;
@@ -207,6 +205,7 @@ bool hudAddLineType(_zrdr* node)
 }
 
 /* @socom-skeleton body hudAddPolyType__FP5_zrdr */
+/* s2_proto 0x4d10f0: deviating; the opacity times 127 (was 128) */
 bool hudAddPolyType(_zrdr* node)
 {
     s32 type = 0;
@@ -219,7 +218,7 @@ bool hudAddPolyType(_zrdr* node)
     zrdr_findPNT3D(node, "Color", &line.color);
     f32 opacity = 1.0f;
     zrdr_findreal(node, "Opacity", &opacity);
-    line.opacity = 128.0f * opacity;
+    line.opacity = 127.0f * opacity; /* SOCOM 2: was 128 */
     f32 width = 1.0f;
     bool found = zrdr_findreal(node, "Width", &width);
     line._fWidth = width;
@@ -246,6 +245,7 @@ static CZLineMap* g_pLineMap;
 
 /* @socom-skeleton stub __ct__9CZLineMapFv */
 /* release 0x3eab90: deviating; 500 lines of 160 bytes (were 400; m_lastline +0x138b0, the strings +0x138b4, the vectors +0x14a38.., m_linetex +0x14a60; 84592 bytes, was 68464); the strings 140 bytes; at the end the new g_pLineMap = this (0x3eaca0 (release)) */
+/* s2_proto 0x4d0fe0: deviating; compiler only; the strings 148 bytes (the arrays behind them moved), the vectors cleared word by word */
 CZLineMap::CZLineMap()
 {
 	/* 0x3ca850: no AI map or HUD map yet, no triangles (the line, string and vector members
@@ -263,6 +263,7 @@ CZLineMap::CZLineMap()
 
 /* port: __dt__9CZLineMapFv 0x3c7210 has no skeleton fence (hud.h declared it inline) */
 /* release 0x3ea8d0: deviating; g_pLineMap cleared after the icons are deleted (0x3eaa80 (release)); the 500 lines and the moved members destroyed; placed after LineTo in the release */
+/* s2_proto 0x4d0cb0: deviating; compiler only; the vectors' memory given back in line; the members behind the strings moved */
 CZLineMap::~CZLineMap()
 {
 	/* 0x3c7210: every triangle made (active or not), every wide line with its quads and
@@ -328,16 +329,14 @@ static bool IsObjectiveLine(CZNewHudMap *hudmap, u32 id)
 
 /* @socom-skeleton stub LineTo__9CZLineMapFPC6CPnt3D */
 /* release 0x3ea660: deviating; 500 lines (was 400); the members after the line array moved */
+/* s2_proto 0x4d08b0: deviating; compiler only; the members behind the strings moved */
 C2DLine * CZLineMap::LineTo(const CPnt3D *world)
 {
 	/* 0x3ca5e0: a line from the last point (m_pointA) to this one (m_pointB, map draw
 	 * coordinates), unless both ends lie past the same edge of the map rectangle or the 400
 	 * lines are used up; textured with the FOV texel (0.5, 0.9375) and switched on. The point
 	 * becomes the next line's start either way. */
-	CPnt3D draw;
-	m_hudmap->m_matrix.Transform(world, &draw, 1);
-	draw.y = m_hudmap->CalcDrawPos(draw.y);
-	m_pointB = draw;
+	m_pointB = m_hudmap->WorldToDraw(*world);
 
 	C2DLine* line = NULL;
 	bool outside = (m_pointA.x < m_hudmap->m_screenx1 && m_pointB.x < m_hudmap->m_screenx1)
@@ -363,16 +362,57 @@ C2DLine * CZLineMap::LineTo(const CPnt3D *world)
 	return line;
 }
 
+/* s2_proto 0x4d0ae0: new; LineTo for a cell of m_map: a line to its centre, none for a cell off the map. TickLine and
+ * TickRegions did this in place before SOCOM 2 */
+C2DLine* CZLineMap::LineTo(const CAiMapLoc& loc)
+{
+	CPnt3D pos;
+
+	if (m_map->GetCellCenter(loc, &pos) == NULL)
+		return NULL;
+
+	return LineTo(&pos);
+}
+
+/* s2_proto 0x4d06e0: new; the next line starts at the cell's centre; a cell off the map leaves the start as it is.
+ * In place in TickLine and TickRegions before SOCOM 2 */
+void CZLineMap::MoveTo(const CAiMapLoc& loc)
+{
+	CPnt3D pos;
+
+	if (m_map->GetCellCenter(loc, &pos) != NULL)
+		m_pointA = m_hudmap->WorldToDraw(pos);
+}
+
+/* s2_proto 0x4d1320: new; the centre of a cell of m_map in map draw coordinates; false off the map. In place in
+ * CAiLinePtItr::Advance before SOCOM 2 */
+bool CZLineMap::GetCellDrawPos(CPnt3D* pos, const CAiMapLoc& loc)
+{
+	if (m_map->GetCellCenter(loc, pos) == NULL)
+		return false;
+
+	*pos = m_hudmap->WorldToDraw(*pos);
+	return true;
+}
+
+/* s2_proto 0x4cfe70: new; the HUD map's */
+CPnt3D CZLineMap::WorldToDraw(const CPnt3D& world)
+{
+	return m_hudmap->WorldToDraw(world);
+}
+
 /* @socom-skeleton stub SetupPolygon__9CZLineMapFRCQ26CAiMap4linefb */
 /* release 0x3e9a10: deviating; source unchanged; the inline cell position reads the map's altitude step m_alt_quant (+0xb4, zAI; was (max.y - min.y) / 1024 inline); the vectors moved */
+/* s2_proto 0x4cfeb0: deviating; a distant map at 0.3 of the opacity (was a quarter); the vectors moved */
 void CZLineMap::SetupPolygon(const CAiMap::line &line, float fPulseTrans, bool bDistant)
 {
 	/* 0x3c9950: a filled polygon line as a fan of triangles from its first point (C2DPolys
 	 * kept in m_vecTriangles and reused tick to tick), textured with the FOV texel, coloured
 	 * by the type's TacMap Polygons entry (else the built-in one); the current objective's
-	 * polygons pulse, another visible map's are a quarter as opaque. A point off the map ends
+	 * polygons pulse, another visible map's are 0.3 as opaque (a quarter before SOCOM 2). A point off the map ends
 	 * the polygon. */
 	/* @socom-skeleton stub c_arrTypes$2525 */
+	/* s2_proto 0x546ce8: deviating; source unchanged; the same seven types */
 	static const LINE_TYPES c_arrTypes[7] = {(LINE_TYPES)0, (LINE_TYPES)2, (LINE_TYPES)4, (LINE_TYPES)5, (LINE_TYPES)6, (LINE_TYPES)7, (LINE_TYPES)8};
 
 	if (line.size() < 3)
@@ -397,7 +437,7 @@ void CZLineMap::SetupPolygon(const CAiMap::line &line, float fPulseTrans, bool b
 	float fTrans = bObjective ? fPulseTrans : fOpacity;
 
 	if (bDistant)
-		fTrans *= 0.25f;
+		fTrans *= 0.300000012f; /* 0x3e99999a */
 
 	for (const CAiMapLoc* it = loc + 2; ; )
 	{
@@ -430,12 +470,14 @@ void CZLineMap::SetupPolygon(const CAiMap::line &line, float fPulseTrans, bool b
 
 /* @socom-skeleton stub Tick__9CZLineMapFP11CZNewHudMapf */
 /* release 0x3e9650: deviating; source unchanged; the members after the 500-line array moved */
+/* s2_proto 0x4cf880: deviating; compiler only; the members behind the strings moved; the viewer without the address of its base */
 bool CZLineMap::Tick(CZNewHudMap *map, float dT)
 {
 	/* 0x3c9590: the pulse runs 60..127 at 167.5 a second; last tick's lines, strings, wide
 	 * lines and icons are dropped and rebuilt for the viewer's AI map and the maps visible
 	 * from it, then the objective anchors. Never finished (false). */
 	/* @socom-skeleton stub transp_delta$2609 */
+	/* s2_proto: removed; (0x48e9b4) not paired in the data map, but the same object: 0x558c5c (s2) */
 	static float transp_delta = 167.5f;
 
 	g_fPulseTrans += transp_delta * dT;
@@ -521,6 +563,7 @@ bool CZLineMap::Tick(CZNewHudMap *map, float dT)
 
 /* @socom-skeleton stub TickAnchors__9CZLineMapFf */
 /* release 0x3e90c0: deviating; icons for 14 anchor types (the table 0x47c920: 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 25, 30, 31, 33; was 5..7 only), not for an anchor on the first objective anchor's spot; 20 x 20 centred on the point (the literals 10, 20: 0x47b5e0, 0x47b5d8; was 16 x 16 from it) with the UVs -0.01..1.02 (guarded statics 0x48e9bc, 0x48e9c4, 0x48e9cc, 0x48e9d4, guards 0x48e9c0, 0x48e9c8, 0x48e9d0, 0x48e9d8); the extraction and objective icons always pulse, a nav point icon (types 10 and up) pulses when the current objective's m_navFlags (zFTS) has its letter, the others stay at 128; the compass arrays 34 long */
+/* s2_proto 0x4cf3e0: deviating; the types from 8 on two higher; the UVs plain statics (0x558c60, 0x558c64, 0x558c68, 0x558c6c); 36 types; the place by WorldToDraw */
 void CZLineMap::TickAnchors(float fPulseTrans)
 {
 	/* 0x3c9220: an icon (a new CPlainBmp each tick, 16 x 16, the compass image and colour of
@@ -528,7 +571,7 @@ void CZLineMap::TickAnchors(float fPulseTrans)
 	 * anchor of the compass; objective icons pulse, the extraction one only while the
 	 * selected objective is the extraction */
 	/* in the release: the anchor types that get an icon (0x47c920 (release)) */
-	static const s32 c_arrAnchorTypes[14] = { 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 25, 30, 31, 33 };
+	static const s32 c_arrAnchorTypes[14] = { 5, 6, 7, 10, 11, 12, 13, 14, 15, 19, 27, 32, 33, 35 }; /* 0x546cf0 (s2) */
 	/* in the release: the first objective anchor (type 6 or 7): another anchor on its spot gets no icon */
 	CCompassAnchor* pObjAnchor = NULL;
 
@@ -572,26 +615,24 @@ void CZLineMap::TickAnchors(float fPulseTrans)
 		CPlainBmp* bmp = new CPlainBmp;
 		m_vecBitmaps.push_back(bmp);
 
-		CPnt3D ptDraw;
-		m_hudmap->m_matrix.Transform(&pAnchor->m_posW, &ptDraw, 1);
-		ptDraw.y = m_hudmap->CalcDrawPos(ptDraw.y);
+		CPnt3D ptDraw = m_hudmap->WorldToDraw(pAnchor->m_posW);
 
 		MapCompass& compass = theHUD->m_mapcompass;
-		zdb::CTexHandle* image = iType >= 0 && iType < 34 ? compass.m_anchor_img[iType] : NULL;
+		zdb::CTexHandle* image = iType >= 0 && iType < COMPASS_ANCHOR_MAX ? compass.m_anchor_img[iType] : NULL;
+		/* 0x545c90 and 0x545c88 (s2) */
 		ptDraw.x -= 10.0f;
 		ptDraw.y -= 10.0f;
 		bmp->Load(ptDraw.x, ptDraw.y, ptDraw.x + 20.0f, ptDraw.y + 20.0f, image);
 
-		/* ELF: guarded function-local statics */
-		static float s_fU0 = -0.01f;
-		static float s_fV0 = -0.01f;
-		static float s_fU1 = 1.02f;
-		static float s_fV1 = 1.02f;
+		static float s_fU0 = -0.00999999978f; /* 0xbc23d70a */
+		static float s_fV0 = -0.00999999978f; /* 0xbc23d70a */
+		static float s_fU1 = 1.0199999810f; /* 0x3f828f5c */
+		static float s_fV1 = 1.0199999810f; /* 0x3f828f5c */
 		bmp->SetUV(s_fU0, s_fV0, s_fU1, s_fV1);
 
-		/* port: ELF quirk not reachable (the table's types are below 34) - another type would
+		/* port: ELF quirk not reachable (the table's types are below 36) - another type would
 		 * take an unset stack colour */
-		CPnt3D ptColor = iType >= 0 && iType < 34 ? compass.m_anchor_clr[iType] : CPnt3D::zero;
+		CPnt3D ptColor = iType >= 0 && iType < COMPASS_ANCHOR_MAX ? compass.m_anchor_clr[iType] : CPnt3D::zero;
 		bmp->SetColor(ptColor.x, ptColor.y, ptColor.z);
 
 		bool bPulse = (u32)(iType - 6) < 2;
@@ -601,8 +642,8 @@ void CZLineMap::TickAnchors(float fPulseTrans)
 		{
 			if (iType == 5)
 				bPulse = pObjv->m_bExtraction;
-			else if (iType >= 10 && iType < 34)
-				bPulse = (pObjv->m_navFlags & (1u << ((s8)(iType + 'A' - 8) - 'A'))) != 0;
+			else if (iType >= COMPASS_ANCHOR_NAVPOINT_A && iType < COMPASS_ANCHOR_MAX)
+				bPulse = (pObjv->m_navFlags & (1u << ((s8)(iType + 'A' - 10) - 'A'))) != 0;
 		}
 
 		if (iType == 5)
@@ -614,11 +655,12 @@ void CZLineMap::TickAnchors(float fPulseTrans)
 
 /* @socom-skeleton stub TickLine__9CZLineMapFRCQ26CAiMap4linefb */
 /* release 0x3e8b60: deviating; source unchanged; SetTrans one slot further (C2D's new slot) */
+/* s2_proto 0x4cf100: deviating; the wide line in the new TickPolyline; the thin ones by the new MoveTo and LineTo; a distant map at 0.3 of the opacity (was a quarter) */
 void CZLineMap::TickLine(const CAiMap::line &line, float fPulseTrans, bool bDistant)
 {
 	/* 0x3c8cc0: an AI-map line in its type's TacMap Lines colour (else the built-in one), at
-	 * the type's opacity (the current objective's lines pulse; another visible map's are a
-	 * quarter as opaque). Wider than 1.01: one C2DWidePolyline of quads; else thin C2DLines
+	 * the type's opacity (the current objective's lines pulse; another visible map's are
+	 * 0.3 as opaque). Wider than 1.01: one C2DWidePolyline of quads; else thin C2DLines
 	 * cell centre to cell centre (LineTo drops those outside the map rectangle). */
 	/* port: SetupPolygon's c_arrTypes$2525 (0x465618) is read here too (the lookup is
 	 * inline in both); this copy holds the same values */
@@ -633,42 +675,22 @@ void CZLineMap::TickLine(const CAiMap::line &line, float fPulseTrans, bool bDist
 	float fTrans = bObjective ? fPulseTrans : fOpacity;
 
 	if (bDistant)
-		fTrans *= 0.25f;
+		fTrans *= 0.300000012f; /* 0x3e99999a */
 
-	if (data != NULL && !(data->_fWidth <= 1.01f))
+	if (data != NULL && !(data->_fWidth <= 1.0099999905f /* 0x3f8147ae */))
 	{
-		PNT3D color = data->color;
-		float fWidth = data->_fWidth;
-		C2DWidePolyline* wide = new C2DWidePolyline;
-		m_vecWideLines.push_back(wide);
-
-		CAiLinePtItr itr(line, *this);
-		itr.FindValid();
-		wide->SetSegments(&itr, fWidth);
-
-		for (u32 i = 0; i < wide->_vecSegments.size(); i++)
-			wide->_vecSegments[i]->SetColor(color.x, color.y, color.z);
-
-		float fScale = 0.0078125f * fTrans;
-
-		for (u32 i = 0; i < wide->_vecSegments.size(); i++)
-			wide->_vecSegments[i]->SetTrans(128.0f * fScale);
-
+		LINE_DATA wide = *data;
+		wide.opacity = fTrans;
+		TickPolyline(line, wide);
 		return;
 	}
 
 	const CAiMapLoc* loc = line.data();
-	CPnt3D pos;
-
-	if (m_map->GetCellCenter(*loc, &pos) != NULL)
-		m_pointA = m_hudmap->WorldToDraw(pos);
+	MoveTo(*loc);
 
 	for (loc++; loc != line.data() + line.size(); loc++)
 	{
-		C2DLine* segment = NULL;
-
-		if (m_map->GetCellCenter(*loc, &pos) != NULL)
-			segment = LineTo(&pos);
+		C2DLine* segment = LineTo(*loc);
 
 		if (segment != NULL && data != NULL)
 		{
@@ -678,7 +700,28 @@ void CZLineMap::TickLine(const CAiMap::line &line, float fPulseTrans, bool bDist
 	}
 }
 
+/* s2_proto 0x4cfbd0: new; one C2DWidePolyline of quads through the line's cells, in the colour, opacity and width of
+ * `data`; in place in TickLine before SOCOM 2 */
+void CZLineMap::TickPolyline(const CAiMap::line& line, const LINE_DATA& data)
+{
+	C2DWidePolyline* wide = new C2DWidePolyline;
+	m_vecWideLines.push_back(wide);
+
+	CAiLinePtItr itr(line, *this);
+	itr.FindValid();
+	wide->SetSegments(&itr, data._fWidth);
+
+	for (u32 i = 0; i < wide->_vecSegments.size(); i++)
+		wide->_vecSegments[i]->SetColor(data.color.x, data.color.y, data.color.z);
+
+	float fScale = 0.0078125f * data.opacity;
+
+	for (u32 i = 0; i < wide->_vecSegments.size(); i++)
+		wide->_vecSegments[i]->SetTrans(128.0f * fScale);
+}
+
 /* @socom-skeleton stub TickLines__9CZLineMapFRC6CAiMapfb */
+/* s2_proto 0x4cf000: deviating; compiler only; the vector read in line */
 void CZLineMap::TickLines(const CAiMap &map, float fPulseTrans, bool bDistant)
 {
 	/* 0x3c8be0: every line of the map: drawn unless it is a polygon without outline; a
@@ -695,18 +738,20 @@ void CZLineMap::TickLines(const CAiMap &map, float fPulseTrans, bool bDistant)
 
 /* @socom-skeleton stub TickRegions__9CZLineMapFRC6CAiMapb */
 /* release 0x3e8550: deviating; source unchanged; SetTrans one slot further (C2D's new slot) */
+/* s2_proto 0x4cec20: deviating; the corners by the new MoveTo and LineTo; a distant map at 0.3 of the opacity (was a quarter) */
 void CZLineMap::TickRegions(const CAiMap &map, bool bDistant)
 {
 	/* 0x3c86b0: the outline of every region of type 1 or 5, corner cell centre to corner
-	 * cell centre, in _linedata[1]'s colour and opacity (a quarter for another visible map).
+	 * cell centre, in _linedata[1]'s colour and opacity (0.3 of it for another visible map, a quarter before SOCOM 2).
 	 * The three far corners are taken on map id 0. */
 	/* @socom-skeleton stub ld$2688 */
+	/* s2_proto: removed; (0x47c958) not paired in the data map, but the same object: 0x559ef0 (s2) */
 	static const LINE_DATA &ld = _linedata[1]; /* port: _linedata is const */
 
 	float fTrans = ld.opacity;
 
 	if (bDistant)
-		fTrans *= 0.25f;
+		fTrans *= 0.300000012f; /* 0x3e99999a */
 
 	for (const CAiMap::region* region = map.m_regionTable.data(); region != map.m_regionTable.data() + map.m_regionTable.size(); region++)
 	{
@@ -725,17 +770,11 @@ void CZLineMap::TickRegions(const CAiMap &map, bool bDistant)
 		corners[3].x = region->m_loc.x;
 		corners[3].y = region->m_loc.y + region->m_dy - 1;
 
-		CPnt3D pos;
-
-		if (m_map->GetCellCenter(corners[0], &pos) != NULL)
-			m_pointA = m_hudmap->WorldToDraw(pos);
+		MoveTo(corners[0]);
 
 		for (int i = 1; i <= 4; i++)
 		{
-			C2DLine* segment = NULL;
-
-			if (m_map->GetCellCenter(corners[i & 3], &pos) != NULL)
-				segment = LineTo(&pos);
+			C2DLine* segment = LineTo(corners[i & 3]);
 
 			if (segment != NULL)
 			{
@@ -757,27 +796,28 @@ static C2DString *NextMapString(C2DString *strings, u32 &last)
 }
 
 /* port: TickWayPoints' inline label placement: a map label at a map point in the HUD font,
- * 0.8 scale, dark green */
+ * 0.9 scale (0.8 before SOCOM 2), dark green; a message id gives its text */
 static void LoadMapString(C2DString *str, const char *text, const CPnt3D &draw)
 {
 	str->m_color.x = 30.0f;
 	str->m_color.y = 100.0f;
 	str->m_color.z = 30.0f;
-	str->Load(0.800000012f /* 0x3f4ccccd */, text, theHUD->m_myfont, (s32)draw.x, (s32)draw.y);
+	str->Load(0.899999977f /* 0x3f666666 */, text, theHUD->m_myfont, draw.x, draw.y, true);
 	str->UpdatePos();
 }
 
 /* @socom-skeleton stub TickWayPoints__9CZLineMapFRC6CAiMapb */
 /* release 0x3e7e40: deviating; no "ABLE" / "BRAVO" labels any more (@3258 0x465668, @3259 0x465670 gone; the legend and the player blips name the elements); only names of type 5 (was 1 or 5); GetCellCenter inline; the initial's template moved (@2737 0x476a4c, now 0x48e9dc (release)); cvt.w.s inline */
+/* s2_proto 0x4ce630: deviating; the names 0.9 large (was 0.8), message ids allowed; a name that is moved takes 1/16 of its place (a quirk, below); after the other name was moved the next name is looked at (was: all over again) */
 void CZLineMap::TickWayPoints(const CAiMap &map, bool bDistant)
 {
-	/* 0x3c7a70: the map's labels (dark green, 0.8 scale, the HUD font):
+	/* 0x3c7a70: the map's labels (dark green, 0.9 scale, the HUD font):
 	 * - on the viewer's own map: "ABLE" centred on the player, "BRAVO" on the first seal of
 	 *   team 8 (switched on);
 	 * - the names of type 1 or 5 at their cells (20 left, 5 down): whole on the full-screen
 	 *   map, only the first letter on the small one;
 	 * then labels that overlap one another (each grown by 10 around, 15 below) are pushed
-	 * down 3 pixels at a time - the lower of the two - and the check starts over.
+	 * down 3 pixels at a time, the lower of the two.
 	 * The points go through the map matrix only (no CalcDrawPos, as the ELF). */
 	/* in the release the "ABLE" / "BRAVO" labels on the seals (the !bDistant block) are gone */
 	(void)bDistant;
@@ -811,40 +851,44 @@ void CZLineMap::TickWayPoints(const CAiMap &map, bool bDistant)
 		}
 	}
 
-	for (s32 i = 0; i < (s32)m_laststring; i++)
+	/* ELF quirk (0x4cea6c, 0x4ceb90 (s2)): the places are still divided by 16 here and in WordIntersectionTest, though
+	 * SOCOM 2 keeps them in pixels: names far apart count as overlapping, and a name that is moved lands near the upper
+	 * left corner */
+	for (u32 i = 0; i < m_laststring; i++)
 	{
-		for (s32 j = 0; j < i; j++)
+		for (s32 j = 0; j < (s32)i; j++)
 		{
 			C2DString& a = m_stringlist[i];
 			C2DString& b = m_stringlist[j];
-			float x = (float)(s32)a.m_pos.x;
-			float y = (float)(s32)a.m_pos.y;
-			float w = a.m_length;
+			float x = (float)((s32)(a.m_pos.x + a.m_locale_offset.x) >> 4);
+			float y = (float)((s32)(a.m_pos.y + a.m_locale_offset.y) >> 4);
 
-			if (!WordIntersectionTest((s32)(x - 10.0f), (s32)(y - 10.0f), (s32)(10.0f + (x + w)), (s32)(15.0f + y), &b))
+			if (!WordIntersectionTest((s32)(x - 10.0f), (s32)(y - 10.0f), (s32)(10.0f + (x + a.m_length)), (s32)(15.0f + y), &b))
 				continue;
 
-			if (b.m_pos.y < a.m_pos.y)
+			if ((s32)(b.m_pos.y + b.m_locale_offset.y) < (s32)(a.m_pos.y + a.m_locale_offset.y))
 			{
-				y += 3.0f;
-				a.SetPos((s32)x, (s32)y);
+#ifdef SOCOM_PORT
+				/* port: the target never ends here when the name is there already (a name above the screen, y < 3, over
+				 * one at (0, 3)); ours goes on with the next one */
+				if (a.m_pos.x == x && a.m_pos.y == y + 3.0f)
+					continue;
+#endif
+				a.SetPos((s32)x, (s32)(y + 3.0f));
+				j = -1;
 			}
 			else
 			{
-				b.SetPos((s32)b.m_pos.x, (s32)b.m_pos.y + 3);
-				i = -1;
-			}
-
-			j = -1;
-
-			if (i < 0)
+				b.SetPos((s32)(b.m_pos.x + b.m_locale_offset.x) >> 4, ((s32)(b.m_pos.y + b.m_locale_offset.y) >> 4) + 3);
 				break;
+			}
 		}
 	}
 }
 
 /* @socom-skeleton stub Clip__9CZLineMapFP11CZNewHudMap */
 /* release 0x3e7ab0: deviating; 500 lines (was 400); m_lastline moved */
+/* s2_proto 0x4ce160: deviating; compiler only; the copies unrolled another way */
 void CZLineMap::Clip(CZNewHudMap *map)
 {
 	/* 0x3c76e0: every line of this tick against the map's clip circle (radius four half
@@ -912,6 +956,7 @@ void CZLineMap::Clip(CZNewHudMap *map)
 
 /* @socom-skeleton stub Draw__9CZLineMapFPQ23zdb7CCamera */
 /* release 0x3e78a0: deviating; 500 lines (was 400); the members after the line array moved */
+/* s2_proto 0x4cdf10: deviating; compiler only; the members behind the strings moved */
 void CZLineMap::Draw(zdb::CCamera *camera)
 {
 	/* 0x3c74d0: the region triangles, the lines (at most 400), the wide lines, the anchor
@@ -936,3 +981,36 @@ void CZLineMap::Draw(zdb::CCamera *camera)
 	for (u32 i = 0; i < m_laststring && i < 32; i++)
 		m_stringlist[i].Draw(camera);
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x4cfe80: new; library instance; std::vector<CAiMapLoc,std::allocator<CAiMapLoc>>::iterator::iterator */
+/* s2_proto 0x4cfe90: new; the constructor of the iterators' base class CPtItr, out of line */
+/* 0x4d1540 (s2): library instance; a new entry's white LINE_DATA made in it */
+/* 0x4d1650 (s2): library instance; compiler only */
+/* 0x4d16d0 (s2): library instance; compiler only */
+/* 0x4d1840 (s2): library instance; compiler only */
+/* 0x4d18b0 (s2): library instance; compiler only */
+/* s2_proto 0x4d1ae0: new; library instance; std::allocator<std::__tree<std::pair<int_const,LINE_DATA>,std::map<int,LINE_DATA,std::less<int>,std::allocator<std::pair<int_const,LINE_DATA>>>::value_compare,std::allocator<std::pair<int_const,LINE_DATA>>>::node>::deallocate */
+/* s2_proto 0x4d1af0: new; library instance; Metrowerks::details::compressed_pair_imp<std::allocator<std::__tree<std::pair<int_const,LINE_DATA>,std::map<int,LINE_DATA,std::less<int>,std::allocator<std::pair<int_const,LINE_DATA>>>::value_compare,std::allocator<std::pair<int_const,LINE_DATA>>>::node>,std::__red_black_tree<1>::anchor,1>::second */
+/* s2_proto 0x4d1b00: new; library instance; std::allocator<std::__tree<std::pair<int_const,LINE_DATA>,std::map<int,LINE_DATA,std::less<int>,std::allocator<std::pair<int_const,LINE_DATA>>>::value_compare,std::allocator<std::pair<int_const,LINE_DATA>>>::node>::destroy */
+/* s2_proto 0x4d1b10: new; library instance; Metrowerks::details::compressed_pair_imp<std::allocator<std::__tree<std::pair<int_const,LINE_DATA>,std::map<int,LINE_DATA,std::less<int>,std::allocator<std::pair<int_const,LINE_DATA>>>::value_compare,std::allocator<std::pair<int_const,LINE_DATA>>>::node>,std::__red_black_tree<1>::anchor,1>::first */
+/* 0x3e9090 (release, gone): library instance, in line */
+/* 0x3e90a0 (release, gone): library instance, in line */
+/* 0x3e90b0 (release, gone): library instance, in line */
+/* 0x3eb4a0 (release, gone): library instance, in line */
+/* 0x3eb4b0 (release, gone): library instance, in line */
+/* s2_proto 0x516ba0: new; CAiMap::action::offset_length, 0.75 (0x3f400000); zAI's, read by GetCellCenter in line */
+/* s2_proto 0x546cf0: new; the table of the mark types with an icon (0x47c920 (release)) */
+/* s2_proto 0x556f00: deviating; __vt__9CZLineMap, compiler only */
+/* s2_proto 0x556f20: new; the table of CPtItr */
+/* s2_proto 0x559eec: new; the guard of ld */
+/* s2_proto 0x559ef0: new; ld (0x47c958 (release)) */
+/* 0x47c920 (release, gone): the table of the mark types with an icon; now 0x546cf0 (s2) */
+/* s2_proto: removed; 0x48e9b8: the guard of transp_delta */
+/* 0x48e9c0 (release, gone): the guard of a UV of the icons */
+/* 0x48e9c8 (release, gone): the guard of a UV of the icons */
+/* 0x48e9d0 (release, gone): the guard of a UV of the icons */
+/* 0x48e9d8 (release, gone): the guard of a UV of the icons */
+/* 0x48e9dc (release, gone): the template of the initial in front of a name */
+/* 0x5512c0 (s2): __sinit_hud_linemap.cpp; the tables' heads made in line */
+/* 0x4cfd80, 0x4cfe40, 0x4d1290 (s2): the walker's functions, defined in the class CAiLinePtItr above; compiler only */

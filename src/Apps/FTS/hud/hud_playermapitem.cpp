@@ -65,10 +65,12 @@ static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton stub m_ablestring__15CZPlayerMapItem */
 /* release 0x57e5e0: deviating; source unchanged; a 140-byte C2DString (its record @2527 0x57e670 follows it) */
+/* s2_proto 0x601ed0: deviating; source unchanged; 148 bytes */
 C2DString CZPlayerMapItem::m_ablestring;
 
 /* @socom-skeleton stub m_bravostring__15CZPlayerMapItem */
 /* release 0x57e680: deviating; source unchanged; a 140-byte C2DString */
+/* s2_proto 0x601f80: deviating; source unchanged; 148 bytes */
 C2DString CZPlayerMapItem::m_bravostring;
 
 /* @socom-skeleton stub InitStaticItems__15CZPlayerMapItemFv */
@@ -86,15 +88,17 @@ void CZPlayerMapItem::InitStaticItems()
 }
 
 /* @socom-skeleton stub UnInitStaticItems__15CZPlayerMapItemFv */
+/* s2_proto 0x4e3360: deviating; SetString's new argument */
 void CZPlayerMapItem::UnInitStaticItems()
 {
 	/* 0x3dc9d0 */
-	m_bravostring.SetString(NULL);
-	m_ablestring.SetString(NULL);
+	m_bravostring.SetString(NULL, true);
+	m_ablestring.SetString(NULL, true);
 }
 
 /* @socom-skeleton stub __ct__15CZPlayerMapItemFP7CEntity */
 /* release 0x3fb5b0: deviating; source unchanged; the 140-byte name string, the table and type descriptors of the release */
+/* s2_proto 0x4e3230: deviating; compiler only; the clipped fans 40 bytes, the name string 148 */
 CZPlayerMapItem::CZPlayerMapItem(CEntity *entity)
 {
 	/* 0x3dc850: alive, the cone and live-blip textures (copied into the clipped fans,
@@ -118,12 +122,14 @@ CZPlayerMapItem::CZPlayerMapItem(CEntity *entity)
 }
 
 /* port: stub __dt__15CZPlayerMapItemFv (no owner in the render) */
+/* s2_proto 0x4e2330: deviating; compiler only; the clipped fans 40 bytes (were 44), C2DBitmapPoly's destructor in line */
 CZPlayerMapItem::~CZPlayerMapItem()
 {
 	/* 0x3db870: member destructors only */
 }
 
 /* @socom-skeleton stub Tick__15CZPlayerMapItemFP11CZNewHudMapf */
+/* s2_proto 0x4e3160: deviating; compiler only; the members 16 bytes nearer */
 bool CZPlayerMapItem::Tick(CZNewHudMap *map, float dT)
 {
 	/* 0x3dc770: finished (true: the map deletes it) once the entity is gone; else the
@@ -133,14 +139,14 @@ bool CZPlayerMapItem::Tick(CZNewHudMap *map, float dT)
 
 	if (m_fadein)
 	{
-		m_fadeval += 0.51f * dT;
+		m_fadeval += 0.51f /* 0x3f028f5c */ * dT;
 
 		if (!(m_fadeval <= 1.0f)) /* ELF 0x3dc7d4: c.le.s, clamps when not <= */
 			m_fadeval = 1.0f;
 	}
 	else
 	{
-		m_fadeval -= 0.51f * dT;
+		m_fadeval -= 0.51f /* 0x3f028f5c */ * dT;
 
 		if (m_fadeval < 0.0f)
 			m_fadeval = 0.0f;
@@ -157,6 +163,7 @@ void CZPlayerMapItem::Clip(CZNewHudMap *)
 }
 
 /* @socom-skeleton stub Draw__15CZPlayerMapItemFPQ23zdb7CCamera */
+/* s2_proto 0x4e30b0: deviating; compiler only; the clipped fans 40 bytes */
 void CZPlayerMapItem::Draw(zdb::CCamera *camera)
 {
 	/* 0x3dc6c0 */
@@ -169,6 +176,7 @@ void CZPlayerMapItem::Draw(zdb::CCamera *camera)
 }
 
 /* @socom-skeleton stub PostDraw__15CZPlayerMapItemFPQ23zdb7CCamera */
+/* s2_proto 0x4e3090: deviating; compiler only; the name string 16 bytes nearer */
 void CZPlayerMapItem::PostDraw(zdb::CCamera *)
 {
 	/* 0x3dc6a0: tail call of the name string's C2D slot +0x18 = Off (ELF: the name is never
@@ -187,14 +195,17 @@ void CZPlayerMapItem::DrawAlphaBravo(zdb::CCamera *camera)
 }
 
 /* @socom-skeleton stub GetBlipID__15CZPlayerMapItemFP10CZSealBody */
+/* s2_proto 0x4e2e10: deviating; compiler only; CSealCtrlAi::m_sleeping moved, the seal's type tested by a branch */
 unsigned int CZPlayerMapItem::GetBlipID(CZSealBody *viewer)
 {
 	/* 0x3dc3f0: the colour row of _blips for this seal seen by the viewer: 0 team-mate,
 	 * 1..4 enemy by awareness, 5 enemy (player-controlled), 6 / 7 entity flag 8 / 0x20000,
 	 * 8 dead or no seal, 9 hidden (asleep, or an enemy nobody is aware of) */
 	/* @socom-skeleton stub show_all$2592 */
+	/* s2_proto 0x559f68: deviating; 0 from the start (was set behind a guard); source unchanged */
 	static unsigned char show_all = 0;
 	/* @socom-skeleton stub show_enemies$2602 */
+	/* s2_proto 0x558d6c: deviating; 1 from the start (was set behind a guard); source unchanged */
 	static unsigned char show_enemies = 1;
 
 	if (m_entity == NULL)
@@ -228,7 +239,7 @@ unsigned int CZPlayerMapItem::GetBlipID(CZSealBody *viewer)
 		if (viewer->m_team & seal->m_team)
 			return 0;
 
-		if (show_all || seal->m_aware_counter > 0)
+		if (show_all || (s32)seal->m_aware_counter > 0)
 			return aware + 1;
 
 		return 9;
@@ -242,7 +253,7 @@ unsigned int CZPlayerMapItem::GetBlipID(CZSealBody *viewer)
 		if (!show_enemies)
 			return 9;
 
-		return seal->m_aware_counter > 0 ? 5 : 9;
+		return (s32)seal->m_aware_counter > 0 ? 5 : 9;
 	}
 
 	return (seal->m_team & viewer->m_team) == 0 ? 5 : 0;
@@ -250,6 +261,7 @@ unsigned int CZPlayerMapItem::GetBlipID(CZSealBody *viewer)
 
 /* @socom-skeleton stub TickSealCone__15CZPlayerMapItemFP11CZNewHudMap */
 /* release 0x3fabe0: deviating; source unchanged; the seal's position read inline from CEntity::m_posW (zEntity; was the virtual GetPosW); the seal's members moved (zSeal); the same calls and comparisons */
+/* s2_proto 0x4e2950: deviating; compiler only; the seal's and the item's members moved, the loads of the bit fields shorter */
 void CZPlayerMapItem::TickSealCone(CZNewHudMap *map)
 {
 	/* 0x3dbe70: only team-mates of the viewer on a visible AI map are shown; a seal that just
@@ -359,6 +371,7 @@ void CZPlayerMapItem::TickSealCone(CZNewHudMap *map)
 
 /* @socom-skeleton stub SetViewCone__15CZPlayerMapItemFP11CZNewHudMapPC6CPnt3DPC6CPnt3DUiff */
 /* release 0x3fa6c0: deviating; the cone 400 x zoom long (was 200); the hostage blip (7) 20 x 20 (half side 0.5 x 20, the literal 0x47b5d8; was 8), the others 8 x 8 as before; the blip is on only for the player's own seal (CSealCtrl::IsPlayer), off for the others; the colours from _blips (0x47d6d0 (release): moved to .rodata) */
+/* s2_proto 0x4e2480: deviating; compiler only; the clipped fans 40 bytes, _TransformPointXYZ in line, IsPlayer's slot, the compass's place in CHUD */
 void CZPlayerMapItem::SetViewCone(CZNewHudMap *map, const CPnt3D *dir, const CPnt3D *pos, unsigned int blipId, float, float fovTAN)
 {
 	/* 0x3db9c0: a hidden blip that has faded out goes off. Else the cone (player seals only):
@@ -427,7 +440,7 @@ void CZPlayerMapItem::SetViewCone(CZNewHudMap *map, const CPnt3D *dir, const CPn
 	m_cone.On();
 
 	/* port: _blips has nine rows; blip 9 (hidden, still fading) reads the row past it in the
-	 * ELF (zeros and NaN): black here */
+	 * ELF (zeros and NaN; in SOCOM 2 two zeros and the letters of a string): black here */
 	static const BLIP_COLOR c_hidden = {{0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f}};
 	const BLIP_COLOR& c = blipId < 9 ? _blips[blipId] : c_hidden;
 	m_cone.SetColor(c.cone.x, c.cone.y, c.cone.z);
@@ -443,3 +456,10 @@ void CZPlayerMapItem::MissionEndCleanup()
 	m_ablestring.ClearAndWipe();
 	m_bravostring.ClearAndWipe();
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x601f68: new; the destructor record of m_bravostring */
+/* s2_proto: removed; 0x48eb24: the guard of show_all */
+/* s2_proto: removed; 0x48eb2c: the guard of show_enemies */
+/* s2_proto: removed; 0x57e670: the destructor record of m_ablestring; now 0x601ec0 (s2) */
+/* 0x551ad0 (s2): __sinit_hud_playermapitem.cpp; the strings 148 bytes */

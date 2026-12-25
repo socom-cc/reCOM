@@ -48,6 +48,8 @@ class CMD_TABLE;
 class CSubMenu;
 class CZMPBombMapItem;
 /* @socom-skeleton end forward */
+class CZClaymoreMapItem;
+class CZProjectile;
 /* @socom-skeleton decl 10LINE_TYPES */
 enum LINE_TYPES
 {
@@ -79,7 +81,7 @@ namespace zdb
 
 extern CHUD* theHUD;
 
-enum HUD_MODE
+enum HUD_MODE : u8 /* one byte in SOCOM 2 */
 {
 	ZOOMIN,
 	ZOOMOUT
@@ -96,6 +98,9 @@ void hudResetTacMapPulse(); /* hud_linemap.cpp, new in the release: 0x3eacc0 (re
 
 struct LINE_DATA
 {
+	/* in line in __sinit_hud_linemap.cpp (0x5512c0 (s2)) and in the table's find_or_insert (0x4d15c0 (s2)): a new entry is white */
+	LINE_DATA() : opacity(128.0f), _fWidth(1.0f) { color.x = 255.0f; color.y = 255.0f; color.z = 255.0f; }
+	LINE_DATA(f32 r, f32 g, f32 b, f32 _opacity, f32 width) : opacity(_opacity), _fWidth(width) { color.x = r; color.y = g; color.z = b; }
 	PNT3D color;
 	f32 opacity;
 	f32 _fWidth;
@@ -128,6 +133,7 @@ public:
 	f32 m_curpos;
 	/* @socom-skeleton decl 10CLetterBox */
 public:
+	/* s2_proto 0x4bff90: deviating; compiler only; the class's table, C2D's and the members' places */
 	virtual ~CLetterBox() {}
 	/* @socom-skeleton end 10CLetterBox */
 };
@@ -150,6 +156,7 @@ public: /* port: public (DWARF has no access; CHUD and the HUD units set these) 
 	f32 m_min_brightness;
 	/* @socom-skeleton decl 6CFader */
 public:
+	/* s2_proto 0x4bb370: deviating; compiler only; the class's table, C2D's and the members' places */
 	virtual ~CFader() {}
 	virtual void Tick(float);
 	CFader();
@@ -204,7 +211,8 @@ class CHudBrightText : public C2DString
 public:
 	/* inline ctor (CHUD::CHUD 0x3bc180): C2DString, then the virtual SetTrans(128) */
 	/* release 0x3fa090: deviating; source unchanged; SetTrans one slot further (an out-of-line copy for __sinit_hud_scorepopup.cpp's arrays) */
-	CHudBrightText() { SetTrans(128.0f); }
+	/* s2_proto 0x4e1db0: deviating; SetTrans 80 (was 128) */
+	CHudBrightText() { SetTrans(80.0f); }
 };
 
 class CHudCompassAnchor
@@ -212,47 +220,60 @@ class CHudCompassAnchor
 public: /* port: public (DWARF has no access; CHUD and the HUD units set these) */
 	/* inline ctor 0x3cc1d0 (emitted in hud_mapcompass.cpp's unit) */
 	/* release 0x3ec590: deviating; source unchanged; the members after the 140-byte string 4 bytes further (the size stays 656) */
+	/* s2_proto 0x4d2c60: deviating; compiler only; the members' places, the string 148 bytes */
 	CHudCompassAnchor() : m_width(0.0f), m_height(0.0f), m_htex(NULL), m_texture(NULL) {}
 
-	C2DBitmapPoly m_icon;
-	C2DString m_string;
+	C2DBitmapPoly m_icon; /* +0x0 (s2) */
+	C2DString m_string; /* +0x1f0 (s2) */
 
-	f32 m_width;
-	f32 m_height;
+	f32 m_width; /* +0x284 (s2) */
+	f32 m_height; /* +0x288 (s2) */
 
-	zdb::CTexHandle* m_htex;
-	zdb::CTexture* m_texture;
+	zdb::CTexHandle* m_htex; /* +0x28c (s2) */
+	zdb::CTexture* m_texture; /* +0x290 (s2) */
+};
+
+/* the kinds of the compass's anchors (CCompassAnchor::m_type), the index of its pictures and colours.
+ * The names are guesses, after SOCOM 1's texts; SOCOM 1 had 34, without WHO_IS_TALKING and HOSTILE */
+enum COMPASS_ANCHOR
+{
+	COMPASS_ANCHOR_WHO_IS_TALKING = 8, /* SOCOM 2: new */
+	COMPASS_ANCHOR_HOSTILE = 9,        /* SOCOM 2: new */
+	COMPASS_ANCHOR_ABLE = 10,          /* was 8 */
+	COMPASS_ANCHOR_BRAVO = 11,         /* was 9 */
+	COMPASS_ANCHOR_NAVPOINT_A = 12,    /* was 10; one for each letter to X (35) */
+	COMPASS_ANCHOR_MAX = 36
 };
 
 class MapCompass
 {
 public:
-	f32 m_scale;
+	f32 m_scale; /* +0x0 (s2) */
 
-	zdb::CTexture* m_newcompasstex;
+	zdb::CTexture* m_newcompasstex; /* +0x4 (s2) */
 
-	zdb::CTexHandle* m_anchor_img[34]; /* release: retyped; 34 anchor types (were 33): type 8 is the new ABLE icon ("ret_able.tif"), BRAVO 9, the nav points 10..33 (InitHUD_Compass 0x3ec6d0 (release)); m_anchor_clr +0x90 (was +0x8c) */
-	CPnt3D m_anchor_clr[34]; /* release: retyped; 34 colours; every later member 16 bytes further (m_tex_width +0x228, m_poly +0x250 (release)) */
+	zdb::CTexHandle* m_anchor_img[COMPASS_ANCHOR_MAX]; /* +0x8 (s2); 36, were 34 */ /* release: retyped; 34 anchor types (were 33): type 8 is the new ABLE icon ("ret_able.tif"), BRAVO 9, the nav points 10..33 (InitHUD_Compass 0x3ec6d0 (release)); m_anchor_clr +0x90 (was +0x8c) */
+	CPnt3D m_anchor_clr[COMPASS_ANCHOR_MAX]; /* +0x98 (s2) */ /* release: retyped; 34 colours; every later member 16 bytes further (m_tex_width +0x228, m_poly +0x250 (release)) */
 
-	f32 m_tex_width;
-	f32 m_tex_height;
+	f32 m_tex_width; /* +0x248 (s2) */
+	f32 m_tex_height; /* +0x24c (s2) */
 
-	f32 m_compasstopx;
-	f32 m_compasstopy;
-	f32 m_compassbotx;
-	f32 m_compassboty;
-	f32 m_compasscenterx;
-	f32 m_compasscentery;
+	f32 m_compasstopx; /* +0x250 (s2) */
+	f32 m_compasstopy; /* +0x254 (s2) */
+	f32 m_compassbotx; /* +0x258 (s2) */
+	f32 m_compassboty; /* +0x25c (s2) */
+	f32 m_compasscenterx; /* +0x260 (s2) */
+	f32 m_compasscentery; /* +0x264 (s2) */
 
-	C2DBitmapPoly m_poly;
+	C2DBitmapPoly m_poly; /* +0x270 (s2) */
 
-	C2D m_anchor_head;
+	C2D m_anchor_head; /* +0x460 (s2) */
 
-	C2DBitmap m_fov;
-	zdb::CTexture* m_fovtex; /* DWARF zdb::CTexture* @0x4d0 */
+	C2DBitmap m_fov; /* +0x480 (s2) */
+	zdb::CTexture* m_fovtex; /* +0x500 (s2) */ /* DWARF zdb::CTexture* @0x4d0 */
 
-	CHudCompassAnchor m_compass_anchors[34]; /* release: retyped; 34 (were 33); +0x4f0 (release) */
-	CHudCompassAnchor m_compass_arrows[34]; /* release: retyped; 34 (were 33); +0x5c10 (release); MapCompass 45872 bytes (was 44544) */
+	CHudCompassAnchor m_compass_anchors[COMPASS_ANCHOR_MAX]; /* +0x510 (s2) */ /* release: retyped; 34 (were 33); +0x4f0 (release) */
+	CHudCompassAnchor m_compass_arrows[COMPASS_ANCHOR_MAX]; /* +0x6390 (s2); the class 0xc210 bytes */ /* release: retyped; 34 (were 33); +0x5c10 (release); MapCompass 45872 bytes (was 44544) */
 	/* @socom-skeleton decl 10MapCompass */
 public:
 	void InitHUD_Compass(zdb::CWorld *);
@@ -265,7 +286,7 @@ public:
 	void SetTexture(zdb::CTexture *);
 	void SetTrans(float);
 	void Draw(zdb::CCamera *);
-	void Tick(CZSealBody *);
+	void Tick(float dT); /* SOCOM 2: the time step; took the body */
 	/* @socom-skeleton end 10MapCompass */
 };
 
@@ -275,27 +296,27 @@ class CZObjectiveList : public C2D
 {
 public:
 	/* DWARF members (2512 bytes) */
-	std::vector<C2DString*> m_objectivenames;
-	std::vector<C2DBitmap*> m_objectivecompletedbitmap;
-	std::vector<bool> m_vecSelectable;
-	C2DString m_heading;
-	C2DString m_strMapHeading;
-	C2DBitmap m_textbackground;
-	C2DBitmap m_mapbackground;
-	C2DBitmap m_backgrounddivider;
-	C2DString m_strAnalogL;
-	C2DString m_strAnalogR;
-	C2DString m_strCircleLabel;
-	C2DString m_strSquareLabel;
-	C2DString m_strTriLabel;
-	C2DString m_strXLabel;
-	C2DString m_arrAnchorStrings[1]; /* release: retyped; one string (were seven): the map legend moved to hud_newhudmap.cpp's SetupLegend (0x3e66b0 (release)); the one left is the "R2 button: LEGEND" label (RefreshStatics 0x3e1760 (release)); the constructor 0x3e2618 and the destructor 0x3dfb50 (release) build and destroy one; every later member 816 bytes nearer (m_selected_objective +0x6b4, was +0x9b8) */
-	s32 m_selected_objective;
-	CMissionObjectiveCam* m_cur_selected_objective;
-	zdb::CTexHandle* m_background_tex;
-	zdb::CTexHandle* m_unfinished_tex;
-	zdb::CTexHandle* m_completed_tex;
-	bool m_increment;
+	std::vector<C2DString*> m_objectivenames; /* +0x18 (s2) */
+	std::vector<C2DBitmap*> m_objectivecompletedbitmap; /* +0x24 (s2) */
+	std::vector<bool> m_vecSelectable; /* +0x30 (s2) */
+	C2DString m_heading; /* +0x3c (s2) */
+	C2DString m_strMapHeading; /* +0xd0 (s2) */
+	C2DBitmap m_textbackground; /* +0x170 (s2) */
+	C2DBitmap m_mapbackground; /* +0x1f0 (s2) */
+	C2DBitmap m_backgrounddivider; /* +0x270 (s2) */
+	C2DString m_strAnalogL; /* +0x2f0 (s2) */
+	C2DString m_strAnalogR; /* +0x384 (s2) */
+	C2DString m_strCircleLabel; /* +0x418 (s2) */
+	C2DString m_strSquareLabel; /* +0x4ac (s2) */
+	C2DString m_strTriLabel; /* +0x540 (s2) */
+	C2DString m_strXLabel; /* +0x5d4 (s2) */
+	C2DString m_arrAnchorStrings[1]; /* +0x668 (s2) */ /* release: retyped; one string (were seven): the map legend moved to hud_newhudmap.cpp's SetupLegend (0x3e66b0 (release)); the one left is the "R2 button: LEGEND" label (RefreshStatics 0x3e1760 (release)); the constructor 0x3e2618 and the destructor 0x3dfb50 (release) build and destroy one; every later member 816 bytes nearer (m_selected_objective +0x6b4, was +0x9b8) */
+	s32 m_selected_objective; /* +0x6fc (s2) */
+	CMissionObjectiveCam* m_cur_selected_objective; /* +0x700 (s2) */
+	zdb::CTexHandle* m_background_tex; /* +0x704 (s2) */
+	zdb::CTexHandle* m_unfinished_tex; /* +0x708 (s2) */
+	zdb::CTexHandle* m_completed_tex; /* +0x70c (s2) */
+	bool m_increment; /* +0x710 (s2) */
 	virtual ~CZObjectiveList();
 	virtual void Draw(zdb::CCamera *);
 	virtual void Tick(float);
@@ -340,53 +361,49 @@ public:
 	void UninitMap();
 	void SwitchToCompassMap();
 
-	std::list<CZMapItem*> m_itemlist; /* DWARF list (MSL pointer list): the map items (line map, player blips, explosives) */
+	std::list<CZMapItem*> m_itemlist; /* +0x18 (s2) */ /* DWARF list (MSL pointer list): the map items (line map, player blips, explosives) */
 
-	CZSealBody* m_viewer;
+	CZSealBody* m_viewer; /* +0x24 (s2) */
 
-	f32 m_screenx1;
-	f32 m_screeny1;
-	f32 m_screenx2;
-	f32 m_screeny2;
+	f32 m_screenx1; /* +0x28 (s2) */
+	f32 m_screeny1; /* +0x2c (s2) */
+	f32 m_screenx2; /* +0x30 (s2) */
+	f32 m_screeny2; /* +0x34 (s2) */
 
-	CPnt3D m_world1;
+	CPnt3D m_world1; /* +0x38 (s2); the four: no function touches them */
 	CPnt3D m_world2;
 	CPnt3D m_world3;
 	CPnt3D m_world4;
 
-	f32 m_screencenterx;
-	f32 m_screencentery;
-	f32 m_width;
-	f32 m_worldcenterx;
-	f32 m_worldcentery;
-	f32 m_scale;
+	f32 m_screencenterx; /* +0x68 (s2) */
+	f32 m_screencentery; /* +0x6c (s2) */
+	f32 m_width; /* +0x70 (s2) */
+	f32 m_worldcenterx; /* +0x74 (s2) */
+	f32 m_worldcentery; /* +0x78 (s2) */
+	f32 m_scale; /* +0x7c (s2) */
 
-	f32 m_radar_distance;
+	f32 m_radar_distance; /* +0x80 (s2) */
 
-	CMatrix m_matrix;
+	CMatrix m_matrix; /* +0x90 (s2) */
 
-	C2DBitmapPoly m_background;
-	C2DBitmapPoly m_oldbackground;
+	/* SOCOM 2 has no m_background, m_oldbackground, m_backtex and m_oldbacktex any more */
+	zdb::CCircleClip* m_circleclipper; /* +0xd0 (s2) */ /* DWARF @0x4b8 */
 
-	zdb::CTexture* m_backtex;
-	zdb::CTexture* m_oldbacktex;
-	zdb::CCircleClip* m_circleclipper; /* DWARF @0x4b8 */
+	f32 m_centerx; /* +0xd4 (s2) */
+	f32 m_centerz; /* +0xd8 (s2) */ /* DWARF m_centerz @0x4c0 */
 
-	f32 m_centerx;
-	f32 m_centerz; /* DWARF m_centerz @0x4c0 */
+	bool m_isFullScreen; /* +0xdc (s2) */
 
-	bool m_isFullScreen;
+	MENU_STATE m_oldmenustate; /* +0xdd (s2) */
 
-	MENU_STATE m_oldmenustate;
+	CZObjectiveList m_objectivelist; /* +0xe0 (s2) */ /* DWARF @0x4d0 */
+	CHUD* m_parent; /* +0x800 (s2) */
 
-	CZObjectiveList m_objectivelist; /* DWARF @0x4d0 */
-	CHUD* m_parent;
-
-	CSnd* m_zoominsound;
-	CSnd* m_zoomoutsound;
-	CSnd* m_closesound; /* release: new member; +0xbac (release); "SND_THUNK08_WAV" (InitMap 0x3e5668 (release)); played when the full-screen map opens or closes and on CROSS. name: the user's decision, row M5 */
-	CSnd* m_prevsound;  /* release: new member; +0xbb0 (release); "SND_THUNK07_WAV" (InitMap 0x3e5678 (release)); played on UP. name: the user's decision, row M6 */
-	CSnd* m_nextsound;  /* release: new member; +0xbb4 (release); "SND_THUNK07_WAV" (InitMap 0x3e5688 (release)); played on DOWN. name: the user's decision, row M7 */
+	CSnd* m_zoominsound; /* +0x804 (s2); nothing loads the two in SOCOM 2: zooming is silent */
+	CSnd* m_zoomoutsound; /* +0x808 (s2) */
+	CSnd* m_closesound; /* +0x80c (s2) */ /* release: new member; +0xbac (release); "SND_THUNK08_WAV" (InitMap 0x3e5668 (release)); played when the full-screen map opens or closes and on CROSS. name: the user's decision, row M5 */
+	CSnd* m_prevsound;  /* +0x810 (s2) */ /* release: new member; +0xbb0 (release); "SND_THUNK07_WAV" (InitMap 0x3e5678 (release)); played on UP. name: the user's decision, row M6 */
+	CSnd* m_nextsound;  /* +0x814 (s2); the class 0x820 bytes */ /* release: new member; +0xbb4 (release); "SND_THUNK07_WAV" (InitMap 0x3e5688 (release)); played on DOWN. name: the user's decision, row M7 */
 	/* @socom-skeleton decl 11CZNewHudMap */
 public:
 	virtual ~CZNewHudMap();
@@ -404,16 +421,19 @@ public:
 	CScrollBools GetScrollPermissions() const; /* 0x3c50f0: DWARF returns CScrollBools */
 	void SwitchMapToFullScreen();
 	void HandleScrolling(float, float);
-	void TickCompassMap(CPad *, MENU_STATE);
 	void TickFullScreenMap(CPad *, MENU_STATE);
 	void HudTick(CPad *, float);
 	void TickFullScreenAnims(float) const;
 	void UpdateExplosives();
 	CZMPBombMapItem * FindMPBombItem();
+	CZClaymoreMapItem* FindClaymoreItem(CZProjectile* projectile); /* SOCOM 2: new, as the next two */
+	void AddMPBombItem();
+	CZMapItem* RemoveItem(CZMapItem* item);
 	/* @socom-skeleton end 11CZNewHudMap */
 	void ZoomToCurrentObjective(); /* new in the release: 0x3e5c60 (release). name: the user's decision (name sheet row 6) */
 	/* WorldToDraw__11CZNewHudMapCFRC6CPnt3D 0x3c8b10 (inline, emitted in hud_linemap.cpp's
 	 * unit): a world point through the map matrix, y scaled about the centre (CalcDrawPos) */
+	/* 0x4c9f80 (s2): compiler only; the members' places */
 	CPnt3D WorldToDraw(const CPnt3D &world) const
 	{
 		CPnt3D draw;
@@ -494,6 +514,7 @@ public: /* port: public (DWARF has no access; CHUD and the HUD units set these) 
 	/* @socom-skeleton decl 10CWeaponSel */
 public:
 	/* release 0x3dcdd0: deviating; source unchanged; the strings 140 bytes, the members after them moved; the CWeaponSel and CHudBrightText tables (0x48bcc0, 0x48bc40 (release)) one slot larger */
+	/* s2_proto 0x4c0690: deviating; compiler only; the class's table, C2D's and the members' places */
 	virtual ~CWeaponSel() {}
 	CWeaponSel();
 	void Init(zdb::CWorld *, C2DFont *);
@@ -588,6 +609,7 @@ public: /* port: public (DWARF has no access; CHUD and the HUD units set these) 
 	/* @socom-skeleton decl 16CInGameWeaponSel */
 public:
 	/* release 0x3dcc80: deviating; source unchanged; the strings 140 bytes, the members after them moved; the table 0x48bd20 (release) one slot larger */
+	/* s2_proto 0x4c0540: deviating; compiler only; the class's table, C2D's and the members' places */
 	virtual ~CInGameWeaponSel() {}
 	CInGameWeaponSel();
 	void Init(zdb::CWorld *, C2DFont *);
@@ -639,6 +661,7 @@ public: /* port: public (DWARF has no access; CHUD and the HUD units set these) 
 	/* @socom-skeleton decl 10CTeamNames */
 public:
 	/* release 0x3dc920: deviating; source unchanged; the new m_background2 destroyed (0x3dc960 (release)); the strings 140 bytes */
+	/* s2_proto 0x4c03b0: deviating; compiler only; the class's table, C2D's and the members' places */
 	virtual ~CTeamNames() {}
 	virtual void Tick(float);
 	CTeamNames();
@@ -750,6 +773,7 @@ public: /* port: public (DWARF has no access; CHUD and the HUD units set these) 
 	/* @socom-skeleton decl 14CTeamMateNames */
 public:
 	/* release 0x3dc830: deviating; source unchanged; the fifteen strings 140 bytes each; the table 0x48c310 (release) one slot larger */
+	/* s2_proto 0x4c0280: deviating; ~CMPTeammateNames: eight strings of 148 bytes and two pictures. interim (part 4): still the release's class */
 	virtual ~CTeamMateNames() {}
 	virtual void Tick(float);
 	void Init(C2DFont *);
@@ -822,6 +846,7 @@ public:
 	C2DBitmapPoly m_nvglens[4];
 
 	bool m_nvgenabled;
+	f32 m_nvg_noise; /* +0x40b4 (s2), new: the noise in the night vision's picture, 0 to 128 (NVGNoiseTick writes it). interim (part 2): the constructor sets 64 and HudTick (0x4d6a00 (s2)) draws it. guess: the name */
 
 	C2DString m_lase_update;
 	f32 m_prev_lase;
@@ -907,6 +932,7 @@ public:
 		  m_canRestrainTexture(NULL), m_canCQBTexture(NULL), m_canCarryBodyTexture(NULL), m_parent(NULL)
 	{
 	}
+	/* s2_proto 0x4c0340: deviating; compiler only; the class's table, C2D's and the members' places */
 	virtual ~CZActionBitmap() {}
 	void Init(CHUD *, C2DFont *);
 	void UnInit();
@@ -931,6 +957,7 @@ public:
 		  m_pRadioChannelDefenseTexture(NULL), m_pRadioChannelDeadTexture(NULL), m_pParent(NULL)
 	{
 	}
+	/* s2_proto 0x4c0210: deviating; compiler only; the class's table, C2D's and the members' places */
 	virtual ~CZStaticRadioBitmap() {}
 	void Init(CHUD *);
 	void HudTick(MENU_STATE);
@@ -947,6 +974,7 @@ public: /* port: public (DWARF has no access; CHUD and the HUD units set these) 
 public:
 	/* inline ctor in CHUD::CHUD 0x3bc180: every member zeroed (audit-large-hud-b) */
 	CZDynamicRadioBitmap() : m_pRadioChannelInUseTexture(NULL), m_pRadioChannelCanTalkTexture(NULL), m_pParent(NULL) {}
+	/* s2_proto 0x4c01a0: deviating; compiler only; the class's table, C2D's and the members' places */
 	virtual ~CZDynamicRadioBitmap() {}
 	void Init(CHUD *);
 	void HudTick(MENU_STATE);
@@ -1012,6 +1040,141 @@ public:
 };
 /* @socom-skeleton end 14CFlashFXVector */
 
+/* SOCOM 2's new elements of the HUD. Only what CHUD needs to hold them at their places stands here yet:
+ * bases and members as the constructors build them, so that the implicit constructors make the parts;
+ * the functions, the virtual ones included, and the constructors' own stores come with the files named.
+ * The classes' names are the accepted ones; every member name is a guess */
+
+/* part 2 (hud_healthbar.cpp) */
+class CHealthBar : public C2D /* 0x1d0 bytes (s2) */
+{
+public:
+	f32 m_unknown_18; /* +0x18 (s2); -1 */
+	s32 m_unknown_1c[4]; /* +0x1c (s2) */
+	C2DBitmap m_background; /* +0x30 (s2) */
+	C2DBitmap m_bar; /* +0xb0 (s2) */
+	C2DBitmap m_flash; /* +0x130 (s2) */
+	u8 m_unknown_1b0[4]; /* +0x1b0 (s2); of the last only bit 0 is set */
+	u32 m_unknown_1b4; /* +0x1b4 (s2); the constructor clears the low 30 bits */
+	s32 m_unknown_1b8[5]; /* +0x1b8 (s2) */
+};
+
+/* part 2 (hud_weaponslot.cpp) */
+class CWeaponSlot : public C2D
+{
+public:
+	CZWeapon* m_weapon; /* +0x18 (s2) */
+	s32 m_unknown_1c; /* +0x1c (s2) */
+};
+
+class SelectedSlot : public CWeaponSlot /* 0xb4 bytes (s2) */
+{
+public:
+	C2DString m_name; /* +0x20 (s2) */
+};
+
+class CategorySlot : public CWeaponSlot /* 0x140 bytes (s2) */
+{
+public:
+	C2DBitmap m_icon; /* +0x20 (s2) */
+	C2DString m_name; /* +0xa0 (s2) */
+};
+
+class CWeaponExchange;
+
+class SlotList : public C2D /* 0x38 bytes (s2) */
+{
+public:
+	CWeaponExchange* m_exchange; /* +0x18 (s2) */
+	s32 m_unknown_1c; /* +0x1c (s2) */
+	CWeaponSlot* m_slots[5]; /* +0x20 (s2) */
+	s32 m_current; /* +0x34 (s2) */
+};
+
+class CWeaponPicker /* 0xf34 bytes and more (s2) */
+{
+public:
+	C2DString m_title; /* +0x0 (s2) */
+	C2DBitmap m_bitmap[2]; /* +0xa0 (s2) */
+	C2DBitmapPoly m_poly[4]; /* +0x1a0 (s2) */
+	SlotList m_list; /* +0x960 (s2) */
+	CategorySlot m_slot[4]; /* +0x9a0 (s2) */
+	C2DBitmap m_cursor; /* +0xea0 (s2) */
+	bool m_increment; /* +0xf22 (s2) */
+	CWeaponExchange* m_exchange; /* +0xf30 (s2) */
+};
+
+class CWeaponExchange /* 0x1520 bytes (s2) */
+{
+public:
+	u8 m_state; /* +0x0 (s2); 0 closed, 2 the exchange, 3 the picker */
+	C2DString m_title; /* +0x4 (s2) */
+	C2DBitmap m_bitmap[3]; /* +0xa0 (s2) */
+	CWeaponPicker m_picker; /* +0x220 (s2) */
+	SlotList m_list; /* +0x1160 (s2) */
+	SelectedSlot m_selected[5]; /* +0x1198 (s2) */
+	s8 m_unknown_151c; /* +0x151c (s2) */
+	s8 m_unknown_151d; /* +0x151d (s2) */
+};
+
+/* part 2 (hud_ammo.cpp): the weapon's name, ammunition and fire mode; it has no virtual table of its own */
+class CAmmoDisplay : public C2DBitmapPoly /* 0x5b4 bytes (s2) */
+{
+public:
+	C2DBitmap m_icon; /* +0x1f0 (s2) */
+	C2D m_texts; /* +0x270 (s2) */
+	C2DString m_ammocount; /* +0x288 (s2) */
+	C2DString m_magscount; /* +0x31c (s2) */
+	C2DBitmap m_firemode[4]; /* +0x3b0 (s2) */
+	zdb::CTexHandle* m_firemodetex; /* +0x5b0 (s2) */
+};
+
+/* part 4 (hud_mpinfobox.cpp): who talks on the radio. CRadioIcon_Static and CRadioIcon_Dynamic are SOCOM 2's
+ * names of CZStaticRadioBitmap and CZDynamicRadioBitmap */
+class CWhosTalking : public C2D /* 0x380 bytes (s2) */
+{
+public:
+	CZStaticRadioBitmap m_static_icon; /* +0x20 (s2) */
+	CZDynamicRadioBitmap m_dynamic_icon; /* +0xc0 (s2) */
+	C2DBitmap m_bitmap; /* +0x150 (s2) */
+	C2DString m_name; /* +0x1d0 (s2) */
+	C2DString m_channel; /* +0x264 (s2) */
+	C2DBitmap m_box; /* +0x300 (s2) */
+};
+
+class CMPInfoBox : public C2D /* 0x710 bytes (s2) */
+{
+public:
+	CHealthBar m_health; /* +0x20 (s2) */
+	C2DBitmap m_bitmap; /* +0x1f0 (s2) */
+	C2DBitmap m_box; /* +0x270 (s2) */
+	C2DString m_name; /* +0x2f0 (s2) */
+	CWhosTalking m_whostalking; /* +0x390 (s2) */
+};
+
+/* part 4 (hud_spectatorinfo.cpp) */
+class CSpectatorInfo : public C2D /* 0x660 bytes (s2) */
+{
+public:
+	C2DBitmap m_background; /* +0x20 (s2) */
+	C2DString m_heading; /* +0xa0 (s2) */
+	C2DBitmap m_divider; /* +0x140 (s2) */
+	C2DString m_labels[4]; /* +0x1c0 (s2) */
+	C2DString m_values[4]; /* +0x410 (s2) */
+};
+
+/* part 4 (hud_lensflare.cpp) */
+class CLensFlareEntry;
+
+class CLensFlareManager /* 0x14 bytes (s2) */
+{
+public:
+	virtual ~CLensFlareManager() {} /* the table at +0xc (s2), behind the list */
+
+	std::list<CLensFlareEntry*> m_entries; /* +0x0 (s2) */
+	bool m_active; /* +0x10 (s2) */
+};
+
 /// <summary>
 /// HUD class that displays your health, squad, ammo, etc.
 /// </summary>
@@ -1031,87 +1194,99 @@ public:
 	void ReInit_Init();
 	void ReInit_Uninit();
 
-	zdb::CDynTexList m_dyntexlist; /* DWARF @0 */
+	C2DString m_retrangetext; /* +0x0 (s2), new: the range at the reticule (SetRangeText, HideText, ShowText, SetTextPos). guess: the name */
 
-	s32 m_hudrettype;
-	bool m_usehudret;
-	bool m_hudretchanged;
+	zdb::CDynTexList m_dyntexlist; /* +0x94 (s2) */ /* DWARF @0 */
 
-	zdb::CTexture* reticuletexture;
-	zdb::CTexHandle* m_firemodetex;
+	s8 m_hudrettype; /* +0xac (s2); one byte (was a word) */
+	bool m_usehudret; /* +0xad (s2) */
+	bool m_hudretchanged; /* +0xae (s2) */
 
-	f32 m_weapontopx;
-	f32 m_weapontopy;
-	f32 m_weaponbotx;
-	f32 m_weaponboty;
+	zdb::CTexture* reticuletexture; /* +0xb0 (s2) */
+	zdb::CTexHandle* m_firemodetex; /* +0xb4 (s2) */
 
-	C2DBitmap weapon;
+	f32 m_weapontopx; /* +0xb8 (s2) */
+	f32 m_weapontopy; /* +0xbc (s2) */
+	f32 m_weaponbotx; /* +0xc0 (s2) */
+	f32 m_weaponboty; /* +0xc4 (s2) */
 
-	C2DString m_firemodename;
-	C2DBitmap m_firemode;
-	CPlainBmp m_WeaponBackground;
+	C2DBitmap weapon; /* +0xd0 (s2) */
 
-	f32 m_compasstopx;
+	C2DString m_firemodename; /* +0x150 (s2) */
+	C2DBitmapPoly m_firemode; /* +0x1f0 (s2); was a C2DBitmap; never loaded, the ammo display shows the mode */
+	CPlainBmp m_WeaponBackground; /* +0x3e0 (s2) */
+
+	f32 m_compasstopx; /* +0x480 (s2); the six: no function touches them */
 	f32 m_compasstopy;
 	f32 m_compassbotx;
 	f32 m_compassboty;
 	f32 m_compasscenterx;
 	f32 m_compasscentery;
 
-	C2DFont* m_myfont;
+	C2DFont* m_myfont; /* +0x498 (s2) */
 
-	s32 m_curweapon;
-	s32 m_curseal;
+	s32 m_curweapon; /* +0x49c (s2) */
+	s32 m_curseal; /* +0x4a0 (s2) */
 
-	f32 pointpos[4][2];
-	f32 pointvel[4][2];
+	f32 pointpos[4][2]; /* +0x4a4 (s2) */
+	f32 pointvel[4][2]; /* +0x4c4 (s2) */
 
-	CHudBrightText m_ammocount;
-	CHudBrightText m_magscount;
-	C2DString m_ammotype;
-	CHudBrightText m_weaponname;
-	C2DString m_zoomleveltext;
+	CHudBrightText m_ammocount; /* +0x4e4 (s2) */
+	CHudBrightText m_magscount; /* +0x578 (s2) */
+	C2DString m_ammotype; /* +0x60c (s2) */
+	CHudBrightText m_weaponname; /* +0x6a0 (s2) */
+	C2DString m_zoomleveltext; /* +0x734 (s2) */
 
-	f32 m_messageTime;
-	C2DString m_message;
-	C2DString m_perfstats[30];
-	CWeaponSel m_weaponsel;
-	CInGameWeaponSel m_ingameweaponsel;
+	f32 m_messageTime; /* +0x7c8 (s2) */
+	C2DString m_message; /* +0x7cc (s2) */
+	C2DString m_perfstats[30]; /* +0x860 (s2) */
+	CWeaponSel m_weaponsel; /* +0x19c0 (s2) */
+	CInGameWeaponSel m_ingameweaponsel; /* +0x2680 (s2) */
+	CWeaponExchange m_weaponexchange; /* +0x37f0 (s2), new */
 
-	C2DString m_timertext;
-	C2DBitmap m_timerbackground; /* release: new member; +0x35d0 (release), after m_timertext (+0x3540); an untextured black box (SetColor 0, SetTrans 38.4, m_hasTexture cleared) behind the mission clock, placed by Init 0x3da8e0 / 0x3da940 (release), shown and hidden with the clock (On, Off, UpdateClockText); constructed by the ctor 0x3dc310, destroyed by ~CHUD 0x3dbab8 (release). name: the user's decision, row M9 */
-	C2DString m_rangetext;
+	C2DString m_timertext; /* +0x4d10 (s2) */
+	C2DBitmap m_timerbackground; /* +0x4db0 (s2) */ /* release: new member; +0x35d0 (release), after m_timertext (+0x3540); an untextured black box (SetColor 0, SetTrans 38.4, m_hasTexture cleared) behind the mission clock, placed by Init 0x3da8e0 / 0x3da940 (release), shown and hidden with the clock (On, Off, UpdateClockText); constructed by the ctor 0x3dc310, destroyed by ~CHUD 0x3dbab8 (release). name: the user's decision, row M9 */
+	C2DString m_rangetext; /* +0x4e30 (s2) */
 
-	MapCompass m_mapcompass;
-	CZNewHudMap m_newmap;
-	PoseBitmap m_poseBitmap;
-	BitmapReticule m_bitmapReticule;
-	OrdersMenu m_ordermenu;
-	CTeamNames m_teamnames;
-	CZActionBitmap m_actionbitmap;
-	CTeamMateNames m_teamMateNames;
-	CZStaticRadioBitmap m_static_radio_bitmap;
-	CZDynamicRadioBitmap m_dynamic_radio_bitmap;
-	CZPauseTest m_pausetest;
+	MapCompass m_mapcompass; /* +0x4ed0 (s2) */
+	CZNewHudMap* m_newmap; /* +0x110e0 (s2); a pointer (was the object): NULL in a network game */
+	PoseBitmap m_poseBitmap; /* +0x110f0 (s2) */
+	BitmapReticule m_bitmapReticule; /* +0x11230 (s2) */
+	CTeamNames m_teamnames; /* +0x15980 (s2) */
+	CZActionBitmap m_actionbitmap; /* +0x16890 (s2) */
+	CTeamMateNames m_teamMateNames; /* +0x16940 (s2) */
+	CMPInfoBox m_infobox; /* +0x16f10 (s2), new */
+	CSpectatorInfo m_spectatorinfo; /* +0x17620 (s2), new */
+	CZPauseTest m_pausetest; /* +0x17c80 (s2) */
 
-	C2DString m_num_connected; /* DWARF m_num_connected */
-	C2DString m_piggyback_text1;
-	C2DString m_piggyback_text2;
-	C2DString m_piggyback_text3;
-	CLetterBox m_letterbox;
-	CFader m_bmpFade;
+	C2DString m_num_connected; /* +0x19040 (s2) */ /* DWARF m_num_connected */
+	C2DString m_piggyback_text[6]; /* +0x190d4 (s2); six (were three members) */
+	f32 m_piggyback_time; /* +0x1944c (s2), new: since the texts were set; -1: faded out. guess: this name and the next two */
+	CZSealBody* m_piggyback_seal; /* +0x19450 (s2), new: the camera's seal then */
+	s32 m_piggyback_cam; /* +0x19454 (s2), new: the spectator camera then, -1 none */
+	CLetterBox m_letterbox; /* +0x19460 (s2) */
+	CFader m_bmpFade; /* +0x19590 (s2) */
 
-	CFlashFXVector m_FlashFXVector; /* DWARF @0x14450 */
-	CLensFlareSaturate m_LensFlareFade;
+	CFlashFXVector m_FlashFXVector; /* +0x19630 (s2) */ /* DWARF @0x14450 */
 
-	CZHudMissionCams m_missioncams;
+	CZHudMissionCams m_missioncams; /* +0x1963c (s2) */
+	CLensFlareManager m_lensflares; /* +0x199dc (s2), new */
 
-	C2D m_phase[3];
+	C2D m_phase[3]; /* +0x199f0 (s2) */
 
-	HUD_MODE m_hudmode;
+	HUD_MODE m_hudmode; /* +0x19a38 (s2) */
 
-	bool m_ison;
-	f32 m_nvg_noise; /* +0x152e4 (s2), new: the noise in the night vision's picture, 0 to 128 (NVGNoiseTick writes it). interim (Apps/FTS): nothing draws it yet. guess: the name */
+	bool m_visible : 1; /* +0x19a39 (s2) bit 0, new: DrawPhase draws; Init sets it, the scripts' HUD_ON and HUD_OFF switch it. guess: the name */
+	bool m_ison : 1; /* +0x19a39 (s2) bit 1 */
+
+	CAmmoDisplay m_ammodisplay; /* +0x19a40 (s2), new; the class 0x1a000 bytes */
+
+	/* interim: what SOCOM 2's HUD does not hold any more; it goes with the part named */
+	C2DBitmap m_firemode_icon; /* interim (part 2): SOCOM 1's m_firemode, until m_ammodisplay shows the mode */
+	OrdersMenu m_ordermenu; /* interim (part 3): theOrdersMenu in SOCOM 2 */
+	CZStaticRadioBitmap m_static_radio_bitmap; /* interim (part 4): in m_infobox in SOCOM 2 */
+	CZDynamicRadioBitmap m_dynamic_radio_bitmap; /* interim (part 4): in m_infobox in SOCOM 2 */
+	CLensFlareSaturate m_LensFlareFade; /* interim (part 4): m_lensflares in SOCOM 2 */
 	/* @socom-skeleton decl 4CHUD */
 public:
 	static void HudText_to_upper(char *);
@@ -1136,7 +1311,18 @@ public:
 	/* @socom-skeleton end 4CHUD */
 	void UpdateClockText(); /* new in the release: 0x3d6e70 (release), hud_main.cpp. name: the user's decision (name sheet row 233) */
 	void UpdateZoomText(); /* new in the release: 0x3d79c0 (release), hud_main.cpp. name: the user's decision (name sheet row 5) */
+	/* SOCOM 2: new, hud_main.cpp */
+	void SetRangeText(const char* text); /* 0x4b9ea0 (s2) */
+	void UpdateSpectatorText(MENU_STATE menustate); /* 0x4bc320 (s2) */
+	void UpdateKilledByText(MENU_STATE menustate); /* 0x4bc590 (s2) */
+	void UpdateGhostText(MENU_STATE menustate); /* 0x4bc970 (s2) */
+	void UpdateGhostTeammatesText(MENU_STATE menustate); /* 0x4bcfb0 (s2) */
 };
+
+/* SOCOM 2: new, hud_main.cpp; for BitmapReticule::ChangeReticule (part 2). guess: what they take */
+void HideText(C2DString* text); /* 0x4b9e30 (s2) */
+void ShowText(C2DString* text); /* 0x4b9e70 (s2) */
+void SetTextPos(C2DString* text, f32 x, f32 y); /* 0x4b9e80 (s2) */
 
 /* new in the release (hud_main.cpp): the "HelpWindowsEnabled" valve that the pause menu toggles
    and the help popups test (0x3dcf50, 0x3dcfc0 (release)). The names: the user's decision (name sheet 2 rows
@@ -1166,20 +1352,20 @@ class CCompassAnchor
 {
 public:
 	/* DWARF CCompassAnchor (24 bytes, main.cpp CU); port: declared for CZSealBody::PostTick 0x255080 */
-	u32 m_enabled : 1;
+	u32 m_enabled : 1; /* +0x0 (s2) bit 0 */
 	u32 m_arrow_enabled : 1;
 	u32 m_name_enabled : 1;
 	u32 m_echo : 1;
 	u32 m_type : 16;
 	u32 m_setup : 1; /* release: new member, bit 20; CZSealBody::CreateHostageAnchor switches a fresh escortee anchor's icon and arrow off outside a network game once and sets it (0x2518c4 .. 0x251938 (release)); CCompass::CreateAnchor clears it (0x252810 (release)). name: the user's decision, row M11 */
 	u32 m_unused : 10; /* release: was 12 bits (20..31); CreateAnchor clears bits 21..30 (0x2528c0 (release)), bit 31 is never written */
-	CPnt3D m_posW; /* +0x4 */
-	char* m_name; /* +0x10 */
-	CAiMapLoc* m_aiMapLoc; /* +0x14 */
+	CPnt3D m_posW; /* +0x4 (s2) */
+	char* m_name; /* +0x10 (s2) */
+	CAiMapLoc* m_aiMapLoc; /* +0x14 (s2) */
 	/* (in the release the anchor is 44 bytes: CCompass::CreateAnchor's operator new, 0x2527f8 (release); it was 24) */
-	s32 m_cur_color; /* release: new member at +0x18; -1 (none) from CreateAnchor (0x2528f8 (release)); GetCurrentColor reads it (0x252a10 (release)). name: the user's decision, row M12 */
-	s32 m_last_color; /* release: new member at +0x1c; -1 from CreateAnchor; GetCurrentColor notes the point it returned (0x252a2c (release)). name: the user's decision, row M13 */
-	std::vector<CPnt3D> m_colors; /* release: new member at +0x20 (MSL vector: size +0x24, data +0x28); constructed by CreateAnchor, destroyed by DeleteAnchor (0x252808, 0x2527a0 (release)), filled by AddColor (0x252aa0 (release)). name: the user's decision, row M14 */
+	s32 m_cur_color; /* +0x18 (s2) */ /* release: new member at +0x18; -1 (none) from CreateAnchor (0x2528f8 (release)); GetCurrentColor reads it (0x252a10 (release)). name: the user's decision, row M12 */
+	s32 m_last_color; /* +0x1c (s2) */ /* release: new member at +0x1c; -1 from CreateAnchor; GetCurrentColor notes the point it returned (0x252a2c (release)). name: the user's decision, row M13 */
+	std::vector<CPnt3D> m_colors; /* +0x20 (s2) */ /* release: new member at +0x20 (MSL vector: size +0x24, data +0x28); constructed by CreateAnchor, destroyed by DeleteAnchor (0x252808, 0x2527a0 (release)), filled by AddColor (0x252aa0 (release)). name: the user's decision, row M14 */
 
 	bool GetCurrentColor(CPnt3D *out); /* release: new (0x252a10 (release)), seal.cpp; name: the user's decision, row 331 */
 	int AddColor(const CPnt3D &color) /* release: new (0x252aa0 (release)), seal.cpp; name: the user's decision, row 332 */
@@ -1203,12 +1389,12 @@ public:
 class nav_package
 {
 public:
-	s32 m_dist;
-	CCompassAnchor* m_this_anchor;
-	CHudCompassAnchor* m_hud_anchor;
-	CHudCompassAnchor* m_hud_arrow;
-	bool m_show_arrow;
-	bool m_override_showme;
+	s32 m_dist; /* +0x0 (s2) */
+	CCompassAnchor* m_this_anchor; /* +0x4 (s2) */
+	CHudCompassAnchor* m_hud_anchor; /* +0x8 (s2) */
+	CHudCompassAnchor* m_hud_arrow; /* +0xc (s2) */
+	bool m_show_arrow; /* +0x10 (s2) */
+	bool m_override_showme; /* +0x11 (s2) */
 };
 /* port: DWARF enumeration_type Selection (die 0x23bfcd, byte_size 1), element_list values 0-5.
    release: the help windows line is new at 3 and the later values one further (the dispatch of
@@ -1291,6 +1477,7 @@ public:
 class CZMapItem
 {
 public:
+	/* s2_proto 0x4c9f10: deviating; compiler only; the table stored in a delay slot */
 	virtual ~CZMapItem() {}
 	virtual bool Tick(CZNewHudMap* map, f32 dT) { return false; }
 	virtual void Draw(zdb::CCamera* camera) {}
@@ -1307,12 +1494,12 @@ public:
 	virtual void Draw(zdb::CCamera *);
 	CZClaymoreMapItem(CZSealBody *, CZProjectile *);
 	/* DWARF members (576 bytes) */
-	CZSealBody* m_owner;             /* +0x4 */
-	CZProjectile* m_projectile;      /* +0x8 */
-	C2DBitmapPoly m_graphic;         /* +0x10 */
-	C2DTriFan m_clippedgraphic;      /* +0x200 */
-	bool m_wasdetonated;             /* +0x22c */
-	f32 m_size;                      /* +0x230: the icon's half size on the map (grows after the blast) */
+	CZSealBody* m_owner; /* +0x4 (s2) */
+	CZProjectile* m_projectile; /* +0x8 (s2) */
+	C2DBitmapPoly m_graphic; /* +0x10 (s2) */
+	C2DTriFan m_clippedgraphic; /* +0x200 (s2) */
+	bool m_wasdetonated; /* +0x228 (s2) */
+	f32 m_size; /* +0x22c (s2): the icon's half size on the map (grows after the blast) */
 	static float m_U0;
 	static float m_U1;
 	static float m_V0;
@@ -1336,20 +1523,25 @@ public:
 	virtual void Clip(CZNewHudMap *);
 	CZLineMap();
 	/* DWARF members (68464 bytes) */
-	CPnt3D m_pointA;                 /* +0x4 */
-	CPnt3D m_pointB;                 /* +0x10 */
-	CAiMap* m_map;                   /* +0x1c */
-	CZNewHudMap* m_hudmap;           /* +0x20 */
-	C2DLine m_linelist[500];         /* +0x30 */ /* release: retyped; 500 lines (were 400): the constructor builds 500 (0x3eabc8 (release)), LineTo, Draw and Clip test 500; every later member 16000 bytes further (m_lastline +0x138b0, m_stringlist +0x138b4, m_vecTriangles +0x14a38, m_linetex +0x14a60); 84592 bytes (was 68464) */
-	u32 m_lastline;                  /* +0xfa30 */
-	C2DString m_stringlist[32];      /* +0xfa34 */
-	u32 m_laststring;                /* +0x10b34 */
-	std::vector<C2DPoly*> m_vecTriangles;            /* +0x10b38: the polygon fan triangles (SetupPolygon news C2DPolys, kept and reused) */
-	s32 m_iNumActiveTriangles;                       /* +0x10b44 */
-	std::vector<C2DWidePolyline*> m_vecWideLines;    /* +0x10b48: the wide lines of this tick (TickLine) */
-	std::vector<CPlainBmp*> m_vecBitmaps;            /* +0x10b54: the anchor icons TickAnchors makes each tick */
-	zdb::CTexture* m_linetex;                        /* +0x10b60: FOV.tif (CZNewHudMap::InitMap) */
+	CPnt3D m_pointA; /* +0x4 (s2) */
+	CPnt3D m_pointB; /* +0x10 (s2) */
+	CAiMap* m_map; /* +0x1c (s2) */
+	CZNewHudMap* m_hudmap; /* +0x20 (s2) */
+	C2DLine m_linelist[500]; /* +0x30 (s2) */ /* release: retyped; 500 lines (were 400): the constructor builds 500 (0x3eabc8 (release)), LineTo, Draw and Clip test 500; every later member 16000 bytes further (m_lastline +0x138b0, m_stringlist +0x138b4, m_vecTriangles +0x14a38, m_linetex +0x14a60); 84592 bytes (was 68464) */
+	u32 m_lastline; /* +0x138b0 (s2) */
+	C2DString m_stringlist[32]; /* +0x138b4 (s2) */
+	u32 m_laststring; /* +0x14b34 (s2) */
+	std::vector<C2DPoly*> m_vecTriangles; /* +0x14b38 (s2): the polygon fan triangles (SetupPolygon news C2DPolys, kept and reused) */
+	s32 m_iNumActiveTriangles; /* +0x14b44 (s2) */
+	std::vector<C2DWidePolyline*> m_vecWideLines; /* +0x14b48 (s2): the wide lines of this tick (TickLine) */
+	std::vector<CPlainBmp*> m_vecBitmaps; /* +0x14b54 (s2): the anchor icons TickAnchors makes each tick */
+	zdb::CTexture* m_linetex; /* +0x14b60 (s2): FOV.tif (CZNewHudMap::InitMap) */
 	C2DLine * LineTo(const CPnt3D *);
+	C2DLine* LineTo(const CAiMapLoc& loc); /* SOCOM 2: new, as the next four */
+	void MoveTo(const CAiMapLoc& loc);
+	bool GetCellDrawPos(CPnt3D* pos, const CAiMapLoc& loc);
+	CPnt3D WorldToDraw(const CPnt3D& world);
+	void TickPolyline(const CAiMap::line& line, const LINE_DATA& data);
 	void SetupPolygon(const CAiMap::line &, float, bool);
 	void TickAnchors(float);
 	void TickLine(const CAiMap::line &, float, bool);
@@ -1373,11 +1565,11 @@ public:
 	virtual void Draw(zdb::CCamera *);
 	CZMPBombMapItem(zdb::CNode *);
 	/* DWARF members (576 bytes) */
-	C2DBitmapPoly m_graphic;         /* +0x10 */
-	C2DTriFan m_clippedgraphic;      /* +0x200 */
-	bool m_wasdetonated;             /* +0x22c */
-	f32 m_size;                      /* +0x230 */
-	zdb::CNode* m_node;              /* +0x234: the bomb pickup's node */
+	C2DBitmapPoly m_graphic; /* +0x10 (s2) */
+	C2DTriFan m_clippedgraphic; /* +0x200 (s2) */
+	bool m_wasdetonated; /* +0x228 (s2) */
+	f32 m_size; /* +0x22c (s2) */
+	zdb::CNode* m_node; /* +0x230 (s2): the bomb pickup's node */
 	static float m_U0;
 	static float m_U1;
 	static float m_V0;
@@ -1403,19 +1595,19 @@ public:
 	static void UnInitStaticItems();
 	CZPlayerMapItem(CEntity *);
 	/* DWARF members (1376 bytes) */
-	CEntity* m_entity;               /* +0x4 */
-	C2DBitmapPoly m_blip;            /* +0x10 */
-	C2DBitmapPoly m_cone;            /* +0x200 */
-	C2DTriFan m_clippedblip[2];      /* +0x3f0 */
-	C2DTriFan m_clippedcone[2];      /* +0x448 */
-	bool m_wasalive;                 /* +0x4a0 */
-	zdb::CTexture* m_myconetex;      /* +0x4a4 */
-	zdb::CTexture* m_mybliptex;      /* +0x4a8 */
-	CPnt3D m_oldrot;                 /* +0x4ac: the last look direction (kept while hidden) */
-	CPnt3D m_oldpos;                 /* +0x4b8 */
-	f32 m_fadeval;                   /* +0x4c4 */
-	bool m_fadein;                   /* +0x4c8 */
-	C2DString m_namestring;          /* +0x4cc */
+	CEntity* m_entity; /* +0x4 (s2) */
+	C2DBitmapPoly m_blip; /* +0x10 (s2) */
+	C2DBitmapPoly m_cone; /* +0x200 (s2) */
+	C2DTriFan m_clippedblip[2]; /* +0x3f0 (s2) */
+	C2DTriFan m_clippedcone[2]; /* +0x440 (s2) */
+	bool m_wasalive; /* +0x490 (s2) */
+	zdb::CTexture* m_myconetex; /* +0x494 (s2) */
+	zdb::CTexture* m_mybliptex; /* +0x498 (s2) */
+	CPnt3D m_oldrot; /* +0x49c (s2): the last look direction (kept while hidden) */
+	CPnt3D m_oldpos; /* +0x4a8 (s2) */
+	f32 m_fadeval; /* +0x4b4 (s2) */
+	bool m_fadein; /* +0x4b8 (s2) */
+	C2DString m_namestring; /* +0x4bc (s2) */
 	static void DrawAlphaBravo(zdb::CCamera *);
 	unsigned int GetBlipID(CZSealBody *);
 	void TickSealCone(CZNewHudMap *);

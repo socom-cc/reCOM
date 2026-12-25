@@ -1646,16 +1646,15 @@ void CSealCtrlAi::InitAiBrain()
 #endif
 
 		/* 0x274c50 .. 0x274c98 (release): new; Hutchins' fire team gets the "ABLE" compass
-		 * anchor (8), Bailey's and Dimone's "BRAVO" (9). Interim (Apps/FTS, zFTS): 10 and 11 in SOCOM 2 (0x2b09f0,
-		 * 0x2b0a08 (s2)); all numbers of the compass marks from 8 on move together */
+		 * anchor (10; 8 before SOCOM 2, 0x2b09f0 (s2)), Bailey's and Dimone's "BRAVO" (11; 9 before, 0x2b0a08 (s2)) */
 		switch (m_handle)
 		{
 		case 3:
 		case 2:
-			seal->CreateHostageAnchor(9, NULL); /* 0x274c98 (release) */
+			seal->CreateHostageAnchor(11, NULL); /* 0x274c98 (release) */
 			break;
 		case 1:
-			seal->CreateHostageAnchor(8, NULL); /* 0x274c84 (release) */
+			seal->CreateHostageAnchor(10, NULL); /* 0x274c84 (release) */
 			break;
 		}
 

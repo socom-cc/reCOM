@@ -6438,13 +6438,13 @@ void CZSealBody::SetHostageAnchorColors(CCompassAnchor *anchor)
 }
 
 /* release 0x2517a0: new; name: the user's decision (sheet 2 row 223); the strings "ABLE" 0x468ca0 and "BRAVO" 0x468ca8 (release, new) */
-/* s2_proto 0x2887f0: deviating; the types 10 "ABLE" and 11 "BRAVO" (interim here still 8 and 9: the numbers are the compass' images, Apps' and zFTS's, which shift all types from 8 on by two); no escortee anchor for a terrorist in an escort game; the colours are SetHostageAnchorColors' */
+/* s2_proto 0x2887f0: deviating; the types 10 "ABLE" and 11 "BRAVO" (the numbers are the compass' images, all types from 8 on two higher); no escortee anchor for a terrorist in an escort game; the colours are SetHostageAnchorColors' */
 CCompassAnchor * CZSealBody::CreateHostageAnchor(int type, const char *name)
 {
 	/* the seal's compass anchor of the given type, made once (NULL when it has one): type 4
 	 * an escortee ("ESCORTEE") at the seal with four colours (its compass icon's, picked by the
 	 * follow state in PrePostTick), switched off (icon and
-	 * arrow) outside a network game the first time; 8 "ABLE" and 9 "BRAVO" (SOCOM 2: 10 and 11) at the origin;
+	 * arrow) outside a network game the first time; 10 "ABLE" and 11 "BRAVO" (8 and 9 before SOCOM 2) at the origin;
 	 * other types none. A name replaces the anchor's; the type is stored and the anchor kept
 	 * in m_hostage_anchor. Replaces CompassAnchor_Hostage (removed). */
 	CCompassAnchor *anchor = NULL;
@@ -6452,11 +6452,11 @@ CCompassAnchor * CZSealBody::CreateHostageAnchor(int type, const char *name)
 	if (m_hostage_anchor != NULL)
 		return NULL;
 
-	if (type == 9)
+	if (type == 11)
 	{
 		anchor = CCompass::CreateAnchor(CPnt3D::zero, "BRAVO");
 	}
-	else if (type == 8)
+	else if (type == 10)
 	{
 		anchor = CCompass::CreateAnchor(CPnt3D::zero, "ABLE");
 	}
@@ -6545,8 +6545,7 @@ void CZSealBody::TickHostileAnchor()
 			if (m_hostile_anchor == NULL)
 			{
 				m_hostile_anchor = CCompass::CreateAnchor(enemy->m_posW, "HOSTILE ACQUIRED");
-				m_hostile_anchor->m_type = 0; /* interim: SOCOM 2 has 9 here; our compass (Apps) knows that number as "BRAVO" */
-				m_hostile_anchor->m_enabled = false; /* interim: so not shown until it has the image; not in SOCOM 2 */
+				m_hostile_anchor->m_type = 9;
 			}
 			else
 			{

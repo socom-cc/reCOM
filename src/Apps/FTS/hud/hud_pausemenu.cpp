@@ -160,8 +160,8 @@ void CZPauseTest::OpenPauseMenu()
 	On();
 	theHUD->m_letterbox.AddLetterbox();
 
-	if (theHUD->m_newmap.m_isFullScreen)
-		theHUD->m_newmap.SwitchToCompassMap();
+	if (theHUD->m_newmap != NULL && theHUD->m_newmap->m_isFullScreen)
+		theHUD->m_newmap->SwitchToCompassMap();
 
 	theHUD->Off();
 	m_background.On();

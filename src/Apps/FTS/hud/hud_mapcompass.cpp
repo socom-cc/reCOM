@@ -61,26 +61,37 @@
 #include "gamez/zUtil/util_stable.h"
 #include "hud.h"
 /* @socom-skeleton end include */
+#include "gamez/zFTS/zfts.h" /* theMission, CZSealState (Tick) */
+#include "gamez/zNetwork/znet.h" /* theNetwork, theVoice (Tick) */
 
 /* @socom-skeleton stub g_anchor_faderate */
+/* s2_proto: removed; (0x48d068) not paired in the data map, but the same object: 0x558c70 (s2), a word that no row of the data map has */
 static float g_anchor_faderate = 250.0f;
 
 /* @socom-skeleton stub g_anchor_fademin */
+/* s2_proto: removed; not paired in the data map, but the same object: 0x558c74 (s2) */
+/* s2_proto 0x558c74: new; the same object */
 static float g_anchor_fademin = 64.0f;
 
 /* @socom-skeleton stub g_anchor_fademax */
 static float g_anchor_fademax = 128.0f;
 
 /* @socom-skeleton stub center_pt */
-static PNT2D center_pt = {560.0f, 90.0f};
+/* s2_proto 0x558c80: deviating; the same values (560, 90), only the size in the map is open */
+static PNT2D center_pt = {560.0f, 90.0f}; /* 0x558c80 (s2) */
 
 /* @socom-skeleton stub scalar_def */
-static float scalar_def = 2.0f;
+/* s2_proto: removed; (0x48d080) not paired in the data map, but the same object: 0x558c88 (s2), a word that no row of the data map has */
+static float scalar_def = 2.0f; /* 0x558c88 (s2); written by Tick, read by nothing */
 
 /* @socom-skeleton stub g_anchor_trans */
+/* s2_proto: removed; not paired in the data map, but the same object: 0x559ef4 (s2) */
+/* s2_proto 0x559ef4: new; the same object */
 static float g_anchor_trans;
 
 /* @socom-skeleton stub g_anchor_fading */
+/* s2_proto: removed; not paired in the data map, but the same object: 0x559ef8 (s2) */
+/* s2_proto 0x559ef8: new; the same object */
 static unsigned char g_anchor_fading;
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
@@ -91,48 +102,53 @@ std::vector<nav_package> navpoint_vec;
 
 /* @socom-skeleton stub InitHUD_Compass__10MapCompassFPQ23zdb6CWorld */
 /* release 0x3ec5e0: deviating; 34 anchor types: the new type 8 is ABLE ("ret_able.tif" 0x47cad8, the colour 32,62,62), BRAVO moves to 9, the nav points to 10..33 (green from 10); every anchor and arrow icon gets the UVs -0.01, -0.01, 1.02, 1.02 (C2DBitmapPoly::SetUV, 0x3ecadc, 0x3ecb5c (release)) */
+/* s2_proto 0x4d2ca0: deviating; 36 types: new 8 "hud_talk.tif" (who is talking) and 9 "small_compass.tif" (the hostile mark; the bomb's picture if it is missing), ABLE 10, BRAVO 11, the letters 12 to 35; at the end the anchors become children of the quad and the quad an element of the HUD's */
 void MapCompass::InitHUD_Compass(zdb::CWorld *)
 {
 	/* 0x3cc220: the anchor icons per anchor type (0 triangle, 1 bomb, 2/3 base,
-	 * 4 hostage, 5 extraction, 6/7 objective, 8 bravo, 9-32 nav 1-24) and their colours
-	 * (9-32 green 32,62,32); every anchor and arrow slot takes the type-0 icon and size,
+	 * 4 hostage, 5 extraction, 6/7 objective, 8 who is talking, 9 hostile, 10 able, 11 bravo,
+	 * 12-35 nav 1-24) and their colours (12-35 green 32,62,32); every anchor and arrow slot takes the type-0 icon and size,
 	 * and with a texture both become children of m_anchor_head (arrows coloured as 0) */
-	static const char* const images[34] =
+	static const char* const images[COMPASS_ANCHOR_MAX] =
 	{
 		"ret_triangle.tif", "ret_bomb.tif", "ret_base.tif", "ret_base.tif", "ret_hostage.tif",
-		"ret_extraction.tif", "ret_objective.tif", "ret_objective.tif", "ret_able.tif" /* release: new */, "ret_bravo.tif",
+		"ret_extraction.tif", "ret_objective.tif", "ret_objective.tif", "hud_talk.tif", "small_compass.tif" /* SOCOM 2: new */, "ret_able.tif" /* release: new */, "ret_bravo.tif",
 		"ret_nav_01.tif", "ret_nav_02.tif", "ret_nav_03.tif", "ret_nav_04.tif", "ret_nav_05.tif",
 		"ret_nav_06.tif", "ret_nav_07.tif", "ret_nav_08.tif", "ret_nav_09.tif", "ret_nav_10.tif",
 		"ret_nav_11.tif", "ret_nav_12.tif", "ret_nav_13.tif", "ret_nav_14.tif", "ret_nav_15.tif",
 		"ret_nav_16.tif", "ret_nav_17.tif", "ret_nav_18.tif", "ret_nav_19.tif", "ret_nav_20.tif",
 		"ret_nav_21.tif", "ret_nav_22.tif", "ret_nav_23.tif", "ret_nav_24.tif",
 	};
-	static const f32 colours[10][3] =
+	static const f32 colours[12][3] =
 	{
 		{ 86.0f, 63.0f, 27.0f }, { 62.0f, 62.0f, 32.0f }, { 40.0f, 62.0f, 36.0f },
 		{ 62.0f, 37.0f, 36.0f }, { 62.0f, 49.0f, 36.0f }, { 36.0f, 40.0f, 62.0f },
-		{ 76.0f, 70.0f, 32.0f }, { 70.0f, 76.0f, 76.0f }, { 32.0f, 62.0f, 62.0f } /* release: ABLE */,
+		{ 76.0f, 70.0f, 32.0f }, { 70.0f, 76.0f, 76.0f }, { 32.0f, 62.0f, 62.0f },
+		{ 64.0f, 12.0f, 12.0f }, { 32.0f, 62.0f, 62.0f } /* release: ABLE */,
 		{ 32.0f, 62.0f, 62.0f },
 	};
 
-	for (int i = 0; i < 34; i++)
+	for (int i = 0; i < COMPASS_ANCHOR_MAX; i++)
 		m_anchor_img[i] = zdb::CAssetMgr::m_assets.GetTexHandle(images[i]);
 
-	for (int i = 0; i < 10; i++)
+	if (m_anchor_img[COMPASS_ANCHOR_HOSTILE] == NULL) /* SOCOM 2: new */
+		m_anchor_img[COMPASS_ANCHOR_HOSTILE] = m_anchor_img[1];
+
+	for (int i = 0; i < COMPASS_ANCHOR_NAVPOINT_A; i++)
 	{
 		m_anchor_clr[i].x = colours[i][0];
 		m_anchor_clr[i].y = colours[i][1];
 		m_anchor_clr[i].z = colours[i][2];
 	}
 
-	for (int i = 10; i < 34; i++)
+	for (int i = COMPASS_ANCHOR_NAVPOINT_A; i < COMPASS_ANCHOR_MAX; i++)
 	{
 		m_anchor_clr[i].x = 32.0f;
 		m_anchor_clr[i].y = 62.0f;
 		m_anchor_clr[i].z = 32.0f;
 	}
 
-	for (u32 i = 0; i < 34; i++)
+	for (u32 i = 0; i < COMPASS_ANCHOR_MAX; i++)
 	{
 		CHudCompassAnchor& anchor = m_compass_anchors[i];
 		CHudCompassAnchor& arrow = m_compass_arrows[i];
@@ -145,7 +161,7 @@ void MapCompass::InitHUD_Compass(zdb::CWorld *)
 			anchor.m_height = (f32)anchor.m_texture->m_height;
 		}
 
-		anchor.m_icon.SetUV(-0.01f, -0.01f, 1.02f, 1.02f); /* release: new */
+		anchor.m_icon.SetUV(-0.01f /* 0x3c23d70a */, -0.01f /* 0x3c23d70a */, 1.02f /* 0x3f828f5c */, 1.02f /* 0x3f828f5c */); /* release: new */
 		arrow.m_texture = m_anchor_img[0] != NULL ? m_anchor_img[0]->m_texture : NULL;
 
 		if (arrow.m_texture != NULL)
@@ -154,7 +170,7 @@ void MapCompass::InitHUD_Compass(zdb::CWorld *)
 			arrow.m_height = (f32)arrow.m_texture->m_height;
 		}
 
-		arrow.m_icon.SetUV(-0.01f, -0.01f, 1.02f, 1.02f); /* release: new */
+		arrow.m_icon.SetUV(-0.01f /* 0x3c23d70a */, -0.01f /* 0x3c23d70a */, 1.02f /* 0x3f828f5c */, 1.02f /* 0x3f828f5c */); /* release: new */
 
 		zdb::CTexture* texture = anchor.m_texture;
 
@@ -167,10 +183,15 @@ void MapCompass::InitHUD_Compass(zdb::CWorld *)
 			m_anchor_head.push_back(&arrow.m_icon);
 		}
 	}
+
+	/* SOCOM 2: new; the compass is drawn with the HUD's other elements */
+	m_poly.push_back(&m_anchor_head);
+	theHUD->Add2D(&m_poly, -1, true);
 }
 
 /* @socom-skeleton stub __ct__10MapCompassFv */
 /* release 0x3ec3c0: deviating; source unchanged; 34 anchors and arrows built (were 33), the members after the arrays moved */
+/* s2_proto 0x4d2ba0: deviating; 36 anchors and arrows; the members moved */
 MapCompass::MapCompass()
 {
 	/* 0x3cc000: the members construct; then room for 48 nav packages in navpoint_vec */
@@ -189,6 +210,7 @@ MapCompass::MapCompass()
 
 /* @socom-skeleton stub __dt__10MapCompassFv */
 /* release 0x3ec140: deviating; source unchanged; 34 anchors and arrows destroyed, the members moved */
+/* s2_proto 0x4d2930: deviating; compiler only; 36 anchors and arrows */
 MapCompass::~MapCompass()
 {
 	/* 0x3cbd80: the nav packages' storage released (cleared, then swapped with an empty
@@ -206,15 +228,32 @@ void MapCompass::SetScale(float scale)
 
 /* @socom-skeleton stub On__10MapCompassFv */
 /* release 0x3ec0f0: deviating; source unchanged; m_poly and m_anchor_head 16 bytes further */
+/* s2_proto 0x4d2850: deviating; only for the own, living player in one of the first two views; off for another seal, a dead one and any other zoom state */
 void MapCompass::On()
 {
 	/* 0x3cbd30 */
+	CZSealBody* seal = theHUD->GetHUDOwner();
+
+	if (seal != NULL)
+	{
+		bool own = seal == ftsGetPlayer();
+		bool zoomed = !((s32)seal->m_zoomstate < (s32)ZOOMSTATE::ZOOMSTATE_1STPERSON_2);
+
+		if (!seal->m_isAlive || zoomed || !own)
+		{
+			m_poly.Off();
+			m_anchor_head.Off();
+			return;
+		}
+	}
+
 	m_poly.On();
 	m_anchor_head.On();
 }
 
 /* @socom-skeleton stub Off__10MapCompassFv */
 /* release 0x3ec0b0: deviating; source unchanged; m_poly and m_anchor_head 16 bytes further */
+/* s2_proto 0x4d2810: deviating; compiler only; the members moved */
 void MapCompass::Off()
 {
 	/* 0x3cbcf0 */
@@ -224,13 +263,14 @@ void MapCompass::Off()
 
 /* @socom-skeleton stub SetPos__10MapCompassFffff */
 /* release 0x3ec020: deviating; source unchanged; the members after the anchor arrays 16 bytes further */
+/* s2_proto 0x4d2760: deviating; the rectangle in the picture's units (C2D::m_fXPixel, m_fYPixel) */
 void MapCompass::SetPos(float topx, float topy, float botx, float boty)
 {
 	/* 0x3cbc60: the compass quad over the rectangle, its height scaled about the centre */
-	m_compasstopx = topx;
-	m_compasstopy = topy;
-	m_compassbotx = botx;
-	m_compassboty = boty;
+	m_compasstopx = topx * C2D::m_fXPixel;
+	m_compasstopy = topy * C2D::m_fYPixel;
+	m_compassbotx = botx * C2D::m_fXPixel;
+	m_compassboty = boty * C2D::m_fYPixel;
 	m_compasscenterx = (m_compasstopx + m_compassbotx) / 2.0f;
 	m_compasscentery = (m_compasstopy + m_compassboty) / 2.0f;
 
@@ -241,6 +281,7 @@ void MapCompass::SetPos(float topx, float topy, float botx, float boty)
 
 /* @socom-skeleton stub SetTexture__10MapCompassFPQ23zdb8CTexture */
 /* release 0x3ebfe0: deviating; source unchanged; m_tex_width / m_tex_height 16 bytes further */
+/* s2_proto 0x4d2720: deviating; compiler only; the members moved */
 void MapCompass::SetTexture(zdb::CTexture *texture)
 {
 	/* 0x3cbc20 */
@@ -251,6 +292,7 @@ void MapCompass::SetTexture(zdb::CTexture *texture)
 
 /* @socom-skeleton stub SetTrans__10MapCompassFf */
 /* release 0x3ebfc0: deviating; source unchanged; m_poly 16 bytes further, its SetTrans one slot further */
+/* s2_proto 0x4d2700: deviating; compiler only; m_poly moved, another slot of the table */
 void MapCompass::SetTrans(float trans)
 {
 	/* 0x3cbc00: tail call to the quad's virtual SetTrans */
@@ -259,41 +301,49 @@ void MapCompass::SetTrans(float trans)
 
 /* @socom-skeleton stub Draw__10MapCompassFPQ23zdb7CCamera */
 /* release 0x3ebf50: deviating; source unchanged; m_poly and m_anchor_head 16 bytes further */
-void MapCompass::Draw(zdb::CCamera *camera)
+/* s2_proto 0x4d26f0: deviating; empty: the quad with the anchors under it is an element of the HUD's (InitHUD_Compass) */
+void MapCompass::Draw(zdb::CCamera *)
 {
-	/* 0x3cbb90: with the HUD on, the compass quad then the anchors (virtual Draw) */
-	if (theHUD->IsOn())
-	{
-		m_poly.Draw(camera);
-		m_anchor_head.Draw(camera);
-	}
 }
 
 /* @socom-skeleton stub Tick__10MapCompassFP10CZSealBody */
 /* release 0x3eb4c0: deviating; 34 anchors and types (ABLE 8, BRAVO 9, nav points 10..33: the nav and dim tests start at 10, ABLE and BRAVO are never hidden by distance); a disabled anchor (m_enabled clear) is switched off and skipped like a NULL one; a far nav point (10..33) keeps its arrow (no skip after the distance test); an anchor with its own current colour takes it (CCompassAnchor::GetCurrentColor 0x252a10 (release), zSeal; the call at 0x3ebaec (release)), else its type's colour */
-void MapCompass::Tick(CZSealBody *seal)
+/* s2_proto 0x4d1b20: deviating; the time step in place of the body, which is the camera's (CHUD::GetHUDOwner); every icon and arrow is switched off first; 36 types; the anchor "WhoIsTalking" goes to the speaker on the own channel; in a network game every type but 0, 8, 9 and the letters shows at any distance; the distances are plain statics */
+void MapCompass::Tick(float dT)
 {
 	/* 0x3cb160: the compass quad turns with the seal's heading (its node's z axis on the
-	 * ground plane) about center_pt; each of the 33 CZSealBody::m_compass anchors becomes
+	 * ground plane) about center_pt; each of the 36 CZSealBody::m_compass anchors becomes
 	 * an icon on the compass ring in its direction (inside the ring when nearer than 150,
-	 * off beyond 900 except bases/objectives/bravo), with an arrow; of the nav points
-	 * (types 9-32) only the nearest by AI-map distance stays shown */
+	 * off beyond 900 except bases/objectives/able/bravo), with an arrow; of the nav points
+	 * (the letters) only the nearest by AI-map distance stays shown */
+	/* SOCOM 2: set in the data, without the guards of the release */
 	/* @socom-skeleton stub dist_reject$2621 */
+	/* s2_proto: removed; not paired in the data map, but the same object: 0x558c8c (s2) */
+	/* s2_proto 0x558c8c: new; the same object */
 	static float dist_reject = 900.0f;
 	/* @socom-skeleton stub anchor_dist_scalar_outside$2639 */
+	/* s2_proto: removed; not paired in the data map, but the same object: 0x558c90 (s2) */
+	/* s2_proto 0x558c90: new; the same object */
 	static float anchor_dist_scalar_outside = 65.0f;
 	/* @socom-skeleton stub anchor_dist_scalar_inside$2642 */
+	/* s2_proto: removed; not paired in the data map, but the same object: 0x558c94 (s2) */
+	/* s2_proto 0x558c94: new; the same object */
 	static float anchor_dist_scalar_inside = 65.0f;
 	/* @socom-skeleton stub anchor_dist_scalar_arrow$2645 */
+	/* s2_proto: removed; not paired in the data map, but the same object: 0x558c98 (s2) */
+	/* s2_proto 0x558c98: new; the same object */
 	static float anchor_dist_scalar_arrow = 50.0f;
 	/* @socom-skeleton stub base_trans$2650 */
+	/* s2_proto 0x558c9c: deviating; set in the data, was set at the first use */
 	static float base_trans = 0.400000006f /* 0x3ecccccd */;
+	CZSealBody* seal = theHUD->GetHUDOwner();
 
 	if (seal == NULL)
 		return;
 
 	zdb::CNode* node = seal->m_node;
 	CPnt3D heading(node->m_matrix.m_matrix[2][0], node->m_matrix.m_matrix[2][1], node->m_matrix.m_matrix[2][2]);
+	CAiMapLoc loc = seal->m_mapLocValid;
 
 	if (heading.y != 0.0f)
 	{
@@ -301,49 +351,64 @@ void MapCompass::Tick(CZSealBody *seal)
 		heading.Normalize();
 	}
 
-	m_poly.SetCenterPos(center_pt, m_tex_width * 0.75f, m_tex_height * 0.75f);
+	m_poly.SetCenterPos(center_pt, 0.75f * m_tex_width, 0.75f * m_tex_height);
 	m_poly.Rotate_Zaxis(heading.x, heading.z);
 
-	u32 count = CZSealBody::m_compass.size();
-	node = seal->m_node;
+	g_anchor_trans += g_anchor_faderate * dT * (g_anchor_fading ? -1.0f : 1.0f);
 
-	if (!g_anchor_fading)
+	if (g_anchor_trans < g_anchor_fademin)
 	{
-		g_anchor_trans += g_anchor_faderate * zVid.frameTime;
-
-		if (g_anchor_fademax < g_anchor_trans)
-		{
-			g_anchor_trans = g_anchor_fademax;
-			g_anchor_fading = true;
-		}
+		g_anchor_trans = g_anchor_fademin;
+		g_anchor_fading = false;
 	}
-	else
+	else if (!(g_anchor_trans <= g_anchor_fademax))
 	{
-		g_anchor_trans -= g_anchor_faderate * zVid.frameTime;
-
-		if (g_anchor_trans < g_anchor_fademin)
-		{
-			g_anchor_trans = g_anchor_fademin;
-			g_anchor_fading = false;
-		}
+		g_anchor_trans = g_anchor_fademax;
+		g_anchor_fading = true;
 	}
 
-	CAiMapLoc loc = seal->m_mapLocValid;
+	for (u32 i = 0; i < COMPASS_ANCHOR_MAX; i++)
+	{
+		m_compass_anchors[i].m_icon.Off();
+		m_compass_arrows[i].m_icon.Off();
+	}
+
 	navpoint_vec.clear();
 
-	for (u32 i = 0; i < 34; i++) /* release: 34 */
+	/* new (0x4d1d38 (s2)): who talks on the own channel. The target asks theVoice without a test for NULL */
+	CCompassAnchor* talking = theMission.m_talking_anchor;
+
+	if (talking != NULL && theNetwork.m_bNetwork && theVoice != NULL)
 	{
-		C2DBitmapPoly* icon = &m_compass_anchors[i].m_icon;
-		C2DBitmapPoly* arrow = &m_compass_arrows[i].m_icon;
+		CZSealBody* talker = CZSealState::FindSealObject(theVoice->ChannelClient());
 
-		if (i >= count)
+		if (theVoice->IsChannelBusy() && talker != NULL)
 		{
-			icon->Off();
-			arrow->Off();
-			continue;
-		}
+			talking->m_posW.x = talker->m_posW.x;
+			talking->m_posW.y = talker->m_posW.y;
+			talking->m_posW.z = talker->m_posW.z;
 
+			if (!talking->m_setup)
+				talking->m_enabled = 1;
+		}
+		else if (!talking->m_setup)
+			talking->m_enabled = 0;
+	}
+
+	/* ELF quirk: no test against the 36 places; a longer list would run over m_compass_anchors */
+	u32 count = CZSealBody::m_compass.size();
+#ifdef SOCOM_PORT
+	if (count > COMPASS_ANCHOR_MAX)
+		count = COMPASS_ANCHOR_MAX;
+#endif
+
+	for (u32 i = 0; i < count; i++)
+	{
 		CCompassAnchor* anchor = CZSealBody::m_compass[i];
+		CHudCompassAnchor* hud_anchor = &m_compass_anchors[i];
+		CHudCompassAnchor* hud_arrow = &m_compass_arrows[i];
+		C2DBitmapPoly* icon = &hud_anchor->m_icon;
+		C2DBitmapPoly* arrow = &hud_arrow->m_icon;
 
 		if (anchor == NULL || !anchor->m_enabled) /* release: a disabled anchor too (0x3eb6e8 (release)) */
 		{
@@ -355,7 +420,7 @@ void MapCompass::Tick(CZSealBody *seal)
 		u32 type = anchor->m_type;
 		nav_package* nav = NULL;
 
-		if (type > 9 && type < 34 && anchor->m_aiMapLoc != NULL) /* release: 10..33 */
+		if (type >= COMPASS_ANCHOR_NAVPOINT_A && type < COMPASS_ANCHOR_MAX && anchor->m_aiMapLoc != NULL)
 		{
 			const CAiMapLoc& at = *anchor->m_aiMapLoc;
 			nav_package package;
@@ -364,15 +429,15 @@ void MapCompass::Tick(CZSealBody *seal)
 
 			package.m_dist = dx + dy;
 			package.m_this_anchor = anchor;
-			package.m_hud_anchor = &m_compass_anchors[i];
-			package.m_hud_arrow = &m_compass_arrows[i];
+			package.m_hud_anchor = hud_anchor;
+			package.m_hud_arrow = hud_arrow;
 			package.m_show_arrow = false;
 			package.m_override_showme = false;
-			navpoint_vec.push_back(package);
+			navpoint_vec.push_back(package); /* up to 36; the constructor reserved 48, so `nav` stays good */
 			nav = &navpoint_vec.back();
 		}
 
-		if (type == 0 || type > 9) /* release: 9 */
+		if (type == 0 || type >= COMPASS_ANCHOR_NAVPOINT_A)
 			icon->SetTrans(g_anchor_fademax);
 		else
 			icon->SetTrans(g_anchor_trans);
@@ -385,15 +450,48 @@ void MapCompass::Tick(CZSealBody *seal)
 
 		/* the ELF uses Normalize's result (the length before normalising) */
 		f32 dist = d.Normalize();
+		bool any_distance = false;
 
-		if (type != 6 && type != 7 && type != 8 && type != 9 && type != 2 && type != 3 && dist_reject < dist) /* release: 9 too */
+		/* new: a network game has its own list (the jump table 0x546e00 (s2)) */
+		if (theNetwork.m_bNetwork)
+		{
+			switch (type)
+			{
+			case 1:
+			case 2:
+			case 3:
+			case 4:
+			case 5:
+			case 6:
+			case 7:
+			case COMPASS_ANCHOR_ABLE:
+			case COMPASS_ANCHOR_BRAVO:
+				any_distance = true;
+				break;
+			}
+		}
+		else
+		{
+			switch (type)
+			{
+			case 2:
+			case 3:
+			case 6:
+			case 7:
+			case COMPASS_ANCHOR_ABLE:
+			case COMPASS_ANCHOR_BRAVO:
+				any_distance = true;
+				break;
+			}
+		}
+
+		if (!any_distance && !(dist <= dist_reject))
 		{
 			icon->Off();
 			arrow->Off();
 
-			/* in the release only types outside 10..33 skip (0x3eb96c (release)); a far nav point goes
-			   on to the placement below, whose far branch shows its arrow (the icon stays off) */
-			if (type < 10 || type >= 34)
+			/* a far letter goes on to the placement below, whose far branch shows its arrow (the icon stays off) */
+			if (type < COMPASS_ANCHOR_NAVPOINT_A || type >= COMPASS_ANCHOR_MAX)
 				continue;
 		}
 
@@ -401,18 +499,17 @@ void MapCompass::Tick(CZSealBody *seal)
 		d.y = -d.y;
 		d.z = -d.z;
 
-		f32 cosine = d.z * heading.z + d.x * heading.x + d.y * heading.y;
+		f32 cosine = d.x * heading.x + d.y * heading.y + d.z * heading.z;
 		f32 angle = acosf(cosine);
 		CPnt3D side;
 		heading.Cross(&CPnt3D::unit_y, &side, false);
-		f32 sine = sinf(angle * (d.z * side.z + d.x * side.x + d.y * side.y < 0.0f ? -1.0f : 1.0f));
+		f32 sine = sinf(angle * (d.x * side.x + d.y * side.y + d.z * side.z < 0.0f ? -1.0f : 1.0f));
 		PNT2D p = center_pt;
-		u32 image = type > 33 ? 0 : type; /* release: 34 types */
+		u32 image = type >= COMPASS_ANCHOR_MAX ? 0 : type;
 
 		if (m_anchor_img[image] != NULL)
 		{
-			/* the release: the anchor's own current colour first, when it has one (0x3ebaec ..
-			   0x3ebb34 (release)), else the type's colour */
+			/* the anchor's own current colour first, when it has one, else the type's colour */
 			CPnt3D own;
 
 			if (anchor->GetCurrentColor(&own))
@@ -424,14 +521,13 @@ void MapCompass::Tick(CZSealBody *seal)
 		}
 
 		dist = fabsf(dist);
-		f32 near = dist < 150.0f ? dist * 0.006666667f : 1.0f;
-		f32 w = m_compass_anchors[i].m_width;
-		f32 h = m_compass_anchors[i].m_height;
+		f32 near = dist < 150.0f ? dist * 0.006666667f /* 0x3bda740e */ : 1.0f;
+		f32 w = hud_anchor->m_width;
+		f32 h = hud_anchor->m_height;
 
 		if (near < 1.0f)
 		{
 			scalar_def = 0.800000012f /* 0x3f4ccccd */;
-			/* block 0x3cb840: the ELF forms inside x near once, then sine x it and cosine x it */
 			f32 offset = anchor_dist_scalar_inside * near;
 			p.x = p.x + sine * offset;
 			p.y = p.y - cosine * offset;
@@ -446,22 +542,20 @@ void MapCompass::Tick(CZSealBody *seal)
 		{
 			PNT2D centre = p;
 
-			if (arrow != NULL)
-			{
-				p.y = centre.y - anchor_dist_scalar_arrow * cosine;
-				p.x = centre.x + anchor_dist_scalar_arrow * sine;
-				scalar_def = 0.600000024f /* 0x3f19999a */;
-				arrow->SetCenterPos(p, w * 0.600000024f /* 0x3f19999a */, h * 0.600000024f /* 0x3f19999a */);
-				arrow->Rotate_Zaxis(sine, cosine);
-				arrow->On();
+			p.x = p.x + anchor_dist_scalar_arrow * sine;
+			p.y = p.y - anchor_dist_scalar_arrow * cosine;
+			scalar_def = 0.600000024f /* 0x3f19999a */;
+			arrow->SetCenterPos(p, w * 0.600000024f /* 0x3f19999a */, h * 0.600000024f /* 0x3f19999a */);
+			arrow->Rotate_Zaxis(sine, cosine);
+			arrow->On();
 
-				if (nav != NULL)
-					nav->m_show_arrow = true;
-			}
+			if (nav != NULL)
+				nav->m_show_arrow = true;
 
 			scalar_def = 1.0f;
-			p.y = centre.y - anchor_dist_scalar_outside * cosine;
-			p.x = centre.x + anchor_dist_scalar_outside * sine;
+			p = centre;
+			p.x = p.x + anchor_dist_scalar_outside * sine;
+			p.y = p.y - anchor_dist_scalar_outside * cosine;
 			icon->SetCenterPos(p, w * 1.0f, h * 1.0f);
 		}
 	}
@@ -469,7 +563,7 @@ void MapCompass::Tick(CZSealBody *seal)
 	if (navpoint_vec.size() != 0)
 	{
 		s32 best = 1000;
-		u32 nearest = 0xffffffff;
+		s32 nearest = -1;
 
 		for (u32 i = 0; i < navpoint_vec.size(); i++)
 		{
@@ -488,7 +582,7 @@ void MapCompass::Tick(CZSealBody *seal)
 			}
 		}
 
-		if (nearest != 0xffffffff)
+		if (nearest != -1)
 		{
 			navpoint_vec[nearest].m_hud_anchor->m_icon.On();
 
@@ -497,3 +591,25 @@ void MapCompass::Tick(CZSealBody *seal)
 		}
 	}
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* 0x4d2a40 (s2): compiler only; inline in hud.h (~CHudCompassAnchor): C2DString 148 bytes, C2DPoly 208 */
+/* s2_proto 0x4d2b70: new; library instance; vector<nav_package>'s swap, forwards to the deleter's */
+/* 0x5515b0 (s2): compiler only; the string table and navpoint_vec, whose words are cleared in another way */
+/* 0x3ed210 (release, gone): a library instance (compressed_pair::first) */
+/* 0x3ed220 (release, gone): a library instance (compressed_pair::swap) */
+/* 0x3ed530 (release, gone): a library instance (compressed_pair's constructor) */
+/* s2_proto 0x546e00: new; the jump table of Tick's types in a network game */
+/* s2_proto 0x546eb8: new; the string "hud_talk.tif" */
+/* s2_proto 0x546ed0: new; the string "small_compass.tif" */
+/* s2_proto 0x546ee8: new; the string "ret_able.tif" */
+/* s2_proto 0x600230: new; navpoint_vec: the room */
+/* s2_proto 0x600234: new; navpoint_vec: the count */
+/* s2_proto 0x600238: new; navpoint_vec: the data */
+/* 0x47cad8 (release, gone): the string "ret_able.tif" */
+/* s2_proto: removed; 0x48e9ec: guard of dist_reject */
+/* s2_proto: removed; 0x48e9f0: a zero PNT2D that Tick copies into a local */
+/* s2_proto: removed; 0x48e9fc: guard of anchor_dist_scalar_outside */
+/* s2_proto: removed; 0x48ea04: guard of anchor_dist_scalar_inside */
+/* s2_proto: removed; 0x48ea0c: guard of anchor_dist_scalar_arrow */
+/* s2_proto: removed; 0x48ea14: guard of base_trans */

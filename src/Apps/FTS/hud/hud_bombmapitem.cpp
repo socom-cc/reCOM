@@ -67,6 +67,7 @@ float CZMPBombMapItem::m_explosionV1;
 static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton stub __ct__15CZMPBombMapItemFPQ23zdb5CNode */
+/* s2_proto 0x4cde90: deviating; compiler only; the fan 40 bytes */
 CZMPBombMapItem::CZMPBombMapItem(zdb::CNode *node)
 {
 	/* 0x3c7170 (CZNewHudMap::UpdateExplosives, multiplayer): the bomb pickup's map icon,
@@ -78,6 +79,7 @@ CZMPBombMapItem::CZMPBombMapItem(zdb::CNode *node)
 }
 
 /* port: stub __dt__15CZMPBombMapItemFv (no owner in the render) */
+/* s2_proto 0x4cdae0: deviating; compiler only; C2DBitmapPoly's destructor in line */
 CZMPBombMapItem::~CZMPBombMapItem()
 {
 	/* 0x3c6dc0: member and base destruction only */
@@ -98,6 +100,7 @@ static void BombPlace(CZNewHudMap *map, C2DBitmapPoly *graphic, const zdb::CNode
 
 /* @socom-skeleton stub Tick__15CZMPBombMapItemFP11CZNewHudMapf */
 /* release 0x3e7520: deviating; source unchanged; the bomb node's flag byte 16 bytes further (+0xe9, was +0xd9: zNode's CNode) */
+/* s2_proto 0x4cdbb0: deviating; the bomb games asked of the session (CZNetGame::IsBombGame; was game type 7) */
 bool CZMPBombMapItem::Tick(CZNewHudMap *map, float dT)
 {
 	/* 0x3c6e90 (multiplayer, untested): the bomb icon on; in a network demolition game
@@ -135,3 +138,6 @@ void CZMPBombMapItem::Draw(zdb::CCamera *camera)
 	/* 0x3c6e70: virtual tail call */
 	m_graphic.Draw(camera);
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* 0x551270 (s2): __sinit_hud_bombmapitem.cpp; compiler only */

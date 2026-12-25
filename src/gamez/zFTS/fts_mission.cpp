@@ -808,9 +808,9 @@ bool HUDCmdTickControlSwitch(_zanim_cmd_hdr* header, f32* dT)
 	zanim_cmd_hudswitch* cmd = reinterpret_cast<zanim_cmd_hudswitch*>(header);
 
 	if (cmd->on)
-		theHUD->m_ison = true;
+		theHUD->m_visible = true;
 	else if (cmd->off)
-		theHUD->m_ison = false;
+		theHUD->m_visible = false;
 
 	return true;
 }
@@ -1157,7 +1157,7 @@ bool NVGNoiseTick(_zanim_cmd_hdr *header, float *dT)
 #ifdef SOCOM_PORT
 	if (theHUD != NULL) /* port: the ELF writes near address 0x152e4 without a HUD */
 #endif
-	theHUD->m_nvg_noise = weight * 128.0f; /* +0x152e4 (s2) */
+	theHUD->m_bitmapReticule.m_nvg_noise = weight * 128.0f; /* +0x152e4 (s2) */
 
 	if (cmd->total <= 0.0f)
 		return true;
@@ -1514,11 +1514,10 @@ void CMission::CreateCompassNavPoints()
 			continue;
 
 		CCompassAnchor* anchor = CCompass::CreateAnchor(pos, name->m_name);
-		/* 0x225a9c (s2): the letters 'c' to 'z' (any case) are 24 types in a row, anything else type 0.
-		 * interim (Apps/FTS): the row starts at 12 in the target (0x225ac8 (s2)); the compass's pictures and the maps
-		 * here are still numbered as SOCOM 1's, where it starts at 10 */
+		/* 0x225a9c (s2): the letters 'c' to 'z' (any case) are 24 types in a row from 12 on (0x225ac8 (s2)), anything
+		 * else type 0 */
 		s32 letter = (s8)tolower(name->m_name[0]) - 'c';
-		anchor->m_type = letter < 0 || letter >= 24 ? 0 : letter + 10;
+		anchor->m_type = letter < 0 || letter >= 24 ? 0 : letter + 12;
 		anchor->m_aiMapLoc = &name->m_loc;
 		m_navpoints.push_back(anchor);
 	}
@@ -1611,9 +1610,8 @@ void CMission::Open(const char *db)
 	AiMaps.ReadMapSet(CAiMaps::default_mapset, mapdir);
 	CreateCompassNavPoints();
 	m_talking_anchor = CCompass::CreateAnchor(CPnt3D(0.0f, 0.0f, 0.0f), "WhoIsTalking"); /* 0x225754 (s2) */
-	/* interim (Apps/FTS): type 8 in the target (0x225774 (s2)), which is ABLE's picture here yet; MapCompass::Tick
-	 * (0x4d1d38 (s2)) shows the anchor where the speaker is, so it stays hidden here */
-	m_talking_anchor->m_type = 0;
+	/* 0x225774 (s2); hidden until MapCompass::Tick (0x4d1d38 (s2)) puts it where the speaker is */
+	m_talking_anchor->m_type = 8;
 
 	if (!m_talking_anchor->m_setup)
 		m_talking_anchor->m_enabled = 0;
@@ -1711,7 +1709,7 @@ void CMission::ReOpen_Unload1()
 	}
 
 	if (theHUD != NULL && !theNetwork.m_bNetwork)
-		theHUD->m_newmap.m_objectivelist.m_cur_selected_objective = NULL;
+		theHUD->m_newmap->m_objectivelist.m_cur_selected_objective = NULL;
 
 	Headset::ftsDeleteHeadset();
 	zdb::CWorld* world = zdb::CWorld::m_world;
@@ -2030,7 +2028,7 @@ void CMission::Close()
 	zdb::CRippleFX::Uninit(); /* 0x2240f8 (s2) */
 
 	if (theHUD != NULL && !theNetwork.m_bNetwork)
-		theHUD->m_newmap.m_objectivelist.m_cur_selected_objective = NULL;
+		theHUD->m_newmap->m_objectivelist.m_cur_selected_objective = NULL;
 
 	CSndJukebox::Stop();
 	CSnd::UnloadAllSounds();
@@ -2514,7 +2512,7 @@ void CMission::TickObjectives(float dT)
 	CMissionObjectiveCam* selected = NULL;
 
 	if (!theNetwork.m_bNetwork) /* 0x222c70 (s2) */
-		selected = theHUD->m_newmap.m_objectivelist.GetCurrentObjectiveRetainer();
+		selected = theHUD->m_newmap->m_objectivelist.GetCurrentObjectiveRetainer();
 
 	bool available = selected != NULL && selected->IsAvailable();
 
