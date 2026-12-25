@@ -117,7 +117,7 @@ static bool SelectFalling(const CPad& pad)
 }
 
 /* @socom-skeleton stub g_fShowTime__27@unnamed@hud_newhudmap_cpp@ */
-/* s2_proto: removed; (0x48d058) not paired in the data map, but the same object: 0x558c40 (s2) */
+/* s2_proto 0x558c40: deviating; the same object, only the size in the map is open */
 namespace {
 float g_fShowTime = -1.0f;
 }
@@ -197,7 +197,7 @@ namespace {
 bool g_bShowLegend;
 }
 
-/* s2_proto 0x558c44: new; the opacity of the grid lines (was the literal 8); guess: the name */
+/* 0x558c44 (s2): new; in the data map a part of g_fShowTime, 0x558c40; the opacity of the grid lines (was the literal 8); guess: the name */
 /* s2_proto 0x558c48: new; how often the scroll arrows go from dark to bright and back in a second, by half; guess: the name */
 /* s2_proto 0x558c4c: new; which way they go, 1 or -1; guess: the name */
 namespace {
@@ -692,7 +692,8 @@ CScrollBools CZNewHudMap::GetScrollPermissions() const
 	 * diagonal cases or two of them) */
 	/* @socom-skeleton stub boxFallback$2760 */
 	/* release 0x47c4c0: deviating; boxFallback moved from .bss (0x560480) to .rodata: a const box, all zero, still behind a guard (0x48e988 (release)) */
-	/* s2_proto: removed; (0x47c4c0) not paired in the data map, but the same object: 0x546aa0 (s2) */
+	/* s2_proto: removed; 0x47c4c0: not paired in the data map, but the same object: 0x546aa0 (s2) */
+	/* s2_proto 0x546aa0: new; the same object */
 	static const CBBox boxFallback = CBBox();
 
 	const float* forward = m_viewer->m_node->m_matrix.m_matrix[2];
@@ -1181,7 +1182,8 @@ void CZNewHudMap::TickFullScreenAnims(float dT) const
 	/* 0x3c3790: the scroll arrows that can move pulse, the others stay at 32; after the map opens the grid lines grow in
 	 * over a second, one a tenth of a second after the other, until 1.8 s */
 	/* @socom-skeleton stub fArrowPulseTime$3011 */
-	/* s2_proto: removed; (0x48e98c) not paired in the data map, but the same object: 0x559ec4 (s2) */
+	/* s2_proto: removed; 0x48e98c: not paired in the data map, but the same object: 0x559ec4 (s2) */
+	/* s2_proto 0x559ec4: new; the same object */
 	static float fArrowPulseTime;
 
 	/* 0x546ab8, 0x546ac0, 0x546ac8 (s2): the last of the nine lines starts at 0.8 s and has grown at 1.8 s */
@@ -1333,7 +1335,6 @@ CZClaymoreMapItem* CZNewHudMap::FindClaymoreItem(CZProjectile* projectile)
 
 /* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
 /* 0x5469e8 (s2): the record of CZClaymoreMapItem for the dynamic casts */
-/* s2_proto 0x546aa0: new; the same object: boxFallback (0x47c4c0 (release)) */
 /* s2_proto 0x546ab8: new; 9.0, the number of grid lines */
 /* s2_proto 0x546ac0: new; the start of the last grid line, 0.8 s, guarded */
 /* s2_proto 0x546ac8: new; the end of the grid lines' growing, 1.8 s, guarded */
@@ -1345,9 +1346,8 @@ CZClaymoreMapItem* CZNewHudMap::FindClaymoreItem(CZProjectile* projectile)
 /* s2_proto 0x556e00: deviating; __vt__11CZNewHudMap, C2D's new slots */
 /* s2_proto 0x559ebc: new; the guard of 0x546ac0 */
 /* s2_proto 0x559ec0: new; the guard of 0x546ac8 */
-/* s2_proto 0x559ec4: new; the same object: fArrowPulseTime (0x48e98c (release)) */
 /* s2_proto 0x5feb80: deviating; the destructor record of MultiplayerMsgStrings; compiler only */
-/* 0x5feb90 (s2): g_strNorthIndN[0], 148 bytes each */
+/* s2_proto 0x5feb90: new; g_strNorthIndN[0], 148 bytes each */
 /* s2_proto 0x5febd8: new; g_strNorthIndN[0].m_color.x */
 /* s2_proto 0x5febdc: new; g_strNorthIndN[0].m_color.y */
 /* s2_proto 0x5febe0: new; g_strNorthIndN[0].m_color.z */
@@ -1393,15 +1393,15 @@ CZClaymoreMapItem* CZNewHudMap::FindClaymoreItem(CZProjectile* projectile)
 /* s2_proto 0x5ff080: new; g_strNorthIndN[8].m_color.z */
 /* s2_proto 0x5ff084: new; g_strNorthIndN[8].m_color.w */
 /* s2_proto: removed; 0x47c548: the record of CZClaymoreMapItem; now 0x5469e8 (s2) */
-/* 0x47c650 (release, gone): the string "SND_THUNK08_WAV" */
-/* 0x47c660 (release, gone): the string "SND_THUNK07_WAV" */
-/* 0x47c670 (release, gone): the string "SND_SLIDE_UP_2" */
-/* 0x47c680 (release, gone): the string "SND_SLIDE_DOWN_2" */
-/* 0x47c6b8 (release, gone): the string "N"; now 0x546bb8 (s2) */
-/* 0x47c6f8 (release, gone): the string "-"; now 0x546bc0 (s2) */
-/* 0x47c730 (release, gone): the string "ABLE's POSITION" */
+/* s2_proto: removed; 0x47c650: the string "SND_THUNK08_WAV" */
+/* s2_proto: removed; 0x47c660: the string "SND_THUNK07_WAV" */
+/* s2_proto: removed; 0x47c670: the string "SND_SLIDE_UP_2" */
+/* s2_proto: removed; 0x47c680: the string "SND_SLIDE_DOWN_2" */
+/* s2_proto: removed; 0x47c6b8: the string "N"; now 0x546bb8 (s2) */
+/* s2_proto: removed; 0x47c6f8: the string "-"; now 0x546bc0 (s2) */
+/* s2_proto: removed; 0x47c730: the string "ABLE's POSITION" */
 /* s2_proto: removed; 0x579150: the destructor record of g_arrHashLines */
-/* 0x57b77c, 0x57b7d0, 0x57b7d4, 0x57b7d8, 0x57b808, 0x57b85c, 0x57b860, 0x57b864, 0x57b894, 0x57b8e8, 0x57b8ec, 0x57b8f0, 0x57b920, 0x57b974, 0x57b978, 0x57b97c, 0x57b9ac, 0x57ba00, 0x57ba04, 0x57ba08, 0x57ba38, 0x57ba8c, 0x57ba90, 0x57ba94, 0x57bac4, 0x57bb18, 0x57bb1c, 0x57bb20, 0x57bb50, 0x57bba4, 0x57bba8, 0x57bbac (release, gone): in g_strNorthIndN[1] to [8], 140 bytes each */
+/* s2_proto: removed; 0x57b77c, 0x57b7d0, 0x57b7d4, 0x57b7d8, 0x57b808, 0x57b85c, 0x57b860, 0x57b864, 0x57b894, 0x57b8e8, 0x57b8ec, 0x57b8f0, 0x57b920, 0x57b974, 0x57b978, 0x57b97c, 0x57b9ac, 0x57ba00, 0x57ba04, 0x57ba08, 0x57ba38, 0x57ba8c, 0x57ba90, 0x57ba94, 0x57bac4, 0x57bb18, 0x57bb1c, 0x57bb20, 0x57bb50, 0x57bba4, 0x57bba8, 0x57bbac: in g_strNorthIndN[1] to [8], 140 bytes each */
 /* 0x3e7320 (release, gone): __arraydtor of g_arrHashLines */
 /* 0x3fabc0 (release, gone): _TransformPointXYZ, in line in SetViewCone (hud_playermapitem.cpp) */
 /* 0x4cd9b0 (s2): __arraydtor of g_strNorthIndN; compiler only */

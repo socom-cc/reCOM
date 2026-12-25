@@ -38,3 +38,11 @@ release	prototype	symbol	basis	checker	date	withhold
 -	0x48cf14	g_iReverbTime__23@unnamed@zsnd_csnd_cpp@	0x558994 belongs to snd_StartSoundSystem; reverb is done differently	apache-proto-globals-check1, -check2, coordinator	2026-12-22	0x558994 belongs to snd_StartSoundSystem; reverb is done differently
 -	0x47a0d0	c_arrNumKeysUpper$2294	the function that owned the table is gone; 0x51c738 belongs to ftsTickKeyboard	apache-proto-globals-check1, -check2, coordinator	2026-12-22	the function that owned the table is gone; 0x51c738 belongs to ftsTickKeyboard
 -	0x47a0e0	c_arrNumKeysLower$2295	the function that owned the table is gone; 0x51c930 belongs to ftsTickKeyboard	apache-proto-globals-check1, -check2, coordinator	2026-12-22	the function that owned the table is gone; 0x51c930 belongs to ftsTickKeyboard
+0x558c40	0x48d058	g_fShowTime__27@unnamed@hud_newhudmap_cpp@	-1.0 in both; SwitchMapToFullScreen (0x4cb814) clears it, TickFullScreenAnims counts it up	hud part 1 worker, coordinator	2026-12-25	-
+0x558c5c	0x48e9b4	transp_delta$2609	CZLineMap::Tick (0x4cf8b0) reads and turns the pulse; 167.5 stands in the image now, a guarded static in the release	hud part 1 worker, coordinator	2026-12-25	-
+0x558c70	0x48d068	g_anchor_faderate	250.0 in both; read by MapCompass::Tick (0x4d1c9c), before g_anchor_fademin and g_anchor_fademax	hud part 1 worker, coordinator	2026-12-25	-
+0x558c88	0x48d080	scalar_def	2.0 in both; written by MapCompass::Tick only (0x4d2404, 0x4d24e4, 0x4d2538)	hud part 1 worker, coordinator	2026-12-25	-
+0x558c8c	0x48e9e8	dist_reject$2621	900.0, a value in the image now (a guarded static in the release); MapCompass::Tick	hud part 1 worker, coordinator	2026-12-25	-
+0x558c90	0x48e9f8	anchor_dist_scalar_outside$2639	65.0, a value in the image now (a guarded static in the release); MapCompass::Tick	hud part 1 worker, coordinator	2026-12-25	-
+0x558c94	0x48ea00	anchor_dist_scalar_inside$2642	65.0, a value in the image now (a guarded static in the release); MapCompass::Tick	hud part 1 worker, coordinator	2026-12-25	-
+0x558c98	0x48ea08	anchor_dist_scalar_arrow$2645	50.0, a value in the image now (a guarded static in the release); MapCompass::Tick	hud part 1 worker, coordinator	2026-12-25	-

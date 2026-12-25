@@ -4105,6 +4105,7 @@ void CZSealBody::GetNearestBlockingHit(zdb::IntersectStruct **hit0, const CPnt3D
 
 /* @socom-skeleton stub DrawAutoReticle__FP6CPnt3D */
 /* release 0x3f0130: deviating; moved to hud_bitmapreticule.cpp's unit (the map's owner) and called by BitmapReticule::HudTick every HUD tick with (the reticule, the HUD owner) (0x3ef6fc (release)); draws only while the HUD is on and the kit's m_auto_aim_active is set, at the kit's m_auto_aim_point (+4..+0xc) that CheckDIShoot stores; a bracket: two 20-long vertical lines 10 left and right of the point (g_fAutoReticleSize, 0x48d0a0 (release)) with 4-long ticks inward at their ends (g_fAutoReticleTick, 0x48d0a4 (release)), outer ends opaque, inner alpha 0.2 (was four ticks at distOff 5, retLen 10: distOff 0x475024 and retLen 0x475028 are gone) */
+/* s2_proto 0x4d7740: deviating; compiler only; the camera's and the HUD's members moved */
 void DrawAutoReticle(BitmapReticule *, CZSealBody *seal)
 {
 	/* 0x29b650: the release's auto-aim bracket (0x3f0130 (release)). ELF quirk kept: no test

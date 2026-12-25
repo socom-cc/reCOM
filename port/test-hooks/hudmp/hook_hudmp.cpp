@@ -5,14 +5,14 @@
 /* TEST HOOK (test only): socom-port-mod-hud. Shows the network-only HUD elements in single-player
  * m8, linked together with ../state/hook_state.cpp (which drives the menus, skips the intro movie
  * with CROSS and the briefing cameras with X, and traces the heap; build.sh links both):
- *  - CHUD::Init wrap: the floating team-mate names (CTeamMateNames, network only) are set up and
- *    switched on; CHUD::Tick wrap: they tick every frame (letterbox margin as CHUD::Tick sets it);
+ *  - CHUD::Init wrap: the weapon exchange (network only) is set up; the floating team-mate names
+ *    (CMPTeammateNames) are there in every game since SOCOM 2;
  *  - after the briefing cameras: for SOCOM_HOOK_NAMES_TIME s the test camera stands in front of the
  *    player looking back at him and the team (hook_freecam.h), the names traced every 2 s;
- *  - then the respawn loadout menu (CInGameWeaponSel, network only: CHUD::Tick runs it only for a
- *    dead network player) is opened and driven with a test pad (a copy of pad 0 with only the
- *    scripted button falling): DOWN, DOWN, Action (select), DOWN, Action, UP, Inventory (close).
- *    Its state, current weapon, SELECTED marks and loadout are traced.
+ *  - then the weapon exchange (CWeaponExchange: CHUD::Tick runs it only for a dead network player)
+ *    is opened and driven with a test pad (a copy of pad 0 with only the scripted button falling):
+ *    DOWN, DOWN, Action (the picker), DOWN, Action (take it), UP, Inventory (close). Its state, its
+ *    five lines and the picker are traced.
  *  - -DSOCOM_HOOK_LENSCAM: the test camera also looks at the lens-flare light (when lensflare.rdr
  *    made the effect active) for 8 s after the menu closes. */
 #include <map>
@@ -62,18 +62,12 @@ struct Step
 const Step g_steps[] = {
     { 3.0f, 0, (int)PAD_BUTTON::PAD_DOWN, "DOWN" },
     { 5.0f, 0, (int)PAD_BUTTON::PAD_DOWN, "DOWN" },
-    { 7.0f, 1, 0, "Action (select)" },
+    { 7.0f, 1, 0, "Action (to the picker)" },
     { 9.0f, 0, (int)PAD_BUTTON::PAD_DOWN, "DOWN" },
-    { 11.0f, 1, 0, "Action (select)" },
+    { 11.0f, 1, 0, "Action (take it)" },
     { 13.0f, 0, (int)PAD_BUTTON::PAD_UP, "UP" },
     { 20.0f, 2, 0, "Inventory (close)" },
 };
-
-const char *weapon_name(int index)
-{
-    CZWeapon *w = CZWeapon::m_listWeapons.GetWeaponByIndex(index);
-    return w != NULL && w->GetName() != NULL ? w->GetName() : "-";
-}
 
 /* the button a pad function is mapped to (the first that reads falling) */
 int button_for(PadBtnFunc::_ func, const CPad &pad)
@@ -121,27 +115,20 @@ void trace_names(CHUD *hud)
     SOCOM_PORT_TRACE("HOOK: hudmp t %.1f team-mate names on %d (box on %d)%s", g_t, on, (int)hud->m_teamMateNames.m_on, line);
 }
 
+const char *name_of(const CZWeapon *weapon)
+{
+    return weapon != NULL && weapon->GetName() != NULL ? weapon->GetName() : "-";
+}
+
 void trace_menu(CHUD *hud, const char *why)
 {
-    CInGameWeaponSel &m = hud->m_ingameweaponsel;
-    char loadout[200];
-    int n = 0;
-
-    for (int i = 0; i < 6; i++)
-    {
-        int id = (int)(unsigned char)m.m_selected_item_index[i];
-        CZWeapon *w = id != 0xff ? CZWeapon::m_listWeapons.GetWeapon(m.m_selected_item_index[i]) : NULL;
-        n += snprintf(loadout + n, sizeof(loadout) - n, "%s%s", i ? ", " : "", id == 0xff ? "-" : (w != NULL ? w->GetName() : "?"));
-    }
-
-    SOCOM_PORT_TRACE("HOOK: hudmp t %.1f menu %s: state %d item %d %s (slots %s / %s / %s, SELECTED %d %d %d) name '%s' on %d "
-        "ammo '%s' mags '%s' bkrnd on %d arrows %d %d | loadout %s",
-        g_t, why, m.m_openstate, m.m_current_item, weapon_name(m.m_current_item), weapon_name(m.m_selected[0]),
-        weapon_name(m.m_selected[1]), weapon_name(m.m_selected[2]), m.m_icon_selected[0], m.m_icon_selected[1],
-        m.m_icon_selected[2], m.m_weaponname.m_string != NULL ? m.m_weaponname.m_string : "-", (int)m.m_weaponname.m_on,
-        m.m_ammocount.m_string != NULL && m.m_ammocount.m_on ? m.m_ammocount.m_string : "-",
-        m.m_magcount.m_string != NULL && m.m_magcount.m_on ? m.m_magcount.m_string : "-", (int)m.m_weaponselbkrnd.m_on,
-        (int)m.m_arrow[0].m_on, (int)m.m_arrow[1].m_on, loadout);
+    CWeaponExchange &m = hud->m_weaponexchange;
+    SOCOM_PORT_TRACE("HOOK: hudmp t %.1f exchange %s: state %d line %d | %s, %s, %s, %s, %s | picker state %d kind %d category %d "
+        "index %d: %s < %s > %s", g_t, why, (int)m.m_state, (int)m.m_list.m_current, name_of(m.m_selected[0].m_weapon),
+        name_of(m.m_selected[1].m_weapon), name_of(m.m_selected[2].m_weapon), name_of(m.m_selected[3].m_weapon),
+        name_of(m.m_selected[4].m_weapon), (int)m.m_picker.m_state, (int)m.m_picker.m_kind, (int)m.m_picker.m_category,
+        (int)m.m_picker.m_index, name_of(m.m_picker.m_slot[0].m_weapon), name_of(m.m_picker.m_slot[1].m_weapon),
+        name_of(m.m_picker.m_slot[2].m_weapon));
 }
 
 void look_at_team()
@@ -174,6 +161,7 @@ extern "C" void __real__ZN4CHUD4InitEPN3zdb6CWorldE(CHUD *hud, zdb::CWorld *worl
 extern "C" void __wrap__ZN4CHUD4InitEPN3zdb6CWorldE(CHUD *hud, zdb::CWorld *world)
 {
     __real__ZN4CHUD4InitEPN3zdb6CWorldE(hud, world);
+    hud->m_weaponexchange.Init();
     g_mission_on = true;
     g_cam_seen = false;
     g_quiet = 0.0f;
@@ -227,7 +215,7 @@ extern "C" void __wrap__ZN4CHUD4TickEf(CHUD *hud, float dT)
         trace_names(hud);
     }
 
-    CInGameWeaponSel &menu = hud->m_ingameweaponsel;
+    CWeaponExchange &menu = hud->m_weaponexchange;
     CZSealBody *player = ftsGetPlayer();
     u32 padid = player != NULL ? static_cast<CSealCtrl*>(player->m_control)->m_padid : 2;
     CPad *pad = padid == 0 ? CInput::m_pads[0] : NULL;
@@ -242,7 +230,7 @@ extern "C" void __wrap__ZN4CHUD4TickEf(CHUD *hud, float dT)
         g_menu_opened = true;
         SOCOM_PORT_TRACE("HOOK: hudmp t %.1f open the loadout menu (Action = button %d, Inventory = button %d, %d weapons listed)",
             g_t, button_for(PadBtnFunc::Action, *pad), button_for(PadBtnFunc::Inventory, *pad), (int)CZWeapon::m_listWeapons.size());
-        menu.OnOpen();
+        menu.SetState(2);
         trace_menu(hud, "opened");
     }
 
@@ -281,16 +269,16 @@ extern "C" void __wrap__ZN4CHUD4TickEf(CHUD *hud, float dT)
         g_step++;
     }
 
-    menu.HudTick(&test, dT);
+    menu.Tick(dT, &test);
 
-    if (menu.m_openstate != g_last_state || menu.m_current_item != g_last_item)
+    if ((int)menu.m_state != g_last_state || (int)menu.m_picker.m_index != g_last_item)
     {
         trace_menu(hud, "tick");
-        g_last_state = menu.m_openstate;
-        g_last_item = menu.m_current_item;
+        g_last_state = (int)menu.m_state;
+        g_last_item = (int)menu.m_picker.m_index;
     }
 
-    if (menu.m_openstate == 0 && g_step > 0)
+    if ((int)menu.m_state == 0 && g_step > 0)
     {
         g_menu_done = true;
         SOCOM_PORT_TRACE("HOOK: hudmp t %.1f loadout menu closed, character weapons %d", g_t,

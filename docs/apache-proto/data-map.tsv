@@ -5904,7 +5904,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x5335c8	11	0x4721f0	11	@9618	.rodata	.rodata	exact	content:1	1	-	-	src/gamez/zNetwork/zNetMedius.cpp
 0x5335d8	7	0x472200	7	@9619	.rodata	.rodata	exact	content:1,operand-aligned:1	2	-	-	src/gamez/zNetwork/zNetMedius.cpp
 0x5335e0	-	-	-	-	-	.rodata	new	code:1	1	-	-	src/gamez/zLobby/lobby_roomlist.cpp
-0x5336a0	-	-	-	-	-	.rodata	new	code:3	3	-	-	src/gamez/zLobby/lobby_game.cpp
+0x5336a0	-	-	-	-	-	.rodata	new	code:3	3	ref-by-new	-	src/gamez/zLobby/lobby_game.cpp
 0x5336b0	-	-	-	-	-	.rodata	new	code:1	1	ref-by-new	-	src/gamez/zLobby/lobby_clan.cpp
 0x5336d0	-	-	-	-	-	.rodata	new	code:3	3	-	-	src/gamez/zLobby/lobby_clan.cpp
 0x5336f0	-	-	-	-	-	.rodata	new	code:1	1	ref-by-new	-	src/gamez/zLobby/lobby_clan.cpp
@@ -7801,8 +7801,8 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x549b98	-	-	-	-	-	(between .vudata and .rodata)..(between .rodata and .sdata from __static_init)	new	code:1	1	ref-by-new	-	src/Apps/FTS/mem_overload.cpp
 0x549ba0	-	-	-	-	-	(between .vudata and .rodata)..(between .rodata and .sdata from __static_init)	new	code:1	1	ref-by-new	-	src/Apps/FTS/mem_overload.cpp
 0x553200	4	0x488ba0	4	.p__sinit_main.cpp	between .rodata and .sdata from __static_init	between .rodata and .sdata from __static_init	exact	operand-exact:1,content:1	2	-	-	-
-0x553204	4	0x488ba4	4	.p__sinit_iostream.cpp	between .rodata and .sdata from __static_init	between .rodata and .sdata from __static_init	exact	settled:1	1	settled	-	-
-0x553208	4	0x488ba8	4	.p__sinit_locale.cpp	between .rodata and .sdata from __static_init	between .rodata and .sdata from __static_init	deviating	settled:1	1	content-changed,contradicted,settled	-	-
+0x553204	4	0x488ba4	4	.p__sinit_iostream.cpp	between .rodata and .sdata from __static_init	between .rodata and .sdata from __static_init	exact	settled:1,content:1	2	settled	-	-
+0x553208	4	0x488ba8	4	.p__sinit_locale.cpp	between .rodata and .sdata from __static_init	between .rodata and .sdata from __static_init	exact	settled:1,content:1	2	settled	-	-
 0x55320c	4	0x488bbc	4	.p__sinit_ai_events.cpp	between .rodata and .sdata from __static_init	between .rodata and .sdata from __static_init	exact	content:1	1	-	-	-
 0x553210	4	0x488bc0	4	.p__sinit_ai_astar.cpp	between .rodata and .sdata from __static_init	between .rodata and .sdata from __static_init	exact	content:1	1	-	-	-
 0x553214	4	0x488bc4	4	.p__sinit_ai_map.cpp	between .rodata and .sdata from __static_init	between .rodata and .sdata from __static_init	exact	content:1	1	-	-	-
@@ -8512,7 +8512,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x557f3c	-	-	-	-	-	(between .rodata and .sdata from __data_end)..(between .sdata and .bss from _fbss)	new	code:2	2	-	-	src/gamez/zSeal/seal_body.cpp
 0x557f40	-	-	-	-	-	(between .rodata and .sdata from __data_end)..(between .sdata and .bss from _fbss)	new	code:1	1	-	-	src/gamez/zSeal/seal.cpp
 0x557f44	-	-	-	-	-	(between .rodata and .sdata from __data_end)..(between .sdata and .bss from _fbss)	new	code:1	1	-	-	src/gamez/zSeal/seal.cpp
-0x557f48	-	-	-	-	-	(between .rodata and .sdata from __data_end)..(between .sdata and .bss from _fbss)	new	code:3	3	-	-	src/gamez/zSeal/seal.cpp
+0x557f48	-	-	-	-	-	(between .rodata and .sdata from __data_end)..(between .sdata and .bss from _fbss)	new	code:3	3	-	-	src/gamez/zSeal/seal_body.cpp
 0x557f4c	-	-	-	-	-	(between .rodata and .sdata from __data_end)..(between .sdata and .bss from _fbss)	new	code:1	1	-	-	src/gamez/zSeal/seal.cpp
 0x557f50	-	-	-	-	-	(between .rodata and .sdata from __data_end)..(between .sdata and .bss from _fbss)	new	code:1	1	-	-	src/gamez/zSeal/seal.cpp
 0x557f54	-	-	-	-	-	(between .rodata and .sdata from __data_end)..(between .sdata and .bss from _fbss)	new	code:1	1	-	-	src/gamez/zSeal/seal.cpp
@@ -9261,25 +9261,28 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x558c30	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/Apps/FTS/hud/hud_objectives.cpp
 0x558c34	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/Apps/FTS/hud/hud_objectives.cpp
 0x558c38	4	0x48d050	4	m_U1__17CZClaymoreMapItem	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_claymoremapitem.cpp
-0x558c3c	4..20	0x48d054	4	m_V1__17CZClaymoreMapItem	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/Apps/FTS/hud/hud_claymoremapitem.cpp
-0x558c44	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:2	2	-	-	src/Apps/FTS/hud/hud_newhudmap.cpp
+0x558c3c	4	0x48d054	4	m_V1__17CZClaymoreMapItem	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_claymoremapitem.cpp
+0x558c40	0..16	0x48d058	4	g_fShowTime__27@unnamed@hud_newhudmap_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	settled:1	1	settled,size-unconfirmed	-	src/Apps/FTS/hud/hud_newhudmap.cpp
 0x558c48	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/Apps/FTS/hud/hud_newhudmap.cpp
 0x558c4c	-	-	-	-	-	between .rodata and .sdata from __data_end	new	code:1	1	-	-	src/Apps/FTS/hud/hud_newhudmap.cpp
 0x558c50	4	0x48d05c	4	m_U1__15CZMPBombMapItem	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_bombmapitem.cpp
 0x558c54	4	0x48d060	4	m_V1__15CZMPBombMapItem	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_bombmapitem.cpp
-0x558c58	4..8	0x48d064	4	g_fPulseTrans__25@unnamed@hud_linemap_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	operand-exact:1,operand-aligned:1	2	size-unconfirmed	-	src/Apps/FTS/hud/hud_linemap.cpp
+0x558c58	4	0x48d064	4	g_fPulseTrans__25@unnamed@hud_linemap_cpp@	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-exact:1,operand-aligned:1	2	-	-	src/Apps/FTS/hud/hud_linemap.cpp
+0x558c5c	4	0x48e9b4	4	transp_delta$2609	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1	1	content-changed,settled	-	src/Apps/FTS/hud/hud_linemap.cpp
 0x558c60	4..4	0x48e9bc	-	-	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_linemap.cpp
 0x558c64	4..4	0x48e9c4	-	-	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_linemap.cpp
 0x558c68	4..4	0x48e9cc	-	-	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_linemap.cpp
-0x558c6c	4..12	0x48e9d4	-	-	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_linemap.cpp
-0x558c74	-	-	-	-	-	(between .sdata and .bss from _fbss)..(between .rodata and .sdata from __data_end)	new	code:1	1	-	-	src/Apps/FTS/hud/hud_mapcompass.cpp
+0x558c6c	4..4	0x48e9d4	-	-	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_linemap.cpp
+0x558c70	4	0x48d068	4	g_anchor_faderate	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_mapcompass.cpp
+0x558c74	4	0x48d06c	4	g_anchor_fademin	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	order:1	1	identical-copy,order-only	order only; the paired functions use it in the prototype, not at an aligned place	src/Apps/FTS/hud/hud_mapcompass.cpp
 0x558c78	4	0x48d070	4	g_anchor_fademax	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	operand-aligned:1	1	single-aligned	-	src/Apps/FTS/hud/hud_mapcompass.cpp
-0x558c80	0..28	0x48d078	8	center_pt	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	deviating	content:1	1	size-unconfirmed	-	src/Apps/FTS/hud/hud_mapcompass.cpp
-0x558c8c	-	-	-	-	-	(between .rodata and .sdata from __data_end)..(between .sdata and .bss from _fbss)	new	code:1	1	-	-	src/Apps/FTS/hud/hud_mapcompass.cpp
-0x558c90	-	-	-	-	-	(between .rodata and .sdata from __data_end)..(between .sdata and .bss from _fbss)	new	code:1	1	-	-	src/Apps/FTS/hud/hud_mapcompass.cpp
-0x558c94	-	-	-	-	-	(between .rodata and .sdata from __data_end)..(between .sdata and .bss from _fbss)	new	code:1	1	-	-	src/Apps/FTS/hud/hud_mapcompass.cpp
-0x558c98	-	-	-	-	-	(between .rodata and .sdata from __data_end)..(between .sdata and .bss from _fbss)	new	code:1	1	-	-	src/Apps/FTS/hud/hud_mapcompass.cpp
-0x558c9c	4..28	0x48ea10	4	base_trans$2650	between .sdata and .bss from _fbss	between .rodata and .sdata from __data_end	deviating	operand-aligned:1	1	content-changed,section-changed,single-aligned,size-unconfirmed	-	src/Apps/FTS/hud/hud_mapcompass.cpp
+0x558c80	8	0x48d078	8	center_pt	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	content:1	1	-	-	src/Apps/FTS/hud/hud_mapcompass.cpp
+0x558c88	4	0x48d080	4	scalar_def	between .rodata and .sdata from __data_end	between .rodata and .sdata from __data_end	exact	settled:1	1	settled	-	src/Apps/FTS/hud/hud_mapcompass.cpp
+0x558c8c	4	0x48e9e8	4	dist_reject$2621	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1	1	content-changed,settled	-	src/Apps/FTS/hud/hud_mapcompass.cpp
+0x558c90	4	0x48e9f8	4	anchor_dist_scalar_outside$2639	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1	1	content-changed,settled	-	src/Apps/FTS/hud/hud_mapcompass.cpp
+0x558c94	4	0x48ea00	4	anchor_dist_scalar_inside$2642	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1	1	content-changed,settled	-	src/Apps/FTS/hud/hud_mapcompass.cpp
+0x558c98	4	0x48ea08	4	anchor_dist_scalar_arrow$2645	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1	1	content-changed,settled	-	src/Apps/FTS/hud/hud_mapcompass.cpp
+0x558c9c	4..28	0x48ea10	4	base_trans$2650	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:1	1	content-changed,single-aligned,size-unconfirmed	-	src/Apps/FTS/hud/hud_mapcompass.cpp
 0x558ca4	-	-	-	-	-	(between .sdata and .bss from _fbss)..(between .rodata and .sdata from __data_end)	new	code:1	1	-	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
 0x558ca8	-	-	-	-	-	(between .sdata and .bss from _fbss)..(between .rodata and .sdata from __data_end)	new	code:1	1	-	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
 0x558cac	-	-	-	-	-	(between .sdata and .bss from _fbss)..(between .rodata and .sdata from __data_end)	new	code:1	1	-	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
@@ -9500,7 +9503,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x559028	4	0x48d270	4	id__Q23std14codecvt<w,c,i>	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	-
 0x55902c	4	0x48d23c	4	id__Q23std8ctype<w>	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	-
 0x559030	0..4	0x48d27c	1	__init__id__Q23std14codecvt<w,c,i>	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1	1	contradicted,settled,size-unconfirmed	-	-
-0x559034	1	0x48d240	1	__init__id__Q23std8ctype<w>	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	-
+0x559034	1	0x48d240	1	__init__id__Q23std8ctype<w>	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1,operand-aligned:1	2	settled	-	-
 0x559038	4	0x48d244	4	id_count_s__Q33std6locale2id	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:4	4	-	-	-
 0x55903c	1..4	0x48d248	1	init$724	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	-
 0x559040	8	0x48d250	8	G$722	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	-
@@ -9509,7 +9512,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x559058	4	0x48d268	4	id__Q23std8ctype<c>	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	-
 0x55905c	4	0x48d26c	4	id__Q23std14codecvt<c,c,i>	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:1	1	single-aligned	-	-
 0x559060	1	0x48d274	1	__init__id__Q23std8ctype<c>	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	settled:1	1	settled	-	-
-0x559064	0..4	0x48d278	1	__init__id__Q23std14codecvt<c,c,i>	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1	1	contradicted,settled,size-unconfirmed	-	-
+0x559064	0..4	0x48d278	1	__init__id__Q23std14codecvt<c,c,i>	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	settled:1	1	settled,size-unconfirmed	-	-
 0x559068	4..8	0x48d300	4	nextId__8CAiEvent	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/gamez/zAI/ai_events.cpp
 0x559070	4	0x48d310	4	timeroffset	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	exact	operand-aligned:2	2	-	-	src/gamez/zAI/ai_astar.cpp
 0x559074	1	0x48d314	1	comp	between .sdata and .bss from _fbss	between .sdata and .bss from _fbss	unsure	order:1	1	order-only	-	src/gamez/zAI/ai_astar.cpp
@@ -11768,7 +11771,7 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 0x5e6a40	1..1	0x5a0580	-	-	.bss	.bss	exact	operand-exact:3,operand-aligned:6	9	-	-	-
 0x5e6a41	1..7263	0x5a0581	-	-	.bss	.bss	exact	operand-exact:2	2	-	-	-
 0x5e6ad0	-	-	-	-	-	.bss	new	code:1	1	-	-	-
-0x5e86a0	0..32	0x52c210	17	SessionKey__24@unnamed@zNetMedius_cpp@	.bss	.bss	deviating	operand-aligned:35	35	size-unconfirmed	-	src/gamez/zNetwork/zNetMedius.cpp
+0x5e86a0	0..32	0x52c210	17	SessionKey__24@unnamed@zNetMedius_cpp@	.bss	.bss	deviating	operand-aligned:34	34	size-unconfirmed	-	src/gamez/zNetwork/zNetMedius.cpp
 0x5e86c0	36..80	0x52bc60	68	AccountInfo__24@unnamed@zNetMedius_cpp@	.bss	.bss	deviating	operand-aligned:9	9	size-unconfirmed	-	src/gamez/zNetwork/zNetMedius.cpp
 0x5e8710	137..160	0x52bea0	156	gNetConnectionInfo__24@unnamed@zNetMedius_cpp@	.bss	.bss	deviating	operand-aligned:4	4	size-unconfirmed	-	src/gamez/zNetwork/zNetMedius.cpp
 0x5e87b0	72..344	0x52bcb0	328	PlayerInfo__24@unnamed@zNetMedius_cpp@	.bss	.bss	deviating	operand-aligned:1	1	single-aligned,size-unconfirmed	-	src/gamez/zNetwork/zNetMedius.cpp
@@ -15561,10 +15564,6 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x48d03c	1	@7905	between .rodata and .sdata from __data_end	-	removed	-	0	refs-unaligned	-	src/gamez/zUI/zui_skb.cpp
 -	-	0x48d040	1	@7929	between .rodata and .sdata from __data_end	-	removed	-	0	refs-unaligned	-	src/gamez/zUI/zui_skb.cpp
 -	-	0x48d04c	4	g_fFadeoutTime__27@unnamed@hud_pausemenu_cpp@	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/Apps/FTS/hud/hud_pausemenu.cpp
--	-	0x48d058	4	g_fShowTime__27@unnamed@hud_newhudmap_cpp@	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/Apps/FTS/hud/hud_newhudmap.cpp
--	-	0x48d068	4	g_anchor_faderate	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/Apps/FTS/hud/hud_mapcompass.cpp
--	-	0x48d06c	4	g_anchor_fademin	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/Apps/FTS/hud/hud_mapcompass.cpp
--	-	0x48d080	4	scalar_def	between .rodata and .sdata from __data_end	-	removed	-	0	identical-copy,refs-unaligned	-	src/Apps/FTS/hud/hud_mapcompass.cpp
 -	-	0x48d088	-	-	between .rodata and .sdata from __data_end	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
 -	-	0x48d08c	-	-	between .rodata and .sdata from __data_end	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
 -	-	0x48d090	-	-	between .rodata and .sdata from __data_end	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp
@@ -16575,7 +16574,6 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x48e92c	1	init$2621	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_objectives.cpp
 -	-	0x48e930	1	init$2624	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_objectives.cpp
 -	-	0x48e98c	4	fArrowPulseTime$3011	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_newhudmap.cpp
--	-	0x48e9b4	4	transp_delta$2609	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_linemap.cpp
 -	-	0x48e9b8	1	init$2610	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_linemap.cpp
 -	-	0x48e9c0	-	-	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_linemap.cpp
 -	-	0x48e9c8	-	-	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_linemap.cpp
@@ -16584,14 +16582,10 @@ release_address	release_size	prototype_address	prototype_size	prototype_symbol	p
 -	-	0x48e9dc	-	-	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_linemap.cpp
 -	-	0x48e9e0	4	g_anchor_trans	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_mapcompass.cpp
 -	-	0x48e9e4	1	g_anchor_fading	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_mapcompass.cpp
--	-	0x48e9e8	4	dist_reject$2621	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_mapcompass.cpp
 -	-	0x48e9ec	1	init$2622	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_mapcompass.cpp
 -	-	0x48e9f0	8	@2629	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_mapcompass.cpp
--	-	0x48e9f8	4	anchor_dist_scalar_outside$2639	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_mapcompass.cpp
 -	-	0x48e9fc	1	init$2640	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_mapcompass.cpp
--	-	0x48ea00	4	anchor_dist_scalar_inside$2642	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_mapcompass.cpp
 -	-	0x48ea04	1	init$2643	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_mapcompass.cpp
--	-	0x48ea08	4	anchor_dist_scalar_arrow$2645	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_mapcompass.cpp
 -	-	0x48ea0c	1	init$2646	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_mapcompass.cpp
 -	-	0x48ea14	1	init$2651	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_mapcompass.cpp
 -	-	0x48ea18	4	TIMER_IMAGE_POSX1	between .sdata and .bss from _fbss	-	removed	-	0	refs-unaligned	-	src/Apps/FTS/hud/hud_bitmapreticule.cpp

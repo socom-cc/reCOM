@@ -65,32 +65,27 @@
 #include "gamez/zNetwork/znet.h" /* theNetwork, theVoice (Tick) */
 
 /* @socom-skeleton stub g_anchor_faderate */
-/* s2_proto: removed; (0x48d068) not paired in the data map, but the same object: 0x558c70 (s2), a word that no row of the data map has */
 static float g_anchor_faderate = 250.0f;
 
 /* @socom-skeleton stub g_anchor_fademin */
-/* s2_proto: removed; not paired in the data map, but the same object: 0x558c74 (s2) */
-/* s2_proto 0x558c74: new; the same object */
 static float g_anchor_fademin = 64.0f;
 
 /* @socom-skeleton stub g_anchor_fademax */
 static float g_anchor_fademax = 128.0f;
 
 /* @socom-skeleton stub center_pt */
-/* s2_proto 0x558c80: deviating; the same values (560, 90), only the size in the map is open */
 static PNT2D center_pt = {560.0f, 90.0f}; /* 0x558c80 (s2) */
 
 /* @socom-skeleton stub scalar_def */
-/* s2_proto: removed; (0x48d080) not paired in the data map, but the same object: 0x558c88 (s2), a word that no row of the data map has */
 static float scalar_def = 2.0f; /* 0x558c88 (s2); written by Tick, read by nothing */
 
 /* @socom-skeleton stub g_anchor_trans */
-/* s2_proto: removed; not paired in the data map, but the same object: 0x559ef4 (s2) */
+/* s2_proto: removed; 0x48e9e0: not paired in the data map, but the same object: 0x559ef4 (s2) */
 /* s2_proto 0x559ef4: new; the same object */
 static float g_anchor_trans;
 
 /* @socom-skeleton stub g_anchor_fading */
-/* s2_proto: removed; not paired in the data map, but the same object: 0x559ef8 (s2) */
+/* s2_proto: removed; 0x48e9e4: not paired in the data map, but the same object: 0x559ef8 (s2) */
 /* s2_proto 0x559ef8: new; the same object */
 static unsigned char g_anchor_fading;
 
@@ -318,20 +313,16 @@ void MapCompass::Tick(float dT)
 	 * (the letters) only the nearest by AI-map distance stays shown */
 	/* SOCOM 2: set in the data, without the guards of the release */
 	/* @socom-skeleton stub dist_reject$2621 */
-	/* s2_proto: removed; not paired in the data map, but the same object: 0x558c8c (s2) */
-	/* s2_proto 0x558c8c: new; the same object */
+	/* s2_proto 0x558c8c: deviating; a value in the image, no guard */
 	static float dist_reject = 900.0f;
 	/* @socom-skeleton stub anchor_dist_scalar_outside$2639 */
-	/* s2_proto: removed; not paired in the data map, but the same object: 0x558c90 (s2) */
-	/* s2_proto 0x558c90: new; the same object */
+	/* s2_proto 0x558c90: deviating; a value in the image, no guard */
 	static float anchor_dist_scalar_outside = 65.0f;
 	/* @socom-skeleton stub anchor_dist_scalar_inside$2642 */
-	/* s2_proto: removed; not paired in the data map, but the same object: 0x558c94 (s2) */
-	/* s2_proto 0x558c94: new; the same object */
+	/* s2_proto 0x558c94: deviating; a value in the image, no guard */
 	static float anchor_dist_scalar_inside = 65.0f;
 	/* @socom-skeleton stub anchor_dist_scalar_arrow$2645 */
-	/* s2_proto: removed; not paired in the data map, but the same object: 0x558c98 (s2) */
-	/* s2_proto 0x558c98: new; the same object */
+	/* s2_proto 0x558c98: deviating; a value in the image, no guard */
 	static float anchor_dist_scalar_arrow = 50.0f;
 	/* @socom-skeleton stub base_trans$2650 */
 	/* s2_proto 0x558c9c: deviating; set in the data, was set at the first use */
@@ -606,7 +597,7 @@ void MapCompass::Tick(float dT)
 /* s2_proto 0x600230: new; navpoint_vec: the room */
 /* s2_proto 0x600234: new; navpoint_vec: the count */
 /* s2_proto 0x600238: new; navpoint_vec: the data */
-/* 0x47cad8 (release, gone): the string "ret_able.tif" */
+/* s2_proto: removed; 0x47cad8: the string "ret_able.tif" */
 /* s2_proto: removed; 0x48e9ec: guard of dist_reject */
 /* s2_proto: removed; 0x48e9f0: a zero PNT2D that Tick copies into a local */
 /* s2_proto: removed; 0x48e9fc: guard of anchor_dist_scalar_outside */

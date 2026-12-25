@@ -893,6 +893,25 @@ def test_a_fenceless_data_row_is_marked_anywhere_in_the_module(tmp_path, capsys)
     assert "data removed 0x480200 oldTable: data without a fence: marked at src/gamez/zValve/a.cpp:43" in result["notes"]
 
 
+def test_a_removed_data_row_without_a_symbol_is_marked_by_its_address(tmp_path, capsys):
+    nameless = ("-", "-", "0x480300", "-", "-", "removed", OWNER)
+    rows = [*DATA_ROWS, nameless]
+    code, result = check(tmp_path, capsys, source=CLEAN + "/* release: removed; 0x480300: the string \"OLD\" */\n", data_rows=rows)
+    assert (code, result["findings"]) == (0, []) and result["marked"]["data"] == 2
+    findings = findings_of(tmp_path / "b", capsys, source=CLEAN + "/* release: removed; 0x480304: a word */\n", data_rows=rows)
+    assert sorted(findings) == ["data removed 0x480300 -: no mark of src/gamez/zValve names its address",
+                                "src/gamez/zValve/a.cpp:41: a removed mark not under the fence of a removed row"]
+
+
+def test_a_data_mark_takes_the_row_of_its_class_among_unsure_ones(tmp_path, capsys):
+    new = ("0x500300", "-", "-", "-", "-", "new", OWNER)
+    unsure = ("0x500300", "8", "0x480400", "8", "lines", "unsure", OWNER)
+    for name, rows in (("a", [new, unsure]), ("b", [unsure, new])):
+        code, result = check(tmp_path / name, capsys, source=CLEAN + "/* release 0x500300: new; the lines */\n",
+                             data_rows=[*DATA_ROWS, *rows])
+        assert (code, result["findings"]) == (0, [])
+
+
 def test_a_data_row_with_a_fence_keeps_its_mark_under_it(tmp_path, capsys):
     source = CLEAN + "/* @socom-skeleton stub valveCount */\nint valveCount;\n\n/* release 0x500100: deviating; wider */\n"
     findings = findings_of(tmp_path, capsys, source=source, base_source=source, data_rows=[*DATA_ROWS, FENCED_DATA])

@@ -103,7 +103,7 @@ recognition (as before in the port), SOCOM 1's motions, no line on the headset.
 
 ## Checks
 
-- `srcmarks.py --check Apps/FTS/game`: ok in the release's lane; in SOCOM 2's four findings, the two local words of `hud_actionbitmap.cpp` (interim, HUD part 2). The module's row waits for them.
+- `srcmarks.py --check Apps/FTS/game`: ok in both lanes since the HUD's part 2.
 - An emulated R5900 (untracked), the target's instructions against our compiled source, raw words, no tolerance, about 6100 cases, 0 different; answers, calls with their arguments, the objects and the file-level words are compared.
   - `thezoom.cpp`: 13 functions, 3 to 600 cases, all zoom states, no camera, no player, the lens anims present, missing in part and switched off; NaN and negative planes.
   - `database.cpp`: 5 functions, `LoadWorld` 240 cases: ten names of worlds and none, archives that are missing, libraries for every phase, textures without a handle.

@@ -243,7 +243,9 @@ public:
 	friend class CActionTxtrMachine; /* port: Render_ver_2 (0x3d7134) sets the pool icons' m_fade_dx / m_fade_limit */
 	friend class CZActionBitmap; /* port: Init (0x3d60e4) sets the pool icons' m_fade_enable */
 	friend class BitmapReticule; /* port: SOCOM 2: HudTick and UpdateAccuracy (0x4d6f08, 0x4d5858 (s2)) set the miss X's m_fade_dx */
+	friend class CWeaponSel; /* port: SOCOM 2: UpdateTransparency (0x4da140 (s2)) keeps its direction in the highlight's m_fade_dx */
 	friend class CHealthBar; /* port: SOCOM 2: Update (0x4fd438 (s2)) and Tick (0x4fd888 (s2)) read its bitmaps' place and width */
+	friend class CategorySlot; /* port: SOCOM 2: SetWeapon (0x4f8f50 (s2)) loads the picture at the place it has */
 	friend class CMPTeammateNames; /* port: SOCOM 2: Init (0x4e7150 (s2)) sets the talker's icon and arrow */
 	friend class CMPInfoBox; /* port: SOCOM 2: Init (0x4f6654 (s2)) sets the box's picture */
 	friend class CUIMapCtrl; /* port: IsCovered (0x386400) reads the map images' place and size */
@@ -582,6 +584,8 @@ public:
 	virtual void Tick(float);
 	PoseBitmap();
 	void Init(zdb::CWorld *);
+	void ReInit(); /* SOCOM 2 */
+	void SetStanceText(u8 stance); /* SOCOM 2 */
 	void Clear();
 	/* @socom-skeleton end 10PoseBitmap */
 };

@@ -248,7 +248,7 @@ void CTeamNames::Tick(float dT)
 	 * order or AI state (CZSealBody::m_order_flag) shows the AI controller's status text right
 	 * of the bar; it stays until the next one */
 	/* @socom-skeleton stub deadColor$2617 */
-	/* s2_proto: removed; the grey of a dead mate's dot: CHealthBar has its own colours */
+	/* s2_proto: removed; 0x57e560: the grey of a dead mate's dot: CHealthBar has its own colours */
 
 	for (int i = 0; i < 4; i++)
 	{

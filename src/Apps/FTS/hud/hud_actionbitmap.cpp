@@ -80,11 +80,6 @@
 #include <stdio.h>
 #include <string.h>
 
-/* interim (HUD part 2): SOCOM 2 has neither function (reco_ver2.cpp), and the voice meter stands in the orders menu
- * (OrdersMenu::Tick); as before, nothing is ever heard here */
-static int recoIsRecognizing() { return 0; }
-static float recoGetNumHeads() { return 1.0f; }
-
 /* @socom-skeleton decl include */
 #include "gamez/zGame/zgame.h"
 #include "gamez/zMath/zmath.h"
@@ -98,10 +93,11 @@ class CActionTxtrMachine;
 /* @socom-skeleton end forward */
 
 /* @socom-skeleton stub color_base */
-static const CPnt3D color_base(86.0f, 63.0f, 27.0f); /* port: __sinit_hud_actionbitmap.cpp stores 0x42ac0000/0x427c0000/0x41d80000 at 0x465db0 */
+/* s2_proto 0x5474d0: deviating; the HUD's grey, 100 each (was 86, 63, 27) */
+static const CPnt3D color_base(100.0f, 100.0f, 100.0f); /* __sinit_hud_actionbitmap.cpp 0x551934 (s2) */
 
 /* @socom-skeleton stub color_incr */
-static const CPnt3D color_incr(44.0f, 48.0f, 13.5f); /* port: __sinit_hud_actionbitmap.cpp stores 0x42300000/0x42400000/0x41580000 at 0x465dc0 */
+/* s2_proto: removed; 0x47d0a8: every colour set has its own (ActionColors) */
 
 /* @socom-skeleton stub ACTIONICON_CENTERX */
 static float ACTIONICON_CENTERX = 306.0f;
@@ -116,7 +112,7 @@ static float ACTIONICON_WIDTH = 50.0f;
 static float ACTIONICON_HEIGHT = 50.0f;
 
 /* @socom-skeleton stub TEXT_SCALAR */
-static float TEXT_SCALAR = 1.4600000381469727f;
+/* s2_proto: removed; 0x48d0e0: the text centres itself (C2DString::m_isCentered) */
 
 /* @socom-skeleton stub BOMBTIMER_BKGRD_POSX1 */
 /* release 0x48d0e4: deviating; 585 (was 580): the bomb timer bar 5 further right (its image left edge and width follow through __sinit_hud_actionbitmap.cpp, an exact pair) */
@@ -139,13 +135,23 @@ static float BOMBTIMER_INSET_SIZE = 2.0f;
 static float BOMBTIMER_SCALAR = 0.20000000298023224f;
 
 /* @socom-skeleton stub posWeaponTakenStr */
+/* s2_proto 0x558d48: deviating; compiler only; the row reaches past it */
 static PNT2D posWeaponTakenStr = {ACTIONICON_CENTERX, 435.0f}; /* port: x 0.0 in .data; __sinit_hud_actionbitmap.cpp 0x470350 stores ACTIONICON_CENTERX */
 
 /* @socom-skeleton stub DEFAULT_ACTION_NAME */
+/* s2_proto: removed; 0x48d108: in the data map only: the object is behind the next one */
+
+/* s2_proto 0x558d54: new; the way the pulse goes: 1 up, -1 down (was bFadeColor). guess: the name */
+static float color_scalar_dir = 1.0f;
+
+/* 0x558d50 (s2): in posWeaponTakenStr's row of the data map */
 static char *DEFAULT_ACTION_NAME = "UNKNOWN";
 
 /* @socom-skeleton stub color_scalar_rate */
-static float color_scalar_rate = 4.0f;
+/* s2_proto: removed; 0x48d10c: in the data map only: the object is the next one */
+
+/* s2_proto 0x558d58: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48d10c (release)); 5 (was 4) */
+static float color_scalar_rate = 5.0f;
 
 /* @socom-skeleton stub ACTIONICON_HWIDTH */
 static float ACTIONICON_HWIDTH = 0.5f * ACTIONICON_WIDTH; /* __sinit 0x470350 (also the five below) */
@@ -163,19 +169,61 @@ static float BOMBTIMER_IMAGE_POSY1 = BOMBTIMER_BKGRD_POSY1 + BOMBTIMER_INSET_SIZ
 static float BOMBTIMER_IMAGE_POSY2 = BOMBTIMER_BKGRD_POSY2 - BOMBTIMER_INSET_SIZE;
 
 /* @socom-skeleton stub BOMBTIMER_IMAGE_WIDTH */
+/* s2_proto 0x559f40: deviating; compiler only; the row reaches past it */
 static float BOMBTIMER_IMAGE_WIDTH = BOMBTIMER_BKGRD_POSX2 - BOMBTIMER_IMAGE_POSX1 - BOMBTIMER_INSET_SIZE;
 
 /* @socom-skeleton stub color_scalar */
+/* s2_proto: removed; 0x48eaec: in the data map only: the object is the next one */
+
+/* The icons' colours, by CActionTxtr::m_colorset: the colour, and what the pulse adds to it at most. CZActionBitmap::Setup
+ * fills them: 0 red (an attack, a charge), 1 green, 2 (nothing takes it), 3 grey (an action that is not for the seal's team).
+ * guess: the names */
+struct ACTION_COLOR
+{
+	CPnt3D base;
+	CPnt3D incr;
+};
+/* s2_proto 0x600350: new; the colour sets */
+/* s2_proto 0x600354: new; their next word */
+/* s2_proto 0x600358: new; their next word */
+/* s2_proto 0x60035c: new; their next word */
+/* s2_proto 0x600360: new; their next word */
+/* s2_proto 0x600364: new; their next word */
+/* s2_proto 0x600368: new; their next word */
+/* s2_proto 0x60036c: new; their next word */
+/* s2_proto 0x600370: new; their next word */
+/* s2_proto 0x600374: new; their next word */
+/* s2_proto 0x600378: new; their next word */
+/* s2_proto 0x60037c: new; their next word */
+/* s2_proto 0x600380: new; their next word */
+/* s2_proto 0x600384: new; their next word */
+/* s2_proto 0x600388: new; their next word */
+/* s2_proto 0x60038c: new; their next word */
+/* s2_proto 0x600390: new; their next word */
+/* s2_proto 0x600394: new; their next word */
+/* s2_proto 0x600398: new; their next word */
+/* s2_proto 0x60039c: new; their next word */
+/* s2_proto 0x6003a0: new; their next word */
+/* s2_proto 0x6003a4: new; their next word */
+/* s2_proto 0x6003a8: new; their next word */
+/* s2_proto 0x6003ac: new; their next word */
+static ACTION_COLOR ActionColors[4];
+
+/* 0x559f44 (s2): in BOMBTIMER_IMAGE_WIDTH's row of the data map; the pulse of all four, 0 to 1 */
 static float color_scalar;
 
 /* @socom-skeleton stub bFadeColor */
-static unsigned char bFadeColor;
+/* s2_proto: removed; 0x48eaf0: color_scalar_dir */
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
+/* s2_proto: removed; 0x57ce20: in the data map only: the object is the next one */
+
+/* s2_proto 0x600330: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x57ce20 (release)) */
 static CSTable MultiplayerMsgStrings;
 
 /* 0x3d8380 (no fence; __sinit_hud_actionbitmap.cpp constructs ActionTxtrPool with it): the
  * bitmap, then no texture, action 0, the name DEFAULT_ACTION_NAME, inactive */
+/* s2_proto 0x4e0ee0: deviating; the action is one byte; m_colorset is left as it is (Init sets it) */
 CActionTxtr::CActionTxtr() : m_texhandle(NULL), m_action_id(0)
 {
 	strcpy(m_name, DEFAULT_ACTION_NAME);
@@ -183,10 +231,12 @@ CActionTxtr::CActionTxtr() : m_texhandle(NULL), m_action_id(0)
 }
 
 /* @socom-skeleton stub ActionTxtrPool */
-static CActionTxtr ActionTxtrPool[18];
+/* s2_proto 0x6003c0: deviating; 22 entries: 18 a C4 charge, 19 and 20 a turret, 21 the victory dance */
+static CActionTxtr ActionTxtrPool[ACTION_TXTRS];
 
 /* @socom-skeleton stub ActionTxtrMachine_HUD */
 /* release 0x57de20: deviating; source unchanged; m_action_string 140 bytes (its members 4 further); the later members in place (the 4 bytes of padding after the prototype's 136-byte string), 1152 bytes */
+/* s2_proto 0x601710: deviating; the text is 156 bytes, the members behind it moved */
 static CActionTxtrMachine ActionTxtrMachine_HUD;
 
 /* @socom-skeleton stub color_canvas */
@@ -194,6 +244,7 @@ static CPnt3D color_canvas;
 
 /* @socom-skeleton stub Add__18CActionTxtrMachineFP11CActionTxtr */
 /* release 0x3f8c70: deviating; source unchanged; SetTrans one slot further */
+/* s2_proto 0x4e0bc0: deviating; compiler only; members and virtual slots moved, the action is one byte */
 unsigned int CActionTxtrMachine::Add(CActionTxtr *txtr)
 {
 	/* 0x3d8070 (Open): an action on the list. The cancel entry (0) marks selection bit 0. The
@@ -238,6 +289,7 @@ unsigned int CActionTxtrMachine::Add(CActionTxtr *txtr)
 
 /* @socom-skeleton stub UpdateDriverPickup__18CActionTxtrMachineFv */
 /* release 0x3f8b40: deviating; source unchanged; CPickup's members 4 further (m_node +4, m_data +8, m_type +12; zEntity) */
+/* s2_proto 0x4e0a70: deviating; the weapon's display name (was its name) */
 unsigned char CActionTxtrMachine::UpdateDriverPickup()
 {
 	/* 0x3d7f40: the first entry a pickup (4 primary, 5 secondary): the driver's current
@@ -262,11 +314,11 @@ unsigned char CActionTxtrMachine::UpdateDriverPickup()
 	if (pickup == NULL || pickup->m_type != CPickup::PU_WEAPON)
 		return m_curpickup_node != NULL;
 
-	CZWeapon *weapon = static_cast<CZWeapon *>(pickup->m_data);
+	CZWeapon *weapon = pickup->AsWeaponPickup();
 	m_curpickup_node = pickup->m_node;
 
 	if (weapon != NULL)
-		strcpy(m_pickup_name, weapon->GetName());
+		strcpy(m_pickup_name, weapon->GetDisplayName());
 	else
 		strcpy(m_pickup_name, "UNKNOWN");
 
@@ -285,10 +337,13 @@ unsigned char CActionTxtrMachine::UpdateDriverPickup()
 
 /* @socom-skeleton stub SpecializeActionString__18CActionTxtrMachineFv */
 /* release 0x3f87a0: deviating; with no dropped bomb in the world (planting) the bomb timer bar shows 5 less the time (0x3f88d4 (release)); BOMBTIMER_SCALAR (0x475554) is 0x48d0f8 (release), a deviating data pair (its map row reaches past it); cvt.w.s inline (compiler) */
-void CActionTxtrMachine::SpecializeActionString()
+/* s2_proto 0x4e0590: deviating; the reticule's action comes in (Render_ver_2 has it already): its entry (13) shows the
+ * mission's word when the action opens the orders menu, UNAVAILABLE when it is not for the seal's team; the words are
+ * translated, those of the bomb come by number; the text centres itself; every entry but the bomb's ends the bomb timer */
+void CActionTxtrMachine::SpecializeActionString(CNodeAction *action)
 {
 	/* @socom-skeleton stub tempstr$2631 */
-	static char tempstr[128] = {85, 78, 85, 83, 69, 68, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+	static char tempstr[128] = "UNUSED";
 
 	/* 0x3d7b90 (Render_ver_2): the first entry's text centred on posWeaponTakenStr. An MP
 	 * bomb entry (7): with the bomb timer available and engaged the timer bar (its width the
@@ -297,9 +352,23 @@ void CActionTxtrMachine::SpecializeActionString()
 	 * world) or DEMOLITION. A pickup (4, 5) shows "<name> <pickup>", nothing without the
 	 * pickup's node. */
 	CActionTxtr *first = (*this)[0];
-	u32 id = first->m_action_id;
+	bool show = true;
 
-	if (id == 7)
+	switch (first->m_action_id)
+	{
+	case 4:
+	case 5:
+		if (m_curpickup_node == NULL)
+		{
+			show = false;
+			break;
+		}
+
+		sprintf(tempstr, "%s %s", first->m_name, m_pickup_name);
+		m_action_string.SetString(tempstr, true);
+		break;
+
+	case 7:
 	{
 		CSealCtrl *ctrl = static_cast<CSealCtrl *>(m_driver->m_control);
 
@@ -314,12 +383,13 @@ void CActionTxtrMachine::SpecializeActionString()
 				left = 5.0f - left;
 
 			m_timer_BKGRD.On();
-			m_timer_BKGRD.SetTrans(38.4000016f /* 0x4219999a */);
+			m_timer_BKGRD.SetTrans(38.400002f /* 0x4219999a */);
 			m_timer_IMAGE.On();
 			m_timer_IMAGE.SetTrans(100.0f);
 			m_timer_IMAGE.SetPos((s32)BOMBTIMER_IMAGE_POSX1, (s32)BOMBTIMER_IMAGE_POSY1,
 				(s32)(BOMBTIMER_IMAGE_POSX1 + BOMBTIMER_IMAGE_WIDTH * (left * BOMBTIMER_SCALAR)), (s32)BOMBTIMER_IMAGE_POSY2);
-			return;
+			show = false;
+			break;
 		}
 
 		if (m_timer_IMAGE.IsOn())
@@ -338,41 +408,70 @@ void CActionTxtrMachine::SpecializeActionString()
 			m_timer_BKGRD.SetTrans(alpha);
 		}
 
-		m_action_string.SetString(CPickup::m_mpbombnode != NULL ? "BOMB DEFUSAL" : "DEMOLITION");
-	}
-	else if (id == 5 || id == 4)
-	{
-		if (m_curpickup_node == NULL)
-			return;
-
-		sprintf(tempstr, "%s %s", first->m_name, m_pickup_name);
-		m_action_string.SetString(tempstr);
-	}
-	else
-	{
-		m_action_string.SetString(first->m_name);
+		const char *text = C2DString::GetText(CPickup::m_mpbombnode != NULL ? 0xec40 : 0xec41);
+#ifdef SOCOM_PORT
+		/* interim (SOCOM 2's data): SOCOM 1's texts have no such numbers */
+		if (text == NULL)
+			text = CPickup::m_mpbombnode != NULL ? "BOMB DEFUSAL" : "DEMOLITION";
+#endif
+		m_action_string.SetString(text, false);
+		break;
 	}
 
-	s32 y = (s32)posWeaponTakenStr.y;
-	s32 x = (s32)(posWeaponTakenStr.x - 0.5f * (TEXT_SCALAR * ((f32)m_action_string.m_numChars * m_action_string.m_charwidth)));
-	m_action_string.SetPos(x, y);
-	m_action_string.On();
+	case 13:
+		if ((m_driver->m_team & action->m_team_mask) == 0)
+		{
+			m_action_string.SetString("UNAVAILABLE", true);
+		}
+		else if (action->m_orders_menu)
+		{
+			const char *text = theMission.m_tcm_rootname[0] != '\0' ? theMission.m_tcm_rootname : NULL;
+			m_action_string.SetString(text != NULL ? text : "PLEASE ADD TO MISSION.RDR", true);
+		}
+		else
+		{
+			m_action_string.SetString(first->m_name, true);
+		}
+		break;
+
+	default:
+		m_action_string.SetString(first->m_name, true);
+		break;
+	}
+
+	if (show)
+	{
+		m_action_string.SetPos((s32)posWeaponTakenStr.x, (s32)posWeaponTakenStr.y);
+		m_action_string.m_isCentered = true;
+		m_action_string.On();
+	}
+
+	if (first->m_action_id != 7)
+	{
+		m_timer_IMAGE.Off();
+		m_timer_BKGRD.Off();
+		CSealCtrl *ctrl = m_driver != NULL ? static_cast<CSealCtrl *>(m_driver->m_control) : NULL;
+
+		if (ctrl != NULL)
+			ctrl->MPBomb_TimerAvailable(false);
+	}
 }
 
 /* @socom-skeleton stub TickTransparencyFade__18CActionTxtrMachineFb */
 /* release 0x3f8540: deviating; source unchanged; m_action_string's alpha 4 bytes further, slots one further */
+/* s2_proto 0x4e0300: deviating; 22 entries; the text at 80 (was 128) while there are actions */
 void CActionTxtrMachine::TickTransparencyFade(bool active)
 {
-	/* 0x3d7930 (HudTick): 400 alpha a second. With actions the text is opaque and the pool
+	/* 0x3d7930 (HudTick): 400 alpha a second. With actions the text is at 80 (SOCOM 1: opaque) and the pool
 	 * icons no longer listed fade out; without, the text, the bomb timer and every pool icon
 	 * fade out. An icon reaching 0 also turns the text off. Entry 0 is never faded. */
 	f32 step = 400.0f * zVid.frameTime;
 
 	if (active)
 	{
-		m_action_string.m_color.w = 128.0f;
+		m_action_string.SetTrans(80.0f);
 
-		for (u32 i = 1; i < 18; i++)
+		for (u32 i = 1; i < ACTION_TXTRS; i++)
 		{
 			CActionTxtr *txtr = &ActionTxtrPool[i];
 
@@ -408,7 +507,7 @@ void CActionTxtrMachine::TickTransparencyFade(bool active)
 			m_action_string.Off();
 		}
 
-		m_action_string.m_color.w = alpha;
+		m_action_string.SetTrans(alpha);
 	}
 
 	if (m_timer_IMAGE.IsOn())
@@ -426,7 +525,7 @@ void CActionTxtrMachine::TickTransparencyFade(bool active)
 		m_timer_BKGRD.SetTrans(alpha);
 	}
 
-	for (u32 i = 1; i < 18; i++)
+	for (u32 i = 1; i < ACTION_TXTRS; i++)
 	{
 		CActionTxtr *txtr = &ActionTxtrPool[i];
 
@@ -452,6 +551,7 @@ void CActionTxtrMachine::TickTransparencyFade(bool active)
 
 /* @socom-skeleton stub Open__18CActionTxtrMachineFUi */
 /* release 0x3f7ec0: deviating; the priority order changed: restraint, knife, CQB, MP bomb, then ladder slide, cancel, climb, action, satchel, talk, pickups, drop bomb, body carry, drop body, the orders (0x3f7ef0..0x3f8460 (release)); each entry listed opens its "ActionIcon1stTime" help popup through the new hudHelpPopupActionIcon (0x421290 (release)) with its icon */
+/* s2_proto 0x4dfa90: deviating; four actions more: 19 and 20 first, 18 behind 13, 21 last */
 unsigned int CActionTxtrMachine::Open(unsigned int mask)
 {
 	/* 0x3d7380 (HudTick, the available mask changed): the list again from the mask, in this
@@ -463,14 +563,15 @@ unsigned int CActionTxtrMachine::Open(unsigned int mask)
 	 * listed pool icon turns on and is marked active. Then the driver's pickup
 	 * and its MP bomb timer (available when the first entry is the bomb). v0 = the count.
 	 * ELF quirk kept: m_driver is not NULL-tested. */
-	static const u8 order[17] = { 11, 10, 12, 7, 16, 1, 2, 13, 17, 3, 4, 5, 6, 8, 9, 14, 15 }; /* release: the masks 0x800, 0x400, 0x1000, 0x80, 0x10000, 0x2, 0x4, 0x2000, 0x20000, 0x8 .. 0x8000 (was 16, 1, 11, 10, 12, 2, 13, 17, 3, 4, 5, 7, 6, ...) */
+	/* SOCOM 2: the turret before all others, the charge before the satchel, the victory dance last */
+	static const u8 order[21] = { 19, 20, 11, 10, 12, 7, 16, 1, 2, 13, 18, 17, 3, 4, 5, 6, 8, 9, 14, 15, 21 }; /* release: the masks 0x800, 0x400, 0x1000, 0x80, 0x10000, 0x2, 0x4, 0x2000, 0x20000, 0x8 .. 0x8000 (was 16, 1, 11, 10, 12, 2, 13, 17, 3, 4, 5, 7, 6, ...) */
 	u32 count = 0;
 
 	clear();
 
 	if (mask != 0)
 	{
-		for (u32 i = 0; i < 17; i++)
+		for (u32 i = 0; i < 21; i++)
 		{
 			CActionTxtr *txtr = &ActionTxtrPool[order[i]];
 
@@ -505,25 +606,66 @@ unsigned int CActionTxtrMachine::Open(unsigned int mask)
 	return count;
 }
 
+/* port: file-local helper of Render_ver_2 (the ELF has the body twice): an icon in the pulsing colours of its set; set 3 for
+ * the reticule's action when it is not for the seal's team */
+static void SetIconColor(CActionTxtr *txtr, const CNodeAction *action, const CZSealBody *driver)
+{
+	u8 set = txtr->m_colorset;
+
+	if (action != NULL && txtr->m_action_id == 13 && (driver->m_team & action->m_team_mask) == 0)
+		set = 3;
+
+	const ACTION_COLOR *color = &ActionColors[set];
+	CPnt3D incr;
+	color->incr.Scale(color_scalar, &incr);
+	CPnt3D out;
+	color->base.Add(&incr, &out);
+	color_canvas = out;
+	txtr->m_2DBitmap.SetColor(color_canvas.x, color_canvas.y, color_canvas.z);
+}
+
 /* @socom-skeleton stub Render_ver_2__18CActionTxtrMachineFR14CZActionBitmap */
 /* release 0x3f7a30: deviating; no night-vision tint (the main icon's 40 / 40 and the side icons' green are gone); the four guarded colours unchanged, exact pairs by construction order (mainicon_normal 0x47d0b8 .. sideicon_nvg 0x47d0e8, guards init$2752 0x48eaf4 .. init$2761 0x48eb00 (release)); cvt.w.s inline (compiler) */
+/* s2_proto 0x4df4d0: deviating; every icon pulses in the colours of its set (ActionColors), grey when the reticule's action is not
+ * for the seal's team; the side icons fade in to 28 (was 64) */
 unsigned char CActionTxtrMachine::Render_ver_2(CZActionBitmap &)
 {
 	/* @socom-skeleton stub mainicon_normal$2751 */
+	/* s2_proto: removed; 0x47d0b8: in the data map only: the object is the next one */
+
+	/* s2_proto 0x5474e0: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x47d0b8 (release)) */
+	/* s2_proto 0x5474e4: new; its y */
+	/* s2_proto 0x5474e8: new; its z */
+	/* s2_proto 0x559f48: new; its guard */
 	static const CPnt3D mainicon_normal(128.0f, 128.0f, 128.0f); /* port: guarded init at 0x3d6f08 */
 	/* @socom-skeleton stub sideicon_normal$2754 */
+	/* s2_proto: removed; 0x47d0c8: in the data map only: the object is the next one */
+
+	/* s2_proto 0x5474f0: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x47d0c8 (release)) */
+	/* s2_proto 0x5474f4: new; its y */
+	/* s2_proto 0x5474f8: new; its z */
+	/* s2_proto 0x559f4c: new; its guard */
 	static const CPnt3D sideicon_normal(100.0f, 100.0f, 100.0f); /* port: guarded init at 0x3d6f44 */
 	/* @socom-skeleton stub mainicon_nvg$2757 */
+	/* s2_proto: removed; 0x47d0d8: in the data map only: the object is the next one */
+
+	/* s2_proto 0x547500: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x47d0d8 (release)) */
+	/* s2_proto 0x547504: new; its y */
+	/* s2_proto 0x547508: new; its z */
+	/* s2_proto 0x559f50: new; its guard */
 	static const CPnt3D mainicon_nvg(0.0f, 128.0f, 0.0f); /* port: guarded init at 0x3d6f80 */
 	/* @socom-skeleton stub sideicon_nvg$2760 */
+	/* s2_proto: removed; 0x47d0e8: in the data map only: the object is the next one */
+
+	/* s2_proto 0x547510: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x47d0e8 (release)) */
+	/* s2_proto 0x547514: new; its y */
+	/* s2_proto 0x547518: new; its z */
+	/* s2_proto 0x559f54: new; its guard */
 	static const CPnt3D sideicon_nvg(0.0f, 128.0f, 0.0f); /* port: guarded init at 0x3d6fc0 */
 
-	/* 0x3d6ea0 (HudTick): the first entry's icon in the centre slot (ACTIONICON_* box) in the
-	 * pulsing HUD colour (color_base + color_incr * color_scalar, the scalar sweeping 0..1 at
-	 * color_scalar_rate; green-ish in night vision), fading in to 90 by 28 a tick, and its
-	 * text; the next two entries beside it (right, then left, 12 apart) in the plain HUD
-	 * colour, fading in to 64 by 19 (the prototype tinted both in night vision); the rest
-	 * off. v0 = 1 (0 with no list or driver). ELF
+	/* 0x3d6ea0 (HudTick): the first entry's icon in the centre slot (ACTIONICON_* box), fading in to 90 by 28 a tick, and
+	 * its text; the next two entries beside it (right, then left, 12 apart), fading in to 28 by 19; the rest off. All in
+	 * their set's pulsing colour, color_scalar sweeping 0..1 at color_scalar_rate. v0 = 1 (0 with no list or driver). ELF
 	 * quirks kept: the four icon colours are made and unused; the side icon's transparency is
 	 * read and unused; the bitmap argument is unused. */
 	if (size() == 0)
@@ -537,32 +679,20 @@ unsigned char CActionTxtrMachine::Render_ver_2(CZActionBitmap &)
 	if (kit == NULL)
 		return 0;
 
-	color_canvas = color_base;
-	CPnt3D incr;
-	color_incr.Scale(color_scalar, &incr);
-	CPnt3D add = incr;
-	add.Add(&color_canvas, &color_canvas);
-	/* the release: no night-vision tint here (the prototype set x and z to 40, 0x3d705c) */
+	color_scalar += color_scalar_rate * (zVid.frameTime * color_scalar_dir);
 
-	if (bFadeColor)
+	if (color_scalar_dir == 1.0f)
 	{
-		color_scalar += zVid.frameTime * color_scalar_rate;
-
 		if (!(color_scalar <= 1.0f))
 		{
 			color_scalar = 1.0f;
-			bFadeColor = 0;
+			color_scalar_dir *= -1.0f;
 		}
 	}
-	else
+	else if (color_scalar < 0.0f)
 	{
-		color_scalar -= zVid.frameTime * color_scalar_rate;
-
-		if (color_scalar < 0.0f)
-		{
-			color_scalar = 0.0f;
-			bFadeColor = 1;
-		}
+		color_scalar = 0.0f;
+		color_scalar_dir *= -1.0f;
 	}
 
 	CActionTxtr *first = (*this)[0];
@@ -571,9 +701,10 @@ unsigned char CActionTxtrMachine::Render_ver_2(CZActionBitmap &)
 	first->m_2DBitmap.m_fade_dx = 28.0f;
 	first->m_2DBitmap.m_fade_limit = 90.0f;
 	first->m_2DBitmap.TickFade();
-	first->m_2DBitmap.SetColor(color_canvas.x, color_canvas.y, color_canvas.z);
+	CNodeAction *action = m_driver->GetReticuleAction(true);
+	SetIconColor(first, action, m_driver);
 	first->m_2DBitmap.On();
-	SpecializeActionString();
+	SpecializeActionString(action);
 
 	u32 count = size();
 	u32 right = 0;
@@ -604,27 +735,41 @@ unsigned char CActionTxtrMachine::Render_ver_2(CZActionBitmap &)
 
 		txtr->m_2DBitmap.GetTrans();
 		txtr->m_2DBitmap.m_fade_dx = 19.0f;
-		txtr->m_2DBitmap.m_fade_limit = 64.0f;
+		txtr->m_2DBitmap.m_fade_limit = 28.0f;
 		txtr->m_2DBitmap.TickFade();
-
-		txtr->m_2DBitmap.SetColor(color_base.x, color_base.y, color_base.z); /* release: no night-vision tint (0x3d72c8) */
-
+		SetIconColor(txtr, action, m_driver);
 		txtr->m_2DBitmap.On();
 	}
 
 	return 1;
 }
 
+/* s2_proto 0x4df3e0: new; the icons' colours; a member function that does not use the object */
+void CZActionBitmap::Setup()
+{
+	ActionColors[0].base = CPnt3D(120.0f, 0.0f, 0.0f);
+	ActionColors[0].incr = CPnt3D(80.0f, 24.0f, 24.0f);
+	ActionColors[1].base = CPnt3D(24.0f, 80.0f, 24.0f);
+	ActionColors[1].incr = CPnt3D(24.0f, 80.0f, 24.0f);
+	ActionColors[2].base = CPnt3D(20.0f, 50.0f, 60.0f);
+	ActionColors[2].incr = CPnt3D(35.0f, 80.0f, 80.0f);
+	ActionColors[3].base = CPnt3D(42.0f, 42.0f, 42.0f);
+	ActionColors[3].incr = CPnt3D(8.0f, 8.0f, 8.0f);
+}
+
 /* @socom-skeleton stub Init__14CZActionBitmapFP4CHUDP7C2DFont */
 /* release 0x3f69f0: deviating; the bomb timer bar in color_base (was the HUD text colour); its background through the moved BOMBTIMER_BKGRD_POSX1 / POSX2; cvt.w.s inline (compiler) */
+/* s2_proto 0x4de010: deviating; Setup; the four new actions and their pictures (the charge, the dance and the dropped bomb fall
+ * back on the X); each entry has its colour set; the voice icon and the meters in white; the text at 0.9 (was 0.8), translated */
 void CZActionBitmap::Init(CHUD *hud, C2DFont *font)
 {
 	/* 0x3d5e40 (CHUD::Init): off and nearly opaque, with no children but its own: the voice
-	 * icon, the 18 pool icons (each with its icon, action id and default text), the action
+	 * icon, the 22 pool icons (each with its icon, action id and default text), the action
 	 * text (with a font), the bomb timer bar and background, and the two voice meters. The
 	 * icons come from the asset manager; the mask bit of each pool entry is its index. */
 	CActionTxtrMachine &machine = ActionTxtrMachine_HUD;
 
+	Setup();
 	Off();
 	SetTrans(127.0f);
 	erase(begin(), end());
@@ -633,6 +778,7 @@ void CZActionBitmap::Init(CHUD *hud, C2DFont *font)
 	zdb::CTexHandle *climb = zdb::CAssetMgr::m_assets.GetTexHandle("action_climb.tif");
 	zdb::CTexHandle *slide = zdb::CAssetMgr::m_assets.GetTexHandle("action_slide.tif");
 	zdb::CTexHandle *talk = zdb::CAssetMgr::m_assets.GetTexHandle("action_talk.tif");
+	zdb::CTexHandle *dropbomb = zdb::CAssetMgr::m_assets.GetTexHandle("action_drop_MP_bomb.tif");
 	zdb::CTexHandle *mpbomb = zdb::CAssetMgr::m_assets.GetTexHandle("action_MP_bomb.tif");
 	zdb::CTexHandle *knife = zdb::CAssetMgr::m_assets.GetTexHandle("action_knife.tif");
 	zdb::CTexHandle *restrain = zdb::CAssetMgr::m_assets.GetTexHandle("action_restrain.tif");
@@ -640,9 +786,31 @@ void CZActionBitmap::Init(CHUD *hud, C2DFont *font)
 	zdb::CTexHandle *pickup2 = zdb::CAssetMgr::m_assets.GetTexHandle("action_pickup_item2.tif");
 	zdb::CTexHandle *cqb = zdb::CAssetMgr::m_assets.GetTexHandle("action_close_combat.tif");
 	zdb::CTexHandle *body = zdb::CAssetMgr::m_assets.GetTexHandle("action_conceal_body.tif");
+	zdb::CTexHandle *mount = zdb::CAssetMgr::m_assets.GetTexHandle("action_mount_turret.tif");
+	zdb::CTexHandle *dismount = zdb::CAssetMgr::m_assets.GetTexHandle("action_dismount_turret.tif");
+	zdb::CTexHandle *c4 = zdb::CAssetMgr::m_assets.GetTexHandle("action_place_c4.tif");
+	zdb::CTexHandle *dance = zdb::CAssetMgr::m_assets.GetTexHandle("action_victory_dance.tif");
+
+	if (c4 == NULL)
+		c4 = x;
+
+	if (dance == NULL)
+		dance = x;
+
 	zdb::CTexHandle *follow = zdb::CAssetMgr::m_assets.GetTexHandle("action_talk.tif");
 	zdb::CTexHandle *hold = zdb::CAssetMgr::m_assets.GetTexHandle("action_talk.tif");
+
+	if (dropbomb == NULL)
+		dropbomb = x;
+
 #ifdef SOCOM_PORT
+	/* interim (SOCOM 2's data): SOCOM 1 has no pictures of a turret */
+	if (mount == NULL)
+		mount = x;
+
+	if (dismount == NULL)
+		dismount = x;
+
 	SOCOM_PORT_TRACE("ACTION: HUD icons x %p climb %p (tex %p) talk %p", x, climb, climb != NULL ? climb->m_texture : NULL, talk);
 #endif
 
@@ -650,24 +818,26 @@ void CZActionBitmap::Init(CHUD *hud, C2DFont *font)
 	icon->Reset();
 	icon->Off();
 	icon->m_fade_enable = false;
-	icon->SetColor(color_base.x, color_base.y, color_base.z);
+	icon->SetColor(128.0f, 128.0f, 128.0f);
 	icon->Load(0.0f, 0.0f, 0.0f, 0.0f, talk);
 	push_back(icon);
 
-	static const struct { u32 index; const char *name; } entries[18] = {
-		{ 0, "UNKNOWN" }, { 16, "LADDER SLIDE" }, { 1, "ACTION" }, { 2, "CLIMB" }, { 3, "TALK" },
-		{ 4, "TAKE" }, { 5, "TAKE" }, { 6, "DROP BOMB" }, { 7, "PRESS AND HOLD   " }, { 8, "PICKUP BODY" },
-		{ 9, "DROP BODY" }, { 10, "KNIFE ATTACK" }, { 11, "RESTRAIN" }, { 12, "RIFLE BUTT" },
-		{ 13, "UNDEFINED" }, { 17, "SATCHEL" }, { 14, "FOLLOW!" }, { 15, "HOLD POSITION" }
+	static const struct { u8 index; u8 colorset; const char *name; } entries[ACTION_TXTRS] = {
+		{ 0, 1, "UNKNOWN" }, { 16, 1, "LADDER SLIDE" }, { 1, 1, "ACTION" }, { 2, 1, "CLIMB" },
+		{ 3, 1, "TALK" }, { 4, 1, "TAKE" }, { 5, 1, "TAKE" }, { 6, 1, "DROP BOMB" },
+		{ 7, 1, "PRESS AND HOLD   " }, { 8, 1, "PICKUP BODY" }, { 9, 1, "DROP BODY" }, { 10, 0, "KNIFE ATTACK" },
+		{ 11, 0, "RESTRAIN" }, { 12, 0, "RIFLE BUTT" }, { 13, 1, "UNDEFINED" }, { 18, 0, "PLACE C4 CHARGE" },
+		{ 17, 0, "SATCHEL" }, { 19, 1, "USE TURRET" }, { 20, 1, "DISMOUNT TURRET" }, { 21, 1, "VICTORY DANCE" },
+		{ 14, 1, "FOLLOW!" }, { 15, 1, "HOLD POSITION" }
 	};
-	zdb::CTexHandle *textures[18]; /* by pool index */
+	zdb::CTexHandle *textures[ACTION_TXTRS]; /* by pool index */
 	textures[0] = x;
 	textures[1] = x;
 	textures[2] = climb;
 	textures[3] = talk;
 	textures[4] = pickup1;
 	textures[5] = pickup2;
-	textures[6] = x;
+	textures[6] = dropbomb;
 	textures[7] = mpbomb;
 	textures[8] = body;
 	textures[9] = body;
@@ -679,13 +849,18 @@ void CZActionBitmap::Init(CHUD *hud, C2DFont *font)
 	textures[15] = hold;
 	textures[16] = slide;
 	textures[17] = x;
+	textures[18] = c4;
+	textures[19] = mount;
+	textures[20] = dismount;
+	textures[21] = dance;
 
-	/* the ELF's order (unrolled): 0, 16, 1, 2 ... 13, 17, 14, 15 */
-	for (u32 i = 0; i < 18; i++)
+	/* the ELF's order (unrolled): 0, 16, 1, 2 ... 13, 18, 17, 19, 20, 21, 14, 15 */
+	for (u32 i = 0; i < ACTION_TXTRS; i++)
 	{
 		CActionTxtr *txtr = &ActionTxtrPool[entries[i].index];
 		txtr->m_texhandle = textures[entries[i].index];
 		txtr->m_action_id = entries[i].index;
+		txtr->m_colorset = entries[i].colorset;
 		txtr->m_2DBitmap.Reset();
 		txtr->m_2DBitmap.Off();
 		txtr->m_2DBitmap.m_fade_enable = true;
@@ -695,8 +870,9 @@ void CZActionBitmap::Init(CHUD *hud, C2DFont *font)
 
 	if (font != NULL)
 	{
-		machine.m_action_string.Load(0.800000012f /* 0x3f4ccccd */, "ACTION ICON", font, 306, 358);
+		machine.m_action_string.Load(0.9f /* 0x3f666666 */, "ACTION ICON", font, 306.0f, 358.0f, true);
 		machine.m_action_string.Off();
+		machine.m_action_string.SetTrans(0.0f);
 		machine.m_action_string.m_color.x = CHUD::m_hud_textcolor.x;
 		machine.m_action_string.m_color.y = CHUD::m_hud_textcolor.y;
 		machine.m_action_string.m_color.z = CHUD::m_hud_textcolor.z;
@@ -724,12 +900,12 @@ void CZActionBitmap::Init(CHUD *hud, C2DFont *font)
 		meterback->SetHasTexture(false);
 		meterback->SetColor(0.0f, 0.0f, 0.0f);
 		meterback->SetPos(70, 10, 120, 50);
-		meterback->SetTrans(38.4000016f /* 0x4219999a */);
+		meterback->SetTrans(38.400002f /* 0x4219999a */);
 		push_back(meterback);
 
 		C2DBitmap *meter = &machine.m_reco_speechmeter[i];
 		meter->SetHasTexture(false);
-		meter->SetColor(color_base.x, color_base.y, color_base.z);
+		meter->SetColor(128.0f, 128.0f, 128.0f);
 		push_back(meter);
 	}
 
@@ -740,12 +916,13 @@ void CZActionBitmap::Init(CHUD *hud, C2DFont *font)
 
 /* @socom-skeleton stub UnInit__14CZActionBitmapFv */
 /* release 0x3f6970: deviating; then every pool icon transparent and off (0x3f6990.. (release)) */
+/* s2_proto 0x4ddf90: deviating; 22 entries */
 void CZActionBitmap::UnInit()
 {
 	/* 0x3d5e30 (tail call) */
 	ActionTxtrMachine_HUD.m_action_string.ClearAndWipe();
 
-	for (u32 i = 0; i < 18; i++) /* release: new */
+	for (u32 i = 0; i < ACTION_TXTRS; i++) /* release: new */
 	{
 		ActionTxtrPool[i].m_2DBitmap.SetTrans(0.0f);
 		ActionTxtrPool[i].m_2DBitmap.Off();
@@ -754,12 +931,14 @@ void CZActionBitmap::UnInit()
 
 /* @socom-skeleton stub HudTick__14CZActionBitmapF10MENU_STATE */
 /* release 0x3f63a0: deviating; the text and the bomb bar no longer green in night vision (the text in the HUD colour, the bar in color_base); while the voice recognizer listens every pool icon is made transparent and off after Open(0) */
-void CZActionBitmap::HudTick(MENU_STATE state)
+/* s2_proto 0x4ddaa0: deviating; the voice recognizer's icon and meters are gone (reco has no state to show any more: recoIsRecognizing and
+ * recoGetNumHeads are removed); the menu's state is unused */
+void CZActionBitmap::HudTick(MENU_STATE)
 {
 	/* 0x3d5870 (CHUD::Tick): with the HUD on and the full-screen map off. Off (and the
 	 * owner's action display off) unless the owner is a living player. The text and bomb bar
-	 * take the HUD colour (green in night vision). While the voice recognizer listens in the
-	 * orders menu: the voice icon and meters, no actions. Else: on, the owner drives the list;
+	 * take the HUD colour (green in night vision). (SOCOM 1 showed the voice icon and
+	 * its meters while the voice recognizer listened; they stay off now.) On, the owner drives the list;
 	 * the pad's left / right (ActionCommand 3 / 2) rotate it; the available mask is sampled
 	 * afresh (CSealCtrl::SampleActionAvailable) and the list rebuilt when it was empty or
 	 * changed; the icons drawn and faded; the selection is the first entry's bit. */
@@ -793,31 +972,6 @@ void CZActionBitmap::HudTick(MENU_STATE state)
 		machine.m_action_string.m_color.y = CHUD::m_hud_textcolor.y;
 		machine.m_action_string.m_color.z = CHUD::m_hud_textcolor.z;
 		machine.m_timer_IMAGE.SetColor(color_base.x, color_base.y, color_base.z);
-	}
-
-	if (recoIsRecognizing() && (u8)state == 2)
-	{
-		owner->m_action_available_mask = 0;
-		f32 level = 0.25f * (recoGetNumHeads() - 1.0f);
-		machine.m_reco_speechIcon.On();
-		machine.m_reco_speechIcon.SetPos(290, 368, 322, 400);
-		machine.m_reco_speechmeterBKGD[0].On();
-		machine.m_reco_speechmeter[0].On();
-		s32 top = (s32)(400.0f - 32.0f * level);
-		machine.m_reco_speechmeter[0].SetPos(280, 400, 283, top);
-		machine.m_reco_speechmeterBKGD[1].On();
-		machine.m_reco_speechmeter[1].On();
-		machine.m_reco_speechmeter[1].SetPos(332, 400, 329, top);
-		owner->m_action_available_mask = 0;
-		machine.Open(0);
-
-		for (u32 i = 0; i < 18; i++) /* release: new (0x3f6604.. (release)) */
-		{
-			ActionTxtrPool[i].m_2DBitmap.SetTrans(0.0f);
-			ActionTxtrPool[i].m_2DBitmap.Off();
-		}
-
-		return;
 	}
 
 	machine.m_reco_speechIcon.Off();
@@ -872,23 +1026,7 @@ void CZActionBitmap::HudTick(MENU_STATE state)
 	machine.Render_ver_2(*this);
 	machine.TickTransparencyFade(active);
 
-	/* interim (Apps/FTS): SOCOM 2's list (Open, 0x4dfa90 (s2)) has four actions more, for which this machine has no pictures yet:
-	 * 19 (man a turret) and 20 (leave it) before all others, 18 (C4) behind 13, 21 (the victory dance) last. The action button
-	 * does what is selected here, so they are selected at the target's places, without a picture */
-	int missing = 0;
-
-	if (mask & 0x80000)
-		missing = 19;
-	else if (mask & 0x100000)
-		missing = 20;
-	else if ((mask & 0x40000) && !(mask & 0x13c86)) /* 11, 10, 12, 7, 16, 1, 2, 13 */
-		missing = 18;
-	else if ((mask & 0x200000) && !active)
-		missing = 21;
-
-	if (missing != 0)
-		owner->ActionSelectionMask(missing, false);
-	else if (active)
+	if (active)
 		owner->ActionSelectionMask(machine[0]->m_action_id, false);
 	else
 		owner->m_action_selection_mask = 0;
@@ -1059,3 +1197,61 @@ void CZDynamicRadioBitmap::Tick(float)
 		On();
 	}
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x5474c8: new; the string "UNKNOWN" */
+/* s2_proto 0x547520: new; the string "action_x.tif" */
+/* s2_proto 0x547570: new; the string "action_talk.tif" */
+/* s2_proto 0x547580: new; the string "action_drop_MP_bomb.tif" */
+/* s2_proto 0x547680: new; the string "action_mount_turret.tif" */
+/* s2_proto 0x5476a0: new; the string "action_dismount_turret.tif" */
+/* s2_proto 0x5476c0: new; the string "action_place_c4.tif" */
+/* s2_proto 0x5476e0: new; the string "action_victory_dance.tif" */
+/* s2_proto 0x5477c0: new; the string "PLACE C4 CHARGE" */
+/* s2_proto 0x5477d0: new; the string "SATCHEL" */
+/* s2_proto 0x5477d8: new; the string "USE TURRET" */
+/* s2_proto 0x5477f0: new; the string "DISMOUNT TURRET" */
+/* s2_proto 0x547800: new; the string "VICTORY DANCE" */
+/* s2_proto 0x547840: new; the string "PLEASE ADD TO MISSION.RDR" */
+/* s2_proto 0x547860: new; the string "UNAVAILABLE" */
+/* s2_proto 0x601384: new; ActionTxtrPool[18], +0x4 */
+/* s2_proto 0x601390: new; ActionTxtrPool[18], +0x10 */
+/* s2_proto 0x6013a8: new; ActionTxtrPool[18], +0x28 */
+/* s2_proto 0x601410: new; ActionTxtrPool[18], +0x90 */
+/* s2_proto 0x601450: new; ActionTxtrPool[18], +0xd0 */
+/* s2_proto 0x601460: new; ActionTxtrPool[19], +0x0 */
+/* s2_proto 0x601464: new; ActionTxtrPool[19], +0x4 */
+/* s2_proto 0x601470: new; ActionTxtrPool[19], +0x10 */
+/* s2_proto 0x601488: new; ActionTxtrPool[19], +0x28 */
+/* s2_proto 0x6014f0: new; ActionTxtrPool[19], +0x90 */
+/* s2_proto 0x601530: new; ActionTxtrPool[19], +0xd0 */
+/* s2_proto 0x601540: new; ActionTxtrPool[20], +0x0 */
+/* s2_proto 0x601544: new; ActionTxtrPool[20], +0x4 */
+/* s2_proto 0x601550: new; ActionTxtrPool[20], +0x10 */
+/* s2_proto 0x601568: new; ActionTxtrPool[20], +0x28 */
+/* s2_proto 0x6015d0: new; ActionTxtrPool[20], +0x90 */
+/* s2_proto 0x601610: new; ActionTxtrPool[20], +0xd0 */
+/* s2_proto 0x601620: new; ActionTxtrPool[21], +0x0 */
+/* s2_proto 0x601624: new; ActionTxtrPool[21], +0x4 */
+/* s2_proto 0x601630: new; ActionTxtrPool[21], +0x10 */
+/* s2_proto 0x601648: new; ActionTxtrPool[21], +0x28 */
+/* s2_proto 0x6016b0: new; ActionTxtrPool[21], +0x90 */
+/* s2_proto 0x6016f0: new; ActionTxtrPool[21], +0xd0 */
+/* s2_proto 0x601700: new; the registration of ActionTxtrMachine_HUD's destructor */
+
+/* Data of the release without a fence that is gone */
+/* s2_proto: removed; 0x47d090: the string "UNKNOWN" */
+/* s2_proto: removed; 0x47d0f8: the string "none"; not paired in the data map, now 0x548ff8 (s2) */
+/* s2_proto: removed; 0x47d140: the string "action_ok_talk2.tif"; not paired in the data map, now 0x548fe0 (s2) */
+/* s2_proto: removed; 0x47d1f8: the string "action_x.tif"; not paired in the data map, now 0x547520 (s2) */
+/* s2_proto: removed; 0x47d250: the string "action_talk.tif"; not paired in the data map, now 0x547570 (s2) */
+/* s2_proto: removed; 0x47d3f8: the string "SATCHEL"; not paired in the data map, now 0x5477d0 (s2) */
+/* s2_proto: removed; 0x47d430: the string "BOMB DEFUSAL" */
+/* s2_proto: removed; 0x47d440: the string "DEMOLITION" */
+/* s2_proto: removed; 0x48eaf4: a guard of a static of Render_ver_2 */
+/* s2_proto: removed; 0x48eaf8: a guard of a static of Render_ver_2 */
+/* s2_proto: removed; 0x48eafc: a guard of a static of Render_ver_2 */
+/* s2_proto: removed; 0x48eb00: a guard of a static of Render_ver_2 */
+/* s2_proto: removed; 0x48eb08: the guard of a static of CZDynamicRadioBitmap::HudTick */
+/* s2_proto: removed; 0x57ce10: the end-of-program record of MultiplayerMsgStrings; SOCOM 2 has one of its own */
+/* s2_proto: removed; 0x57de10: the end-of-program record of the action icons' machine (its destructor 0x3f8df0) */

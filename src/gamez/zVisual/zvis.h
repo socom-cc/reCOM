@@ -467,7 +467,7 @@ public:
 		static CPnt4D m_trueColorScale;    /* 0x5d8820 (s2): the four's product; w: what is added, 0.5 for rounding with it */
 		static CPnt4D m_trueColorScales[4]; /* 0x5d8830 (s2): written by zAnimTrueColorScaleTick (0x1e0bf0 (s2)) */
 		static bool m_applyLensTint;       /* 0x559a10 (s2) */
-		static bool m_lensTintByDistance;  /* 0x559a14 (s2): tints 2 and 3 reach full strength only near the camera (VuNodeSetup); nothing sets it */
+		static bool m_lensTintByDistance;  /* 0x559a14 (s2): tints 2 and 3 reach full strength only near the camera (VuNodeSetup); BitmapReticule::HudTick sets it, with the night vision */
 		static f32 m_lensTintTime;         /* 0x559a18 (s2): seconds until the targets are reached */
 	};
 

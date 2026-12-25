@@ -93,6 +93,7 @@
 #include "gamez/zFTS/zfts.h" /* ftsReticuleAllowed (release) */
 #include "gamez/zGame/zgame.h" /* MENU_STATE */
 #include <math.h> /* fabsf (release) */
+#include <eekernel.h> /* FlushCache */
 
 /* @socom-skeleton decl include */
 #include "gamez/zCamera/zcam.h"
@@ -109,22 +110,36 @@ static const CPnt3D color_base(86.0f, 63.0f, 27.0f); /* port: __sinit_hud_bitmap
 
 /* @socom-skeleton stub TIMER_BKGRD_POSX1 */
 /* release 0x48d084: deviating; 532 (was 580): the weapon timer bar moved to 532,185-586,201 (the image follows through __sinit_hud_bitmapreticule.cpp) */
-static float TIMER_BKGRD_POSX1 = 532.0f;
+/* SOCOM 2: removed; Init has the numbers */
 
 /* @socom-skeleton stub TIMER_BKGRD_POSY1 */
 /* release 0x48d088: deviating; 185 (was 345) */
-static float TIMER_BKGRD_POSY1 = 185.0f;
+/* s2_proto: removed; 0x48d088: as TIMER_BKGRD_POSX1 */
 
 /* @socom-skeleton stub TIMER_BKGRD_POSX2 */
 /* release 0x48d08c: deviating; 586 (was 630) */
-static float TIMER_BKGRD_POSX2 = 586.0f;
+/* s2_proto: removed; 0x48d08c: as TIMER_BKGRD_POSX1 */
 
 /* @socom-skeleton stub TIMER_BKGRD_POSY2 */
 /* release 0x48d090: deviating; 201 (was 360) */
-static float TIMER_BKGRD_POSY2 = 201.0f;
+/* s2_proto: removed; 0x48d090: as TIMER_BKGRD_POSX1 */
 
 /* @socom-skeleton stub TIMER_INSET_SIZE */
-static float TIMER_INSET_SIZE = 2.0f;
+/* s2_proto: removed; 0x48d094: as TIMER_BKGRD_POSX1 */
+
+/* 0x558ca0 (s2): the place of the range at the reticule, by the reticule's kind (ChangeReticule); its row in
+ * the data map is the end of base_trans's, 0x558c9c. guess: the names of the six */
+static f32 g_fRangeScopeX = 415.0f;
+/* s2_proto 0x558ca4: new */
+static f32 g_fRangeScopeY = 215.0f;
+/* s2_proto 0x558ca8: new; with the binoculars */
+static f32 g_fRangeBinocsX = 515.0f;
+/* s2_proto 0x558cac: new */
+static f32 g_fRangeBinocsY = 420.0f;
+/* s2_proto 0x558cb0: new; with the night vision, over the others */
+static f32 g_fRangeNVGX = 515.0f;
+/* s2_proto 0x558cb4: new */
+static f32 g_fRangeNVGY = 420.0f;
 
 /* @socom-skeleton stub c_szDefusingValve__32@unnamed@hud_bitmapreticule_cpp@ */
 namespace {
@@ -138,65 +153,107 @@ float g_fDefuseTime = -1.0f;
 
 /* release 0x48d0a0: new; the auto-aim bracket's half size, 10 (DrawAutoReticle 0x3f0318
    (release), seal_env.cpp's fence). name: the user's decision, row M16 */
+/* 0x558cc0 (s2) */
 float g_fAutoReticleSize = 10.0f;
 
 /* release 0x48d0a4: new; the auto-aim bracket's tick length, 4 (DrawAutoReticle 0x3f03a4 (release)). name: the user's decision, row M17 */
+/* s2_proto 0x558cc4: new; not paired in the data map, but the same object as 0x48d0a4 (release) */
 float g_fAutoReticleTick = 4.0f;
 
+/* s2_proto 0x600270: new; not paired in the data map, but the same object as 0x57cd80 (release); its other words are
+ * 0x600274 and 0x600278 */
+/* s2_proto 0x600274: new; its y */
+/* s2_proto 0x600278: new; its z */
 /* release 0x57cd80: new; a static CPnt3D (24, 200, 44) built by __sinit_hud_bitmapreticule.cpp (0x487a08: 0x57cd80, 0x57cd84, 0x57cd88 (release)): the grenade gauge's colour while the reticle's node is alive (UpdateColor 0x3ef41c (release)). guess: the name */
 static const CPnt3D color_alive(24.0f, 200.0f, 44.0f);
 
+/* s2_proto 0x600280: new; the reticule's colour when the item in hand has no ammunition (UpdateColor). guess: the name */
+/* s2_proto 0x600284: new; its y */
+/* s2_proto 0x600288: new; its z */
+static const CPnt3D color_noammo(24.0f, 24.0f, 24.0f);
+
 /* @socom-skeleton stub BLOCKED_RED */
+/* s2_proto: removed; 0x48d0a8: in the data map only: the object is the next one */
 /* In the release BLOCKED_RED (0x475508) is 0x48d0a8 (release): moved, an exact data pair */
+
+/* s2_proto 0x558cd0: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48d0a8 (release)) */
 float BLOCKED_RED = 130.0f;
 
 /* @socom-skeleton stub BLOCKED_GRN */
+/* s2_proto: removed; 0x48d0ac: in the data map only: the object is the next one */
 /* In the release BLOCKED_GRN (0x47550c) is 0x48d0ac (release): moved, an exact data pair */
+
+/* s2_proto 0x558cd4: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48d0ac (release)) */
 float BLOCKED_GRN = 130.0f;
 
 /* @socom-skeleton stub BLOCKED_BLU */
+/* s2_proto: removed; 0x48d0b0: in the data map only: the object is the next one */
 /* In the release BLOCKED_BLU (0x475510) is 0x48d0b0 (release): moved, an exact data pair */
+
+/* s2_proto 0x558cd8: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48d0b0 (release)) */
 float BLOCKED_BLU = 130.0f;
 
 /* @socom-skeleton stub TRUE_RED */
+/* s2_proto: removed; 0x48d0b4: in the data map only: the object is the next one */
 /* In the release TRUE_RED (0x475514) is 0x48d0b4 (release): moved, an exact data pair */
+
+/* s2_proto 0x558cdc: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48d0b4 (release)) */
 float TRUE_RED = 200.0f;
 
 /* @socom-skeleton stub TRUE_GRN */
+/* s2_proto: removed; 0x48d0b8: in the data map only: the object is the next one */
 /* In the release TRUE_GRN (0x475518) is 0x48d0b8 (release): moved, an exact data pair */
+
+/* s2_proto 0x558ce0: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48d0b8 (release)) */
 float TRUE_GRN = 200.0f;
 
 /* @socom-skeleton stub SCOPED_RED */
+/* s2_proto: removed; 0x48d0c0: the scope's reticule takes the colour of what is under it, as the others (UpdateColor) */
 /* In the release SCOPED_RED (0x47551c) is 0x48d0c0 (release): moved, an exact data pair */
-float SCOPED_RED = 90.0f;
 
 /* @socom-skeleton stub SCOPED_GRN */
+/* s2_proto: removed; 0x48d0c4: the scope's reticule takes the colour of what is under it, as the others (UpdateColor) */
 /* In the release SCOPED_GRN (0x475520) is 0x48d0c4 (release): moved, an exact data pair */
-float SCOPED_GRN = 90.0f;
 
 /* @socom-skeleton stub SCOPED_BLU */
+/* s2_proto: removed; 0x48d0c8: the scope's reticule takes the colour of what is under it, as the others (UpdateColor) */
 /* In the release SCOPED_BLU (0x475524) is 0x48d0c8 (release): moved, an exact data pair */
-float SCOPED_BLU = 90.0f;
 
 /* @socom-skeleton stub TIMER_IMAGE_POSX1 */
-static float TIMER_IMAGE_POSX1 = TIMER_BKGRD_POSX1 + TIMER_INSET_SIZE; /* __sinit_hud_bitmapreticule.cpp 0x4702c8 */
+/* s2_proto: removed; 0x48ea18: TimerProgressTick and Init have the numbers */
 
 /* @socom-skeleton stub TIMER_IMAGE_POSY1 */
-static float TIMER_IMAGE_POSY1 = TIMER_BKGRD_POSY1 + TIMER_INSET_SIZE;
+/* s2_proto: removed; 0x48ea1c: TimerProgressTick and Init have the numbers */
 
 /* @socom-skeleton stub TIMER_IMAGE_POSX2 */
-static float TIMER_IMAGE_POSX2 = TIMER_BKGRD_POSX2 - TIMER_INSET_SIZE;
+/* s2_proto: removed; 0x48ea20: TimerProgressTick and Init have the numbers */
 
 /* @socom-skeleton stub TIMER_IMAGE_POSY2 */
-static float TIMER_IMAGE_POSY2 = TIMER_BKGRD_POSY2 - TIMER_INSET_SIZE;
+/* s2_proto: removed; 0x48ea24: TimerProgressTick and Init have the numbers */
 
 /* @socom-skeleton stub TIMER_IMAGE_WIDTH */
-static float TIMER_IMAGE_WIDTH = TIMER_BKGRD_POSX2 - (TIMER_BKGRD_POSX1 + TIMER_INSET_SIZE) - TIMER_INSET_SIZE;
+/* s2_proto: removed; 0x48ea28: TimerProgressTick and Init have the numbers */
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static CSTable MultiplayerMsgStrings;
 
+/* s2_proto 0x559efc: new; the binoculars' second picture, "ret_binocs2.tif" (Init; the destructor clears it). guess: the name */
+static zdb::CTexHandle* binocs2_tex;
+
+/* no symbol: the target has these lines in Init and in HudTick (0x4d8c80, 0x4d6c58 (s2)): a new picture of noise */
+static void FillNoise(zdb::CTexture* texture)
+{
+	u8* pixel = (u8*)texture->m_buffer;
+	u32 count = (u32)texture->m_width * texture->m_height;
+
+	for (u32 i = 0; i < count; i++)
+		pixel[i] = (u8)(s32)(255.0f * (4.65661288e-10f /* 0x30000000 */ * (f32)rand()));
+
+	FlushCache(0);
+}
+
 /* @socom-skeleton stub hudStartDefuseTimer__Ff */
+/* s2_proto 0x4d9510: deviating; compiler only; the statics' and the callees' addresses */
 /* release 0x3f1780: deviating; a count-up flag (a0; zFTS's HUDStartDefuseTimerTick); unless the weapon timer already runs on g_fDefuseTime the time is registered as CZWeapon's timer (0x3f179c (release); the bar of TimerProgressTick) before the valve is set */
 void hudStartDefuseTimer(float time, bool count_up)
 {
@@ -210,12 +267,20 @@ void hudStartDefuseTimer(float time, bool count_up)
 	CValve::Create(c_szDefusingValve, 1, (VALVE_TYPE)2);
 }
 
+/* release 0x3dca10: deviating; source unchanged; the members moved (the strings 140 bytes; part B's layout); the table 0x48c180 (release) one slot larger */
+/* s2_proto 0x4d9290: deviating; the binoculars' second picture is forgotten; the health bar and the new pictures go too */
+BitmapReticule::~BitmapReticule()
+{
+	binocs2_tex = NULL;
+}
+
 /* @socom-skeleton stub __ct__14BitmapReticuleFv */
 /* release 0x3f1330: deviating; source unchanged; the members after the three 140-byte strings 4 or 8 bytes further */
+/* s2_proto 0x4d8ff0: deviating; the reload bar, the night vision's noise (64) and the health bar are new; no reticule (-1; was the sidearm's) before Init; eleven pictures of each kind */
 BitmapReticule::BitmapReticule()
 {
 	/* 0x3d0650 */
-	for (int i = 0; i < 10; i++)
+	for (int i = 0; i < 11; i++)
 	{
 		m_floatingreticuleTex[i] = NULL;
 		m_reticuleTex[i] = NULL;
@@ -224,7 +289,7 @@ BitmapReticule::BitmapReticule()
 	m_grenadebartex_full = NULL;
 	m_threatdirTex = NULL;
 	m_accuracyxtex = NULL;
-	m_rettype = 0;
+	m_rettype = -1;
 	m_posx = 0.0f;
 	m_posy = 0.0f;
 	m_retsize = 0.0f;
@@ -238,6 +303,7 @@ BitmapReticule::BitmapReticule()
 	m_threattexsizey = 0.0f;
 	m_error = false;
 	m_nvgenabled = false;
+	m_nvg_noise = 64.0f;
 	m_target_verified = false;
 	m_prev_lase = 0.0f;
 	strcpy(m_lase_str, "UNUSED"); /* ELF: both strings start as "UNUSED" (0x465c58) */
@@ -247,6 +313,9 @@ BitmapReticule::BitmapReticule()
 	m_pCurval = NULL;
 	m_maxval = -1.0f;
 	m_bIncrTimer = true;
+	m_pReloadCurval = NULL;
+	m_reload_maxval = -1.0f;
+	m_bIncrReload = true;
 	g_fDefuseTime = -1.0f;
 }
 
@@ -254,6 +323,7 @@ BitmapReticule::BitmapReticule()
 /* release: removed; HudTick counts the defuse time down itself and the weapon timer bar shows it (hudStartDefuseTimer registers it); "DEFUSING: %d" (0x465c48) is gone */
 
 /* @socom-skeleton stub Draw__14BitmapReticuleFPQ23zdb7CCamera */
+/* s2_proto 0x4d8fb0: deviating; compiler only; the kind is a byte (lb) and the members moved */
 void BitmapReticule::Draw(zdb::CCamera *camera)
 {
 	/* 0x3d04e0: the children, when the reticule type has a texture. ELF quirk: type -1
@@ -263,6 +333,7 @@ void BitmapReticule::Draw(zdb::CCamera *camera)
 }
 
 /* @socom-skeleton stub UnInit__14BitmapReticuleFv */
+/* s2_proto 0x4d8f60: deviating; compiler only; the members moved */
 /* release 0x3f12a0: deviating; source unchanged; the strings 140 bytes, ClearAndWipe one slot further */
 void BitmapReticule::UnInit()
 {
@@ -273,13 +344,15 @@ void BitmapReticule::UnInit()
 }
 
 /* @socom-skeleton stub Init__14BitmapReticuleFPQ23zdb6CWorldP7C2DFont */
+/* s2_proto 0x4d7a80: deviating; the kinds' pictures: the rocket launcher (3) has its own, the scope's outer part and its cross (6) are two, the binoculars are 7, the night vision 8, the designator 9; the gauge's two pictures changed places; the health bar, the cross in the scope, the night vision's noise and the reload bar are new; the miss X starts invisible (it fades in) */
 /* release 0x3f04c0: deviating; source unchanged; the two texts' rows computed from the pooled 364 (52 + 364 = 416, 364 - 8 = 356: the same values; 0x47b5b0 (release)); the timer bar through the moved TIMER_* statics; cvt.w.s inline (compiler); the strings 140 bytes */
 void BitmapReticule::Init(zdb::CWorld *world, C2DFont *font)
 {
 	/* 0x3cf6d0: the texts (laser range, detonation, enemy name), the reticule textures
-	 * per type (0 sidearm, 1 rifle, 2 shotgun, 3 sidearm, 4 grenade, 5 scope, 6 binoculars,
-	 * 7 night vision, 8 sidearm; floating parts 0-3, 6, 8), the scope, threat-direction,
-	 * night-vision lens and timer bitmaps, all children in draw order; then type 0 */
+	 * per type (0 sidearm, 1 rifle, 2 shotgun, 3 rocket launcher, 4 grenade, 5 scope, 6 the scope's
+	 * cross, 7 binoculars, 8 night vision, 9 designator; floating parts 0-3, 7, 9), the scope,
+	 * threat-direction, night-vision lens and noise and timer bitmaps, all children in draw order;
+	 * then type 0 */
 	if (font != NULL)
 	{
 		sprintf(m_lase_str, "NA");
@@ -293,38 +366,55 @@ void BitmapReticule::Init(zdb::CWorld *world, C2DFont *font)
 		m_enemy_name.Load(0.7f, " ", font, 0, 0);
 		m_enemy_name.Off();
 		push_back(&m_enemy_name);
+		m_healthbar.SetSize(60.0f, 5.0f);
+		m_healthbar.SetPos(-100.0f, -100.0f);
+		push_back(&m_healthbar);
 	}
 
 	zdb::CAssetList& assets = zdb::CAssetMgr::m_assets;
 	m_reticuleTex[0] = assets.GetTexHandle("ret_sidearm_01.tif");
 	m_reticuleTex[1] = assets.GetTexHandle("ret_rifle_01.tif");
 	m_reticuleTex[2] = assets.GetTexHandle("ret_shotgun_01.tif");
-	m_reticuleTex[3] = assets.GetTexHandle("ret_sidearm_01.tif");
-	m_reticuleTex[4] = assets.GetTexHandle("ret_grenade_01.tif");
-	m_reticuleTex[5] = assets.GetTexHandle("ret_scope.tif");
-	m_reticuleTex[6] = assets.GetTexHandle("ret_binocs.tif");
-	m_reticuleTex[7] = assets.GetTexHandle("nvg_part.tif");
-	m_reticuleTex[8] = assets.GetTexHandle("ret_sidearm_01.tif");
+	m_reticuleTex[3] = assets.GetTexHandle("ret_rocket_01.tif");
+	m_reticuleTex[4] = assets.GetTexHandle("ret_grenade_02.tif");
+	m_reticuleTex[5] = assets.GetTexHandle("ret_scope_02.tif");
+	m_reticuleTex[6] = assets.GetTexHandle("ret_scope_01.tif");
+	m_reticuleTex[7] = assets.GetTexHandle("ret_binocs.tif");
+	m_reticuleTex[8] = assets.GetTexHandle("nvg_part.tif");
+	m_reticuleTex[9] = assets.GetTexHandle("ret_sidearm_01.tif");
 	m_floatingreticuleTex[0] = assets.GetTexHandle("ret_sidearm_02.tif");
 	m_floatingreticuleTex[1] = assets.GetTexHandle("ret_rifle_02.tif");
 	m_floatingreticuleTex[2] = assets.GetTexHandle("ret_shotgun_02.tif");
-	m_floatingreticuleTex[3] = assets.GetTexHandle("ret_sidearm_02.tif");
+	m_floatingreticuleTex[3] = assets.GetTexHandle("ret_rocket_02.tif");
 	m_floatingreticuleTex[4] = NULL;
 	m_floatingreticuleTex[5] = NULL;
-	m_floatingreticuleTex[6] = assets.GetTexHandle("ret_binocs2.tif");
-	m_floatingreticuleTex[7] = NULL;
-	m_floatingreticuleTex[8] = assets.GetTexHandle("ret_laser_designator.tif");
+	m_floatingreticuleTex[6] = NULL;
+	m_floatingreticuleTex[7] = assets.GetTexHandle("ret_binocs2.tif");
+	m_floatingreticuleTex[8] = NULL;
+	m_floatingreticuleTex[9] = assets.GetTexHandle("ret_laser_designator.tif");
+	binocs2_tex = assets.GetTexHandle("ret_binocs2.tif");
+
+	/* interim (SOCOM 2's data): SOCOM 1's data has no ret_rocket_01 and _02 and no ret_scope_02; without a picture the
+	 * kind would not be taken (ChangeReticule), so SOCOM 1's pictures stand in */
+	if (m_reticuleTex[3] == NULL)
+		m_reticuleTex[3] = m_reticuleTex[0];
+
+	if (m_floatingreticuleTex[3] == NULL)
+		m_floatingreticuleTex[3] = m_floatingreticuleTex[0];
+
+	if (m_reticuleTex[5] == NULL)
+		m_reticuleTex[5] = assets.GetTexHandle("ret_scope.tif");
+
 	m_threatdirTex = assets.GetTexHandle("ret_threat.tif");
-	m_grenadebartex_full = assets.GetTexHandle("ret_grenade_02.tif");
+	m_grenadebartex_full = assets.GetTexHandle("ret_grenade_01.tif");
 	m_accuracyxtex = assets.GetTexHandle("ret_accuracy.tif");
 
 	m_miss_x.Load(50.0f, 50.0f, m_accuracyxtex);
 	m_miss_x.Off();
-	m_miss_x.SetTrans(128.0f);
+	m_miss_x.SetTrans(0.0f);
 
 	zdb::CTexture* scope = m_reticuleTex[5] != NULL ? m_reticuleTex[5]->m_texture : NULL;
 	m_scopepoly[0].Load(0.0f, -96.0f, 0.0f, 224.0f, 320.0f, 224.0f, 320.0f, -96.0f, scope);
-	m_scopepoly[0].SetUV(0.01f, 0.01f, 0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */, 0.01f);
 	m_scopepoly[0].SetTrans(128.0f);
 	m_scopepoly[1].Load(320.0f, -96.0f, 320.0f, 224.0f, 640.0f, 224.0f, 640.0f, -96.0f, scope);
 	m_scopepoly[1].SetTrans(128.0f);
@@ -337,18 +427,39 @@ void BitmapReticule::Init(zdb::CWorld *world, C2DFont *font)
 	m_scopepoly[2].SetUV(0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.01f, 0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */);
 	m_scopepoly[3].SetUV(0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */, 0.01f, 0.01f, 0.01f, 0.01f, 0.99000001f /* 0x3f7d70a4 */);
 
+	zdb::CTexture* cross = m_reticuleTex[6] != NULL ? m_reticuleTex[6]->m_texture : NULL;
+	m_scopereticule[0].Load(0.0f, -96.0f, 0.0f, 224.0f, 320.0f, 224.0f, 320.0f, -96.0f, cross);
+	m_scopereticule[0].SetUV(0.01f, 0.01f, 0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */, 0.01f);
+	m_scopereticule[0].SetTrans(128.0f);
+	m_scopereticule[1].Load(320.0f, -96.0f, 320.0f, 224.0f, 640.0f, 224.0f, 640.0f, -96.0f, cross);
+	m_scopereticule[1].SetTrans(128.0f);
+	m_scopereticule[2].Load(0.0f, 224.0f, 0.0f, 544.0f, 320.0f, 544.0f, 320.0f, 224.0f, cross);
+	m_scopereticule[2].SetTrans(128.0f);
+	m_scopereticule[3].SetTrans(128.0f);
+	m_scopereticule[3].Load(320.0f, 224.0f, 320.0f, 544.0f, 640.0f, 544.0f, 640.0f, 224.0f, cross);
+	m_scopereticule[0].SetUV(0.01f, 0.01f, 0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */, 0.01f);
+	m_scopereticule[1].SetUV(0.99000001f /* 0x3f7d70a4 */, 0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */, 0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.01f, 0.01f);
+	m_scopereticule[2].SetUV(0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.01f, 0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */);
+	m_scopereticule[3].SetUV(0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */, 0.01f, 0.01f, 0.01f, 0.01f, 0.99000001f /* 0x3f7d70a4 */);
+
 	push_back(&m_bitmap);
 	push_back(&m_grenadebitmap);
 	push_back(&m_grenadebitmap2);
-	push_back(&m_grenadeback[0]);
-	push_back(&m_grenadeback[1]);
 	push_back(&m_grenadeactive[0]);
 	push_back(&m_grenadeactive[1]);
+	push_back(&m_grenadeback[0]);
+	push_back(&m_grenadeback[1]);
 	push_back(&m_miss_x);
 
 	for (int i = 0; i < 4; i++)
 	{
 		push_back(&m_scopepoly[i]);
+
+		/* interim (SOCOM 2's data): SOCOM 1's data has no ret_scope_01; a poly without a texture would cover the screen
+		 * with whatever picture was drawn last */
+		if (cross != NULL)
+			push_back(&m_scopereticule[i]);
+
 		m_floatingreticule[i].SetTrans(100.0f);
 		m_floatingreticule[i].SetUV(0.03f, 0.03f, 1.0f, 1.0f);
 		push_back(&m_floatingreticule[i]);
@@ -362,13 +473,13 @@ void BitmapReticule::Init(zdb::CWorld *world, C2DFont *font)
 		push_back(&m_threatdirpoly[i]);
 		m_threatdirpoly[i].On();
 
-		zdb::CTexture* threat = m_threatdirTex->m_texture; /* ELF: no NULL test of the handle */
+		zdb::CTexture* threat = m_threatdirTex != NULL ? m_threatdirTex->m_texture : NULL;
 
 		if (threat != NULL)
 			m_threatdirpoly[i].Load(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, threat);
 	}
 
-	if (m_threatdirTex->m_texture != NULL)
+	if (m_threatdirTex != NULL && m_threatdirTex->m_texture != NULL) /* port: ELF: no NULL test of the handle here */
 	{
 		m_threattexsizex = (f32)m_threatdirTex->m_texture->m_width;
 		m_threattexsizey = (f32)m_threatdirTex->m_texture->m_height;
@@ -383,7 +494,7 @@ void BitmapReticule::Init(zdb::CWorld *world, C2DFont *font)
 	for (int i = 0; i < 4; i++)
 		m_nvglens[i].On();
 
-	zdb::CTexture* nvg = m_reticuleTex[7] != NULL ? m_reticuleTex[7]->m_texture : NULL;
+	zdb::CTexture* nvg = m_reticuleTex[8] != NULL ? m_reticuleTex[8]->m_texture : NULL;
 	m_nvglens[0].Load(0.0f, 0.0f, 0.0f, 224.0f, 320.0f, 224.0f, 320.0f, 0.0f, nvg);
 	m_nvglens[1].Load(320.0f, 0.0f, 320.0f, 224.0f, 640.0f, 224.0f, 640.0f, 0.0f, nvg);
 	m_nvglens[2].Load(0.0f, 224.0f, 0.0f, 448.0f, 320.0f, 448.0f, 320.0f, 224.0f, nvg);
@@ -393,22 +504,61 @@ void BitmapReticule::Init(zdb::CWorld *world, C2DFont *font)
 	m_nvglens[2].SetUV(0.01f, 0.995000005f /* 0x3f7eb852 */, 0.01f, 0.01f, 0.995000005f /* 0x3f7eb852 */, 0.01f, 0.995000005f /* 0x3f7eb852 */, 0.995000005f /* 0x3f7eb852 */);
 	m_nvglens[3].SetUV(0.995000005f /* 0x3f7eb852 */, 0.995000005f /* 0x3f7eb852 */, 0.995000005f /* 0x3f7eb852 */, 0.01f, 0.01f, 0.01f, 0.01f, 0.995000005f /* 0x3f7eb852 */);
 
+	/* the night vision's noise: a picture whose pixels are made anew every frame (HudTick) */
+	zdb::CTexHandle* noise = assets.GetTexHandle("noise50.tif");
+	m_nvgnoiseTex = noise != NULL ? noise->m_texture : NULL;
+
+	if (m_nvgnoiseTex != NULL)
+	{
+		for (u32 i = 0; i < 4; i++)
+			push_back(&m_nvgnoise[i]);
+
+		for (u32 i = 0; i < 4; i++)
+		{
+			m_nvgnoise[i].On();
+			m_nvgnoise[i].SetTrans(64.0f);
+		}
+
+		m_nvgnoise[0].Load(5.0f, 75.0f, 5.0f, 224.0f, 320.0f, 224.0f, 320.0f, 75.0f, m_nvgnoiseTex);
+		m_nvgnoise[1].Load(320.0f, 75.0f, 320.0f, 224.0f, 635.0f, 224.0f, 635.0f, 75.0f, m_nvgnoiseTex);
+		m_nvgnoise[2].Load(5.0f, 224.0f, 5.0f, 373.0f, 320.0f, 373.0f, 320.0f, 224.0f, m_nvgnoiseTex);
+		m_nvgnoise[3].Load(320.0f, 224.0f, 320.0f, 373.0f, 635.0f, 373.0f, 635.0f, 224.0f, m_nvgnoiseTex);
+		m_nvgnoise[0].SetUV(0.01f, 0.01f, 0.01f, 0.995000005f /* 0x3f7eb852 */, 0.995000005f /* 0x3f7eb852 */, 0.995000005f /* 0x3f7eb852 */, 0.995000005f /* 0x3f7eb852 */, 0.01f);
+		m_nvgnoise[1].SetUV(0.995000005f /* 0x3f7eb852 */, 0.01f, 0.995000005f /* 0x3f7eb852 */, 0.995000005f /* 0x3f7eb852 */, 0.01f, 0.995000005f /* 0x3f7eb852 */, 0.01f, 0.01f);
+		m_nvgnoise[2].SetUV(0.01f, 0.995000005f /* 0x3f7eb852 */, 0.01f, 0.01f, 0.995000005f /* 0x3f7eb852 */, 0.01f, 0.995000005f /* 0x3f7eb852 */, 0.995000005f /* 0x3f7eb852 */);
+		m_nvgnoise[3].SetUV(0.995000005f /* 0x3f7eb852 */, 0.995000005f /* 0x3f7eb852 */, 0.995000005f /* 0x3f7eb852 */, 0.01f, 0.01f, 0.01f, 0.01f, 0.995000005f /* 0x3f7eb852 */);
+		m_nvgnoiseTex->SetGifReg(0x42, 0x49, 0x7f); /* ALPHA_1: (0 - Cd) * As + Cd, NOP */
+
+		FillNoise(m_nvgnoiseTex);
+	}
+
 	ChangeReticule(0);
 	m_posx = 320.0f;
 	m_posy = 224.0f;
 
 	m_timer_BKGRD.SetHasTexture(false);
 	m_timer_BKGRD.SetColor(0.0f, 0.0f, 0.0f);
-	m_timer_BKGRD.SetPos((s32)TIMER_BKGRD_POSX1, (s32)TIMER_BKGRD_POSY1, (s32)TIMER_BKGRD_POSX2, (s32)TIMER_BKGRD_POSY2);
+	m_timer_BKGRD.SetPos(532, 185, 586, 201);
 	m_timer_BKGRD.SetTrans(0.0f);
 	push_back(&m_timer_BKGRD);
 
 	m_timer_IMAGE.SetHasTexture(false);
 	m_timer_IMAGE.SetColor(CHUD::m_hud_textcolor.x, CHUD::m_hud_textcolor.y, CHUD::m_hud_textcolor.z);
-	s32 x = (s32)TIMER_IMAGE_POSX1;
-	m_timer_IMAGE.SetPos(x, (s32)TIMER_IMAGE_POSY1, x, (s32)TIMER_IMAGE_POSY2);
+	m_timer_IMAGE.SetPos(534, 187, 534, 199);
 	m_timer_IMAGE.SetTrans(0.0f);
 	push_back(&m_timer_IMAGE);
+
+	m_reload_BKGRD.SetHasTexture(false);
+	m_reload_BKGRD.SetColor(0.0f, 0.0f, 0.0f);
+	m_reload_BKGRD.SetPos(532, 206, 586, 222);
+	m_reload_BKGRD.SetTrans(0.0f);
+	push_back(&m_reload_BKGRD);
+
+	m_reload_IMAGE.SetHasTexture(false);
+	m_reload_IMAGE.SetColor(CHUD::m_hud_textcolor.x, CHUD::m_hud_textcolor.y, CHUD::m_hud_textcolor.z);
+	m_reload_IMAGE.SetPos(534, 208, 534, 220);
+	m_reload_IMAGE.SetTrans(0.0f);
+	push_back(&m_reload_IMAGE);
 }
 
 /* port: no symbol - the release's ThreatDirTick repeats this for each diagonal (0x3efb2c..
@@ -426,6 +576,7 @@ static void ThreatDiagonal(C2DBitmapPoly& side, C2DBitmapPoly& diagonal, f32 ang
 }
 
 /* @socom-skeleton stub ThreatDirTick__14BitmapReticuleFP10CZSealBody */
+/* s2_proto 0x4d7040: deviating; compiler only; the members and the statics moved; 1/90 is a constant (was made at the first call) */
 /* release 0x3efa70: deviating; a diagonal pair shares 50 alpha between the diagonal and the nearer side by the angle (fabsf, a guarded static 1/90 at 0x48ea44 with its guard 0x48ea48 (release)); the arrows fade at 120 a second (was 180); the four direction statics are 0x48ea34, 0x48ea38, 0x48ea3c, 0x48ea40 (release) */
 void BitmapReticule::ThreatDirTick(CZSealBody *seal)
 {
@@ -433,19 +584,35 @@ void BitmapReticule::ThreatDirTick(CZSealBody *seal)
 	 * lights the diagonal and the nearer side, its scale half the sum); all arrows fade
 	 * (120 alpha per second in the release, 180 in the prototype); the directions clear */
 	/* @socom-skeleton stub DIAGONAL_SCALAR$2747 */
+	/* s2_proto: removed; 0x48ea2c: in the data map only: the object is the next one */
+
+	/* s2_proto 0x558cc8: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48ea2c (release)) */
 	static float DIAGONAL_SCALAR = 0.5f;
 	/* @socom-skeleton stub dirE$2750 */
+	/* s2_proto: removed; 0x48ea34: in the data map only: the object is the next one */
 	/* In the release dirE (0x476aa4) is 0x48ea34 (release): moved, an exact data pair */
+
+	/* s2_proto 0x559f00: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48ea34 (release)) */
 	static unsigned char dirE;
 	/* @socom-skeleton stub dirN$2751 */
+	/* s2_proto: removed; 0x48ea38: in the data map only: the object is the next one */
 	/* In the release dirN (0x476aa8) is 0x48ea38 (release): moved, an exact data pair */
+
+	/* s2_proto 0x559f04: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48ea38 (release)) */
 	static unsigned char dirN;
 	/* @socom-skeleton stub dirW$2752 */
+	/* s2_proto: removed; 0x48ea3c: in the data map only: the object is the next one */
 	/* In the release dirW (0x476aac) is 0x48ea3c (release): moved, an exact data pair */
+
+	/* s2_proto 0x559f08: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48ea3c (release)) */
 	static unsigned char dirW;
 	/* @socom-skeleton stub dirS$2753 */
 	/* release 0x48ea40: deviating; source unchanged; dirS (0x476ab0) moved; its map row reaches the new 1/90 static and its guard after it */
+	/* s2_proto: removed; 0x48ea40: in the data map only: the object is the next one */
+
+	/* s2_proto 0x559f0c: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48ea40 (release)) */
 	static unsigned char dirS;
+	/* s2_proto 0x558ccc: new; not paired in the data map, but the same object as 0x48ea44 (release) */
 	static f32 inv_90 = 0.0111111114f /* 0x3c360b61 */; /* release: new, guarded (0x48ea44, guard 0x48ea48 (release)). name: the user's decision, row M305 */
 
 	if (seal == NULL)
@@ -522,11 +689,15 @@ void BitmapReticule::ThreatDirTick(CZSealBody *seal)
 
 /* @socom-skeleton stub TRUE_BLU */
 /* release 0x48d0bc: deviating; TRUE_BLU (0x476ab4, zero in .bss) is 24 in .sdata now (UpdateColor's yellow) */
+/* s2_proto: removed; 0x48d0bc: in the data map only: the object is the next one */
+
+/* s2_proto 0x558ce4: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48d0bc (release)) */
 float TRUE_BLU = 24.0f;
 
 void DrawAutoReticle(BitmapReticule *, CZSealBody *); /* port: its fence and body in seal_env.cpp (0x3f0130 (release)) */
 
 /* @socom-skeleton stub HudTick__14BitmapReticuleFf */
+/* s2_proto 0x4d6a00: deviating; the health bar's tick (first), the reload bar (CZWeapon's second timer) and the night vision's noise, a new picture every frame, are new; the defuse time runs on in the weapon selection and in the full screen map too; a grenade launcher that is full ends the zoom; the numbers of the kinds changed (see Init); the miss X fades out for the kinds 3, 4 and 10; the range is told the HUD; the lens tint's rule follows the night vision (zdb::CVisual::m_lensTintByDistance) */
 /* release 0x3ef6d0: deviating; first the auto-aim bracket (DrawAutoReticle with the reticule and the HUD owner, 0x3ef6fc (release)); the defuse time counts down here while the reticule is allowed (zFTS's ftsReticuleAllowed) and no menu is open, and at 0 the weapon timer is cleared (CZWeapon::ClearTimer(NULL)) and the "hud_defuse_timer" valve reset (DefuseTick is gone); the miss X goes off for types 3, 4 and 9 */
 void BitmapReticule::HudTick(float dT)
 {
@@ -537,6 +708,8 @@ void BitmapReticule::HudTick(float dT)
 
 	if (seal == NULL)
 		return;
+
+	m_healthbar.Tick(dT);
 
 	/* the release (0x3ef6fc (release)): the auto-aim bracket at the point CheckDIShoot
 	   stores in the kit, while its flag is set */
@@ -561,13 +734,17 @@ void BitmapReticule::HudTick(float dT)
 		}
 	}
 
+	if (CZWeapon::TimerRegistered_v2())
+		CZWeapon::RetrieveTimerRegistration_v2(&m_pReloadCurval, &m_reload_maxval, &m_bIncrReload);
+
 	TimerProgressTick(dT, seal);
+	UpdateReloadBar(dT, seal);
 
 	if (ftsReticuleAllowed() && !(g_fDefuseTime < 0.0f)) /* release: DefuseTick's countdown, here (0x3ef7a4.. (release)) */
 	{
-		CSealCtrl* control = static_cast<CSealCtrl*>(CHUD::GetHUDOwner()->m_control);
+		MENU_STATE state = static_cast<CSealCtrl*>(CHUD::GetHUDOwner()->m_control)->GetMenuState();
 
-		if (control->GetMenuState() == stateNone)
+		if (state == stateNone || state == stateWeaponSel || state == stateFullScreenMapAnim)
 		{
 			g_fDefuseTime -= dT;
 
@@ -581,6 +758,20 @@ void BitmapReticule::HudTick(float dT)
 	}
 
 	m_nvgenabled = seal->m_kit.NVG_Enabled();
+	zdb::CVisual::m_lensTintByDistance = m_nvgenabled;
+
+	if (m_nvgenabled)
+	{
+		for (u32 i = 0; i < 4; i++)
+			m_nvgnoise[i].SetTrans(m_nvg_noise);
+
+		if (m_nvgnoiseTex != NULL)
+			FillNoise(m_nvgnoiseTex);
+	}
+
+	/* the target's compare is unsigned: ZOOMSTATE_UNKNOWN (-1) counts too */
+	if (seal->m_kit.GrenadeLauncherFull() && (u32)(s32)seal->m_zoomstate >= 2)
+		seal->SetCurZoomState(ZOOMSTATE::ZOOMSTATE_1STPERSON);
 
 	if (seal->m_isAlive)
 	{
@@ -589,12 +780,7 @@ void BitmapReticule::HudTick(float dT)
 		if (!hud->m_usehudret || !hud->m_hudretchanged)
 		{
 			if (seal->m_kit.CurReticuleTypeChanged())
-			{
-				/* interim: this HUD still has SOCOM 1's numbers; SOCOM 2's kit gives the binoculars 7 (6 here)
-				 * and the designator 9 (8 here) */
-				int reticule = seal->m_kit.UpdateCurItemReticule();
-				ChangeReticule(reticule == 7 ? 6 : reticule == 9 ? 8 : reticule);
-			}
+				ChangeReticule(seal->m_kit.UpdateCurItemReticule());
 		}
 		else
 		{
@@ -625,7 +811,7 @@ void BitmapReticule::HudTick(float dT)
 			m_posx = x;
 			m_posy = y;
 
-			if (m_rettype != 4 && m_rettype != 5 && m_rettype != -1 && m_rettype != 6 && m_rettype != 7 && m_rettype != 8)
+			if (m_rettype != 4 && m_rettype != 5 && m_rettype != -1 && m_rettype != 7 && m_rettype != 8 && m_rettype != 9)
 			{
 				zdb::CTexture* texture = m_reticuleTex[m_rettype]->m_texture;
 				m_bitmap.SetPos((s32)(x - (f32)texture->m_width * 0.5f), (s32)(y - (f32)texture->m_height * 0.5f));
@@ -635,54 +821,90 @@ void BitmapReticule::HudTick(float dT)
 		UpdateAccuracy();
 	}
 
-	if (m_rettype == 4 || m_rettype == 9 || m_rettype == 3) /* release: new (0x3efa1c (release)) */
-		m_miss_x.Off();
+	if (m_rettype == 4 || m_rettype == 10 || m_rettype == 3) /* release: new (0x3efa1c (release)); SOCOM 2: 10 was 9 */
+	{
+		m_miss_x.m_fade_dx = -32.0f;
+		m_miss_x.SetTrans(m_miss_x.GetTrans() + m_miss_x.m_fade_dx);
+
+		if (m_miss_x.GetTrans() <= 0.0f)
+		{
+			m_miss_x.Off();
+			m_miss_x.SetTrans(0.0f);
+		}
+	}
+
+	char range[32];
+	zdb::IntersectStruct* di = seal->GetReticuleDi();
+
+	if (di != NULL)
+	{
+		CPnt3D d;
+		di->m_pos.Sub(seal->GetPosW(), &d);
+		sprintf(range, "RANGE(m): %.0f", sqrtf(d.x * d.x + d.y * d.y + d.z * d.z));
+	}
+	else
+	{
+		sprintf(range, "RANGE(m): undef");
+	}
+
+	theHUD->SetRangeText(range);
 
 	UpdateColor();
 }
 
 /* @socom-skeleton stub UpdateColor__14BitmapReticuleFv */
+/* s2_proto 0x4d6000: deviating; the scope has no colour of its own any more; what is in hand comes first: without ammunition nothing is told, C4 (151) is green where it can be put on (nearer than 396, squared); a seal counts only within 320, 500 with the scope; an escortee (in a network game team bit 0x20000, else 0x80000000 without 2) is named and shown as a friend, or as an enemy for the terrorists of an escort game; friends and escortees get the health bar, friends no name; blocked is also: what is aimed at with a rocket launcher or a launched missile is nearer than its arming distance, or the seal climbs or gets on or off a ladder; the rocket launcher's four corner pictures take the colour, all other kinds set them to 128 */
 /* release 0x3ef280: deviating; a teammate green (24, TRUE_GRN, 44), an enemy red (TRUE_RED, 24, 44), else yellow (TRUE_BLU now 24); with the kit's current item 151 the grenade gauge (its four polys) is coloured instead: color_alive while the reticle's node extension is alive (the new CNodeEx slot +0x10, IsAlive: zdb::CNodeEx::IsAlive is a guess; 0x3ef408 (release)), else the TRUE colour; the colour statics moved (0x48d0a8..0x48d0c8 (release)) */
 void BitmapReticule::UpdateColor()
 {
-	/* 0x3ced20: the floating reticule's colour: scoped grey, blocked grey, yellow, or
-	 * (on a live seal under the reticule) green for a teammate (named in single player),
-	 * red for a visible enemy (named); the name sits right of the reticule. The release
-	 * colours the grenade gauge for item 151 instead (0x3ef3b8.. (release)) */
+	/* 0x3ced20: the colour of the floating reticule (or of the grenade gauge, for C4), the name
+	 * and the health bar right of it */
 	CZSealBody* seal = CHUD::GetHUDOwner();
-	f32 r, g, b;
-	bool gauge = false; /* release: new */
 
 	if (seal == NULL || !seal->m_isAlive)
 		return;
 
-	seal->m_reticle_distSq = 100000.0f; /* SOCOM 2, 0x4d6078 (s2): what C4 can be put on, below */
+	f32 r, g, b;
+	f32 distsq = 100000.0f; /* to what the reticule is on */
+	bool gauge = false; /* release: new */
 
-	if (m_rettype == 5)
+	seal->m_reticle_distSq = 100000.0f;
+
+	if (seal->m_kit.m_retblocked && !(seal->m_kit.m_retblockedX <= m_retsize && seal->m_kit.m_retblockedY <= m_retsize))
 	{
-		r = SCOPED_RED;
-		g = SCOPED_GRN;
-		b = SCOPED_BLU;
-		m_enemy_name.SetString("");
+		r = BLOCKED_RED;
+		g = BLOCKED_GRN;
+		b = BLOCKED_BLU;
+		m_enemy_name.SetString("", false);
 		m_enemy_name.Off();
+		m_healthbar.Off();
 	}
-	else if (!seal->m_kit.m_retblocked || (seal->m_kit.m_retblockedX <= m_retsize && seal->m_kit.m_retblockedY <= m_retsize))
+	else
 	{
 		/* 0x3cee34: the seal under the reticule (its collision shapes, CheckDIShoot) */
 		CZSealBody* target = seal->GetReticuleSeal();
+		CZFTSWeapon* item = seal->m_kit.GetCurItem(); /* release: new (0x3ef3b8 (release)) */
 		bool visible = false;
 		bool friendly = false;
-		CZFTSWeapon* item = seal->m_kit.GetCurItem(); /* release: new (0x3ef3b8 (release)) */
+		bool escortee = false;
+		bool noammo = false;
+		const char* name = NULL;
 		zdb::IntersectStruct* di = seal->GetReticuleDi();
+		CPnt3D d;
 
-		/* SOCOM 2, 0x4d6134 .. 0x4d6334 (s2): the squared distance from the seal's middle to an object under the
-		 * reticule that his C4 would break */
+		if (di != NULL)
+		{
+			di->m_pos.Sub(seal->GetPosW(), &d);
+			distsq = d.x * d.x + d.y * d.y + d.z * d.z;
+		}
+
+		/* 0x4d6134 .. 0x4d6334 (s2): the squared distance from the seal's middle to an object under the reticule that
+		 * his C4 would break */
 		if (di != NULL && di->m_node != NULL && di->m_node->m_nodeEx != NULL
 			&& di->m_node->m_nodeEx->IsAlive(seal->m_kit.GetC4Damage()))
 		{
 			CPnt3D at = CPnt3D::zero;
 			CPnt3D zero = CPnt3D::zero;
-			CPnt3D d;
 			seal->PartInSpace(seal->GetRootPart(), &zero, &at, NULL);
 			seal->m_quat.Apply(&at, &at, 1);
 			at.Add(seal->GetPosW(), &at);
@@ -690,12 +912,17 @@ void BitmapReticule::UpdateColor()
 			seal->m_reticle_distSq = d.x * d.x + d.y * d.y + d.z * d.z;
 		}
 
-		if (item != NULL && (u8)item->m_ID == 151)
+		if (!seal->m_kit.CurItemHasAmmo())
 		{
-			zdb::CNode* node = seal->m_last_reticule.m_node;
-			zdb::CNodeEx* ext = node != NULL ? node->m_nodeEx : NULL;
+			r = color_noammo.x;
+			g = color_noammo.y;
+			b = color_noammo.z;
+			noammo = true;
+		}
 
-			if (ext != NULL && ext->IsAlive(seal->m_kit.GetC4Damage()))
+		if (item != NULL && (u8)item->m_ID == 151 && !noammo)
+		{
+			if (seal->m_reticle_distSq < 396.0f)
 			{
 				r = color_alive.x;
 				g = color_alive.y;
@@ -711,36 +938,79 @@ void BitmapReticule::UpdateColor()
 			gauge = true;
 		}
 
-		if (!gauge && target != NULL && target->m_isAlive)
+		if (!gauge && !noammo)
 		{
-			friendly = (target->m_team & seal->m_team) != 0;
-
-			if (friendly)
+			if (target != NULL && target->m_isAlive)
 			{
-				visible = true;
+				target->GetPosW()->SubXZ(seal->GetPosW(), &d);
+
+				if (!(d.x * d.x + d.z * d.z <= (m_rettype == 5 ? 250000.0f : 102400.0f))) /* 500 and 320, squared */
+				{
+					visible = false;
+				}
+				else
+				{
+					friendly = (target->m_team & seal->m_team) != 0;
+
+					if (theNetwork.m_bNetwork)
+					{
+						if (target->m_team & 0x20000)
+						{
+							escortee = true;
+							friendly = true;
+						}
+					}
+					else if ((target->m_team & 0x80000000) && !(target->m_team & 2))
+					{
+						escortee = true;
+						friendly = true;
+					}
+
+					if (friendly)
+					{
+						visible = true;
+					}
+					else
+					{
+						CTarget* t = seal->m_targets.FindTarget(target);
+						visible = t != NULL && t->m_visible;
+					}
+				}
 			}
-			else
+
+			if (!visible)
 			{
-				CTarget* t = seal->m_targets.FindTarget(target);
-				visible = t != NULL && t->m_visible;
+				r = TRUE_RED;
+				g = TRUE_GRN;
+				b = TRUE_BLU;
+				m_enemy_name.Off();
+				m_healthbar.Off();
 			}
-		}
+			else if (escortee)
+			{
+				MP_GAME_TYPE type = theMission.m_pNetGame != NULL ? theMission.m_pNetGame->m_game_type : MP_GAME_TYPE::MP_GAME_UNKNOWN;
 
-		const char* name = NULL;
+				if (type == MP_GAME_TYPE::MP_GAME_ESCORT && CZNetGame::OnTerrTeam(seal))
+				{
+					r = TRUE_RED;
+					g = 24.0f;
+					b = 44.0f;
+				}
+				else
+				{
+					r = 24.0f;
+					g = TRUE_GRN;
+					b = 44.0f;
+				}
 
-		if (gauge)
-		{
-		}
-		else if (visible)
-		{
-			if (friendly)
+				name = target->m_display_name != NULL ? target->m_display_name : target->GetNode()->GetName();
+			}
+			else if (friendly)
 			{
 				r = 24.0f; /* release: 24 and 44 (were 0.1) */
 				g = TRUE_GRN;
 				b = 44.0f;
-
-				if (!theNetwork.m_bNetwork)
-					name = target->m_display_name;
+				name = " ";
 			}
 			else
 			{
@@ -750,35 +1020,56 @@ void BitmapReticule::UpdateColor()
 				b = 44.0f;
 			}
 		}
-		else
-		{
-			r = TRUE_RED;
-			g = TRUE_GRN;
-			b = TRUE_BLU;
-			m_enemy_name.Off();
-		}
 
 		if (name == NULL)
 		{
-			m_enemy_name.SetString("");
+			m_enemy_name.SetString("", false);
 			m_enemy_name.Off();
+			m_healthbar.Off();
 		}
 		else
 		{
-			m_enemy_name.SetString(name);
-			s32 y = (s32)(m_posy - m_rettexsizey / 2.0f);
-			s32 x = (s32)(m_posx + m_rettexsizex / 2.0f);
-			m_enemy_name.SetPos(x, y);
+			m_enemy_name.SetString(name, true);
+
+			f32 scale = m_rettype == 5 ? 0.5f : 1.0f;
+			f32 x = m_posx + scale * m_rettexsizex / 2.0f;
+			f32 y = m_posy - scale * m_rettexsizey / 2.0f;
+
+			m_enemy_name.SetPos((s32)x, (s32)y);
 			m_enemy_name.On();
+
+			/* ELF quirk kept: for an enemy the bar is not switched off, so the last friend's stays when the reticule goes
+			 * from one to the other without a frame between */
+			if (escortee || friendly)
+			{
+				m_healthbar.SetPos(x, y - 15.0f);
+				m_healthbar.Update(target);
+				m_healthbar.On();
+			}
 		}
 	}
-	else
+
+	CZFTSWeapon* weapon = seal->m_kit.GetCurItem();
+
+	if (weapon != NULL && (weapon->IsRocketLauncher() || weapon->IsLaunchedMissile()))
+	{
+		f32 arming = weapon->GetArmingDistance();
+
+		if (distsq < arming * arming)
+		{
+			r = BLOCKED_RED;
+			g = BLOCKED_GRN;
+			b = BLOCKED_BLU;
+		}
+	}
+
+	CZBodyAnimBlend* blend = seal->m_blends.Top();
+
+	if (seal->IsClimbing() || blend->m_state == 5) /* 5: as the seal's state 5, on a ladder */
 	{
 		r = BLOCKED_RED;
 		g = BLOCKED_GRN;
 		b = BLOCKED_BLU;
-		m_enemy_name.SetString("");
-		m_enemy_name.Off();
 	}
 
 	if (gauge) /* release: new (0x3ef5e4 (release)) */
@@ -792,55 +1083,85 @@ void BitmapReticule::UpdateColor()
 
 	for (int i = 0; i < 4; i++)
 		m_floatingreticule[i].SetColor(r, g, b);
+
+	if (m_rettype != 3)
+		r = g = b = 128.0f;
+
+	for (int i = 0; i < 4; i++)
+		m_scopepoly[i].SetColor(r, g, b);
 }
 
 /* @socom-skeleton stub UpdateAccuracy__14BitmapReticuleFv */
+/* s2_proto 0x4d56a0: deviating; the miss X fades in and out, 32 a frame; the kinds 2 and 3 have their four parts at the corners (3 at 0.7 of the size); the designator is 9 (was 8) */
 /* release 0x3ee9d0: deviating; in third person (zoom state 0) half the accuracy size (0x3eea30 (release)); with the scope the miss X is no longer hidden but kept within 200 of the centre (40012.8, 200.032: 0x3eeac4.. (release)); the kit's members further on (zSeal); nudge_y moved (0x48ea4c (release)) */
 void BitmapReticule::UpdateAccuracy()
 {
 	/* 0x3ce4e0: the four floating reticule corners at the accuracy size around the
-	 * reticule position (flipped per corner; the designator type 8 mirrors differently),
+	 * reticule position (flipped per corner; the designator type 9 mirrors differently),
 	 * the miss X when the shot is blocked, and the eight threat arrows around them */
 	/* @socom-skeleton stub nudge_y$2873 */
+	/* s2_proto: removed; 0x48ea4c: nothing reads it in SOCOM 1 either */
 	/* In the release nudge_y (0x476ab8) is 0x48ea4c (release): moved, an exact data pair */
-	static float nudge_y = 22.0f;
 	/* @socom-skeleton stub nudge_x$2876 */
-	static float nudge_x = 20.0f;
+	/* s2_proto: removed; 0x48ea54: nothing reads it in SOCOM 1 either */
 	/* @socom-skeleton stub nudge_x2$2879 */
-	static float nudge_x2 = -6.0f;
+	/* s2_proto: removed; 0x48ea5c: nothing reads it in SOCOM 1 either */
 	/* @socom-skeleton stub nudge_y2$2882 */
-	static float nudge_y2 = 13.0f;
+	/* s2_proto: removed; 0x48ea64: nothing reads it in SOCOM 1 either */
 	/* @socom-skeleton stub PT_NORTH$2885 */
+	/* s2_proto: removed; 0x48ea6c: in the data map only: the object is the next one */
+
+	/* s2_proto 0x559f10: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48ea6c (release)) */
 	static float PT_NORTH;
 	/* @socom-skeleton stub PT_EAST$2886 */
+	/* s2_proto: removed; 0x48ea70: in the data map only: the object is the next one */
+
+	/* s2_proto 0x559f14: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48ea70 (release)) */
 	static float PT_EAST;
 	/* @socom-skeleton stub PT_SOUTH$2887 */
+	/* s2_proto: removed; 0x48ea74: in the data map only: the object is the next one */
+
+	/* s2_proto 0x559f18: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48ea74 (release)) */
 	static float PT_SOUTH;
 	/* @socom-skeleton stub PT_WEST$2888 */
 	static float PT_WEST;
 	/* @socom-skeleton stub ne_x$2891 */
+
+	/* s2_proto 0x558ce8: new; not paired in the data map, but the same object as SOCOM 1's */
 	static float ne_x = 0.9f;
 	/* @socom-skeleton stub ne_y$2894 */
+
+	/* s2_proto 0x558cec: new; not paired in the data map, but the same object as SOCOM 1's */
 	static float ne_y = 0.600000024f /* 0x3f19999a */;
 	/* @socom-skeleton stub se_x$2899 */
+	/* s2_proto: removed; 0x48ea8c: in the data map only: the object is the next one */
+
+	/* s2_proto 0x558cf0: new; not paired in the data map, but the same object as SOCOM 1's */
 	static float se_x = 0.65f;
 	/* @socom-skeleton stub se_y$2902 */
+	/* s2_proto: removed; 0x48ea94: in the data map only: the object is the next one */
+
+	/* s2_proto 0x558cf4: new; not paired in the data map, but the same object as SOCOM 1's */
 	static float se_y = 0.5f;
 	/* @socom-skeleton stub nw_x$2907 */
+
+	/* s2_proto 0x558cf8: new; not paired in the data map, but the same object as SOCOM 1's */
 	static float nw_x = 0.9f;
 	/* @socom-skeleton stub nw_y$2910 */
+
+	/* s2_proto 0x558cfc: new; not paired in the data map, but the same object as SOCOM 1's */
 	static float nw_y = 0.600000024f /* 0x3f19999a */;
 	/* @socom-skeleton stub sw_x$2915 */
+
+	/* s2_proto 0x558d00: new; not paired in the data map, but the same object as SOCOM 1's */
 	static float sw_x = 0.65f;
 	/* @socom-skeleton stub sw_y$2918 */
+
+	/* s2_proto 0x558d04: new; not paired in the data map, but the same object as SOCOM 1's */
 	static float sw_y = 0.52f;
-	(void)nudge_y;
-	(void)nudge_x;
-	(void)nudge_x2;
-	(void)nudge_y2;
 
 	/* ELF quirk: m_floatingreticule[m_rettype] for types 4-8 reads past the array into
-	 * float data that is never 0, so those types always continue */
+	 * colours that are never 0, so those types always continue; for -1 it is the last threat arrow's */
 	if (m_rettype < 4 && m_floatingreticule[m_rettype].m_texture == NULL)
 		return;
 
@@ -859,7 +1180,14 @@ void BitmapReticule::UpdateAccuracy()
 	if (!kit->m_retblocked || seal->m_state == 9 || !seal->m_isAlive || kit->IsUsingBinocs() ||
 		(blockedx <= size && blockedy <= size))
 	{
-		m_miss_x.Off();
+		m_miss_x.m_fade_dx = -32.0f;
+		m_miss_x.SetTrans(m_miss_x.GetTrans() + m_miss_x.m_fade_dx);
+
+		if (m_miss_x.GetTrans() <= 0.0f)
+		{
+			m_miss_x.Off();
+			m_miss_x.SetTrans(0.0f);
+		}
 	}
 	else
 	{
@@ -878,6 +1206,10 @@ void BitmapReticule::UpdateAccuracy()
 		zdb::CTexture* x = m_accuracyxtex->m_texture;
 		m_miss_x.Load((blockedx + m_posx) - (f32)x->m_width / 2.0f, (blockedy + m_posy) - (f32)x->m_height / 2.0f, m_accuracyxtex);
 		m_miss_x.On();
+		m_miss_x.m_fade_dx = 32.0f;
+
+		if (m_miss_x.GetTrans() < 128.0f)
+			m_miss_x.SetTrans(m_miss_x.GetTrans() + m_miss_x.m_fade_dx);
 	}
 
 	f32 right = m_posx + size;
@@ -886,10 +1218,17 @@ void BitmapReticule::UpdateAccuracy()
 	f32 top = m_posy - size;
 	f32 cx = m_posx + 1.0f;
 	f32 cy = m_posy - 1.0f;
+
+	if (m_rettype == 3)
+	{
+		m_rettexsizex *= 0.7f /* 0x3f333333 */;
+		m_rettexsizey *= 0.7f /* 0x3f333333 */;
+	}
+
 	f32 w = m_rettexsizex;
 	f32 h = m_rettexsizey;
 
-	if (m_rettype == 8)
+	if (m_rettype == 9)
 	{
 		m_floatingreticule[0].SetPos(right, cy - h, right, cy, right + w, cy, right + w, cy - h);
 		m_floatingreticule[0].FlipImage_Yaxis();
@@ -898,6 +1237,22 @@ void BitmapReticule::UpdateAccuracy()
 		m_floatingreticule[2].FlipImage_Xaxis();
 		m_floatingreticule[3].SetPos(cx, bottom, cx, bottom + h, cx + w, bottom + h, cx + w, bottom);
 		m_floatingreticule[3].FlipImage_XYaxis();
+	}
+	else if (m_rettype == 2 || m_rettype == 3)
+	{
+		m_floatingreticule[0].SetPos(right, top - h, right, top, right + w, top, right + w, top - h);
+		m_floatingreticule[0].FlipImage_Yaxis();
+		m_floatingreticule[1].SetPos(left - w, top - h, left - w, top, left, top, left, top - h);
+		m_floatingreticule[2].SetPos(left - w, bottom, left - w, bottom + h, left, bottom + h, left, bottom);
+		m_floatingreticule[2].FlipImage_Xaxis();
+		m_floatingreticule[3].SetPos(right, bottom, right, bottom + h, right + w, bottom + h, right + w, bottom);
+		m_floatingreticule[3].FlipImage_XYaxis();
+
+		if (m_rettype == 3)
+		{
+			m_rettexsizex /= 0.7f /* 0x3f333333 */;
+			m_rettexsizey /= 0.7f /* 0x3f333333 */;
+		}
 	}
 	else
 	{
@@ -990,20 +1345,38 @@ void BitmapReticule::Off()
 }
 
 /* @socom-skeleton stub ChangeReticule__14BitmapReticuleFi */
+/* s2_proto 0x4d4380: deviating; the kind is a byte; the range is shown with the scope, the binoculars, the night vision (its kind 8 too) and hidden otherwise, its place by the kind; the health bar goes as the name; the rocket launcher (3) has four corner pictures around the middle in place of its bitmap; the turret's thermal scope (0 in zoom state 2) and the scope show the cross; the scope of item 63 has the cross alone; the binoculars (7) have two pictures on each side; the gauge's colours and transparencies; the night vision's noise */
 /* release 0x3edd30: deviating; type 8 (the designator) shown like 0-3 (0x3ee104 (release)); types 5 and 6 call SetGBarVal(0) and switch the six grenade gauge parts off */
 void BitmapReticule::ChangeReticule(int type)
 {
 	/* 0x3cd930: a type with a texture (or -1 = none): the floating parts' texture and
 	 * size, accuracy, then per type: none (all off), 0-3 the reticule bitmap at the
-	 * centre with the floating parts and threat arrows, 4 grenade bar, 5 scope, 6 binocs;
+	 * centre with the floating parts and threat arrows, 4 grenade bar, 5 scope, 7 binocs;
 	 * the night-vision lens follows m_nvgenabled */
 	/* @socom-skeleton stub debug_size$2950 */
+	/* s2_proto: removed; 0x48eabc: in the data map only: the object is the next one */
+
+	/* s2_proto 0x558d08: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48eabc (release)) */
 	static float debug_size = 32.0f;
+
+	/* s2_proto 0x558d0c: new; the gauge's transparencies and that of the binoculars' second picture. guess: the three names */
+	static f32 gauge_back_trans = 36.0f;
+	/* s2_proto 0x558d10: new */
+	static f32 gauge_active_trans = 64.0f;
+	/* s2_proto 0x558d14: new */
+	static f32 binocs2_trans = 128.0f;
+
+	type = (s8)type;
 
 	if (type != -1 && m_reticuleTex[type] == NULL)
 		return;
 
-	m_rettype = type;
+	m_rettype = (s8)type;
+
+	if (type == 5 || type == 7 || type == 8 || m_nvgenabled)
+		ShowText(&theHUD->m_retrangetext);
+	else
+		HideText(&theHUD->m_retrangetext);
 
 	if (type != -1 && m_floatingreticuleTex[m_rettype] != NULL)
 	{
@@ -1054,6 +1427,7 @@ void BitmapReticule::ChangeReticule(int type)
 			m_floatingreticule[i].Off();
 			m_threatdirpoly[i].Off();
 			m_scopepoly[i].Off();
+			m_scopereticule[i].Off();
 		}
 	}
 
@@ -1062,14 +1436,20 @@ void BitmapReticule::ChangeReticule(int type)
 		m_nvgrange.Off();
 
 		for (u32 i = 0; i < 4; i++)
+		{
 			m_nvglens[i].Off();
+			m_nvgnoise[i].Off();
+		}
 	}
 	else
 	{
 		m_nvgrange.On();
 
 		for (u32 i = 0; i < 4; i++)
+		{
 			m_nvglens[i].On();
+			m_nvgnoise[i].On();
+		}
 	}
 
 	if (type == -1)
@@ -1080,6 +1460,7 @@ void BitmapReticule::ChangeReticule(int type)
 		{
 			m_scopepoly[i].Off();
 			m_threatdirpoly[i].Off();
+			m_scopereticule[i].Off();
 		}
 
 		m_grenadebitmap.Off();
@@ -1089,8 +1470,9 @@ void BitmapReticule::ChangeReticule(int type)
 		m_grenadeback[0].Off();
 		m_grenadeback[1].Off();
 		m_enemy_name.Off();
+		m_healthbar.Off();
 	}
-	else if ((type >= 0 && type <= 3) || type == 8) /* release: and 8 */
+	else if ((type >= 0 && type <= 3) || type == 9) /* release: and 8; SOCOM 2: that is 9 */
 	{
 		m_grenadebitmap.Off();
 		m_grenadebitmap2.Off();
@@ -1099,27 +1481,71 @@ void BitmapReticule::ChangeReticule(int type)
 		m_grenadeback[0].Off();
 		m_grenadeback[1].Off();
 		m_enemy_name.On();
+		m_healthbar.On();
 		m_bitmap.On();
 
 		for (int i = 0; i < 4; i++)
 		{
 			m_scopepoly[i].Off();
+			m_scopereticule[i].Off();
 			m_threatdirpoly[i].On();
 			m_floatingreticule[i].On();
 		}
 
-		if (type == 3)
-			m_floatingreticule[1].Off();
-
 		zdb::CTexture* texture = m_reticuleTex[type]->m_texture;
-		f32 hh = (f32)texture->m_height / 2.0f;
-		f32 hw = (f32)texture->m_width / 2.0f;
-		m_bitmap.Load(m_posx - hw, m_posy - hh, m_posx + hw, m_posy + hh, m_reticuleTex[type]);
-		m_bitmap.SetUV(0.0f, 0.0f, 1.0f, 1.0f);
-		m_bitmap.SetTrans(128.0f);
+
+		if (type != 3)
+		{
+			f32 hh = (f32)texture->m_height / 2.0f;
+			f32 hw = (f32)texture->m_width / 2.0f;
+			m_bitmap.Load(m_posx - hw, m_posy - hh, m_posx + hw, m_posy + hh, m_reticuleTex[type]);
+			m_bitmap.SetUV(0.0f, 0.0f, 1.0f, 1.0f);
+			m_bitmap.SetTrans(128.0f);
+
+			CZSealBody* seal = CHUD::GetHUDOwner();
+
+			/* port: ELF: no NULL test of the seal (Init calls this before there is one) */
+			if (type == 0 && seal != NULL && seal->m_zoomstate == ZOOMSTATE::ZOOMSTATE_1STPERSON_2)
+			{
+				for (int i = 0; i < 4; i++)
+					m_scopereticule[i].On();
+			}
+		}
+		else
+		{
+			/* one picture four times, mirrored: from the reticule's place out to 0.7 of its size from the middle */
+			f32 w = 0.7f /* 0x3f333333 */ * (f32)texture->m_width;
+			f32 h = 0.7f /* 0x3f333333 */ * (f32)texture->m_height;
+			f32 left = 320.0f - w;
+			f32 right = 320.0f + w;
+			f32 top = 224.0f - h;
+			f32 bottom = 224.0f + h;
+
+			m_bitmap.Off();
+			m_scopepoly[0].On();
+			m_scopepoly[0].SetTrans(128.0f);
+			m_scopepoly[0].Load(left, top, m_posx, top, m_posx, m_posy, left, m_posy, texture);
+			m_scopepoly[1].On();
+			m_scopepoly[1].SetTrans(128.0f);
+			m_scopepoly[1].Load(right, top, m_posx, top, m_posx, m_posy, right, m_posy, texture);
+			m_scopepoly[2].On();
+			m_scopepoly[2].SetTrans(128.0f);
+			m_scopepoly[2].Load(left, bottom, m_posx, bottom, m_posx, m_posy, left, m_posy, texture);
+			m_scopepoly[3].On();
+			m_scopepoly[3].SetTrans(128.0f);
+			m_scopepoly[3].Load(right, bottom, m_posx, bottom, m_posx, m_posy, right, m_posy, texture);
+
+			for (int i = 0; i < 4; i++)
+				m_scopepoly[i].SetUV(0.01f, 0.01f, 0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */, 0.01f);
+		}
 	}
 	else if (type == 4)
 	{
+		/* s2_proto 0x600290: new; made at the first call (guard 0x559f20), the gauge's brown. guess: the name */
+		/* s2_proto 0x600294: new; its y */
+		/* s2_proto 0x600298: new; its z */
+		static CPnt3D gauge_color(128.0f, 70.0f, 32.0f);
+
 		SetGBarVal(0.0f);
 		m_grenadebitmap.Off();
 		m_grenadebitmap2.Off();
@@ -1127,16 +1553,22 @@ void BitmapReticule::ChangeReticule(int type)
 		m_grenadeactive[1].On();
 		m_grenadeback[0].On();
 		m_grenadeback[1].On();
-		m_grenadeactive[0].SetColor(200.0f, 200.0f, 0.0f);
-		m_grenadeactive[1].SetColor(200.0f, 200.0f, 0.0f);
+		m_grenadeactive[0].SetColor(gauge_color.x, gauge_color.y, gauge_color.z);
+		m_grenadeactive[1].SetColor(gauge_color.x, gauge_color.y, gauge_color.z);
 		m_grenadeback[0].SetColor(200.0f, 200.0f, 0.0f);
 		m_grenadeback[1].SetColor(200.0f, 200.0f, 0.0f);
+		m_grenadeactive[0].SetTrans(gauge_active_trans);
+		m_grenadeactive[1].SetTrans(gauge_active_trans);
+		m_grenadeback[0].SetTrans(gauge_back_trans);
+		m_grenadeback[1].SetTrans(gauge_back_trans);
 		m_enemy_name.Off();
+		m_healthbar.Off();
 		m_bitmap.Off();
 
 		for (int i = 0; i < 4; i++)
 		{
 			m_scopepoly[i].Off();
+			m_scopereticule[i].Off();
 			m_threatdirpoly[i].On();
 		}
 
@@ -1149,14 +1581,28 @@ void BitmapReticule::ChangeReticule(int type)
 	}
 	else if (type == 5)
 	{
+		CZSealBody* seal = CHUD::GetHUDOwner();
+		bool crossonly = seal != NULL && (u8)seal->m_kit.GetCurItemEnum() == 63;
+
 		m_enemy_name.Off();
+		m_healthbar.Off();
 		m_bitmap.Off();
 
 		for (int i = 0; i < 4; i++)
 		{
-			m_floatingreticule[i].Off();
-			m_scopepoly[i].On();
 			m_threatdirpoly[i].On();
+			m_floatingreticule[i].Off();
+			m_scopereticule[i].On();
+
+			if (crossonly)
+			{
+				m_scopepoly[i].Off();
+			}
+			else
+			{
+				m_scopepoly[i].On();
+				m_scopepoly[i].SetTrans(128.0f);
+			}
 		}
 
 		SetGBarVal(0.0f); /* release: new (0x3ee4ec (release)), and the gauge parts off */
@@ -1167,25 +1613,33 @@ void BitmapReticule::ChangeReticule(int type)
 		m_grenadeback[0].Off();
 		m_grenadeback[1].Off();
 
-		zdb::CTexture* scope = m_reticuleTex[5] != NULL ? m_reticuleTex[5]->m_texture : NULL;
-		m_scopepoly[0].Load(0.0f, -96.0f, 0.0f, 224.0f, 320.0f, 224.0f, 320.0f, -96.0f, scope);
-		m_scopepoly[1].Load(320.0f, -96.0f, 320.0f, 224.0f, 640.0f, 224.0f, 640.0f, -96.0f, scope);
-		m_scopepoly[2].Load(0.0f, 224.0f, 0.0f, 544.0f, 320.0f, 544.0f, 320.0f, 224.0f, scope);
-		m_scopepoly[3].Load(320.0f, 224.0f, 320.0f, 544.0f, 640.0f, 544.0f, 640.0f, 224.0f, scope);
+		if (!crossonly)
+		{
+			zdb::CTexture* scope = m_reticuleTex[5] != NULL ? m_reticuleTex[5]->m_texture : NULL;
+			m_scopepoly[0].Load(0.0f, -96.0f, 0.0f, 224.0f, 320.0f, 224.0f, 320.0f, -96.0f, scope);
+			m_scopepoly[1].Load(320.0f, -96.0f, 320.0f, 224.0f, 640.0f, 224.0f, 640.0f, -96.0f, scope);
+			m_scopepoly[2].Load(0.0f, 224.0f, 0.0f, 544.0f, 320.0f, 544.0f, 320.0f, 224.0f, scope);
+			m_scopepoly[3].Load(320.0f, 224.0f, 320.0f, 544.0f, 640.0f, 544.0f, 640.0f, 224.0f, scope);
+		}
+
 		m_scopepoly[0].SetUV(0.01f, 0.01f, 0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */, 0.01f);
 		m_scopepoly[1].SetUV(0.99000001f /* 0x3f7d70a4 */, 0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */, 0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.01f, 0.01f);
 		m_scopepoly[2].SetUV(0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.01f, 0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */);
 		m_scopepoly[3].SetUV(0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */, 0.01f, 0.01f, 0.01f, 0.01f, 0.99000001f /* 0x3f7d70a4 */);
+		SetTextPos(&theHUD->m_retrangetext, g_fRangeScopeX, g_fRangeScopeY);
 	}
-	else if (type == 6)
+	else if (type == 7)
 	{
 		m_enemy_name.Off();
+		m_healthbar.Off();
 		m_bitmap.Off();
 
+		/* ELF quirk kept: the cross in the scope is not switched off here */
 		for (int i = 0; i < 4; i++)
 		{
 			m_floatingreticule[i].Off();
 			m_scopepoly[i].On();
+			m_scopepoly[i].SetTrans(128.0f);
 			m_threatdirpoly[i].On();
 		}
 
@@ -1197,32 +1651,44 @@ void BitmapReticule::ChangeReticule(int type)
 		m_grenadeback[0].Off();
 		m_grenadeback[1].Off();
 
-		m_scopepoly[0].Off();
-		zdb::CTexture* binocs = m_reticuleTex[6] != NULL ? m_reticuleTex[6]->m_texture : NULL;
-		m_scopepoly[1].Load(0.0f, 0.0f, 0.0f, 448.0f, 320.0f, 448.0f, 320.0f, 0.0f, binocs);
-		m_scopepoly[2].Load(319.0f, 0.0f, 320.0f, 448.0f, 640.0f, 448.0f, 640.0f, 0.0f, binocs);
-		m_scopepoly[3].Off();
-		m_scopepoly[1].SetUV(0.01f, 0.01f, 0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.970000029f /* 0x3f7851ec */, 0.99000001f /* 0x3f7d70a4 */, 0.970000029f /* 0x3f7851ec */, 0.01f);
-		m_scopepoly[2].SetUV(0.970000029f /* 0x3f7851ec */, 0.01f, 0.970000029f /* 0x3f7851ec */, 0.99000001f /* 0x3f7d70a4 */, 0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.01f, 0.01f);
+		zdb::CTexture* binocs = m_reticuleTex[7] != NULL ? m_reticuleTex[7]->m_texture : NULL;
+		zdb::CTexture* binocs2 = binocs2_tex != NULL ? binocs2_tex->m_texture : NULL;
+		m_scopepoly[0].Load(0.0f, 0.0f, 0.0f, 448.0f, 320.0f, 448.0f, 320.0f, 0.0f, binocs);
+		m_scopepoly[1].Load(319.0f, 0.0f, 320.0f, 448.0f, 640.0f, 448.0f, 640.0f, 0.0f, binocs);
+		m_scopepoly[2].Load(0.0f, 0.0f, 0.0f, 448.0f, 320.0f, 448.0f, 320.0f, 0.0f, binocs2);
+		m_scopepoly[3].Load(319.0f, 0.0f, 320.0f, 448.0f, 640.0f, 448.0f, 640.0f, 0.0f, binocs2);
+		m_scopepoly[0].SetUV(0.01f, 0.01f, 0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.970000029f /* 0x3f7851ec */, 0.99000001f /* 0x3f7d70a4 */, 0.970000029f /* 0x3f7851ec */, 0.01f);
+		m_scopepoly[1].SetUV(0.970000029f /* 0x3f7851ec */, 0.01f, 0.970000029f /* 0x3f7851ec */, 0.99000001f /* 0x3f7d70a4 */, 0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.01f, 0.01f);
+		m_scopepoly[2].SetUV(0.01f, 0.01f, 0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.970000029f /* 0x3f7851ec */, 0.99000001f /* 0x3f7d70a4 */, 0.970000029f /* 0x3f7851ec */, 0.01f);
+		m_scopepoly[3].SetUV(0.970000029f /* 0x3f7851ec */, 0.01f, 0.970000029f /* 0x3f7851ec */, 0.99000001f /* 0x3f7d70a4 */, 0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.01f, 0.01f);
+		m_scopepoly[2].SetTrans(binocs2_trans);
+		m_scopepoly[3].SetTrans(binocs2_trans);
+		SetTextPos(&theHUD->m_retrangetext, g_fRangeBinocsX, g_fRangeBinocsY);
 	}
+
+	if (m_nvgenabled)
+		SetTextPos(&theHUD->m_retrangetext, g_fRangeNVGX, g_fRangeNVGY);
 }
 
 /* @socom-skeleton stub SetGBarVal__14BitmapReticuleFf */
+/* s2_proto 0x4d3fd0: deviating; the gauge is a disc that fills from the middle line up and down, each half val of its height (was two bars, one after the other); no UpdateGBarColor any more */
 /* release 0x3ed890: deviating; source unchanged; SetTrans one slot further */
 void BitmapReticule::SetGBarVal(float val)
 {
 	/* 0x3cd490 (CHUD::Tick, ChangeReticule): the grenade reticule (type 4) as a throw-power
 	 * gauge around its centre (w, h = the reticule texture's size): the reticule's left half;
-	 * two bar polys of the full-bar texture filling with the power (the first half of val on
-	 * one side, the second half on the other), the two back polys, the bar colour; the left
-	 * and right strips of the full bar / reticule textures cut at val; all at alpha 128. The
+	 * two bar polys of the full-bar texture filling with the power (above and below the middle
+	 * line), the two back polys; the left and right strips of the full bar / reticule textures cut at val; all at alpha 128. The
 	 * three C2DBitmaps (the left half and the two strips) are loaded but switched OFF: only the
 	 * four rotated polys are drawn (ChangeReticule also leaves them off for type 4). A
 	 * missing texture the first time sets m_error. ELF quirks kept: x extents use the height
 	 * and y extents the width (the textures are square); m_error is never read here and the
 	 * textures are used without a NULL test. */
 	/* @socom-skeleton stub first$3045 */
-	static unsigned char first = 1; /* init$3046: set on first use */
+	/* s2_proto: removed; 0x48eac4: in the data map only: the object is the next one */
+
+	/* s2_proto 0x558d18: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48eac4 (release)); a constant, no guard */
+	static unsigned char first = 1;
 
 	if (m_rettype != 4)
 		return;
@@ -1249,43 +1715,27 @@ void BitmapReticule::SetGBarVal(float val)
 	m_bitmap.SetUV(0.0f, 0.0f, 0.5f, 1.0f);
 	m_bitmap.Off(); /* 0x3cd5a8: vtable slot +24 = C2D::Off (0x300c50); the bitmap is set up but not shown */
 
-	f32 second = val - 0.5f;
-
-	if (second < 0.0f)
-		second = 0.0f;
-	else
-		second *= 2.0f;
-
-	f32 firsthalf = val <= 0.5f ? val : 0.5f;
-	firsthalf *= 2.0f;
-
+	f32 level = val * hw;
+	f32 empty = 1.0f - val;
 	zdb::CTexture *full = m_grenadebartex_full->m_texture;
-	f32 bottom = m_posy + hw;
-	f32 top = bottom - firsthalf * w;
-	m_grenadeactive[0].Load(m_posx, top, m_posx, bottom, m_posx + h, bottom, m_posx + h, top, full);
-	m_grenadeactive[0].SetUV(firsthalf, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, firsthalf, 1.0f);
-
-	f32 upper = m_posy - hw;
-	f32 lower = upper + second * w;
-	m_grenadeactive[1].Load(m_posx, lower, m_posx, upper, m_posx - h, upper, m_posx - h, lower, full);
-	m_grenadeactive[1].SetUV(second, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, second, 1.0f);
+	m_grenadeactive[0].Load(m_posx + hh, m_posy - level, m_posx + hh, m_posy, m_posx - hh, m_posy, m_posx - hh, m_posy - level, full);
+	m_grenadeactive[0].SetUV(0.0f, empty, 1.0f, 1.0f);
+	m_grenadeactive[1].Load(m_posx + hh, m_posy + level, m_posx + hh, m_posy, m_posx - hh, m_posy, m_posx - hh, m_posy + level, full);
+	m_grenadeactive[1].SetUV(0.0f, empty, 1.0f, 1.0f);
 
 	zdb::CTexture *back = m_reticuleTex[m_rettype]->m_texture;
-	m_grenadeback[0].Load(m_posx, m_posy - hw, m_posx, m_posy + hw, m_posx + h, m_posy + hw, m_posx + h, m_posy - hw, back);
-	m_grenadeback[0].SetUV(1.0f, 0.02f, 0.02f, 0.02f, 0.02f, 1.0f, 1.0f, 1.0f);
-	back = m_reticuleTex[m_rettype]->m_texture;
-	m_grenadeback[1].Load(m_posx, m_posy - hw, m_posx, m_posy + hw, m_posx - h, m_posy + hw, m_posx - h, m_posy - hw, back);
-	m_grenadeback[1].SetUV(1.0f, 0.02f, 0.02f, 0.02f, 0.02f, 0.95f, 1.0f, 0.95f);
+	m_grenadeback[0].Load(m_posx + hh, m_posy - hw, m_posx + hh, m_posy, m_posx - hh, m_posy, m_posx - hh, m_posy - hw, back);
+	m_grenadeback[0].SetUV(0.0f, 0.0f, 1.0f, 1.0f);
+	m_grenadeback[1].Load(m_posx + hh, m_posy + hw, m_posx + hh, m_posy, m_posx - hh, m_posy, m_posx - hh, m_posy + hw, back);
+	m_grenadeback[1].SetUV(0.0f, 0.0f, 1.0f, 1.0f);
 
-	UpdateGBarColor(val);
 	m_grenadebitmap.Off();  /* 0x3cd7e4, 0x3cd7f4: slot +24 = C2D::Off on both strips */
 	m_grenadebitmap2.Off();
 
 	m_grenadebitmap.Load(m_posx, m_posy + hw - val * w, m_posx + hh, m_posy + hw, m_grenadebartex_full);
 	m_grenadebitmap.SetUV(0.5f, 0.970000029f /* 0x3f7851ec */ - val, 1.0f, 1.0f);
-	f32 rest = 1.0f - val;
-	m_grenadebitmap2.Load(m_posx, m_posy - hw, m_posx + hh, m_posy - hw + rest * w, m_reticuleTex[m_rettype]);
-	m_grenadebitmap2.SetUV(0.5f, 0.0f, 1.0f, rest);
+	m_grenadebitmap2.Load(m_posx, m_posy - hw, m_posx + hh, m_posy - hw + empty * w, m_reticuleTex[m_rettype]);
+	m_grenadebitmap2.SetUV(0.5f, 0.0f, 1.0f, empty);
 
 	m_bitmap.SetTrans(128.0f);
 	m_grenadebitmap.SetTrans(128.0f);
@@ -1294,43 +1744,54 @@ void BitmapReticule::SetGBarVal(float val)
 
 /* @socom-skeleton stub UpdateGBarColor__14BitmapReticuleFf */
 /* release 0x3ed720: deviating; source unchanged; the seal's members further on (zSeal) */
-void BitmapReticule::UpdateGBarColor(float val)
+/* s2_proto: removed; the gauge keeps ChangeReticule's colour, or UpdateColor's for C4; the toss does not show any more */
+
+/* s2_proto 0x4d3db0: new; the bar under the weapon timer's: the reload of the turret the seal is on, CZWeapon's second timer (HudTick fetches it); it fades out as the other */
+void BitmapReticule::UpdateReloadBar(float dT, CZSealBody* seal)
 {
-	/* 0x3cd320 (SetGBarVal): the bar polys' colour: grey 150 up to 0.15; then a low-power
-	 * aim-down throw (power under the toss power threshold and the aim under the toss aim
-	 * threshold: the underhand toss) brown (172, 126, 54) x val, else yellow (200, 200, 10)
-	 * x val. ELF: the dynamics are fetched a second time for nothing. */
-	CZSealBody *seal = CHUD::GetHUDOwner();
-	f32 aim = seal->m_aim_goal.y;
-	f32 power = ((CSealCtrl *)seal->m_control)->m_trigger_power;
-	const THROW_PARAMS &params = seal->GetDynamics()->m_throw_params;
-	bool toss = power < params.toss_power_threshold && aim < params.toss_aim_threshold;
-	f32 r, g, b;
+	if (seal->IsReloading() && seal->m_mounted != NULL)
+	{
+		f32 value = m_pReloadCurval != NULL ? *m_pReloadCurval : 0.0f;
 
-	if (val <= 0.150000006f /* 0x3e19999a */)
-	{
-		r = g = b = 150.0f;
-	}
-	else if (toss)
-	{
-		r = 2.0f * (86.0f * val);
-		g = 2.0f * (63.0f * val);
-		b = 2.0f * (27.0f * val);
-	}
-	else
-	{
-		g = 200.0f * val;
-		b = 10.0f * val;
-		r = g;
+		if (value < 0.0f)
+			value = 0.0f;
+
+		value *= m_reload_maxval == 0.0f ? 0.0f : 1.0f / m_reload_maxval;
+
+		if (!m_bIncrReload)
+			value = 1.0f - value;
+
+		if (value < 0.0f)
+			value = 0.0f;
+
+		if (!(value <= 1.0f))
+			value = 1.0f;
+
+		m_reload_BKGRD.On();
+		m_reload_BKGRD.SetTrans(38.4000016f /* 0x4219999a */);
+		m_reload_IMAGE.On();
+		m_reload_IMAGE.SetTrans(100.0f);
+		m_reload_IMAGE.SetPos(534, 208, (s32)(534.0f + 50.0f * value), 220);
+		return;
 	}
 
-	m_grenadeactive[0].SetColor(r, g, b);
-	m_grenadeactive[1].SetColor(r, g, b);
+	f32 trans = m_reload_IMAGE.GetTrans() - 400.0f * dT;
+
+	if (trans < 0.0f)
+	{
+		trans = 0.0f;
+		m_reload_IMAGE.Off();
+		m_reload_BKGRD.Off();
+	}
+
+	m_reload_IMAGE.SetTrans(trans);
+	m_reload_BKGRD.SetTrans(trans);
 }
 
 /* @socom-skeleton stub TimerProgressTick__14BitmapReticuleFfP10CZSealBody */
+/* s2_proto 0x4d3be0: deviating; it fades by the time it is given (was zVid.frameTime) */
 /* release 0x3ed540: deviating; source unchanged; SetTrans one slot further; cvt.w.s inline (compiler) */
-void BitmapReticule::TimerProgressTick(float, CZSealBody *seal)
+void BitmapReticule::TimerProgressTick(float dT, CZSealBody *seal)
 {
 	/* 0x3cd110: a registered weapon timer fills the bar (up, or down when decreasing)
 	 * until it passes its end; without one the bar fades out at 400 alpha per second */
@@ -1338,8 +1799,7 @@ void BitmapReticule::TimerProgressTick(float, CZSealBody *seal)
 
 	if (m_pCurval == NULL)
 	{
-		f32 fade = zVid.frameTime * 400.0f;
-		f32 trans = m_timer_IMAGE.GetTrans() - fade;
+		f32 trans = m_timer_IMAGE.GetTrans() - 400.0f * dT;
 
 		if (trans < 0.0f)
 		{
@@ -1367,7 +1827,7 @@ void BitmapReticule::TimerProgressTick(float, CZSealBody *seal)
 	m_timer_BKGRD.SetTrans(38.4000016f /* 0x4219999a */);
 	m_timer_IMAGE.On();
 	m_timer_IMAGE.SetTrans(100.0f);
-	m_timer_IMAGE.SetPos((s32)TIMER_IMAGE_POSX1, (s32)TIMER_IMAGE_POSY1, (s32)(TIMER_IMAGE_POSX1 + TIMER_IMAGE_WIDTH * value), (s32)TIMER_IMAGE_POSY2);
+	m_timer_IMAGE.SetPos(534, 187, (s32)(534.0f + 50.0f * value), 199);
 
 	if (!m_bIncrTimer)
 	{
@@ -1379,3 +1839,53 @@ void BitmapReticule::TimerProgressTick(float, CZSealBody *seal)
 		m_pCurval = NULL;
 	}
 }
+
+/* s2_proto 0x4d3b70: new; at the start of a mission: no bar of the last one */
+void BitmapReticule::ReInit_Init()
+{
+	m_timer_IMAGE.SetTrans(0.0f);
+	m_timer_BKGRD.SetTrans(0.0f);
+	m_reload_IMAGE.SetTrans(0.0f);
+	m_reload_BKGRD.SetTrans(0.0f);
+}
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x547160: new; the string " " */
+/* s2_proto 0x547168: new; the string "RANGE(m): %.0f" */
+/* s2_proto 0x547180: new; the string "RANGE(m): undef" */
+/* s2_proto 0x547190: new; the string "NA" */
+/* s2_proto 0x547200: new; the string "ret_rocket_01.tif" */
+/* s2_proto 0x547240: new; the string "ret_scope_02.tif" */
+/* s2_proto 0x547260: new; the string "ret_scope_01.tif" */
+/* s2_proto 0x547300: new; the string "ret_rocket_02.tif" */
+/* s2_proto 0x5473a8: new; the string "noise50.tif" */
+/* s2_proto 0x5473b8: new; the string "UNUSED" */
+/* s2_proto 0x559a14: new; not this unit's: zdb::CVisual::m_lensTintByDistance (vis_main.cpp), which HudTick writes */
+
+/* Data of the release without a fence that is gone */
+/* s2_proto: removed; 0x47cdd0: the string "NA"; not paired in the data map, now 0x547190 (s2) */
+/* s2_proto: removed; 0x47cdd8: the string " " */
+/* s2_proto: removed; 0x47ce58: the string "ret_scope.tif"; the scope has two pictures now */
+/* s2_proto: removed; 0x47cf78: the string "UNUSED"; not paired in the data map, now 0x5473b8 (s2) */
+/* s2_proto: removed; 0x48ea30: the guard of the scale 0.5 in ThreatDirTick */
+/* s2_proto: removed; 0x48ea48: the guard of inv_90 */
+/* s2_proto: removed; 0x48ea50: the guard of nudge_y */
+/* s2_proto: removed; 0x48ea58: the guard of nudge_x */
+/* s2_proto: removed; 0x48ea60: the guard of nudge_x2 */
+/* s2_proto: removed; 0x48ea68: the guard of nudge_y2 */
+/* s2_proto: removed; 0x48ea80: the guard of 0.9 in UpdateAccuracy */
+/* s2_proto: removed; 0x48ea84: a factor in UpdateAccuracy, a guarded static; a value in the image or in the code now */
+/* s2_proto: removed; 0x48ea88: the guard of 0.6, 0x48ea84 */
+/* s2_proto: removed; 0x48ea98: the guard of se_y */
+/* s2_proto: removed; 0x48ea9c: a factor in UpdateAccuracy, a guarded static; a value in the image or in the code now */
+/* s2_proto: removed; 0x48eaa0: the guard of 0.9, 0x48ea9c */
+/* s2_proto: removed; 0x48eaa4: a factor in UpdateAccuracy, a guarded static; a value in the image or in the code now */
+/* s2_proto: removed; 0x48eaa8: the guard of 0.6, 0x48eaa4 */
+/* s2_proto: removed; 0x48eaac: a factor in UpdateAccuracy, a guarded static; a value in the image or in the code now */
+/* s2_proto: removed; 0x48eab0: the guard of 0x48eaac */
+/* s2_proto: removed; 0x48eab4: a factor in UpdateAccuracy, a guarded static; a value in the image or in the code now */
+/* s2_proto: removed; 0x48eab8: the guard of 0x48eab4 */
+/* s2_proto: removed; 0x48eac0: the guard of a static of ChangeReticule */
+/* s2_proto: removed; 0x48eac8: the guard of a static of SetGBarVal */
+/* s2_proto: removed; 0x57cd84: the y of the gauge's colour while the reticule's node is alive (0x57cd80) */
+/* s2_proto: removed; 0x57cd88: its z */

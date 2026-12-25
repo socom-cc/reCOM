@@ -454,68 +454,70 @@ enum WeaponTextLoc : signed char
 	ITEM_WIDTH = 2
 };
 
-class CWeaponSel : public C2D
+class CWeaponSel : public C2D /* 0xcb8 bytes (s2) */
 {
 public: /* port: public (DWARF has no access; CHUD and the HUD units set these) */
-	CHUD* m_parent;
+	CHUD* m_parent; /* +0x18 (s2) */
 
-	C2DBitmap m_weaponicon[4];
-	s32 m_weaponnum[4]; /* DWARF +0x220: the kit item each slot shows (0 above, 1 current, 2 below, 3 scrolling in) */
-	C2DBitmap m_weaponselbkrnd;
-	C2DBitmap m_selectionback[4];
-	C2DBitmapPoly m_arrow[2];
+	C2DBitmap m_weaponicon[4]; /* +0x20 (s2) */
+	s32 m_weaponnum[4]; /* +0x220 (s2); the kit item each slot shows (0 above, 1 current, 2 below, 3 scrolling in) */
+	C2DBitmap m_weaponselbkrnd; /* +0x230 (s2) */
+	C2DBitmap m_weaponselbkrndtop; /* +0x2b0 (s2), new: the strip's upper edge, 5 high */
+	C2DBitmap m_weaponselbkrndbottom; /* +0x330 (s2), new: its lower edge */
+	C2DBitmap m_selectionback; /* +0x3b0 (s2); one for the current slot, without a picture; was one per slot, with one */
+	C2DBitmapPoly m_arrow[2]; /* +0x430 (s2) */
 
-	CHudBrightText m_hotswapL1text;
-	CHudBrightText m_hotswapL2text;
-	CHudBrightText m_weaponname;
-	C2DString m_weapondescription;
+	CHudBrightText m_hotswapL1text; /* +0x810 (s2) */
+	CHudBrightText m_hotswapL2text; /* +0x8a4 (s2) */
+	CHudBrightText m_weaponname; /* +0x938 (s2) */
+	C2DString m_weapondescription; /* +0x9cc (s2) */
 
-	C2DString m_ammotype;
-	CHudBrightText m_ammocount;
-	CHudBrightText m_magcount;
+	C2DString m_ammotype; /* +0xa60 (s2) */
+	CHudBrightText m_ammocount; /* +0xaf4 (s2) */
+	CHudBrightText m_magcount; /* +0xb88 (s2) */
 
-	zdb::CTexHandle* m_weaponselbkrndtex;
-	zdb::CTexHandle* m_weapontex[4];
-	zdb::CTexHandle* m_selectionbacktex[4]; /* DWARF +0xc5c: one per slot */
-	zdb::CTexture* m_arrowtex;
+	zdb::CTexHandle* m_weaponselbkrndtex; /* +0xc1c (s2) */
+	zdb::CTexHandle* m_weapontex[4]; /* +0xc20 (s2) */
+	zdb::CTexture* m_arrowtex; /* +0xc30 (s2) */
 
-	C2DFont* m_myfont;
+	C2DFont* m_myfont; /* +0xc34 (s2) */
 
-	s32 m_current_item;
-	s32 m_openstate;
+	s32 m_current_item; /* +0xc38 (s2) */
+	s32 m_openstate; /* +0xc3c (s2) */
 
-	f32 m_nameoffsetx;
-	f32 m_nameoffsety;
-	f32 m_iconoffsetx;
-	f32 m_iconoffsety;
-	f32 m_menugoalx;
-	f32 m_menugoaly;
-	f32 m_menuposx[4];
-	f32 m_menuposy[4];
-	f32 m_menucentery;
-	f32 m_menustartx;
-	f32 m_curheight;
-	f32 m_goalheight;
+	f32 m_nameoffsetx; /* +0xc40 (s2) */
+	f32 m_nameoffsety; /* +0xc44 (s2) */
+	f32 m_iconoffsetx; /* +0xc48 (s2) */
+	f32 m_iconoffsety; /* +0xc4c (s2) */
+	f32 m_menugoalx; /* +0xc50 (s2) */
+	f32 m_menugoaly; /* +0xc54 (s2) */
+	f32 m_menuposx[4]; /* +0xc58 (s2) */
+	f32 m_menuposy[4]; /* +0xc68 (s2) */
+	f32 m_menucentery; /* +0xc78 (s2) */
+	f32 m_menustartx; /* +0xc7c (s2) */
+	f32 m_curheight; /* +0xc80 (s2) */
+	f32 m_goalheight; /* +0xc84 (s2) */
 
-	f32 m_curtrans[2];
-	f32 m_goaltrans[2];
+	f32 m_curtrans[2]; /* +0xc88 (s2) */
+	f32 m_goaltrans[2]; /* +0xc90 (s2) */
 
-	f32 m_curcolor;
+	f32 m_curcolor; /* +0xc98 (s2) */
 
-	u8 m_incCurcolor;
+	u8 m_incCurcolor; /* +0xc9c (s2) */
 
-	f32 m_arrowcolor;
-	u8 m_arrowincrement;
+	f32 m_arrowcolor; /* +0xca0 (s2) */
+	u8 m_arrowincrement; /* +0xca4 (s2) */
 
-	CSnd* m_selectsound;
-	CSnd* m_scrollupsound;
-	CSnd* m_scrolldownsound;
-	s32 m_cursound;
+	CSnd* m_selectsound; /* +0xca8 (s2) */
+	CSnd* m_scrollupsound; /* +0xcac (s2) */
+	CSnd* m_scrolldownsound; /* +0xcb0 (s2) */
+	s32 m_cursound; /* +0xcb4 (s2) */
 	/* @socom-skeleton decl 10CWeaponSel */
 public:
 	/* release 0x3dcdd0: deviating; source unchanged; the strings 140 bytes, the members after them moved; the CWeaponSel and CHudBrightText tables (0x48bcc0, 0x48bc40 (release)) one slot larger */
 	/* s2_proto 0x4c0690: deviating; compiler only; the class's table, C2D's and the members' places */
 	virtual ~CWeaponSel() {}
+	virtual void Draw(zdb::CCamera*); /* SOCOM 2: new */
 	CWeaponSel();
 	void Init(zdb::CWorld *, C2DFont *);
 	void UnInit();
@@ -532,80 +534,80 @@ public:
 	void AfterScrollDown();
 	void AfterScrollUp();
 	void AfterOpenSecond();
-	void AfterOpenFirst();
+	void AfterOpenFirst(float); /* SOCOM 2: with the time */
 	void HudTick(CPad *, float);
-	float Increment(float, float, float);
 	void SetItemPos(int);
 	void PlaceHotSwapLabels();
 	void PlaceWeaponText();
+	void SetSelectedIconPos(); /* SOCOM 2: new, like the next four */
+	void HandleCloseFirstState(float);
+	void ResetSelectedIcon();
+	void UpdateSelectedIcon();
+	void UpdateTransparency(float);
 	/* @socom-skeleton end 10CWeaponSel */
 };
 
-class CInGameWeaponSel : public C2D
+class CInGameWeaponSel : public C2D /* 0x1170 bytes (s2) */
 {
 public:
-	int GetPrevItem(s32 curitem); /* port: DWARF GetPrevItem__16CInGameWeaponSelFi returns int */
 	void Clear();
-	void SelectWeapon();
-	/* port: the stale HudTick(f32), Init(CWorld*), SelectEquipment() and const
-	 * CanSelectWeapon(s32) declarations were removed (never defined; the ELF ones are below) */
 public: /* port: public (DWARF has no access; CHUD and the HUD units set these) */
-	CHUD* m_parent;
+	CHUD* m_parent; /* +0x18 (s2) */
 
-	C2DBitmap m_weaponicon[4];
-	C2DString m_selectedtext[3];
+	C2DBitmap m_weaponicon[4]; /* +0x20 (s2) */
+	C2DString m_selectedtext[3]; /* +0x220 (s2) */
 
-	s32 m_selected[4];
-	s32 m_icon_selected[4];
+	s32 m_selected[4]; /* +0x3dc (s2) */
+	s32 m_icon_selected[4]; /* +0x3ec (s2) */
 
-	C2DBitmap m_weaponselbkrnd;
-	C2DBitmap m_selectionback[4];
-	C2DBitmapPoly m_arrow[2];
+	C2DBitmap m_weaponselbkrnd; /* +0x400 (s2) */
+	C2DBitmap m_selectionback[4]; /* +0x480 (s2) */
+	C2DBitmapPoly m_arrow[2]; /* +0x680 (s2) */
 
-	C2DString m_weaponname;
-	C2DString m_weapondescription;
-	C2DString m_ammotype;
-	C2DString m_ammocount;
-	C2DString m_magcount;
-	C2DString m_weaponselectedname[6];
-	C2DString m_weaponselectedtitle;
-	zdb::CTexHandle* m_weaponselbkrndtex;
-	zdb::CTexHandle* m_weapontex[4];
-	zdb::CTexHandle* m_selectionbacktex[4];
-	zdb::CTexture* m_arrowtex;
+	C2DString m_weaponname; /* +0xa60 (s2) */
+	C2DString m_weapondescription; /* +0xaf4 (s2) */
+	C2DString m_ammotype; /* +0xb88 (s2) */
+	C2DString m_ammocount; /* +0xc1c (s2) */
+	C2DString m_magcount; /* +0xcb0 (s2) */
+	C2DString m_weaponselectedname[5]; /* +0xd44 (s2); 5, were 6 */
+	C2DString m_weaponselectedtitle; /* +0x1028 (s2) */
+	zdb::CTexHandle* m_weaponselbkrndtex; /* +0x10bc (s2) */
+	zdb::CTexHandle* m_weapontex[4]; /* +0x10c0 (s2) */
+	zdb::CTexHandle* m_selectionbacktex[4]; /* +0x10d0 (s2) */
+	zdb::CTexture* m_arrowtex; /* +0x10e0 (s2) */
 
-	C2DFont* m_myfont;
-	s32 m_current_item;
-	s32 m_openstate;
+	C2DFont* m_myfont; /* +0x10e4 (s2) */
+	s32 m_current_item; /* +0x10e8 (s2) */
+	s32 m_openstate; /* +0x10ec (s2) */
 
-	f32 m_nameoffsetx;
-	f32 m_nameoffsety;
-	f32 m_iconoffsetx;
-	f32 m_iconoffsety;
-	f32 m_menugoalx;
-	f32 m_menugoaly;
-	f32 m_menuposx[4];
-	f32 m_menuposy[4];
-	f32 m_menucentery;
-	f32 m_menustartx;
-	f32 m_curheight;
-	f32 m_goalheight;
+	f32 m_nameoffsetx; /* +0x10f0 (s2) */
+	f32 m_nameoffsety; /* +0x10f4 (s2) */
+	f32 m_iconoffsetx; /* +0x10f8 (s2) */
+	f32 m_iconoffsety; /* +0x10fc (s2) */
+	f32 m_menugoalx; /* +0x1100 (s2) */
+	f32 m_menugoaly; /* +0x1104 (s2) */
+	f32 m_menuposx[4]; /* +0x1108 (s2) */
+	f32 m_menuposy[4]; /* +0x1118 (s2) */
+	f32 m_menucentery; /* +0x1128 (s2) */
+	f32 m_menustartx; /* +0x112c (s2) */
+	f32 m_curheight; /* +0x1130 (s2) */
+	f32 m_goalheight; /* +0x1134 (s2) */
 
-	f32 m_curtrans[2];
-	f32 m_goaltrans[2];
+	f32 m_curtrans[2]; /* +0x1138 (s2) */
+	f32 m_goaltrans[2]; /* +0x1140 (s2) */
 
-	f32 m_curcolor;
-	u8 m_incCurcolor;
+	f32 m_curcolor; /* +0x1148 (s2) */
+	u8 m_incCurcolor; /* +0x114c (s2) */
 
-	f32 m_arrowcolor;
-	u8 m_arrowincrement;
+	f32 m_arrowcolor; /* +0x1150 (s2) */
+	u8 m_arrowincrement; /* +0x1154 (s2) */
 
-	CSnd* m_selectsound;
-	CSnd* m_scrollupsound;
-	CSnd* m_scrolldownsound;
-	s32 m_cursound;
+	CSnd* m_selectsound; /* +0x1158 (s2) */
+	CSnd* m_scrollupsound; /* +0x115c (s2) */
+	CSnd* m_scrolldownsound; /* +0x1160 (s2) */
+	s32 m_cursound; /* +0x1164 (s2) */
 
-	EQUIP_ITEM m_selected_item_index[6];
+	EQUIP_ITEM m_selected_item_index[5]; /* +0x1168 (s2); 5, were 6; nothing fills it any more */
 	/* @socom-skeleton decl 16CInGameWeaponSel */
 public:
 	/* release 0x3dcc80: deviating; source unchanged; the strings 140 bytes, the members after them moved; the table 0x48bd20 (release) one slot larger */
@@ -614,34 +616,13 @@ public:
 	CInGameWeaponSel();
 	void Init(zdb::CWorld *, C2DFont *);
 	void UnInit();
-	void OnOpen();
-	void HandleOpenState(CPad *, float);
-	void PulseSelectionArrows(float);
-	void HandleScrollUpState(float);
-	void HandleScrollDownState(float);
-	void AfterCloseFirst();
-	void OnScrollDown();
-	void OnScrollUp();
-	void SelectEquipment(int);
-	void RePackEquipment(int); /* the release's list index (a1, 0x401190 (release)); was () */
 	void AfterClose();
-	void AfterScrollDown();
-	void AfterScrollUp();
-	void AfterOpenSecond();
-	void AfterOpenFirst();
-	void HudTick(CPad *, float);
-	float Increment(float, float, float);
-	void SetItemPos(int);
 	void SwitchOffText();
-	void PlaceWeaponText();
-	int GetNextItem(int);
-	unsigned char CanSelectWeapon(int);
-	unsigned char IsSelected(int);
 	void UpdateCharacter();
 	/* @socom-skeleton end 16CInGameWeaponSel */
 };
 
-/* hud_healthbar.cpp (part 2): a health bar: what is left, what is gone, and the last loss, which stays a moment and
+/* hud_healthbar.cpp: a health bar: what is left, what is gone, and the last loss, which stays a moment and
  * then shrinks. The reticule has one for the enemy under it, the team's panel and the info box have others.
  * guess: every member's name */
 class CHealthBar : public C2D /* 0x1d0 bytes (s2) */
@@ -826,71 +807,81 @@ public:
 	/* @socom-skeleton end 11CZPauseTest */
 };
 
-class BitmapReticule : public C2D
+class BitmapReticule : public C2D /* 0x4750 bytes (s2) */
 {
 public:
-	CHUD* m_parent;
+	CHUD* m_parent; /* +0x18 (s2) */
 
-	C2DBitmap m_bitmap;
-	C2DBitmap m_grenadebitmap;
-	C2DBitmap m_grenadebitmap2;
-	C2DBitmap m_miss_x;
-	C2DBitmapPoly m_grenadeactive[2];
-	C2DBitmapPoly m_grenadeback[2];
-	C2DBitmapPoly m_scopepoly[4];
-	C2DBitmapPoly m_threatdirpoly[8];
-	C2DBitmapPoly m_floatingreticule[4];
-	C2DBitmap m_nvgrange;
-	C2DBitmapPoly m_nvglens[4];
+	C2DBitmap m_bitmap; /* +0x20 (s2) */
+	C2DBitmap m_grenadebitmap; /* +0xa0 (s2) */
+	C2DBitmap m_grenadebitmap2; /* +0x120 (s2) */
+	C2DBitmap m_miss_x; /* +0x1a0 (s2) */
+	C2DBitmapPoly m_grenadeactive[2]; /* +0x220 (s2) */
+	C2DBitmapPoly m_grenadeback[2]; /* +0x600 (s2) */
+	C2DBitmapPoly m_scopepoly[4]; /* +0x9e0 (s2) */
+	C2DBitmapPoly m_scopereticule[4]; /* +0x11a0 (s2), new. guess: the name */
+	C2DBitmapPoly m_threatdirpoly[8]; /* +0x1960 (s2) */
+	C2DBitmapPoly m_floatingreticule[4]; /* +0x28e0 (s2) */
+	zdb::CTexture* m_nvgnoiseTex; /* +0x30a0 (s2), new: the picture of m_nvgnoise. guess: the name */
+	C2DBitmap m_nvgrange; /* +0x30b0 (s2) */
+	C2DBitmapPoly m_nvglens[4]; /* +0x3130 (s2) */
+	C2DBitmapPoly m_nvgnoise[4]; /* +0x38f0 (s2), new. guess: the name */
 
-	bool m_nvgenabled;
-	f32 m_nvg_noise; /* +0x40b4 (s2), new: the noise in the night vision's picture, 0 to 128 (NVGNoiseTick writes it). interim (part 2): the constructor sets 64 and HudTick (0x4d6a00 (s2)) draws it. guess: the name */
+	bool m_nvgenabled; /* +0x40b0 (s2) */
+	f32 m_nvg_noise; /* +0x40b4 (s2), new: the noise in the night vision's picture, 0 to 128 (NVGNoiseTick writes it, HudTick shows it). guess: the name */
 
-	C2DString m_lase_update;
-	f32 m_prev_lase;
-	char m_lase_str[32];
-	bool m_target_verified;
+	C2DString m_lase_update; /* +0x40b8 (s2) */
+	f32 m_prev_lase; /* +0x414c (s2) */
+	char m_lase_str[32]; /* +0x4150 (s2) */
+	bool m_target_verified; /* +0x4170 (s2) */
 
-	C2DString m_detonation_update;
-	char m_detonation_str[32];
-	bool m_detonation_verified;
-	f32 m_prev_deton;
+	C2DString m_detonation_update; /* +0x4174 (s2) */
+	char m_detonation_str[32]; /* +0x4208 (s2) */
+	bool m_detonation_verified; /* +0x4228 (s2) */
+	f32 m_prev_deton; /* +0x422c (s2) */
 
-	C2DBitmap m_timer_IMAGE;
-	C2DBitmap m_timer_BKGRD;
+	C2DBitmap m_timer_IMAGE; /* +0x4230 (s2) */
+	C2DBitmap m_timer_BKGRD; /* +0x42b0 (s2) */
 
-	f32* m_pCurval;
-	f32 m_maxval;
-	f32 m_maxval_frac;
-	bool m_bIncrTimer;
+	f32* m_pCurval; /* +0x4330 (s2) */
+	f32 m_maxval; /* +0x4334 (s2) */
+	f32 m_maxval_frac; /* +0x4338 (s2) */
+	bool m_bIncrTimer; /* +0x433c (s2) */
 
-	f32 m_posx;
-	f32 m_posy;
-	f32 m_retsize;
-	s32 m_rettype;
+	/* new: the reload of a weapon the seal is mounted on. guess: these five names, after the timer's */
+	C2DBitmap m_reload_IMAGE; /* +0x4340 (s2) */
+	C2DBitmap m_reload_BKGRD; /* +0x43c0 (s2) */
+	f32* m_pReloadCurval; /* +0x4440 (s2) */
+	f32 m_reload_maxval; /* +0x4444 (s2) */
+	bool m_bIncrReload; /* +0x4448 (s2) */
 
-	zdb::CTexHandle* m_reticuleTex[10];
-	zdb::CTexHandle* m_floatingreticuleTex[10];
-	zdb::CTexHandle* m_grenadebartex_full;
-	zdb::CTexHandle* m_accuracyxtex;
-	zdb::CTexHandle* m_threatdirTex;
+	f32 m_posx; /* +0x444c (s2) */
+	f32 m_posy; /* +0x4450 (s2) */
+	f32 m_retsize; /* +0x4454 (s2) */
+	s8 m_rettype; /* +0x4458 (s2); a byte now */
 
-	bool m_error;
+	zdb::CTexHandle* m_reticuleTex[11]; /* +0x445c (s2); was 10 */
+	zdb::CTexHandle* m_floatingreticuleTex[11]; /* +0x4488 (s2); was 10 */
+	zdb::CTexHandle* m_grenadebartex_full; /* +0x44b4 (s2) */
+	zdb::CTexHandle* m_accuracyxtex; /* +0x44b8 (s2) */
+	zdb::CTexHandle* m_threatdirTex; /* +0x44bc (s2) */
 
-	f32 m_minsize;
-	f32 m_maxsize;
-	f32 m_rettexsizex;
-	f32 m_rettexsizey;
-	f32 m_rettexsizex2;
-	f32 m_rettexsizey2;
-	f32 m_threattexsizex;
-	f32 m_threattexsizey;
+	bool m_error; /* +0x44c0 (s2) */
 
-	C2DString m_enemy_name;
+	f32 m_minsize; /* +0x44c4 (s2) */
+	f32 m_maxsize; /* +0x44c8 (s2) */
+	f32 m_rettexsizex; /* +0x44cc (s2) */
+	f32 m_rettexsizey; /* +0x44d0 (s2) */
+	f32 m_rettexsizex2; /* +0x44d4 (s2) */
+	f32 m_rettexsizey2; /* +0x44d8 (s2) */
+	f32 m_threattexsizex; /* +0x44dc (s2) */
+	f32 m_threattexsizey; /* +0x44e0 (s2) */
+
+	C2DString m_enemy_name; /* +0x44e4 (s2) */
+	CHealthBar m_healthbar; /* +0x4580 (s2), new: of the seal under the reticule. guess: the name */
 	/* @socom-skeleton decl 14BitmapReticule */
 public:
-	/* release 0x3dca10: deviating; source unchanged; the members moved (the strings 140 bytes; part B's layout); the table 0x48c180 (release) one slot larger */
-	virtual ~BitmapReticule() {}
+	virtual ~BitmapReticule();
 	virtual void Draw(zdb::CCamera *);
 	virtual void Off();
 	virtual void On();
@@ -901,11 +892,12 @@ public:
 	void HudTick(float);
 	void UpdateColor();
 	void UpdateAccuracy();
-	void ChangeReticule(int);
+	void ChangeReticule(int); /* SOCOM 2: takes the low byte */
 	void SetGBarVal(float);
-	void UpdateGBarColor(float);
 	void TimerProgressTick(float, CZSealBody *);
 	/* @socom-skeleton end 14BitmapReticule */
+	void ReInit_Init(); /* 0x4d3b70 (s2) */
+	void UpdateReloadBar(float dT, CZSealBody* seal); /* 0x4d3db0 (s2) */
 };
 
 class CZActionBitmap : public C2DBitmap
@@ -936,6 +928,7 @@ public:
 	void UnInit();
 	void HudTick(MENU_STATE);
 	/* @socom-skeleton end 14CZActionBitmap */
+	void Setup(); /* 0x4df3e0 (s2) */
 };
 
 class CZStaticRadioBitmap : public C2DBitmap
@@ -1044,23 +1037,39 @@ public:
  * the functions, the virtual ones included, and the constructors' own stores come with the files named.
  * The classes' names are the accepted ones; every member name is a guess */
 
-/* part 2 (hud_weaponslot.cpp) */
+/* hud_weaponslot.cpp: the weapons a player of a network game takes for his next life. The classes' names are the RTTI's (the
+ * last two, which have no virtual table, the user's), those of the functions accepted ones; every member name is a guess */
 class CWeaponSlot : public C2D
 {
 public:
+	virtual void Draw(zdb::CCamera* camera); /* 0x4f9200 (s2) */
+	virtual void SetWeapon(CZWeapon* weapon); /* 0x4f91f0 (s2), slot +0x70 */
+	virtual void SetPos(float x, float y); /* 0x4f91d0 (s2), slot +0x74 */
+	CZWeapon* GetWeapon(); /* 0x4f91e0 (s2) */
+
 	CZWeapon* m_weapon; /* +0x18 (s2) */
-	s32 m_unknown_1c; /* +0x1c (s2) */
+	s32 m_unknown_1c; /* +0x1c (s2); nothing uses it */
 };
 
-class SelectedSlot : public CWeaponSlot /* 0xb4 bytes (s2) */
+class SelectedSlot : public CWeaponSlot /* 0xb4 bytes (s2); a line of the exchange */
 {
 public:
+	virtual void Draw(zdb::CCamera* camera); /* 0x4f8ef0 (s2) */
+	virtual void SetWeapon(CZWeapon* weapon); /* 0x4f8de0 (s2) */
+	virtual void SetPos(float x, float y); /* 0x4f8db0 (s2) */
+	virtual void SetColor(float r, float g, float b); /* 0x4f8da0 (s2), slot +0x78 */
+
 	C2DString m_name; /* +0x20 (s2) */
 };
 
-class CategorySlot : public CWeaponSlot /* 0x140 bytes (s2) */
+class CategorySlot : public CWeaponSlot /* 0x140 bytes (s2); a picture and a name of the picker */
 {
 public:
+	virtual void Draw(zdb::CCamera* camera); /* 0x4f90a0 (s2) */
+	virtual void SetWeapon(CZWeapon* weapon); /* 0x4f8f50 (s2) */
+	virtual void SetPos(float x, float y); /* 0x4f9130 (s2) */
+	virtual void SetColor(float r, float g, float b); /* 0x4f9120 (s2), slot +0x78 */
+
 	C2DBitmap m_icon; /* +0x20 (s2) */
 	C2DString m_name; /* +0xa0 (s2) */
 };
@@ -1070,44 +1079,99 @@ class CWeaponExchange;
 class SlotList : public C2D /* 0x38 bytes (s2) */
 {
 public:
+	SlotList() : m_exchange(NULL) /* inline in CWeaponExchange's constructor (0x4fd118 (s2)) */
+	{
+		for (u32 i = 0; i < 5; i++)
+			m_slots[i] = NULL;
+	}
+
+	virtual void Draw(zdb::CCamera* camera); /* 0x4fa1a0 (s2) */
+	bool CanSelectWeapon(CZWeapon* weapon, EQUIP_ITEM category, u8 kind); /* 0x4f9210 (s2) */
+	s32 GetNextWeapon(bool forward, s32 index, EQUIP_ITEM category, u8 kind); /* 0x4f9bf0 (s2) */
+	EQUIP_ITEM GetNextCategory(bool forward, EQUIP_ITEM category, u8 kind); /* 0x4f9d30 (s2) */
+	EQUIP_ITEM StepCategory(bool forward, EQUIP_ITEM category); /* 0x4fa080 (s2) */
+
 	CWeaponExchange* m_exchange; /* +0x18 (s2) */
-	s32 m_unknown_1c; /* +0x1c (s2) */
+	s32 m_unknown_1c; /* +0x1c (s2); nothing uses it */
 	CWeaponSlot* m_slots[5]; /* +0x20 (s2) */
-	s32 m_current; /* +0x34 (s2) */
+	s32 m_current; /* +0x34 (s2); the exchange's line; not used in the picker's list */
 };
 
-class CWeaponPicker /* 0xf34 bytes and more (s2) */
+class CWeaponPicker /* 0xf40 bytes (s2): the exchange's next member stands 0xf40 behind it, the last one used at +0xf30 */
 {
 public:
+	void Init(); /* 0x4fa210 (s2) */
+	void HandlePad(const CPad* pad); /* 0x4fa3b0 (s2) */
+	void TickPulse(float dT); /* 0x4fa560 (s2) */
+	void SetWeapon(CZWeapon* weapon); /* 0x4fa6e0 (s2) */
+	void RefreshDisplay(); /* 0x4fa7b0 (s2) */
+	void On(); /* no symbol: inline in the exchange (0x4fb3a8, 0x4fb708, 0x4fcd88 (s2)). guess: the name */
+	void Off(); /* no symbol: inline in the exchange (0x4fb600, 0x4fbd40, 0x4fcee0 (s2)). guess: the name */
+
 	C2DString m_title; /* +0x0 (s2) */
-	C2DBitmap m_bitmap[2]; /* +0xa0 (s2) */
-	C2DBitmapPoly m_poly[4]; /* +0x1a0 (s2) */
+	C2DBitmap m_bitmap[2]; /* +0xa0 (s2); behind the title and behind the slots */
+	C2DBitmapPoly m_poly[4]; /* +0x1a0 (s2); the arrows: left, right, up, down */
 	SlotList m_list; /* +0x960 (s2) */
-	CategorySlot m_slot[4]; /* +0x9a0 (s2) */
+	CategorySlot m_slot[4]; /* +0x9a0 (s2); the weapon before, the chosen one, the one after; the last is never shown */
 	C2DBitmap m_cursor; /* +0xea0 (s2) */
-	bool m_increment; /* +0xf22 (s2) */
+	EQUIP_ITEM m_category; /* +0xf20 (s2); EQUIP_NONE all of the kind */
+	u8 m_kind; /* +0xf21 (s2); what the line may take: 0 a primary weapon, 1 a secondary one, 2 equipment */
+	u8 m_state; /* +0xf22 (s2); 0 not used yet, 3 choosing, 1 taken, 2 given up */
+	s32 m_index; /* +0xf24 (s2); of the chosen weapon in CZWeapon::m_listWeapons */
+	f32 m_pulse; /* +0xf28 (s2); 0 to 1, the arrows' brightness */
+	bool m_increment; /* +0xf2c (s2) */
 	CWeaponExchange* m_exchange; /* +0xf30 (s2) */
 };
 
 class CWeaponExchange /* 0x1520 bytes (s2) */
 {
 public:
+	void Init(); /* 0x4fcfc0 (s2) */
+	void ReInit_Uninit(); /* 0x4fceb0 (s2) */
+	void Tick(float dT, const CPad* pad); /* 0x4fcb90 (s2) */
+	void HandlePad(float dT, const CPad* pad); /* 0x4fbc80 (s2) */
+	void SetState(char state); /* 0x4fcd00 (s2) */
+	void Open(); /* 0x4fb260 (s2) */
+	void On(); /* 0x4fb6d0 (s2) */
+	void Off(); /* 0x4fb5d0 (s2) */
+	void RefreshDisplay(); /* 0x4faee0 (s2) */
+	void ApplyWeapons(); /* 0x4fb4b0 (s2) */
+	void StepSlot(char direction); /* 0x4fb8e0 (s2); 2 down, -2 up */
+	void ClearSlot(int slot); /* 0x4fbe20 (s2) */
+	void SetSlotWeapon(int slot, CZWeapon* weapon); /* 0x4fc530 (s2) */
+	bool CanExchange(int slot); /* 0x4fb7d0 (s2) */
+	bool IsWeaponLocked(CZWeapon* weapon); /* 0x4fae40 (s2) */
+	int FindSlot(EQUIP_ITEM item); /* no symbol: inline in ClearSlot (0x4fbe98, 0x4fbff0 (s2)). guess: the name */
+	void RestoreSlot(EQUIP_ITEM ammo, const EQUIP_ITEM& old); /* no symbol: inline in ClearSlot (0x4fbff0, 0x4fc070 (s2)). guess: the name */
+
 	u8 m_state; /* +0x0 (s2); 0 closed, 2 the exchange, 3 the picker */
 	C2DString m_title; /* +0x4 (s2) */
-	C2DBitmap m_bitmap[3]; /* +0xa0 (s2) */
+	C2DBitmap m_bitmap[3]; /* +0xa0 (s2); behind the title, behind the lines, the chosen line */
 	CWeaponPicker m_picker; /* +0x220 (s2) */
 	SlotList m_list; /* +0x1160 (s2) */
 	SelectedSlot m_selected[5]; /* +0x1198 (s2) */
-	s8 m_unknown_151c; /* +0x151c (s2) */
-	s8 m_unknown_151d; /* +0x151d (s2) */
+	EQUIP_ITEM m_replaced; /* +0x151c (s2); what stood in the line that the ammunition of a launcher took */
+	EQUIP_ITEM m_replaced2; /* +0x151d (s2); the same of the second line (a rifle with an M203) */
 };
 
-/* part 2 (hud_ammo.cpp): the weapon's name, ammunition and fire mode; it has no virtual table of its own */
-class CAmmoDisplay : public C2DBitmapPoly /* 0x5b4 bytes (s2) */
+/* hud_ammo.cpp: the box at the lower left: the weapon's picture, its ammunition and its fire mode. It has no
+ * virtual table (so the background is a member, no base) */
+class CAmmoDisplay /* 0x5b4 bytes (s2) */
 {
 public:
+	CAmmoDisplay();
+	~CAmmoDisplay();
+	void Init(C2DFont* font);
+	void ReInit();
+	void On();
+	void Off();
+	void SetTrans(float opacity); /* 0 to 1 */
+	void SetupFiremode(FIREMODE mode, zdb::CTexHandle* icon);
+	void SetupAmmoCount(); /* was CHUD's */
+
+	C2DBitmapPoly m_background; /* +0x0 (s2) */
 	C2DBitmap m_icon; /* +0x1f0 (s2) */
-	C2D m_texts; /* +0x270 (s2) */
+	C2D m_texts; /* +0x270 (s2); holds the two texts and the modes' bitmaps */
 	C2DString m_ammocount; /* +0x288 (s2) */
 	C2DString m_magscount; /* +0x31c (s2) */
 	C2DBitmap m_firemode[4]; /* +0x3b0 (s2) */
@@ -1351,7 +1415,6 @@ public:
 	CAmmoDisplay m_ammodisplay; /* +0x19a40 (s2), new; the class 0x1a000 bytes */
 
 	/* interim: what SOCOM 2's HUD does not hold any more; it goes with the part named */
-	C2DBitmap m_firemode_icon; /* interim (part 2): SOCOM 1's m_firemode, until m_ammodisplay shows the mode */
 	/* @socom-skeleton decl 4CHUD */
 public:
 	static void HudText_to_upper(char *);
@@ -1369,8 +1432,6 @@ public:
 	void SwitchToFullScreenMap();
 	void SwitchToCompassMap();
 	void Add2D(C2D *, int, bool);
-	void SetupFiremode(CZSealBody *);
-	void SetupAmmoCount(CZSealBody *);
 	void DoRangeText(CZSealBody *, MENU_STATE);
 	static CPnt4D m_hud_textcolor;
 	/* @socom-skeleton end 4CHUD */
@@ -1384,7 +1445,7 @@ public:
 	void UpdateGhostTeammatesText(MENU_STATE menustate); /* 0x4bcfb0 (s2) */
 };
 
-/* SOCOM 2: new, hud_main.cpp; for BitmapReticule::ChangeReticule (part 2). guess: what they take */
+/* SOCOM 2: new, hud_main.cpp; for BitmapReticule::ChangeReticule. guess: what they take */
 void HideText(C2DString* text); /* 0x4b9e30 (s2) */
 void ShowText(C2DString* text); /* 0x4b9e70 (s2) */
 void SetTextPos(C2DString* text, f32 x, f32 y); /* 0x4b9e80 (s2) */
@@ -1497,15 +1558,18 @@ public:
 	PNT3D blip;
 };
 /* @socom-skeleton end 10BLIP_COLOR */
+enum { ACTION_TXTRS = 22 }; /* the bits of CZSealBody::m_action_available_mask; SOCOM 1: 18. guess: the name */
 /* @socom-skeleton decl 11CActionTxtr */
 class CActionTxtr
 {
 public:
+	/* 0xe0 bytes (s2) */
 	zdb::CTexHandle *m_texhandle;
-	unsigned int m_action_id;
-	C2DBitmap m_2DBitmap;
-	char m_name[64];
-	unsigned char m_active;
+	unsigned char m_action_id; /* +0x4 (s2) (was a word) */
+	C2DBitmap m_2DBitmap;      /* +0x10 (s2) */
+	char m_name[64];           /* +0x90 (s2) */
+	unsigned char m_colorset;  /* +0xd0 (s2), new: the entry of ActionColors (hud_actionbitmap.cpp) it pulses in. guess: the name */
+	unsigned char m_active;    /* +0xd1 (s2) */
 	CActionTxtr(); /* 0x3d8380, defined in hud_actionbitmap.cpp (it reads DEFAULT_ACTION_NAME) */
 };
 /* @socom-skeleton end 11CActionTxtr */
@@ -1526,7 +1590,7 @@ public:
 	C2DBitmap m_reco_speechIcon;
 	unsigned int Add(CActionTxtr *);
 	unsigned char UpdateDriverPickup();
-	void SpecializeActionString();
+	void SpecializeActionString(CNodeAction *action); /* SOCOM 2: Render_ver_2's */
 	void TickTransparencyFade(bool);
 	unsigned int Open(unsigned int);
 	unsigned char Render_ver_2(CZActionBitmap &);

@@ -1270,8 +1270,8 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
     # the module's data rows whose object never had a fence (at the base nor now: an object of an
     # assembly source, say): a mark naming them may stand anywhere in the module's files
     fenceless_data = [r for r in data_mine if r["class"] in ("new", "removed", "deviating")
-                      and r["prototype_symbol"] != "-" and not_at_base(r["prototype_symbol"])
-                      and r["prototype_symbol"] not in tree.fences]
+                      and (r["class"] == "removed" if r["prototype_symbol"] == "-"  # never named: no fence either
+                           else not_at_base(r["prototype_symbol"]) and r["prototype_symbol"] not in tree.fences)]
 
     def data_label(r) -> str:
         addresses = {a for a in (norm(r["release_address"]), norm(r["prototype_address"])) if a}
@@ -1303,6 +1303,9 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
             above = FENCE.match(lines[over]) if over >= 0 else None
             above_rows = by_symbol.get(above.group(2), []) if above else []
             row = by_release.get(address) or data_by_release.get(address) if address else None
+            if row is not None and address not in by_release and row["class"] != kind:
+                # several data rows of one address (candidates left unsure): the one the mark is about
+                row = next((r for r in data_rows if norm(r["release_address"]) == address and r["class"] == kind), row)
             if (kind not in ("deviating", "removed", "new") or (kind == "removed") != (address is None)
                     or (kind != "new" and not any(clauses))
                     or (kind == "deviating" and clauses[0] in DETAILS and not any(clauses[1:]))):

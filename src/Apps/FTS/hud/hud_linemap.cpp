@@ -477,7 +477,7 @@ bool CZLineMap::Tick(CZNewHudMap *map, float dT)
 	 * lines and icons are dropped and rebuilt for the viewer's AI map and the maps visible
 	 * from it, then the objective anchors. Never finished (false). */
 	/* @socom-skeleton stub transp_delta$2609 */
-	/* s2_proto: removed; (0x48e9b4) not paired in the data map, but the same object: 0x558c5c (s2) */
+	/* s2_proto 0x558c5c: deviating; its value stands in the image (no guard any more) */
 	static float transp_delta = 167.5f;
 
 	g_fPulseTrans += transp_delta * dT;
@@ -745,7 +745,8 @@ void CZLineMap::TickRegions(const CAiMap &map, bool bDistant)
 	 * cell centre, in _linedata[1]'s colour and opacity (0.3 of it for another visible map, a quarter before SOCOM 2).
 	 * The three far corners are taken on map id 0. */
 	/* @socom-skeleton stub ld$2688 */
-	/* s2_proto: removed; (0x47c958) not paired in the data map, but the same object: 0x559ef0 (s2) */
+	/* s2_proto: removed; 0x47c958: not paired in the data map, but the same object: 0x559ef0 (s2) */
+	/* s2_proto 0x559ef0: new; the same object */
 	static const LINE_DATA &ld = _linedata[1]; /* port: _linedata is const */
 
 	float fTrans = ld.opacity;
@@ -1004,13 +1005,12 @@ void CZLineMap::Draw(zdb::CCamera *camera)
 /* s2_proto 0x556f00: deviating; __vt__9CZLineMap, compiler only */
 /* s2_proto 0x556f20: new; the table of CPtItr */
 /* s2_proto 0x559eec: new; the guard of ld */
-/* s2_proto 0x559ef0: new; ld (0x47c958 (release)) */
-/* 0x47c920 (release, gone): the table of the mark types with an icon; now 0x546cf0 (s2) */
+/* s2_proto: removed; 0x47c920: the table of the mark types with an icon; now 0x546cf0 (s2) */
 /* s2_proto: removed; 0x48e9b8: the guard of transp_delta */
-/* 0x48e9c0 (release, gone): the guard of a UV of the icons */
-/* 0x48e9c8 (release, gone): the guard of a UV of the icons */
-/* 0x48e9d0 (release, gone): the guard of a UV of the icons */
-/* 0x48e9d8 (release, gone): the guard of a UV of the icons */
-/* 0x48e9dc (release, gone): the template of the initial in front of a name */
+/* s2_proto: removed; 0x48e9c0: the guard of a UV of the icons */
+/* s2_proto: removed; 0x48e9c8: the guard of a UV of the icons */
+/* s2_proto: removed; 0x48e9d0: the guard of a UV of the icons */
+/* s2_proto: removed; 0x48e9d8: the guard of a UV of the icons */
+/* s2_proto: removed; 0x48e9dc: the template of the initial in front of a name */
 /* 0x5512c0 (s2): __sinit_hud_linemap.cpp; the tables' heads made in line */
 /* 0x4cfd80, 0x4cfe40, 0x4d1290 (s2): the walker's functions, defined in the class CAiLinePtItr above; compiler only */

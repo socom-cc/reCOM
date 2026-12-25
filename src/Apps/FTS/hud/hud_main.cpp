@@ -101,9 +101,11 @@ float g_fElemsFadeInTime = -1.0f;
 
 #ifndef SOCOM_PORT /* port: MSL <iostream> per-unit init objects; libstdc++ has no std::__msl_ios_base_* */
 /* @socom-skeleton stub __msl_ios_base_ninit__3std */
+/* s2_proto: removed; 0x48e8e8: the C++ stream objects are gone */
 std::__nInit std::__msl_ios_base_ninit;
 
 /* @socom-skeleton stub __msl_ios_base_winit__3std */
+/* s2_proto: removed; 0x48e8ec: the C++ stream objects are gone */
 std::__wInit std::__msl_ios_base_winit;
 #endif
 
@@ -358,7 +360,10 @@ void CHUD::ReInit_Uninit()
 
 	m_weaponsel.UnInit();
 	m_ingameweaponsel.UnInit();
-	/* interim (part 2): in a network game m_weaponexchange.ReInit_Uninit() */
+
+	if (theNetwork.m_bNetwork)
+		m_weaponexchange.ReInit_Uninit();
+
 	m_missioncams.UnInit();
 	m_actionbitmap.UnInit();
 	m_bitmapReticule.UnInit();
@@ -374,7 +379,7 @@ void CHUD::ReInit_Uninit()
 
 	m_piggyback_time = -1.0f;
 	m_piggyback_cam = -1;
-	/* interim (part 2): m_ammodisplay.ReInit() */
+	m_ammodisplay.ReInit();
 	m_zoomleveltext.ClearAndWipe();
 	m_retrangetext.ClearAndWipe();
 	m_message.ClearAndWipe();
@@ -427,7 +432,7 @@ void CHUD::ReInit_Init()
 		m_teamnames.Off();
 
 	m_pausetest.ReInit();
-	m_poseBitmap.Init(zdb::CWorld::m_world); /* interim (part 2): ReInit() */
+	m_poseBitmap.ReInit();
 	m_infobox.ReInit_Init();
 	m_spectatorinfo.ReInit_Init();
 
@@ -472,10 +477,11 @@ void CHUD::ReInit_Init()
 	}
 
 	hudResetHelpPopups(); /* release: new (0x4211b0 (release), hud_scorepopup.cpp) */
-	/* interim: m_bitmapReticule.ReInit_Init(), m_ammodisplay.ReInit() (part 2) */
+	m_bitmapReticule.ReInit_Init();
+	m_ammodisplay.ReInit();
 	ResetZoom(); /* SOCOM 2: 0x4be630 (s2); after the map's ReInit, whose ResumeLensEffects has no suspend before it */
 	theOrdersMenu.ReInit_Init(); /* SOCOM 2: 0x4be63c (s2) */
-	/* interim: m_weaponsel.ResetSelectedIcon() (part 2) */
+	m_weaponsel.ResetSelectedIcon();
 	m_lensflares.ReInit_Init(); /* 0x4be654 (s2) */
 }
 
@@ -555,28 +561,8 @@ void CHUD::Init(zdb::CWorld* world)
 	m_piggyback_seal = NULL;
 	m_piggyback_cam = -1;
 
-	/* interim (part 2): the release's weapon box; SOCOM 2 shows m_ammodisplay */
-	m_WeaponBackground.C2DBitmap::Load(m_weapontopx, m_weapontopy, m_weaponbotx, m_weaponboty, boxes);
-	m_WeaponBackground.SetUV(0.01f /* 0x3c23d70a */, 0.01f /* 0x3c23d70a */, 1.0f, 1.01f /* 0x3f8147ae */);
-	Add2D(&m_WeaponBackground, 0, true);
-
-	/* SOCOM 2: the picture "weapon" is neither loaded nor drawn any more; On and ZoomOut still switch it */
-	C2DString* texts[4] = { &m_ammocount, &m_magscount, &m_ammotype, &m_weaponname };
-
-	for (int i = 0; i < 4; i++)
-	{
-		texts[i]->Load(0.800000012f /* 0x3f4ccccd */, "00", m_myfont, 150, 150);
-		texts[i]->m_color = m_hud_textcolor;
-		texts[i]->Off();
-		Add2D(texts[i], -1, true);
-	}
-
-	m_firemodetex = zdb::CAssetMgr::m_assets.GetTexHandle("firemode.tif");
-	m_firemode_icon.Load(10.0f, 385.0f, m_firemodetex);
-	Add2D(&m_firemode_icon, -1, true);
-	m_firemodename.m_color = m_hud_textcolor;
-	m_firemodename.Off(); /* ELF: not added to a phase */
-	/* end of the interim step */
+	/* SOCOM 2: the picture "weapon", the weapon box, its texts and the fire mode's picture are neither loaded nor drawn any more
+	 * (m_ammodisplay, below); their members and the switching of "weapon" (On, ZoomOut) have stayed */
 
 	m_zoomleveltext.Load(0.9f /* 0x3f666666 */, "00", m_myfont, 150.0f, 150.0f, true);
 	m_zoomleveltext.m_color = m_hud_textcolor;
@@ -697,7 +683,9 @@ void CHUD::Init(zdb::CWorld* world)
 	m_ingameweaponsel.Init(world, m_myfont);
 	Add2D(&m_ingameweaponsel, hud_middle_phase(0), true);
 	m_ingameweaponsel.m_parent = this;
-	/* interim (part 2): in a network game m_weaponexchange.Init() */
+
+	if (theNetwork.m_bNetwork)
+		m_weaponexchange.Init();
 
 	/* SOCOM 2 (0x4bdf70 (s2)): the orders menu, then the voice recognition, which SOCOM 1's menu set up in its constructor */
 	int orders_mode = theNetwork.m_bNetwork ? OrdersMenu::MODE_NETWORK : OrdersMenu::MODE_SINGLE;
@@ -745,7 +733,7 @@ void CHUD::Init(zdb::CWorld* world)
 	hudResetHelpPopups(); /* release: new (0x4211b0 (release), hud_scorepopup.cpp) */
 	ZoomOut();
 	g_fElemsFadeInTime = 0.0f;
-	/* interim (part 2): m_ammodisplay.Init(m_myfont) */
+	m_ammodisplay.Init(m_myfont);
 
 	/* the same bitmap first in all three phases; SOCOM 2: here, small, and before the others */
 	X_WeaponBackground.Load(0.0f, 0.0f, 10.0f, 10.0f, boxes);
@@ -839,7 +827,7 @@ void CHUD::UpdateGhostTeammatesText(MENU_STATE menustate)
 		m_infobox.On();
 		theMission.m_messenger.On();
 		theMission.m_msg_editor.On();
-		/* interim (part 2): m_ammodisplay.On() */
+		m_ammodisplay.On();
 
 		if (theNetwork.m_bNetwork && CZPersonaState::IsSpectator())
 			m_spectatorinfo.On();
@@ -1026,7 +1014,7 @@ void CHUD::Tick(float dT)
 	/* 0x3b94e0: death and spectator handling, then every element's HUD tick for the
 	 * camera's seal (pad = the player's), the mission clock, the elements' fade-in */
 	/* @socom-skeleton stub wasalive$2787 */
-	/* s2_proto: removed; not paired in the data map, but the same object: 0x559e34 (s2) */
+	/* s2_proto: removed; 0x48e8f8: not paired in the data map, but the same object: 0x559e34 (s2) */
 	/* s2_proto 0x559e34: new; the same object */
 	static unsigned char wasalive;
 	/* @socom-skeleton stub tempstr$3048 */
@@ -1145,7 +1133,7 @@ void CHUD::Tick(float dT)
 		m_weaponsel.OnClose();
 		m_weaponsel.AfterCloseFirst();
 		m_weaponsel.AfterClose();
-		/* interim (part 2): m_weaponsel.ResetSelectedIcon() */
+		m_weaponsel.ResetSelectedIcon();
 
 		if (!theNetwork.m_bNetwork)
 		{
@@ -1165,7 +1153,7 @@ void CHUD::Tick(float dT)
 		if (seal->m_isAlive && seal == player)
 			m_weaponsel.HudTick(pad, dT);
 		else if (theNetwork.m_bNetwork && seal == player)
-			m_ingameweaponsel.HudTick(pad, dT); /* interim (part 2): m_weaponexchange.Tick(dT) */
+			m_weaponexchange.Tick(dT, pad); /* SOCOM 2: was m_ingameweaponsel */
 	}
 
 	if (!theNetwork.m_bNetwork)
@@ -1229,20 +1217,17 @@ void CHUD::Tick(float dT)
 
 	seal->m_kit.NVG_Enabled(); /* release: called, its result unused (0x3d97fc (release)) */
 
-	/* interim (part 2): SOCOM 2 sets up m_ammodisplay here, also without an item, and switches the box, the
-	 * mode and the four texts off */
-	if (kit->GetCurItem() != NULL && kit->WeaponInfoChanged())
+	/* SOCOM 2: the ammunition box, also without an item; the release's box, texts and mode stay off */
+	if (kit->GetCurItem() == NULL || kit->WeaponInfoChanged())
 	{
-		SetupAmmoCount(seal);
-		SetupFiremode(seal);
-		/* in the release: the weapon box and texts recoloured (0x3d9878 (release)), as ZoomOut */
-		m_WeaponBackground.SetColor(128.0f, 128.0f, 128.0f);
-		m_firemode_icon.SetColor(80.0f, 80.0f, 80.0f);
-		m_firemodename.m_color = m_hud_textcolor;
-		m_ammocount.m_color = m_hud_textcolor;
-		m_magscount.m_color = m_hud_textcolor;
-		m_ammotype.m_color = m_hud_textcolor;
-		m_weaponname.m_color = m_hud_textcolor;
+		m_ammodisplay.SetupAmmoCount();
+		m_WeaponBackground.Off();
+		m_firemode.Off();
+		m_firemodename.Off();
+		m_ammocount.Off();
+		m_magscount.Off();
+		m_ammotype.Off();
+		m_weaponname.Off();
 	}
 
 	DoRangeText(seal, menustate);
@@ -1284,34 +1269,36 @@ void CHUD::Tick(float dT)
 		CHUD* hud = theHUD;
 		g_fElemsFadeInTime += dT;
 
-		/* in the release: the three texts' opacity scaled by the HUD text colour's alpha (was 128).
-		 * interim (part 2): SOCOM 2 fades m_ammodisplay in (0, 2 x (time - 1), 1) and keeps these at 0 */
+		/* SOCOM 2: the ammunition box fades in; what the release showed instead stays at 0 */
 		if (g_fElemsFadeInTime <= 1.0f)
 		{
+			hud->m_ammodisplay.SetTrans(0.0f);
 			hud->m_WeaponBackground.SetTrans(0.0f);
-			hud->m_firemode_icon.SetTrans(0.0f);
-			hud->m_weaponname.SetTrans(0.0f * m_hud_textcolor.w);
-			hud->m_ammocount.SetTrans(0.0f * m_hud_textcolor.w);
-			hud->m_magscount.SetTrans(0.0f * m_hud_textcolor.w);
+			hud->m_firemode.SetTrans(0.0f);
+			hud->m_weaponname.SetTrans(0.0f);
+			hud->m_ammocount.SetTrans(0.0f);
+			hud->m_magscount.SetTrans(0.0f);
 			hud->m_teamnames.SetOpacity(0.0f);
 		}
 		else if (g_fElemsFadeInTime < 1.5f)
 		{
-			f32 opacity = (g_fElemsFadeInTime - 1.0f) * 2.0f;
-			hud->m_WeaponBackground.SetTrans(opacity * 76.8000031f /* 0x4299999a */);
-			hud->m_firemode_icon.SetTrans(opacity * 128.0f);
-			hud->m_weaponname.SetTrans(opacity * m_hud_textcolor.w);
-			hud->m_ammocount.SetTrans(opacity * m_hud_textcolor.w);
-			hud->m_magscount.SetTrans(opacity * m_hud_textcolor.w);
+			f32 opacity = 2.0f * (g_fElemsFadeInTime - 1.0f);
+			hud->m_ammodisplay.SetTrans(opacity);
+			hud->m_WeaponBackground.SetTrans(0.0f);
+			hud->m_firemode.SetTrans(0.0f);
+			hud->m_weaponname.SetTrans(0.0f);
+			hud->m_ammocount.SetTrans(0.0f);
+			hud->m_magscount.SetTrans(0.0f);
 			hud->m_teamnames.SetOpacity(opacity);
 		}
 		else
 		{
-			hud->m_WeaponBackground.SetTrans(76.8000031f /* 0x4299999a */);
-			hud->m_firemode_icon.SetTrans(128.0f);
-			hud->m_weaponname.SetTrans(1.0f * m_hud_textcolor.w);
-			hud->m_ammocount.SetTrans(1.0f * m_hud_textcolor.w);
-			hud->m_magscount.SetTrans(1.0f * m_hud_textcolor.w);
+			hud->m_ammodisplay.SetTrans(1.0f);
+			hud->m_WeaponBackground.SetTrans(0.0f);
+			hud->m_firemode.SetTrans(0.0f);
+			hud->m_weaponname.SetTrans(0.0f);
+			hud->m_ammocount.SetTrans(0.0f);
+			hud->m_magscount.SetTrans(0.0f);
 			hud->m_teamnames.SetOpacity(1.0f);
 		}
 
@@ -1380,7 +1367,7 @@ void CHUD::PostDITick(float dT)
 
 /* @socom-skeleton body On__4CHUDFv */
 /* release 0x3d87b0: deviating; the clock's new background (m_timerbackground) on with the clock; members moved, slots one further */
-/* s2_proto 0x4baf10: deviating; without a network the clock only while time runs; a spectator gets no action icons, reticule, stance, weapon menu, zoom, range or ammunition; the message line, the info boxes and the compass on too; the ammo display is interim */
+/* s2_proto 0x4baf10: deviating; without a network the clock only while time runs; a spectator gets no action icons, reticule, stance, weapon menu, zoom, range or ammunition; the message line, the info boxes and the compass on too; the ammunition box for the weapon box, the weapon exchange of a network game; the team-mate names always */
 void CHUD::On()
 {
 	/* 0x3b90f0: every element on, then the zoom layout and the full-screen map again */
@@ -1402,15 +1389,13 @@ void CHUD::On()
 		m_bitmapReticule.On();
 		m_poseBitmap.On();
 		m_ingameweaponsel.On();
-		/* interim (part 2): in a network game m_weaponexchange.On() */
+
+		if (theNetwork.m_bNetwork)
+			m_weaponexchange.On();
+
 		m_zoomleveltext.On();
 		m_retrangetext.On();
-		/* interim (part 2): m_ammodisplay.On(); these five until then */
-		m_weaponname.On();
-		m_magscount.On();
-		m_ammocount.On();
-		m_WeaponBackground.On();
-		m_firemode_icon.On();
+		m_ammodisplay.On(); /* SOCOM 2: was the weapon box, its texts and the mode */
 		theMission.m_ammoMessenger.On();
 	}
 
@@ -1445,7 +1430,7 @@ void CHUD::On()
 
 /* @socom-skeleton body Off__4CHUDFv */
 /* release 0x3d8560: deviating; in a network game the mission clock stays on (only the client count goes off), else the clock and its new background go off; at the end the camera seal's CZKit::m_auto_aim_active (kit +2 bit 0, seal +0x532, the auto-aim point's valid flag) is cleared (0x3d8780 (release)); members moved, slots one further */
-/* s2_proto 0x4bac90: deviating; in a network game the count of players stays on too; the message line, the range at the reticule, the info boxes and the compass off as well; the ammo display is interim */
+/* s2_proto 0x4bac90: deviating; in a network game the count of players stays on too; the message line, the range at the reticule, the info boxes and the compass off as well; the ammunition box for the weapon box */
 void CHUD::Off()
 {
 	/* 0x3b8ed0 */
@@ -1467,16 +1452,13 @@ void CHUD::Off()
 	m_rangetext.Off();
 	m_weaponsel.Off();
 	m_ingameweaponsel.Off();
-	/* interim (part 2): in a network game m_weaponexchange.Off() */
+
+	if (theNetwork.m_bNetwork)
+		m_weaponexchange.Off();
+
 	m_zoomleveltext.Off();
 	m_retrangetext.Off();
-	/* interim (part 2): m_ammodisplay.Off(); these six until then */
-	m_weaponname.Off();
-	m_ammotype.Off();
-	m_magscount.Off();
-	m_ammocount.Off();
-	m_WeaponBackground.Off();
-	m_firemode_icon.Off();
+	m_ammodisplay.Off(); /* SOCOM 2: was the weapon box, its texts and the mode */
 	m_teamMateNames.Off();
 
 	if (theNetwork.m_bNetwork)
@@ -1510,7 +1492,7 @@ unsigned char CHUD::IsOn()
 
 /* @socom-skeleton stub ZoomOut__4CHUDFv */
 /* release 0x3d81a0: deviating; the mission clock is no longer switched on here; the zoom text through the new UpdateZoomText (0x3d79c0 (release)), was inline ("ZOOM: %0.1fX" @3225 0x464630 into zoomtext$2973); members moved, slots one further */
-/* s2_proto 0x4baa20: deviating; the map only without a network; the message queues' colour 128; the info boxes; the ammo display is interim */
+/* s2_proto 0x4baa20: deviating; the map only without a network; the message queues' colour 128; the info boxes; the ammunition box for the weapon box */
 void CHUD::ZoomOut()
 {
 	/* 0x3b8a50: the normal (not scoped) layout: compass, weapon box and texts in the HUD
@@ -1536,38 +1518,18 @@ void CHUD::ZoomOut()
 
 	seal->m_kit.SetCurReticule(false);
 
-	/* interim (part 2): SOCOM 2: m_ammodisplay.On() unless a scope (CZKit::IsUsingScope) or the night vision is
-	 * in use, then its SetupAmmoCount(seal) */
-	if (item != NULL)
-	{
-		SetupAmmoCount(seal);
-		SetupFiremode(seal);
-	}
+	/* SOCOM 2: the ammunition box; was the weapon box, its texts and the mode */
+	if (!seal->m_kit.IsUsingScope() && !seal->m_kit.NVG_Enabled())
+		m_ammodisplay.On();
 
-	m_firemode_icon.On();
-	m_firemodename.On();
-	m_ammotype.Off();
-	m_weaponname.On();
-	m_WeaponBackground.On();
-	m_WeaponBackground.SetColor(128.0f, 128.0f, 128.0f);
-	m_firemode_icon.SetColor(80.0f, 80.0f, 80.0f);
-	m_firemodename.m_color = m_hud_textcolor;
-	m_ammocount.m_color = m_hud_textcolor;
-	m_magscount.m_color = m_hud_textcolor;
-	m_ammotype.m_color = m_hud_textcolor;
-	m_weaponname.m_color = m_hud_textcolor;
-	/* end of the interim step */
+	m_ammodisplay.SetupAmmoCount();
 
 	theMission.m_messenger.SetBkgColor(128.0f, 128.0f, 128.0f); /* SOCOM 2: 128 (was 80) */
 	theMission.m_ammoMessenger.SetBkgColor(128.0f, 128.0f, 128.0f);
 
 	if (item != NULL && item->m_ID == EQUIP_ITEM::DESIGNATOR)
 	{
-		/* interim (part 2): m_ammodisplay.Off() */
-		m_ammotype.Off();
-		m_magscount.Off();
-		m_ammocount.Off();
-		m_firemode_icon.Off();
+		m_ammodisplay.Off();
 	}
 
 	if (!theNetwork.m_bNetwork)
@@ -1590,7 +1552,7 @@ void CHUD::ZoomOut()
 
 /* @socom-skeleton stub ZoomIn__4CHUDFv */
 /* release 0x3d7f30: deviating; the mission clock is no longer switched off here; with night vision only the weapon box goes off (the green colouring of the box, the texts and the two message queues is gone); the zoom text through the new UpdateZoomText (0x3d8100 (release)); members moved, slots one further */
-/* s2_proto 0x4ba820: deviating; the map only without a network; the info boxes off, the team-mate names no longer; the ammo display is interim */
+/* s2_proto 0x4ba820: deviating; the map only without a network; the info boxes off, the team-mate names no longer; the ammunition box for the weapon box */
 void CHUD::ZoomIn()
 {
 	/* 0x3b86a0: the scoped layout: compass, timer and weapon off; with night vision the
@@ -1617,29 +1579,15 @@ void CHUD::ZoomIn()
 
 	if (item != NULL && item->m_ID == EQUIP_ITEM::DESIGNATOR)
 	{
-		m_ammotype.Off();
-		m_magscount.Off();
-		m_ammocount.Off();
-		m_firemode_icon.Off();
+		m_ammodisplay.Off();
 	}
 
-	/* interim (part 2): SOCOM 2 switches m_ammodisplay off, whatever is in use (it still asks IsUsingScope and NVG_Enabled) */
-	if (!seal->m_kit.NVG_Enabled())
-	{
-		m_firemode_icon.Off();
-		m_firemodename.Off();
-		m_ammocount.Off();
-		m_magscount.Off();
-		m_ammotype.Off();
-		m_weaponname.Off();
-		m_WeaponBackground.Off();
-	}
+	/* SOCOM 2: the ammunition box goes off whatever is in use; the target still asks. In the release night vision hid the weapon
+	 * box only (0x3d8094 (release)), in the prototype it turned the box, the texts and the two message queues green */
+	if (seal->m_kit.IsUsingScope() || !seal->m_kit.NVG_Enabled())
+		m_ammodisplay.Off();
 	else
-	{
-		/* in the release night vision only hides the weapon box (0x3d8094 (release)); the prototype
-		   turned the box, the texts and the two message queues green */
-		m_WeaponBackground.Off();
-	}
+		m_ammodisplay.Off();
 
 	if (!theNetwork.m_bNetwork)
 		m_teamnames.Off();
@@ -1662,20 +1610,13 @@ void CHUD::ZoomIn()
 
 /* @socom-skeleton stub SwitchToFullScreenMap__4CHUDFv */
 /* release 0x3d7d80: deviating; source unchanged; the members moved (C2DString 4 bytes larger, the new m_timerbackground), the message queues' offsets in CMission */
-/* s2_proto 0x4ba6a0: deviating; the map only without a network; the range at the reticule, the message line and the info box off too; the ammo display is interim */
+/* s2_proto 0x4ba6a0: deviating; the map only without a network; the range at the reticule, the message line and the info box off too; the ammunition box for the weapon box */
 void CHUD::SwitchToFullScreenMap()
 {
 	/* 0x3b84f0 */
 	m_bitmapReticule.Off();
 	m_teamnames.Off();
-	/* interim (part 2): m_ammodisplay.Off(); these seven until then */
-	m_firemode_icon.Off();
-	m_firemodename.Off();
-	m_ammocount.Off();
-	m_magscount.Off();
-	m_ammotype.Off();
-	m_weaponname.Off();
-	m_WeaponBackground.Off();
+	m_ammodisplay.Off();
 	m_poseBitmap.Off();
 
 	if (!theNetwork.m_bNetwork)
@@ -1697,17 +1638,13 @@ void CHUD::SwitchToFullScreenMap()
 
 /* @socom-skeleton stub SwitchToCompassMap__4CHUDFv */
 /* release 0x3d7c30: deviating; source unchanged; the members moved (C2DString 4 bytes larger, the new m_timerbackground), the message queues' offsets in CMission */
-/* s2_proto 0x4ba530: deviating; the range at the reticule, the message line and the info box on too; the ammo display is interim */
+/* s2_proto 0x4ba530: deviating; the range at the reticule, the message line and the info box on too; the ammunition box for the weapon box */
 void CHUD::SwitchToCompassMap()
 {
 	/* 0x3b83a0 */
 	m_bitmapReticule.On();
 	m_teamnames.On();
-	/* interim (part 2): m_ammodisplay.On(); these four until then */
-	m_firemode_icon.On();
-	SetupAmmoCount(appCamera->m_entity);
-	m_weaponname.On();
-	m_WeaponBackground.On();
+	m_ammodisplay.On();
 	m_poseBitmap.On();
 	m_zoomleveltext.On();
 	m_retrangetext.On();
@@ -1811,156 +1748,13 @@ void CHUD::UpdateZoomText()
 
 /* @socom-skeleton stub SetupFiremode__4CHUDFP10CZSealBody */
 /* release 0x3d74a0: deviating; returns at once while the kit is zoomed (CZKit::IsZoomed, 0x3d7504 (release)); the C2DString slots one further; cvt.w.s inline (was fptosi) */
-/* s2_proto: removed; it lives on in CAmmoDisplay::SetupFiremode (0x4f59f0 (s2), hud_ammo.cpp). interim (part 2): still called here */
-void CHUD::SetupFiremode(CZSealBody *seal)
-{
-	/* 0x3b7ce0: the fire mode bitmap (a strip of firemode.tif: one, three or all rounds)
-	 * and its name ("NONE", "SINGLE", "BURST", "AUTO"); a launcher grenade mode shows the
-	 * grenade's icon and name. Off for items without a fire mode graphic and zoomed past
-	 * 1.5x; the designator hides it. */
-	if (!theHUD->m_ison || (theHUD->m_newmap != NULL && theHUD->m_newmap->m_isFullScreen))
-		return;
-
-	CZKit *kit = &seal->m_kit;
-
-	if (kit->IsZoomed()) /* release: new */
-		return;
-
-	if (kit == NULL || kit->GetCurItem() == NULL)
-		return;
-
-	if (!kit->CurItemShowsAmmo() || !(kit->GetCurZoom() <= 1.5f)) /* ELF: c.le.s */
-	{
-		m_firemode_icon.SetUV(0.0f, 0.0f, 0.0f, 0.0f);
-		m_firemode_icon.Load(0.0f, 0.0f, 0.0f, 0.0f, m_firemodetex);
-		m_firemodename.Off();
-	}
-	else
-	{
-		f32 top = m_weapontopy + 23.0f;
-		f32 left = m_weapontopx + 130.0f;
-		f32 textx = m_weapontopx + 90.0f;
-		f32 texty = m_weapontopy + 24.0f;
-		f32 right = left + 32.0f;
-		m_firemode_icon.On();
-		FIREMODE mode = kit->GetCurFireMode();
-
-		if (mode == FIREMODE::SAFETY)
-		{
-			m_firemode_icon.SetUV(0.0f, 0.0f, 0.0f, 0.0f);
-			m_firemode_icon.Load(0.0f, 0.0f, 0.0f, 0.0f, m_firemodetex);
-			m_firemodename.Load(0.800000012f /* 0x3f4ccccd */, "NONE", m_myfont, (s32)textx, (s32)texty);
-			m_firemodename.On();
-		}
-		else if (mode == FIREMODE::SINGLE)
-		{
-			m_firemode_icon.SetUV(0.0f, 0.75f, 1.0f, 1.0f);
-			m_firemode_icon.Load(left, top + 24.0f, right, top + 32.0f, m_firemodetex);
-			m_firemodename.Load(0.800000012f /* 0x3f4ccccd */, "SINGLE", m_myfont, (s32)textx, (s32)texty);
-			m_firemodename.On();
-		}
-		else if (mode == FIREMODE::BURST)
-		{
-			m_firemode_icon.SetUV(0.0f, 0.25f, 1.0f, 1.0f);
-			m_firemode_icon.Load(left, top + 8.0f, right, top + 32.0f, m_firemodetex);
-			m_firemodename.Load(0.800000012f /* 0x3f4ccccd */, "BURST", m_myfont, (s32)textx, (s32)texty);
-			m_firemodename.On();
-		}
-		else if (mode == FIREMODE::AUTOFIRE)
-		{
-			m_firemode_icon.SetUV(0.0f, 0.0f, 1.0f, 1.0f);
-			m_firemode_icon.Load(left, top, right, top + 32.0f, m_firemodetex);
-			m_firemodename.Load(0.800000012f /* 0x3f4ccccd */, "AUTO", m_myfont, (s32)textx, (s32)texty);
-			m_firemodename.On();
-		}
-		else if (mode > FIREMODE::AUTOFIRE)
-		{
-			/* SOCOM 2: the mode is the launched grenade's item number */
-			int grenade = kit->GetItemIndexWithAmmo((EQUIP_ITEM)(u8)mode);
-			zdb::CTexHandle *icon = kit->GetFiremodeGraphic(grenade);
-			m_firemode_icon.SetUV(0.0500000008f /* 0x3d4ccccd */, 0.0f, 1.0f, 1.0f);
-			m_firemode_icon.Load(left, top + 16.0f, icon);
-			const char *name = grenade != -1 ? kit->GetItemName(grenade) : NULL;
-
-			if (name != NULL)
-				m_firemodename.Load(0.800000012f /* 0x3f4ccccd */, name, m_myfont, (s32)(textx + 0.5f), (s32)texty);
-		}
-	}
-
-	CZFTSWeapon *item = kit->GetCurItem();
-
-	if (item != NULL && item->m_ID == EQUIP_ITEM::DESIGNATOR)
-		m_firemode_icon.Off();
-}
+/* s2_proto: removed; what it showed is CAmmoDisplay's (SetupFiremode 0x4f59f0 (s2), SetupAmmoCount asks the kit), hud_ammo.cpp; its callers call that one */
 
 /* @socom-skeleton stub SetupAmmoCount__4CHUDFP10CZSealBody */
 /* release 0x3d7170: deviating; returns at once while the kit is zoomed (CZKit::IsZoomed); the texts 40 to the right of the box's left edge (a guarded local static 40, 0x48e900, its guard 0x48e904 (release); was 60); the item fetched first; cvt.w.s inline (was fptosi) */
-/* s2_proto 0x4f5740: deviating; CAmmoDisplay's in SOCOM 2, in hud_ammo.cpp. interim (part 2): still the release's, with the texts of CHUD */
-void CHUD::SetupAmmoCount(CZSealBody *seal)
-{
-	/* 0x3b79d0: the weapon box texts: the item's name, then "<rounds>/<capacity>" and
-	 * "<n> MAGS" (spare mags; none: off) below it - both off without a capacity or zoomed
-	 * past 1.5x. The designator shows no ammo or fire mode. */
-	/* @socom-skeleton stub newstr$3014 */
-	/* s2_proto: removed; with the text it held: CAmmoDisplay::SetupAmmoCount (0x4f5740 (s2)) prints elsewhere. interim (part 2) */
-	static char newstr[80];
-	CZKit *kit = &seal->m_kit;
-	CZFTSWeapon *item = kit->GetCurItem(); /* release: before the HUD tests (0x3d71a0 (release)) */
-
-	if (!theHUD->m_ison || (theHUD->m_newmap != NULL && theHUD->m_newmap->m_isFullScreen))
-		return;
-
-	if (kit->IsZoomed()) /* release: new (0x3d71d4 (release)) */
-		return;
-
-	/* in the release: a guarded function-local static (0x48e900, guard 0x48e904 (release)) set to 40
-	   on the first call; name: the user's decision, row M20 */
-	static f32 fTextOffsetX = 40.0f;
-	f32 x = m_weapontopx;
-	f32 y = m_weapontopy + 24.0f;
-	s32 rounds = kit->GetCurAmmoCount();
-	s32 capacity = kit->GetCurMaxAmmoCount();
-	strcpy(newstr, kit->GetItemName(seal->m_kit.m_selected_item));
-	s32 textx = (s32)(x + fTextOffsetX); /* release: was x + 60 */
-	m_weaponname.Load(0.800000012f /* 0x3f4ccccd */, newstr, m_myfont, textx, (s32)(y - 3.0f));
-	m_ammotype.Off();
-	y += 18.0f;
-
-	if (capacity < 1 || !(kit->GetCurZoom() <= 1.5f)) /* ELF: c.le.s */
-	{
-		m_ammocount.Off();
-		m_magscount.Off();
-	}
-	else
-	{
-		m_ammocount.On();
-		sprintf(newstr, "%d/%d", rounds, capacity);
-		m_ammocount.Load(0.800000012f /* 0x3f4ccccd */, newstr, m_myfont, textx, (s32)y);
-		s32 mags = kit->GetCurNumMags();
-
-		if (rounds != 0 && mags != 0)
-			mags--;
-
-		if (mags == 0)
-		{
-			m_magscount.Off();
-		}
-		else
-		{
-			m_magscount.On();
-			sprintf(newstr, "%d MAGS", mags);
-			m_magscount.Load(0.800000012f /* 0x3f4ccccd */, newstr, m_myfont, textx, (s32)(y + 21.0f));
-		}
-	}
-
-	if (item != NULL && item->m_ID == EQUIP_ITEM::DESIGNATOR)
-	{
-		m_ammotype.Off();
-		m_magscount.Off();
-		m_ammocount.Off();
-		m_firemode_icon.Off();
-	}
-}
+/* s2_proto 0x4f5740: deviating; CAmmoDisplay's, without the parameter; the definition is in hud_ammo.cpp. The weapon's name is gone for its picture; a magazine less is said than there are, zero or one of them not at all */
+/* @socom-skeleton stub newstr$3014 */
+/* s2_proto: removed; 0x578030: with the text it held: CAmmoDisplay::SetupAmmoCount prints into a local buffer */
 
 /* @socom-skeleton stub DoRangeText__4CHUDFP10CZSealBody10MENU_STATE */
 /* release 0x3d6fe0: deviating; source unchanged; the seal's position is read inline from CEntity::m_posW (+0x1c, zEntity; was the virtual GetPosW), sqrt.s inline (was the sqrtf call), the kit +0x530 and the CHUD members moved, the C2DString slots one further */
@@ -2145,20 +1939,20 @@ void C2DString::FormatTextInt(char* buffer, int size, int id, int value)
 /* s2_proto 0x606ca0: new; theOrdersMenu (OrdersMenu, part 3): CHUD::Init, Tick, ReInit_Init, ReInit_Uninit and ~CHUD call it */
 /* s2_proto 0x607a5d: new; a flag of theOrdersMenu (m_shutdown, part 3): Init and ReInit_Uninit set it */
 /* s2_proto 0x6081a0: new; the handwriting recogniser's state (recoInit2 and recoUnInit get it; part 3) */
-/* 0x47b650 (release, gone): an empty string; the same as 0x545ce0 (s2) */
+/* s2_proto: removed; 0x47b650: an empty string; the same as 0x545ce0 (s2) */
 /* s2_proto: removed; 0x47b660: the string "%d/%d" */
 /* s2_proto: removed; 0x47b668: the string "%d MAGS" */
 /* s2_proto: removed; 0x47b678: the string "SINGLE" */
 /* s2_proto: removed; 0x47b680: the string "BURST" */
 /* s2_proto: removed; 0x47b688: the string "AUTO" */
-/* 0x47b6d0 (release, gone): the string "You are a ghost. In the next round you will play as a team member." */
-/* 0x47b720 (release, gone): the string "YOU COMMITTED SUICIDE" */
-/* 0x47b740 (release, gone): the string "YOU WERE KILLED BY HEAVY EXPLOSIVES" */
-/* 0x47b770 (release, gone): the string "YOU WERE KILLED BY EXPLODING BARREL" */
-/* 0x47b7a0 (release, gone): the string "YOU WERE KILLED%s%s WITH %s" */
-/* 0x47b7c0 (release, gone): the string " BY " */
-/* 0x47b7c8 (release, gone): the string "KILLED BY" */
-/* 0x47b7d8 (release, gone): the string "???" */
+/* s2_proto: removed; 0x47b6d0: the string "You are a ghost. In the next round you will play as a team member." */
+/* s2_proto: removed; 0x47b720: the string "YOU COMMITTED SUICIDE" */
+/* s2_proto: removed; 0x47b740: the string "YOU WERE KILLED BY HEAVY EXPLOSIVES" */
+/* s2_proto: removed; 0x47b770: the string "YOU WERE KILLED BY EXPLODING BARREL" */
+/* s2_proto: removed; 0x47b7a0: the string "YOU WERE KILLED%s%s WITH %s" */
+/* s2_proto: removed; 0x47b7c0: the string " BY " */
+/* s2_proto: removed; 0x47b7c8: the string "KILLED BY" */
+/* s2_proto: removed; 0x47b7d8: the string "???" */
 /* s2_proto: removed; 0x47b7e0: the string "reticuletex.tif" */
 /* s2_proto: removed; 0x47b800: the string "YOU HAVE DIED" */
 /* s2_proto: removed; 0x47b810: the string "Use the directional buttons to cycle through teammates" */
@@ -2167,7 +1961,7 @@ void C2DString::FormatTextInt(char* buffer, int size, int id, int value)
 /* s2_proto: removed; 0x48bf00: the table of CLensFlareSaturate; the class is gone */
 /* s2_proto: removed; 0x48c310: the table of CTeamMateNames, CMPTeammateNames in SOCOM 2 (0x557190 (s2)) */
 /* s2_proto: removed; 0x48e8fc: guard of wasalive */
-/* 0x48e90c (release, gone): guard of UpdateClockText's last second */
+/* s2_proto: removed; 0x48e90c: guard of UpdateClockText's last second */
 /* s2_proto: removed; 0x577f40: the end-of-program record of MultiplayerMsgStrings; not paired in the data map, but the same object: 0x5fcfe0 (s2) */
 /* s2_proto: removed; 0x577f70: the end-of-program record of a C++ stream object */
 /* s2_proto: removed; 0x577f80: the end-of-program record of the other */

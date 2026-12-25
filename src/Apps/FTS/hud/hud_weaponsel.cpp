@@ -54,7 +54,8 @@
 static char *const c_szCornerBoxesTx = "newweapnbkrnd.tif";
 
 /* @socom-skeleton stub c_szHudScrollArrowTex */
-static char *const c_szHudScrollArrowTex = "hud_arrow_off.tif";
+/* s2_proto 0x545cd8: deviating; another picture, "hud_arrow_off2.tif" (0x545cc0 (s2)) */
+static char *const c_szHudScrollArrowTex = "hud_arrow_off2.tif";
 
 /* @socom-skeleton stub g_fFadeInTime__27@unnamed@hud_weaponsel_cpp@ */
 namespace {
@@ -71,7 +72,11 @@ int g_iBgRightX;
    __sinit_hud_weaponsel.cpp (0x487abc, 0x487ac4 (release)) where the prototype used the
    literals 359 and 173 (Init, AfterOpenSecond). guess: the names */
 namespace {
-float g_fBgBottomY = 364.0f - 5.0f;
+/* s2_proto 0x5473c0: new; not paired in the data map, but the same object (0x47cf80 (release)): 364 - 10 = 354 */
+float g_fBgBottomY = 364.0f - 10.0f;
+/* s2_proto 0x5473c8: new; the current slot's place, 354 - 124 = 230 (240 stood in Init and OnOpen). guess: the name */
+float g_fMenuCenterY = g_fBgBottomY - 124.0f;
+/* 168 now */
 float g_fBgTopY = g_fBgBottomY - 186.0f; /* release: 0x47cf88 (release) */
 }
 
@@ -83,28 +88,57 @@ float g_fIdleTime;
 }
 
 namespace {
-/* port: no symbol - SetItemPos (0x3d10a0) repeats this for each slot it places: the icon
- * at the slot plus the icon offset, the highlight from one pixel above-left of the slot to
- * the strip's right end, 64 high */
+/* port: no symbol - SetItemPos (0x4d9c20 (s2)) repeats this for each slot it places: the icon at the slot plus the
+ * icon offset */
 void PlaceSlot(CWeaponSel& sel, s32 i)
 {
 	sel.m_weaponicon[i].SetPos((s32)(sel.m_menuposx[i] + sel.m_iconoffsetx), (s32)(sel.m_menuposy[i] + sel.m_iconoffsety));
-	f32 x = sel.m_menuposx[i] - 1.0f;
-	f32 y = sel.m_menuposy[i] - 1.0f;
-	sel.m_selectionback[i].SetPos((s32)x, (s32)y, (s32)(x + (f32)(g_iBgRightX - 29)), (s32)(64.0f + y));
+}
+
+/* no symbol: was CWeaponSel::Increment; the target has it inline at every use: val stepped toward goal, not past it */
+inline float StepTo(float increment, float val, float goal)
+{
+	if (val < goal)
+		return val + increment <= goal ? val + increment : goal;
+
+	if (!(val <= goal))
+	{
+		val -= increment;
+
+		if (val < goal)
+			val = goal;
+	}
+
+	return val;
+}
+
+/* the labels of the two hot swap buttons, 0xec6d and 0xec6e */
+const char* HotSwapText(int id)
+{
+	const char* text = C2DString::GetText(id);
+#ifdef SOCOM_PORT
+	/* interim (SOCOM 2's data): SOCOM 1's texts have no such numbers */
+	if (text == NULL)
+		text = id == 0xec6d ? "QUICK 1" : "QUICK 2";
+#endif
+	return text;
 }
 }
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
+
+/* s2_proto 0x6002a0: new; the record by which the program destroys the next one at its end */
 static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton stub __ct__10CWeaponSelFv */
 /* release 0x3f5aa0: deviating; source unchanged; the members 28 bytes further (seven strings of 140 bytes), the CHudBrightText table of the release */
+/* s2_proto 0x4dd830: deviating; the strip is three pictures, the middle one and its two edges; one highlight without a texture handle of its own instead of four; the pair of texture handles gone */
 CWeaponSel::CWeaponSel()
 {
 	/* 0x3d4f80: the members (CHudBrightText at trans 128), then the state: closed, every
 	 * slot at the origin, icons 4 px into their slots, a fully lit selection, the arrows
-	 * at 50 rising, and the background's UVs collapsed to its centre (Init loads it) */
+	 * at 50 rising; the strip shows the middle line of its picture, its edges the first and the
+	 * last 5 of 64 (Init loads them) */
 	m_cursound = -1;
 	m_openstate = 0;
 
@@ -129,41 +163,48 @@ CWeaponSel::CWeaponSel()
 	m_weaponnum[0] = 0;
 	m_arrowcolor = 50.0f;
 	m_arrowincrement = true;
-	m_weaponselbkrnd.SetUV(0.5f, 0.5f, 0.5f, 0.5f);
+	m_weaponselbkrnd.SetUV(0.0f, 0.5f, 1.0f, 0.5f);
+	m_weaponselbkrndtop.SetUV(0.0f, 0.0f, 1.0f, 0.078125f);
+	m_weaponselbkrndbottom.SetUV(0.0f, 0.921875f, 1.0f, 1.0f);
 }
 
 /* @socom-skeleton stub Init__10CWeaponSelFPQ23zdb6CWorldP7C2DFont */
 /* release 0x3f4fb0: deviating; the sounds SND_THUNK08_WAV (0x47d070 (release)) and SND_THUNK07_WAV; the background from g_fBgTopY to g_fBgBottomY (the same 173 and 359); the messenger's members further on (zFTS); cvt.w.s inline (compiler); the members 28 bytes further (seven strings of 140 bytes) */
+/* s2_proto 0x4dce20: deviating; 160 wide whatever the message line is (its left end minus a margin); the strip in three parts from 168 to 354, the current slot at 230 (was 240); one grey highlight without a picture for the current slot, no highlight picture any more; the texts at 0.9 (was 1) and given as they are to be looked up; colour 55 140 130 of the hot swap labels; the sounds .TCM_SELECT and .TCM_SLIDE (were the two SND_THUNK) */
 void CWeaponSel::Init(zdb::CWorld *, C2DFont *font)
 {
-	/* 0x3d4430: the textures (icon placeholders, the corner-box background, the slot
-	 * highlight, the scroll arrow), the children in draw order, all hidden; the background
-	 * strip runs from the left edge to just short of the mission messenger. The texts are
-	 * loaded with placeholders once (and hidden), the hot swap labels too; the sounds. */
-	g_iBgRightX = theMission.m_messenger.m_left - theMission.m_messenger.m_XMargin - 4;
+	/* 0x3d4430: the textures (icon placeholders, the corner-box background, the scroll
+	 * arrow), the children in draw order, all hidden. The texts are loaded with
+	 * placeholders once (and hidden), the hot swap labels too; the sounds. */
+	g_iBgRightX = 160;
 	m_openstate = 0;
 
 	for (s32 i = 0; i < 4; i++)
 		m_weapontex[i] = zdb::CAssetMgr::m_assets.GetTexHandle("reticuletex.tif");
 
 	m_weaponselbkrndtex = zdb::CAssetMgr::m_assets.GetTexHandle(c_szCornerBoxesTx);
-
-	for (s32 i = 0; i < 4; i++)
-		m_selectionbacktex[i] = zdb::CAssetMgr::m_assets.GetTexHandle("hud_weapon_selected_on.tif");
-
 	m_arrowtex = GetTextureByName(NULL, c_szHudScrollArrowTex);
+#ifdef SOCOM_PORT
+	/* interim (SOCOM 2's data): SOCOM 1's data has only the older arrow */
+	if (m_arrowtex == NULL)
+		m_arrowtex = GetTextureByName(NULL, "hud_arrow_off.tif");
+#endif
 	m_myfont = font;
 
+	/* the highlight: a grey bar as wide as the strip, faded in and out by UpdateTransparency */
+	m_selectionback.SetHasTexture(false);
+	m_selectionback.Load(0.0f, g_fMenuCenterY, (f32)g_iBgRightX, 2.0f + (64.0f + g_fMenuCenterY), NULL);
+	m_selectionback.SetColor(80.0f, 80.0f, 80.0f);
+	m_selectionback.SetIsTrans(true);
+	m_selectionback.SetTrans(0.0f);
+	m_selectionback.m_fade_dx = 2.0f;
+	m_selectionback.Off();
+
 	push_back(&m_weaponselbkrnd);
-	push_back(&m_selectionback[0]);
+	push_back(&m_selectionback);
 	push_back(&m_weaponicon[0]);
-	push_back(&m_selectionback[3]);
 	push_back(&m_weaponicon[3]);
-	push_back(&m_selectionback[2]);
 	push_back(&m_weaponicon[2]);
-	m_selectionback[2].SetUV(0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */, 0.01f);
-	m_selectionback[0].SetUV(0.100000002f /* 0x3dcccccd */, 0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */);
-	push_back(&m_selectionback[1]);
 	push_back(&m_weaponicon[1]);
 
 	m_arrow[0].Off();
@@ -178,9 +219,16 @@ void CWeaponSel::Init(zdb::CWorld *, C2DFont *font)
 	push_back(&m_arrow[0]);
 	push_back(&m_arrow[1]);
 
-	m_hotswapL1text.m_color = CHUD::m_hud_textcolor;
+	/* the hot swap labels have a colour of their own now */
+	m_hotswapL1text.m_color.x = 55.0f;
+	m_hotswapL1text.m_color.y = 140.0f;
+	m_hotswapL1text.m_color.z = 130.0f;
+	m_hotswapL1text.m_color.w = 80.0f;
 	push_back(&m_hotswapL1text);
-	m_hotswapL2text.m_color = CHUD::m_hud_textcolor;
+	m_hotswapL2text.m_color.x = 55.0f;
+	m_hotswapL2text.m_color.y = 140.0f;
+	m_hotswapL2text.m_color.z = 130.0f;
+	m_hotswapL2text.m_color.w = 80.0f;
 	push_back(&m_hotswapL2text);
 	m_weaponname.m_color = CHUD::m_hud_textcolor;
 	push_back(&m_weaponname);
@@ -192,14 +240,15 @@ void CWeaponSel::Init(zdb::CWorld *, C2DFont *font)
 	push_back(&m_ammocount);
 	m_magcount.m_color = CHUD::m_hud_textcolor;
 	push_back(&m_magcount);
+	push_back(&m_weaponselbkrndtop);
+	push_back(&m_weaponselbkrndbottom);
 
 	m_weaponselbkrnd.Off();
+	m_weaponselbkrndtop.Off();
+	m_weaponselbkrndbottom.Off();
 
 	for (s32 i = 0; i < 4; i++)
-	{
-		m_selectionback[i].Off();
 		m_weaponicon[i].Off();
-	}
 
 	m_weaponname.Off();
 	m_weapondescription.Off();
@@ -210,32 +259,44 @@ void CWeaponSel::Init(zdb::CWorld *, C2DFont *font)
 	m_hotswapL2text.Off();
 
 	m_menuposx[1] = 30.0f;
-	m_menuposy[1] = 240.0f;
-	m_weaponselbkrnd.Load(0.0f, g_fBgTopY, (f32)g_iBgRightX, g_fBgBottomY, m_weaponselbkrndtex); /* release: the statics (0x3f56fc (release)) */
-	m_selectionback[1].Load(m_menuposx[1] - 1.0f, m_menuposy[1] - 1.0f, m_menuposx[1] + 128.0f + 2.0f, m_menuposy[1] + 32.0f + 2.0f, m_selectionbacktex[1]);
-	m_selectionback[1].SetUV(0.01f, 0.01f, 0.99000001f /* 0x3f7d70a4 */, 0.99000001f /* 0x3f7d70a4 */);
+	m_menuposy[1] = g_fMenuCenterY;
+	m_weaponselbkrnd.Load(0.0f, 5.0f + g_fBgTopY, (f32)g_iBgRightX, g_fBgBottomY - 5.0f, m_weaponselbkrndtex);
+	m_weaponselbkrndtop.Load(0.0f, g_fBgTopY, (f32)g_iBgRightX, 5.0f + g_fBgTopY, m_weaponselbkrndtex);
+	m_weaponselbkrndbottom.Load(0.0f, g_fBgBottomY - 5.0f, (f32)g_iBgRightX, g_fBgBottomY, m_weaponselbkrndtex);
 	m_weaponicon[1].Load(m_menuposx[1] + m_iconoffsetx, m_menuposy[1] + m_iconoffsety, m_weapontex[1]);
 
-	m_weaponname.Load(1.0f, "3", m_myfont, (s32)(m_menuposx[1] + m_nameoffsetx), (s32)(m_menuposy[1] + m_nameoffsety));
-	m_weapondescription.Load(1.0f, "3", m_myfont, (s32)(m_menuposx[1] + m_nameoffsetx), (s32)(m_menuposy[1] + m_nameoffsety));
-	m_ammotype.Load(1.0f, "2", m_myfont, (s32)(m_menuposx[1] + m_nameoffsetx), (s32)(m_menuposy[1] + m_nameoffsety + 12.0f));
-	m_ammocount.Load(1.0f, "1", m_myfont, (s32)(m_menuposx[1] + m_nameoffsetx), (s32)(m_menuposy[1] + m_nameoffsety + 24.0f));
-	m_magcount.Load(1.0f, "4testing", m_myfont, (s32)(m_menuposx[1] + m_nameoffsetx), (s32)(m_menuposy[1] + m_nameoffsety + 36.0f));
+	m_weaponname.Load(0.9f /* 0x3f666666 */, "3", m_myfont, m_menuposx[1] + m_nameoffsetx, m_menuposy[1] + m_nameoffsety, true);
+	m_weapondescription.Load(0.9f /* 0x3f666666 */, "3", m_myfont, m_menuposx[1] + m_nameoffsetx, m_menuposy[1] + m_nameoffsety, true);
+	m_ammotype.Load(0.9f /* 0x3f666666 */, "2", m_myfont, m_menuposx[1] + m_nameoffsetx, m_menuposy[1] + m_nameoffsety + 12.0f, true);
+	m_ammocount.Load(0.9f /* 0x3f666666 */, "1", m_myfont, m_menuposx[1] + m_nameoffsetx, m_menuposy[1] + m_nameoffsety + 24.0f, true);
+	m_magcount.Load(0.9f /* 0x3f666666 */, "4testing", m_myfont, m_menuposx[1] + m_nameoffsetx, m_menuposy[1] + m_nameoffsety + 36.0f, true);
 	m_weaponname.Off();
 	m_weapondescription.Off();
 	m_ammotype.Off();
 	m_ammocount.Off();
 	m_magcount.Off();
-	m_hotswapL1text.Load(1.0f, "l1", m_myfont, (s32)(m_menuposx[1] + m_nameoffsetx), (s32)(m_menuposy[1] + m_nameoffsety + 42.0f));
-	m_hotswapL2text.Load(1.0f, "l2", m_myfont, (s32)(m_menuposx[1] + m_nameoffsetx), (s32)(m_menuposy[1] + m_nameoffsety + 50.0f));
+	m_hotswapL1text.Load(0.9f /* 0x3f666666 */, "l1", m_myfont, m_menuposx[1] + m_nameoffsetx, m_menuposy[1] + m_nameoffsety + 42.0f, true);
+	m_hotswapL2text.Load(0.9f /* 0x3f666666 */, "l2", m_myfont, m_menuposx[1] + m_nameoffsetx, m_menuposy[1] + m_nameoffsety + 50.0f, true);
 
-	m_selectsound = CSnd::GetSoundByName("SND_THUNK08_WAV");
-	m_scrollupsound = CSnd::GetSoundByName("SND_THUNK07_WAV");
-	m_scrolldownsound = CSnd::GetSoundByName("SND_THUNK07_WAV");
+	m_selectsound = CSnd::GetSoundByName(".TCM_SELECT");
+	m_scrollupsound = CSnd::GetSoundByName(".TCM_SLIDE");
+	m_scrolldownsound = CSnd::GetSoundByName(".TCM_SLIDE");
+#ifdef SOCOM_PORT
+	/* interim (SOCOM 2's data): SOCOM 1's banks have neither */
+	if (m_selectsound == NULL)
+		m_selectsound = CSnd::GetSoundByName("SND_THUNK08_WAV");
+
+	if (m_scrollupsound == NULL)
+		m_scrollupsound = CSnd::GetSoundByName("SND_THUNK07_WAV");
+
+	if (m_scrolldownsound == NULL)
+		m_scrolldownsound = CSnd::GetSoundByName("SND_THUNK07_WAV");
+#endif
 }
 
 /* @socom-skeleton stub UnInit__10CWeaponSelFv */
 /* release 0x3f4f10: deviating; source unchanged; the members 28 bytes further (seven strings of 140 bytes), slots one further */
+/* s2_proto 0x4dcc80: deviating; OnClose inline; the slots have no highlights to switch on */
 void CWeaponSel::UnInit()
 {
 	/* 0x3d4390: closes an open menu and frees the texts' buffers */
@@ -253,12 +314,13 @@ void CWeaponSel::UnInit()
 
 /* @socom-skeleton stub OnOpen__10CWeaponSelFv */
 /* release 0x3f4940: deviating; the idle time reset (0x3f4eec (release)); cvt.w.s inline (compiler); the members 28 bytes further (seven strings of 140 bytes) */
+/* s2_proto 0x4dc7e0: deviating; not for a seal mounted on something either; the current slot at 230; no highlights; the clipping of the icon is SetSelectedIconPos now; the texts as in Init */
 void CWeaponSel::OnOpen()
 {
 	/* 0x3d3d70: opens on the selected item, with the selectable items before and after it
 	 * (wrapping) in slots 0 and 2: the background fades in, slot 1 starts collapsed at the
-	 * left edge (state 1 slides and grows it). A seal that can't change items now (or is
-	 * in body state 9) gets the error sound and nothing opens. ELF quirk: the selected
+	 * left edge (state 1 slides and grows it). A seal that can't change items now, is in
+	 * body state 9 or mounted on something gets the error sound and nothing opens. ELF quirk: the selected
 	 * item is read before the owner's NULL test. */
 	CZSealBody* owner = CHUD::GetHUDOwner();
 	s32 selected = owner->m_kit.GetSelectedItemNum();
@@ -268,7 +330,7 @@ void CWeaponSel::OnOpen()
 
 	/* ELF: owner, &owner->m_kit and the body state are tested (the kit address is never
 	 * NULL) */
-	if (owner->m_state == 9)
+	if (owner->m_state == 9 || owner->m_mounted != NULL) /* SOCOM 2: 0x4dc860 (s2): nor at a turret */
 	{
 		CSnd::PlayErrorSound();
 		AfterClose();
@@ -294,7 +356,7 @@ void CWeaponSel::OnOpen()
 	m_curheight = 0.0f;
 	m_goalheight = 35.0f;
 	m_menucentery = m_goalheight / 2.0f;
-	m_menugoaly = 240.0f;
+	m_menugoaly = g_fMenuCenterY;
 	m_menugoalx = 10.0f;
 	m_openstate = 1;
 	m_current_item = selected;
@@ -346,72 +408,41 @@ void CWeaponSel::OnOpen()
 	m_weaponnum[1] = m_current_item;
 	m_weaponnum[2] = next;
 	m_menuposx[1] = 0.0f;
-	m_menuposy[1] = 240.0f;
+	m_menuposy[1] = g_fMenuCenterY;
 	m_menustartx = m_menuposx[1];
 	m_weaponselbkrnd.On();
-
-	f32 top = ((m_menuposy[1] - 1.0f) + m_menucentery) - m_curheight;
-	m_selectionback[1].Load(m_menuposx[1] - 1.0f, top, m_menuposx[1] + (f32)(g_iBgRightX - 29), top + 64.0f, m_selectionbacktex[1]);
-	m_selectionback[1].On();
+	m_weaponselbkrndtop.On();
+	m_weaponselbkrndbottom.On();
 	m_weaponicon[1].Load(m_menuposx[1] + m_iconoffsetx, m_menuposy[1] + m_iconoffsety, m_weapontex[1]);
-
-	/* slot 1's icon clipped to the grown height (SetItemPos 1's icon part, inlined) */
-	m_curheight = m_goalheight * ((m_menuposx[1] - m_menustartx) / m_menugoalx - m_menustartx);
-	f32 iconTop = (m_menuposy[1] + m_menucentery) - m_curheight / 2.0f;
-
-	if (!(iconTop <= (m_menuposy[1] + m_menucentery) - 1.0f))
-		iconTop = (m_menuposy[1] - 1.0f) + m_menucentery;
-
-	f32 centre = (m_menuposy[1] - 1.0f) + m_menucentery;
-	f32 iconBottom = (m_curheight * 0.5f + centre) - 1.0f;
-
-	if (iconBottom < centre)
-		iconBottom = centre;
-
-	if (m_weapontex[1] != NULL)
-	{
-		zdb::CTexture* texture = m_weapontex[1]->m_texture;
-		f32 height = (f32)texture->m_height;
-		f32 width = (f32)texture->m_width;
-
-		if (!(iconBottom - iconTop <= height))
-			iconBottom = iconTop + height;
-
-		f32 x = m_menuposx[1] + m_iconoffsetx;
-		m_weaponicon[1].SetPos((s32)x, (s32)(iconTop + m_iconoffsety), (s32)(width + x), (s32)(iconBottom + m_iconoffsety));
-	}
-
+	SetSelectedIconPos();
 	m_weaponicon[1].On();
 	m_weaponname.Off();
 	m_weapondescription.Off();
 	m_ammotype.Off();
 	m_ammocount.Off();
 	m_magcount.Off();
-	m_hotswapL1text.Load(1.0f, "l1", m_myfont, (s32)(m_menuposx[1] + m_nameoffsetx), (s32)(m_menuposy[1] + m_nameoffsety + 42.0f));
-	m_hotswapL2text.Load(1.0f, "l2", m_myfont, (s32)(m_menuposx[1] + m_nameoffsetx), (s32)(m_menuposy[1] + m_nameoffsety + 50.0f));
+	m_hotswapL1text.Load(0.9f /* 0x3f666666 */, "l1", m_myfont, m_menuposx[1] + m_nameoffsetx, m_menuposy[1] + m_nameoffsety + 42.0f, true);
+	m_hotswapL2text.Load(0.9f /* 0x3f666666 */, "l2", m_myfont, m_menuposx[1] + m_nameoffsetx, m_menuposy[1] + m_nameoffsety + 50.0f, true);
 	m_incCurcolor = false;
 	m_curcolor = 1.0f;
 
 	for (s32 i = 0; i < 4; i++)
-	{
 		m_weaponicon[i].SetTrans(40.0f);
-		m_selectionback[i].SetTrans(40.0f);
-	}
 
 	m_weaponicon[1].SetTrans(128.0f);
-	m_selectionback[1].SetTrans(128.0f);
 	g_fFadeInTime = 0.0f;
 	g_fIdleTime = 0.0f; /* release: new */
 }
 
 /* @socom-skeleton stub HandleOpenState__10CWeaponSelFP4CPadf */
 /* release 0x3f4570: deviating; the menu closes after 5 s without a scroll, hot swap or select (g_fIdleTime, 0x48eacc (release); the 5 at 0x3f48e0 (release)); a select closes it even without an owner; cvt.w.s inline (compiler); the members 28 bytes further (seven strings of 140 bytes) */
+/* s2_proto 0x4dbea0: deviating; Triangle closes it; a select asks CZSealBody::CanChangeItem (was: alive and able to fire); the highlight has no pulse; OnClose inline */
 void CWeaponSel::HandleOpenState(CPad *pad, float dT)
 {
-	/* 0x3d39f0: the open menu. A dead owner closes it. The current slot's highlight
-	 * pulses between 0.1 and 0.7; UP/DOWN scroll, L1/L2 put the current item on that hot
-	 * swap button (not both on one item: error sound), Action or Inventory equips it (if
-	 * the seal is alive and can fire) and closes. The arrows pulse. The release closes it
+	/* 0x3d39f0: the open menu. A dead owner closes it. m_curcolor still
+	 * pulses between 0.1 and 0.7, though nothing takes its colour any more; UP/DOWN scroll, L1/L2 put the current item on that hot
+	 * swap button (not both on one item: error sound), Triangle closes, Action or Inventory equips it (if
+	 * the seal can change its item) and closes. The arrows pulse. The release closes it
 	 * after 5 s with none of these (0x3f47e0.. (release)). */
 	bool button = true; /* release: a scroll or hot swap press resets the idle time */
 	CZSealBody* owner = CHUD::GetHUDOwner();
@@ -424,21 +455,18 @@ void CWeaponSel::HandleOpenState(CPad *pad, float dT)
 
 	if (!m_incCurcolor)
 	{
-		m_curcolor = Increment(dT * 0.300000012f /* 0x3e99999a */, m_curcolor, 0.100000002f /* 0x3dcccccd */);
+		m_curcolor = StepTo(dT * 0.300000012f /* 0x3e99999a */, m_curcolor, 0.100000002f /* 0x3dcccccd */);
 
 		if (m_curcolor == 0.100000002f /* 0x3dcccccd */)
 			m_incCurcolor = true;
 	}
 	else
 	{
-		m_curcolor = Increment(dT * 0.300000012f /* 0x3e99999a */, m_curcolor, 0.7f);
+		m_curcolor = StepTo(dT * 0.300000012f /* 0x3e99999a */, m_curcolor, 0.7f);
 
 		if (m_curcolor == 0.7f)
 			m_incCurcolor = false;
 	}
-
-	f32 color = m_curcolor * 255.0f * 0.5f;
-	m_selectionback[1].SetColor(color, color, color);
 
 	if (pad->m_state[(u32)PAD_BUTTON::PAD_UP] == KEY_FALLING)
 	{
@@ -488,6 +516,10 @@ void CWeaponSel::HandleOpenState(CPad *pad, float dT)
 			}
 		}
 	}
+	else if (pad->m_state[(u32)PAD_BUTTON::PAD_TRIANGLE] == KEY_FALLING) /* SOCOM 2: new (0x4dc288 (s2)) */
+	{
+		OnClose();
+	}
 	else
 	{
 		g_fIdleTime = g_fIdleTime + dT; /* release: new */
@@ -495,7 +527,7 @@ void CWeaponSel::HandleOpenState(CPad *pad, float dT)
 		bool pressed = CCtrlrConfigs::GetButtonState(PadBtnFunc::Action, *pad) == KEY_FALLING
 			|| CCtrlrConfigs::GetButtonState(PadBtnFunc::Inventory, *pad) == KEY_FALLING;
 
-		if (pressed && owner->m_isAlive && owner->CanFire())
+		if (pressed && owner->CanChangeItem())
 		{
 			CZSealBody* seal = CHUD::GetHUDOwner();
 
@@ -525,6 +557,7 @@ void CWeaponSel::HandleOpenState(CPad *pad, float dT)
 
 /* @socom-skeleton stub PulseSelectionArrows__10CWeaponSelFf */
 /* release 0x3f42f0: deviating; source unchanged; the members 28 bytes further (seven strings of 140 bytes), slots one further */
+/* s2_proto 0x4dbc50: deviating; compiler only; the members' places */
 void CWeaponSel::PulseSelectionArrows(float dT)
 {
 	/* 0x3d3770: after a scroll one arrow is brighter: it fades down (500/s) to the other's
@@ -601,24 +634,22 @@ void CWeaponSel::PulseSelectionArrows(float dT)
 
 /* @socom-skeleton stub HandleScrollUpState__10CWeaponSelFf */
 /* release 0x3f3f70: deviating; source unchanged; the members 28 bytes further (seven strings of 140 bytes), slots one further */
+/* s2_proto 0x4db920: deviating; no highlights to fade with the icons */
 void CWeaponSel::HandleScrollUpState(float dT)
 {
 	/* 0x3d33f0: slots 1 and 2 move up one slot height (950/s); the current item fades to
-	 * 40, the incoming one to 127; at the goal the slots shift (AfterScrollUp). The ELF
-	 * inlines Increment. */
+	 * 40, the incoming one to 127; at the goal the slots shift (AfterScrollUp). */
 	f32 step = dT * 475.0f * 2.0f;
-	m_menuposx[1] = Increment(step, m_menuposx[1], m_menuposx[3] - m_menugoalx);
-	m_menuposy[1] = Increment(step, m_menuposy[1], m_menuposy[3] - m_menugoaly * 2.0f);
-	m_menuposx[2] = Increment(step, m_menuposx[2], m_menuposx[3] - m_menugoalx);
-	m_menuposy[2] = Increment(step, m_menuposy[2], m_menuposy[3] - m_menugoaly);
+	m_menuposx[1] = StepTo(step, m_menuposx[1], m_menuposx[3] - m_menugoalx);
+	m_menuposy[1] = StepTo(step, m_menuposy[1], m_menuposy[3] - m_menugoaly * 2.0f);
+	m_menuposx[2] = StepTo(step, m_menuposx[2], m_menuposx[3] - m_menugoalx);
+	m_menuposy[2] = StepTo(step, m_menuposy[2], m_menuposy[3] - m_menugoaly);
 
 	f32 t = ((m_menuposy[3] - m_menugoaly) - m_menuposy[2]) / m_menugoaly + 1.0f;
 	m_curtrans[0] = (1.0f - t) * 87.0f + 40.0f;
 	m_curtrans[1] = t * 87.0f + 40.0f;
 	m_weaponicon[2].SetTrans(m_curtrans[1]);
-	m_selectionback[2].SetTrans(m_curtrans[1]);
 	m_weaponicon[1].SetTrans(m_curtrans[0]);
-	m_selectionback[1].SetTrans(m_curtrans[0]);
 
 	if (m_menuposy[2] == m_menuposy[3] - m_menugoaly)
 		AfterScrollUp();
@@ -628,23 +659,22 @@ void CWeaponSel::HandleScrollUpState(float dT)
 
 /* @socom-skeleton stub HandleScrollDownState__10CWeaponSelFf */
 /* release 0x3f3c00: deviating; source unchanged; the members 28 bytes further (seven strings of 140 bytes), slots one further */
+/* s2_proto 0x4db600: deviating; no highlights to fade with the icons */
 void CWeaponSel::HandleScrollDownState(float dT)
 {
 	/* 0x3d3080: slots 0 and 1 move down one slot height (950/s), the fades as for up; at
-	 * the goal AfterScrollDown. The ELF inlines Increment. */
+	 * the goal AfterScrollDown. */
 	f32 step = dT * 475.0f * 2.0f;
-	m_menuposx[0] = Increment(step, m_menuposx[0], m_menuposx[3] + m_menugoalx);
-	m_menuposy[0] = Increment(step, m_menuposy[0], m_menuposy[3] + m_menugoaly);
-	m_menuposx[1] = Increment(step, m_menuposx[1], m_menuposx[3] + m_menugoalx * 2.0f);
-	m_menuposy[1] = Increment(step, m_menuposy[1], m_menuposy[3] + m_menugoaly * 2.0f);
+	m_menuposx[0] = StepTo(step, m_menuposx[0], m_menuposx[3] + m_menugoalx);
+	m_menuposy[0] = StepTo(step, m_menuposy[0], m_menuposy[3] + m_menugoaly);
+	m_menuposx[1] = StepTo(step, m_menuposx[1], m_menuposx[3] + m_menugoalx * 2.0f);
+	m_menuposy[1] = StepTo(step, m_menuposy[1], m_menuposy[3] + m_menugoaly * 2.0f);
 
 	f32 t = ((m_menuposy[3] + m_menugoaly) - m_menuposy[0]) / m_menugoaly;
 	m_curtrans[0] = (1.0f - t) * 87.0f + 40.0f;
 	m_curtrans[1] = t * 87.0f + 40.0f;
 	m_weaponicon[0].SetTrans(m_curtrans[0]);
-	m_selectionback[0].SetTrans(m_curtrans[0]);
 	m_weaponicon[1].SetTrans(m_curtrans[1]);
-	m_selectionback[1].SetTrans(m_curtrans[1]);
 
 	if (m_menuposy[0] == m_menuposy[3] + m_menugoaly)
 		AfterScrollDown();
@@ -654,10 +684,11 @@ void CWeaponSel::HandleScrollDownState(float dT)
 
 /* @socom-skeleton stub OnClose__10CWeaponSelFv */
 /* release 0x3f3ad0: deviating; source unchanged; the members 28 bytes further (seven strings of 140 bytes), slots one further */
+/* s2_proto 0x4db4e0: deviating; the strip's two edges go off too; no highlights to switch on */
 void CWeaponSel::OnClose()
 {
 	/* 0x3d2f50: starts closing (state 6: the slots slide back into slot 1): arrows and
-	 * background off, all slot highlights on, the HUD reticule back, texts off */
+	 * background off, the HUD reticule back, texts off */
 	CZSealBody* owner = CHUD::GetHUDOwner();
 
 	if (owner == NULL)
@@ -666,10 +697,8 @@ void CWeaponSel::OnClose()
 	m_arrow[0].Off();
 	m_arrow[1].Off();
 	m_weaponselbkrnd.Off();
-	m_selectionback[0].On();
-	m_selectionback[1].On();
-	m_selectionback[2].On();
-	m_selectionback[3].On();
+	m_weaponselbkrndtop.Off();
+	m_weaponselbkrndbottom.Off();
 	m_openstate = 6;
 	m_parent->m_usehudret = false;
 	owner->m_kit.SetCurReticule(false);
@@ -684,6 +713,7 @@ void CWeaponSel::OnClose()
 
 /* @socom-skeleton stub AfterCloseFirst__10CWeaponSelFv */
 /* release 0x3f3a10: deviating; source unchanged; the members 28 bytes further (seven strings of 140 bytes), slots one further */
+/* s2_proto 0x4db1a0: deviating; no highlights */
 void CWeaponSel::AfterCloseFirst()
 {
 	/* 0x3d2e90: slots 0 and 2 have merged into 1; slot 1 now shrinks back to the left
@@ -696,25 +726,20 @@ void CWeaponSel::AfterCloseFirst()
 	m_menustartx = 0.0f;
 	m_openstate = 7;
 	m_weaponicon[0].Off();
-	m_selectionback[0].Off();
 	m_weaponicon[2].Off();
-	m_selectionback[2].Off();
 }
 
 /* @socom-skeleton stub OnScrollDown__10CWeaponSelFv */
 /* release 0x3f3740: deviating; source unchanged; the members 28 bytes further (seven strings of 140 bytes), slots one further */
+/* s2_proto 0x4daf50: deviating; no highlights */
 void CWeaponSel::OnScrollDown()
 {
 	/* 0x3d2bc0: state 5; slot 3 takes slot 0's place and shows the selectable item before
 	 * slot 0's (wrapping backwards); the lower arrow lights up, the texts hide until the
-	 * scroll ends. ELF quirk: slot 1's highlight is reloaded with slot 0's texture. */
+	 * scroll ends. */
 	m_openstate = 5;
 	m_menuposx[3] = m_menuposx[0];
 	m_menuposy[3] = m_menuposy[0];
-	f32 y = m_menuposy[3] - 1.0f;
-	f32 x = m_menuposx[3] - 1.0f;
-	m_selectionback[3].Load(x, y, x + (f32)(g_iBgRightX - 29), y + 64.0f, m_selectionbacktex[3]);
-	m_selectionback[3].On();
 	m_menugoalx = 0.0f;
 	m_menugoaly = m_menuposy[2] - m_menuposy[1];
 
@@ -746,9 +771,6 @@ void CWeaponSel::OnScrollDown()
 	m_weaponnum[3] = prev;
 	m_weaponicon[3].Load(m_menuposx[3] + m_iconoffsetx, m_menuposy[3] + m_iconoffsety, m_weapontex[3]);
 	m_weaponicon[3].On();
-	y = m_menuposy[1] - 1.0f;
-	x = m_menuposx[1] - 1.0f;
-	m_selectionback[1].Load(x, y, x + (f32)(g_iBgRightX - 29), y + 64.0f, m_selectionbacktex[0]);
 	m_arrow[1].SetTrans(128.0f);
 	m_arrow[1].SetColor(100.0f, 100.0f, 100.0f);
 	m_arrow[0].SetColor(60.0f, 60.0f, 60.0f);
@@ -773,18 +795,15 @@ void CWeaponSel::OnScrollDown()
 
 /* @socom-skeleton stub OnScrollUp__10CWeaponSelFv */
 /* release 0x3f3470: deviating; source unchanged; the members 28 bytes further (seven strings of 140 bytes), slots one further */
+/* s2_proto 0x4dacf0: deviating; no highlights */
 void CWeaponSel::OnScrollUp()
 {
 	/* 0x3d28f0: state 4; slot 3 takes slot 2's place and shows the selectable item after
 	 * slot 2's (wrapping forwards); the upper arrow lights up, the texts hide until the
-	 * scroll ends. ELF quirk: slot 1's highlight is reloaded with slot 0's texture. */
+	 * scroll ends. */
 	m_openstate = 4;
 	m_menuposx[3] = m_menuposx[2];
 	m_menuposy[3] = m_menuposy[2];
-	f32 y = m_menuposy[2] - 1.0f;
-	f32 x = m_menuposx[3] - 1.0f;
-	m_selectionback[3].Load(x, y, x + (f32)(g_iBgRightX - 29), y + 64.0f, m_selectionbacktex[3]);
-	m_selectionback[3].On();
 	m_menugoalx = 0.0f;
 	m_menugoaly = m_menuposy[2] - m_menuposy[1];
 
@@ -816,9 +835,6 @@ void CWeaponSel::OnScrollUp()
 	m_weapontex[3] = owner->m_kit.GetIcon(next);
 	m_weaponicon[3].Load(m_menuposx[3] + m_iconoffsetx, m_menuposy[3] + m_iconoffsety, m_weapontex[3]);
 	m_weaponicon[3].On();
-	y = m_menuposy[1] - 1.0f;
-	x = m_menuposx[1] - 1.0f;
-	m_selectionback[1].Load(x, y, x + (f32)(g_iBgRightX - 29), y + 64.0f, m_selectionbacktex[0]);
 	m_arrow[0].SetTrans(128.0f);
 	m_arrow[0].SetColor(100.0f, 100.0f, 100.0f);
 	m_arrow[1].SetColor(60.0f, 60.0f, 60.0f);
@@ -843,11 +859,12 @@ void CWeaponSel::OnScrollUp()
 
 /* @socom-skeleton stub AfterClose__10CWeaponSelFv */
 /* release 0x3f3300: deviating; source unchanged; the members 28 bytes further (seven strings of 140 bytes), slots one further */
+/* s2_proto 0x4daba0: deviating; the pad tested for NULL; no highlights */
 void CWeaponSel::AfterClose()
 {
 	/* 0x3d2780: closed: the seal's menu state ends, the buttons that could have opened or
 	 * driven the menu are released (so they don't act this frame), everything hides.
-	 * ELF quirk: the pad (NULL for a pad id over 1) is not tested. */
+	 * SOCOM 2 tests the pad (NULL for a pad id other than 0). */
 	CZSealBody* owner = CHUD::GetHUDOwner();
 
 	if (owner == NULL)
@@ -856,12 +873,13 @@ void CWeaponSel::AfterClose()
 	CSealCtrl* control = static_cast<CSealCtrl*>(owner->m_control);
 	control->SetMenuState(stateNone);
 	CPad* pad = control->m_padid == 0 ? CInput::m_pads[0] : NULL;
-	pad->SetButtonState(PAD_BUTTON::PAD_CROSS, KEY_UP);
-	pad->SetButtonState(PAD_BUTTON::PAD_CIRCLE, KEY_UP);
-	pad->SetButtonState(PAD_BUTTON::PAD_TRIANGLE, KEY_UP);
 
-	for (s32 i = 0; i < 4; i++)
-		m_selectionback[i].Off();
+	if (pad != NULL)
+	{
+		pad->SetButtonState(PAD_BUTTON::PAD_CROSS, KEY_UP);
+		pad->SetButtonState(PAD_BUTTON::PAD_CIRCLE, KEY_UP);
+		pad->SetButtonState(PAD_BUTTON::PAD_TRIANGLE, KEY_UP);
+	}
 
 	for (s32 i = 0; i < 4; i++)
 		m_weaponicon[i].Off();
@@ -878,6 +896,7 @@ void CWeaponSel::AfterClose()
 
 /* @socom-skeleton stub AfterScrollDown__10CWeaponSelFv */
 /* release 0x3f3010: deviating; source unchanged; the members 28 bytes further (seven strings of 140 bytes), slots one further */
+/* s2_proto 0x4da9d0: deviating; no highlights */
 void CWeaponSel::AfterScrollDown()
 {
 	/* 0x3d2490: the scroll down is done: slot 0's item is current; the slots shift down
@@ -894,31 +913,21 @@ void CWeaponSel::AfterScrollDown()
 	m_menuposy[2] = m_menuposy[1];
 	m_weapontex[2] = m_weapontex[1];
 	m_weaponicon[2].Load(m_menuposx[2] + m_iconoffsetx, m_menuposy[2] + m_iconoffsety, m_weapontex[2]);
-	f32 x = m_menuposx[2] - 1.0f;
-	f32 y = m_menuposy[2] - 1.0f;
-	m_selectionback[2].Load(x, y, x + (f32)(g_iBgRightX - 29), y + 64.0f, m_selectionbacktex[2]);
 	m_weaponnum[2] = m_weaponnum[1];
 
 	m_menuposx[1] = m_menuposx[0];
 	m_menuposy[1] = m_menuposy[0];
 	m_weapontex[1] = m_weapontex[0];
 	m_weaponicon[1].Load(m_menuposx[1] + m_iconoffsetx, m_menuposy[1] + m_iconoffsety, m_weapontex[1]);
-	y = m_menuposy[1] - 1.0f;
-	x = m_menuposx[1] - 1.0f;
-	m_selectionback[1].Load(x, y, x + (f32)(g_iBgRightX - 29), y + 64.0f, m_selectionbacktex[1]);
 	m_weaponnum[1] = m_weaponnum[0];
 
 	m_menuposx[0] = m_menuposx[3];
 	m_menuposy[0] = m_menuposy[3];
 	m_weapontex[0] = m_weapontex[3];
 	m_weaponicon[0].Load(m_menuposx[0] + m_iconoffsetx, m_menuposy[0] + m_iconoffsety, m_weapontex[0]);
-	y = m_menuposy[0] - 1.0f;
-	x = m_menuposx[0] - 1.0f;
-	m_selectionback[0].Load(x, y, x + (f32)(g_iBgRightX - 29), y + 64.0f, m_selectionbacktex[0]);
 	m_weaponnum[0] = m_weaponnum[3];
 
 	m_weaponicon[3].Off();
-	m_selectionback[3].Off();
 	m_arrow[0].SetTrans(70.0f);
 	m_arrow[1].SetTrans(70.0f);
 	m_parent->m_usehudret = true;
@@ -926,19 +935,16 @@ void CWeaponSel::AfterScrollDown()
 	m_incCurcolor = false;
 
 	for (s32 i = 0; i < 4; i++)
-	{
 		m_weaponicon[i].SetTrans(40.0f);
-		m_selectionback[i].SetTrans(40.0f);
-	}
 
 	m_weaponicon[1].SetTrans(128.0f);
-	m_selectionback[1].SetTrans(128.0f);
 	PlaceWeaponText();
 	PlaceHotSwapLabels();
 }
 
 /* @socom-skeleton stub AfterScrollUp__10CWeaponSelFv */
 /* release 0x3f2d20: deviating; source unchanged; the members 28 bytes further (seven strings of 140 bytes), slots one further */
+/* s2_proto 0x4da800: deviating; no highlights */
 void CWeaponSel::AfterScrollUp()
 {
 	/* 0x3d21a0: the scroll up is done: slot 2's item is current; the slots shift up
@@ -955,31 +961,21 @@ void CWeaponSel::AfterScrollUp()
 	m_menuposy[0] = m_menuposy[1];
 	m_weapontex[0] = m_weapontex[1];
 	m_weaponicon[0].Load(m_menuposx[0] + m_iconoffsetx, m_menuposy[0] + m_iconoffsety, m_weapontex[0]);
-	f32 x = m_menuposx[0] - 1.0f;
-	f32 y = m_menuposy[0] - 1.0f;
-	m_selectionback[0].Load(x, y, x + (f32)(g_iBgRightX - 29), y + 64.0f, m_selectionbacktex[0]);
 	m_weaponnum[0] = m_weaponnum[1];
 
 	m_menuposx[1] = m_menuposx[2];
 	m_menuposy[1] = m_menuposy[2];
 	m_weapontex[1] = m_weapontex[2];
 	m_weaponicon[1].Load(m_menuposx[1] + m_iconoffsetx, m_menuposy[1] + m_iconoffsety, m_weapontex[1]);
-	y = m_menuposy[1] - 1.0f;
-	x = m_menuposx[1] - 1.0f;
-	m_selectionback[1].Load(x, y, x + (f32)(g_iBgRightX - 29), y + 64.0f, m_selectionbacktex[1]);
 	m_weaponnum[1] = m_weaponnum[2];
 
 	m_menuposx[2] = m_menuposx[3];
 	m_menuposy[2] = m_menuposy[3];
 	m_weapontex[2] = m_weapontex[3];
 	m_weaponicon[2].Load(m_menuposx[2] + m_iconoffsetx, m_menuposy[2] + m_iconoffsety, m_weapontex[2]);
-	y = m_menuposy[2] - 1.0f;
-	x = m_menuposx[2] - 1.0f;
-	m_selectionback[2].Load(x, y, x + (f32)(g_iBgRightX - 29), y + 64.0f, m_selectionbacktex[2]);
 	m_weaponnum[2] = m_weaponnum[3];
 
 	m_weaponicon[3].Off();
-	m_selectionback[3].Off();
 	m_arrow[0].SetTrans(70.0f);
 	m_arrow[1].SetTrans(70.0f);
 	m_parent->m_usehudret = true;
@@ -987,42 +983,33 @@ void CWeaponSel::AfterScrollUp()
 	m_incCurcolor = false;
 
 	for (s32 i = 0; i < 4; i++)
-	{
 		m_weaponicon[i].SetTrans(40.0f);
-		m_selectionback[i].SetTrans(40.0f);
-	}
 
 	m_weaponicon[1].SetTrans(128.0f);
-	m_selectionback[1].SetTrans(128.0f);
 	PlaceWeaponText();
 	PlaceHotSwapLabels();
 }
 
 /* @socom-skeleton stub AfterOpenSecond__10CWeaponSelFv */
 /* release 0x3f2b90: deviating; the select sound played at the end (0x3f2cdc (release)); the arrows from g_fBgTopY / g_fBgBottomY (0x47cf88, 0x47cf80 (release); the same 173 and 359); the members 28 bytes further (seven strings of 140 bytes) */
+/* s2_proto 0x4da6c0: deviating; the arrows in the strip's middle (were at its right end); no highlights */
 void CWeaponSel::AfterOpenSecond()
 {
 	/* 0x3d2030: the menu is open (state 3): the scroll arrows at the top and bottom of the
-	 * strip's right end (the lower one flipped), the slot highlights off (state 3 pulses
-	 * slot 1's), the hot swap labels and the current item's texts */
-	f32 posx = m_menuposx[1];
-
+	 * strip, in its middle (the lower one flipped), the hot swap labels and the current
+	 * item's texts */
 	if (m_arrowtex != NULL)
 	{
-		u16 width = m_arrowtex->m_width;
 		f32 height = (f32)m_arrowtex->m_height;
+		f32 width = (f32)m_arrowtex->m_width;
 		m_arrow[0].On();
-		f32 right = (posx - 1.0f) + (f32)(g_iBgRightX - 29) + 10.0f;
-		f32 left = right - (f32)width;
+		f32 right = (width + (f32)g_iBgRightX) / 2.0f;
+		f32 left = right - width;
 		m_arrow[0].Load(left, g_fBgTopY, left, g_fBgTopY + height, right, g_fBgTopY + height, right, g_fBgTopY, m_arrowtex);
 		m_arrow[1].On();
 		m_arrow[1].Load(right, g_fBgBottomY, right, g_fBgBottomY - height, left, g_fBgBottomY - height, left, g_fBgBottomY, m_arrowtex);
 	}
 
-	m_selectionback[0].Off();
-	m_selectionback[1].Off();
-	m_selectionback[2].Off();
-	m_selectionback[3].Off();
 	PlaceHotSwapLabels();
 	PlaceWeaponText();
 	m_openstate = 3;
@@ -1033,14 +1020,25 @@ void CWeaponSel::AfterOpenSecond()
 
 /* @socom-skeleton stub AfterOpenFirst__10CWeaponSelFv */
 /* release 0x3f2a00: deviating; source unchanged; the members 28 bytes further (seven strings of 140 bytes) */
-void CWeaponSel::AfterOpenFirst()
+/* s2_proto 0x4dc5d0: deviating; it is the whole step of state 1 now, with the time (that stood in HudTick; by HandleCloseFirstState's name this one's may be HandleOpenFirstState,
+ * with AfterOpenFirst inline); a slot is 62 high (was 64); no highlights */
+void CWeaponSel::AfterOpenFirst(float dT)
 {
-	/* 0x3d1ea0: slot 1 has slid in; slots 0 and 2 start on it and spread out one slot
-	 * height (64) up and down (state 2) */
+	/* state 1: slot 1 slides in from the left edge and grows. 0x3d1ea0: when it is in, slots
+	 * 0 and 2 start on it and spread out one slot height (62) up and down (state 2) */
+	f32 step = dT * 475.0f;
+	m_curheight = m_goalheight * ((m_menuposx[1] - m_menustartx) / m_menugoalx - m_menustartx);
+	m_menuposx[1] = StepTo(step, m_menuposx[1], m_menugoalx);
+	m_menuposy[1] = StepTo(step, m_menuposy[1], m_menugoaly);
+	SetItemPos(1);
+
+	if (!(m_menuposx[1] == m_menugoalx && m_menuposy[1] == m_menugoaly))
+		return;
+
 	m_weaponicon[0].On();
 	m_weaponicon[2].On();
 	m_openstate = 2;
-	m_menugoaly = 64.0f;
+	m_menugoaly = 62.0f;
 	m_menugoalx = 0.0f;
 	m_menuposx[2] = m_menuposx[1];
 	m_menuposx[0] = m_menuposx[1];
@@ -1049,28 +1047,21 @@ void CWeaponSel::AfterOpenFirst()
 
 	m_weaponicon[0].Load(m_menuposx[0] + m_iconoffsetx, m_menuposy[0] + m_iconoffsety, m_weapontex[0]);
 	m_weaponicon[0].On();
-	f32 y = m_menuposy[0] - 1.0f;
-	f32 x = m_menuposx[0] - 1.0f;
-	m_selectionback[0].Load(x, y, x + (f32)(g_iBgRightX - 29), y + 64.0f, m_selectionbacktex[0]);
-	m_selectionback[0].On();
-
 	m_weaponicon[2].Load(m_menuposx[2] + m_iconoffsetx, m_menuposy[2] + m_iconoffsety, m_weapontex[2]);
 	m_weaponicon[2].On();
-	y = m_menuposy[2] - 1.0f;
-	x = m_menuposx[2] - 1.0f;
-	m_selectionback[2].Load(x, y, x + (f32)(g_iBgRightX - 29), y + 64.0f, m_selectionbacktex[2]);
-	m_selectionback[2].On();
 }
 
 /* @socom-skeleton stub HudTick__10CWeaponSelFP4CPadf */
 /* release 0x3f2630: deviating; source unchanged; the members 28 bytes further (seven strings of 140 bytes); the background's 76.8 from the shared pool (0x47b5b8 (release)); SetTrans one slot further */
+/* s2_proto 0x4d9e20: deviating; the steps of states 1 and 6 are functions; new: the item a hot swap shows; the strip's edges fade in with it */
 void CWeaponSel::HudTick(CPad *pad, float dT)
 {
 	/* 0x3d1ad0: closed (0): Inventory (R2 by default) opens it for a living seal that
 	 * isn't changing weapons. 1: slot 1 slides in from the left edge and grows; 2: slots 0
 	 * and 2 spread out; 3: open; 4/5: scrolling; 6: slots 0 and 2 slide back into 1; 7:
 	 * slot 1 shrinks back to the edge. Moves run at 475 px/s. The background fades in over
-	 * 0.5 s after OnOpen (to trans 76.8). */
+	 * 0.5 s after OnOpen (to trans 76.8). SOCOM 2: while the menu is closed a hot swap shows the item for a moment
+	 * (UpdateSelectedIcon, UpdateTransparency). */
 	switch (m_openstate)
 	{
 	case 0:
@@ -1084,18 +1075,8 @@ void CWeaponSel::HudTick(CPad *pad, float dT)
 		break;
 	}
 	case 1:
-	{
-		f32 step = dT * 475.0f;
-		m_curheight = m_goalheight * ((m_menuposx[1] - m_menustartx) / m_menugoalx - m_menustartx);
-		m_menuposx[1] = Increment(step, m_menuposx[1], m_menugoalx);
-		m_menuposy[1] = Increment(step, m_menuposy[1], m_menugoaly);
-		SetItemPos(1);
-
-		if (m_menuposx[1] == m_menugoalx && m_menuposy[1] == m_menugoaly)
-			AfterOpenFirst();
-
+		AfterOpenFirst(dT);
 		break;
-	}
 	case 2:
 		m_menuposx[0] = m_menuposx[1] - m_menugoalx;
 		m_menuposy[0] = m_menuposy[1] - m_menugoaly;
@@ -1114,22 +1095,11 @@ void CWeaponSel::HudTick(CPad *pad, float dT)
 		HandleScrollDownState(dT);
 		break;
 	case 6:
-	{
-		f32 step = dT * 475.0f;
-		m_menuposx[0] = Increment(step, m_menuposx[0], m_menuposx[1]);
-		m_menuposy[0] = Increment(step, m_menuposy[0], m_menuposy[1]);
-		m_menuposx[2] = Increment(step, m_menuposx[2], m_menuposx[1]);
-		m_menuposy[2] = Increment(step, m_menuposy[2], m_menuposy[1]);
-		SetItemPos(6);
-
-		if (m_menuposx[0] == m_menuposx[1] && m_menuposy[0] == m_menuposy[1])
-			AfterCloseFirst();
-
+		HandleCloseFirstState(dT);
 		break;
-	}
 	case 7:
 		m_curheight = m_goalheight * ((m_menuposx[1] - m_menustartx) / m_menugoalx - m_menustartx);
-		m_menuposx[1] = Increment(dT * 475.0f, m_menuposx[1], m_menustartx);
+		m_menuposx[1] = StepTo(dT * 475.0f, m_menuposx[1], m_menustartx);
 		SetItemPos(7);
 
 		if (m_menuposx[1] == m_menustartx)
@@ -1138,76 +1108,162 @@ void CWeaponSel::HudTick(CPad *pad, float dT)
 		break;
 	}
 
-	if (0.0f <= g_fFadeInTime)
+	UpdateSelectedIcon();
+
+	if (!(g_fFadeInTime < 0.0f))
 	{
 		g_fFadeInTime += dT;
 		f32 fade = g_fFadeInTime < 0.5f ? g_fFadeInTime * 2.0f : 1.0f;
-		m_weaponselbkrnd.SetTrans(fade * 76.8000031f /* 0x4299999a */);
+		fade = fade * 76.8000031f /* 0x4299999a */;
+		m_weaponselbkrnd.SetTrans(fade);
+		m_weaponselbkrndtop.SetTrans(fade);
+		m_weaponselbkrndbottom.SetTrans(fade);
 
-		if (0.5f <= g_fFadeInTime)
+		if (!(g_fFadeInTime < 0.5f))
 			g_fFadeInTime = -1.0f;
+	}
+
+	UpdateTransparency(dT);
+}
+
+/* s2_proto 0x4db240: new; state 6 of HudTick, a function now: slots 0 and 2 slide back into slot 1 */
+void CWeaponSel::HandleCloseFirstState(float dT)
+{
+	f32 step = dT * 475.0f;
+	m_menuposx[0] = StepTo(step, m_menuposx[0], m_menuposx[1]);
+	m_menuposy[0] = StepTo(step, m_menuposy[0], m_menuposy[1]);
+	m_menuposx[2] = StepTo(step, m_menuposx[2], m_menuposx[1]);
+	m_menuposy[2] = StepTo(step, m_menuposy[2], m_menuposy[1]);
+	SetItemPos(6);
+
+	if (m_menuposx[0] == m_menuposx[1] && m_menuposy[0] == m_menuposy[1])
+		AfterCloseFirst();
+}
+
+/* s2_proto 0x4da640: new; no item is shown any more, and the next one fades in from nothing (CHUD::Tick, CHUD::ReInit_Init) */
+void CWeaponSel::ResetSelectedIcon()
+{
+	m_selectionback.SetTrans(0.0f);
+	m_selectionback.m_fade_dx = 2.0f;
+	m_selectionback.Off();
+	m_hotswapL1text.SetTrans(80.0f);
+	m_hotswapL2text.SetTrans(80.0f);
+}
+
+/* s2_proto 0x4da320: new; after a hot swap the kit asks for its item to be shown (CZKit::GetShowSwapSlot): the icon with the
+ * highlight behind it at the current slot's place, and the label of the hot swap button that has it. One at a time: while one is
+ * shown a second asking is only taken back. The target reads the alive bit of an owner that is not there, too */
+void CWeaponSel::UpdateSelectedIcon()
+{
+	CZSealBody* owner = CHUD::GetHUDOwner();
+#ifdef SOCOM_PORT
+	if (owner == NULL) /* the target goes on with the word at 0xdd and takes the asking back at address 0x604 */
+		return;
+#endif
+
+	if (!owner->m_isAlive)
+	{
+		m_selectionback.Off();
+		m_weaponicon[1].Off();
+		m_hotswapL1text.Off();
+		m_hotswapL2text.Off();
+	}
+	else if (!m_selectionback.IsOn() && owner != NULL && owner->m_kit.GetShowSwapSlot())
+	{
+		s32 item = owner->m_kit.GetSelectedItemNum();
+		m_weapontex[1] = owner->m_kit.GetIcon(item);
+		m_selectionback.On();
+
+		if (!m_weaponicon[1].IsOn())
+		{
+			m_weaponicon[1].Load(10.0f + m_iconoffsetx, g_fMenuCenterY + m_iconoffsety, m_weapontex[1]);
+			m_weaponicon[1].On();
+			CSealCtrl* control = static_cast<CSealCtrl*>(owner->m_control);
+
+			if (item == (s32)control->m_hotswapL1)
+			{
+				m_hotswapL1text.Load(0.9f /* 0x3f666666 */, HotSwapText(0xec6d), m_myfont, 90.0f, (f32)(s32)(62.0f + g_fMenuCenterY), true);
+				m_hotswapL1text.UpdatePos();
+				m_hotswapL1text.SetPos((s32)(148.0f - m_hotswapL1text.m_length), (s32)(62.0f + g_fMenuCenterY));
+				m_hotswapL1text.UpdatePos();
+				m_hotswapL1text.On();
+				m_hotswapL1text.SetTrans(0.0f);
+			}
+			else if (item == (s32)control->m_hotswapL2)
+			{
+				m_hotswapL2text.Load(0.9f /* 0x3f666666 */, HotSwapText(0xec6e), m_myfont, 90.0f, (f32)(s32)(62.0f + g_fMenuCenterY), true);
+				m_hotswapL2text.UpdatePos();
+				m_hotswapL2text.SetPos((s32)(148.0f - m_hotswapL2text.m_length), (s32)(62.0f + g_fMenuCenterY));
+				m_hotswapL2text.UpdatePos();
+				m_hotswapL2text.On();
+				m_hotswapL2text.SetTrans(0.0f);
+			}
+		}
+	}
+
+	owner->m_kit.SetShowSwapSlot(false);
+}
+
+/* s2_proto 0x4da140: new; the shown item fades in to 64 in an eighth of a second, then out over a quarter, then goes off with its icon. m_selectionback's m_fade_dx is the
+ * direction, 2 in and -1 out. Quirk kept: an item shown while the menu is open takes slot 1's icon with it */
+void CWeaponSel::UpdateTransparency(float dT)
+{
+	if (!m_selectionback.IsOn())
+		return;
+
+	C2DString* label = NULL;
+	f32 rate = m_selectionback.m_fade_dx <= 0.0f ? -160.0f : 320.0f;
+
+	if (m_hotswapL1text.IsOn())
+		label = &m_hotswapL1text;
+	else if (m_hotswapL2text.IsOn())
+		label = &m_hotswapL2text;
+
+	f32 direction = m_selectionback.m_fade_dx;
+	m_selectionback.SetTrans(m_selectionback.GetTrans() + (256.0f * dT) * direction);
+
+	if (label != NULL)
+		label->SetTrans(dT * rate + label->m_color.w);
+
+	if (!(m_selectionback.GetTrans() < 64.0f))
+	{
+		m_selectionback.SetTrans(64.0f);
+		m_selectionback.m_fade_dx = -1.0f;
+
+		if (label != NULL)
+			label->SetTrans(80.0f);
+	}
+	else if (m_selectionback.GetTrans() <= 0.0f)
+	{
+		m_weaponicon[1].Off();
+		m_selectionback.Off();
+		m_selectionback.m_fade_dx = 2.0f;
+
+		if (label != NULL)
+		{
+			label->Off();
+			label->SetTrans(80.0f);
+		}
 	}
 }
 
 /* @socom-skeleton stub Increment__10CWeaponSelFfff */
-float CWeaponSel::Increment(float increment, float val, float goal)
-{
-	/* 0x3d1a70: val stepped toward goal, not past it; the compares as the ELF has them
-	 * (c.le.s val, goal at 0x3d1a9c, c.lt.s at 0x3d1ab0) */
-	if (val < goal)
-		return val + increment <= goal ? val + increment : goal;
-
-	if (!(val <= goal)) {
-		val -= increment;
-		if (val < goal)
-			val = goal;
-	}
-
-	return val;
-}
+/* s2_proto: removed; inline at every use: StepTo above */
 
 /* @socom-skeleton stub SetItemPos__10CWeaponSelFi */
 /* release 0x3f1d80: deviating; source unchanged; the members 28 bytes further (seven strings of 140 bytes); cvt.w.s inline (compiler); its jump table 0x47cfc0 (release) (@3216 0x465ce0 gone; the same five cases) */
+/* s2_proto 0x4d9c20: deviating; no highlights; states 1 and 7 are SetSelectedIconPos */
 void CWeaponSel::SetItemPos(int state)
 {
-	/* 0x3d10a0 (a jump table on the open state): 1 and 7 place slot 1 growing or
-	 * shrinking (centred on the strip, the icon clipped to the height, the highlight's
-	 * corner at the slot); 2 and 6 place slots 0 and 2; 4 slots 1 and 2; 5 slots 0 and 1.
+	/* 0x3d10a0 (a jump table on the open state, 0x547420 (s2)): 1 and 7 place slot 1 growing or
+	 * shrinking; 2 and 6 place slots 0 and 2; 4 slots 1 and 2; 5 slots 0 and 1.
 	 * The ELF repeats the per-slot placement inline. */
 	switch (state)
 	{
 	case 1:
 	case 7:
-	{
-		m_curheight = m_goalheight * ((m_menuposx[1] - m_menustartx) / m_menugoalx - m_menustartx);
-		f32 top = (m_menuposy[1] + m_menucentery) - m_curheight / 2.0f;
-
-		if (!(top <= (m_menuposy[1] + m_menucentery) - 1.0f))
-			top = (m_menuposy[1] - 1.0f) + m_menucentery;
-
-		f32 centre = (m_menuposy[1] - 1.0f) + m_menucentery;
-		f32 bottom = (m_curheight * 0.5f + centre) - 1.0f;
-
-		if (bottom < centre)
-			bottom = centre;
-
-		if (m_weapontex[1] != NULL)
-		{
-			zdb::CTexture* texture = m_weapontex[1]->m_texture;
-			f32 width = (f32)texture->m_width;
-
-			if (!(bottom - top <= (f32)texture->m_height))
-				bottom = top + (f32)texture->m_height;
-
-			f32 x = m_menuposx[1] + m_iconoffsetx;
-			m_weaponicon[1].SetPos((s32)x, (s32)(top + m_iconoffsety), (s32)(width + x), (s32)(bottom + m_iconoffsety));
-		}
-
-		f32 x = m_menuposx[1] - 1.0f;
-		f32 y = ((m_menuposy[1] - 1.0f) + m_menucentery) - 0.5f * m_curheight;
-		m_selectionback[1].SetPos((s32)x, (s32)y, (s32)(x + (f32)(g_iBgRightX - 29)), (s32)(64.0f + y));
+		SetSelectedIconPos();
 		break;
-	}
 	case 2:
 	case 6:
 		PlaceSlot(*this, 0);
@@ -1226,11 +1282,41 @@ void CWeaponSel::SetItemPos(int state)
 	}
 }
 
+/* s2_proto 0x4d9ae0: new; slot 1 growing or shrinking, out of SetItemPos and OnOpen: centred on its place, the icon clipped to the
+ * height it has now */
+void CWeaponSel::SetSelectedIconPos()
+{
+	m_curheight = m_goalheight * ((m_menuposx[1] - m_menustartx) / m_menugoalx - m_menustartx);
+	f32 top = (m_menuposy[1] + m_menucentery) - m_curheight / 2.0f;
+
+	if (!(top <= (m_menuposy[1] + m_menucentery) - 1.0f))
+		top = (m_menuposy[1] - 1.0f) + m_menucentery;
+
+	f32 centre = (m_menuposy[1] - 1.0f) + m_menucentery;
+	f32 bottom = (0.5f * m_curheight + centre) - 1.0f;
+
+	if (bottom < centre)
+		bottom = centre;
+
+	if (m_weapontex[1] != NULL)
+	{
+		zdb::CTexture* texture = m_weapontex[1]->m_texture;
+		f32 width = (f32)texture->m_width;
+
+		if (!(bottom - top <= (f32)texture->m_height))
+			bottom = top + (f32)texture->m_height;
+
+		f32 x = m_menuposx[1] + m_iconoffsetx;
+		m_weaponicon[1].SetPos((s32)x, (s32)(top + m_iconoffsety), (s32)(width + x), (s32)(bottom + m_iconoffsety));
+	}
+}
+
 /* @socom-skeleton stub PlaceHotSwapLabels__10CWeaponSelFv */
 /* release 0x3f1b20: deviating; the labels "QUICK 1" / "QUICK 2" (0x47cfa8, 0x47cfb0 (release); "BUTTON:L1" 0x465cb8 / "BUTTON:L2" 0x465cc8 gone); cvt.w.s inline (compiler); the members 28 bytes further (seven strings of 140 bytes) */
+/* s2_proto 0x4d9890: deviating; the labels are texts by number, 0.9 (was 0.8), right-aligned at 148 whatever the slot's place */
 void CWeaponSel::PlaceHotSwapLabels()
 {
-	/* 0x3d0e40: "QUICK 1" / "QUICK 2" (the release; "BUTTON:L1" / "BUTTON:L2" in the prototype) right-aligned in the current slot when its item
+	/* 0x3d0e40: texts 0xec6d and 0xec6e ("QUICK 1" / "QUICK 2" in the release, "BUTTON:L1" / "BUTTON:L2" in the prototype) right-aligned in the current slot when its item
 	 * is on that hot swap button. ELF quirk: with both buttons on one item both labels are
 	 * left on with their old text. */
 	CZSealBody* owner = CHUD::GetHUDOwner();
@@ -1249,11 +1335,10 @@ void CWeaponSel::PlaceHotSwapLabels()
 
 	if (m_weaponnum[1] == l1)
 	{
-		m_hotswapL1text.Load(0.800000012f /* 0x3f4ccccd */, "QUICK 1", m_myfont, (s32)(m_menuposx[1] + 80.0f), (s32)(m_menuposy[1] + 62.0f));
+		m_hotswapL1text.Load(0.9f /* 0x3f666666 */, HotSwapText(0xec6d), m_myfont, (f32)(s32)(m_menuposx[1] + 80.0f), (f32)(s32)(m_menuposy[1] + 62.0f), true);
 		m_hotswapL1text.UpdatePos();
-		f32 length = m_hotswapL1text.m_length;
 		s32 y = (s32)(m_menuposy[1] + 62.0f);
-		s32 x = (s32)((m_menuposx[1] + (f32)(g_iBgRightX - 29)) - (length + 4.0f));
+		s32 x = (s32)(148.0f - m_hotswapL1text.m_length);
 		m_hotswapL1text.SetPos(x, y);
 		m_hotswapL1text.UpdatePos();
 	}
@@ -1264,11 +1349,10 @@ void CWeaponSel::PlaceHotSwapLabels()
 
 	if (m_weaponnum[1] == l2)
 	{
-		m_hotswapL2text.Load(0.800000012f /* 0x3f4ccccd */, "QUICK 2", m_myfont, (s32)(m_menuposx[1] + 80.0f), (s32)(m_menuposy[1] + 62.0f));
+		m_hotswapL2text.Load(0.9f /* 0x3f666666 */, HotSwapText(0xec6e), m_myfont, (f32)(s32)(m_menuposx[1] + 80.0f), (f32)(s32)(m_menuposy[1] + 62.0f), true);
 		m_hotswapL2text.UpdatePos();
-		f32 length = m_hotswapL2text.m_length;
 		s32 y = (s32)(m_menuposy[1] + 62.0f);
-		s32 x = (s32)((m_menuposx[1] + (f32)(g_iBgRightX - 29)) - (length + 4.0f));
+		s32 x = (s32)(148.0f - m_hotswapL2text.m_length);
 		m_hotswapL2text.SetPos(x, y);
 		m_hotswapL2text.UpdatePos();
 	}
@@ -1280,14 +1364,15 @@ void CWeaponSel::PlaceHotSwapLabels()
 
 /* @socom-skeleton stub PlaceWeaponText__10CWeaponSelFv */
 /* release 0x3f17c0: deviating; source unchanged; the members 28 bytes further (seven strings of 140 bytes); cvt.w.s inline (compiler) */
+/* s2_proto 0x4d9570: deviating; the texts 0.9 (was 0.8); the count right-aligned at 148; the magazines are texts by number, the one of a single magazine without a number */
 void CWeaponSel::PlaceWeaponText()
 {
 	/* @socom-skeleton stub tempstr$2861 */
 	static char tempstr[80];
 
 	/* 0x3d0ac0: the current item's name (upper case) in its slot, "ammo/max" right-aligned
-	 * beside it (none for an item without a magazine), and the spare magazines ("%d MAG",
-	 * "%d MAGS") under it; the laser designator shows only its name */
+	 * beside it (none for an item without a magazine), and the spare magazines (text 0xec43
+	 * for one, 0xec42 for more) under it; the laser designator shows only its name */
 	f32 x = m_menuposx[1] + 4.0f;
 	f32 y = m_menuposy[1] + 48.0f;
 	m_weaponname.On();
@@ -1309,9 +1394,7 @@ void CWeaponSel::PlaceWeaponText()
 	strlen(name); /* ELF: the length is computed and dropped */
 	strncpy(tempstr, name, 80);
 	CHUD::HudText_to_upper(tempstr);
-	s32 ix = (s32)x;
-	s32 iy = (s32)y;
-	m_weaponname.Load(0.800000012f /* 0x3f4ccccd */, tempstr, m_myfont, ix, iy);
+	m_weaponname.Load(0.9f /* 0x3f666666 */, tempstr, m_myfont, x, y, true);
 
 	if (max == 0)
 	{
@@ -1320,10 +1403,9 @@ void CWeaponSel::PlaceWeaponText()
 	else
 	{
 		sprintf(tempstr, "%d/%d", ammo, max);
-		m_ammocount.Load(0.800000012f /* 0x3f4ccccd */, tempstr, m_myfont, (s32)(x + 80.0f), iy);
+		m_ammocount.Load(0.9f /* 0x3f666666 */, tempstr, m_myfont, x + 80.0f, y, true);
 		m_ammocount.UpdatePos();
-		s32 right = (s32)((m_menuposx[1] + (f32)(g_iBgRightX - 29)) - (m_ammocount.m_length + 4.0f));
-		m_ammocount.SetPos(right, iy);
+		m_ammocount.SetPos((s32)(148.0f - m_ammocount.m_length), (s32)y);
 		m_ammocount.UpdatePos();
 	}
 
@@ -1336,15 +1418,30 @@ void CWeaponSel::PlaceWeaponText()
 	}
 	else
 	{
-		if (mags < 2)
-			sprintf(tempstr, "%d MAG", mags);
-		else
-			sprintf(tempstr, "%d MAGS", mags);
+		const char* text;
 
-		m_magcount.Load(0.800000012f /* 0x3f4ccccd */, tempstr, m_myfont, ix, (s32)(y + 14.0f));
+		if (mags < 2)
+		{
+			text = C2DString::GetText(0xec43);
+		}
+		else
+		{
+			C2DString::FormatTextInt(tempstr, 80, 0xec42, mags);
+			text = tempstr;
+		}
+
+#ifdef SOCOM_PORT
+		/* interim (SOCOM 2's data): SOCOM 1's texts have no such numbers */
+		if (text == NULL || text == tempstr && C2DString::GetText(0xec42) == NULL)
+		{
+			sprintf(tempstr, mags < 2 ? "%d MAG" : "%d MAGS", mags);
+			text = tempstr;
+		}
+#endif
+		m_magcount.Load(0.9f /* 0x3f666666 */, text, m_myfont, x, y + 14.0f, true);
 	}
 
-	CZFTSWeapon* weapon = kit->GetResolvedItem(m_current_item);
+	CZFTSWeapon* weapon = kit->GetItemByIndex(m_current_item);
 
 	if (weapon->m_ID == EQUIP_ITEM::DESIGNATOR)
 	{
@@ -1353,3 +1450,42 @@ void CWeaponSel::PlaceWeaponText()
 		m_magcount.Off();
 	}
 }
+
+/* s2_proto 0x4d9560: new; the class has a slot of its own for it, which goes on to C2D::Draw */
+void CWeaponSel::Draw(zdb::CCamera* camera)
+{
+	C2D::Draw(camera);
+}
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x547420: new; the jump table of SetItemPos */
+/* s2_proto 0x547440: new; the jump table of HudTick */
+/* s2_proto 0x547460: new; the string "l1" */
+/* s2_proto 0x547468: new; the string "l2" */
+/* s2_proto 0x547470: new; the string "reticuletex.tif" */
+/* s2_proto 0x547480: new; the string "3" */
+/* s2_proto 0x547488: new; the string "2" */
+/* s2_proto 0x547490: new; the string "1" */
+/* s2_proto 0x547498: new; the string "4testing" */
+/* s2_proto 0x5474a8: new; the string ".TCM_SELECT" */
+/* s2_proto 0x5474b8: new; the string ".TCM_SLIDE" */
+
+/* Data of the release without a fence that is gone */
+/* s2_proto: removed; 0x47cf90: the string "%d/%d"; not paired in the data map, now 0x547418 (s2) */
+/* s2_proto: removed; 0x47cf98: the string "%d MAGS" */
+/* s2_proto: removed; 0x47cfa0: the string "%d MAG" */
+/* s2_proto: removed; 0x47cfa8: the string "QUICK 1" */
+/* s2_proto: removed; 0x47cfb0: the string "QUICK 2" */
+/* s2_proto: removed; 0x47cfc0: the jump table of SetItemPos */
+/* s2_proto: removed; 0x47cfe0: the jump table of HudTick; the steps of the states are functions */
+/* s2_proto: removed; 0x47d000: the string "l1"; not paired in the data map, now 0x547460 (s2) */
+/* s2_proto: removed; 0x47d008: the string "l2"; not paired in the data map, now 0x547468 (s2) */
+/* s2_proto: removed; 0x47d010: the string "reticuletex.tif"; not paired in the data map, now 0x547470 (s2) */
+/* s2_proto: removed; 0x47d020: the string "hud_weapon_selected_on.tif" */
+/* s2_proto: removed; 0x47d040: the string "3" */
+/* s2_proto: removed; 0x47d048: the string "2" */
+/* s2_proto: removed; 0x47d050: the string "1" */
+/* s2_proto: removed; 0x47d058: the string "4testing"; not paired in the data map, now 0x547498 (s2) */
+/* s2_proto: removed; 0x47d070: the string "SND_THUNK08_WAV" */
+/* s2_proto: removed; 0x47d080: the string "SND_THUNK07_WAV" */
+/* s2_proto: removed; 0x57cd90: the end-of-program record of MultiplayerMsgStrings; SOCOM 2 has one of its own */

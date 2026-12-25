@@ -426,11 +426,11 @@ void CZObjectiveList::RefreshStatics()
 {
 	/* 0x3c0c90: the full-screen map's frame, each thing added to the list */
 	/* @socom-skeleton stub c_szAnalogL$2617 */
-	/* s2_proto: removed; the words stand in SetString's call */
+	/* s2_proto: removed; 0x47c0f8: the words stand in SetString's call */
 	/* @socom-skeleton stub c_szAnalogR$2620 */
-	/* s2_proto: removed; the words stand in SetString's call */
+	/* s2_proto: removed; 0x47c100: the words stand in SetString's call */
 	/* @socom-skeleton stub c_szCircleLabel$2623 */
-	/* s2_proto: removed; "SNAP TO OBJECTIVE" now, in SetString's call */
+	/* s2_proto: removed; 0x47c108: "SNAP TO OBJECTIVE" now, in SetString's call */
 	zdb::CTexHandle* texture = zdb::CAssetMgr::m_assets.GetTexHandle("newweapnbkrnd.tif");
 
 	push_back(&g_polyBackground);

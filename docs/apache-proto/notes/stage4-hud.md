@@ -3,23 +3,15 @@
 | part | files | state |
 | --- | --- | --- |
 | 1 | the layouts in `hud.h`; `hud_main`, `hud_linemap`, `hud_newhudmap`, `hud_mapcompass`, `hud_playermapitem`, `hud_claymoremapitem`, `hud_bombmapitem` | written and checked 2026-12-24 |
-| 2 | `hud_actionbitmap`, `hud_bitmapreticule`, `hud_weaponsel`, `hud_weaponslot`, `hud_ingame_weaponsel`, `hud_ammo`, `hud_healthbar`, `hud_posebitmap` | see "Part 2" |
+| 2 | `hud_actionbitmap`, `hud_bitmapreticule`, `hud_weaponsel`, `hud_weaponslot`, `hud_ingame_weaponsel`, `hud_ammo`, `hud_healthbar`, `hud_posebitmap` | written 2026-12-24; second agent pending |
 | 3 | `ordersmenu*`; `src/Apps/FTS/game/` has a note of its own, `stage4-game.md` | written and checked 2026-12-24 |
 | 4 | `hud_objectives`, `hud_pausemenu`, `hud_scorepopup`, `hud_teamnames`, `hud_teammatenames`, `hud_spectatorinfo`, `hud_mpinfobox`, `hud_missioncams`, `hud_letterbox`, `hud_fader`, `hud_lensflare` | written and checked 2026-12-24 |
 
 # What the later parts owe
 
-Every step stands in the source as `interim (part N)` at the place where the target has it. The functions around them are finished; a part replaces the marked lines.
+Every open step stands in the source as `interim (part N)` at the place where the target has it. The functions around them are finished; a part replaces the marked lines.
 
-**Part 2**
-- `CAmmoDisplay` (`m_ammodisplay`): `Init` in `CHUD::Init`, `ReInit` in `ReInit_Uninit` and `ReInit_Init`, `On` and `Off` in `On`, `Off`, `ZoomOut`, `ZoomIn` and the two map switches, `SetTrans` and the set-up of each frame in
-  `Tick`. `SetupAmmoCount` (0x4f5740) and `SetupFiremode` (0x4f59f0) are its functions in SOCOM 2. With that go: the weapon box, its texts, `m_firemode_icon`. The target's `Tick` sets the display up without an item too.
-- `m_weaponexchange` (`CWeaponExchange`) in a network game: `Init`, `On`, `Off`, `ReInit_Uninit`, and `Tick(dT)` in place of `m_ingameweaponsel.HudTick`. `CWeaponSel::ResetSelectedIcon` in `Tick`.
-- `PoseBitmap::ReInit` and `BitmapReticule::ReInit_Init` in `ReInit_Init`.
-- `BitmapReticule::m_nvg_noise`: the constructor sets 64, `HudTick` (0x4d6a00) draws it. The script command `NVG_NOISE` writes it already.
-- Constructors: `SlotList` clears `m_exchange` and `m_slots`, `CAmmoDisplay` clears `m_firemodetex`. Today nothing reads them.
-- Callers of `ShowText`, `HideText`, `SetTextPos` (`ChangeReticule`, 0x4d4380), of `CHUD::SetRangeText` (`BitmapReticule::HudTick`) and of `C2DString::FormatTextInt` (`CWeaponSel::PlaceWeaponText`, 0x4d9570).
-- The mark of `~BitmapReticule` (0x4d9290) in `hud.h`.
+**Part 2** is in: every step of it in `hud_main.cpp` is the target's (see "Part 2").
 
 **Part 3** is in, with the lens effects around the map: `SwitchMapToFullScreen` and `SwitchToCompassMap` have the target's calls (`SuspendLensEffects(4)`, `ResumeLensEffects(4)`), `ResetZoom` stands in `ReInit_Init` (0x4be630) and `~CHUD`
 (0x4bea78). `ResumeLensEffects` flips its bit (0x4b49e0): the map's `ReInit` resumes without a suspend before it, and only the `ResetZoom` after it gives the effects back.
@@ -91,9 +83,7 @@ Names are 0.9 large (was 0.8), and after a name was moved the search goes on wit
 - `ftsTickKeyboard` (0x23d740) is zFTS part 2's; it is declared where `CHUD::Tick` calls it until its header has it.
 - The members that go with the other parts stand behind the last of the target's in `CHUD`, so all others have the target's order.
 - 0x4b4950 is paired as `GetMenuState__9CSealCtrlFv` in the map. It answers a word of the lens effects (0x558bdc). The map is unchanged.
-- Seven data rows that the map calls removed, though the object is the same and the map has no row for its new address: `boxFallback` 0x47c4c0, `ld$2688` 0x47c958, `g_fShowTime` 0x48d058, `g_anchor_faderate` 0x48d068,
-  `scalar_def` 0x48d080, `fArrowPulseTime` 0x48e98c, `transp_delta` 0x48e9b4 (release). Their marks give the new address; `srcmarks.py` reports them.
-- It also reports `SetupFiremode` and `newstr` in `hud_main.cpp`, which stand until part 2 takes them out.
+- Data rows that the map called removed though the object lives on, settled at the join (`settled-data.tsv`): `g_fShowTime`, `transp_delta`, `g_anchor_faderate`, `scalar_def`, `dist_reject` and the three `anchor_dist_scalar`. `boxFallback`, `ld` and `fArrowPulseTime` are named at their new addresses.
 - `0x558be0` (200.0) belongs to `CameraZoom::HandleNewZoom`, not to the HUD.
 
 ## What needs SOCOM 2's data
@@ -140,6 +130,140 @@ Both sides run in an emulator of the instructions, the target's bytes and our co
 
 - The map's class and the line map were not seen in the running game: the branch links only with zFTS part 2 joined.
 - `CCtrlrConfigs`' button list has 13 entries in SOCOM 2 (the last is TACMAP). Before zFTS part 2 it has 12 here, and the map's button is read behind it.
+
+# Part 2
+
+Map rows: 162 functions (66 deviating, 69 new, 24 removed, 3 exact), 580 data rows. Written 2026-12-24.
+
+Second agent (part 2): pending.
+
+Every function was read in the instructions of `s2_proto.elf`, then run against our compiled source (see "Checks"). Ghidra read-only. Addresses are SOCOM 2's unless tagged.
+
+## What SOCOM 2 changed
+
+**The reticule** (`BitmapReticule`). The kinds have other numbers and pictures (`Init` 0x4d7a80, `ChangeReticule` 0x4d4380): 3 the rocket launcher with four corner pictures, 6 the scope (its outer part and its cross are two pictures
+now), 7 the binoculars with two pictures a side, 8 the night vision, 9 the laser designator. The range stands at the reticule for the scope, the binoculars and the night vision. New: a bar for the reload of a turret (0x4d3db0), the
+noise of the night vision (another picture every frame), a health bar for a friend or an escortee under the reticule. The grenade gauge is a disc that fills from its middle line up and down (0x4d3fd0). `UpdateColor` (0x4d6000) looks
+at the item in hand first: without ammunition nothing is told; C4 is green where it can be put on (distance squared below 396). A seal counts within 320 only, 500 with the scope. The X of a miss fades in and out.
+
+**The health bar** (`CHealthBar`, new, `hud_healthbar.cpp`): the health, what is lost, and the last loss in a colour of its own, which waits 0.6 s and then shrinks. A spectator's bar is grey. One stands in the reticule; the other is
+`CMPInfoBox`'s (part 4).
+
+**The stance** (`PoseBitmap`): the word comes from the lists of texts, is smaller, and stands at another place in a network game (`SetStanceText`, 0x4e1f40).
+
+**The ammunition box** (`CAmmoDisplay`, new, `hud_ammo.cpp`): count, magazines, and the fire mode as pictures of a round: one, three for a burst, four for automatic fire; the mode's name is gone. SOCOM 1 had it in `CHUD`;
+`SetupAmmoCount` and `SetupFiremode` are its functions now.
+
+**The action pictures** (`CZActionBitmap`, `CActionTxtrMachine`): 22 actions (were 18); new are placing C4, manning and leaving a turret, and the victory dance. Every icon pulses in the colours of its set, grey when the reticule's
+action is not for the seal's team. The bomb to drop has a picture of its own. The display of the voice recogniser is gone.
+
+**The weapon selector** (`CWeaponSel`): the strip has two edges and is 160 wide, one highlight without a picture stands for four, Triangle closes it, a select asks `CZSealBody::CanChangeItem`. The steps of its states are functions.
+New: after a hot swap the item's picture shows for a moment without the menu (`UpdateSelectedIcon` 0x4da320, `UpdateTransparency` 0x4da140). It stays shut for a seal on a turret.
+
+**The weapon exchange** (`CWeaponExchange`, new, `hud_weaponslot.cpp`) takes the place of SOCOM 1's menu of a dead player (`CInGameWeaponSel`): five lines with the weapons of the next life, each stepped through by type and by weapon
+(`CWeaponPicker`). A mission's valves `Enable_<weapon>` say by bits which side may take it (1 SEALs, 8 terrorists); C4 may be locked (16, 32). `CInGameWeaponSel` is still made and ticked by nothing: no function opens it.
+
+**Gone:** 24 functions, 22 of them of `CInGameWeaponSel`. Each has a mark that says where its work is.
+
+## Guesses
+
+- Every member's name in `CAmmoDisplay`, `CHealthBar`, `CWeaponExchange`, `CWeaponPicker`, `SlotList`, `SelectedSlot`, `CategorySlot`; the classes and their functions have accepted names.
+- `BitmapReticule`: `m_scopereticule`, `m_nvgnoise`, `m_nvgnoiseTex`, `m_nvg_noise`, `m_healthbar`, the five of the mounted weapon's reload, the colours of the gauge and of an empty weapon. `CActionTxtr::m_colorset`. The constants for
+  places.
+- `C2DBitmap::GetColor` (0x364a20): the map pairs its eight bytes with `CMatrix::GetTranslate`. `CWeaponPicker::On`, `Off`, `CWeaponExchange::FindSlot`, `RestoreSlot`: inline in the target, no symbol.
+
+## Quirks kept
+
+- Reticule: the seal's health bar is not switched off when the reticule goes from a team mate to an enemy. The scope's cross stays on in the binoculars' kind. The size of kind 3's picture is multiplied by 0.7 and divided again each
+  frame. `UpdateAccuracy` reads past its table for the types 4 to 8 before it leaves. `m_maxval_frac` is not set by the constructor.
+- `PoseBitmap::Clear` takes the text out of the element and `ReInit` does not put it back.
+- `CHealthBar` can flash, nobody asks it to.
+- Selector: `m_curcolor` pulses and nothing shows it. With the menu open, the item that waits for a swap takes the picture of line 1.
+- Exchange: line 2 is asked for where line 3 is meant (`SetSlotWeapon`). The picker's third colour is the y of the second (y, y, z). `Open` calls `On` before the state is set, so that call does nothing. The picker asks for a weapon by
+  its place and drops the answer.
+- `CHUD::Init` calls `ZoomOut` before `CAmmoDisplay::Init`.
+
+## Where the source stands apart
+
+Under `SOCOM_PORT`, where the target reads or writes through NULL or does not end:
+- `CAmmoDisplay` without a kit shows 0/0. `ChangeReticule` without the HUD's owner; `UpdateSelectedIcon` without the owner.
+- Exchange: an empty line in the picker, in `ApplyWeapons` (it becomes "no weapon", so that lines and weapons keep their numbers) and in the third line of the F2000; a launcher's ammunition line that was changed (the target writes in
+  front of the first line).
+- For the texts 0xec40 and 0xec41 and the pictures of the turret, the scope and the rocket launcher, marked `interim (SOCOM 2's data)`: what SOCOM 1 has stands in until its data is there.
+- The elements of the middle phase go into it by `hud_middle_phase`, as part 1 has it; `CAmmoDisplay` asks after `firemode.tif`'s library.
+
+Kept, not guarded: `GetNextWeapon` does not end when it starts outside the list and nothing can be taken; `StepSlot` does not end when no line can be exchanged. The first line always can.
+
+## What needs SOCOM 2's data
+
+Without it a picture or a word is missing, nothing stops; the reticule, the ammunition, the health and the change of weapons work with SOCOM 1's data.
+- Reticule: `ret_rocket_01.tif`, `ret_rocket_02.tif`, `ret_scope_01.tif`, `ret_scope_02.tif`, `noise50.tif`. SOCOM 1's `ret_scope.tif` stands in for the scope.
+- Actions: `action_drop_MP_bomb.tif`, `action_mount_turret.tif`, `action_dismount_turret.tif`, `action_place_c4.tif`, `action_victory_dance.tif`; the texts 0xec40, 0xec41.
+- Selector and exchange: `hud_arrow_off2.tif`; the sounds ".TCM_SELECT", ".TCM_SLIDE"; the texts 0xec42, 0xec43, 0xec6d, 0xec6e; the bits in the missions' `Enable_<weapon>` valves. A valve of SOCOM 1 that is 1 allows the SEALs only.
+
+## Settled from other notes
+
+- `stage4-zSeal.md`: the numbers of the reticules (7 and 9 are the binoculars and the designator again), `UpdateColor`'s target with the scope and C4, the reader of the reload timer, the actions 18 to 21.
+- `stage4-zFTS.md`: the noise of `NVG_NOISE` is drawn. `stage4-zVisual.md`: `m_lensTintByDistance` has a writer. `stage4-zNetwork.md`: `hud_actionbitmap.cpp` uses no voice class any more.
+- Part 1's list for part 2: every step is in, and `HUD_PHASE_MIDDLE` is gone. Part 3's: the two local words in `hud_actionbitmap.cpp` are gone.
+
+## Touched outside
+
+- `hud_main.cpp` (part 1): the interim steps of part 2 replaced by the target's; the release's weapon box, texts and fire mode out of `Init`; `SetupFiremode` and `newstr` marked removed; `hud_middle_phase` no longer static. One fault
+  corrected: `CHUD::Tick` asks `CZPersonaState::IsSpectator` for the camera's seal (0x4bb6a4 passes it to 0x239e00); ours asked for the own player.
+- `hud.h`: of part 2's classes only, and in `CHUD` `m_firemode_icon`, `SetupFiremode`, `SetupAmmoCount` out.
+- `ztwod.h`: `C2DBitmap::GetColor`, `PoseBitmap::ReInit`, `SetStanceText`, four friends of `C2DBitmap`. `zvis.h`, `vis_main.cpp`: comments of `m_lensTintByDistance`. `seal_env.cpp`: a mark for `DrawAutoReticle`.
+
+## The map
+
+Not changed; what cannot be right:
+- 0x364a20 is `C2DBitmap`'s colour, not `CMatrix::GetTranslate`. 0x4f8da0 is `SelectedSlot::SetColor`, not `C2DString::SetFadeTimeMaxMin` (equal bytes).
+- 0x4dc5d0 (`AfterOpenFirst`) takes the time and does the whole step of state 1. 0x4f5740 (`SetupAmmoCount`) has no parameter.
+- 0x558ca0 lies inside the row of 0x558c9c (`base_trans`), 0x558d50 inside that of `posWeaponTakenStr`, 0x559f44 inside that of `BOMBTIMER_IMAGE_WIDTH`.
+
+## Checks
+
+The target's instructions and our compiled source on the same random scenes; compared are the answer, the calls with their arguments, every member and the file-level variables, raw words.
+
+- 119 functions of the files, 6 to 500 scenes each, and sequences of 30 to 120 frames for the reticule, the health bar, the ammunition box, the action pictures, the selector and the exchange. 0 differ but for the ones below. No
+  tolerance. Only read: the files' static initialisers, `CWeaponSel::Draw` (two instructions into `C2D::Draw`), the destructors that the compiler makes, except the reticule's and the ammunition box's.
+  - `UpdateSelectedIcon`, 7 of 150: no owner of the HUD, the target reads near address 0, ours stops there. `BitmapReticule::HudTick`, 1 of 300: no seal in hand, both sides read near address 0, at different instructions.
+  - `CWeaponPicker::HandlePad`, 1 of 300, and `SlotList::GetNextCategory`, 1 of 204: neither side ends (above).
+  - The exchange: `ApplyWeapons`, `RefreshDisplay`, `ClearSlot`, `SetSlotWeapon` and sequences where the target dies at an empty line and ours has its guard; compared up to there.
+- Constructors on memory filled with two patterns. Set by neither side, and written before ours reads it: `m_maxval_frac` of the reticule (`SetGBarVal`), `CActionTxtr::m_colorset` (`Init`), `m_state`, `m_replaced`, `m_replaced2` and
+  the picker's numbers of the exchange (`Init`, `Open`), the places, pictures and sounds of `CInGameWeaponSel` (`Init`). In `C2DString`, SOCOM 2's constructor leaves the line and fade numbers; ours clears `m_msg_id` and
+  `m_locale_changes` too.
+- Part 1's test of `CHUD`, with this part's elements counted: 25 functions, 0 differ but the zoom that is no number (part 1). `Tick` 968 of 973 instructions, `Init` 980 of 986.
+- Not reached: a picture that is missing where another test has found it (`Init` 0x4d7ed0 and twelve like it, `ChangeReticule` 0x4d50c4 and seven, `SetGBarVal` 0x4d401c to 0x4d404c); tests of a member's address for NULL; a HUD without
+  an owner where the target has read him before; the exchange in a state above 3 (`Tick` 0x4fcbdc); conversions of numbers of 2^31 and more; `HEALTHBAR_FLASH` false.
+- Controls: 10696 single instructions of the target altered, one at a time, with the seeds of the runs above (and the emulated stack filled anew before each run): 984 unnoticed, 2257 noticed by an exception only, which does not count,
+  114 not tried for time (the longest functions).
+  Altered and unnoticed: reticule 2793, 276; stance 172, 24; health bar 281, 20; ammunition box 354, 38; old respawn menu 662, 101; action pictures 2067, 192; exchange 2148, 152; selector 2219, 181.
+  Each unnoticed one was looked at. The kinds:
+  - addresses: of a member, off by one byte and still inside the same object; of a list's iterator on the stack; of the one weapon list and the one texture list; the constructors, destructors and vtables of members (what is freed is
+    read, not compared)
+  - the other flags of a byte of which one flag is compared (0x4d6eb8)
+  - neighbours with the same value: the three parts of a grey, 200 and 200, 2 and 2, the icon's and the name's offsets, places both 0 after the constructor
+  - a place or a text that a later call in the same function replaces
+  - stores of what is there already: off after off, white over white, the constructor's texture coordinates, a texture word just copied from the word beside it, the flags of static objects and what they guard
+  - loops one step longer over a list that has ended, or over lines that are on already; a buffer cleared before a text is written into it; the last bit of a limit
+  - a text's length asked and dropped (0x428188); the last argument 1 of `Load` where the text is looked up in no list; a game type that is none (0x4d6544)
+  Holes that the controls showed were closed, and the tests run again without a new difference: the pictures of the ammunition box, of the picker's lines and of the selector had no textures, so their places were not compared; the
+  number in the range text was always 0; the kit's flag for a blocked reticule was not compared.
+- Replaced on both sides, so not tested here: `C2DString::UpdatePos`, `CLocale`, the heap, the texture lists, `sprintf`, `CHUD::GetHUDOwner` and `Add2D`, the kit's questions, `CZSealBody`'s and `CSealCtrl`'s functions, `CZWeapon`'s
+  timers, `CTargetList::FindTarget`, `CValve`, `CZWeaponList`, `CCharacterType::GetWeaponByIndex`, `CCharacterWeap::SetupCharacterWeapon`, `CCharacterWeapList::AddWeapon`, `CPickup`, `CNodeAction::GetUIString`, sounds,
+  `CCtrlrConfigs::GetButtonState`, `CPad::SetButtonState`, `CZNetGame::OnTerrTeam`, `CZPersonaState::IsSpectator`, `rand`.
+- Compile sweeps, fail 0: `Apps/FTS` 52 units; for `hud.h`, `ztwod.h` and `zvis.h` every other directory that includes one of them: `zTwoD` 9, `zSeal` 31, `zFTS` 19, `zVisual` 6, `zAI` 15, `zAnim` 9, `zNode` 12, `zUI` 10, `zWeapon` 9,
+  `zCamera` 4, `zCharacter` 1, `zEntity` 5, `zGame` 3, `zInput` 4, `zSound` 8, `zVehicle` 3, `zNetwork` 4, `zLobby` 13, `zParticle` 4, `zRender` 3, `zSystem` 6, `zUtil` 9, `zBody` 2, `zGrid` 4.
+- `literals.py`: 1195 literals with their word, 0 off. `diff4.py` and `strcmp.py` for each function marked "compiler only": members, slots and statics moved, nothing else.
+- `srcmarks.py --lane apache-proto --check Apps/FTS/hud` with a row for the module: of the files of part 2 only the four functions of the radio pictures (part 4). `--all` for both lanes: exit 0. `guard provider`, `audit docblocks`,
+  `audit source-trace`, `audit docs --strict`: pass.
+- Not run in PCSX2 or on a console.
+
+## Open points
+
+- Test hooks: `hudmp/hook_hudmp.cpp` drives `m_weaponexchange` since the join. `kit/hook_kit.cpp` prints `m_rettype`, whose numbers have other meanings (7 the binoculars, 8 the night vision, 9 the designator).
+- Not seen in the running game.
 
 # Part 3: the menu of orders
 

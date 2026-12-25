@@ -12,6 +12,7 @@
  * socom-owner-annotations end socom:work:source-segment-076 */
 
 #include "hud.h" /* CHUD, GetTextureByName */
+#include "gamez/zNetwork/znet.h" /* theNetwork */
 #include "gamez/zSeal/zseal.h"
 
 /* @socom-skeleton decl include */
@@ -26,6 +27,7 @@ static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton stub __ct__10PoseBitmapFv */
 /* release 0x3fa4e0: deviating; source unchanged; m_trans 4 bytes further (the 140-byte string before it) */
+/* s2_proto 0x4e22d0: deviating; compiler only; the tables and the strings' size; the same stores */
 PoseBitmap::PoseBitmap()
 {
 	/* 0x3d9790 */
@@ -41,32 +43,88 @@ PoseBitmap::PoseBitmap()
 
 /* @socom-skeleton stub Init__10PoseBitmapFPQ23zdb6CWorld */
 /* release 0x3fa360: deviating; the word at 535,380 (was 382); "STAND" in capitals (0x47d658 (release)); cvt.w.s inline (compiler) */
+/* s2_proto 0x4e21b0: deviating; the word at scale 0.765 through SetStanceText, which places it; m_posx and m_posy -1 until then; SetTrans 80 (was 128); m_trans is SetStanceText's */
 void PoseBitmap::Init(zdb::CWorld *world)
 {
 	/* 0x3d9610: the stance textures (unused by the draw), and the stance word as a child
-	 * string at 535,382 in the HUD text colour. ELF quirk: the string first loads at the
-	 * never-set m_textposx/m_textposy, then moves. */
+	 * string in the HUD text colour. ELF quirk: the string first loads at the never-set
+	 * m_textposx/m_textposy, then moves. */
 	m_posetex[0] = GetTextureByName(world, "stance_stand.tif");
 	m_posetex[1] = GetTextureByName(world, "stance_crouch.tif");
 	m_posetex[2] = GetTextureByName(world, "stance_prone.tif");
-	m_posx = 535.0f;
-	m_posy = 380.0f; /* release: 380 (0x3fa3bc (release)); was 382 */
-	m_text.Load(0.680000008f /* 0x3f2e147b */, "STAND", m_myfont, (s32)m_textposx, (s32)m_textposy);
+	m_text.Load(0.765000045f /* 0x3f43d70a */, "stand", m_myfont, m_textposx, m_textposy, true);
 	m_text.m_color = CHUD::m_hud_textcolor;
+	m_posx = -1.0f;
+	m_posy = -1.0f;
 	push_back(&m_text);
-	m_trans = 127.0f;
-	m_text.SetString("STAND");
-	m_text.SetPos((s32)m_posx, (s32)m_posy);
-	SetTrans(128.0f);
+	SetStanceText(0);
+	SetTrans(80.0f);
+}
+
+/* s2_proto 0x4e20f0: new; the word again after a replay (CHUD::ReInit_Init 0x4be458 (s2)): Init without the textures and
+ * without the child, so after Clear the word is no child any more; Draw draws it itself */
+void PoseBitmap::ReInit()
+{
+	m_text.Load(0.765000045f /* 0x3f43d70a */, "stand", m_myfont, m_textposx, m_textposy, true);
+	m_text.m_color = CHUD::m_hud_textcolor;
+	m_posx = -1.0f;
+	m_posy = -1.0f;
+	SetStanceText(0);
+	SetTrans(80.0f);
 }
 
 /* @socom-skeleton stub Clear__10PoseBitmapFv */
 /* release 0x3fa300: deviating; source unchanged; ClearAndWipe through a slot one further */
+/* s2_proto 0x4e2090: deviating; compiler only; ClearAndWipe's slot */
 void PoseBitmap::Clear()
 {
 	/* 0x3d95b0: wipe the string, drop the children */
 	m_text.ClearAndWipe();
 	erase(begin(), end());
+}
+
+/* s2_proto 0x558d5c: new; where the word stands in a network game, against its right edge. guess: these four names */
+static f32 g_fNetTextPosX = 480.0f;
+/* s2_proto 0x558d60: new */
+static f32 g_fNetTextPosY = 431.0f;
+/* s2_proto 0x558d64: new; and otherwise */
+static f32 g_fTextPosX = 545.0f;
+/* s2_proto 0x558d68: new */
+static f32 g_fTextPosY = 380.0f;
+
+/* s2_proto 0x4e1f40: new; the stance's word at full alpha (it stood in Tick), and its place by the kind of game */
+void PoseBitmap::SetStanceText(u8 stance)
+{
+	if (theNetwork.m_bNetwork)
+	{
+		m_posx = g_fNetTextPosX;
+		m_posy = g_fNetTextPosY;
+		m_text.m_isRightAligned = true;
+	}
+	else
+	{
+		m_posx = g_fTextPosX;
+		m_posy = g_fTextPosY;
+		m_text.m_isRightAligned = false;
+	}
+
+	m_trans = 127.0f;
+
+	if (stance == 0)
+	{
+		m_text.SetString("STAND", true);
+		m_text.SetPos((s32)m_posx, (s32)m_posy);
+	}
+	else if (stance == 1)
+	{
+		m_text.SetString("CROUCH", true);
+		m_text.SetPos((s32)m_posx, (s32)m_posy);
+	}
+	else if (stance == 2)
+	{
+		m_text.SetString("PRONE", true);
+		m_text.SetPos((s32)m_posx, (s32)m_posy);
+	}
 }
 
 /* @socom-skeleton stub Draw__10PoseBitmapFPQ23zdb7CCamera */
@@ -79,6 +137,7 @@ void PoseBitmap::Draw(zdb::CCamera *camera)
 
 /* @socom-skeleton stub Tick__10PoseBitmapFf */
 /* release 0x3fa0e0: deviating; the stance words in capitals ("STAND", "CROUCH", "PRONE": 0x47d658, 0x47d660, 0x47d668 (release)); cvt.w.s inline (compiler) */
+/* s2_proto 0x4e1e00: deviating; the word through SetStanceText, which also places it by the kind of game */
 void PoseBitmap::Tick(float dT)
 {
 	/* 0x3d93a0: on a stance change of a local seal the word changes ("STAND", "CROUCH",
@@ -95,32 +154,7 @@ void PoseBitmap::Tick(float dT)
 
 		if (!remote)
 		{
-			const char *word = NULL;
-
-			switch ((u8)seal->m_desiredState)
-			{
-			case 0:
-				word = "STAND";
-				break;
-			case 1:
-				word = "CROUCH";
-				break;
-			case 2:
-				word = "PRONE";
-				break;
-			default:
-				break;
-			}
-
-			/* ELF: m_trans is set before the state test, the word only for the three */
-			m_trans = 127.0f;
-
-			if (word != NULL)
-			{
-				m_text.SetString(word);
-				m_text.SetPos((s32)m_posx, (s32)m_posy);
-			}
-
+			SetStanceText((u8)seal->m_desiredState);
 			return;
 		}
 	}
@@ -135,3 +169,14 @@ void PoseBitmap::Tick(float dT)
 		m_text.SetTrans(m_trans);
 	}
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x547930: new; the string "CROUCH" */
+/* s2_proto 0x547938: new; the string "PRONE" */
+/* s2_proto 0x547940: new; the string "stand" */
+/* s2_proto 0x601e60: new; the record of MultiplayerMsgStrings' destruction */
+
+/* Data of the release without a fence that is gone */
+/* s2_proto: removed; 0x47d660: the string "CROUCH"; not paired in the data map, now 0x547930 (s2) */
+/* s2_proto: removed; 0x47d668: the string "PRONE"; not paired in the data map, now 0x547938 (s2) */
+/* s2_proto: removed; 0x57e570: the end-of-program record of MultiplayerMsgStrings; not paired in the data map, now 0x601e60 (s2) */

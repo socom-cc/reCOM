@@ -2711,7 +2711,7 @@ void zdb::CVisual::DereferenceDecals(unsigned int vid)
 namespace zdb {
 /* s2_proto 0x559a10: new; the tints are applied (off again once all of them are neutral) */
 bool CVisual::m_applyLensTint;
-/* s2_proto 0x559a14: new; no writer: always off */
+/* s2_proto 0x559a14: new; BitmapReticule::HudTick sets it, with the night vision */
 bool CVisual::m_lensTintByDistance;
 /* s2_proto 0x559a18: new; the seconds left of the fade */
 f32 CVisual::m_lensTintTime;

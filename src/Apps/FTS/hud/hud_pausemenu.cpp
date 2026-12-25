@@ -47,7 +47,7 @@ class Action;
 /* @socom-skeleton end forward */
 
 /* @socom-skeleton stub g_fFadeoutTime__27@unnamed@hud_pausemenu_cpp@ */
-/* s2_proto: removed; no time any more, a flag: g_bFadingOut (0x559e54 (s2)) */
+/* s2_proto: removed; 0x48d04c: no time any more, a flag: g_bFadingOut (0x559e54 (s2)) */
 
 /* s2_proto 0x559e54: new; the menu is closed and its pictures go out (was g_fFadeoutTime). guess: the name */
 namespace {
@@ -398,7 +398,7 @@ void CZPauseTest::HandleSelectionInput(const CPad &pad)
 {
 	/* @socom-skeleton stub c_arrInputsToActions$2591 */
 	/* release 0x47bee0: deviating; six lines of three 3-byte actions (54 bytes: bFlash added, a sixth line), was five lines of three 2-byte actions (30 bytes) */
-	/* s2_proto: removed; the lines have their action and its bits themselves (Init) */
+	/* s2_proto: removed; 0x47bee0: the lines have their action and its bits themselves (Init) */
 	KEY_STATE cross = pad.m_state[9];
 	Input input = cross == KEY_RISING ? c_eActionInput : c_eNumInputs;
 
@@ -1106,7 +1106,7 @@ static f32 FadeStep(f32 trans, f32 step, bool* out)
 void CZPauseTest::TickOffState(const CPad &pad, float dT)
 {
 	/* @socom-skeleton stub bConnected$2697 */
-	/* s2_proto: removed; the pad's state now, not whether it changed */
+	/* s2_proto: removed; 0x48e920: the pad's state now, not whether it changed */
 	CZSealBody* seal = CHUD::GetHUDOwner();
 	CSealCtrl* control = seal != NULL ? static_cast<CSealCtrl*>(seal->m_control) : NULL;
 	bool input = control != NULL && control->m_input_enabled;

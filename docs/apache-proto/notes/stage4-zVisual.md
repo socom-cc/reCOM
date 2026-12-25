@@ -77,7 +77,7 @@ Names made up here:
 - `RecycleTick` always takes the decals of the temporary pool; on the permanent pool, with none in use there, both read address 4.
 - `CMaterial_band`'s assignment does not free a name it holds; `CRippleFX`'s names from `SetName` are never freed.
 - `CTextureFX::Tick` moves a vertex once for each index entry that names it. Ids are counted up and never given back.
-- `m_lensTintByDistance` (0x559a14) has no writer.
+- `m_lensTintByDistance` (0x559a14) is written by `BitmapReticule::HudTick` (0x4d6bf0 (s2)): set with the night vision.
 
 ## Where the source stands apart from the map
 
