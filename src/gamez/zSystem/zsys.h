@@ -66,12 +66,11 @@ void* _realloc(void* ptr, size_t new_size, const char* file, int line);
 void* _memalign(size_t alignment, size_t size, const char* file, int line);
 char* _strdup(const char* str, const char* file, int line);
 void _free(void* block, const char* file, int line);
-/* SOCOM 2's _zfree (0x4fe630 (s2), src/Apps/FTS/mem_overload.cpp): a block of one of the six small
- * pools goes back to its pool, any other to _free. Interim, until that file is reconstructed: our
- * _calloc does not use the pools, so every block goes to _free. Not the zfree macro above. */
-inline void _zfree(void* block, const char* file, int line) { _free(block, file, line); }
-/* SOCOM 2's _zstrdup (0x4fe590 (s2), the same file): a copy in a block of those pools. Interim, as _zfree */
-inline char* _zstrdup(const char* str, const char* file, int line) { return _strdup(str, file, line); }
+/* SOCOM 2 (src/Apps/FTS/mem_overload.cpp): the small blocks of strings and list nodes in six pools. What _zstrdup
+ * and _zalloc give goes back through _zfree, which also takes any block of _malloc's family; _free does not
+ * know the pools. Not the zfree macro above. */
+void _zfree(void* block, const char* file, int line); /* 0x4fe630 (s2) */
+char* _zstrdup(const char* str, const char* file, int line); /* 0x4fe590 (s2) */
 
 extern CSched_Manager zTaskScheduler;
 extern size_t __HeapSize; /* C name __HeapSize */
@@ -118,99 +117,7 @@ unsigned __int128* zSysSprGetPacket(unsigned __int128** end); /* zSysSprGetPacke
 
 size_t zsys_FullAllocAndFree();
 
-struct four
-{
-	four* next;
-};
-
-struct twelve
-{
-	twelve* next;
-	u32 dummy[2];
-};
-
-/* The release's pools raise this mark past every page they make (init_page); operator delete
- * (main.cpp) tries the pools only below it. Defined in main.cpp (0x48d208 (release)); guess: the
- * name and the type. */
-extern void* zmalloc_pool_top;
-
-template<typename T>
-class _zmalloc
-{
-public:
-	/* __ct__15_zmalloc<4four>FUi (0x141830) / __ct__17_zmalloc<6twelve>FUi (0x1418f0); the ELF has no destructor */
-	_zmalloc(size_t count)
-	{
-		m_bytes = sizeof(T);
-		m_size = count;
-		m_count = 0;
-		m_peak = 0;
-		m_overflow = 0;
-		init_page();
-	}
-
-	/* init_page (0x141870 four / 0x141930 twelve): one page of m_size records, chained into the free list.
-	 * The release (0x142300 four / 0x1423e0 twelve (release)): the line tag 106 (was 0x4c), and
-	 * zmalloc_pool_top raised to the page's "end" when below it: the end counted in records of
-	 * m_size * sizeof(T) (bytes taken as records, 0x142338 (release) shifts m_size by 4 for four),
-	 * the mark set 4 records past it (0x14234c (release)). guess: the spelling. */
-	void init_page()
-	{
-		T* p = (T*)_calloc(sizeof(T), m_size, "main.cpp", 106);
-		m_page = p;
-		m_head = p;
-
-		T* end = m_page + m_size * sizeof(T);
-		if (zmalloc_pool_top < (void*)end)
-			zmalloc_pool_top = end + 4;
-
-		for (u32 i = 0; i < m_size - 1; i++)
-		{
-			p->next = p + 1;
-			p++;
-		}
-
-		p->next = NULL;
-		m_tail = p + 1;
-	}
-
-	/* acquire (0x141710 four / 0x1417a0 twelve; inlined into operator new): pop a record of exactly
-	 * m_bytes; when the page is exhausted, count the overflow and fall back to the heap. The
-	 * release (0x142ea0 four / 0x142e10 twelve (release)): the line tag 136 (was 0x5f). */
-	T* acquire(size_t size)
-	{
-		if (size != m_bytes)
-			return NULL;
-
-		if (m_head == NULL)
-		{
-			m_overflow++;
-			return (T*)_malloc(sizeof(T), "main.cpp", 136);
-		}
-
-		m_count++;
-
-		if (m_peak < m_count)
-			m_peak = m_count;
-
-		T* p = m_head;
-		m_head = m_head->next;
-		return p;
-	}
-
-	/* release (0x140460 four / 0x1404b0 twelve) is gone in the release: its body is written out
-	 * in operator delete (main.cpp), which the release inlines into the deleting destructors. */
-public: /* port: unproven access - the release's operator delete (main.cpp 0x141780 (release)) reads the pages and lists */
-	T* m_page;
-	T* m_head;
-	T* m_tail;
-
-	u32 m_bytes;
-	u32 m_size;
-	u32 m_count;
-	u32 m_peak;
-	u32 m_overflow;
-};
+/* four, twelve, the class template _zmalloc and zmalloc_pool_top: in src/Apps/FTS/mem_overload.cpp (SOCOM 2) */
 
 class _zsys_public
 {

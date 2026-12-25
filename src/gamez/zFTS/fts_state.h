@@ -20,11 +20,11 @@
 
 class CHUD;
 class CSnd;
+class C2DString;
 class CGameMenu;
 class CLoadMenu;
 class CExitMenu;
 class CMPExitMenu;
-class CE3Config;
 
 namespace zdb
 {
@@ -35,19 +35,18 @@ namespace zdb
 
 /* Virtual order from __vt__10CGameState (0x4714d0): dtor, PreInit, Init, Tick, PreUnInit,
  * UnInit, OnPush(int), OnPop(int). The bodies are inline and emitted in main.cpp
- * (0x140bc0, 0x141080-0x1410e0, SetName 0x1419b0); their allocation tag is "zgame.h", 84. */
+ * (0x140bc0, 0x141080-0x1410e0, SetName 0x1419b0); their allocation tag is "zgame.h", 84.
+ * SOCOM 2: the constructor takes the name; the tag's line is 85, the blocks are the small pools'. */
 class CGameState
 {
 public:
-	/* inline in each derived ctor (0x17d750): the name starts empty */
-	CGameState() : m_name(NULL) {}
+	/* 0x180ce0 (s2), new in SOCOM 2 (called for CMenuState, inline in the other states) */
+	CGameState(const char* name) : m_name(NULL) { SetName(name); }
 
 	virtual ~CGameState()
 	{
 		/* 0x140bc0 */
-		if (m_name)
-			_free(m_name, "zgame.h", 84);
-		m_name = NULL;
+		SetName(NULL);
 	}
 
 	virtual void PreInit() {}
@@ -58,16 +57,16 @@ public:
 	virtual void OnPush(int) {}
 	virtual void OnPop(int) {}
 	/* s2_proto 0x180ec0: new; a text of the network (CZNetwork::zNetServerMessageCallback, the chat): the message, who
-	 * it is from, five numbers. CCoreState's (0x4b2110 (s2)) and CMenuState's (0x4b8940 (s2)) are not written yet */
+	 * it is from, five numbers. CCoreState and CMenuState have their own */
 	virtual void OnChatMessage(const char*, const char*, int, int, int, int, int) {}
 public:
 	void SetName(const char* name)
 	{
 		/* 0x1419b0 */
 		if (m_name)
-			_free(m_name, "zgame.h", 84);
+			_zfree(m_name, "zgame.h", 85);
 		m_name = NULL;
-		m_name = name ? _strdup(name, "zgame.h", 84) : NULL;
+		m_name = name ? _zstrdup(name, "zgame.h", 85) : NULL;
 	}
 protected:
 	char* m_name;
@@ -107,7 +106,7 @@ protected:
 	s32 m_skip_swap;
 	/* In the release CCoreState is 208 bytes (was 192): three floats for the single-player end fade
 	 * of CCoreState::Tick (0x17c2c8 (release)); names: the user's decision, row M101 */
-	f32 m_endFadeTime;  /* release: new member; +0xc0: the fade's length; set to 1 s by the constructor at 0x17cb74 (release) */
+	f32 m_endFadeTime;  /* release: new member; +0xc0 (also SOCOM 2): the fade's length; set to 1 s by the constructor at 0x17cb74 (release) */
 	f32 m_endFadeScale; /* release: new member; +0xc4: 1 / m_endFadeTime; set by the constructor at 0x17cb74 (release) */
 	f32 m_endFadeLeft;  /* release: new member; +0xc8: the fade's time left; set to m_endFadeTime by the constructor (0x17cb74 (release)) and by CCoreState::Tick while the mission runs */
 	/* @socom-skeleton decl 10CCoreState */
@@ -118,6 +117,9 @@ public:
 	void Load(bool);
 	void Unload();
 	void auxUnload();
+	void StartLoadThread(); /* 0x4b12f0 (s2), new in SOCOM 2 */
+	void FreeLoadThread();  /* 0x4b12b0 (s2), new in SOCOM 2 */
+	virtual void OnChatMessage(const char*, const char*, int, int, int, int, int); /* 0x4b2110 (s2), new in SOCOM 2 */
 	/* @socom-skeleton end 10CCoreState */
 };
 
@@ -155,6 +157,8 @@ public:
 	virtual void OnPop(int);
 	unsigned char RunEventAnim(const char *, const char *);
 	void SuspendMenuInput(f32 seconds); /* SOCOM 2, 0x4b79b0 (s2) */
+	virtual void OnChatMessage(const char*, const char*, int, int, int, int, int); /* SOCOM 2, 0x4b8940 (s2) */
+	void SetDefaultMenu(const char *name) { strncpy(m_DefaultMenu, name, sizeof m_DefaultMenu); } /* SOCOM 2, 0x180cb0 (s2); the other files' copies are inline */
 	bool HaltBackgroundMPEG(); /* port: bool - the menu's answer passed on (tail call 0x3788b0; UISetMission reads it in the release) */
 	void RestartBackgroundMPEG(const char *name); /* the menu's movie name passed on (tail call 0x395000 (release); zanim_menu.cpp's UIBackgroundMPEG passes one) */
 	/* @socom-skeleton end 10CMenuState */
@@ -172,15 +176,14 @@ public:
 
 private:
 	CLoadMenu* m_menu;      /* DWARF CLoadMenu* */
-	CE3Config* m_e3config;  /* DWARF CE3Config* */
 
-	bool m_fadeup;
+	bool m_fadeup;   /* +0xc (s2) */
 	bool m_fadedown;
 
 	f32 m_time_elapsed;
-	s32 m_tick_alarm_id;
+	s32 m_tick_alarm_id; /* +0x14 (s2): nothing sets it */
 
-	bool m_voiceover_started;
+	bool m_voiceover_started; /* +0x18 (s2) */
 	bool m_waiting_for_x;
 	bool m_abort;
 	/* @socom-skeleton decl 10CLoadState */
@@ -194,6 +197,15 @@ public:
 class CCinematicState : public CGameState
 {
 public:
+	/* SOCOM 2: inline in COurGame's constructor (0x1806fc .. 0x18079c (s2)); m_fadeOnSkip, the saved values and the
+	 * rectangles are not set */
+	CCinematicState() : CGameState("Cinematic"), m_movierunning(false), m_moviename(NULL), m_fadeTime(-1.0f),
+		m_interlace(true), m_in_game(true), m_audio_stream(0), m_has_dest_rect(false), m_bilinear(false)
+	{
+		m_subtitles[0] = NULL;
+		m_subtitles[1] = NULL;
+		m_subtitles[2] = NULL;
+	}
 	void PreInit() {}
 	virtual bool Init();
 	void PreUnInit() {}
@@ -202,24 +214,32 @@ public:
 	virtual bool Tick(float);
 
 
-	void SetMovie(const char* moviename, bool fadeOnSkip, bool index); /* port: the release's second parameter (0x17d1d0 (release)); SOCOM 2's third (0x4b3120 (s2)): the name is an entry of the movie list, with its file and subtitles. Apps/FTS's part, not written yet: ours takes it for a file */
+	void SetMovie(const char* moviename, bool fadeOnSkip, bool index); /* port: the release's second parameter (0x17d1d0 (release)); SOCOM 2's third (0x4b3120 (s2)): the name is an entry of the movie list, with its file and subtitles */
 
-	/* SOCOM 2: how UIPlayMPEG (zAnim) wants the movie shown; this class does not read them yet (Apps/FTS's
-	 * part). guess: the names, from the command's tags */
-	bool m_interlace;     /* +0x29 (s2) */
-	bool m_in_game;       /* +0x2a (s2) */
-	s32 m_audio_stream;   /* +0x2c (s2) */
-	bool m_has_dest_rect; /* +0x3c (s2) */
-	bool m_bilinear;      /* +0x3d (s2) */
-	IRECT m_source_rect;  /* +0x40 (s2) */
-	IRECT m_dest_rect;    /* +0x50 (s2) */
+	/* in the order of SOCOM 2 (0x64 bytes there); UIPlayMPEG (zAnim) sets the public ones */
 private:
 	bool m_movierunning;
 	char* m_moviename;
 	s32 m_savedFrameRate;
 	s32 m_videoSave[2];
+	s32 m_savedRenderHeight; /* +0x1c (s2), new: guess, the name (and the next one's) */
+	s32 m_savedBilinear;     /* +0x20 (s2), new: zVid.finalBilinear */
 	f32 m_fadeTime;
 	bool m_fadeOnSkip; /* release: new member; +0x20 (CCinematicState is 36 bytes, was 32): set by SetMovie's new second parameter (0x17d1d0 (release)); CROSS fades the movie out when set, else ends it at once (Tick 0x17cedc (release)). name: the user's decision, row M102 */
+public:
+	/* SOCOM 2: how UIPlayMPEG wants the movie shown. guess: the names, from the command's tags */
+	bool m_interlace;     /* +0x29 (s2) */
+	bool m_in_game;       /* +0x2a (s2) */
+	s32 m_audio_stream;   /* +0x2c (s2) */
+private:
+	C2DString* m_subtitles[3]; /* +0x30 (s2), new: the lines of the subtitles on the screen. guess: the name */
+public:
+	bool m_has_dest_rect; /* +0x3c (s2) */
+	bool m_bilinear;      /* +0x3d (s2) */
+	IRECT m_source_rect;  /* +0x40 (s2) */
+	IRECT m_dest_rect;    /* +0x50 (s2) */
+private:
+	f32 m_time_elapsed;   /* +0x60 (s2), new: the movie's time, for the subtitles. guess: the name, after CLoadState's */
 	/* @socom-skeleton decl 15CCinematicState */
 public:
 	virtual ~CCinematicState();
@@ -263,6 +283,7 @@ private:
 	std::string m_texname;
 	zdb::CAssetLib* m_plib;
 	CMPExitMenu* m_menu; /* DWARF CMPExitMenu* (was void*) */
+	s32 m_new_rating;    /* +0x28 (s2), new: the player's rating after the game (Init, UnInit). guess: the name */
 	/* @socom-skeleton decl 12CMPExitState */
 public:
 	virtual ~CMPExitState() {}
@@ -323,19 +344,17 @@ public:
 
 class CStateCmdQueue : public std::deque<CGameStateChangeCmd*> {};
 /* @socom-skeleton body __ct__10CMenuStateFv */
+/* s2_proto: removed; inlined into COurGame's constructor (0x180650 (s2)) */
 /* held from src/Apps/FTS/state/st_menu.cpp:16 */
-inline CMenuState::CMenuState()
+inline CMenuState::CMenuState() : CGameState("MenuState")
 {
-	m_name = zstrdup("MenuState");
+	/* SOCOM 2: inline in COurGame's constructor (0x18067c .. 0x1806d4 (s2)) */
 	m_skip = 0;
 	m_skip_swap = 0;
 
-	TtySoundString = CSaferStr();
-	BackSoundString = CSaferStr();
-
 	SelectionSound = NULL;
 
-	strncpy(m_DefaultMenu, "dlgIntroScreen.rdr", 64);
+	SetDefaultMenu("dlgIntroScreen.rdr");
 
 	TtySoundString.reserve(64);
 	BackSoundString.reserve(64);

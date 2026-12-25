@@ -792,7 +792,7 @@ public:
 	u16 m_bases_blown; /* +0x1a (s2) */
 	u16 m_hostages_rescued; /* +0x1c (s2) */
 	u16 m_num_times_seen; /* +0x1e (s2) */
-	u16 m_unk_20; /* +0x20 (s2): new: the player's: 1 for an AI alarmed for 8 seconds, 2 for one that knows him for 5 (CSealCtrlAi::PostTick); no reader seen */
+	u16 m_unk_20; /* +0x20 (s2): new: the player's: 1 for an AI alarmed for 8 seconds, 2 for one that knows him for 5 (CSealCtrlAi::PostTick). SetStealthStatUiVars (st_exit.cpp) takes it from 30 */
 	u16 m_num_stealthkills; /* +0x22 (s2) */
 	u16 m_stealth_points; /* +0x24 (s2): new (IncrStealthPoints); the name after it */
 	u16 m_num_hostages_restrained; /* +0x26 (s2): new: IncrHostagesRestrained. guess: the name */
@@ -812,20 +812,13 @@ public:
 	u16 m_second_mvps; /* +0x42 (s2): new: SecondMvp. guess: the name */
 	f32 m_hit_percent; /* +0x44 (s2) */
 
-	/* ELF accessors (const, result in v0); st_mpexit.cpp takes their addresses. Bodies are one load each:
-	 * GetHeadShots 0x3212f0 = m_headshots, GetKills 0x321300 = m_kills, GetTimesWasHit 0x321270 = m_washit,
-	 * GetBasesDestroyed 0x3de0b0 = m_bases_blown, GetRescues 0x3de0c0 = m_hostages_rescued,
-	 * GetHitPct 0x3de0d0 = fptosi(100.0f * m_hit_percent + 0.5f) */
-	int GetHeadShots() const;
+	/* ELF accessors (const, result in v0); st_mpexit.cpp takes the addresses of GetMvpScore 0x4e5ee0, GetKills 0x4e5ed0 and
+	 * GetDeaths 0x4e5ec0 (s2). SOCOM 1's others (GetHeadShots, GetTimesWasHit, GetBasesDestroyed, GetRescues, and
+	 * NumPrimaryRoundsFired of the single-player debrief) are gone in SOCOM 2 */
+	int GetMvpScore() const;
 	int GetKills() const;
-	int GetTimesWasHit() const;
-	int GetBasesDestroyed() const;
-	int GetRescues() const;
+	int GetDeaths() const;
 	int GetHitPct() const;
-	/* port: the single-player debrief's getter (st_exit.cpp; SetRoundStatUiVars calls it through
-	 * a member pointer): NumPrimaryRoundsFired 0x3212b0 (one load). The other seven of the
-	 * prototype's debrief getters are removed in the release (Apps/FTS/state, st_exit.cpp) */
-	int NumPrimaryRoundsFired() const;
 	/* @socom-skeleton decl 10CSealStats */
 public:
 	void Death(const CZSealBody &);

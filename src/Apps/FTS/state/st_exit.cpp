@@ -47,10 +47,12 @@
 #include "gamez/zSound/zsnd.h" /* CSnd, CSndInstance */
 #include "gamez/zSystem/zsys.h" /* zSysFifoEnd */
 #include "gamez/zUI/zui.h" /* theUIVarManager */
+#include "gamez/zUtil/util_localization.h" /* CLocale */
 #include "gamez/zValve/zvalve.h" /* CValve::Create */
 #include "gamez/zVideo/zvid.h" /* CVideo::Clear, zVid_Swap, zVid_Sync0 */
 #include <libgraph.h> /* sceGsSyncPath */
-#include <string.h> /* memcpy (SetRoundStatUiVars, release) */
+#include <math.h> /* fabsf */
+#include <string.h> /* strcpy (SetRoundStatUiVars) */
 /* @socom-skeleton decl forward */
 class CZAnimZAR;
 /* @socom-skeleton end forward */
@@ -71,176 +73,385 @@ CZAnimZAR *animfile;
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static CSTable MultiplayerMsgStrings;
 
-/* @socom-skeleton stub SetRoundStatUiVars__21@unnamed@st_exit_cpp@Fii */
-/* release 0x33b7e0: deviating; four arguments (the totals come from Init); the eleven per-seal counters gone: stealth, accuracy, teamwork and overall ratings and the time in game instead; the objective share 0.75 / 0.25 (an integer share without secondaries). Data: removed the member-pointer records 0x43b548, 0x43b558, 0x43b568, 0x43b578, 0x43b588, 0x43b5a8, 0x43b5b8, 0x43b5c8, 0x43b5d8, 0x43b5e8, the table 0x43b600 and "#P100000000 %d" 0x45aa08; @2571 (NumPrimaryRoundsFired's record) is 0x44c058 (release, deviating), after GetKills' 0x44c048 (release); new the template "00:00:00" 0x44c068 and the names 0x4712b8, 0x4712d0, 0x4712e0, 0x4712f0, 0x471300 (release) */
-namespace {
-void SetRoundStatUiVars(int primaryDone, int primaryTotal, int secondaryDone, int secondaryTotal)
+/* ---- the debrief's numbers. The names of the six functions are approved ones; those of the two records are guesses */
+
+/* the objectives of one kind (12 bytes): the share of those done, 1 without any */
+struct ObjectiveCount
 {
-	/* 0x33b7e0 (release, CExitState::Init): the objectives first, completed and total
-	 * (counted by Init), and StatObjectivesPct = 100 * (0.75 * primary share + 0.25 *
-	 * secondary share), or the integer 100 * primaryDone / primaryTotal without secondary
-	 * objectives, also made a valve. Then the first four seals of the entity list (the walk
-	 * as CEntityItr::Advance; the first entry is taken without the seal test, ELF: NULL +
-	 * m_stats when it is none) give:
-	 * - StatStealthPct: the player's 100 - 2 * times seen + 10 * (stealth kills + CQB),
-	 *   0..100;
-	 * - StatAccuracyPct: 100 * the four's hits / shots + 1.5 * the player's head shots, at
-	 *   most 100;
-	 * - StatTeamworkPct: 0 when the three team mates died 3 times or more; else 100, less
-	 *   for each of kills and primary rounds fired 25 - 33.3333 * (the player's count
-	 *   against the mean of seals 3 and 4, the smaller over the larger; at least 0), less 25
-	 *   per team mate death, plus 15; 0..100;
-	 * - StatOverallPct = 0.45 objectives + 0.2 stealth + 0.1 accuracy + 0.25 teamwork, also a
-	 *   valve;
-	 * - TimeInGame: theMission.m_timer as "HH:MM:SS" (the template "00:00:00" 0x44c068
-	 *   (release)).
-	 * The two member pointers (GetKills 0x44c048, NumPrimaryRoundsFired @2571 0x44c058
-	 * (release)) are called through __ptmf_scall. ELF: the walk does not stop at the list's
-	 * end before four places (port: it does, see below); seal 2 (index 1) is left out of
-	 * the means, as the release does. */
-	auto setInt = [](const char *name, s32 value)
-	{
-		CUIVariable *var = theUIVarManager.Add(name, NULL, (UIVAR_LONGEVITY)1);
-		var->DeleteChildren();
-		var->type = ZRDR_INTEGER;
-		var->integer = value;
-		var->UpdateDependents();
-	};
+	f32 m_share;
+	s32 m_done;
+	s32 m_total;
+};
 
-	setInt("StatPrimaryObjectivesComplete", primaryDone);
-	setInt("StatPrimaryObjectivesTotal", primaryTotal);
-	setInt("StatSecondaryObjectivesComplete", secondaryDone);
-	setInt("StatSecondaryObjectivesTotal", secondaryTotal);
-	s32 objectives;
+struct ObjectiveCounts
+{
+	ObjectiveCount m_primary;   /* +0x0 (s2) */
+	ObjectiveCount m_secondary; /* +0xc (s2) */
+	ObjectiveCount m_hidden;    /* +0x18 (s2): m_isBonus */
+};
 
-	if (secondaryTotal != 0)
-		objectives = (s32)(100.0f * (0.75f * ((f32)primaryDone / (f32)primaryTotal) + 0.25f * ((f32)secondaryDone / (f32)secondaryTotal)));
-	else
-		objectives = primaryDone * 100 / primaryTotal; /* ELF: no test of primaryTotal */
+/* a UI variable given a number; left alone when it has it already (port: inline in the ELF; guess: the name) */
+static void SetStatUiVar(const char* name, s32 value)
+{
+	CUIVariable* var = theUIVarManager.Add(name, NULL, UIVL_TEMPORARY);
 
-	setInt("StatObjectivesPct", objectives);
-	CValve::Create("StatObjectivesPct", (u32)objectives, (VALVE_TYPE)1);
+	if (var->type == ZRDR_INTEGER && var->integer == value)
+		return;
 
+	var->DeleteChildren();
+	var->type = ZRDR_INTEGER;
+	var->integer = value;
+	var->UpdateDependents();
+}
+
+/* the player's hits in per cent of his shots (port: inline twice in the ELF; guess: the name) */
+static f32 PlayerAccuracy()
+{
+	CZSealBody* player = ftsGetPlayer();
 #ifdef SOCOM_PORT
-	/* port: with fewer than four seal places the walk below stops early and the unset slots
-	 * would be read; they read a zeroed record instead (the release reads garbage there) */
-	static const CSealStats portNoStats = CSealStats();
-	const CSealStats *stats[4] = {&portNoStats, &portNoStats, &portNoStats, &portNoStats};
-#else
-	const CSealStats *stats[4];
+	if (player == NULL) /* port: the target does not test */
+		return 0.0f;
 #endif
-	s32 hits = 0;
-	s32 shots = 0;
-	CEntityList::iterator it = CEntity::m_list.begin();
-	s32 index = 0;
+	if (player->m_stats.m_shots == 0)
+		return 0.0f;
 
-	do
+	return (f32)player->m_stats.m_hits / (f32)player->m_stats.m_shots * 100.0f;
+}
+
+/* s2_proto 0x4b77a0: new; the objectives done and there are, by kind, and the share. An objective that is not shown counts too (SOCOM 1 left it out), a hidden one in its own row */
+static void CountObjectives(ObjectiveCounts* counts, const std::list<const void*>* cams)
+{
+	for (std::list<const void*>::const_iterator it = cams->begin(); it != cams->end(); ++it)
 	{
-#ifdef SOCOM_PORT
-		if (it == CEntity::GetEntityList().end())
-			break; /* port: the release reads the list's end node as an entity when fewer than four seals are listed; GCC's end node has no element */
-#endif
-		CZSealBody *seal = SealOfEntity(*it);
-		stats[index] = &seal->m_stats; /* ELF: seal + m_stats without a NULL test */
-		hits += stats[index]->m_hits;
-		shots += stats[index]->m_shots;
+		const CMissionObjectiveCam* cam = static_cast<const CMissionObjectiveCam*>(*it);
+		bool done = cam->IsComplete();
+		ObjectiveCount& count = cam->m_isBonus ? counts->m_hidden : cam->m_isSecondary ? counts->m_secondary : counts->m_primary;
+		count.m_total++;
 
-		do
-		{
-			++it;
-			index++;
+		if (done)
+			count.m_done++;
+	}
 
-			if (it == CEntity::GetEntityList().end())
-				break;
+	ObjectiveCount* kinds[3] = { &counts->m_hidden, &counts->m_secondary, &counts->m_primary };
 
-			seal = SealOfEntity(*it);
-		} while (seal == NULL || (seal->m_team & 0x20000) != 0);
-	} while (index < 4);
+	for (int i = 0; i < 3; i++)
+		kinds[i]->m_share = kinds[i]->m_total > 0 ? (f32)kinds[i]->m_done / (f32)kinds[i]->m_total : 1.0f;
+}
 
-	const CSealStats *player = stats[0];
-	s32 stealth = 100 - 2 * player->m_num_times_seen + 10 * (player->m_num_stealthkills + player->m_num_cqb_used);
+/* s2_proto 0x4b7440: new; the objectives' variables; 70 of a hundred for the primary ones, 23 for the secondary, 7 for the hidden */
+static f32 SetObjectiveStatUiVars(const ObjectiveCounts* counts)
+{
+	SetStatUiVar("StatPrimaryObjectivesComplete", counts->m_primary.m_done);
+	SetStatUiVar("StatPrimaryObjectivesTotal", counts->m_primary.m_total);
+	SetStatUiVar("StatSecondaryObjectivesComplete", counts->m_secondary.m_done);
+	SetStatUiVar("StatSecondaryObjectivesTotal", counts->m_secondary.m_total);
+	SetStatUiVar("StatHiddenObjectivesComplete", counts->m_hidden.m_done);
+	SetStatUiVar("StatHiddenObjectivesTotal", counts->m_hidden.m_total);
 
-	if (stealth <= 0)
+	f32 share = 0.7f /* 0x3f333333 */ * counts->m_primary.m_share + 0.2300000042f /* 0x3e6b851f */ * counts->m_secondary.m_share
+		+ 0.0700000003f /* 0x3d8f5c29 */ * counts->m_hidden.m_share;
+	s32 percent = (s32)(0.5f + 100.0f * share);
+	SetStatUiVar("StatObjectivesPct", percent);
+	CValve::Create("StatObjectivesPct", (u32)percent, VALVE_TYPE::VTYPE_PERM);
+	return share;
+}
+
+/* s2_proto 0x4b7160: new; 30 less what the player was noticed, up to 30 for his silent kills, 40 less 20 for each alarm, radio call and camera (three valves the mission's actions set) */
+static f32 SetStealthStatUiVars(const CSealStats* const* stats, s32 count)
+{
+	s32 unseen = 30 - stats[0]->m_unk_20;
+
+	if (unseen < 0)
+		unseen = 0;
+
+	s32 silent = stats[0]->m_stealth_points;
+
+	if (silent > 30)
+		silent = 30;
+
+	s32 quiet = 40;
+	CValve* alarm = CValve::GetByName("scoring_alarm");
+
+	if (alarm != NULL)
+		quiet -= alarm->m_value * 20;
+
+	CValve* radio = CValve::GetByName("scoring_radio");
+
+	if (radio != NULL)
+		quiet -= radio->m_value * 20;
+
+	CValve* camera = CValve::GetByName("scoring_camera");
+
+	if (camera != NULL)
+		quiet -= camera->m_value * 20;
+
+	if (quiet < 0)
+		quiet = 0;
+
+	s32 stealth = unseen + silent + quiet;
+
+	if (stealth < 0)
 		stealth = 0;
 
-	if (!(stealth < 100))
+	if (stealth > 100)
 		stealth = 100;
 
-	setInt("StatStealthPct", stealth);
-	s32 accuracy = (s32)(100.0f * ((f32)hits / (f32)shots) + 1.5f * (f32)player->m_headshots);
+	SetStatUiVar("StatStealthKills", stats[0]->m_num_stealthkills);
+	SetStatUiVar("StatAlarmsTriggered", alarm != NULL ? alarm->m_value : 0);
+	SetStatUiVar("StatEnemyShotsFired", stats[0]->m_enemy_shots);
+	SetStatUiVar("StatStealthPct", stealth);
+	return 0.00999999978f /* 0x3c23d70a */ * (f32)stealth;
+}
 
-	if (!(accuracy < 100))
+/* s2_proto 0x4b6d20: new; the team's hits of its shots, 1.5 more for each head shot of the player and 1.5 less for each hit on his own team */
+static f32 SetAccuracyStatUiVars(const CSealStats* const* stats, s32 count)
+{
+	f32 player = PlayerAccuracy();
+	s32 hits = 0;
+	s32 shots = 0;
+	s32 kills = 0;
+
+	for (s32 i = 0; i < count; i++)
+	{
+		hits += stats[i]->m_hits;
+		shots += stats[i]->m_shots;
+		kills += stats[i]->m_kills;
+	}
+
+	f32 team = 0.0f;
+
+	if (shots > 0)
+		team = 100.0f * ((f32)hits / (f32)shots);
+
+	s32 accuracy = (s32)(0.5f + (team - 1.5f * (f32)stats[0]->m_team_hits + 1.5f * (f32)stats[0]->m_headshots));
+
+	if (accuracy <= 0)
+		accuracy = 0;
+
+	if (accuracy >= 100)
 		accuracy = 100;
 
-	setInt("StatAccuracyPct", accuracy);
+	SetStatUiVar("StatPlayerAccuracy", (s32)(0.5f + player));
+	SetStatUiVar("StatPlayerKills", stats[0]->m_kills);
+	SetStatUiVar("StatTeamKills", kills);
+	SetStatUiVar("StatAccuracyPct", accuracy);
+	return 0.00999999978f /* 0x3c23d70a */ * (f32)accuracy;
+}
 
-	/* the player's count against the mean of seals 3 and 4 (index 2 and 3) */
-	auto deviation = [&stats](int (CSealStats::*getter)() const)
+/* s2_proto 0x4b66f0: new; nothing when the team mates went down three times or more. Else up to 25 when both pairs killed alike or on orders, up to 40 for the team's health, up to 25 (and 10 for each captured enemy) for those to be saved and for the time */
+static f32 SetTeamworkStatUiVars(CZSealBody* const* seals, const CSealStats* const* stats, s32 count)
+{
+	s32 downed = stats[1]->m_deaths + stats[2]->m_deaths + stats[3]->m_deaths;
+	s32 wounded = 0;
+	s32 teamwork;
+
+	if (downed < 3)
 	{
-		f32 ratio = 1.0f;
-		f32 own = (f32)(stats[0]->*getter)();
-		f32 mean = 0.5f * ((f32)(stats[2]->*getter)() + (f32)(stats[3]->*getter)());
+		/* the two pairs' kills against each other; a quarter of difference is free */
+		f32 others = 0.5f * (f32)(stats[2]->m_kills + stats[3]->m_kills);
+		f32 own = 0.5f * (f32)(stats[1]->m_kills + stats[0]->m_kills);
+		f32 all = own + others;
+		f32 difference = fabsf(own - others);
+		f32 loss = 0.0f;
 
-		if (own < mean)
-			ratio = own / mean;
-		else if (!(own <= mean))
-			ratio = mean / own;
+		if (!(all <= 0.0f))
+			loss = 25.0f * ((100.0f * (difference / all) - 25.0f) / 75.0f);
 
-		f32 dev = 25.0f - 33.3333016f /* 0x4205554d */ * ratio;
+		s32 orders = stats[0]->m_order_kills * 2;
 
-		if (dev <= 0.0f)
-			dev = 0.0f;
+		if (orders >= 16)
+			orders = 15;
 
-		return dev;
-	};
+		loss -= (f32)orders;
 
-	f32 killDev = deviation(&CSealStats::GetKills);
-	f32 roundDev = deviation(&CSealStats::NumPrimaryRoundsFired);
-	s32 deaths = stats[1]->m_deaths + stats[2]->m_deaths + stats[3]->m_deaths;
-	s32 base = (s32)(100.0f - killDev - roundDev);
-	s32 teamwork = 0;
+		if (loss < 0.0f)
+			loss = 0.0f;
 
-	if (deaths < 3)
-	{
-		teamwork = base - 25 * deaths + 15;
+		s32 together = 25 - (s32)(0.5f + loss);
+
+		if (together < 0)
+			together = 0;
+
+		/* the mates' health */
+		s32 health = 40 - downed * 20;
+
+		for (s32 i = 1; i < count; i++)
+		{
+			f32 left = seals[i]->m_health;
+
+			if (left <= 0.0f)
+				continue;
+
+			if (left < 1.0f)
+				wounded++;
+
+			if (left < 0.200000003f /* 0x3e4ccccd */)
+				health -= 10;
+			else if (left < 0.5f)
+				health -= 5;
+		}
+
+		if (health < 0)
+			health = 0;
+
+		/* those with team bit 0x20000: the ones to be saved (guess) */
+		s32 bonus = 25;
+
+		for (CEntityItr it(CEntity::m_list.begin()); it._it != CEntity::m_list.end(); it.Advance())
+		{
+			CZSealBody* seal = it.GetSeal();
+
+			if (seal == NULL || (seal->m_team & 0x20000) == 0)
+				continue;
+
+			if (!seal->m_isAlive)
+				bonus -= 10;
+			else if (seal->m_health < 0.200000003f /* 0x3e4ccccd */)
+				bonus -= 4;
+			else if (seal->m_health < 0.5f)
+				bonus -= 2;
+		}
+
+		/* a point for each minute over the mission's time */
+		if (!(theMission.m_goal_time <= 0.0f))
+		{
+			s32 goal = (s32)(theMission.m_goal_time / 60.0f);
+			s32 minutes = (s32)(theMission.m_timer / 60.0f);
+
+			if (goal < minutes)
+				bonus -= minutes - goal;
+		}
+
+		bonus += stats[0]->m_num_restrained * 10;
+
+		if (bonus < 0)
+			bonus = 0;
+
+		teamwork = bonus + together + health;
 
 		if (teamwork <= 0)
 			teamwork = 0;
 
-		if (!(teamwork < 100))
+		if (teamwork >= 100)
 			teamwork = 100;
 	}
+	else
+	{
+		teamwork = 0;
+	}
 
-	setInt("StatTeamworkPct", teamwork);
-	s32 overall = (s32)(0.449999989f /* 0x3ee66666 */ * (f32)objectives + 0.200000003f /* 0x3e4ccccd */ * (f32)stealth
-		+ 0.100000002f /* 0x3dcccccd */ * (f32)accuracy + 0.25f * (f32)teamwork);
-	setInt("StatOverallPct", overall);
-	CValve::Create("StatOverallPct", (u32)overall, (VALVE_TYPE)1);
+	SetStatUiVar("StatTeammembersWounded", wounded);
+	SetStatUiVar("StatTeammembersDowned", downed);
+	SetStatUiVar("StatEnemiesCaptured", stats[0]->m_num_restrained);
+	SetStatUiVar("StatTeamworkPct", teamwork);
+	return 0.00999999978f /* 0x3c23d70a */ * (f32)teamwork;
+}
 
-	char text[9];
-	memcpy(text, "00:00:00", sizeof(text));
+/* one share into an average over the missions (port: inline five times in the ELF) */
+static s32 AverageMissionStat(f32 share, s32 average, s32 missions)
+{
+	return (s32)(0.5f + (f32)((s32)(0.5f + 100.0f * share) + missions * average) / (f32)(missions + 1));
+}
+
+/* s2_proto 0x4b5f20: new; a won mission into the player's career: five averages and seven sums */
+static void AccumulateMissionStats(f32 player, f32 accuracy, f32 stealth, f32 teamwork, f32 objectives, CSPCareerStats* career)
+{
+	s32 missions = career->m_missions_played;
+	career->m_player_accuracy = AverageMissionStat(player, career->m_player_accuracy, missions);
+	career->m_team_accuracy = AverageMissionStat(accuracy, career->m_team_accuracy, missions);
+	career->m_stealth = AverageMissionStat(stealth, career->m_stealth, missions);
+	career->m_teamwork = AverageMissionStat(teamwork, career->m_teamwork, missions);
+	career->m_objective = AverageMissionStat(objectives, career->m_objective, missions);
+	career->m_missions_played++;
+
+	CZSealBody* seal = ftsGetPlayer();
+#ifdef SOCOM_PORT
+	if (seal == NULL) /* port: the target does not test */
+		return;
+#endif
+	career->m_enemy_kills += seal->m_stats.m_kills;
+	career->m_enemy_captures += seal->m_stats.m_num_restrained;
+	career->m_friendly_kills += seal->m_stats.m_team_kills;
+	career->m_stealth_kills += seal->m_stats.m_num_stealthkills;
+	career->m_cqb_kills += seal->m_stats.m_num_cqb_used;
+	career->m_shots_fired += seal->m_stats.m_shots;
+	career->m_head_shots += seal->m_stats.m_headshots;
+}
+
+/* @socom-skeleton stub SetRoundStatUiVars__21@unnamed@st_exit_cpp@Fii */
+/* release 0x33b7e0: deviating; four arguments (the totals come from Init); the eleven per-seal counters gone: stealth, accuracy, teamwork and overall ratings and the time in game instead; the objective share 0.75 / 0.25 (an integer share without secondaries). Data: removed the member-pointer records 0x43b548, 0x43b558, 0x43b568, 0x43b578, 0x43b588, 0x43b5a8, 0x43b5b8, 0x43b5c8, 0x43b5d8, 0x43b5e8, the table 0x43b600 and "#P100000000 %d" 0x45aa08; @2571 (NumPrimaryRoundsFired's record) is 0x44c058 (release, deviating), after GetKills' 0x44c048 (release); new the template "00:00:00" 0x44c068 and the names 0x4712b8, 0x4712d0, 0x4712e0, 0x4712f0, 0x471300 (release) */
+/* s2_proto 0x4b6120: deviating; one argument, the objectives counted; the four parts are functions of their own; the player and the seals of his team (bit 1) are the four, was the first four seals of the list; the shares 0.45, 0.2, 0.1 and 0.25 of them; a won mission goes into the career; three places for the hours, "999:59:59" from a thousand on */
+namespace {
+void SetRoundStatUiVars(const ObjectiveCounts* counts)
+{
+	/* 0x4b6120 (s2). Without four seals the places that are left read a cleared record */
+	CSealStats none;
+	none.Reset();
+	CZSealBody* seals[4] = { NULL, NULL, NULL, NULL };
+	const CSealStats* stats[4] = { &none, &none, &none, &none };
+	s32 count = 0;
+
+	for (CEntityItr it(CEntity::m_list.begin()); it._it != CEntity::m_list.end() && count < 4; it.Advance())
+	{
+		CZSealBody* seal = it.GetSeal();
+
+		if (seal != NULL && (seal == ftsGetPlayer() || (seal->m_team & 2) != 0))
+		{
+			seals[count] = seal;
+			stats[count] = &seal->m_stats;
+			count++;
+		}
+	}
+
+	f32 objectives = SetObjectiveStatUiVars(counts);
+	f32 stealth = SetStealthStatUiVars(stats, count);
+	f32 accuracy = SetAccuracyStatUiVars(stats, count);
+	f32 teamwork = SetTeamworkStatUiVars(seals, stats, count);
+
+	if (theMission.m_state == MISSION_SUCCESS)
+	{
+		s32 player = (s32)(0.5f + PlayerAccuracy());
+		AccumulateMissionStats(0.00999999978f /* 0x3c23d70a */ * (f32)player, accuracy, stealth, teamwork, objectives, &theMission.m_career_stats);
+	}
+
+	s32 overall = (s32)(0.5f + 100.0f * (0.449999989f /* 0x3ee66666 */ * objectives + 0.200000003f /* 0x3e4ccccd */ * stealth
+		+ 0.100000002f /* 0x3dcccccd */ * accuracy + 0.25f * teamwork));
+	SetStatUiVar("StatOverallPct", overall);
+	CValve::Create("StatOverallPct", (u32)overall, VALVE_TYPE::VTYPE_PERM);
+
+	char text[10] = "000:00:00";
 	s32 t = (s32)theMission.m_timer;
-	text[0] = (char)(t / 36000 + '0');
-	t %= 36000;
-	text[1] = (char)(t / 3600 + '0');
-	t %= 3600;
-	text[3] = (char)(t / 600 + '0');
-	t %= 600;
-	text[4] = (char)(t / 60 + '0');
-	t %= 60;
-	text[6] = (char)(t / 10 + '0');
-	text[7] = (char)(t % 10 + '0');
-	*theUIVarManager.Add("TimeInGame", NULL, (UIVAR_LONGEVITY)1) = text;
+
+	if (t < 3600000)
+	{
+		text[0] = (char)(t / 360000 + '0');
+		t %= 360000;
+		text[1] = (char)(t / 36000 + '0');
+		t %= 36000;
+		text[2] = (char)(t / 3600 + '0');
+		t %= 3600;
+		text[4] = (char)(t / 600 + '0');
+		t %= 600;
+		text[5] = (char)(t / 60 + '0');
+		t %= 60;
+		text[7] = (char)(t / 10 + '0');
+		text[8] = (char)(t % 10 + '0');
+	}
+	else
+	{
+		strcpy(text, "999:59:59");
+	}
+
+	*theUIVarManager.Add("TimeInGame", NULL, UIVL_TEMPORARY) = text;
 }
 }
 
 /* @socom-skeleton stub Advance__10CEntityItrFv */
+/* s2_proto 0x4b5ea0: deviating; every seal counts, also one with team bit 0x20000, which SOCOM 1 left out (0x33b710 (release)); the spectators are left out by the callers (IsNotSpectator) */
 void CEntityItr::Advance()
 {
-	/* 0x320a90: on to the next seal (entity type 2) that is not on team bit 0x20000, or to
-	 * the end; every place moved counts */
-	CZSealBody *seal;
-
+	/* 0x320a90: on to the next seal (entity type 2) or to the end; every place moved counts.
+	 * SOCOM 1 left out those with team bit 0x20000 */
 	do
 	{
 		++_it;
@@ -248,9 +459,19 @@ void CEntityItr::Advance()
 
 		if (_it == CEntity::m_list.end())
 			return;
+	} while (SealOfEntity(*_it) == NULL);
+}
 
-		seal = SealOfEntity(*_it);
-	} while (seal == NULL || (seal->m_team & 0x20000) != 0);
+/* s2_proto 0x4b5db0: new; the entity here is a seal and none of the spectators. Callers: st_mpexit.cpp's lists */
+bool CEntityItr::IsNotSpectator() const
+{
+	return SealOfEntity(*_it) != NULL && !CZPersonaState::IsSpectator(SealOfEntity(*_it));
+}
+
+/* s2_proto 0x4b5e50: new; the entity here is a seal */
+bool CEntityItr::IsSeal() const
+{
+	return SealOfEntity(*_it) != NULL;
 }
 
 /* @socom-skeleton stub GetSeal__10CEntityItrCFv */
@@ -261,17 +482,18 @@ CZSealBody * CEntityItr::GetSeal() const
 }
 
 /* @socom-skeleton stub __ct__10CExitStateFv */
-CExitState::CExitState()
+/* s2_proto 0x4b5cd0: deviating; the name through _zfree and _zstrdup (zgame.h) */
+CExitState::CExitState() : CGameState("ExitState")
 {
 	/* 0x320980: named ExitState; the debrief's library is the splash one; no menu yet
 	   (m_plib is not set) */
-	SetName("ExitState");
 	m_libname = "common/assetlib/splash";
 	m_menu = NULL;
 }
 
 /* @socom-skeleton body Init__10CExitStateFv */
 /* release 0x33b370: deviating; no CSnd::UIOpen; only displayed objectives without the new bit 4 count, their totals too, passed to SetRoundStatUiVars */
+/* s2_proto 0x4b5b20: deviating; the objectives counted by CountObjectives; the debrief's texts of the set language; the picture cleared with each swap */
 bool CExitState::Init()
 {
 	/* 0x320740 (pushed by the mission's end): the UI sounds; the completed primary and
@@ -280,36 +502,13 @@ bool CExitState::Init()
 	 * straight back to the core state; with the menu skipped (m_skip) it pops and goes to
 	 * the load state; else the debrief (dlgExitState.rdr from run/ui/readerx.zar, anims
 	 * run/extzanim.zar) opens on a black screen. 0x33b370 (release): the UI sounds are not
-	 * opened; an objective counts (total, and done when complete) only when it is shown
-	 * (IsDisplayOn) and its new flag bit 4 (+0x40) is clear. */
-	s32 primary = 0;
-	s32 primaryTotal = 0;
-	s32 secondary = 0;
-	s32 secondaryTotal = 0;
-
-	for (CMissionObjectiveCamList::iterator it = theMission.m_objectivecams.begin(); it != theMission.m_objectivecams.end(); ++it)
-	{
-		const CMissionObjectiveCam *cam = static_cast<const CMissionObjectiveCam *>(*it);
-
-		if (cam->m_isBonus || !cam->IsDisplayOn())
-			continue;
-
-		if (cam->m_isSecondary)
-			secondaryTotal++;
-		else
-			primaryTotal++;
-
-		if (cam->IsComplete())
-		{
-			if (cam->m_isSecondary)
-				secondary++;
-			else
-				primary++;
-		}
-	}
+	 * opened. */
+	ObjectiveCounts counts;
+	memset(&counts, 0, sizeof(counts)); /* the ELF leaves the shares, which CountObjectives sets */
+	CountObjectives(&counts, &theMission.m_objectivecams);
 
 	theMission.ReOpen_Unload1();
-	SetRoundStatUiVars(primary, primaryTotal, secondary, secondaryTotal);
+	SetRoundStatUiVars(&counts);
 	theMission.ReOpen_Unload2();
 
 	if (theMission.m_valve_abort->m_value == 2)
@@ -332,18 +531,22 @@ bool CExitState::Init()
 		m_menu = new CExitMenu;
 
 	animfile = ZAnim.OpenZAR("run/extzanim.zar");
+	/* 0x4b5c54 (s2): the texts, run/locale/<language>/UIXLOC.zar. SOCOM 1's data has none: nothing is loaded */
+	C2DString::GetLocale()->Load("UIX", CLocale::Init());
 	m_menu->Init(NULL, animfile);
 	CVideo::Clear(false, 0, 0, 0, 0);
+	zVid.clearOnSwap = true; /* 0x4b5cac (s2); UnInit takes it back */
 	zVid_Sync0();
 #ifdef SOCOM_PORT
-	SOCOM_PORT_TRACE("EXIT: debrief open (objectives %d/%d of %d/%d, menu %p, anims %p)", (int)primary, (int)secondary, (int)primaryTotal,
-		(int)secondaryTotal, (void *)m_menu, (void *)animfile);
+	SOCOM_PORT_TRACE("EXIT: debrief open (objectives %d/%d of %d/%d, menu %p, anims %p)", (int)counts.m_primary.m_done, (int)counts.m_secondary.m_done, (int)counts.m_primary.m_total,
+		(int)counts.m_secondary.m_total, (void *)m_menu, (void *)animfile);
 #endif
 	return true;
 }
 
 /* @socom-skeleton body Tick__10CExitStateFf */
 /* release 0x33b300: deviating; CSnd::PostTick instead of CSndInstance::PostTick */
+/* s2_proto 0x4b5ab0: deviating; compiler only; zVid_Swap's second argument */
 bool CExitState::Tick(float dT)
 {
 	/* 0x3206d0: sounds, input, the debrief menu's tick and 2D draw, then the frame */
@@ -358,6 +561,7 @@ bool CExitState::Tick(float dT)
 
 /* @socom-skeleton body UnInit__10CExitStateFv */
 /* release 0x33b1f0: deviating; no CSnd::Close */
+/* s2_proto 0x4b5980: deviating; the picture no longer cleared with each swap; the debrief's texts given back */
 void CExitState::UnInit()
 {
 	/* 0x3205c0: close the sounds, finish the frame, close the anims and the menu (virtual
@@ -365,6 +569,8 @@ void CExitState::UnInit()
 	 * the menu history. 0x33b1f0 (release): the sounds stay open */
 	zSysFifoEnd();
 	sceGsSyncPath(0, 0);
+	zVid.clearOnSwap = false; /* 0x4b59a8 (s2) */
+	C2DString::GetLocale()->Unload("UIX");
 
 	if (animfile != NULL)
 	{
@@ -390,14 +596,44 @@ char * CExitMenu::GetReaderFileName()
 	return const_cast<char *>("dlgExitState.rdr");
 }
 
+/* s2_proto 0x4b79a0: new; no on-screen keyboard in this menu */
+bool CExitMenu::AllowSkbInput()
+{
+	return false;
+}
+
 /* 0x321260..0x321300: one load each (the debrief's SetRoundStatUiVars member pointers).
  * release: removed GetDeaths 0x321260, NumCQBUsed 0x321280, NumGrenadesUsed 0x321290,
  * NumSecondaryRoundsFired 0x3212a0, NumTimesSeen 0x3212c0, NumRestrained 0x3212d0 and
- * NumStealthKills 0x3212e0 (the round screen keeps kills and primary rounds only); the
- * release keeps st_mpexit.cpp's copies of GetTimesWasHit (0x3fce20 (release)) and
- * GetHeadShots (0x3fce60 (release)), their definitions stay here for the port's one
- * definition. NumPrimaryRoundsFired 0x33c1b0 and GetKills 0x33c1c0 (release) stay. */
-int CSealStats::GetTimesWasHit() const { return m_washit; }
-int CSealStats::NumPrimaryRoundsFired() const { return m_primary_rounds_fired; }
-int CSealStats::GetHeadShots() const { return m_headshots; }
-int CSealStats::GetKills() const { return m_kills; }
+ * NumStealthKills 0x3212e0; the release keeps st_mpexit.cpp's copies of GetTimesWasHit
+ * (0x3fce20 (release)) and GetHeadShots (0x3fce60 (release)) */
+/* SOCOM 2: NumPrimaryRoundsFired (0x33c1b0 (release)) is gone, the debrief compares the kills alone;
+ * GetKills (0x33c1c0 (release)): the debrief reads the member; st_mpexit.cpp has a getter (0x4e5ed0 (s2)) */
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x5569c0: deviating; the table of CExitMenu: CGameMenu's new functions */
+/* s2_proto 0x5fced8: new; the link of MultiplayerMsgStrings' destructor in the program's list */
+/* s2_proto: removed; strings of SOCOM 1's release that are at another address now or gone: 0x44c068 "00:00:00", 0x471200 "common/assetlib/splash", 0x4712b8 "StatStealthPct", 0x4712d0 "StatAccuracyPct", 0x4712e0 "StatTeamworkPct", 0x4712f0 "StatOverallPct", 0x471300 "TimeInGame"; 0x44c058 the empty rows' member pointer (the reports are functions of their own now) */
+/* s2_proto: removed; 0x52a560, the link of MultiplayerMsgStrings' destructor (0x5fced8 (s2)) */
+/* s2_proto 0x5130f0: new; the string "000:00:00" */
+/* s2_proto 0x545720: new; the string "common/assetlib/splash" */
+/* s2_proto 0x545738: new; the string "StatOverallPct" */
+/* s2_proto 0x545748: new; the string "999:59:59" */
+/* s2_proto 0x545758: new; the string "TimeInGame" */
+/* s2_proto 0x545770: new; the string "StatTeammembersWounded" */
+/* s2_proto 0x545790: new; the string "StatTeammembersDowned" */
+/* s2_proto 0x5457b0: new; the string "StatEnemiesCaptured" */
+/* s2_proto 0x5457d0: new; the string "StatTeamworkPct" */
+/* s2_proto 0x5457e0: new; the string "StatPlayerAccuracy" */
+/* s2_proto 0x545800: new; the string "StatPlayerKills" */
+/* s2_proto 0x545810: new; the string "StatTeamKills" */
+/* s2_proto 0x545820: new; the string "StatAccuracyPct" */
+/* s2_proto 0x545830: new; the string "scoring_alarm" */
+/* s2_proto 0x545840: new; the string "scoring_radio" */
+/* s2_proto 0x545850: new; the string "scoring_camera" */
+/* s2_proto 0x545860: new; the string "StatStealthKills" */
+/* s2_proto 0x545880: new; the string "StatAlarmsTriggered" */
+/* s2_proto 0x5458a0: new; the string "StatEnemyShotsFired" */
+/* s2_proto 0x5458b8: new; the string "StatStealthPct" */
+/* s2_proto 0x545950: new; the string "StatHiddenObjectivesComplete" */
+/* s2_proto 0x545970: new; the string "StatHiddenObjectivesTotal" */

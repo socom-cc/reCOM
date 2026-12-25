@@ -63,7 +63,7 @@ extern int PacketTypeNewBombState;
 extern int PacketTypeGameSignal;
 
 /* @socom-skeleton stub DMEinit__Fv */
-/* s2_proto: removed; the menu state's start (0x4bb860 (s2)) calls zNetLoadIRX and zNetInitialize itself, ours too (st_menu.cpp) */
+/* s2_proto: removed; the menus' commands start the network: UIDMEInit (0x1f2850 (s2)) calls zNetInitialize, the network's thread (0x391640 (s2)) zNetLoadIRX */
 
 /* @socom-skeleton stub DMERegister__Fv */
 /* release 0x203e30: deviating; a new six-field packet (DMENetInitPacketHandler 0x205e10 (release)) registered between PushBlendAnim and ActionAnim; the message packet's first field 2 bytes (was 1); the chat packet's text at +2 (was +1) */

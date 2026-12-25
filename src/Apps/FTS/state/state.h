@@ -3,39 +3,15 @@
 
 /* port: forward declarations for names this header uses */
 class CZSealBody;
-struct _zrdr;
 
 #include "gamez/zGame/zgame.h" /* CGameMenu: base of CLoadMenu */
 #include "gamez/zUI/zui.h" /* CRenderableString (CLoadMenu) */
 #include "gamez/zEntity/zentity.h" /* CEntityList (CEntityItr) */
-#include "gamez/zNetwork/znet.h" /* MP_GAME_TYPE (CE3MissionPlayers) */
-#include "gamez/zSystem/zsys.h" /* CSaferStr */
-#include <map>
 /* @socom-skeleton decl 17CE3MissionPlayers */
-class CE3MissionPlayers
-{
-public:
-	/* DWARF CE3MissionPlayers (140 bytes, st_load.cpp): one e3config.rdr mission entry. Seals
-	 * fill slots 0-7, terrorists 8-15 (Parse 0x37dbf0). The copy ctor (0x37e420) and dtor
-	 * (0x37e4e0) emitted in st_load.cpp are the implicit ones. */
-	CSaferStr m_type[16];       /* +0x0 */
-	CSaferStr m_name[16];       /* +0x40 */
-	MP_GAME_TYPE m_game_type;   /* +0x80 */
-	s32 m_game_time;            /* +0x84 seconds */
-	s32 m_round_count;          /* +0x88 */
-	CE3MissionPlayers() : m_game_type(MP_GAME_TYPE::MP_GAME_DEATHMATCH) {} /* port: inline in CE3Config::Parse (0x37e1fc: type 6) */
-	void Parse(_zrdr *);
-};
+/* SOCOM 2: the class is gone, with mpconfig.rdr (st_load.cpp) */
 /* @socom-skeleton end 17CE3MissionPlayers */
 /* @socom-skeleton decl 9CE3Config */
-class CE3Config
-{
-public:
-	/* DWARF CE3Config (16 bytes): the missions of e3config.rdr by name (CLoadState::Tick
-	 * looks the database up in it for a network game's type, time and rounds) */
-	std::map<CSaferStr, CE3MissionPlayers> m_mission_players; /* +0x0 */
-	void Parse(_zrdr *);
-};
+/* SOCOM 2: the class is gone, as the one above */
 /* @socom-skeleton end 9CE3Config */
 /* @socom-skeleton decl 10CEntityItr */
 class CEntityItr
@@ -48,6 +24,8 @@ public:
 	CEntityItr(CEntityList::iterator it) : _it(it), _iIdx(0) {}
 	void Advance();
 	CZSealBody * GetSeal() const;
+	bool IsSeal() const;         /* 0x4b5e50 (s2), new in SOCOM 2 (st_exit.cpp) */
+	bool IsNotSpectator() const; /* 0x4b5db0 (s2), new in SOCOM 2 (st_exit.cpp) */
 };
 /* @socom-skeleton end 10CEntityItr */
 /* @socom-skeleton decl 9CLoadMenu */
@@ -63,6 +41,7 @@ public:
 	 * with PrepControls, the multiplayer lines with CLoadState::Tick's text, the pulse with MyTick */
 	virtual ~CLoadMenu();
 	virtual char * GetReaderFileName();
+	virtual bool AllowSkbInput(); /* 0x4b9e20 (s2), new in SOCOM 2: no on-screen keyboard here */
 };
 /* @socom-skeleton end 9CLoadMenu */
 /* port: no DWARF type. CExitState::Init (0x3208ec) news 2192 bytes (sizeof CGameMenu, its
@@ -72,8 +51,10 @@ class CExitMenu : public CGameMenu
 {
 public:
 	/* release 0x33b2a0: deviating; source unchanged; CGameMenu's table at +0x88c (was +0x884) */
+	/* s2_proto 0x4b5a50: deviating; compiler only; CGameMenu's table at +0x8f4 */
 	virtual ~CExitMenu() {} /* 0x320670: only ~CGameMenu */
 	virtual char * GetReaderFileName();
+	virtual bool AllowSkbInput(); /* 0x4b79a0 (s2), new in SOCOM 2: no on-screen keyboard here */
 };
 /* port: DWARF CMPExitMenu (2208 bytes, st_mpexit.cpp; no skeleton fence): the multiplayer
  * debrief menu (vtable 0x474850: dtor 0x3dcc00, CGameMenu's MyTick and PrepControls, its own
@@ -81,10 +62,12 @@ public:
 class CMPExitMenu : public CGameMenu
 {
 public:
-	bool m_gameover; /* +0x890 the last round: the final screen */
+	bool m_gameover; /* +0x890 the last round: the final screen; +0x900 (s2) */
 	CMPExitMenu() : m_gameover(false) {}
 	/* release 0x3fb970: deviating; source unchanged; CGameMenu's table at +0x88c (was +0x884) */
+	/* s2_proto 0x4e3750: deviating; compiler only; CGameMenu's table at +0x8f4 */
 	virtual ~CMPExitMenu() {} /* 0x3dcc00: only ~CGameMenu */
 	virtual char * GetReaderFileName();
+	virtual bool AllowSkbInput(); /* 0x4e5f20 (s2), new in SOCOM 2: no on-screen keyboard here */
 };
 #endif

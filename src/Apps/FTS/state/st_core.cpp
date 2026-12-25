@@ -57,6 +57,11 @@
 #include <stdlib.h> /* exit */
 #include <string.h> /* memset */
 #include "gamez/zMPEG/zmpeg.h" /* CMPEG (CCinematicState) */
+#include "gamez/zTwoD/ztwod.h" /* C2DString, C2DFont (the subtitles) */
+#include "gamez/zVisual/vis_ripplefx.h" /* CRippleFX::Tick */
+#include "gamez/zVisual/zvis.h" /* CVisual::AlphaEnable */
+#include <algorithm> /* std::sort */
+#include <stdio.h> /* sprintf */
 #include "gamez/zBone/zbone.h" /* zBoneGetpBuffer_MotionRdr (CCinematicState) */
 #include <989snd.h> /* snd_StreamSafeCheckCDIdle (CCinematicState::Init, release) */
 
@@ -84,61 +89,184 @@ enum { gsTexAddr = 9216 }; /* port: the release's constant, no object */
 /* release 0x48d2f4: new; the cinematic state's first-frame flag (name: the user's decision, row M33): Init sets it (0x17d074 (release)), Tick swaps with !flag and clears it (0x17cf8c (release)), so the first movie frame is not shown */
 static bool cinematic_first_frame;
 
+/* ---- SOCOM 2: the subtitles of a movie. CCinematicState::SetMovie reads them with the movie's entry of the movie list
+ * (mpeg_subtitles.rdr), Init makes the strings, Tick writes them, UnInit gives all back. The names of the class and
+ * of FreeSubtitleCues are approved ones; the variables' are guesses. */
+class CSubtitleCue
+{
+public:
+	/* s2_proto 0x4b35a0: new */
+	CSubtitleCue(f32 time, const char* text) : m_time(time), m_text(text) {}
+	CSubtitleCue() {} /* port: std::sort's */
+
+	bool operator<(const CSubtitleCue& other) const { return m_time < other.m_time; }
+
+	f32 m_time;         /* the movie's time from which it is shown */
+	const char* m_text; /* the reader's */
+};
+
+/* s2_proto 0x5fce30: new; its count at 0x5fce34, its data at 0x5fce38 */
+static std::vector<CSubtitleCue> subtitle_cues;
+/* s2_proto 0x5fce3c: new */
+static f32 subtitle_scale;
+/* s2_proto 0x5fce40: new; y at 0x5fce44 */
+static PNT2D subtitle_pos;
+/* s2_proto 0x5fce48: new; 0 to the left, 1 centred, 2 to the right */
+static s32 subtitle_justify;
+/* s2_proto 0x5fce4c: new; the rest at 0x5fce50 and 0x5fce54 */
+static PNT3D subtitle_color;
+/* s2_proto 0x5fce58: new; from one line to the next above it */
+static s32 subtitle_spacing;
+/* s2_proto 0x5fce5c: new; a longer text is cut into two lines */
+static s32 subtitle_width;
+
+/* s2_proto 0x4b2430: new; the list's memory too (a swap with an empty one) */
+static void FreeSubtitleCues(std::vector<CSubtitleCue>& cues)
+{
+	std::vector<CSubtitleCue>().swap(cues);
+}
+
 #ifndef SOCOM_PORT /* port: MSL <iostream> per-unit init objects; libstdc++ has no std::__msl_ios_base_* */
 /* @socom-skeleton stub __msl_ios_base_ninit__3std */
+/* s2_proto: removed; (0x48d2ec (release)) not paired in the data map, but the same object */
+/* s2_proto 0x559dac: new; the same object as SOCOM 1's */
 std::__nInit std::__msl_ios_base_ninit;
 
 /* @socom-skeleton stub __msl_ios_base_winit__3std */
+/* s2_proto: removed; (0x48d2f0 (release)) not paired in the data map, but the same object */
+/* s2_proto 0x559db0: new; the same object as SOCOM 1's */
 std::__wInit std::__msl_ios_base_winit;
 #endif
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static CSTable MultiplayerMsgStrings;
 
+/* 0x559dbc (s2), new: the loader thread's stack, 69632 bytes from the heap */
+static unsigned char* load_thread_stack;
+
 /* @socom-skeleton stub load_thread_stack */
-#ifdef SOCOM_PORT
-unsigned char load_thread_stack[69632] __attribute__((aligned(16))); /* port: the thread stack (+0x800) must be quadword aligned; the ELF places it at 0x48a0d0 */
-#else
-unsigned char load_thread_stack[69632];
-#endif
+/* s2_proto: removed; 0x4a1f60 (release); allocated by StartLoadThread, freed by FreeLoadThread */
 
 /* @socom-skeleton stub __dt__15CCinematicStateFv */
+/* s2_proto 0x4b35c0: deviating; _zfree, line 222 (was 89) */
 CCinematicState::~CCinematicState()
 {
 	/* 0x17dcc0 (then ~CGameState) */
 	if (m_moviename)
-		_free(m_moviename, "st_core.cpp", 89);
+		_zfree(m_moviename, "st_core.cpp", 222);
 
 	m_moviename = NULL;
 }
 
+/* How the subtitles look, read twice: from the list itself, then from the movie's entry */
+static void ReadSubtitleLook(const _zrdr* reader)
+{
+	zrdr_findreal(reader, "SCALE", &subtitle_scale);
+	zrdr_findPNT2D(reader, "POS", &subtitle_pos);
+	zrdr_findPNT3D(reader, "COLOR", &subtitle_color);
+	zrdr_findint(reader, "SPACING", &subtitle_spacing);
+	zrdr_findint(reader, "WIDTH", &subtitle_width);
+}
+
 /* @socom-skeleton stub SetMovie__15CCinematicStateFPCc */
 /* release 0x17d1d0: deviating; a second parameter, stored in the new member m_fadeOnSkip (+0x20) */
-void CCinematicState::SetMovie(const char *moviename, bool fadeOnSkip, bool)
+/* s2_proto 0x4b3120: deviating; a third parameter: the name is an entry of the movie list, which gives the file and the subtitles; _zfree and _zstrdup, lines 230 and 236 */
+void CCinematicState::SetMovie(const char *moviename, bool fadeOnSkip, bool index)
 {
 	/* 0x17dc60; release callers: UIPlayMPEG passes true, the new zanim_menu.cpp command
-	 * 0x1d32d0 (release) false */
+	 * 0x1d32d0 (release) false. SOCOM 2: PlayMPEG's words FADE and INDEX */
+	const char* file = moviename;
+
 	if (m_moviename)
-		_free(m_moviename, "st_core.cpp", 97);
+		_zfree(m_moviename, "st_core.cpp", 230);
 
 	m_moviename = NULL;
-	m_moviename = _strdup(moviename, "st_core.cpp", 98);
+
+	if (index)
+	{
+		const _zrdr* list = theMission.m_mpegSubtitlesRdr;
+		file = NULL;
+		subtitle_justify = 0;
+		subtitle_scale = 1.0f;
+		subtitle_pos.x = 20.0f;
+		subtitle_pos.y = 300.0f;
+		subtitle_color.x = 255.0f;
+		subtitle_color.y = 255.0f;
+		subtitle_color.z = 255.0f;
+		subtitle_spacing = 20;
+		subtitle_width = zVid.renderWidth;
+
+		if (list != NULL)
+		{
+			ReadSubtitleLook(list);
+
+			if (zrdr_findtag(list, "LEFT_JUSTIFIED"))
+				subtitle_justify = 0;
+			else if (zrdr_findtag(list, "CENTER_JUSTIFIED"))
+				subtitle_justify = 1;
+			else if (zrdr_findtag(list, "RIGHT_JUSTIFIED"))
+				subtitle_justify = 2;
+
+			if (const _zrdr* movie = zrdr_findtag(list, moviename))
+			{
+				file = zrdr_findstring(movie, "FILENAME");
+				ReadSubtitleLook(movie);
+
+				/* ELF quirk: here one of the other two tags counts more than LEFT_JUSTIFIED */
+				if (zrdr_findtag(movie, "LEFT_JUSTIFIED"))
+					subtitle_justify = 0;
+
+				if (zrdr_findtag(movie, "CENTER_JUSTIFIED"))
+					subtitle_justify = 1;
+				else if (zrdr_findtag(movie, "RIGHT_JUSTIFIED"))
+					subtitle_justify = 2;
+
+				if (const _zrdr* subtitles = zrdr_findtag(movie, "SUBTITLES"))
+				{
+					int count = subtitles->GetArraySize();
+					subtitle_cues.reserve(count);
+
+					for (int i = 0; i < count; i++)
+					{
+						f32 time = -1.0f;
+						const _zrdr* cue = subtitles->Get(i);
+						zrdr_findreal(cue, "AT", &time);
+						const char* text = zrdr_findstring(cue, "PRINT");
+						/* ELF quirk: the list takes a copy, the new one stays behind (8 bytes a line) */
+						subtitle_cues.push_back(*new CSubtitleCue(time, text));
+					}
+
+					std::sort(subtitle_cues.begin(), subtitle_cues.end());
+				}
+			}
+		}
+	}
+
+#ifdef SOCOM_PORT
+	/* port: a movie that is not in the list (SOCOM 1's data has none) is taken as a file's name: the ELF copies a
+	 * string at address 0. No movie at all: Init starts none and Tick ends the state */
+	if (file == NULL)
+		file = moviename != NULL ? moviename : "";
+#endif
+	m_moviename = _zstrdup(file, "st_core.cpp", 236);
 	m_fadeOnSkip = fadeOnSkip;
 }
 
 /* @socom-skeleton body Init__15CCinematicStateFv */
 /* release 0x17cfc0: deviating; the sounds paused, the headset flushed, half a second of an idle CD awaited, the first-frame flag set; in DTV480P the scissor and offset set instead of the frame buffers swapped */
+/* s2_proto 0x4b2c10: deviating; every buffer cleared; the video set up only for a movie in the game (m_in_game), in fields or whole (m_interlace), its size zVid's (was 640 x 224); the subtitles' font and strings; the PCM channel; an end wait for the V-sync */
 bool CCinematicState::Init()
 {
-	/* 0x17db20 (pushed by UIPlayMPEG): streaming idle, FIFO off, black; no frame limit;
-	 * two 640 x 224 frame buffers at pages 0 and 70 in 224-line mode (mpegMode), GIF
+	/* 0x17db20 (pushed by UIPlayMPEG): streaming idle, black; no frame limit; the GIF's
 	 * intermittent mode off. The motion data buffer (pBuffer_MotionRdr) is parked in GS
 	 * memory from gsTexAddr and lent to the movie player as its work area.
 	 * 0x17cfc0 (release): first every sound instance paused and the headset's stream
 	 * flushed; after WaitForCDRead the CD must stay idle for half a second of RCNT0 ticks
-	 * (zSys.timerTicksPerSecond / 2 since it was last busy). In DTV480P (zVid.vidMode 2)
-	 * the frame buffers stay and the copy sprite's scissor (640 x 224) and offset
-	 * (640 x 448) are set. */
+	 * (zSys.timerTicksPerSecond / 2 since it was last busy).
+	 * SOCOM 2: a movie in fields (m_interlace) has two frame buffers of half the height at the
+	 * pages 0 and 70; in DTV480P the buffers stay and the copy sprite's scissor (half the
+	 * height) and offset are set. Any other is shown whole through the copy sprite, from
+	 * m_source_rect to m_dest_rect. */
 	CSndInstance::PauseAllSounds();
 	CSnd::WaitForCDRead();
 
@@ -162,57 +290,155 @@ bool CCinematicState::Init()
 		}
 	}
 
-	zSysFifoEnd();
-	zSysFifoDisable();
 	m_movierunning = false;
 	cinematic_first_frame = true;
+	m_time_elapsed = 0.0f;
 	CVideo::Clear(true, 0, 0, 0, 0);
-	m_savedFrameRate = (s32)CVideo::MaxFrameRate(-1);
 
-	if (zVid.vidMode == ZVID_MODE_DTV480P)
+	if (m_in_game)
 	{
-		zVid_SetScissorRect(0, 0, 640, 224);
-		zVid_SetOffset(0, 0, 640, 448);
-	}
-	else
-	{
-		m_videoSave[0] = zVid.displayBuf;
-		m_videoSave[1] = zVid.renderBuf;
+		m_savedFrameRate = CVideo::MaxFrameRate(-1);
 
-		if (zVid.displayBuf == 0)
+		if (m_interlace)
 		{
-			zVid.displayBuf = 0;
-			zVid.renderBuf = 70;
+#ifdef SOCOM_PORT
+			/* port: also in DTV480P, where the ELF does not keep it and leaves half the height behind (UnInit) */
+			m_savedRenderHeight = zVid.renderHeight;
+#endif
+
+			if (zVid.vidMode == ZVID_MODE_DTV480P)
+			{
+				zVid_SetScissorRect(0, 0, zVid.renderWidth, 224);
+				zVid_SetOffset(0, 0, zVid.renderWidth, zVid.renderHeight);
+			}
+			else
+			{
+				m_savedRenderHeight = zVid.renderHeight;
+
+				if (zVid.renderHeight == 448)
+				{
+					m_videoSave[0] = zVid.displayBuf;
+					m_videoSave[1] = zVid.renderBuf;
+
+					if (zVid.displayBuf == 0)
+					{
+						zVid.displayBuf = 0;
+						zVid.renderBuf = 70;
+					}
+					else
+					{
+						zVid.renderBuf = 0;
+						zVid.displayBuf = 70;
+					}
+				}
+			}
+
+			zVid.mpegMode = ZVID_MPEG_224;
 		}
 		else
 		{
-			zVid.renderBuf = 0;
-			zVid.displayBuf = 70;
+			zVid.mpegMode = ZVID_MPEG_FRAME;
+			m_savedBilinear = zVid.finalBilinear;
+			zVid.finalBilinear = m_bilinear;
+
+			if (m_has_dest_rect)
+			{
+				zVid_SetScissorRect(&m_source_rect);
+				zVid_SetOffset(&m_dest_rect);
+			}
+			else
+			{
+				zVid_SetScissorRect(0, 0, 640, 448);
+				zVid_SetOffset(0, 0, 640, 448);
+			}
+		}
+
+		*GIF_MODE &= ~4;
+		__asm__ volatile("sync.l");
+		void* work = zBoneGetpBuffer_MotionRdr();
+		zBoneGetSizeof_MotionRdr(); /* the ELF drops the answer */
+		CVideo::WriteGsMemory(gsTexAddr, (unsigned __int128*)work, mpegWorkspaceSize);
+		int lines = m_interlace ? zVid.renderHeight >> 1 : zVid.renderHeight;
+#ifndef SOCOM_PORT
+		CMPEG::SetDisplayHeight(m_in_game ? lines >> 1 : lines); /* ELF: the flag tested again, always set here */
+#else
+		/* port: the pictures of SOCOM 1's movies have as many lines as the field, twice what the ELF makes the work
+		 * areas for, and are shown from the top: the display height, which nothing in the ELF writes, follows */
+		CMPEG::SetDisplayHeight(lines);
+		_Display_Height = lines;
+#endif
+		CMPEG::Init(work, mpegWorkspaceSize);
+		zVid.renderHeight = lines;
+
+#ifndef SOCOM_PORT
+		if (subtitle_cues.size() != 0)
+#else
+		if (subtitle_cues.size() != 0 && theHUD != NULL && theHUD->m_myfont != NULL) /* port: the ELF reads the HUD's font unasked */
+#endif
+		{
+			C2DFont* font = theHUD->m_myfont;
+			zdb::CGSTexBuffer* buffer = reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[zdb::CTexManager::TexPhase[zdb::SUBTITLES][0]]);
+			buffer->Setup(zVid.zBuf << 5, 9280);
+
+			for (int i = 0; i <= 0; i++)
+			{
+				buffer->m_dyntex_list.Add(font->GetTexture(i), true);
+				buffer->ResetChain();
+			}
+
+			buffer->Load(true);
+
+			for (int i = 0; i < 3; i++)
+			{
+				m_subtitles[i] = new C2DString();
+				m_subtitles[i]->Load("", font, (s32)subtitle_pos.x, (s32)subtitle_pos.y - i * subtitle_spacing, true);
+				m_subtitles[i]->m_scale = subtitle_scale;
+				m_subtitles[i]->m_isCentered = subtitle_justify == 1;
+				m_subtitles[i]->m_isRightAligned = subtitle_justify == 2;
+				m_subtitles[i]->m_color.x = subtitle_color.x;
+				m_subtitles[i]->m_color.y = subtitle_color.y;
+				m_subtitles[i]->m_color.z = subtitle_color.z;
+				m_subtitles[i]->On();
+			}
+
+			zdb::CVisual::AlphaEnable(true);
 		}
 	}
 
-	zVid.mpegMode = ZVID_MPEG_224;
-	*GIF_MODE &= ~4;
-	__asm__ volatile("sync.l");
-	void* work = zBoneGetpBuffer_MotionRdr();
-	CVideo::WriteGsMemory(gsTexAddr, (unsigned __int128*)work, mpegWorkspaceSize);
-	CMPEG::SetDisplayHeight(224); /* SOCOM 2's one setter: the size of the work areas */
-	_Display_Height = 224; /* as the release's SetDisplayHeight did; until this class is SOCOM 2's */
-	CMPEG::Init(work, mpegWorkspaceSize);
-
 	if (m_moviename)
-		m_movierunning = CMPEG::Run(m_moviename, true, false);
+		m_movierunning = CMPEG::Run(m_moviename, true, false, m_audio_stream);
 
 #ifdef SOCOM_PORT
-	SOCOM_PORT_TRACE("MPEG: cinematic '%s' running %d (work %p, %u bytes; motion buffer %u bytes)",
-		m_moviename ? m_moviename : "", m_movierunning, work, mpegWorkspaceSize, zBoneGetSizeof_MotionRdr());
+	SOCOM_PORT_TRACE("MPEG: cinematic '%s' running %d (in game %d, fields %d, %d lines, %d subtitles; motion buffer %u bytes)",
+		m_moviename ? m_moviename : "", m_movierunning, m_in_game, m_interlace, (int)zVid.renderHeight, (int)subtitle_cues.size(), zBoneGetSizeof_MotionRdr());
 #endif
 	m_fadeTime = -1.0f;
+	zVid_SyncV();
 	return true;
+}
+
+/* The texts of the last three cues up to the movie's time, the latest first */
+static inline void GetSubtitles(f32 time, const char** text)
+{
+	/* s2_proto 0x5130e0: new; the three empty texts */
+	text[0] = "";
+	text[1] = "";
+	text[2] = "";
+
+	for (std::vector<CSubtitleCue>::iterator it = subtitle_cues.begin(); it != subtitle_cues.end(); ++it)
+	{
+		if (it->m_time <= time)
+		{
+			text[2] = text[1];
+			text[1] = text[0];
+			text[0] = it->m_text;
+		}
+	}
 }
 
 /* @socom-skeleton body Tick__15CCinematicStateFf */
 /* release 0x17ce40: deviating; CROSS acts when released (KEY_RISING), without m_fadeOnSkip the movie ends at once; the first frame is not swapped (the new flag) */
+/* s2_proto 0x4b24e0: deviating; the subtitles: the last cue below, the two before it above, a text wider than subtitle_width cut into two lines; the FIFO ended before the swap. It also clears a word (0x559970 (s2)) that nothing reads, and gathers the three texts three times more than it needs */
 bool CCinematicState::Tick(float dT)
 {
 	/* 0x17d9d0: CROSS fades the movie out over a second (then stops it); at the end the
@@ -255,49 +481,140 @@ bool CCinematicState::Tick(float dT)
 		return false;
 	}
 
+	m_time_elapsed += dT;
 	CMPEG::Tick(zVid.renderBuf);
+
+	/* a text cut into two takes two of the strings: the one before it comes on the next, the oldest falls away */
+	for (int i = 0, cue = 0; i < 3; i++, cue++)
+	{
+		if (m_subtitles[i] == NULL)
+			continue;
+
+		bool split = false;
+		const char* text[3];
+		GetSubtitles(m_time_elapsed, text);
+		m_subtitles[i]->SetString(text[cue], true);
+		m_subtitles[i]->UpdatePos();
+
+		if (!(m_subtitles[i]->m_length <= (f32)subtitle_width))
+		{
+			/* the first half up to the next space goes one line up, the rest stays. ELF quirk: no bound on the
+			 * two buffers */
+			char rest[768];
+			char upper[768];
+			memset(upper, 0, sizeof upper);
+			const char* line = m_subtitles[i]->m_string + m_subtitles[i]->m_firstCharPos;
+			int length = strlen(line);
+			int pos = 0;
+
+			for (; pos < length / 2; pos++)
+				upper[pos] = line[pos];
+
+			for (; pos < length && line[pos] != ' '; pos++)
+				upper[pos] = line[pos];
+
+			while (pos < length && line[pos] == ' ')
+				pos++;
+
+			sprintf(rest, "%s", line + pos);
+			m_subtitles[i]->SetString(rest, true);
+
+			if (i < 2)
+			{
+				split = true;
+				m_subtitles[i + 1]->SetString(upper, true);
+			}
+		}
+
+		m_subtitles[i]->Tick(dT);
+		m_subtitles[i]->Draw(appCamera->m_camera);
+
+		if (split)
+		{
+			i++;
+			m_subtitles[i]->Tick(dT);
+			m_subtitles[i]->Draw(appCamera->m_camera);
+		}
+	}
+
+	zSysFifoEnd();
 	zVid_Swap(!cinematic_first_frame, true); /* 0x17cf98 (release) */
-	zSysFifoEnd(); /* the end of zVid_Swap's movie path until SOCOM 2; its CCinematicState::Tick (0x4b24e0 (s2)) ends the FIFO before the swap */
-	sceGsSyncPath(0, 0);
 	cinematic_first_frame = false;
 	return false;
 }
 
 /* @socom-skeleton body UnInit__15CCinematicStateFv */
 /* release 0x17ccf0: deviating; DTV480P: scissor and offset back to 640 x 448 instead of the buffers; otherwise blankDisplay set; the player's pad buttons cleared (CSealCtrl::ClearPadButtons) and the sounds resumed; line tag 326 */
+/* s2_proto 0x4b21c0: deviating; the subtitles given back; the video only for a movie in the game, its size zVid's; _zfree, line 629 (was 326) */
 void CCinematicState::UnInit()
 {
 	/* 0x17d900: the motion data back from GS memory, the frame limit and buffers back
 	 * (ELF: display page 0, render the larger of the saved two), normal display mode,
 	 * intermittent mode on, no fade. 0x17ccf0 (release): in DTV480P the copy sprite's
-	 * scissor and offset go back to 640 x 448 (the buffers were not swapped); otherwise
+	 * scissor and offset go back (the buffers were not swapped); otherwise
 	 * zVid.blankDisplay is set as well. At the end the player's controller has its pad
 	 * buttons cleared and every sound instance resumes. */
 	CMPEG::Uninit();
-	_Display_Height = 448; /* CMPEG::Run set it back for the next movie until SOCOM 2 */
-	zSysFifoEnd();
-	zSysFifoDisable();
-	CVideo::ReadGsMemory(gsTexAddr, (unsigned __int128*)zBoneGetpBuffer_MotionRdr(), mpegWorkspaceSize);
-	CVideo::MaxFrameRate(m_savedFrameRate);
+	zdb::CVisual::AlphaEnable(false);
 
-	if (zVid.vidMode == ZVID_MODE_DTV480P)
+	for (int i = 0; i < 3; i++)
 	{
-		zVid_SetScissorRect(0, 0, 640, 448);
-		zVid_SetOffset(0, 0, 640, 448);
-	}
-	else
-	{
-		zVid.displayBuf = 0;
-		zVid.renderBuf = m_videoSave[1] < m_videoSave[0] ? m_videoSave[0] : m_videoSave[1];
-		zVid.blankDisplay = true;
+		if (m_subtitles[i] != NULL)
+		{
+			delete m_subtitles[i];
+			m_subtitles[i] = NULL;
+		}
 	}
 
-	zVid.mpegMode = ZVID_MPEG_NONE;
-	*GIF_MODE |= 4;
-	__asm__ volatile("sync.l");
+	reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[zdb::CTexManager::TexPhase[zdb::SUBTITLES][0]])->WipeChain();
+	subtitle_cues.clear();
+	FreeSubtitleCues(subtitle_cues);
+
+	if (m_in_game)
+	{
+#ifdef SOCOM_PORT
+		_Display_Height = 448; /* port: Init */
+#endif
+		zSysFifoEnd();
+		zSysFifoDisable();
+		CVideo::ReadGsMemory(gsTexAddr, (unsigned __int128*)zBoneGetpBuffer_MotionRdr(), mpegWorkspaceSize);
+		CVideo::MaxFrameRate(m_savedFrameRate);
+
+		if (m_interlace)
+		{
+			if (zVid.vidMode == ZVID_MODE_DTV480P)
+			{
+#ifdef SOCOM_PORT
+				zVid.renderHeight = m_savedRenderHeight; /* port: see Init */
+#endif
+				zVid_SetScissorRect(0, 0, zVid.renderWidth, zVid.renderHeight);
+				zVid_SetOffset(0, 0, zVid.renderWidth, zVid.renderHeight);
+			}
+			else
+			{
+				/* ELF quirk: the buffers were saved only at 448 lines */
+				if (m_savedRenderHeight != (s32)zVid.renderHeight)
+				{
+					zVid.displayBuf = 0;
+					zVid.renderBuf = m_videoSave[1] < m_videoSave[0] ? m_videoSave[0] : m_videoSave[1];
+					zVid.renderHeight = m_savedRenderHeight;
+				}
+
+				zVid.blankDisplay = true;
+			}
+		}
+		else
+		{
+			zVid.finalBilinear = m_savedBilinear != 0;
+		}
+
+		zVid.mpegMode = ZVID_MPEG_NONE;
+		*GIF_MODE |= 4;
+		__asm__ volatile("sync.l");
+	}
 
 	if (m_moviename)
-		_free(m_moviename, "st_core.cpp", 326); /* was 275 */
+		_zfree(m_moviename, "st_core.cpp", 629);
 
 	m_moviename = NULL;
 	CVideo::Fade(1.0f, 0, 0, 0);
@@ -313,6 +630,7 @@ void CCinematicState::UnInit()
 }
 
 /* @socom-skeleton stub OnPush__10CCoreStateFi */
+/* s2_proto 0x4b20d0: deviating; source unchanged; CPad's members */
 void CCoreState::OnPush(int)
 {
 	/* 0x17d8c0 (a state goes on top: the debrief): the frame finished, the GS idle, the
@@ -325,6 +643,7 @@ void CCoreState::OnPush(int)
 
 /* @socom-skeleton stub OnPop__10CCoreStateFi */
 /* release 0x17cbd0: deviating; a second zVid_Sync0 before the two frames without a swap */
+/* s2_proto 0x4b1fe0: deviating; source unchanged; every phase of TexPhase has three buffers */
 void CCoreState::OnPop(int index)
 {
 	/* 0x17d7f0 (the state above popped): the two HUD texture buffers reloaded, the falling
@@ -351,10 +670,10 @@ void CCoreState::OnPop(int index)
 
 /* @socom-skeleton body __ct__10CCoreStateFv */
 /* release 0x17cae0: deviating; the three new end-fade floats (+0xc0..+0xc8): 1 s, its inverse, 1 s left */
-CCoreState::CCoreState()
+/* s2_proto 0x4b1f20: deviating; the base takes the name; m_LoadThreadId -1 */
+CCoreState::CCoreState() : CGameState("CoreState")
 {
 	/* 0x17d730: the name through the inline SetName ("zgame.h", 84 at 0x17d788) */
-	SetName("CoreState");
 	m_loading = false;
 	m_loadstarted = false;
 	zMathUnitMatrix(objMtx1);
@@ -363,9 +682,11 @@ CCoreState::CCoreState()
 	m_endFadeTime = 1.0f; /* 0x17cb74 (release) */
 	m_endFadeScale = 1.0f / m_endFadeTime;
 	m_endFadeLeft = m_endFadeTime;
+	m_LoadThreadId = -1;
 }
 
 /* @socom-skeleton stub __dt__10CCoreStateFv */
+/* s2_proto 0x4b1e10: deviating; source unchanged; ~CGameState in line with _zfree, line 85 */
 CCoreState::~CCoreState()
 {
 	/* 0x17d670: nothing of its own (the HUD is released by auxUnload); the ELF inlines
@@ -375,6 +696,7 @@ CCoreState::~CCoreState()
 /* @socom-skeleton body Init__10CCoreStateFv */
 /* release 0x17c690: deviating; source unchanged; the same calls, CHUD now 0x14ea0 bytes (was 0x14960) */
 /* @socom-skeleton body Init__10CCoreStateFv */
+/* s2_proto 0x4b19e0: deviating; five tasks more: body_collide_tick, entity_preposttick, target_pretick and target_post_tick (SOCOM 1's ai_direg_tick and ai_post_tick, a little later), ai_posttick, appCamera_tick; the frame's clear turned off */
 bool CCoreState::Init()
 {
 	/* 0x17d2e0: the world's camera for the pipe and the visuals, the HUD, the scheduler
@@ -406,13 +728,14 @@ bool CCoreState::Init()
 	zTaskScheduler.AddTask("entity_tick", CEntity::TickAll, 4.6f, NULL);
 	zTaskScheduler.AddTask("body_collide_tick", CZSealBody::CollideAll, 4.6500001f /* 0x4094cccd */, NULL); /* SOCOM 2: new (0x4b1bac (s2)) */
 	zTaskScheduler.AddTask("entity_preposttick", CEntity::PrePostTickAll, 4.7f, NULL); /* SOCOM 2: new; the next one at 4.8 (was 4.7) */
-	zTaskScheduler.AddTask("ai_direg_tick", CSealCtrlAi::PrePostTick, 4.8f, NULL);
+	zTaskScheduler.AddTask("target_pretick", CSealCtrlAi::PrePostTick, 4.8000002f /* 0x4099999a */, NULL); /* SOCOM 1: "ai_direg_tick" */
 	zTaskScheduler.AddTask("entity_post_tick", CEntity::PostTickAll, 6.0f, NULL);
 	zTaskScheduler.AddTask("weapon_post_tick", CZWeapon::PostTick, 8.0f, NULL);
 	zTaskScheduler.AddTask("ai_route_planner", ai::TickPathPlanner, 10.5f, NULL);
-	zTaskScheduler.AddTask("ai_post_tick", CSealCtrlAi::PostTick, 10.6000004f /* 0x4129999a */, NULL);
+	zTaskScheduler.AddTask("target_post_tick", CSealCtrlAi::PostTick, 10.6000004f /* 0x4129999a */, NULL); /* SOCOM 1: "ai_post_tick" */
 	zTaskScheduler.AddTask("ai_posttick", SealAiPostTick, 10.6999999f /* 0x412b3333 */, NULL); /* SOCOM 2: new; the windows over the entity list, from the task before */
 	zTaskScheduler.AddTask("sound_post_tick", CSnd::PostTick, 11.0f, NULL);
+	zTaskScheduler.AddTask("appCamera_tick", CAppCamera::Tick, 12.0f, NULL); /* SOCOM 2: new; Tick called it itself */
 
 	appCamera->m_camera->GetLandmarkFarPlane(m_world);
 	m_world->m_child.reserve(m_world->m_child.size() + 300);
@@ -425,6 +748,7 @@ bool CCoreState::Init()
 
 	*GIF_MODE |= 4; /* IMT: intermittent PATH3 transfers */
 	zSysFifoEnd();
+	zVid.clearOnSwap = false; /* Tick sends the clear itself (zVid_KickFramePacket) */
 	CVideo::MaxFrameRate(CVideo::m_defaultFrameRate);
 	zVid_Sync0();
 #ifdef SOCOM_PORT
@@ -447,6 +771,7 @@ bool CCoreState::Init()
 /* @socom-skeleton body Tick__10CCoreStateFf */
 /* release 0x17c270: deviating; the single-player end fade (new members, the game frame held meanwhile, then the mission's new CMission::EndMission); no CBench stamps, no StatusLine, no GetAssetReport; blankDisplay cleared after a skipped swap; the flashes wait for the recogniser; the help pop-ups drawn (hudGetHudPopups()->Draw, Apps/FTS/hud) */
 /* @socom-skeleton body Tick__10CCoreStateFf */
+/* s2_proto 0x4b14f0: deviating; the camera is a task; the FIFO's end and the swap before the camera's update; the occlusion tests, ripples, iris and blur; the clear sent here; the HUD's phase HUDSET2 drawn, in the texture buffer that RenderWorld's answer names; CVisual::AlphaEnable for the two ztest packets; the HUD waits while the end fade runs */
 
 #ifdef SOCOM_PORT
 unsigned socom_port_core_frame; /* port: boot trace - game frames run (CSched_Manager::Tick names the tasks of the first two) */
@@ -456,12 +781,12 @@ bool CCoreState::Tick(f32 dT)
 {
 	/* 0x17ccd0: one game frame. Input, the voice recogniser and the HUD's pre-DI tick,
 	   then (unless recognising or paused) the task scheduler: units, AI, entities,
-	   weapons, the mission, DI and sound. Then the camera owner and the zoom, the VU
-	   camera matrices, the post-DI HUD tick, the DMA end and the buffer swap; the world
-	   render (the player's own body hidden in first person) and, with the HUD on, its
-	   2D phases between the texture-buffer signals. Each phase stamps a CBench time (not in
-	   the release, 0x17c270 (release): CBench is gone). */
-	static s32 oddeven = 0; /* oddeven$2781 / init$2782: guarded local static; holds RenderWorld's result */
+	   weapons, the mission, DI, sound and the camera owner. Then the zoom, the DMA end and the
+	   buffer swap, the occlusion tests on the depth of the frame just finished, the VU camera
+	   matrices, the post-DI HUD tick; the clear, the world render (the player's own body hidden in
+	   first person), the iris and the blur and, with the HUD on, its 2D phases between the
+	   texture-buffer signals. */
+	static s32 oddeven = 0; /* oddeven$2781; holds RenderWorld's result */
 	zdb::CCamera* camera = thePipe.m_camera;
 #ifdef SOCOM_PORT
 	socom_port_core_frame++;
@@ -512,13 +837,9 @@ bool CCoreState::Tick(f32 dT)
 	if (portTrace)
 		SOCOM_PORT_TRACE("CORE: frame %u tasks done", socom_port_core_frame);
 #endif
-	appCamera->Tick(dT);
-
-	if (OurGameName.m_game_name == nameFTS)
+	if (tick && OurGameName.m_game_name == nameFTS)
 		CameraZoom::Tick(dT);
 
-	camera->Update(zdb::ZCAM_NORMAL);
-	m_hud->PostDITick(dT);
 	zSysFifoEnd();
 
 	if (m_skip_swap > 0)
@@ -532,6 +853,14 @@ bool CCoreState::Tick(f32 dT)
 		zVid_Swap(true, true); /* 0x17c410 (release) */
 	}
 
+	theOcclusionTest.Tick();
+	camera->Update(zdb::ZCAM_NORMAL);
+	m_hud->PostDITick(dT);
+
+	if (tick && !m_hud->PauseGame())
+		zdb::CRippleFX::Tick(dT);
+
+	zVid_KickFramePacket(true);
 
 	zdb::CNode* node = appCamera->m_entity->GetNode();
 	bool active = false;
@@ -564,22 +893,34 @@ bool CCoreState::Tick(f32 dT)
 		node->SetActive(active);
 
 
+	if (tick && !m_hud->PauseGame())
+		thePipe.m_iris.Tick();
+
+	thePipe.RenderIris();
+	thePipe.RenderBlur();
+
 	if (gopt.doHud)
 	{
 		CHUD* hud = m_hud;
 
-		ftsGetPlayer(); /* the ELF discards the result */
-		zvid_KickPacket((unsigned long long*)zVid.ztest_off, 3, true, false); /* zVid_ZTestOff, gone with SOCOM 2: CVisual::AlphaEnable(true) stands here (0x4b14f0 (s2)) */
-		hud->Tick(dT);
+		if (tick)
+			hud->Tick(dT);
+
+		zdb::CVisual::AlphaEnable(true);
+
+		thePipe.m_assetHUD2 = reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[zdb::CTexManager::TexPhase[zdb::HUDSET2][oddeven]]);
+		thePipe.FIFO_Signal(thePipe.m_assetHUD2, NULL /* SOCOM 2: assetWait is gone; nothing reads the pointer */);
+		thePipe.FIFO_Signal(thePipe.m_assetHUD1);
+		hud->DrawPhase(zdb::HUDSET1, camera);
 
 		thePipe.m_assetHUDX = reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[zdb::CTexManager::TexPhase[zdb::HUDSETSMALL][0]]);
-		thePipe.FIFO_Signal(thePipe.m_assetHUDX, NULL /* SOCOM 2: assetWait is gone; nothing reads the pointer */);
-		thePipe.FIFO_Signal(thePipe.m_assetHUD1);
-		theHUD->DrawPhase(zdb::HUDSET1, camera);
+		thePipe.FIFO_Signal(thePipe.m_assetHUDX, NULL);
+		thePipe.FIFO_Signal(thePipe.m_assetHUD2);
+		hud->DrawPhase(zdb::HUDSET2, camera);
 
 		thePipe.FIFO_Signal(reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[zdb::CTexManager::TexPhase[zdb::WORLD][0]]), NULL);
 		thePipe.FIFO_Signal(thePipe.m_assetHUDX);
-		theHUD->DrawPhase(zdb::HUDSETSMALL, camera);
+		hud->DrawPhase(zdb::HUDSETSMALL, camera);
 
 		hud->m_mapcompass.Draw(camera);
 
@@ -589,7 +930,7 @@ bool CCoreState::Tick(f32 dT)
 		hud->m_FlashFXVector.Draw(camera);
 		hud->m_pausetest.Draw(camera); /* virtual in the ELF (vptr +12 of m_pausetest, slot 1) */
 		hudGetHudPopups()->Draw(camera); /* 0x17c5e0 (release): the help pop-ups (Apps/FTS/hud's 0x421550 (release); name: the user's decision (sheet 2 row 252)) */
-		zvid_KickPacket((unsigned long long*)zVid.ztest_on, 3, true, false); /* zVid_ZTestOn, gone too: CVisual::AlphaEnable(false) */
+		zdb::CVisual::AlphaEnable(false);
 	}
 	else
 	{
@@ -605,6 +946,7 @@ bool CCoreState::Tick(f32 dT)
 
 /* @socom-skeleton body UnInit__10CCoreStateFv */
 /* release 0x17c1f0: deviating; then a full fade and the altitude batch freed (CZSealBody::FreeAltitudeBatch) */
+/* s2_proto 0x4b1450: deviating; the frame rate and the fade first; the frame's clear on again */
 void CCoreState::UnInit()
 {
 	/* 0x17cc70 (the switch back to the menus): intermittent PATH3 off again, not loading,
@@ -612,13 +954,14 @@ void CCoreState::UnInit()
 	 * emptied and the frame rate unlimited */
 	*GIF_MODE &= ~4;
 	asm volatile("sync" ::: "memory");
+	CVideo::MaxFrameRate(-1);
+	CVideo::Fade(1.0f, 0, 0, 0); /* 0x17c250 (release) */
+	zVid.clearOnSwap = true;
 	m_loading = false;
 	m_loadstarted = false;
 	auxUnload();
 	CValve::Reset();
 	zTaskScheduler.ClearFreeList(true);
-	CVideo::MaxFrameRate(-1);
-	CVideo::Fade(1.0f, 0, 0, 0); /* 0x17c250 (release) */
 	/* 0x17c258 (release): then 0x2b1750 (release), zSeal's new static that frees the seals'
 	 * altitude batch (CZSealBody::FreeAltitudeBatch; name: the user's decision, row 164) */
 	CZSealBody::FreeAltitudeBatch();
@@ -627,7 +970,17 @@ void CCoreState::UnInit()
 #endif
 }
 
+/* s2_proto 0x4b2110: new; a line of the lobby's chat while a mission runs: into the HUD's messages. ELF quirk: it puts the sender and ": " together with the text and then shows the text alone */
+void CCoreState::OnChatMessage(const char* text, const char* sender, int, int, int, int, int)
+{
+	std::string line(sender != NULL ? sender : "");
+	line.append(": ");
+	line.append(text);
+	theMission.m_messenger.Add_Message(text, 1, false, 0, 0.0f);
+}
+
 /* @socom-skeleton stub LoadThreadEntry__FPv */
+/* s2_proto 0x4b13d0: deviating; the texture manager gets no name (was the mission's) */
 void LoadThreadEntry(void *)
 {
 	/* 0x17cbe0: the mission loader thread (CCoreState::Load): sky colour, GS texture
@@ -636,7 +989,7 @@ void LoadThreadEntry(void *)
 	theGame.m_coreState.skyColor[0] = 190;
 	theGame.m_coreState.skyColor[1] = 220;
 	theGame.m_coreState.skyColor[2] = 250;
-	zdb::CTexManager::m_texmanager.doSetupBuffers(GetDatabase());
+	zdb::CTexManager::m_texmanager.doSetupBuffers(NULL); /* SOCOM 2 gives no name, the function reads none */
 
 	if (!testLoad())
 		exit(0);
@@ -649,40 +1002,24 @@ void LoadThreadEntry(void *)
 }
 
 /* @socom-skeleton stub Load__10CCoreStateFb */
+/* s2_proto 0x4b11f0: deviating; the thread's part in StartLoadThread; the texture manager gets no name */
 void CCoreState::Load(bool threaded)
 {
-	/* 0x17ca90: load the mission, on a priority-6 thread over load_thread_stack (guard
-	 * bytes 250 at both ends, 234 in the 64 KB stack) or inline. The ELF's priority test
-	 * (movz) leaves 6 either way. */
+	/* 0x17ca90: load the mission, on a thread or inline */
 	m_loading = true;
 	m_loadstarted = true;
 	zsys_FullAllocAndFree();
 
 	if (threaded)
 	{
-		memset(load_thread_stack, 250, 0x800);
-		memset(load_thread_stack + 0x10800, 250, 0x800);
-		memset(load_thread_stack + 0x800, 234, 0x10000);
-
-		ThreadParam param;
-		param.entry = (void *)LoadThreadEntry;
-		param.stack = load_thread_stack + 0x800;
-		param.stackSize = 0x10000;
-		param.gpReg = &_gp;
-		param.initPriority = 6;
-		param.option = 0;
-		m_LoadThreadId = CreateThread(&param);
-
-		if (m_LoadThreadId != 0)
-			StartThread(m_LoadThreadId, this);
-
+		StartLoadThread();
 		return;
 	}
 
 	skyColor[0] = 190;
 	skyColor[1] = 220;
 	skyColor[2] = 250;
-	zdb::CTexManager::m_texmanager.doSetupBuffers(GetDatabase());
+	zdb::CTexManager::m_texmanager.doSetupBuffers(NULL); /* SOCOM 2 gives no name, the function reads none */
 
 	if (!testLoad())
 		exit(0);
@@ -691,6 +1028,40 @@ void CCoreState::Load(bool threaded)
 		theGame.m_MPexitState.LoadLibs();
 
 	m_loading = false;
+}
+
+/* s2_proto 0x4b12f0: new; from Load: the loader thread of priority 6, its stack from the heap (once, until FreeLoadThread) with guard bytes 250 at both ends and 234 in the 64 KB between */
+void CCoreState::StartLoadThread()
+{
+	if (load_thread_stack == NULL)
+		load_thread_stack = (unsigned char*)_memalign(16, 0x11000, "st_core.cpp", 1837);
+
+	memset(load_thread_stack, 250, 0x800);
+	memset(load_thread_stack + 0x10800, 250, 0x800);
+	memset(load_thread_stack + 0x800, 234, 0x10000);
+
+	ThreadParam param;
+	param.entry = (void *)LoadThreadEntry;
+	param.stack = load_thread_stack + 0x800;
+	param.stackSize = 0x10000;
+	param.gpReg = &_gp;
+	param.initPriority = 6;
+	param.option = 0;
+	m_LoadThreadId = CreateThread(&param);
+
+	if (m_LoadThreadId != 0)
+		StartThread(m_LoadThreadId, this);
+}
+
+/* s2_proto 0x4b12b0: new; the stack back, no thread (CLoadState::UnInit; the thread has ended itself) */
+void CCoreState::FreeLoadThread()
+{
+	m_LoadThreadId = -1;
+
+	if (load_thread_stack != NULL)
+		_zfree(load_thread_stack, "st_core.cpp", 1868);
+
+	load_thread_stack = NULL;
 }
 
 /* @socom-skeleton stub Unload__10CCoreStateFv */
@@ -703,6 +1074,7 @@ void CCoreState::Unload()
 }
 
 /* @socom-skeleton stub auxUnload__10CCoreStateFv */
+/* s2_proto 0x4b0f10: deviating; the six new tasks removed; the world forgotten before the texture buffers go */
 void CCoreState::auxUnload()
 {
 	/* 0x17c850: a network game in state 4 leaves the server first. The game frame's
@@ -720,10 +1092,12 @@ void CCoreState::auxUnload()
 	zTaskScheduler.RemoveTask("CAiEventTick", false);
 	zTaskScheduler.RemoveTask("UnitTick", false);
 	zTaskScheduler.RemoveTask("ai_pre_tick", false);
-	zTaskScheduler.RemoveTask("entity_pre_tick", false);
-	zTaskScheduler.RemoveTask("weapon_pre_tick", false);
 	zTaskScheduler.RemoveTask("ai_posttick", false); /* SOCOM 2: new */
-	zTaskScheduler.RemoveTask("ai_post_tick", false);
+	zTaskScheduler.RemoveTask("entity_pre_tick", false);
+	zTaskScheduler.RemoveTask("target_pretick", false); /* SOCOM 2: new, with the next one */
+	zTaskScheduler.RemoveTask("target_post_tick", false);
+	zTaskScheduler.RemoveTask("weapon_pre_tick", false);
+	zTaskScheduler.RemoveTask("ai_post_tick", false); /* no task has this name or the next any more */
 	zTaskScheduler.RemoveTask("ai_direg_tick", false);
 	zTaskScheduler.RemoveTask("entity_post_tick", false);
 	zTaskScheduler.RemoveTask("entity_tick", false);
@@ -733,6 +1107,7 @@ void CCoreState::auxUnload()
 	zTaskScheduler.RemoveTask("ai_route_planner", false);
 	zTaskScheduler.RemoveTask("sound_post_tick", false);
 	zTaskScheduler.RemoveTask("light_tick", false);
+	zTaskScheduler.RemoveTask("appCamera_tick", false); /* SOCOM 2: new */
 	CZMarkList* marks = CZWeapon::m_pMarklist;
 
 	if (CZWeapon::m_pProjectilelist != NULL)
@@ -744,6 +1119,7 @@ void CCoreState::auxUnload()
 	if (marks != NULL)
 		marks->UnInit();
 
+	m_world = NULL;
 	zdb::CTexManager::DestroyBuffers(zdb::CTexManager::m_texmanager, false);
 #ifdef SOCOM_PORT_HEAP_SHRINK_TEXLIST
 	/* port deviation (option SOCOM_PORT_HEAP_SHRINK_TEXLIST, off by default: port/CMakeLists.txt,
@@ -756,7 +1132,6 @@ void CCoreState::auxUnload()
 		static_cast<std::vector<zdb::CDynTexList*>&>(zdb::CTexManager::m_texmanager).swap(tight);
 	}
 #endif
-	m_world = NULL;
 	CameraZoom::AttachHud(NULL);
 	CHUD::ReleaseHUD(&m_hud);
 	ftsSetPlayer(NULL);
@@ -769,3 +1144,54 @@ void CCoreState::auxUnload()
 	SOCOM_PORT_TRACE("CORE: auxUnload done");
 #endif
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x4b24d0: new; library instance; std::vector<CSubtitleCue>::clear */
+/* s2_proto 0x4b3550: new; library instance; std::vector<CSubtitleCue>::end */
+/* s2_proto 0x4b3570: new; library instance; std::vector<CSubtitleCue>::begin */
+/* s2_proto 0x4b3580: new; library instance; std::vector<CSubtitleCue>::push_back */
+/* s2_proto 0x4b35b0: new; library instance; std::vector<CSubtitleCue>::reserve */
+/* s2_proto 0x5c77d0: new; the texture manager's record of phase 17 (72 bytes; zTexture), its number */
+/* s2_proto 0x5c77dc: new; the same record, the first of its buffers' numbers (HUDSET2 in the frame) */
+/* s2_proto 0x5c77e0: new; the same record, its next number */
+/* s2_proto 0x5c7818: new; the record of phase 18, its number (the movies' buffer) */
+/* s2_proto 0x558bc4: new; the seed of std::sort of the subtitles (library) */
+/* s2_proto 0x5fcdd0: new; the link of a destructor in the program's list (MultiplayerMsgStrings) */
+/* s2_proto 0x5fce00: new; the link of a destructor in the program's list (std::__nInit) */
+/* s2_proto 0x5fce10: new; the link of a destructor in the program's list (std::__wInit) */
+/* s2_proto 0x5fce20: new; the link of a destructor in the program's list (the subtitles' vector) */
+/* s2_proto: removed; strings of SOCOM 1's release that are at another address now or gone: 0x460780 "vector::reserve length error\n", 0x4607a0 "Memory allocation failure" */
+/* s2_proto: removed; objects of SOCOM 1's release: 0x48d2fc the guard of oddeven (SOCOM 2 sets it before each use); 0x4a1f08 @1649, 0x4a1f40, 0x4a1f50 the links of the destructors (0x5fcdd0 .. 0x5fce20 (s2)); 0x4a1f60 load_thread_stack */
+/* s2_proto: removed; 0x460780 of this unit, and of st_shutdown.cpp and st_reboot.cpp, whose release rows have no symbol: 0x455ce0, 0x48c680, 0x48c688, 0x48d1a0, 0x48d1a8 the argument arrays (0x5132c0, 0x5132d0, 0x5132e0 (s2)); strings at another address now or gone: 0x480198 "zgame.h", 0x4801a0 "cdrom0:\\NTGUI.ELF;1", 0x4801c0 "host0:./ntguihost.elf", 0x4801d8 "ShutdownState", 0x45cf20 "cdrom0:\\SCUS_971.34;1", 0x45cf40 "host0:./ftsd0.elf", 0x480478 "zgame.h", 0x480480 "cdrom0:\\SCUS_971.34;1", 0x4804a0 "host0:./ftsd0.elf", 0x4804b8 "RebootState" */
+/* s2_proto 0x4b3690: new; library instance; std::sort<CSubtitleCue*> */
+/* s2_proto 0x4b3e00: new; library instance; std::__vector_imp<CSubtitleCue,std::allocator<CSubtitleCue>,0>::insert */
+/* s2_proto 0x4b4250: new; library instance; std::__vector_imp<CSubtitleCue,std::allocator<CSubtitleCue>,0>::reserve */
+/* s2_proto 0x4b43d0: new; library instance; std::__vector_deleter<CSubtitleCue,std::allocator<CSubtitleCue>>::clear */
+/* s2_proto 0x4b43e0: new; library instance; std::__vector_deleter<CSubtitleCue,std::allocator<CSubtitleCue>>::~__vector_deleter */
+/* s2_proto 0x4b4450: new; library instance; std::__sort132<CSubtitleCue*> */
+/* s2_proto 0x4b4700: new; library instance; std::__selection_sort<CSubtitleCue*> */
+/* s2_proto 0x4b48c0: new; library instance; std::vector<CSubtitleCue>::~vector */
+/* s2_proto 0x5168c0: new; the string "vector::reserve length error\n" */
+/* s2_proto 0x545250: new; the empty string */
+/* s2_proto 0x5452b0: new; the string "ai_posttick" */
+/* s2_proto 0x5452e0: new; the string "target_post_tick" */
+/* s2_proto 0x545360: new; the string "body_collide_tick" */
+/* s2_proto 0x545380: new; the string "entity_preposttick" */
+/* s2_proto 0x545400: new; the string "appCamera_tick" */
+/* s2_proto 0x545440: new; the string ": " */
+/* s2_proto 0x545448: new; the string "%s" */
+/* s2_proto 0x545450: new; the string "SCALE" */
+/* s2_proto 0x545458: new; the string "POS" */
+/* s2_proto 0x545460: new; the string "COLOR" */
+/* s2_proto 0x545468: new; the string "SPACING" */
+/* s2_proto 0x545470: new; the string "WIDTH" */
+/* s2_proto 0x545478: new; the string "LEFT_JUSTIFIED" */
+/* s2_proto 0x545490: new; the string "CENTER_JUSTIFIED" */
+/* s2_proto 0x5454b0: new; the string "RIGHT_JUSTIFIED" */
+/* s2_proto 0x5454c0: new; the string "FILENAME" */
+/* s2_proto 0x5454d0: new; the string "SUBTITLES" */
+/* s2_proto 0x5454e0: new; the string "AT" */
+/* s2_proto 0x5454e8: new; the string "PRINT" */
+/* s2_proto 0x545520: new; the string "vector::reserve length error\n" */
+/* s2_proto 0x545540: new; the string "vector::insert length error\n" */
+/* s2_proto 0x545560: new; the string "Memory allocation failure" */

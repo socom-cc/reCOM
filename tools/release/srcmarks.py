@@ -1166,6 +1166,12 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
                     notes.append(f"{symbol}: removed; src/ writes no such member, the compiler makes it: its uses are not checked")
                     counts["without source"] += 1
                     continue
+                again = back_again(tree, row)
+                if again:
+                    notes.append(f"{symbol}: removed; a later lane's build has it again ({again}, under its new mark): "
+                                 "its uses are not checked")
+                    counts["without source"] += 1
+                    continue
                 same_name = new_of_that_name(tree, row)
                 if same_name:
                     notes.append(f"{symbol}: removed; a new function has its name ({same_name}, under its new mark): "

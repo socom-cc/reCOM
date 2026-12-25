@@ -512,10 +512,6 @@ public:
 	CSpectatorCamList m_spectator_cams; /* +0xd80 (s2) */
 	s32 m_unused_stats[13];        /* +0xd8c (s2), new: the constructor clears them, nothing reads them: as many words as m_career_stats. guess: the name */
 	CSPCareerStats m_career_stats; /* +0xdc0 (s2), new */
-
-	/* interim (Apps/FTS): mpconfig.rdr is not in SOCOM 2 (nor this member); CLoadState::Init (st_load.cpp) still
-	 * parses the network game's config from it. release: new member; name: the user's decision, row M104 */
-	CRdrFile* m_mpconfigRdr;
 	/* @socom-skeleton decl 8CMission */
 public:
 	virtual ~CMission();

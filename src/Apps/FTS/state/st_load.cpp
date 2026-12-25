@@ -51,13 +51,17 @@
 #include "gamez/zNetwork/znet.h" /* theNetwork */
 #include "gamez/zSound/zsnd.h" /* CSnd::UnloadAllSounds */
 #include "gamez/zSystem/zsys.h" /* zSys, zSysSleep, zSysFifoEnd */
+#include "gamez/zTwoD/ztwod.h" /* C2DString::GetLocale */
+#include "gamez/zUtil/util_localization.h" /* CLocale */
 #include "gamez/zVideo/zvid.h" /* zVid_Swap, zVid_Sync0 */
 #include <eekernel.h> /* InitThread */
 #include <libgraph.h> /* sceGsSyncPath */
 #include <stdio.h> /* sprintf */
-#include <stdlib.h> /* rand */
 #include <string.h> /* strncpy, strcmp */
-#include <strings.h> /* strcasecmp */
+#ifdef SOCOM_PORT
+#include <malloc.h> /* __malloc_lock (CLoadState::Tick) */
+#include <reent.h>
+#endif
 
 int recoInit(); /* reco.cpp (0x336d90) */
 char* GetDatabase(); /* zanim_menu.cpp (0x1d6770) */
@@ -71,7 +75,7 @@ class CTextureRelocMgr;
 /* @socom-skeleton end forward */
 
 /* @socom-skeleton stub gAllowGhosts */
-unsigned char gAllowGhosts = 1;
+/* s2_proto: removed; 0x48d00c (release); nothing allows or forbids the ghosts any more: a late joiner joins as soon as he has loaded (0x4b9760 (s2)) */
 
 #ifndef SOCOM_PORT /* port: MSL <iostream> per-unit init objects; libstdc++ has no std::__msl_ios_base_* */
 /* @socom-skeleton stub __msl_ios_base_ninit__3std */
@@ -95,6 +99,12 @@ char * CLoadMenu::GetReaderFileName() /* 0x37fdd0 returns the literal at 0x460a2
 	return (char *)"dlgLoad.rdr";
 }
 
+/* s2_proto 0x4b9e20: new; no on-screen keyboard in this menu */
+bool CLoadMenu::AllowSkbInput()
+{
+	return false;
+}
+
 /* @socom-skeleton stub PrepControls__9CLoadMenuFPQ23zdb16CTextureRelocMgr */
 /* release: removed; slot +0x14 of the CLoadMenu table holds CGameMenu's PrepControls: the five loading bitmaps and the three multiplayer lines are gone, with their names 0x460920, 0x460950, 0x460970, 0x460990, 0x4609b0 and the "XXX" 0x4609d8 */
 
@@ -102,12 +112,11 @@ char * CLoadMenu::GetReaderFileName() /* 0x37fdd0 returns the literal at 0x460a2
 /* release: removed; slot +0xc holds CGameMenu's MyTick (no glow pulse) */
 
 /* @socom-skeleton stub __ct__10CLoadStateFv */
-CLoadState::CLoadState()
+/* s2_proto 0x4b9d90: deviating; no e3config; the name through _zfree and _zstrdup (zgame.h) */
+CLoadState::CLoadState() : CGameState("LoadState")
 {
 	/* 0x37f8a0 */
-	SetName("LoadState");
 	m_menu = NULL;
-	m_e3config = NULL;
 #ifndef SOCOM_PORT
 	InitThread();
 #endif
@@ -117,30 +126,26 @@ CLoadState::CLoadState()
 
 /* @socom-skeleton stub __dt__10CLoadStateFv */
 /* release 0x39b990: deviating; source unchanged; the load menu's table at +0x88c (was +0x884) */
+/* s2_proto 0x4b9cb0: deviating; the load menu alone (no e3config any more) */
 CLoadState::~CLoadState()
 {
-	/* 0x37f7b0: the load menu (virtual deleting dtor) and the e3config table */
+	/* 0x37f7b0: the load menu (virtual deleting dtor) */
 	if (m_menu != NULL)
 		delete m_menu;
 
 	m_menu = NULL;
-
-	if (m_e3config != NULL)
-		delete m_e3config;
-
-	m_e3config = NULL;
 }
 
 /* @socom-skeleton body Init__10CLoadStateFv */
 /* release 0x39b750: deviating; the load menu a bare CGameMenu; a network game updates the local persona unless joining late and clears the remote guy list (zFTS's ClearRemoteGuyList); the config parsed from the mission's mpconfig.rdr (no e3config.rdr, @3542 0x4608f0 removed); a network client whose database differs from the mission's aborts to dlgNetError.rdr */
+/* s2_proto 0x4b99f0: deviating; the loading screen's texts of the set language while the menu is made; the radio's channel and the voice set back, the round's characters unknown again (m_was_client); no config of the network game (mpconfig.rdr) and no recoInit */
 bool CLoadState::Init()
 {
 	/* 0x37f550: hold the mission's loading-screen library, build the load screen
-	 * (dlgLoad.rdr with run/ldzanim.zar) and read e3config.rdr. A network game takes the
+	 * (dlgLoad.rdr with run/ldzanim.zar). A network game takes the
 	 * net error handler, drops the bomb and resets its round flags (not ready); a late
-	 * joining client goes to the game's loading state. 0x39b750 (release): the config is
-	 * CMission's mpconfig.rdr reader (theMission +0x5c0 (release), m_mpconfigRdr, read by
-	 * CMission::Init 0x1fb88c (release) and never freed). A networked game whose mission database is not the
+	 * joining client goes to the game's loading state. SOCOM 2: the config is gone, the menus'
+	 * valves have its numbers. A networked game whose mission database is not the
 	 * selected one ends in dlgNetError.rdr (AbortLoad inline). */
 	m_abort = false;
 	theGame.m_maxtick = 0.0f;
@@ -154,7 +159,10 @@ bool CLoadState::Init()
 
 	m_menu = new CLoadMenu();
 	CZAnimZAR* zar = ZAnim.OpenZAR("run/ldzanim.zar");
+	/* 0x4b9ac8 (s2): the texts, run/locale/<language>/UILdLOC.zar. SOCOM 1's data has none: nothing is loaded */
+	C2DString::GetLocale()->Load("UILd", CLocale::Init());
 	m_menu->Init(NULL, zar);
+	C2DString::GetLocale()->Unload("UILd");
 
 	if (zar != NULL)
 		ZAnim.CloseZAR(zar);
@@ -175,24 +183,36 @@ bool CLoadState::Init()
 		net->MyMinorGameState(CZNetGame::MP_MINOR_NOTREADY);
 
 		if (!net->m_late_joiner) /* 0x39b868 (release) */
+		{
 			CZPersonaState::UpdateLocalPersona();
+			CZPersonaState::SetRadioChannel(0);
+
+			if (theVoice != NULL) /* port: the ELF does not test */
+			{
+				theVoice->SetPushed(false);
+				theVoice->ResetChannels();
+			}
+		}
+		else
+		{
+			CZPersonaState::SetRadioChannel(3);
+		}
+
+		if (!CZPersonaState::IsSpectator() && theVoice != NULL) /* port: as above */
+			theVoice->DisableVoiceFont(false);
 
 		net->m_am_a_ghost = false;
 		net->m_ghost_ok = false;
+		net->m_was_client = false; /* 0x4b9bec (s2): CMission::LoadVehicles, on the loader thread, sets it again */
+		CZSealState::ClearRemoteGuyList(); /* 0x39b880 (release): zFTS's 0x206dd0 (release; name: the user's decision, row 61) */
 		CZTurretState::ClearPendingTurrets(); /* 0x4b9bf0 (s2) */
 		ClearPendingActionAnims(); /* 0x4b9bf8 (s2) */
-		CZSealState::ClearRemoteGuyList(); /* 0x39b880 (release): zFTS's 0x206dd0 (release; name: the user's decision, row 61) */
-	}
-
-	if (CRdrFile* config = theMission.m_mpconfigRdr) /* 0x39b888 (release): CMission::Init's reader, not freed here */
-	{
-		m_e3config = new CE3Config();
-		m_e3config->Parse(config);
 	}
 
 	if (theNetwork.m_bNetwork && !theNetwork.m_bSessionMaster && theMission.m_pNetGame->m_late_joiner)
 		theMission.m_pNetGame->MPMajorGameState(CZNetGame::MP_MAJOR_LOADING);
 
+	/* interim (Apps/FTS/game: recoInit2, 0x4f8700 (s2)): SOCOM 2 has no recoInit; our recoInit2 still asks for its request */
 	if (!theNetwork.m_bNetwork)
 		recoInit();
 
@@ -209,14 +229,14 @@ bool CLoadState::Init()
 
 /* @socom-skeleton body Tick__10CLoadStateFf */
 /* release 0x39ae80: deviating; no load-screen bitmaps and no multiplayer text lines (@3468 0x460880, @3469 0x460888, @3470 0x460890 removed); the host sets only the clock's game time (the release's clock has no saved copy); SetE3RoundCount(0) at the start; a late joiner sent back to the menus aborts to dlgNetError.rdr (its return to the lobby gone: @3473 0x4608c0 "dlgGameLobby.rdr" removed), a failed ghost join to dlgNetAbandoned.rdr; a former late joiner aborts when the game is over or back in the menus */
+/* s2_proto 0x4b9230: deviating; the host takes the type of the game from the mission list and time and rounds from the menus' valves (300 s and 9 rounds without any), was mpconfig.rdr; the seals only once the game's object is there, then the turrets that waited; a late joiner joins as soon as he has loaded (no gate of an hour, no m_ghost_ok) and is a ghost unless he watches; the loader thread stands still, VU0 saved, while the menu is ticked and drawn */
 bool CLoadState::Tick(float dT)
 {
 	/* 0x37e940: start CCoreState::Load (its thread) once, fade the load screen in, and when
 	 * the loader thread has finished fade it out over half a second and switch to the core
 	 * state. Each frame draws the load menu's 2D, then sleeps a thirtieth of a second while
 	 * loading so the loader runs. A network game shows the client count; the host takes
-	 * the mission's game type, time and rounds from e3config.rdr and starts loading at
-	 * once, a client waits for the loading state; after the load the seals are made, the
+	 * the mission's game type, time and rounds and starts loading at once, a client waits for the loading state; after the load the seals are made, the
 	 * start flag waits for every persona, and a late joiner joins (or becomes a ghost, or
 	 * goes back to the lobby / the net error dialog). The fade-out waits for m_bdown.
 	 * 0x39ae80 (release): the load screen is the design's alone (no bitmaps, no client count
@@ -246,19 +266,17 @@ bool CLoadState::Tick(float dT)
 		{
 			if (theNetwork.m_bSessionMaster)
 			{
-				CSaferStr key;
-				key = database;
-				net->m_game_type = m_e3config->m_mission_players[key].m_game_type;
-				key = database;
-				s32 seconds = m_e3config->m_mission_players[key].m_game_time;
-				/* 0x39aff8 (release): one store, to the clock's first word (net +0xb4 (release),
-				 * where SetMpStatUiVars' clock calls point): m_max_game_time. The release's
-				 * CNetClock has no m_save_max_game_time (GetTimeInRoundSec reads +8, was +0xc;
-				 * GetTimeInGameSec +0x10, was +0x14), so neither its test nor its store is left */
-				net->m_clock.m_max_game_time = seconds * 1000;
-				key = database;
-				net->m_max_round_count = m_e3config->m_mission_players[key].m_round_count;
-				net->m_pMaxRoundCountValve->Set(net->m_max_round_count); /* SOCOM 2: the game's object takes it from the valve (CZGameState::UpdateLocalGame) */
+				net->m_game_type = (MP_GAME_TYPE)theMissionList.GetType(database);
+				net->SetRespawnValve(net->m_pAllowRespawnValve->m_value != 0);
+
+				if (net->m_pMaxRoundTimeValve->m_value == 0)
+					net->m_pMaxRoundTimeValve->Set(300);
+
+				net->m_clock.m_max_game_time = net->m_pMaxRoundTimeValve->m_value * 1000; /* 0x4b938c (s2) */
+
+				if (net->m_pMaxRoundCountValve->m_value == 0)
+					net->m_pMaxRoundCountValve->Set(9);
+
 				net->MPMajorGameState(CZNetGame::MP_MAJOR_LOADING);
 				net->ResetScores();
 				CZGameState::UpdateLocalGame(net);
@@ -266,17 +284,11 @@ bool CLoadState::Tick(float dT)
 
 			if (net->m_mp_major_game_state == CZNetGame::MP_MAJOR_LOADING)
 			{
-				if (m_e3config != NULL)
+				/* none chosen: empty since CZNetwork's constructor no longer writes "0" (0x54f0a0 (s2)); CMission::Close still does */
+				if (net->m_charType[0] == '\0' || strcmp(net->m_charType, "0") == 0)
 				{
-					CZNetGame *game = theMission.m_pNetGame;
-					game->OnSealTeam(); /* the ELF discards this first result */
-
-					/* none chosen: empty since CZNetwork's constructor no longer writes "0" (0x54f0a0 (s2)); CMission::Close still does */
-					if (game->m_charType[0] == '\0' || strcmp(game->m_charType, "0") == 0)
-					{
-						strncpy(game->m_charType, GetCustomCharTypeName(game->OnSealTeam() ? 0 : 4), 31);
-						game->m_charType[30] = '\0';
-					}
+					strncpy(net->m_charType, GetCustomCharTypeName(net->OnSealTeam() ? 0 : 4), 31);
+					net->m_charType[30] = '\0';
 				}
 
 				theGame.m_coreState.Load(true);
@@ -334,58 +346,35 @@ bool CLoadState::Tick(float dT)
 				CZGameState::UpdateLocalGame(net);
 			}
 		}
-		else if (!net->m_late_joiner)
+		else if (!net->m_late_joiner && net->m_game_object_index >= 0)
 		{
 			ftsNetworkSealInit();
 			CZSealState::UnloadRemoteGuyList();
 			CZTurretState::ProcessPendingTurrets(); /* 0x4b9690 (s2) */
+
+			if (net->m_was_late_joiner)
+				net->m_bdown = true; /* 0x4b9698 (s2) */
 		}
 
-		if (net->m_mp_minor_game_state != CZNetGame::MP_MINOR_READY)
+		if (net->m_mp_minor_game_state != CZNetGame::MP_MINOR_READY && net->m_game_object_index >= 0)
 		{
 			net->MyMajorGameState(CZNetGame::MP_MAJOR_LOADING);
 			net->MyMinorGameState(CZNetGame::MP_MINOR_READY);
-
-			if (net->m_late_joiner)
-			{
-				net->m_ready_to_play = true;
-				net->m_ghost_ok = true;
-				net->m_gate_clock = theNetwork.zNetGetLocalTime() + 3600000;
-			}
-			else
-			{
-				CZPersonaState::UpdateLocalPersona();
-			}
+			CZPersonaState::UpdateLocalPersona();
 		}
 
-		if (theMission.m_pNetGame->m_net_start_flag == MP_NET_READY::NET_READY_PLAY
+		if (net->m_net_start_flag == MP_NET_READY::NET_READY_PLAY
 			|| (!net->m_late_joiner && net->m_mp_major_game_state == CZNetGame::MP_MAJOR_INPLAY))
 		{
 			net->m_bdown = true;
-
-			if (theMission.m_pNetGame->m_late_joiner)
-			{
-				net->LateJoiner(false);
-				net->m_was_late_joiner = true;
-
-				if (DMEJoinGameServer())
-					ftsNetworkGameInit();
-				else
-					AbortLoad("dlgNetError.rdr");
-			}
 		}
-		else if ((theMission.m_pNetGame->m_net_start_flag == MP_NET_READY::NET_READY_MENUS || theLobby.GetDMEJoinedCount() == 0)
-			&& net->m_late_joiner)
+		else if (net->m_net_start_flag == MP_NET_READY::NET_READY_MENUS && net->m_late_joiner)
 		{
 			net->LateJoiner(false);
 			AbortLoad("dlgNetError.rdr"); /* 0x39b40c (release): no join, no dlgGameLobby.rdr */
 		}
 
-		if (net->m_late_joiner && net->m_gate_clock < theNetwork.zNetGetLocalTime()
-			&& net->m_mp_minor_game_state == CZNetGame::MP_MINOR_READY)
-			AbortLoad("dlgNetError.rdr");
-
-		if (gAllowGhosts && net->m_late_joiner && net->m_ghost_ok)
+		if (net->m_late_joiner)
 		{
 			net->LateJoiner(false);
 			net->m_was_late_joiner = true;
@@ -393,7 +382,9 @@ bool CLoadState::Tick(float dT)
 			if (DMEJoinGameServer())
 			{
 				ftsNetworkGameInit();
-				net->m_am_a_ghost = true;
+
+				if (!CZPersonaState::IsSpectator())
+					net->m_am_a_ghost = true;
 			}
 			else
 			{
@@ -411,11 +402,6 @@ bool CLoadState::Tick(float dT)
 			else if (net->m_mp_major_game_state == CZNetGame::MP_MAJOR_GAMEOVER || net->m_mp_major_game_state == CZNetGame::MP_MAJOR_MENUS)
 			{
 				AbortLoad("dlgNetError.rdr"); /* 0x39b510 (release) */
-				net->m_was_late_joiner = false;
-			}
-			else
-			{
-				net->m_bdown = true;
 				net->m_was_late_joiner = false;
 			}
 		}
@@ -441,8 +427,32 @@ bool CLoadState::Tick(float dT)
 		m_menu->_bmpFade.SetTrans(128.0f * (1.0f - t));
 	}
 
+	/* 0x4b9910 (s2): the loader thread stands still, and what it has in VU0 is kept, while the menu is ticked and drawn */
+	s32 loader = theGame.m_coreState.m_LoadThreadId;
+
+	if (loader != -1)
+	{
+#ifdef SOCOM_PORT
+		/* port: newlib's malloc takes a semaphore, which the MSL's does not: a loader stopped inside it would hold the
+		 * menu's malloc for ever. With the lock in our hands it is not inside */
+		__malloc_lock(_REENT);
+		SuspendThread(loader);
+		__malloc_unlock(_REENT);
+#else
+		SuspendThread(loader);
+#endif
+		zSysVu0Save(0);
+	}
+
 	m_menu->Tick(dT);
 	m_menu->Draw2dOnly();
+
+	if (theGame.m_coreState.m_LoadThreadId != -1)
+	{
+		zSysVu0Restore(0);
+		ResumeThread(theGame.m_coreState.m_LoadThreadId);
+	}
+
 	zSysFifoEnd();
 	zVid_Swap(true, true); /* the release's arguments (0x39b668 (release)) */
 
@@ -454,6 +464,7 @@ bool CLoadState::Tick(float dT)
 
 /* port: stub __dt__9CLoadMenuFv (no owner in the render) */
 /* release 0x39ae20: deviating; no bitmaps or strings left to destroy: only ~CGameMenu */
+/* s2_proto 0x4b91d0: deviating; compiler only; CGameMenu's table at +0x8f4 */
 CLoadMenu::~CLoadMenu()
 {
 	/* 0x37e6e0: nothing of its own; the three strings and the five bitmaps (each detaching
@@ -463,6 +474,7 @@ CLoadMenu::~CLoadMenu()
 
 /* @socom-skeleton body UnInit__10CLoadStateFv */
 /* release 0x39ace0: deviating; source unchanged; the load menu's deleting destructor through CGameMenu's table at +0x88c (was +0x884) */
+/* s2_proto 0x4b9120: deviating; no e3config; the loader thread's stack given back (CCoreState::FreeLoadThread) */
 void CLoadState::UnInit()
 {
 	/* 0x37e5a0 */
@@ -473,11 +485,6 @@ void CLoadState::UnInit()
 		delete m_menu;
 
 	m_menu = NULL;
-
-	if (m_e3config != NULL)
-		delete m_e3config;
-
-	m_e3config = NULL;
 	zdb::CAssetMgr::ReleaseLibRef(g_pMissionLoadingLib);
 	g_pMissionLoadingLib = NULL;
 	zdb::EmptyAssetRecycleBin();
@@ -485,9 +492,12 @@ void CLoadState::UnInit()
 
 	if (m_abort && !theGame.m_coreState.m_loading)
 		theGame.m_coreState.Unload();
+
+	theGame.m_coreState.FreeLoadThread(); /* 0x4b91b0 (s2) */
 }
 
 /* @socom-skeleton stub AbortLoad__10CLoadStateFPCc */
+/* s2_proto 0x4b90e0: deviating; compiler only; the menu state's m_DefaultMenu further on */
 void CLoadState::AbortLoad(const char *menu)
 {
 	/* 0x37e560 (UIAbortLoad, CMission::_RecoverFromNetError): the menus to come back to,
@@ -497,76 +507,14 @@ void CLoadState::AbortLoad(const char *menu)
 }
 
 /* @socom-skeleton stub Parse__9CE3ConfigFP5_zrdr */
-void CE3Config::Parse(_zrdr *reader)
-{
-	/* 0x37e080: each entry of e3config.rdr is a mission name (its first element, a string)
-	 * and its players; a named one is parsed into a new record (game type deathmatch until
-	 * the reader says otherwise) and inserted by name (an existing name is kept) */
-	for (u32 i = 0; i < reader->GetArraySize(); i++)
-	{
-		_zrdr *entry = reader->Get(i);
-		_zrdr *first = entry->Get(0);
-		const char *name = first->type == ZRDR_STRING ? first->string : NULL; /* not NULL-tested: an entry that is no list reads the type at address 0 (0x37e130) */
-		CSaferStr key;
-		key = name;
-
-		if (key.size() != 0)
-		{
-			CE3MissionPlayers players;
-			players.Parse(entry);
-			m_mission_players.insert(std::pair<CSaferStr, CE3MissionPlayers>(key, players));
-		}
-	}
-}
+/* s2_proto: removed; e3config.rdr (the release: mpconfig.rdr) gave each mission's kind of game, time and rounds: the first is
+ * in the mission list now (CMissionList::GetType), the others in the valves mp_max_round_time and mp_max_rounds */
 
 /* @socom-skeleton stub Parse__17CE3MissionPlayersFP5_zrdr */
-void CE3MissionPlayers::Parse(_zrdr *reader)
-{
-	/* 0x37dbf0: the game time and round count (0 when missing), the game type by name, and
-	 * the seals' (slots 0-7) and terrorists' (8-15) player types and names. ELF quirks kept:
-	 * "random" stores the low byte of rand() * 7 (not rand() % 7), an unknown type name keeps
-	 * the old type, and the player lists are not bounded by the 8 slots. */
-	m_round_count = 0;
-	m_game_time = 0;
-	zrdr_findint(reader, "game_time", &m_game_time, 1);
-	zrdr_findint(reader, "round_count", &m_round_count, 1);
+/* s2_proto: removed; as CE3Config::Parse. The players' types and names it read were used by nothing */
 
-	if (const char *type = zrdr_findstring(reader, "mp_game_type"))
-	{
-		if (strcasecmp(type, "defuse") == 0)
-			m_game_type = MP_GAME_TYPE::MP_GAME_DEFUSE;
-		else if (strcasecmp(type, "demolition") == 0)
-			m_game_type = MP_GAME_TYPE::MP_GAME_DEMOLITION;
-		else if (strcasecmp(type, "escort") == 0)
-			m_game_type = MP_GAME_TYPE::MP_GAME_ESCORT;
-		else if (strcasecmp(type, "extract") == 0)
-			m_game_type = MP_GAME_TYPE::MP_GAME_EXTRACT;
-		else if (strcasecmp(type, "jailbreak") == 0)
-			m_game_type = MP_GAME_TYPE::MP_GAME_JAILBREAK;
-		else if (strcasecmp(type, "deathmatch") == 0)
-			m_game_type = MP_GAME_TYPE::MP_GAME_DEATHMATCH;
-		else if (strcasecmp(type, "footbomb") == 0)
-			m_game_type = MP_GAME_TYPE::MP_GAME_FOOTBOMB;
-		else if (strcasecmp(type, "random") == 0)
-			m_game_type = (MP_GAME_TYPE)(u8)(rand() * 7);
-	}
-
-	static const char *const teams[2] = { "seals", "terrorists" };
-
-	for (s32 team = 0; team < 2; team++)
-	{
-		_zrdr *side = zrdr_findtag(reader, teams[team]);
-		_zrdr *players = side != NULL ? zrdr_findtag(side, "players") : NULL;
-
-		if (players == NULL)
-			continue;
-
-		for (u32 i = 0; i < players->GetArraySize(); i++)
-		{
-			_zrdr *player = players->Get(i);
-			u32 slot = team * 8 + i;
-			m_type[slot] = zrdr_findstring(player, "type");
-			m_name[slot] = zrdr_findstring(player, "name");
-		}
-	}
-}
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x556a60: deviating; the table of CLoadMenu: CGameMenu's new functions */
+/* s2_proto 0x5fcfa8: new; the link of MultiplayerMsgStrings' destructor in the program's list */
+/* s2_proto: removed; strings of SOCOM 1's release that went with CE3Config, or are at another address now: 0x4774e0 "game_time", 0x4774f0 "round_count", 0x477500 "mp_game_type", 0x477510 "defuse", 0x477518 "demolition", 0x477528 "escort", 0x477530 "extract", 0x477538 "jailbreak", 0x477548 "deathmatch", 0x477558 "footbomb", 0x477568 "random", 0x477570 "seals", 0x477578 "players", 0x477580 "type", 0x477588 "name", 0x477590 "terrorists", 0x4775a0 "0", 0x477660 "Memory allocation failure", 0x477680 "tree::insert length error\n" */
+/* s2_proto: removed; objects of SOCOM 1's release: 0x48d010 and 0x48d014 values of CE3Config's parser; 0x5731d8 the link of a destructor (0x5fcfa8 (s2)) */

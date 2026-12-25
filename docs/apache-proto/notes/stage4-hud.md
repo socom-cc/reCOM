@@ -37,8 +37,7 @@ Every step stands in the source as `interim (part N)` at the place where the tar
 - `CZPauseTest::ReInit` in `ReInit_Init`; the mark of `~CZPauseTest` (0x4c6720) in `hud.h`. `hudTickScorePopup(pad, menustate, dT)` (0x4bc200; 0x4eb680 uses all three).
 
 **Apps/FTS/state** (`st_core.cpp`)
-- The HUD has three draw phases in SOCOM 2 (0x4b1814, 0x4b1870, 0x4b18bc), each with a texture buffer of its own; our state draws two. The elements of phase 1 are therefore put into the first or the last (`HUD_PHASE_MIDDLE` in
-  `hud_main.cpp`). When the state draws three, that constant becomes 1.
+- Done: the state draws the three phases (0x4b1814, 0x4b1870, 0x4b18bc). The elements of the middle one go into it when the data has a library for its texture buffer, SOCOM 1's data has none: `hud_middle_phase` in `hud_main.cpp`.
 - It still calls `m_mapcompass.Draw`, which is empty.
 
 # Part 1

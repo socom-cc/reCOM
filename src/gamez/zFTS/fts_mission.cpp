@@ -1255,7 +1255,6 @@ CMission::CMission() : CSaveModule("CMission", theMemCard.m_game)
 	m_smallmessagesRdr = NULL;
 	m_motionRdr = NULL;
 	m_mpegSubtitlesRdr = NULL;
-	m_mpconfigRdr = NULL; /* interim (Apps/FTS): not a member any more */
 	m_seefarther_binocs = 200.0f;
 	m_seefarther_weapzoom = 300.0f;
 	m_DelayEndMission = 0;
@@ -1347,8 +1346,7 @@ bool CMission::Init()
 	m_motionRdr = zrdr_read("motion.rdr", NULL, 0);
 	m_mpegSubtitlesRdr = zrdr_read("mpeg_subtitles.rdr", NULL, 0);
 	/* release 0x466068: new; the string "mpconfig.rdr": the network game's config, kept for
-	 * CLoadState::Init (0x1fb88c (release)) */
-	m_mpconfigRdr = zrdr_read("mpconfig.rdr", NULL, 0); /* interim (Apps/FTS: st_load.cpp): SOCOM 2 does not read it */
+	 * CLoadState::Init (0x1fb88c (release)). SOCOM 2 does not read it any more */
 
 	/* SOCOM 2 (0x226454 (s2)): the mission list zAnim's menus show; SOCOM 1 does not know the file */
 	CRdrFile* missions = zrdr_read("missionlist.rdr", NULL, 4);
@@ -3779,11 +3777,6 @@ void CZNetGame::MasterStartGame()
 	m_pGameOverValve = CValve::Create("mp_game_over", 0, VALVE_TYPE::VTYPE_PERM);
 	m_pGameOverValve->Set(0);
 
-	/* interim (Apps/FTS: CLoadState::Tick, 0x4b9230 (s2), gives the valves 9 rounds and 300 s when no menu has): a valve
-	 * of 0 takes SOCOM 1's number of rounds, and below its six minutes */
-	if (m_pMaxRoundCountValve->m_value == 0)
-		m_pMaxRoundCountValve->Set(m_max_round_count);
-
 	m_pHalfRoundCountValve->Set((m_pMaxRoundCountValve->m_value + 1) >> 1);
 	m_HostagesKilledBySealsValve = CValve::Create("mp_hostages_by_seals", 0, VALVE_TYPE::VTYPE_PERM);
 	m_HostagesKilledBySealsValve->Set(0);
@@ -3811,9 +3804,6 @@ void CZNetGame::MasterStartGame()
 	m_clock.m_clock_running = true;
 	/* 0x21fc38 (s2): the valve's seconds as milliseconds (was: six minutes, always) */
 	m_clock.m_max_game_time = (u32)((f32)m_pMaxRoundTimeValve->m_value * 1000.0f);
-
-	if (m_pMaxRoundTimeValve->m_value == 0) /* interim, as above */
-		m_clock.m_max_game_time = 360000;
 
 	if (IsBombGame() && theNetwork.m_bSessionMaster)
 		CZBombState::InitBomb();

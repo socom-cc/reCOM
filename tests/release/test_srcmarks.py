@@ -541,6 +541,20 @@ def test_rows_without_a_fence_at_the_base_are_notes(tmp_path, capsys):
             in result["notes"])
     assert any(n.startswith("__dt__Q23std7list<i>Fv (removed): without source") for n in result["notes"])
 
+def test_a_removed_row_without_a_fence_that_a_later_lane_has_again(tmp_path, capsys):
+    def run(tmp, mark):
+        source = CLEAN + f"\n{mark}int CKeyRing::Count()\n{{\n\treturn 1;\n}}\n\nvoid Use(CKeyRing& ring)\n{{\n\tring.Count();\n}}\n"
+        root, base = make_tree(tmp, source=source)
+        with (root / srcmarks.MAP).open("a", encoding="utf-8") as handle:
+            handle.write(f"-\t4\tremoved\t0x2f7200\t4\tCount__8CKeyRingFv\t{OWNER}\n")
+        srcmarks.main(["--check", "gamez/zValve", "--json", "--root", str(root), "--base-dir", str(base)])
+        return json.loads(capsys.readouterr().out)["modules"]["gamez/zValve"]
+
+    result = run(tmp_path / "a", "/* s2_proto 0x4500b0: new */\n")
+    assert result["findings"] == []
+    assert any("Count__8CKeyRingFv: removed; a later lane's build has it again" in note for note in result["notes"])
+    assert run(tmp_path / "b", "")["findings"]
+
 
 def test_a_fence_deleted_since_the_base_stays_a_finding(tmp_path, capsys):
     source = CLEAN.replace("/* @socom-skeleton body MakeCallbacks__6CValveF11VALVE_STATE */\n"

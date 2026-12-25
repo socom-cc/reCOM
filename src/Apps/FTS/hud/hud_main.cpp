@@ -143,10 +143,19 @@ static f32 g_fPiggybackTextSpacing = 18.0f;
 /* 0x558c10 (s2): 1, never written: Init loads the night vision's range text */
 static bool g_bLoadRangeText = true;
 
-/* interim (Apps/FTS/state): SOCOM 2 puts most elements into phase 1 (HUDSET2), which its CCoreState::Tick
- * draws too (0x4b1870 (s2)); ours draws only 0 and 2 and loads no textures for 1. Until then the phases of
- * the release: 0, or -1 (by the element's textures). Both are 1 in SOCOM 2 */
-enum { HUD_PHASE_MIDDLE = 0, HUD_PHASE_MIDDLE_BY_TEXTURE = -1 };
+/* SOCOM 2 puts most elements into phase 1 (HUDSET2), which has a texture buffer of its own.
+ * port: SOCOM 1's data has no library for that buffer: its textures are HUDSET1's and HUDSETSMALL's, and HUDSET1's
+ * are overwritten while phase 1 is drawn. Without such a library the element goes where the release has it: phase
+ * 0, or -1 (by its textures) */
+static int hud_middle_phase(int release_phase)
+{
+#ifdef SOCOM_PORT
+	return zdb::CAssetMgr::m_assets.FindLib(zdb::HUDSET2) != NULL ? 1 : release_phase;
+#else
+	(void)release_phase;
+	return 1;
+#endif
+}
 
 /* @socom-skeleton body hudInit__Fv */
 /* release 0x3dcff0: deviating; after the tactical map types the help popups are read: hud.rdr's "EventPopups" (0x47b908) "Common" (0x47b918) settings (0x4213c0 (release)) and each "PopupDefinitions" (0x47b920) entry (0x421620 (release)), part B's new hudReadHelpPopupSettings and hudReadHelpPopup (hud_scorepopup.cpp); after the file is freed the "HelpWindowsEnabled" valve (0x47b940) is cached in 0x48e8f0 */
@@ -476,7 +485,7 @@ static void hud_num_connected_text(CHUD* hud)
 
 /* @socom-skeleton body Init__4CHUDFPQ23zdb6CWorld */
 /* release 0x3d9e50: deviating; the HUD text colour is taken from the world (CWorld's new WorldTextSpecs words, +0xcc, zNode) first; no SetXSpacing; offline the clock is loaded empty at 0,0 and placed at 540,180 (m_pos 8640, 2880), with a network game at 530,437 as before; the clock's new background (SetPos 515,439,620,423 networked, else 532,182,586,166; black, SetTrans 38.4, untextured) added after the clock and switched off with it offline; hudTurnOffScorePopup before the score popup is added; then the help popups' shown flags cleared (hudResetHelpPopups, 0x4211b0 (release)) */
-/* s2_proto 0x4bd3d0: deviating; a fixed text colour (128, 128, 128, 80); its own font and glyph offsets; six lines for a dead player or a spectator, the range at the reticule, the message line; the texts at scale 0.9 and in the chosen language; the clock and the count of a network game elsewhere; most elements in phase 1 (interim: HUD_PHASE_MIDDLE); X_WeaponBackground last, small and first in its phases; the steps of the other parts are interim (named in place) */
+/* s2_proto 0x4bd3d0: deviating; a fixed text colour (128, 128, 128, 80); its own font and glyph offsets; six lines for a dead player or a spectator, the range at the reticule, the message line; the texts at scale 0.9 and in the chosen language; the clock and the count of a network game elsewhere; most elements in phase 1 (hud_middle_phase); X_WeaponBackground last, small and first in its phases; the steps of the other parts are interim (named in place) */
 void CHUD::Init(zdb::CWorld* world)
 {
 	/* 0x3ba0b0: the HUD font and elements, each added to a draw phase (-1: by its
@@ -513,7 +522,7 @@ void CHUD::Init(zdb::CWorld* world)
 
 	m_bitmapReticule.m_parent = this;
 	m_bitmapReticule.Init(world, m_myfont);
-	Add2D(&m_bitmapReticule, HUD_PHASE_MIDDLE, true);
+	Add2D(&m_bitmapReticule, hud_middle_phase(0), true);
 	Add2D(&m_letterbox, 2, true);
 
 	/* SOCOM 2: six lines (were three with texts of their own); what they say is set by Tick */
@@ -596,7 +605,7 @@ void CHUD::Init(zdb::CWorld* world)
 		m_newmap->SetMapScreenPos(486.0f, 2.0f, 614.0f, 130.0f);
 		m_newmap->SetWorldWidth(1200.0f);
 		m_newmap->m_scale = 1.0f;
-		Add2D(m_newmap, HUD_PHASE_MIDDLE_BY_TEXTURE, true);
+		Add2D(m_newmap, hud_middle_phase(-1), true);
 	}
 
 	m_missioncams.Init();
@@ -606,7 +615,7 @@ void CHUD::Init(zdb::CWorld* world)
 	{
 		m_teamnames.m_myfont = m_myfont;
 		m_teamnames.Init();
-		Add2D(&m_teamnames, HUD_PHASE_MIDDLE_BY_TEXTURE, true);
+		Add2D(&m_teamnames, hud_middle_phase(-1), true);
 	}
 	else
 	{
@@ -665,20 +674,20 @@ void CHUD::Init(zdb::CWorld* world)
 	theMission.m_messenger.Init(m_myfont, theMission.m_messagesRdr);
 	theMission.m_ammoMessenger.Init(m_myfont, theMission.m_smallmessagesRdr);
 	theMission.m_Subtitles.Init(m_myfont, theMission.m_subtitlesRdr);
-	Add2D(&theMission.m_messenger, HUD_PHASE_MIDDLE, true);
-	Add2D(&theMission.m_ammoMessenger, HUD_PHASE_MIDDLE, true);
-	Add2D(&theMission.m_Subtitles, HUD_PHASE_MIDDLE, true);
+	Add2D(&theMission.m_messenger, hud_middle_phase(0), true);
+	Add2D(&theMission.m_ammoMessenger, hud_middle_phase(0), true);
+	Add2D(&theMission.m_Subtitles, hud_middle_phase(0), true);
 
 	/* SOCOM 2: new; the line the player types a message in */
 	theMission.m_msg_editor.Init(m_myfont);
 	theMission.m_msg_editor.SetMaxLength(128);
-	Add2D(&theMission.m_msg_editor, HUD_PHASE_MIDDLE, true);
+	Add2D(&theMission.m_msg_editor, hud_middle_phase(0), true);
 
 	m_weaponsel.Init(world, m_myfont);
-	Add2D(&m_weaponsel, HUD_PHASE_MIDDLE, true);
+	Add2D(&m_weaponsel, hud_middle_phase(0), true);
 	m_weaponsel.m_parent = this;
 	m_ingameweaponsel.Init(world, m_myfont);
-	Add2D(&m_ingameweaponsel, HUD_PHASE_MIDDLE, true);
+	Add2D(&m_ingameweaponsel, hud_middle_phase(0), true);
 	m_ingameweaponsel.m_parent = this;
 	/* interim (part 2): in a network game m_weaponexchange.Init() */
 
@@ -722,7 +731,7 @@ void CHUD::Init(zdb::CWorld* world)
 
 	Add2D(&m_teamMateNames, -1, true);
 	hudTurnOffScorePopup(); /* release: new (0x3dae64 (release)) */
-	Add2D(hudGetScorePopupPtr(), HUD_PHASE_MIDDLE, true);
+	Add2D(hudGetScorePopupPtr(), hud_middle_phase(0), true);
 	hudResetHelpPopups(); /* release: new (0x4211b0 (release), hud_scorepopup.cpp) */
 	m_LensFlareFade.Init(); /* interim (part 4) */
 	ZoomOut();

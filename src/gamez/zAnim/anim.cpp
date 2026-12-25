@@ -491,7 +491,7 @@ int CAnimTableEntry::PickRandom(int mode)
 
 			f32 sum = 0.0f;
 			ANIM_TABLE_VARIANT *variant = reinterpret_cast<ANIM_TABLE_VARIANT *>(record + 1);
-			f32 roll = 4.65661287e-10f * (f32)rand(); /* 0x30000000 */
+			f32 roll = 4.65661288e-10f * (f32)rand(); /* 0x30000000 */
 
 			for (u32 j = 0; j < variants; j++, variant++)
 			{

@@ -44,6 +44,9 @@
 #include "gamez/zReader/zrdr.h" /* zrdr_read, CRdrArchive */
 #include "gamez/zTexture/ztex.h" /* zdb::CTexManager */
 #include <989snd.h> /* snd_SetReverbType */
+#include "gamez/zLobby/lobby_local.h" /* theLobby, the rooms and their chat (OnChatMessage) */
+#include "gamez/zReader/zrdr_local.h" /* CRdrEditor (OnChatMessage) */
+#include "gamez/zUtil/util_localization.h" /* CLocale */
 #include <libgraph.h> /* sceGsSyncPath (UnInit) */
 
 /* port: removed pre-skeleton duplicates of g_relocDblBuf and animfile; the skeleton stubs (@unnamed@st_menu_cpp@) define them */
@@ -51,8 +54,6 @@
 bool LoadWorld(const char* name);
 void UnloadTheWorld(); /* database.cpp (0x1728e0) */
 void zUISchedulerClear(); /* zui.cpp (0x384eb0) */
-bool DMEConnectToGameServer(); /* fts_network_dme.cpp */
-bool DMEJoinGameServer(); /* fts_network_dme.cpp (0x201830) */
 
 /* @socom-skeleton decl include */
 #include "gamez/zFTS/fts_state.h"
@@ -94,9 +95,12 @@ void socom_port_menu_zar_request(size_t size)
 
 #ifndef SOCOM_PORT /* port: MSL <iostream> per-unit init objects; libstdc++ has no std::__msl_ios_base_* */
 /* @socom-skeleton stub __msl_ios_base_ninit__3std */
+/* s2_proto: removed; (0x48e798 (release)) not paired in the data map, but the same object, 0x559e04 (s2) */
 std::__nInit std::__msl_ios_base_ninit;
 
 /* @socom-skeleton stub __msl_ios_base_winit__3std */
+/* s2_proto: removed; (0x48e79c (release)) not paired in the data map, but the same object */
+/* s2_proto 0x559e08: new; the same object as SOCOM 1's */
 std::__wInit std::__msl_ios_base_winit;
 #endif
 
@@ -111,6 +115,8 @@ CZAnimZAR *animfile;
 }
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
+/* s2_proto: removed; (0x572920 (release)) not paired in the data map, but the same object */
+/* s2_proto 0x5fcf40: new; the same object as SOCOM 1's */
 static CSTable MultiplayerMsgStrings;
 
 /* 36 bytes in SOCOM 2: the third texture's handle */
@@ -124,6 +130,7 @@ static _zrdr* ReadUISounds(CRdrFile* uisounds, CSaferStr& teletype, CSaferStr& b
 
 /* @socom-skeleton stub IOPRebootHandler__FQ211CIOPManager11RebootPhaseQ211CIOPManager10RebootModePv */
 /* release 0x396330: deviating; the memory card re-initialised in both phases; before the reboot every sound unloaded and CSnd::Close only while a sound streams (remembered); after it the sound groups set up, UIOpen only when it was closed; then, with a menu, the typewriter sound (LoadTtySound, zUI) */
+/* s2_proto 0x4b8e90: deviating; after the reboot 989snd gets its option 100 and the voice range of group 1 again and the reverb type of the second core alone (was both); the set UIVOICE loaded too */
 static bool IOPRebootHandler(CIOPManager::RebootPhase phase, CIOPManager::RebootMode, void *)
 {
 	/* 0x3798e0: drop the sounds before the IOP reboot, reload the front end's after it.
@@ -154,9 +161,12 @@ static bool IOPRebootHandler(CIOPManager::RebootPhase phase, CIOPManager::Reboot
 		return true;
 	}
 
-	snd_SetReverbType(3, 3);
+	snd_SetOption100(1);
+	snd_SetGroupVoiceRange(1, 24, 47);
+	snd_SetReverbType(2, 3);
 	CSnd::LoadSounds("sounds.rdr", "HUDUI");
 	CSnd::LoadSounds("sounds.rdr", "SMUS");
+	CSnd::LoadSounds("sounds.rdr", "UIVOICE"); /* 0x4b8f40 (s2). SOCOM 1's data has no such set: an empty bank */
 	CSnd::SetupSoundGroups("UI"); /* 0x4b8f4c (s2) */
 
 	if (closed_sound)
@@ -192,6 +202,7 @@ class CMenuStateMenu : public CGameMenu
 {
 public:
 	/* release 0x395670: deviating; source unchanged; CGameMenu's table at +0x88c (was +0x884) */
+	/* s2_proto 0x4b81e0: deviating; compiler only; CGameMenu's table at +0x8f4 */
 	virtual ~CMenuStateMenu() {} /* 0x378db0 */
 	/* 0x379aa0 returns &theGame.m_menuState.m_DefaultMenu (0x476ffc) */
 	virtual char * GetReaderFileName() { return theGame.m_menuState.m_DefaultMenu; }
@@ -224,6 +235,7 @@ static _zrdr* ReadUISounds(CRdrFile* uisounds, CSaferStr& teletype, CSaferStr& b
 
 /* @socom-skeleton body Init__10CMenuStateFv */
 /* release 0x395e10: deviating; the camera's landmark far plane set; no CSnd::Close, SetupSoundGroups for UIOpen; with a menu the typewriter sound (LoadTtySound, zUI); zSysFifoSetMenuMode(true) */
+/* s2_proto 0x4b84b0: deviating; the skipped menu goes straight to the load state (the net game's start is gone from here); the menus' texts of the set language; three texture buffers for the relocator; the set UIVOICE loaded too */
 bool CMenuState::Init()
 {
 	/* 0x3793e0. 0x395e10 (release): the world's camera takes its landmark far plane
@@ -232,20 +244,8 @@ bool CMenuState::Init()
 	 * then the FIFO's menu mode on, after the pipe's UI mode and before pcrtcDo */
 	CInput::Flush();
 
-	if (m_skip)
+	if (m_skip) /* SOCOM 2: no net game is made here any more; the menus' commands do it */
 	{
-		if (theNetwork.m_bNetwork)
-		{
-			/* 0x379428-0x379440: results unused */
-			theMission.CreateNetGame();
-			/* DMEinit (0x201fd0) in line, as in SOCOM 2: the IOP modules, then the library, once */
-			if (!theNetwork.m_network_init && theNetwork.zNetLoadIRX())
-				theNetwork.zNetInitialize();
-			DMEConnectToGameServer();
-			DMEJoinGameServer();
-			ftsNetworkGameInit();
-		}
-
 		theGame.Switch(&theGame.m_loadState, 0);
 		return true;
 	}
@@ -258,7 +258,9 @@ bool CMenuState::Init()
 	if (archive)
 		archive->ReOpen(CRdrArchive::version, 1);
 
-	zdb::CTexManager::m_texmanager.doSetupBuffers("ui");
+	/* 0x4b8528 (s2): the menus' texts, run/locale/<language>/UIMnLOC.zar. SOCOM 1's data has none: nothing is loaded */
+	C2DString::GetLocale()->Load("UIMn", CLocale::Init());
+	zdb::CTexManager::m_texmanager.doSetupBuffers(NULL); /* SOCOM 2 gives no name, the function reads none */
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("MENU: readerc.zar %p, loading world ui", archive);
 #endif
@@ -302,6 +304,7 @@ bool CMenuState::Init()
 
 	CSnd::LoadSounds("sounds.rdr", "HUDUI");
 	CSnd::LoadSounds("sounds.rdr", "SMUS");
+	CSnd::LoadSounds("sounds.rdr", "UIVOICE"); /* 0x4b8714 (s2) */
 	CSnd::SetupSoundGroups("UI"); /* 0x4b8720 (s2) */ /* 0x396114 (release); was CSnd::Close before the loads and UIOpen here */
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("MENU: sounds loaded, opening run/uizanim.zar");
@@ -379,6 +382,7 @@ bool CMenuState::Init()
 
 /* @socom-skeleton body Tick__10CMenuStateFf */
 /* release 0x395c60: deviating; the sound groups' volume fade ticked (CSnd::TickGroupVolTemp); the relocator's new word (its last texture, zUI) cleared after each Load */
+/* s2_proto 0x4b82a0: deviating; the whole sound system ticked (CSnd::PostTick, was the instances alone); the messages that wait for the player shown through OnChatMessage; the relocator no longer waited for before the buffers load, all three of its textures forgotten; FIFO_Signal without a pointer */
 bool CMenuState::Tick(f32 dT)
 {
 	/* 0x379240. 0x395c60 (release): after the sound instances' tick, 0x302a20 (release)
@@ -390,9 +394,18 @@ bool CMenuState::Tick(f32 dT)
 	 * its three buffers (0x4b83a4, 0x4b843c (s2)). */
 	m_menu->TickMPEG();
 	CInput::Tick(dT);
-	CSndInstance::PostTick(dT, NULL);
+	CSnd::PostTick(dT, NULL); /* 0x4b82d4 (s2): it ticks the groups' fade itself, so the fade runs twice as fast in the menus (ELF quirk) */
 	CSnd::TickGroupVolTemp(dT);
 	m_menu->Tick(dT);
+
+	/* 0x4b82f0 (s2): the messages that cbChatMessage and others put into the mission's ring */
+	CMsgQueueEntry message;
+
+	while (theMission.m_msg_queue.HasMessage())
+	{
+		theMission.m_msg_queue.Pop(&message);
+		OnChatMessage(message.m_text, NULL, 0, 0, 0, 1, 0);
+	}
 
 	/* The backplane goes first, as an orthographic UI node. */
 	thePipe.m_node = m_menu->m_pBackplaneNode;
@@ -400,7 +413,6 @@ bool CMenuState::Tick(f32 dT)
 	thePipe.RenderUiNode(m_menu->m_pBackplaneNode);
 	thePipe.m_simpletrans = false;
 
-	g_relocDblBuf.PreGetSprPacket(NULL);
 	reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[0])->Load(true); /* port: see doAddBuffer */
 	g_relocDblBuf._arrLastTexHandles[0] = NULL; /* 0x395d20 (release) */
 	g_relocDblBuf._arrLastTexHandles[1] = NULL;
@@ -431,7 +443,6 @@ bool CMenuState::Tick(f32 dT)
 
 	m_menu->DrawForeplane();
 
-	g_relocDblBuf.PreGetSprPacket(NULL);
 	reinterpret_cast<zdb::CGSTexBuffer*>(zdb::CTexManager::m_texmanager[0])->Load(true);
 	g_relocDblBuf._arrLastTexHandles[0] = NULL; /* 0x395dbc (release) */
 	g_relocDblBuf._arrLastTexHandles[1] = NULL;
@@ -472,7 +483,9 @@ void CMenuState::OnPush(int)
  * file-local function, zui.h declares no GetEvent): an event name to its ActionItem::EVENT,
  * in the ELF's compare order. ONSTART and an unknown name both give 0. In the release
  * (0x395740 (release), deviating) twelve names follow, 33..44 (the strings 0x477060 ..
- * 0x477170 (release)), by zui.h's EVENT names (zUI). */
+ * 0x477170 (release)), by zui.h's EVENT names (zUI).
+ * SOCOM 2 (inside RunEventAnim, 0x4b7a30 (s2)): ON_SKB_APPLY2 and six more at the end. */
+/* SOCOM 2: GetEvent (0x395740 (release)) is no function of its own: inline in RunEventAnim, which OnPop calls */
 static u8 GetMenuEvent(const char *name)
 {
 	static const struct { const char *name; u8 event; } events[] =
@@ -483,6 +496,8 @@ static u8 GetMenuEvent(const char *name)
 		{ "ONMPEGEND", ActionItem::ONMPEGEND },
 		{ "MP_JOIN_ROOM", ActionItem::MP_JOIN_ROOM },
 		{ "ON_SKB_APPLY", ActionItem::ON_SKB_APPLY },
+		/* s2_proto 0x52db48: new; the event name */
+		{ "ON_SKB_APPLY2", ActionItem::ON_SKB_APPLY2 },
 		{ "ON_STATE_POP", ActionItem::ON_STATE_POP },
 		{ "ON_SKB_CLOSE", ActionItem::ON_SKB_CLOSE },
 		{ "MP_PLAYER_NOT_FOUND", ActionItem::MP_PLAYER_NOT_FOUND },
@@ -534,6 +549,18 @@ static u8 GetMenuEvent(const char *name)
 		{ "MP_BANNED_FROM_GAME", ActionItem::MP_BANNED_FROM_GAME },
 		/* release 0x477170: new; the event name */
 		{ "ON_UPDATE_UIVAR", ActionItem::ON_UPDATE_UIVAR },
+		/* s2_proto 0x52d740: new; the event name */
+		{ "CLAN_MESSAGE_ID_ERR", ActionItem::CLAN_MESSAGE_ID_ERR },
+		/* s2_proto 0x52d720: new; the event name */
+		{ "CLAN_MESSAGE_EMPTY", ActionItem::CLAN_MESSAGE_EMPTY },
+		/* s2_proto 0x52d700: new; the event name */
+		{ "MP_PLAYER_IS_FRIEND", ActionItem::MP_PLAYER_IS_FRIEND },
+		/* s2_proto 0x52d6d0: new; the event name */
+		{ "MP_FRIEND_CONFIRMATION_REQUESTED", ActionItem::MP_FRIEND_CONFIRMATION_REQUESTED },
+		/* s2_proto 0x52d6b0: new; the event name */
+		{ "MP_EJECT_SPECTATOR", ActionItem::MP_EJECT_SPECTATOR },
+		/* s2_proto 0x52d6a0: new; the event name */
+		{ "MP_EIGHTY_READY", ActionItem::MP_EIGHTY_READY },
 	};
 
 	for (u32 i = 0; i < sizeof(events) / sizeof(events[0]); i++)
@@ -547,6 +574,7 @@ static u8 GetMenuEvent(const char *name)
 
 /* @socom-skeleton stub OnPop__10CMenuStateFi */
 /* release 0x3956d0: deviating; RestartBackgroundMPEG takes a new argument, NULL here (the same movie) */
+/* s2_proto 0x4b8240: deviating; the event through RunEventAnim (was inline) */
 void CMenuState::OnPop(int)
 {
 	/* 0x378e10 (the state above the menus popped): the background movie restarts (called
@@ -555,19 +583,13 @@ void CMenuState::OnPop(int)
 	 * has a parameter in the release (a movie name) and gets 0 */
 	m_menu->RestartBackgroundMPEG(NULL);
 
-	if (m_menu != NULL)
-	{
-		u8 event = GetMenuEvent("ON_STATE_POP");
-
-		if (event != 0)
-			m_menu->RunEventAnim((ActionItem::EVENT)event, NULL);
-	}
-
+	RunEventAnim("ON_STATE_POP", NULL);
 	m_skip_swap = 2;
 }
 
 /* @socom-skeleton body UnInit__10CMenuStateFv */
 /* release 0x395580: deviating; zSysFifoSetMenuMode(false) after the pipe's UI mode */
+/* s2_proto 0x4b80e0: deviating; the menus' texts are given back at the end */
 void CMenuState::UnInit()
 {
 	/* 0x378cd0: end the frame and wait for the GS, drop every texture buffer but the UI's
@@ -604,6 +626,8 @@ void CMenuState::UnInit()
 		animfile = NULL;
 	}
 
+	C2DString::GetLocale()->Unload("UIMn"); /* 0x4b81b8 (s2) */
+
 #ifdef SOCOM_PORT_HEAP_KEEP_MENU_ZAR
 	/* port deviation (see socom_port_menu_zar_request): the menus are gone; the largest archive
 	 * buffer's size is taken again at once and held across the mission */
@@ -622,6 +646,7 @@ void CMenuState::UnInit()
 
 /* @socom-skeleton stub RunEventAnim__10CMenuStateFPCcPCc */
 /* release 0x395020: deviating; the inlined GetEvent knows twelve more event names (33..44) */
+/* s2_proto 0x4b79f0: deviating; the inlined GetEvent knows seven more event names, and every number from ON_SKB_APPLY2 on is one higher */
 unsigned char CMenuState::RunEventAnim(const char *name, const char *argument)
 {
 	/* 0x3788c0 (CMemCard LoadConfig / SaveConfig): an event by name (GetEvent inlined) runs
@@ -638,6 +663,89 @@ unsigned char CMenuState::RunEventAnim(const char *name, const char *argument)
 	}
 
 	return result;
+}
+
+/* one line for a room's chat list; more than ten lines there: the oldest goes first, so eleven stay (port: inline twice in the ELF) */
+static void AddRoomChat(BriefingRoom* room, const MediusChatFwdMessage& line)
+{
+	if (room->m_chat.size() > 10)
+		room->m_chat.erase(room->m_chat.begin());
+
+	room->m_chat.push_back(line);
+}
+
+/* s2_proto 0x4b8940: new; a message for the player: in the lobby into the rooms' chat lists, else into the list of the net game's chat */
+void CMenuState::OnChatMessage(const char* text, const char* sender, int, int, int, int kind, int)
+{
+	if (theLobby.m_current_state == CZOnlineLobby::LOBBY_ACTIVE)
+	{
+		MediusChatFwdMessage line;
+		memset(&line, 0, sizeof(line));
+
+		if (sender == NULL || strlen(sender) >= sizeof(line.OriginatorName))
+			sender = "";
+
+		strcpy(line.OriginatorName, sender);
+
+		if (strlen(text) >= sizeof(line.Message))
+			text = "[Message too long]";
+
+		strcpy(line.Message, text);
+
+		if ((u8)kind == 2) /* to every room */
+		{
+			for (std::vector<BriefingRoom*>::iterator it = BriefingRoomVec.m_rooms.begin(); it != BriefingRoomVec.m_rooms.end(); ++it)
+				AddRoomChat(*it, line);
+		}
+		else if (theLobby.m_uiv_LobbyWorldNameVar != NULL && theLobby.m_uiv_LobbyWorldNameVar->type == ZRDR_STRING)
+		{
+			BriefingRoom* room = BriefingRoomVec.FindRoom(LobbyVarString(theLobby.m_uiv_LobbyWorldNameVar));
+
+			if (room != NULL)
+				AddRoomChat(room, line);
+		}
+
+		UpdateRoomChatDisplay();
+		return;
+	}
+
+#ifdef SOCOM_PORT
+	/* port: the target does not ask; without a net game or its list it reads and writes at address 0 */
+	if (theMission.m_pNetGame == NULL || theMission.m_pNetGame->m_uiv_ChatList == NULL)
+		return;
+#endif
+	/* the last twenty lines and the new one, as ChatPacketHandler (fts_remote.cpp) */
+	CUIVariable* list = theMission.m_pNetGame->m_uiv_ChatList;
+	CRdrEditor editor;
+	editor.push(NULL);
+
+	int count = list->type == ZRDR_ARRAY ? list->GetArraySize() : 0;
+	int i = count - 20;
+
+	if (i < 0)
+		i = 0;
+
+	for (; i < count; i++)
+	{
+		_zrdr* node = list->Get(i);
+
+		if (node != NULL && node->type == ZRDR_STRING)
+			editor.addstringnode(node->string);
+	}
+
+	std::string message;
+
+	if (sender != NULL)
+	{
+		message.append(sender);
+		message.append(": ");
+	}
+
+	message.append(text);
+	message.append("\n");
+	editor.addstringnode(message.c_str());
+	editor.pop();
+	list->Set(&editor);
 }
 
 /* s2_proto 0x4b79b0: new; the menu takes no input for some seconds */
@@ -664,3 +772,67 @@ void CMenuState::RestartBackgroundMPEG(const char *name)
 	 * (release)) */
 	m_menu->RestartBackgroundMPEG(name);
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x556a10: deviating; the table of CMenuStateMenu: CGameMenu's new functions */
+/* s2_proto 0x545a88: deviating; the empty string */
+/* s2_proto 0x5fcf10: new; the link of a destructor in the program's list (std::__nInit) */
+/* s2_proto 0x5fcf20: new; the link of a destructor in the program's list (std::__wInit) */
+/* s2_proto 0x5fcf30: new; the link of a destructor in the program's list (MultiplayerMsgStrings) */
+/* s2_proto: removed; strings of SOCOM 1's release that are at another address now or gone: 0x476d40 "ONEXIT", 0x476d48 "ONACTIVATE", 0x476d58 "ONMPEGEND", 0x476d68 "MP_JOIN_ROOM", 0x476d78 "ON_SKB_APPLY", 0x476d88 "ON_STATE_POP", 0x476d98 "ON_SKB_CLOSE", 0x476db0 "MP_PLAYER_NOT_FOUND", 0x476dc8 "MP_SUCCESS", 0x476de0 "MP_CREATE_CLAN_SUCCESS", 0x476e00 "MP_CREATE_CLAN_FAILURE", 0x476e20 "MP_DISBAND_CLAN_SUCCESS", 0x476e40 "MP_DISBAND_CLAN_FAILURE", 0x476e60 "MP_MEDIUS_ERROR", 0x476e70 "MP_MEDIUS_HAS_INVITES", 0x476e90 "ON_LOAD_COMPLETE", 0x476eb0 "ON_CLIENT_CONNECT", 0x476ed0 "ON_FORCE_NEW_DB", 0x476ee0 "ON_LADDER_REFRESH", 0x476ef8 "ON_TTY_DONE", 0x476f10 "MP_MEDIUS_JOIN_GAME_FAILURE", 0x476f30 "MP_MEDIUS_READY_TO_CONNECT", 0x476f50 "MP_PLAYER_ALREADY_MEMBER", 0x476f70 "MP_VERSION_NUMBER_ERROR", 0x476f90 "MP_LEADERSHIP_TRANSFER_SUCCESS", 0x476fb0 "MEMCARD_ERROR", 0x476fc0 "MP_MEDIUS_BECAME_LEADER", 0x476fd8 "ON_SKB_CANCEL", 0x476fe8 "NETCNF_ERROR", 0x477000 "MP_MEDIUS_JOIN_ROOM_FAILURE", 0x477020 "MP_PLAYER_IS_LEADER", 0x477040 "MP_CLAN_DISBANDED", 0x477060 "MP_INVALID_PASSWORD", 0x477080 "MP_PLAYER_ALREADY_INVITED", 0x4770a0 "MP_PLAYER_LOGGED_IN", 0x4770c0 "MP_FILTER_FAILURE", 0x4770d8 "ONFOCUS", 0x4770e0 "MP_GAME_NAME_EXISTS", 0x477100 "LOADED_FROM_MEMCARD", 0x477118 "SLIDER_MOVED", 0x477128 "ONSCROLL", 0x477138 "USBKBD_ENTER", 0x477150 "MP_BANNED_FROM_GAME", 0x477170 "ON_UPDATE_UIVAR", 0x4771b0 "TELETYPE", 0x4771c8 "SELECTION", 0x4771e0 "readerc.zar", 0x477240 "CDblBufTextureRelocator 0", 0x477260 "CDblBufTextureRelocator 1", 0x477280 "sounds.rdr", 0x477290 "HUDUI", 0x477298 "SMUS" */
+/* s2_proto: removed; objects of SOCOM 1's release: 0x572910, 0x572940, 0x572950 the links of the destructors (0x5fcf10 .. 0x5fcf30 (s2)); 0x48e7ac the guard of IOPRebootHandler's flag */
+/* s2_proto 0x52d760: new; the string "ON_UPDATE_UIVAR" */
+/* s2_proto 0x52d770: new; the string "MP_BANNED_FROM_GAME" */
+/* s2_proto 0x52d788: new; the string "USBKBD_ENTER" */
+/* s2_proto 0x52d798: new; the string "ONSCROLL" */
+/* s2_proto 0x52d7a8: new; the string "SLIDER_MOVED" */
+/* s2_proto 0x52d7c0: new; the string "LOADED_FROM_MEMCARD" */
+/* s2_proto 0x52d7e0: new; the string "MP_GAME_NAME_EXISTS" */
+/* s2_proto 0x52d7f8: new; the string "ONFOCUS" */
+/* s2_proto 0x52d800: new; the string "MP_FILTER_FAILURE" */
+/* s2_proto 0x52d820: new; the string "MP_PLAYER_LOGGED_IN" */
+/* s2_proto 0x52d840: new; the string "MP_PLAYER_ALREADY_INVITED" */
+/* s2_proto 0x52d860: new; the string "MP_INVALID_PASSWORD" */
+/* s2_proto 0x52d880: new; the string "MP_CLAN_DISBANDED" */
+/* s2_proto 0x52d8a0: new; the string "MP_PLAYER_IS_LEADER" */
+/* s2_proto 0x52d8c0: new; the string "MP_MEDIUS_JOIN_ROOM_FAILURE" */
+/* s2_proto 0x52d8e0: new; the string "NETCNF_ERROR" */
+/* s2_proto 0x52d8f0: new; the string "ON_SKB_CANCEL" */
+/* s2_proto 0x52d900: new; the string "MP_MEDIUS_BECAME_LEADER" */
+/* s2_proto 0x52d918: new; the string "MEMCARD_ERROR" */
+/* s2_proto 0x52d930: new; the string "MP_LEADERSHIP_TRANSFER_SUCCESS" */
+/* s2_proto 0x52d950: new; the string "MP_VERSION_NUMBER_ERROR" */
+/* s2_proto 0x52d970: new; the string "MP_PLAYER_ALREADY_MEMBER" */
+/* s2_proto 0x52d990: new; the string "MP_MEDIUS_READY_TO_CONNECT" */
+/* s2_proto 0x52d9b0: new; the string "MP_MEDIUS_JOIN_GAME_FAILURE" */
+/* s2_proto 0x52d9d0: new; the string "ON_TTY_DONE" */
+/* s2_proto 0x52d9e0: new; the string "ON_LADDER_REFRESH" */
+/* s2_proto 0x52da00: new; the string "ON_FORCE_NEW_DB" */
+/* s2_proto 0x52da10: new; the string "ON_CLIENT_CONNECT" */
+/* s2_proto 0x52da30: new; the string "ON_LOAD_COMPLETE" */
+/* s2_proto 0x52da50: new; the string "MP_MEDIUS_HAS_INVITES" */
+/* s2_proto 0x52da70: new; the string "MP_MEDIUS_ERROR" */
+/* s2_proto 0x52da80: new; the string "MP_DISBAND_CLAN_FAILURE" */
+/* s2_proto 0x52daa0: new; the string "MP_DISBAND_CLAN_SUCCESS" */
+/* s2_proto 0x52dac0: new; the string "MP_CREATE_CLAN_FAILURE" */
+/* s2_proto 0x52dae0: new; the string "MP_CREATE_CLAN_SUCCESS" */
+/* s2_proto 0x52daf8: new; the string "MP_SUCCESS" */
+/* s2_proto 0x52db10: new; the string "MP_PLAYER_NOT_FOUND" */
+/* s2_proto 0x52db28: new; the string "ON_SKB_CLOSE" */
+/* s2_proto 0x52db38: new; the string "ON_STATE_POP" */
+/* s2_proto 0x52db58: new; the string "ON_SKB_APPLY" */
+/* s2_proto 0x52db68: new; the string "MP_JOIN_ROOM" */
+/* s2_proto 0x52db78: new; the string "ONMPEGEND" */
+/* s2_proto 0x52db88: new; the string "ONACTIVATE" */
+/* s2_proto 0x52db98: new; the string "ONEXIT", and 0x52dba0 "ONSTART" */
+/* s2_proto 0x545a18: new; the string "ON_STATE_POP" */
+/* s2_proto 0x545a60: new; the string "TELETYPE" */
+/* s2_proto 0x545a78: new; the string "SELECTION" */
+/* s2_proto 0x545a90: new; the string "readerc.zar" */
+/* s2_proto 0x545ae8: new; the string "sounds.rdr" */
+/* s2_proto 0x545af8: new; the string "HUDUI" */
+/* s2_proto 0x545b00: new; the string "SMUS" */
+/* s2_proto 0x545b08: new; the string "UIVOICE" */
+/* s2_proto 0x545b10: new; the string "UI" */
+/* s2_proto 0x545b58: new; the string ": " */
+/* s2_proto 0x545b60: new; the string "\n" */

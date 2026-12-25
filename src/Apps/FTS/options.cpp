@@ -17,57 +17,72 @@
 #include "gamez/zGame/zgame.h"
 #include "gamez/zUtil/util_stable.h"
 /* @socom-skeleton end include */
-#include "gamez/zNetwork/znet.h" /* theNetwork, theVoice (process_arguments) */
-#include "gamez/zAnim/zanim.h" /* CZAnimMain::m_LoadFromZAR is on from ZAnim's constructor in SOCOM 2 */
+#include "gamez/zNetwork/znet.h" /* theNetwork */
 #include "gamez/zSystem/zsys.h" /* zSys */
-#include "gamez/zSound/zsnd.h" /* CSnd's debug switches */
-#include "gamez/zSeal/zseal.h" /* CZSealBody, CSealCtrlAi, ai::isolate_character */
-#include "gamez/zWeapon/zweapon.h" /* CZWeapon's switches */
-#include "gamez/zUtil/util_systemio.h" /* CFileIO::SetRootPath */
-#include "gamez/zVideo/zvid.h" /* CVideo::m_defaultFrameRate */
-#include "gamez/zFTS/zfts.h" /* theMission, SetDatabase */
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include "gamez/zUtil/util_options.h" /* COptions */
 
-/* getopt.cpp (0x173ab0) */
-int getopt(int, char *const *, const char *);
-extern char *goptarg;
+/* 0x559da8 (s2), new: the program's options, from process_arguments until DeleteOptions. guess: the name */
+static COptions* gOptions;
+
+static void OnMenuStateOption(const std::string& name, const _zrdr* value);
+#ifdef SOCOM_PORT
+static void OnIgnoredOption(const std::string&, const _zrdr*) {}
+#endif
+
+/* interim (Apps/FTS/game: database.cpp, thezoom.cpp; Apps/FTS/hud: hud_newhudmap.cpp): SOCOM 1's switches, as long as those
+ * files ask one of them */
+_options gopt = {1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
 /* @socom-skeleton stub gopt */
-_options gopt = {1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+/* s2_proto: removed; 0x446ee0 (release); only doHud is left, a byte of its own (0x558c0c (s2)): SOCOM 2 reads the other switches nowhere */
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
 static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton body process_arguments__FiPPc */
 /* release 0x1735e0: deviating; only -m is left (its argument copied into theGame.m_menuState.m_DefaultMenu, 64 bytes): the other switches and every long option are gone (option string @2877 0x460170 (release) "m:", was "d:p:m:V:hfFaAszZR" 0x448620; no "Invalid video rate" or DI messages; the long options' strings 0x448640, 0x448668, 0x448670, 0x448678, 0x448688, 0x4486a0, 0x4486b0, 0x4486c0, 0x4486c8, 0x4486d8, 0x4486f0, 0x448708, 0x448710, 0x448720, 0x448730, 0x448740, 0x448748, 0x448758, 0x448768, 0x448778, 0x448780, 0x448788, 0x448790, 0x448798, 0x4487a8, 0x4487b8, 0x4487c0, 0x4487d0, 0x4487d8, 0x4487e8, 0x4487f8, 0x448808, 0x448810, 0x448818, 0x448828, 0x448838, 0x448848, 0x448850, 0x448860, 0x448870, 0x448880, 0x448890, 0x4488a0, 0x4488a8, 0x4488b0, 0x4488c0, 0x4488f0 removed) */
+/* s2_proto 0x4b0dc0: deviating; the options are a COptions now, which RebootIOP takes from the command line or from "ftsxp.rdr" (getopt is gone): only menu_state, SOCOM 1's -m; no SetAiEnabled (the switch stands on) */
 void process_arguments(int argc, char** argv)
 {
-	/* 0x173e30: the defaults, the short options through getopt, then every word against the long
-	 * options. The ELF's option string is a guarded function-local static (opt_string$2589
-	 * 0x47569c, init$2590 0x4756a0).
-	 * The release (0x1735e0 (release)) keeps the defaults, the getopt loop with the one switch
-	 * -m <dialog> (the first menu's reader file: Reboot passes "-m dlgAfterErrorReboot.rdr"),
-	 * then the AI switch and Medius as before; no long option is read.
-	 * Port: the PCSX2 boot passes argc 1 (argv[0] the ELF), so no option applies and the game
-	 * runs with the defaults set here. */
-	static const char *opt_string = "m:";
-	int opt;
-
+	/* 0x173e30. SOCOM 2: "--menu_state <dialog>" sets the first menu's reader file (Reboot, CRebootState and
+	 * CShutdownState pass it). RebootIOP's first boot calls COptions::ProcessArgs before and after it restarts the
+	 * IOP, and main gives the options up after it. */
 	zSys.cdSounds = false;
-	gopt.LoadZAnimFromZAR = true;
+	zSys.sndErrors = false;
+	theNetwork.m_bMediusEnabled = true;
 
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("M1: process_arguments argc %d argv[0] %s", argc, argc > 0 && argv[0] != NULL ? argv[0] : "(none)");
 #endif
 
-	while ((opt = getopt(argc, argv, opt_string)) != -1)
-	{
-		if (opt == 'm')
-			strncpy(theGame.m_menuState.m_DefaultMenu, goptarg, 64); /* 0x173654 (release) */
-	}
-
-	CSealCtrlAi::SetAiEnabled(gopt.enableAi, true);
-	theNetwork.m_bMediusEnabled = true;
+	gOptions = new COptions();
+#ifndef SOCOM_PORT
+	gOptions->Register("menu_state", OnMenuStateOption, ZRDR_STRING);
+#else
+	/* port: taken in both of RebootIOP's calls: else the first one, before the IOP's restart, looks for a file of the
+	 * value's name (COptions::Parse). -m is SOCOM 1's name of the option, which the port's tools pass; so is -f, the
+	 * prototype's status line, which nothing draws any more: it is taken and does nothing */
+	gOptions->Register("menu_state", OnMenuStateOption, ZRDR_STRING | OPTION_PREBOOT | OPTION_POSTBOOT);
+	gOptions->Register("m", OnMenuStateOption, ZRDR_STRING | OPTION_PREBOOT | OPTION_POSTBOOT);
+	gOptions->Register("f", OnIgnoredOption, ZRDR_NULL | OPTION_PREBOOT | OPTION_POSTBOOT);
+#endif
+	COptions::SetArgs(gOptions, argc, argv, "ftsxp.rdr");
 }
+
+/* s2_proto 0x4b0e60: new; the options go (main, after zSysInit). The approved name is COptions::~COptions, which stands in line in it */
+void DeleteOptions()
+{
+	delete gOptions;
+}
+
+/* s2_proto 0x4b0ec0: new; the option menu_state: the first menu's reader file */
+static void OnMenuStateOption(const std::string&, const _zrdr* value)
+{
+	theGame.m_menuState.SetDefaultMenu(value->type == ZRDR_STRING ? value->string : NULL);
+}
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x5fcd98: new; the link of MultiplayerMsgStrings' destructor in the program's list */
+/* s2_proto 0x545230: new; the string "menu_state" */
+/* s2_proto 0x545240: new; the string "ftsxp.rdr" */
+/* s2_proto: removed; objects of SOCOM 1's release that went with getopt: 0x44b180 isolate_character, 0x460170 "m:", 0x48d2a4 opt_string and its guard 0x48d2a8; 0x496718 the link of MultiplayerMsgStrings' destructor (0x5fcd98 (s2)) */

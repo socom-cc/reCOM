@@ -4026,7 +4026,7 @@ bool CZSealBody::CanThrow()
 	else if (m_state == 2)
 	{
 		if (toss)
-			to = CPnt3D(1.8195371f /* 0x3fe8e697 */, 5.58017683f, -10.6000004f /* 0xc129999a */);
+			to = CPnt3D(1.8195371f /* 0x3fe8e697 */, 5.58017684f /* 0x40b290cf */, -10.6000004f /* 0xc129999a */);
 		else
 			to = CPnt3D(0.594010f /* 0x3f18110a */, 9.0822382f, -6.75f);
 	}

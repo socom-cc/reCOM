@@ -477,7 +477,7 @@ void CZNetwork::zNetRunDelayedActions()
 	for (std::list<void *>::iterator it = m_fix_list.begin(); it != m_fix_list.end(); ++it)
 	{
 		zRemoteDelayedAction((CZNetwork::TypeRTimeFixStruct *)*it);
-		delete (CZNetwork::TypeRTimeFixStruct *)*it; /* (s2) _zfree, line 701: its stand-in here does not know operator new's small blocks */
+		_zfree(*it, "zNetDme.cpp", 701);
 	}
 	m_fix_list.clear();
 }

@@ -411,6 +411,7 @@ inline void DecompressVertex(const s16 *vertex, const f32 *offset, f32 *out)
 	out[3] = (f32)vertex[3] / 16.0f;
 }
 /* @socom-skeleton body SetActive__Q23zdb5CNodeFb */
+/* s2_proto 0x1d9840: deviating; compiler only; the registers */
 /* held from src/gamez/zNode/node_main.cpp:671 */
 namespace zdb {
 inline bool CNode::SetActive(bool active)
