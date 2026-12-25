@@ -185,6 +185,13 @@ target_include_directories(socom_port PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/compa
 # ps2sdk's pad driver, linked in: SOCOM 2's disc has none the port has a client for (compat/libpad2.c)
 target_compile_definitions(socom_port PRIVATE "SOCOM_PAD_IRX=\"$ENV{PS2SDK}/iop/irx/rpadman.irx\"")
 target_compile_definitions(socom_port PRIVATE SOCOM_PORT _EE ${SOCOM_TRACE_DEF})
+# The disc's sound module (RUN/IRX/SOUND/989SND.IRX): SOCOM 2's takes other words for the start and the
+# stream command than SOCOM 1's (compat/snd989.c). With the wrong one a voice line's flags (loop, 3D) are
+# whatever lies behind the command. -DSOCOM_PORT_SND989_SOCOM2=OFF is for a SOCOM 1 disc.
+option(SOCOM_PORT_SND989_SOCOM2 "the disc has SOCOM 2's 989SND.IRX" ON)
+if(SOCOM_PORT_SND989_SOCOM2)
+  target_compile_definitions(socom_port PRIVATE SOCOM_PORT_SND989_SOCOM2)
+endif()
 target_link_libraries(socom_port PRIVATE
   -Wl,--whole-archive socom_game -Wl,--no-whole-archive
   -liopreboot -lpatches -lcdvd -lpad -lmc -lmpeg -ldebug -leedebug -lkernel)

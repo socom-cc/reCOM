@@ -49,8 +49,9 @@ What was read: SOCOM 2's prototype data (one mission, M51). `SOUNDS/VAGSTORE.ZAR
 M51_am, M51_fx, M51_vc), `SOUNDRDR.ZAR` (`sounds.rdr`), `SP/M51/READERM.ZAR` (`sndjukeboxm.rdr` with all four playlists, the reverb lists).
 - The finished code finds in it all sets and groups it asks for. The archive format is the one zArchive reads. There is no `VAGS_<language>.ZAR`
   in it: all voices come from `VAGSTORE.ZAR`, as in the target. This was checked by reading the files; nothing was played.
-- Its `989SND.IRX` needs `SOCOM_PORT_SND989_SOCOM2` when `port/compat/snd989.c` is compiled. Without it the client speaks to SOCOM 1's module, as it
-  does today: a start command of 4 bytes, a stream command of 7 words, commands 78 and 100 not sent.
+- Its `989SND.IRX` needs `SOCOM_PORT_SND989_SOCOM2` when `port/compat/snd989.c` is compiled; on by default since stage 5 (`port/CMakeLists.txt`).
+  Without it the client speaks to SOCOM 1's module: a start command of 4 bytes, a stream command of 7 words, commands 78 and 100 not sent.
+  SOCOM 2's module then reads the stream's flags from behind the command: voice lines loop or never end.
 - With SOCOM 1's data, which our build loads today, the code runs but finds less:
   - no groups, because GROUPS is a flat list there;
   - the sets VOICE, WEAPONS and the missions' `_vce`, `_efx`, `_amb` are not loaded, so most of a mission's sounds are missing;

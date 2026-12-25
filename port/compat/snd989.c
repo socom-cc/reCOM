@@ -26,8 +26,10 @@
  *  - the library's printf messages go to the port trace with an "SND:" prefix.
  *
  * SOCOM 2's module takes other words for two commands (start, stream by location) and has two more
- * (78, 100). Define SOCOM_PORT_SND989_SOCOM2 for a disc with that module; without it the calls are
- * translated for SOCOM 1's, whose data the port loads today. */
+ * (78, 100): SOCOM_PORT_SND989_SOCOM2, on by default (port/CMakeLists.txt). Without it the calls are
+ * translated for SOCOM 1's module. The two must match: SOCOM 2's module reads a stream's flags (4 loop,
+ * 2 3D) from the eighth word, and a call of seven gave it the next command's words: lines that
+ * looped or never ended. */
 #include <kernel.h>
 #include <sifrpc.h>
 #include <stdio.h>
