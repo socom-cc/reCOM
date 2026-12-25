@@ -182,6 +182,8 @@ endforeach()
 add_executable(socom_port ${SOCOM_COMPAT_SOURCES})
 set_target_properties(socom_port PROPERTIES OUTPUT_NAME "socom_port.elf" LINKER_LANGUAGE CXX)
 target_include_directories(socom_port PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/compat/include")
+# ps2sdk's pad driver, linked in: SOCOM 2's disc has none the port has a client for (compat/libpad2.c)
+target_compile_definitions(socom_port PRIVATE "SOCOM_PAD_IRX=\"$ENV{PS2SDK}/iop/irx/rpadman.irx\"")
 target_compile_definitions(socom_port PRIVATE SOCOM_PORT _EE ${SOCOM_TRACE_DEF})
 target_link_libraries(socom_port PRIVATE
   -Wl,--whole-archive socom_game -Wl,--no-whole-archive

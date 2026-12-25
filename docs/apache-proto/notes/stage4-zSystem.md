@@ -39,7 +39,8 @@ channels, and prints `D9 Busy` / `D8 Busy` while they run.
 `zSysVu0Save` / `Restore` for a thread's VU0 registers.
 
 **A question to the IOP (new, `IopCheckBind` and three more).** RPC server 0xf111 is asked for two words,
-which are looked up in eight ranges. The answer is not used; what it checks is not known.
+which are looked up in eight ranges. The answer is not used. The server is `SOUND.IRX`, the driver of a USB
+dongle by its own symbols (`DongleProbe`, `InitDongleRpcServer`; it imports `usbd`); the port leaves it out.
 
 **Power off.** `TRC_PowerOffEverything` asks which modules are there; `m_hddStatus` is only written now.
 

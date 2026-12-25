@@ -3,17 +3,23 @@
  * matching lane.
  *
  * ps2sdk has no client for Sony's DBCMAN.IRX, so the port keeps the pad driver of the first
- * game: PADMAN.IRX, which SOCOM 2's RebootIOP no longer loads. The three modules RebootIOP loads
+ * game, PADMAN, which SOCOM 2's RebootIOP no longer loads: ps2sdk's rpadman.irx, linked into the
+ * ELF, because the disc has none. It is written for SIO2MAN 2.x (it imports 2.03, the disc has
+ * 2.04); the PADMAN and XPADMAN of the console's own ROM do not link with that one (-200). The three modules RebootIOP loads
  * for the pads instead (DBCMAN, SIO2D, DS2U_S1) are not loaded in the port (sce_iop.c's offline
  * list): nothing would talk to them, and the pads would have two drivers.
  *
- *   sceDbcInit            loads PADMAN.IRX (from the disc, else a BIOS copy: sceSifLoadModule)
+ *   sceDbcInit            loads PADMAN (the linked-in one; with an older SIO2MAN, SOCOM 1's
+ *                         disc, that one does not link: then the disc's or a ROM copy)
  *                         and starts libpad. Without the driver libpad is not started (its padInit
  *                         waits for the driver for ever) and no socket opens.
  *   sceDbcEnd             nothing (scePad2End has ended libpad)
  *   scePad2Init           nothing (libpad is up)
  *   scePad2End            closes the open sockets and ends libpad
- *   scePad2CreateSocket   scePadPortOpen; option, number and name are not used
+ *   scePad2CreateSocket   scePadPortOpen; option, number and name are not used. Then the set-up below is
+ *                         run through at once (about a second, two at the most; a quarter without
+ *                         a pad): Sony's driver does it by itself while the game loads, and the
+ *                         first menu asks for the pad in its first tick
  *   scePad2GetState       libpad2's driver sets a pad up by itself. PADMAN does not, so each call
  *                         also moves the set-up one step on: analog mode and locked, the motors
  *                         assigned, pressure mode. It is the state machine CPad::Tick had before
@@ -33,10 +39,19 @@
 #include <libpad.h>
 #include <libpad2.h>
 #include <libvib.h>
+#include <timer.h>
+#include <kernel.h>
+#include <loadfile.h>
 #include <sifdev.h>
 #include <string.h>
 
 void socom_port_trace(const char *fmt, ...);
+
+/* rpadman.irx (SOCOM_PAD_IRX: its path in the SDK, from port/CMakeLists.txt) */
+__asm__(".section .data\n\t.balign 64\n"
+        "socom_pad_irx:\n\t.incbin \"" SOCOM_PAD_IRX "\"\n"
+        "socom_pad_irx_end:\n\t.balign 64\n\t.previous\n");
+extern unsigned char socom_pad_irx[], socom_pad_irx_end[];
 
 #define SOCKETS 2
 #define DATA_BYTES 18 /* two bytes of buttons, four of sticks, twelve pressures */
@@ -93,6 +108,12 @@ int sceDbcInit(void)
     id = sceSifSearchModuleByName("padman");
 
     if (id < 0)
+    {
+        id = SifExecModuleBuffer(socom_pad_irx, (unsigned int)(socom_pad_irx_end - socom_pad_irx), 0, NULL, NULL);
+        socom_port_trace("PAD: linked-in pad driver -> %d", id);
+    }
+
+    if (id < 0)
         id = sceSifLoadModule("cdrom0:\\RUN\\IRX\\PADMAN.IRX;1", 0, NULL);
 
     if (id < 0)
@@ -144,6 +165,8 @@ int scePad2End(void)
     return 1;
 }
 
+static void wait_for_set_up(int number);
+
 int scePad2CreateSocket(const scePad2SocketParam *param, void *addr)
 {
     int i;
@@ -164,6 +187,7 @@ int scePad2CreateSocket(const scePad2SocketParam *param, void *addr)
         sockets[i].port = param->port;
         sockets[i].slot = param->slot;
         sockets[i].motors = -1;
+        wait_for_set_up(i);
         return i;
     }
 
@@ -326,6 +350,25 @@ int scePad2GetState(int number)
         return scePad2StateError;
 
     return is_ready(sockets[number].state) ? scePad2StateStable : scePad2StateExecCmd;
+}
+
+/* the set-up from start to end, one step a field; gives up without a pad or after two seconds */
+static void wait_for_set_up(int number)
+{
+    int field;
+
+    for (field = 0; field < 120 && sockets[number].phase != PHASE_READY; field++)
+    {
+        unsigned int start = cpu_ticks();
+
+        while (cpu_ticks() - start < 294912000u / 60)
+            ;
+
+        scePad2GetState(number);
+
+        if (field >= 15 && sockets[number].state == scePadStateDisconn)
+            break;
+    }
 }
 
 int scePad2Read(int number, scePad2ButtonState *data)
