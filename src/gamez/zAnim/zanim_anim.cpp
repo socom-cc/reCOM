@@ -2486,7 +2486,7 @@ bool CZAnim::ExecuteSpecialSequence(int offset)
 
 /* @socom-skeleton stub Unload__6CZAnimFv */
 /* release 0x1c99b0: deviating; line tags 2931, 2972 .. 3029 (were 2848, 2889 .. 2946); CZAnim's members from +0x1c 8 bytes on */
-/* s2_proto 0x1e9e20: deviating; _zfree; line tags 3078, 3123 .. 3180 (were 2931, 2972 .. 3029 (release)) */
+/* s2_proto 0x1e9e20: deviating; an instance node that stands in the node list too is deleted once; _zfree; line tags 3078, 3123 .. 3180 (were 2931, 2972 .. 3029 (release)) */
 void CZAnim::Unload()
 {
 	/* 0x1c8b80: the auto copies first (each unloaded, then freed: Copy callocs them), a
@@ -2552,8 +2552,15 @@ void CZAnim::Unload()
 			if (ref->is_light && ref->on_world_lightlist)
 				zdb::CWorld::m_world->DeleteLightMap(static_cast<zdb::CLightMap*>(ref->node_ptr));
 
-			if (ref->created_here && ref->node_ptr != NULL)
-				delete ref->node_ptr;
+			if (ref->created_here)
+			{
+				/* 0x1ea08c (s2): the instance node may stand in the list too: it goes here, not again below */
+				if (ref->node_ptr == m_instance_node)
+					m_instance_node = NULL;
+
+				if (ref->node_ptr != NULL)
+					delete ref->node_ptr;
+			}
 		}
 
 		_zfree(m_node_ref_list, "zanim_anim.cpp", 3123); /* prototype 2889, release 2972 */

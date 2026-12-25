@@ -8,6 +8,10 @@ Second agent (without the menus): 2026-12-23. One fault, corrected: an IF whose 
 (0x1db0c0), ours started from true as SOCOM 1 does; no archive of the prototype has one (24 expressions run again after
 the correction: equal). What it found missing below: the command numbers.
 
+Found in stage 5 (2026-12-25): `CZAnim::Unload` (0x1e9e20) forgets the instance node when it deletes the node list's entry for it
+(0x1ea08c); SOCOM 1 has no such test, and the source lacked it. The node was deleted twice: the port jumped to a wild address when a mission
+ended while an animation had copies (`GarbageCollect` unloads them), or when the mission was closed after the debrief.
+
 Method: as for zSystem (`stage4-zSystem.md`): every function read in the instructions, then the parts named under Checks
 compared by an emulated R5900. Addresses here are SOCOM 2's unless tagged.
 
