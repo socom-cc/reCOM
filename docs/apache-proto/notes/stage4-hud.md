@@ -5,7 +5,7 @@
 | 1 | the layouts in `hud.h`; `hud_main`, `hud_linemap`, `hud_newhudmap`, `hud_mapcompass`, `hud_playermapitem`, `hud_claymoremapitem`, `hud_bombmapitem` | written and checked 2026-12-24 |
 | 2 | `hud_actionbitmap`, `hud_bitmapreticule`, `hud_weaponsel`, `hud_weaponslot`, `hud_ingame_weaponsel`, `hud_ammo`, `hud_healthbar`, `hud_posebitmap` | see "Part 2" |
 | 3 | `ordersmenu*`; `src/Apps/FTS/game/` has a note of its own, `stage4-game.md` | written and checked 2026-12-24 |
-| 4 | `hud_objectives`, `hud_pausemenu`, `hud_scorepopup`, `hud_teamnames`, `hud_teammatenames`, `hud_spectatorinfo`, `hud_mpinfobox`, `hud_missioncams`, `hud_letterbox`, `hud_fader`, `hud_lensflare` | written 2026-12-24, second agent pending: "Part 4" |
+| 4 | `hud_objectives`, `hud_pausemenu`, `hud_scorepopup`, `hud_teamnames`, `hud_teammatenames`, `hud_spectatorinfo`, `hud_mpinfobox`, `hud_missioncams`, `hud_letterbox`, `hud_fader`, `hud_lensflare` | written and checked 2026-12-24 |
 
 # What the later parts owe
 
@@ -277,7 +277,10 @@ So with SOCOM 1's data the menu gives all orders, by the buttons, without sounds
 
 Map rows: 197 functions (110 deviating, 62 new, 13 removed, 12 exact), 654 data rows. New units: `hud_spectatorinfo.cpp`, `hud_mpinfobox.cpp`. Written 2026-12-24.
 
-Second agent (part 4): pending.
+Second agent (part 4, 2026-12-24): no fault, and no state in single player with SOCOM 1's data that the player cannot leave (read, not booted). All functions of the menu, the cameras, the objectives, the pop-ups, the names, the
+boxes and the flares read beside the target; the author's tests with fresh seeds and the missing controls of the pop-ups run. Two tests (`CMPTeammateNames::Init`, `CSpectatorInfo::Init`) differ as shipped since `hud_middle_phase` looks for a library; with
+its answer given they do not. The tests take phase 0 for phase 1; the phases were read (0x4bd3d0). Not run again: six functions of the pause menu, five of the objectives, four of the help pop-ups.
+Doubtful, as in the target: in a network game the menu stays open and deaf when the player dies with it open and the camera goes to another seal; `CTeamNames::m_ally` keeps its seals over `Clear` (0x4e11c0).
 
 Method: as for zSystem (`stage4-zSystem.md`): every function read in the instructions, then compared by an emulated R5900 (see Checks). Addresses are SOCOM 2's unless tagged.
 
@@ -323,7 +326,7 @@ The button comes from the configuration ("TACMAP"). `GetTeamMembers` asks `IsSea
 ## Members that neither side sets before the first use
 
 `m_wason` (set by `ReInit`), `m_teamnames`' font and `m_increment` (nothing reads it), `xMargin`, `m_show_names`, the spectators' radio picture (all by `Init`), `CFader::m_brightness` (by `FadeIn`), `CZHudMissionCams::m_lastmenustate` (by `PlayCamera`), `CLensFlareManager::m_active`
-(by `ReInit_Init`; before it the list is empty), seven distances of `CLensFlareEntry` and its bits for them (read only when `LoadRdr` found them). `CLetterBox::m_slidedir` is read unset in the target; the port sets it.
+(by `Init`, 0x4c12a4), seven distances of `CLensFlareEntry` and its bits for them (read only when `LoadRdr` found them). `CLetterBox::m_slidedir` is read unset in the target; the port sets it.
 
 ## Where the source stands apart from the map
 
