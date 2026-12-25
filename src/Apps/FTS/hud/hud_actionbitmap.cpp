@@ -409,11 +409,6 @@ void CActionTxtrMachine::SpecializeActionString(CNodeAction *action)
 		}
 
 		const char *text = C2DString::GetText(CPickup::m_mpbombnode != NULL ? 0xec40 : 0xec41);
-#ifdef SOCOM_PORT
-		/* interim (SOCOM 2's data): SOCOM 1's texts have no such numbers */
-		if (text == NULL)
-			text = CPickup::m_mpbombnode != NULL ? "BOMB DEFUSAL" : "DEMOLITION";
-#endif
 		m_action_string.SetString(text, false);
 		break;
 	}
@@ -804,13 +799,6 @@ void CZActionBitmap::Init(CHUD *hud, C2DFont *font)
 		dropbomb = x;
 
 #ifdef SOCOM_PORT
-	/* interim (SOCOM 2's data): SOCOM 1 has no pictures of a turret */
-	if (mount == NULL)
-		mount = x;
-
-	if (dismount == NULL)
-		dismount = x;
-
 	SOCOM_PORT_TRACE("ACTION: HUD icons x %p climb %p (tex %p) talk %p", x, climb, climb != NULL ? climb->m_texture : NULL, talk);
 #endif
 

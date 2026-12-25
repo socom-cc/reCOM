@@ -721,13 +721,6 @@ void CWeaponPicker::RefreshDisplay()
 	m_title.Load(1.0f, title, theHUD->m_myfont, 2.0f + PICKER_TEXT_POSX, PICKER_TEXT_POSY, true);
 
 	zdb::CTexture* arrow = GetTextureByName(zdb::CWorld::m_world, c_szHudScrollArrowTex);
-#ifdef SOCOM_PORT
-	/* interim (SOCOM 2's data): SOCOM 1's data has only the older arrow; the target does not ask for a missing one */
-	if (arrow == NULL)
-		arrow = GetTextureByName(zdb::CWorld::m_world, "hud_arrow_off.tif");
-
-	if (arrow != NULL)
-#endif
 	{
 		f32 height = (f32)arrow->m_height;
 		f32 width = (f32)arrow->m_width;

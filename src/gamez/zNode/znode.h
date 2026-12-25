@@ -288,7 +288,7 @@ public:
 		u16 m_shadow : 1;          /* moved here from the parameters: CWorld::AddChild gives the node a shadow map,
 		                              CPipe::RenderWorld and CWorld::DeleteChild ask it */
 		u16 m_projectedmap : 1;    /* CPipe::BuildProjectedMapList: the projected maps may fall on it. Its writer,
-		                              SealProcessAltitude (0x2ee820 (s2), zSeal's), is not written yet */
+		                              SealProcessAltitude (0x2ee820 (s2)) */
 		u16 m_collect_lightmaps : 1; /* CPipe::CollectLightMaps: takes the light maps near it for its specular pass (LightList_Search sets it) */
 		u16 m_unused : 8;
 		f32 m_Opacity;

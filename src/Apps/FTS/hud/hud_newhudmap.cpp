@@ -109,13 +109,6 @@ class SealDir : public CPnt3D
 {
 };
 
-/* interim (SOCOM 2's data): SOCOM 1's controller.rdr has no "TACMAP", so its configurations have no button for the
- * map. SELECT opens and closes it as in SOCOM 1; SOCOM 2's configurations have "TACMAP" on Select, and this can go */
-static bool SelectFalling(const CPad& pad)
-{
-	return pad.m_state[(int)PAD_BUTTON::PAD_SELECT] == KEY_FALLING;
-}
-
 /* @socom-skeleton stub g_fShowTime__27@unnamed@hud_newhudmap_cpp@ */
 /* s2_proto 0x558c40: deviating; the same object, only the size in the map is open */
 namespace {
@@ -797,9 +790,6 @@ void CZNewHudMap::SwitchMapToFullScreen()
 	control->StopRumbler();
 	CCtrlrConfigs::SetButtonState(pad, PadBtnFunc::TacMap, KEY_FALLING); /* SOCOM 2: was SELECT */
 
-	if (pad != NULL)
-		pad->SetButtonState(PAD_BUTTON::PAD_SELECT, KEY_FALLING); /* interim (SOCOM 2's data), see SelectFalling */
-
 	m_oldmenustate = control->GetMenuState();
 	control->SetMenuState(stateFullScreenMapMenu);
 
@@ -974,7 +964,7 @@ void CZNewHudMap::TickFullScreenMap(CPad *pad, MENU_STATE)
 	if (control == NULL || !control->m_input_enabled)
 		return;
 
-	if (CCtrlrConfigs::GetButtonState(PadBtnFunc::TacMap, *pad) == KEY_FALLING || SelectFalling(*pad) || pad->m_state[(int)PAD_BUTTON::PAD_TRIANGLE] == KEY_RISING) /* release: TRIANGLE rising */
+	if (CCtrlrConfigs::GetButtonState(PadBtnFunc::TacMap, *pad) == KEY_FALLING || pad->m_state[(int)PAD_BUTTON::PAD_TRIANGLE] == KEY_RISING) /* release: TRIANGLE rising */
 	{
 		if (m_closesound != NULL) /* release: new */
 			m_closesound->PlaySound(static_cast<CSndInstance*>(NULL), 255); /* vtable +0xc */
@@ -1062,7 +1052,7 @@ void CZNewHudMap::HudTick(CPad *pad, float dT)
 		CSealCtrl* control = owner != NULL ? static_cast<CSealCtrl*>(owner->m_control) : NULL;
 		bool input = control != NULL && control->m_input_enabled;
 
-		if (pad != NULL && (CCtrlrConfigs::GetButtonState(PadBtnFunc::TacMap, *pad) == KEY_FALLING || SelectFalling(*pad)) && !theNetwork.m_bNetwork && input)
+		if (pad != NULL && CCtrlrConfigs::GetButtonState(PadBtnFunc::TacMap, *pad) == KEY_FALLING && !theNetwork.m_bNetwork && input)
 		{
 			CZSealBody* player = ftsGetPlayer();
 

@@ -394,17 +394,6 @@ void BitmapReticule::Init(zdb::CWorld *world, C2DFont *font)
 	m_floatingreticuleTex[9] = assets.GetTexHandle("ret_laser_designator.tif");
 	binocs2_tex = assets.GetTexHandle("ret_binocs2.tif");
 
-	/* interim (SOCOM 2's data): SOCOM 1's data has no ret_rocket_01 and _02 and no ret_scope_02; without a picture the
-	 * kind would not be taken (ChangeReticule), so SOCOM 1's pictures stand in */
-	if (m_reticuleTex[3] == NULL)
-		m_reticuleTex[3] = m_reticuleTex[0];
-
-	if (m_floatingreticuleTex[3] == NULL)
-		m_floatingreticuleTex[3] = m_floatingreticuleTex[0];
-
-	if (m_reticuleTex[5] == NULL)
-		m_reticuleTex[5] = assets.GetTexHandle("ret_scope.tif");
-
 	m_threatdirTex = assets.GetTexHandle("ret_threat.tif");
 	m_grenadebartex_full = assets.GetTexHandle("ret_grenade_01.tif");
 	m_accuracyxtex = assets.GetTexHandle("ret_accuracy.tif");
@@ -454,12 +443,7 @@ void BitmapReticule::Init(zdb::CWorld *world, C2DFont *font)
 	for (int i = 0; i < 4; i++)
 	{
 		push_back(&m_scopepoly[i]);
-
-		/* interim (SOCOM 2's data): SOCOM 1's data has no ret_scope_01; a poly without a texture would cover the screen
-		 * with whatever picture was drawn last */
-		if (cross != NULL)
-			push_back(&m_scopereticule[i]);
-
+		push_back(&m_scopereticule[i]);
 		m_floatingreticule[i].SetTrans(100.0f);
 		m_floatingreticule[i].SetUV(0.03f, 0.03f, 1.0f, 1.0f);
 		push_back(&m_floatingreticule[i]);

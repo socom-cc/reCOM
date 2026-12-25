@@ -1297,7 +1297,7 @@ void zdb::CNode::SetDynamic(bool dynamic, bool children)
 void zdb::CNode::SetDynamicMotion(bool dynamic, bool apply_to_children)
 {
 	/* two levels unrolled before the recursion. Caller: zAnimUpdateShadowMapLightingTick
-	   (0x1e1fe0 (s2), zAnim's), not written yet */
+	   (0x1e1fe0 (s2)) */
 	m_dynamic_motion = dynamic;
 
 	if (!apply_to_children)

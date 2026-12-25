@@ -112,17 +112,6 @@ inline float StepTo(float increment, float val, float goal)
 	return val;
 }
 
-/* the labels of the two hot swap buttons, 0xec6d and 0xec6e */
-const char* HotSwapText(int id)
-{
-	const char* text = C2DString::GetText(id);
-#ifdef SOCOM_PORT
-	/* interim (SOCOM 2's data): SOCOM 1's texts have no such numbers */
-	if (text == NULL)
-		text = id == 0xec6d ? "QUICK 1" : "QUICK 2";
-#endif
-	return text;
-}
 }
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
@@ -184,11 +173,6 @@ void CWeaponSel::Init(zdb::CWorld *, C2DFont *font)
 
 	m_weaponselbkrndtex = zdb::CAssetMgr::m_assets.GetTexHandle(c_szCornerBoxesTx);
 	m_arrowtex = GetTextureByName(NULL, c_szHudScrollArrowTex);
-#ifdef SOCOM_PORT
-	/* interim (SOCOM 2's data): SOCOM 1's data has only the older arrow */
-	if (m_arrowtex == NULL)
-		m_arrowtex = GetTextureByName(NULL, "hud_arrow_off.tif");
-#endif
 	m_myfont = font;
 
 	/* the highlight: a grey bar as wide as the strip, faded in and out by UpdateTransparency */
@@ -281,17 +265,6 @@ void CWeaponSel::Init(zdb::CWorld *, C2DFont *font)
 	m_selectsound = CSnd::GetSoundByName(".TCM_SELECT");
 	m_scrollupsound = CSnd::GetSoundByName(".TCM_SLIDE");
 	m_scrolldownsound = CSnd::GetSoundByName(".TCM_SLIDE");
-#ifdef SOCOM_PORT
-	/* interim (SOCOM 2's data): SOCOM 1's banks have neither */
-	if (m_selectsound == NULL)
-		m_selectsound = CSnd::GetSoundByName("SND_THUNK08_WAV");
-
-	if (m_scrollupsound == NULL)
-		m_scrollupsound = CSnd::GetSoundByName("SND_THUNK07_WAV");
-
-	if (m_scrolldownsound == NULL)
-		m_scrolldownsound = CSnd::GetSoundByName("SND_THUNK07_WAV");
-#endif
 }
 
 /* @socom-skeleton stub UnInit__10CWeaponSelFv */
@@ -1182,7 +1155,7 @@ void CWeaponSel::UpdateSelectedIcon()
 
 			if (item == (s32)control->m_hotswapL1)
 			{
-				m_hotswapL1text.Load(0.9f /* 0x3f666666 */, HotSwapText(0xec6d), m_myfont, 90.0f, (f32)(s32)(62.0f + g_fMenuCenterY), true);
+				m_hotswapL1text.Load(0.9f /* 0x3f666666 */, C2DString::GetText(0xec6d), m_myfont, 90.0f, (f32)(s32)(62.0f + g_fMenuCenterY), true);
 				m_hotswapL1text.UpdatePos();
 				m_hotswapL1text.SetPos((s32)(148.0f - m_hotswapL1text.m_length), (s32)(62.0f + g_fMenuCenterY));
 				m_hotswapL1text.UpdatePos();
@@ -1191,7 +1164,7 @@ void CWeaponSel::UpdateSelectedIcon()
 			}
 			else if (item == (s32)control->m_hotswapL2)
 			{
-				m_hotswapL2text.Load(0.9f /* 0x3f666666 */, HotSwapText(0xec6e), m_myfont, 90.0f, (f32)(s32)(62.0f + g_fMenuCenterY), true);
+				m_hotswapL2text.Load(0.9f /* 0x3f666666 */, C2DString::GetText(0xec6e), m_myfont, 90.0f, (f32)(s32)(62.0f + g_fMenuCenterY), true);
 				m_hotswapL2text.UpdatePos();
 				m_hotswapL2text.SetPos((s32)(148.0f - m_hotswapL2text.m_length), (s32)(62.0f + g_fMenuCenterY));
 				m_hotswapL2text.UpdatePos();
@@ -1335,7 +1308,7 @@ void CWeaponSel::PlaceHotSwapLabels()
 
 	if (m_weaponnum[1] == l1)
 	{
-		m_hotswapL1text.Load(0.9f /* 0x3f666666 */, HotSwapText(0xec6d), m_myfont, (f32)(s32)(m_menuposx[1] + 80.0f), (f32)(s32)(m_menuposy[1] + 62.0f), true);
+		m_hotswapL1text.Load(0.9f /* 0x3f666666 */, C2DString::GetText(0xec6d), m_myfont, (f32)(s32)(m_menuposx[1] + 80.0f), (f32)(s32)(m_menuposy[1] + 62.0f), true);
 		m_hotswapL1text.UpdatePos();
 		s32 y = (s32)(m_menuposy[1] + 62.0f);
 		s32 x = (s32)(148.0f - m_hotswapL1text.m_length);
@@ -1349,7 +1322,7 @@ void CWeaponSel::PlaceHotSwapLabels()
 
 	if (m_weaponnum[1] == l2)
 	{
-		m_hotswapL2text.Load(0.9f /* 0x3f666666 */, HotSwapText(0xec6e), m_myfont, (f32)(s32)(m_menuposx[1] + 80.0f), (f32)(s32)(m_menuposy[1] + 62.0f), true);
+		m_hotswapL2text.Load(0.9f /* 0x3f666666 */, C2DString::GetText(0xec6e), m_myfont, (f32)(s32)(m_menuposx[1] + 80.0f), (f32)(s32)(m_menuposy[1] + 62.0f), true);
 		m_hotswapL2text.UpdatePos();
 		s32 y = (s32)(m_menuposy[1] + 62.0f);
 		s32 x = (s32)(148.0f - m_hotswapL2text.m_length);
@@ -1430,14 +1403,6 @@ void CWeaponSel::PlaceWeaponText()
 			text = tempstr;
 		}
 
-#ifdef SOCOM_PORT
-		/* interim (SOCOM 2's data): SOCOM 1's texts have no such numbers */
-		if (text == NULL || text == tempstr && C2DString::GetText(0xec42) == NULL)
-		{
-			sprintf(tempstr, mags < 2 ? "%d MAG" : "%d MAGS", mags);
-			text = tempstr;
-		}
-#endif
 		m_magcount.Load(0.9f /* 0x3f666666 */, text, m_myfont, x, y + 14.0f, true);
 	}
 

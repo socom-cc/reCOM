@@ -300,11 +300,6 @@ void SwapControllerMappings()
 {
 	signed char first = CCtrlrConfigs::GetMappedButton((PadBtnFunc::_)3);
 	signed char second = CCtrlrConfigs::GetMappedButton((PadBtnFunc::_)12);
-#ifdef SOCOM_PORT
-	/* SOCOM 1's data has no "TACMAP": the fire mode keeps its button then */
-	if (second == (signed char)PAD_BUTTON::PAD_MAX_BUTTONS)
-		return;
-#endif
 	CCtrlrConfigs::SetMappedButton((PadBtnFunc::_)3, second);
 	CCtrlrConfigs::SetMappedButton((PadBtnFunc::_)12, first);
 }

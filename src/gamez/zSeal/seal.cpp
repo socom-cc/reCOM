@@ -1779,11 +1779,6 @@ void CZSealBody::PreTick(float dT)
 			m_fade_priority = 0;
 		}
 
-		/* interim (Apps/FTS), with SetCurZoomState's: the player's own body stays out of the first-person picture while a fade
-		 * runs (DismountTurret's); back in third person he is opaque at once and the fade ends */
-		if (m_zoomstate != ZOOMSTATE::ZOOMSTATE_3RDPERSON && m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsPlayer())
-			opacity = 0.0f;
-
 		GetNode()->m_Opacity = opacity;
 	}
 
@@ -5895,7 +5890,7 @@ static bool NightVisionOverride(CZFTSWeapon *weapon, bool *nvg)
 
 /* @socom-skeleton stub SetCurZoomState__10CZSealBodyF9ZOOMSTATE */
 /* release 0x2522a0: deviating; no TriggerPowerReset; NVG zoom range 2 (was 1.5); for a player the NVG and binocular views clear every target's visibility; the "zoom_control" anim (m_zoom_anim) runs in the binocular and weapon views and is stopped in the others */
-/* s2_proto 0x289d20: deviating; a sound as the night vision goes on and off; the first person and the night vision enlarge by 1.01 only (1.5 and 2 before); state 2 as the first person; the targets' reset is ResetTargetVisibility; the body's node is left alone (ours still hides it, interim) */
+/* s2_proto 0x289d20: deviating; a sound as the night vision goes on and off; the first person and the night vision enlarge by 1.01 only (1.5 and 2 before); state 2 as the first person; the targets' reset is ResetTargetVisibility; the body's node is left alone */
 void CZSealBody::SetCurZoomState(ZOOMSTATE zoom)
 {
 	/* 0x24df40: a new zoom state marks a player zooming, clears the camera offset outside
@@ -5921,21 +5916,8 @@ void CZSealBody::SetCurZoomState(ZOOMSTATE zoom)
 			m_nvg_on_sound->PlaySound((CSndInstance *)NULL, 255);
 	}
 
-	/* interim (Apps/FTS, the view's code): SOCOM 1's hiding of the body outside third person. In SOCOM 2 no zoom step touches
-	 * the node; who keeps the own body out of the first-person picture there is not found yet. (255, now 1: opaque, as everywhere) */
-	if (m_zoomstate == ZOOMSTATE::ZOOMSTATE_3RDPERSON)
-	{
-		GetNode()->m_Opacity = 1.0f;
-
-		/* interim too: a fade that was asked for while he was hidden starts now (OnDeath's, 0x2d2d80 (s2): without it a man
-		 * killed in first person never fades and may not come back in a net game) */
-		if (m_fade_priority != 0)
-			SetFade(m_fade_goal, m_fade_rate, m_fade_priority);
-	}
-	else
-	{
-		GetNode()->m_Opacity = 0.0f;
-	}
+	/* SOCOM 2: no zoom step touches the node any more (SOCOM 1 made the body transparent outside third person): CCoreState::Tick
+	 * switches the node off while it draws the first-person camera's picture (0x4b16e8 to 0x4b1744 (s2)) */
 
 	if (m_control != NULL && static_cast<CSealCtrl *>(m_control)->IsPlayer())
 		m_iszooming = 1;

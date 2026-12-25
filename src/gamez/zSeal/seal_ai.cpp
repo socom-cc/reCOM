@@ -978,15 +978,7 @@ static void SetSoundValve(CValve *valve, u16 value)
 static CValve *TeammateValve(s32 handle)
 {
 	static const char *const names[3] = { "snd_able2", "snd_bravo1", "snd_bravo2" };
-	CValve *valve = CValve::GetByName(names[handle - 1]);
-#ifdef SOCOM_PORT
-	/* interim, until SOCOM 2's data is loaded: SOCOM 1's data has the men's names */
-	static const char *const old_names[3] = { "snd_hutchins", "snd_bailey", "snd_dimone" };
-
-	if (valve == NULL)
-		valve = CValve::GetByName(old_names[handle - 1]);
-#endif
-	return valve;
+	return CValve::GetByName(names[handle - 1]);
 }
 
 /* release 0x276500: new; name: the user's decision, row 116; with no AI the three team mates' sound valves "snd_hutchins", "snd_bailey", "snd_dimone" (new strings 0x4695a0, 0x4695b0, 0x4695c0 (release)) take the value, else only the one its seal handle picks (m_handle 1, 2, 3); each with callbacks on a change. Callers: AcquireDatabaseHandles (NULL, 0), OnDeath (0), InitAiBrain (1) */
@@ -1632,15 +1624,6 @@ void CSealCtrlAi::InitAiBrain()
 			m_handle = 2;
 		else if (strcasecmp(name, "bravo2") == 0)
 			m_handle = 3;
-#ifdef SOCOM_PORT
-		/* interim, until SOCOM 2's data is loaded: SOCOM 1's data has the men's names (Hutchins, Bailey, Dimone) */
-		else if (toupper(name[0]) == 'H')
-			m_handle = 1;
-		else if (toupper(name[0]) == 'B')
-			m_handle = 2;
-		else if (toupper(name[0]) == 'D')
-			m_handle = 3;
-#endif
 
 		/* 0x274c50 .. 0x274c98 (release): new; Hutchins' fire team gets the "ABLE" compass
 		 * anchor (10; 8 before SOCOM 2, 0x2b09f0 (s2)), Bailey's and Dimone's "BRAVO" (11; 9 before, 0x2b0a08 (s2)) */
