@@ -84,11 +84,7 @@ Who ends each wait in our tree: `CLoadState` waits for the loader thread (`LoadT
 
 ## Interim: what other modules end
 
-| where | what is missing | who |
-| --- | --- | --- |
-| `st_mpexit.cpp`, `GetNewRating` (0x4e53c0) | `CRating` (0x4f7350 to 0x4f7ea0). The function is written and compiled as soon as `Apps/FTS/game/rating.h` exists (it does on `s4-hud3`, compiled against it); until then `m_new_rating` is 0 and no rating is sent | Apps/FTS/game (`rating.cpp`) |
-| `CMPExitState::UnInit` (0x4e3420) | `SetLensEffectInstance(NULL)` (0x4b4940), written the same way under `thezoom.h` | Apps/FTS/game (`thezoom.cpp`) |
-| `CLoadState::Init` (0x4b99f0) | our `recoInit2` still wants `recoInit`'s request; SOCOM 2 has no `recoInit`. On `s4-hud3` it is gone and the call with it: take that side at the merge, as for `recoTick(&theReco)` and `m_running` in `st_core.cpp`, `recoGrabMemory(&theReco)` in `main.cpp` | Apps/FTS/game (`reco_ver2.cpp`, 0x4f8700) |
+Nothing: with `Apps/FTS/game` the rating, the lens effects' instance and the recogniser's start are in (2026-12-24).
 
 ## What other parts owe, or can take out now
 

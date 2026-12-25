@@ -1358,7 +1358,7 @@ int PickupAckPacketHandler(int, int, int, void *data)
 
 /* @socom-skeleton stub SendVoteMessage__Fiib */
 /* release 0x204b20: deviating; the vote is kept in the target client's persona (SetVote 0x20b200 (release)), no longer on the seal (m_local_voted_against) */
-/* s2_proto 0x231cc0: deviating; the packet of 4 bytes; the own persona's vote is noted by the caller (ActExecVote 0x4edc70 (s2)). interim (Apps/FTS, orders.cpp): until it does, here */
+/* s2_proto 0x231cc0: deviating; the packet of 4 bytes; the own persona's vote is noted by the caller (ActExecVote 0x4edc70 (s2)) */
 void SendVoteMessage(int index, int target, bool vote)
 {
 	/* 0x202660: vote for or against a player and tell its client (reliable) */
@@ -1370,7 +1370,6 @@ void SendVoteMessage(int index, int target, bool vote)
 
 	if (seal != NULL)
 	{
-		CZPersonaState::SetVote(seal->m_ClientIndex, vote); /* 0x204b5c (release); interim, see above */
 		theNetwork.zNetSendApplicationMessage(64, theNetwork.m_GameConnectionIndex, seal->m_ClientIndex, PacketTypeVoter, 4, (unsigned char *)&packet, true);
 	}
 }

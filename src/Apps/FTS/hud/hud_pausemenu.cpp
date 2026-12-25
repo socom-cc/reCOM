@@ -25,6 +25,7 @@
 
 #include "hud.h"
 #include "hud.h"
+#include "ordersmenu.h"
 #include "gamez/zSeal/zseal.h"
 #include "gamez/zVideo/zvid.h"
 #include "gamez/zFTS/zfts.h"
@@ -147,6 +148,7 @@ void CZPauseTest::OpenPauseMenu()
 	/* 0x3bf210: rumble off, START held, sounds paused, the menu on over the letterbox
 	 * (the full-screen map back to the compass), the HUD off, the menu state
 	 * statePauseTestMenu, the player's lens effects off; the selections at alpha 60 */
+	theOrdersMenu.Disable(false); /* SOCOM 2: 0x4c5f04 (s2); interim (part 4): the rest of this function */
 	CZSealBody* owner = CHUD::GetHUDOwner();
 	CSealCtrl* control = static_cast<CSealCtrl*>(owner->m_control); /* release: no NULL test (0x3df62c (release)) */
 

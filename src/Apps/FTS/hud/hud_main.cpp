@@ -67,6 +67,9 @@
  * socom-owner-annotations end socom:work:source-segment-076 */
 
 #include "hud.h"
+#include "ordersmenu.h"
+#include "Apps/FTS/game/reco_ver2.h" /* recoInit2, recoUnInit */
+#include "Apps/FTS/game/thezoom.h" /* ResetZoom */
 
 #include "gamez/zNetwork/znet.h"
 #include "gamez/zFTS/zfts.h"
@@ -295,18 +298,22 @@ unsigned char CHUD::ReleaseHUD(CHUD **hudp)
 
 /* @socom-skeleton stub __dt__4CHUDFv */
 /* release 0x3db2d0: deviating; source unchanged; the members' destruction follows the layout: the new m_timerbackground and CTeamNames' new second background destroyed, the C2DString arrays with 140-byte strides, the C2D-family tables of the release (0x48a7b0 C2DBitmap, 0x48bc40 CHudBrightText, 0x48bcc0 CWeaponSel, 0x48bd20 CInGameWeaponSel, 0x48bd80 CZActionBitmap, 0x48bde0 CZStaticRadioBitmap, 0x48be40 CZDynamicRadioBitmap, 0x48bea0 CLetterBox, 0x48bf00 CLensFlareSaturate, 0x48bf60 CZPauseTest, 0x48c180 BitmapReticule, 0x48c1e0 CTeamNames, 0x48c240 PoseBitmap, 0x48c310 CTeamMateNames, 0x48c3f0 CFader: each one slot larger, the new C2D slot +0x20) */
-/* s2_proto 0x4be9d0: deviating; the orders menu cleared and without a network the recogniser stopped (interim: ~OrdersMenu does it), the map deleted, the texts of "HudCommon" dropped, the zoom reset (interim), the message line and the glyph offsets */
+/* s2_proto 0x4be9d0: deviating; the orders menu cleared and without a network the recogniser stopped, the map deleted, the texts of "HudCommon" dropped, the zoom reset, the message line and the glyph offsets */
 CHUD::~CHUD()
 {
 	/* 0x3bb420 (ReleaseHUD): the action icons' machine text wiped and theHUD cleared; the
 	 * rest (2.9 KB in the ELF) is the members' destruction */
 	m_actionbitmap.UnInit();
-	/* interim (part 3): theOrdersMenu.Clear(), and without a network recoUnInit(); ~OrdersMenu does it today */
+	theOrdersMenu.Clear(); /* SOCOM 2: 0x4bea00 (s2) */
+
+	if (!theNetwork.m_bNetwork)
+		recoUnInit(&theReco); /* 0x4bea18 (s2); was in the menu's destructor */
+
 	delete m_newmap;
 	m_newmap = NULL;
 	theHUD = NULL;
 	C2DString::GetLocale()->Unload("HudCommon"); /* ELF quirk: the list is called "HudC", which stays loaded */
-	/* interim (Apps/FTS/game): ResetZoom() (0x4b58e0 (s2)) */
+	ResetZoom(); /* 0x4bea78 (s2) */
 	theMission.m_msg_editor.UnInit();
 	C2DString::SetGlyphOffsetY1(0.0f);
 	C2DString::SetGlyphOffsetY2(0.0f);
@@ -379,14 +386,15 @@ void CHUD::ReInit_Uninit()
 	m_pausetest.ClosePauseMenu();
 	m_pausetest.Clear();
 	m_poseBitmap.Clear();
-	m_ordermenu.ClearText(); /* interim (part 3) */
+	theOrdersMenu.Disable(false); /* SOCOM 2: 0x4be8d8 (s2) */
+	theOrdersMenu.m_shutdown = true; /* 0x4be8f8 (s2) */
 	m_FlashFXVector.Reset();
 	m_teamMateNames.UnInit();
 	/* interim (part 4): m_infobox.ReInit_Uninit(), m_spectatorinfo.ReInit_Uninit() */
 	CZPlayerMapItem::MissionEndCleanup();
 	hudTurnOffScorePopup();
-	m_ordermenu.Disable(false); /* release: OrdersMenu::Disable's new parameter, 0 (0x3db1f0 (release)). interim (part 3): theOrdersMenu's, and its m_shutdown set */
-	/* interim (part 4): m_lensflares.ReInit_Uninit(); (part 3): theOrdersMenu.ReInit_Uninit() */
+	/* interim (part 4): m_lensflares.ReInit_Uninit() */
+	theOrdersMenu.ReInit_Uninit(); /* 0x4be900 (s2) */
 }
 
 /* @socom-skeleton body ReInit_Init__4CHUDFv */
@@ -463,8 +471,10 @@ void CHUD::ReInit_Init()
 	}
 
 	hudResetHelpPopups(); /* release: new (0x4211b0 (release), hud_scorepopup.cpp) */
-	/* interim: m_bitmapReticule.ReInit_Init(), m_ammodisplay.ReInit() (part 2), ResetZoom(), theOrdersMenu.ReInit_Init()
-	 * (part 3), m_weaponsel.ResetSelectedIcon() (part 2), m_lensflares.ReInit_Init() (part 4) */
+	/* interim: m_bitmapReticule.ReInit_Init(), m_ammodisplay.ReInit() (part 2) */
+	ResetZoom(); /* SOCOM 2: 0x4be630 (s2); after the map's ReInit, whose ResumeLensEffects has no suspend before it */
+	theOrdersMenu.ReInit_Init(); /* SOCOM 2: 0x4be63c (s2) */
+	/* interim: m_weaponsel.ResetSelectedIcon() (part 2), m_lensflares.ReInit_Init() (part 4) */
 }
 
 /* port: file-local helper, not an ELF function - Init (0x3bae94) and Tick (0x3b9c7c) both print
@@ -691,10 +701,18 @@ void CHUD::Init(zdb::CWorld* world)
 	m_ingameweaponsel.m_parent = this;
 	/* interim (part 2): in a network game m_weaponexchange.Init() */
 
-	/* interim (part 3): theOrdersMenu.Setup(mode), mode 0 alone, 1 in a network game, 2 for a spectator
-	 * (g_559e28 forces 1), its m_shutdown set, and without a network recoInit2() (LoadTextures does it today) */
-	m_ordermenu.Load(0.0f, 0.0f, 640.0f, 448.0f);
-	m_ordermenu.LoadTextures(world, m_myfont);
+	/* SOCOM 2 (0x4bdf70 (s2)): the orders menu, then the voice recognition, which SOCOM 1's menu set up in its constructor */
+	int orders_mode = theNetwork.m_bNetwork ? OrdersMenu::MODE_NETWORK : OrdersMenu::MODE_SINGLE;
+
+	if (theNetwork.m_bNetwork && CZPersonaState::IsSpectator())
+		orders_mode = OrdersMenu::MODE_SPECTATOR;
+
+	/* the byte 0x559e28 (s2) makes it MODE_NETWORK here; nothing sets it */
+	theOrdersMenu.Setup(orders_mode);
+	theOrdersMenu.m_shutdown = true;
+
+	if (!theNetwork.m_bNetwork)
+		recoInit2(&theReco);
 
 	m_pausetest.m_font = m_myfont;
 	m_pausetest.Init();
@@ -1187,10 +1205,11 @@ void CHUD::Tick(float dT)
 		}
 	}
 
-	/* the orders menu (the result is discarded); the pad is passed unchecked, as the ELF (NULL
-	 * only for a network spectator). interim (part 3): theOrdersMenu.Tick(dT) always, then its HandlePad */
+	theOrdersMenu.Tick(dT); /* SOCOM 2: 0x4bbbc8 (s2) */
+
+	/* the orders menu; the pad is passed unchecked, as the ELF (NULL only for a network spectator) */
 	if (menustate == stateNone || menustate == stateOrders)
-		m_ordermenu.HandlePad(pad, dT);
+		theOrdersMenu.HandlePad(pad, dT);
 
 	m_mapcompass.Tick(dT);
 	m_poseBitmap.Tick(dT);

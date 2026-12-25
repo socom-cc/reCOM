@@ -8,9 +8,6 @@
 `zfts.h`, `fts_state.h` and `fts_action.h` are shared: `CMission`, the node actions, the cameras, the mission list and the message line are part 1's, the network's
 objects, the player's class and the message records part 2's.
 
-The module's row in `stage4-modules.tsv` waits for `Apps/FTS/game`: SOCOM 1's orders menu still calls `CNodeAction::GetUIString` and `GetVUIString`, which SOCOM 2 does not have. They go with that menu; nothing
-else of `srcmarks.py --check gamez/zFTS` is open.
-
 # Part 1
 
 Map rows of the seven files: 127 functions deviating, 74 new, 27 removed, 22 exact. Written 2026-12-24.

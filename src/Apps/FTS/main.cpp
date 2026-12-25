@@ -61,7 +61,7 @@
 #include "gamez/zUtil/zutil.h" /* zUtilInit */
 #include "gamez/zValve/zvalve.h" /* CValve::Create (StartEngine, release) */
 #include "gamez/zUI/zui.h" /* theUIVarManager */
-void recoGrabMemory(); /* Apps/FTS/game/reco.cpp */
+#include "Apps/FTS/game/reco_ver2.h" /* recoGrabMemory */
 void DeleteOptions(); /* options.cpp */
 extern char* gProgramName; /* state/st_reboot.cpp */
 #include <eekernel.h> /* ChangeThreadPriority, GetThreadId */
@@ -181,7 +181,7 @@ int main(int argc, char** argv)
 	process_arguments(argc, argv);
 	ChangeThreadPriority(GetThreadId(), 5);
 	zSysInit();
-	recoGrabMemory(); /* SOCOM 2: here (0x180dc0 (s2)), was in zSysInit */
+	recoGrabMemory(&theReco); /* SOCOM 2: here (0x180dc0 (s2)), was in zSysInit */
 
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("M2: zSysInit done (heap probe %u bytes, isT10K %d)", (unsigned int)__HeapSize, zSys.isT10K);

@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | 1 | the layouts in `hud.h`; `hud_main`, `hud_linemap`, `hud_newhudmap`, `hud_mapcompass`, `hud_playermapitem`, `hud_claymoremapitem`, `hud_bombmapitem` | written and checked 2026-12-24 |
 | 2 | `hud_actionbitmap`, `hud_bitmapreticule`, `hud_weaponsel`, `hud_weaponslot`, `hud_ingame_weaponsel`, `hud_ammo`, `hud_healthbar`, `hud_posebitmap` | see "Part 2" |
-| 3 | `ordersmenu*`, `src/Apps/FTS/game/` | see its own note |
+| 3 | `ordersmenu*`; `src/Apps/FTS/game/` has a note of its own, `stage4-game.md` | written and checked 2026-12-24 |
 | 4 | `hud_objectives`, `hud_pausemenu`, `hud_scorepopup`, `hud_teamnames`, `hud_teammatenames`, `hud_spectatorinfo`, `hud_mpinfobox`, `hud_missioncams`, `hud_letterbox`, `hud_fader`, `hud_lensflare` | see "Part 4" |
 
 # What the later parts owe
@@ -21,12 +21,8 @@ Every step stands in the source as `interim (part N)` at the place where the tar
 - Callers of `ShowText`, `HideText`, `SetTextPos` (`ChangeReticule`, 0x4d4380), of `CHUD::SetRangeText` (`BitmapReticule::HudTick`) and of `C2DString::FormatTextInt` (`CWeaponSel::PlaceWeaponText`, 0x4d9570).
 - The mark of `~BitmapReticule` (0x4d9290) in `hud.h`.
 
-**Part 3** (its branch has most of it)
-- `theOrdersMenu` (0x606ca0) for `m_ordermenu`. `Init`: `Setup(mode)`, `m_shutdown = true`, without a network the recogniser. `Tick`: `Tick(dT)` always, after the grenade bar and before the compass, then `HandlePad` when the menu's
-  state is 0 or 2. `ReInit_Init`: `ReInit_Init()`. `ReInit_Uninit`: `Disable(false)`, `m_shutdown = true`, and `ReInit_Uninit()` last. `~CHUD`: `Clear()` after the action icons, then the recogniser's end.
-- The lens effects around the map. `SwitchMapToFullScreen` (0x4cb5d0): `Apply_LensEffects(false)` only while the effects are no anims (0x4b4950), then `SuspendLensEffects(4)`, `SeeFarther(false, 0.0f)`.
-  `SwitchToCompassMap` (0x4cb320): with lens effects that are anims the whole night block is skipped (0x4cb384; the test stands again before each `Apply_LensEffects`, 0x4cb3d8 and 0x4cb434); in the block `SetLensEffect(3)` after the tint of the night vision, `SetLensEffect(4)` after the other; then always `ResumeLensEffects(4)`, `RestoreSeeFarther()`.
-- `ResetZoom` (0x4b58e0) in `~CHUD` and `ReInit_Init`.
+**Part 3** is in, with the lens effects around the map: `SwitchMapToFullScreen` and `SwitchToCompassMap` have the target's calls (`SuspendLensEffects(4)`, `ResumeLensEffects(4)`), `ResetZoom` stands in `ReInit_Init` (0x4be630) and `~CHUD`
+(0x4bea78). `ResumeLensEffects` flips its bit (0x4b49e0): the map's `ReInit` resumes without a suspend before it, and only the `ResetZoom` after it gives the effects back.
 
 **Part 4**
 - `m_infobox` (`CMPInfoBox`), `m_spectatorinfo` (`CSpectatorInfo`): `Init`, `ReInit_Init`, `ReInit_Uninit`, `On`, `Off`, `Tick`. The two radio pictures are members of `m_infobox` in SOCOM 2. `CHealthBar`'s constructor sets +0x18 to -1 and clears +0x1c
@@ -150,3 +146,135 @@ Both sides run in an emulator of the instructions, the target's bytes and our co
 
 - The map's class and the line map were not seen in the running game: the branch links only with zFTS part 2 joined.
 - `CCtrlrConfigs`' button list has 13 entries in SOCOM 2 (the last is TACMAP). Before zFTS part 2 it has 12 here, and the map's button is read behind it.
+
+# Part 3: the menu of orders
+
+Files: `src/Apps/FTS/hud/ordersmenu.h`, `ordersmenu.cpp`, `ordersmenu_actions.cpp`, `ordersmenu_cache.cpp`, `ordersmenu_draw.cpp`, `ordersmenu_input.cpp`,
+`ordersmenu_item.cpp`, `ordersmenu_setup.cpp`, `ordersmenu_sound.cpp`, all new. 109 new functions. SOCOM 1's menu (`game/orders.cpp`) is gone; what became of the
+rest of `Apps/FTS/game` stands in `stage4-game.md`. Written 2026-12-24.
+
+Second agent (part 3 and `Apps/FTS/game`, 2026-12-24): no fault in the menu. All of its functions for ticking, the pad, talking, the path, building and clearing and every order's test and execution read beside the target; the 71 constant
+calls of `AddCommandItem` and the 52 constant records of `BuildCommandTables` compared by a program; most of the author's tests run again with other seeds (t5, t6, t6c, t6d not). Read by run only: the drawing but `LayoutColumn`.
+Doubtful, as in the target: `Clear` (0x4f50c0) resets neither `m_path` nor `m_state`: if the HUD goes while the menu is open, the next `Setup` begins with the old path.
+
+Method: as for zSystem (`stage4-zSystem.md`): every function read in the instructions, then compared by an emulated R5900 (see Checks). Addresses are SOCOM 2's.
+
+## What it is
+
+**One object outside the HUD**, `theOrdersMenu` (0x606ca0), a tree of `OrdersMenuItem`. An item is a vector of its children, three pictures and two texts, and
+points to a `CommandRecord`: a name, a function that gives the order and one that says whether the item is hidden now, each with a number. Two `CommandCache`
+hold the records, one for the network game and one for the single player, filled once by `BuildCommandTables` (0x4f29a0) from `OrdersMenu::Init`.
+
+**`Setup`** (0x4f1160), called by `CHUD::Init`, builds the tree for one of three modes. Single player: a unit (TEAM, ABLE, BRAVO and the hostages' and
+turncoats'), under it its orders, under them the places or things. Network game: the node actions, tactical orders, taunts, messages, teammates (vote, mute), radio channels.
+Spectator: the radio. The node actions are collected anew at each `ReInit_Init` (`BuildNodeActionItems`).
+
+**The buttons** (`HandlePad`). A press of the menu button opens it; let go, or cross, takes the item: its order, or a step into its children. Triangle steps back, up and down
+choose. Held for 0.3 s in a network game it opens the voice channel instead; held in single player the recognition listens without the picture.
+The second weapon button may talk too (`bSwapWeapon2Talks`). `m_open_orders`, set by the action button at a node, opens the menu at the word `tcm` of `mission.rdr`.
+`OnRecoCmd` goes down the tree by a spoken word.
+
+**The picture**: up to eight columns side by side, each sliding in from the left; a given order blinks for a second (speed 12). Hidden items take no row.
+
+## Who drives it
+
+`CMission::Init`: `Init`. `CHUD::Init`: `Setup`, `m_shutdown`, `recoInit2`. `CHUD::Tick`: `Tick` always, `HandlePad` while the pad is the game's or the menu's. `CHUD::ReInit_Init`,
+`ReInit_Uninit`, `~CHUD`: `ReInit_Init`; `Disable`, `m_shutdown`, `ReInit_Uninit`; `Clear`, `recoUnInit`. `OpenPauseMenu`: `Disable` (interim, part 4 has the rest of that function).
+The lines in `hud_main.cpp` stand in part 1's functions.
+
+`m_shutdown`: the next `OrdersMenu::Tick` with a dead player shuts the menu (0x4f4744 to 0x4f4758).
+
+## Guesses
+
+- The members' names of all classes, the callback's type `ORDER_CALLBACK`, `ORDERS_MODE`, `ORDERS_STATE`, the sounds' numbers, and all file-level names (`g_` + Hungarian).
+- The byte 0x559e28 makes `CHUD::Init` take the network's mode (0x4bdfa8 to 0x4bdfb4); nothing sets it. It is only named in a comment.
+- Helpers for what the target has inline: `AddTeamCommand`, `AddTargets`, `GetLabel`, the picture of a file that may be missing.
+
+## Quirks of the target kept in the source
+
+- `HandlePadClosed` asks for a network game in one owner test and for none in the other.
+- `ActExecVoteAll` sends the own id, not the teammate's. `ActTestPlayer` counts spectators, `SelectPlayer` does not.
+- `SlideColumn` spreads the columns by the place, not by the way gone.
+- `SetLabel` copies into 128 bytes; a longest text above 127 would leave them. No caller asks for more than 18.
+- `m_unknown_72c` and `m_unknown_d98` are set and never read.
+- `ActTestNodeAction` and `ActExecNodeAction` read the current item before they test the player; ours after: no difference but for a NULL.
+- `RemoveChild` stores to address 12 when its item is not there: left out in the port.
+- `LayoutHelpBox` and `HandlePadOpen` use the current item untested; it is NULL only in an empty menu. `Setup` always leaves one item.
+- The entity list is walked without a test for NULL, as everywhere.
+
+## Where the source stands apart from the map
+
+- `g_mpCache` and `g_spCache` (rows of `ordersmenu_setup.cpp`) and `theOrdersMenu` (a row of `hud_main.cpp`) are defined in `ordersmenu.cpp`, whose initialiser builds them.
+- `srcmarks.py --check Apps/FTS/hud` has nothing to say about these nine files. For `Apps/FTS/game` it says four times that a removed function of SOCOM 1's class
+  `OrdersMenu` is "still used" (`Tick`, `HandlePad`, `Enable`, the destructor): the new class has the same name and functions of the same form.
+
+## Touched outside
+
+- `hud.h`: the class and the member of SOCOM 1's menu. `hud_main.cpp`: only the calls named above. `hud_pausemenu.cpp`: one line. `hud_actionbitmap.cpp`: two local words in the
+  place of `recoGetNumHeads` and `recoIsRecognizing`, interim (part 2): SOCOM 2's action picture has no meter.
+- `zFTS/fts_remote.cpp` (`SendVoteMessage`, 0x231cc0): the own persona's vote is noted by `ActExecVote` (0x4edc70) alone now; the interim line there is out.
+- `zAI/zai.h`: SOCOM 1's order names (interim) are out. `zTwoD/ztwod.h`: `C2DOrderItem` is out. `zFTS`: see `stage4-game.md`.
+- Test hooks: `hud/hook_hud.cpp` does not compile any more (`OrdersMenu` is not declared by `hud.h`; the wrapped function has another meaning).
+  `orders/hook_orders.cpp` and `fireteam/hook_fireteam.cpp` compile; they give their orders past the menu. `win/hook_win.cpp` (`m_newmap` is a pointer) is part 1's.
+
+## Orders and what zSeal takes
+
+The menu gives `FT_COMMAND` and `FT_TARGET` as `CSealUnit::IssueCommand` takes them. Which orders a unit offers comes from zSeal: `AllowCommand`, `HasCommands`, `GetFirstCommand`, `GetLastCommand`.
+A place or a thing is offered while the unit allows it (`ActTestTarget`). "Cross hairs" is an order to the reticule's place, found by `IssueCommand` itself.
+
+## SOCOM 2's data
+
+- Pictures: `TCM.tif`, `TCMarrow.tif`, `action_talk.tif`. They lie in `HUD_TXR.ZED` and `HUD2_TXR.ZED` of SOCOM 2's data; whether SOCOM 1's
+  disc has any of them was not looked at. Without a picture the boxes are drawn plain and the texts stand.
+- Sounds: `.TCM_SLIDE`, `.TCM_SELECT`, `MUS_ALG_MOOD_6`, `COMPLIMENT`, the voices of the new orders. Missing ones are silent.
+- `mission.rdr`'s `Tcm`, the word `tcm` of node actions: without them no node action opens the menu.
+- `run/reco/`: without them (as with any data in the port, whose recogniser is a stand-in) nobody listens.
+
+So with SOCOM 1's data the menu gives all orders, by the buttons, without sounds of its own.
+
+## What the later parts owe
+
+- Part 2: the two local words in `hud_actionbitmap.cpp`.
+- Part 4: the rest of `OpenPauseMenu` and `ClosePauseMenu`.
+- `CMission::Close` and the menus call nothing of the menu; `CMPExitState` neither.
+
+## Checks
+
+- `srcmarks.py --lane apache-proto --check Apps/FTS/hud`, with a row put in for the run: nothing about these nine files. `srcmarks.py --all`: SOCOM 2's lane exit 0; the release's lane exit 1, only for the 107 lines of the
+  rename to `reco_ver2.cpp` (`stage4-game.md`), counted in `Apps/FTS` and in `Apps/FTS/game`; with the old name for a trial `Apps/FTS/game` is ok. `literals.py`: 1117, 0 off.
+  `audit docblocks`, `audit source-trace`, `guard provider`, `audit docs --strict`: ok.
+- Every unit of `src/` compiles: 288, no failure. No function that one of them calls is without a body in `src/` or `port/compat/` but the C libraries of the recogniser and the headset that the port stands in for.
+- An emulated R5900 (untracked), the target's instructions against our compiled source, on the same random menus: trees up to four deep, with hidden items, items for the voice only, no orders, empty
+  lists, no player, a dead player, no pad, no network, not the master, ids that are not there, times below zero and far too long. Compared are the answer, every call with its arguments, and all of the menu, its items, pictures,
+  texts, columns and file-level words, as raw words. No tolerance: there was no difference in any float.
+  - All 109 functions but the static initialisers and the inline ones of a few instructions; 2 to 700 cases each, more than 9000 in all.
+    Runs in which the target itself reads through NULL end at the same place on both sides. `PrevSelectable` and `NextSelectable` also got items that are not the open column: 3 of 160 runs then read wild
+    memory and differ; with the column, 500 runs, no difference.
+  - The constructors on memory filled with two patterns, the whole object. `BuildCommandTables`: all records of both tables. `Setup`: the whole tree of modes 0 to 3, with zSeal's own functions for the orders and names.
+  - Sequences: `Setup`, then in each frame `Tick` and `HandlePad` with a pad that changes, orders carried out or refused, a second mission at two thirds; 400 frames, 6 seeds in single player and 8 in a network game, 300 frames and
+    8 seeds as a spectator, and three seeds of each once more at the end. No difference. Two of the network runs end on both sides at the same read through NULL (0x4edbd0): the test's list of entities had an empty entry.
+- Not reached: `LayoutColumn` 0x4ef028 to 0x4ef040 (a column number of 2^31 and more), `LayoutHelpBox` 0x4ef9e4 to 0x4efa2c (a screen of 2^31 and more), in `Setup` the loops over the places of orders that have none.
+- Faults found by these tests and corrected: the products of the blinking, the columns' places and the slides were multiplied in another order than the target's (last bit); before that the ones the commits name.
+- Controls: about 4500 single instructions of the target altered, one at a time, with the seeds of the run. Those that nothing noticed were read one by one; about ten holes in the tests were closed
+  (among them the buttons of the closed menu, `AddCommandItem`, the talk box's lists, the children's pictures after `StepIn`) and run again without a difference. The rest:
+  - the address of a stack slot for a returned iterator; `end()` of a list, asked only for emptiness; `this` as a constructor's or destructor's answer
+  - what is freed (`~CommandCache`, `~OrdersMenuItem`, the vectors at the end of `AddItem` and `BuildNodeActionItems`): read, not compared; how much a vector reserves
+  - stores that the next one repeats or overwrites: the text colour's fourth word (0x4ef22c, 0x4ef260, 0x4efaf0, then `SetTrans`), `GoToRoot`'s switching on of the pictures (0x4f3a44, `LayoutColumn` does it again), the
+    constructor's black over black
+  - neighbours with the same value: 120, 120 and 130, 130 of the colours (0x5132f4, 0x513304), 20 and 20, the slides' speeds of 600 both ways, the help boxes' colour
+  - guards of static objects, set again to the same values (0x4ef1c4, 0x4f4938 to 0x4f4998)
+  - tests that decide nothing: the length of a text whose first letter was just asked (0x4f34a8, 0x4f3ec4), a count that is not 0, the addresses of members, an empty mask (`andi zero`), the ninth of eight columns, whose word is 0;
+    the index into `m_pads`, asked only when it is 0 (0x4f3874); a place left of the picture for a column without a visible item (0x4ef6f4, 0x4ef7d4)
+  - arguments nobody reads: the seal of `StepIn`, `StepOut`'s fourth colour; the messenger, of which there is one (0x4ed884); the code name of a place, which is the order's own word (0x4f10f0)
+  - in `Setup`: the first and last place of ten orders that have none (0x4f1dd4 to 0x4f25c8), and the loop over the one item that is called NODEACTION ROOT (0x4f27a4)
+  An alteration that ended only in a crash was not counted as noticed.
+- Stand-ins on both sides, so not tested here: `C2DString::UpdatePos`, `CLocale::GetId` and `Init`, `GetTexHandle`, `GetSoundByName`, `PlaySound`, `CNodeAction::CollectActions`, `GetReticuleAction`, `GetCommandData`,
+  `GetUnitByTeam`, `IssueCommand`, `AllowCommand`, `PlayAiSound`, `FindTeammateInRange`, `GetEventRadius`, `GetTauntString`, `GetSOUPString`, the persona's, the voice's and the messages' functions, `CCtrlrConfigs::GetButtonState`, `CInput::Flush`, `GetHUDOwner`,
+  `SetMenuState`, the items' callbacks where a menu function is tested alone, `_realloc`, `strlen` and `strcasecmp` in the long runs. zSeal's name functions are answered by the target's code for both sides.
+- The target's memory was changed in one place: `RemoveChild` (0x4f0628) stores to address 12 for a child that is not there; that store is left out in its own test only.
+- Not run in PCSX2 or on a console.
+
+## Open points
+
+- `hud/hook_hud.cpp`, the test hook, wants another way to press the menu's buttons.
+- The lines in `hud_main.cpp`, `hud_pausemenu.cpp` and `hud_actionbitmap.cpp` stand in functions of parts 1, 2 and 4.

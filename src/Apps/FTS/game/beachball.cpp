@@ -8,12 +8,7 @@
 /* @socom-skeleton end include */
 
 /* @socom-skeleton stub Uninit__10CBeachBallFv */
-void CBeachBall::Uninit()
-{
-	/* 0x305e40 (~CWorld) */
-	if (m_init)
-		m_init = false;
-}
+/* s2_proto: removed; SOCOM 1's caller, CWorld's destructor, does not call it any more, and its flag was never set */
 
-/* port: no stage-4 owner - m_init__10CBeachBall (.sbss 0x4765b0) */
-bool CBeachBall::m_init;
+/* s2_proto: removed; (0x48e484) m_init, with the function that read it */
+/* m_init__10CBeachBall (.sbss 0x4765b0) had no stage-4 owner; it is gone with the function */

@@ -157,10 +157,20 @@ _zanim_cmd_hdr* HUDLetterBoxCmdParseOff(_zrdr* reader);
 void HeadsetAudioShutdown(); /* release 0x30ad00 */
 void HeadsetAudioInit(); /* release 0x30ad30 */
 
+/* SOCOM 2: new; the line the headset played last (CONFIRMED: Headset's +0x38 and +0x3c, whose address GetLastSound
+ * hands out). guess: that it is a struct, and the names */
+struct HeadsetLastSound
+{
+	CSnd* m_sound; /* +0x0 */
+	int m_entity;  /* +0x4: who spoke it; -1 none */
+};
+
 class Headset
 {
 public:
 	static void ftsDeleteHeadset();
+	static void ftsResetHeadset(); /* SOCOM 2: 0x34c360 (s2) */
+	static const HeadsetLastSound* GetLastSound(); /* SOCOM 2: 0x34b3f0 (s2) */
 	static void* ftsGetHeadset();
 	/* @socom-skeleton decl 7Headset */
 public:
@@ -207,6 +217,7 @@ public:
 	/* In the release m_irx (+0x30) is removed (release: removed member): no IRX unload in the destructor, no store in the constructor */
 	Entry* m_entries;           /* release: moved; +0x30 (was +0x34): new[] of 20 */
 	CSndInstance* m_instance;   /* release: moved; +0x34 (was +0x38): the stream playing the current line (disconnected) */
+	HeadsetLastSound m_last;    /* SOCOM 2: new; +0x38: the line played last (SAY AGAIN of the orders menu) */
 
 	void StopCurrent();         /* release 0x309c50, new (headset.cpp) */
 	void Flush();               /* release 0x309a60, new (headset.cpp) */
@@ -431,7 +442,7 @@ public:
 
 	u32 m_DelayEndMission : 1;     /* +0xf4 (s2) */
 	u32 m_FadingToEndMission : 1;  /* +0xf4 (s2) */
-	u32 m_open_orders : 1;         /* +0xf4 (s2), new: CSealCtrl::OnActionButton asks the orders menu to open; OrdersMenu::HandlePadClosed (0x4f3e04 (s2), not written yet) answers and clears it. guess: the name */
+	u32 m_open_orders : 1;         /* +0xf4 (s2), new: CSealCtrl::OnActionButton asks the orders menu to open; OrdersMenu::HandlePadClosed (0x4f3e04 (s2)) answers and clears it. guess: the name */
 	u32 m_unused : 29;             /* +0xf4 (s2) */
 	s32 m_fade_counter;            /* +0xf8 (s2) */
 	f32 m_next_fade_time;          /* +0xfc (s2) */

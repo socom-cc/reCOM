@@ -2845,7 +2845,6 @@ public:
 	static int aiSnoozingCount; /* 0x475d5c */
 	/* aiDebugEnabled (0x475d64) and aiCameraRangeFilter (0x474f60): removed in the release
 	 * (seal_ai.cpp's removed marks) */
-	static const EQUIP_ITEM aiDeployList[11];
 	static unsigned char aiEnabled;
 	/* aiLogEnabled (0x475d68), aiLogFile (0x475d70) and aiLogFlag (0x475d6c): removed in the release with the AI log */
 	static CSnd* aiSoundHandle[2]; /* 0x474f68: SND_STREAM_ABORT, STREAMING_BOUNDRY_WARNING (AcquireDatabaseHandles) */

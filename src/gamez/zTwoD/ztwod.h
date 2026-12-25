@@ -548,54 +548,9 @@ public:
 	/* @socom-skeleton end 16C2DMessageString */
 };
 
-class C2DOrderItem : public C2DBitmap
-{
-public: /* port: public (DWARF has no access) - OrdersMenu and its orders.cpp helpers set the items' targets, states and textures */
-	f32 m_width;
-	f32 m_height;
-	f32 m_speed;
-
-	IPNT3D m_text_offset;
-
-	s32 m_target_x;
-	s32 m_target_y;
-	s32 m_target_x2;
-	s32 m_target_y2;
-	s32 m_state2;
-	s32 m_state;
-	f32 m_time;
-
-	C2DString m_text;
-	C2DBitmap m_glowing_background;
-	C2DBitmap m_arrow;
-
-	zdb::CTexHandle* m_active_tex;
-	zdb::CTexHandle* m_inactive_tex;
-	zdb::CTexHandle* m_arrow_tex;
-
-	bool m_glow;
-	f32 m_trans_step;
-	f32 m_blinkTime;
-	char* m_Explanation;
-	bool m_bArrow;
-	/* @socom-skeleton decl 12C2DOrderItem */
-public:
-	C2DOrderItem() /* 0x178cc0 (inline, emitted in orders.cpp's unit) */
-	{
-		m_Explanation = NULL;
-		m_blinkTime = 0.0f;
-		m_time = 0.0f;
-		m_glow = false;
-		m_trans_step = 2.0f;
-		m_bArrow = false;
-	}
-	virtual ~C2DOrderItem() {} /* 0x1747e0, emitted from orders.h */
-	virtual void Draw(zdb::CCamera *);
-	virtual void SetTrans(float);
-	virtual void Tick(float);
-	void HandleMoving(float);
-	/* @socom-skeleton end 12C2DOrderItem */
-};
+/* @socom-skeleton decl 12C2DOrderItem */
+/* SOCOM 2: removed; SOCOM 1's orders menu had it. The items of SOCOM 2's are OrdersMenuItem (Apps/FTS/hud/ordersmenu.h) */
+/* @socom-skeleton end 12C2DOrderItem */
 
 class PoseBitmap : public C2DBitmap
 {

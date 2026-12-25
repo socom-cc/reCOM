@@ -12,6 +12,7 @@
 #include "gamez/zWeapon/zweapon.h"
 #include "gamez/zEntity/zentity.h"
 #include "Apps/FTS/hud/hud.h"
+#include "Apps/FTS/hud/ordersmenu.h"
 
 extern "C" void socom_port_trace(const char *fmt, ...);
 
@@ -27,10 +28,9 @@ extern "C" int __wrap__ZN5CZKit15GetCurAmmoCountEv(CZKit*)
 	return 0;
 }
 
-/* OrdersMenu::HandlePad 0x175ff0: the radio command menu (3312 bytes); 0 = no command */
-extern "C" int __wrap__ZN10OrdersMenu9HandlePadEP4CPadf(OrdersMenu*, CPad*, float)
+/* OrdersMenu::HandlePad 0x4f43e0 (s2): the orders menu takes no buttons */
+extern "C" void __wrap__ZN10OrdersMenu9HandlePadEP4CPadf(OrdersMenu*, CPad*, float)
 {
-	return 0;
 }
 
 /* CZWeapon::TimerCleared 0x31c9a0 / TimerRegistered 0x31c9d0: lbu of the static flags */

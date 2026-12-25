@@ -161,7 +161,9 @@
 #include "gamez/zAnim/zanim.h"
 #include "gamez/zBone/zbone.h"
 #include "gamez/zCharacter/zchar.h"
+#include "Apps/FTS/game/thezoom.h" /* LoadLensEffects, UnloadLensEffects */
 #include "Apps/FTS/hud/hud.h" /* hudInit, theHUD */
+#include "Apps/FTS/hud/ordersmenu.h" /* theOrdersMenu */
 #include "gamez/zFTS/zfts.h"
 #include "gamez/zNetwork/znet.h"
 #include "gamez/zGame/zgame.h" /* theGame (CMission::_RecoverFromNetError) */
@@ -1358,7 +1360,7 @@ bool CMission::Init()
 	}
 
 	Particle::Init();
-	/* interim (Apps/FTS): SOCOM 2 calls OrdersMenu::Init here (0x226498 (s2)) */
+	theOrdersMenu.Init(); /* SOCOM 2: 0x2264a4 (s2) */
 	SealInitCharacterDynamics();
 
 	m_vehicleRdr = new CVehicleRdr();
@@ -1767,7 +1769,7 @@ void CMission::ReOpen_Unload1()
 	reinterpret_cast<CMissionObjectiveCamList*>(&m_objectivecams)->ClearValves();
 	CValve::Close();
 	theHUD->ReInit_Uninit();
-	/* interim (Apps/FTS: game/headset.cpp): SOCOM 2 calls Headset::ftsResetHeadset (0x34c360 (s2)) here */
+	Headset::ftsResetHeadset(); /* SOCOM 2: 0x2252f4 (s2) */
 	m_open_orders = 0;
 	m_messenger.Clear_Messages();
 	m_Subtitles.Clear_Messages();
@@ -1956,7 +1958,7 @@ void CMission::ZAnimLoad()
 /* s2_proto 0x224720: new; the anim sets "common" and "mission" go (Close had this in line) */
 void CMission::UnloadAnimSets()
 {
-	/* interim (Apps/FTS): SOCOM 2 calls UnloadLensEffects (0x4b4ac0 (s2)) first; OnMissionStart has the other half */
+	UnloadLensEffects(); /* 0x224728 (s2) */
 	CZAnimSet* set = ZAnim.GetAnimSet("common");
 
 	if (set != NULL)
@@ -3384,7 +3386,7 @@ void CMission::OnMissionStart()
 	if (mission)
 		mission->Start();
 
-	/* interim (Apps/FTS): SOCOM 2 calls LoadLensEffects (0x4b4b40 (s2)) here; UnloadAnimSets has the other half */
+	LoadLensEffects(); /* 0x220d20 (s2) */
 
 	/* 0x1f4660: every entity hears that the mission starts (the AI seals start their script
 	 * anims, CSealCtrlAi::OnMissionStart) */

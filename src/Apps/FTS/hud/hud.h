@@ -44,8 +44,6 @@
 /* @socom-skeleton decl forward */
 class C2DLine;
 class CActionTxtr;
-class CMD_TABLE;
-class CSubMenu;
 class CZMPBombMapItem;
 /* @socom-skeleton end forward */
 class CZClaymoreMapItem;
@@ -672,98 +670,9 @@ public:
 	/* @socom-skeleton end 10CTeamNames */
 };
 
-class OrdersMenu
-{
-public: /* port: public (DWARF has no access; CHUD and the HUD units set these) */
-	bool m_no_menu;
-	bool m_was_PTT;
-
-	f32 m_circle_down_time;
-	f32 m_circle_down_max;
-	f32 m_time_since_last_chat;
-
-	bool m_has_scroll_sound;
-	bool m_has_select_sound;
-	bool m_has_complete_sound;
-
-	C2DOrderItem* m_team_text;
-	C2DOrderItem* m_cmd_text;
-	C2DOrderItem* m_aux_text;
-
-	f32 m_fade_time;
-
-	bool m_shutdown;
-
-	s32 m_size[3];
-	s32 m_selection[3];
-
-	FIRETEAM m_selected_team;
-	CSubMenu* m_submenu; /* the chosen context entry */
-	CMD_TABLE* m_command; /* the chosen order */
-
-	C2D m_list;
-
-	s32 m_topx;
-	s32 m_topy;
-	s32 m_botx;
-	s32 m_boty;
-	s32 m_selected_row;
-	s32 m_selected_col;
-
-	C2DFont* m_ordersfont;
-
-	zdb::CTexHandle* m_team_active_tex;
-	zdb::CTexHandle* m_team_inactive_tex;
-	zdb::CTexHandle* m_cmd_active_tex;
-	zdb::CTexHandle* m_cmd_inactive_tex;
-	zdb::CTexHandle* m_aux_active_tex;
-	zdb::CTexHandle* m_aux_inactive_tex;
-	zdb::CTexHandle* m_arrow_tex;
-
-	f32 m_order_speed;
-	f32 m_item_width;
-	f32 m_item_height;
-
-	IPNT2D m_text_offset;
-
-	CSaferStr m_upSound; /* orders.rdr scroll_sound */
-	CSaferStr m_selectSound; /* select_sound */
-	CSaferStr m_completeSound; /* complete_sound */
-
-	C2DString m_ExplanationText;
-	C2DBitmap m_ExplanationBackgroundLeft;
-	C2DBitmap m_ExplanationBackgroundRight;
-	C2DBitmap m_ExplanationBackgroundCenterLeft;
-	C2DBitmap m_ExplanationBackgroundCenterRight;
-	/* @socom-skeleton decl 10OrdersMenu */
-public:
-	static void OnRecoCmd(int, int, int, int, char *);
-	void RefreshContext(CMD_TABLE *);
-	void EnableTuples(int);
-	void SetupTuple(int, int, const char *, const char *, const char *, int, int, int, int, int, int, bool, void *, FT_COMMAND, void *);
-	void SetupTuples(int);
-	void SetupTeamDisplay();
-	void SetupCommandDisplay();
-	unsigned char SetupContextDisplay(bool);
-	OrdersMenu();
-	~OrdersMenu();
-	void Enable();
-	void Disable(bool); /* the release's parameter (0x176c50 (release)): the close sound, played only when set; Apps/FTS/game's function; CHUD::ReInit_Uninit passes false */
-	void ClearText();
-	void Load(float, float, float, float);
-	void LoadTextures(zdb::CWorld *, C2DFont *);
-	void HandleRecoCmd(int, int, int, int, char *);
-	void DoOrdersMenuCalculations();
-	void PlayScrollSound();
-	int HandlePad(CPad *, float);
-	unsigned char RefreshDisplay();
-	void AllCollapse(bool);
-	unsigned char ScrollForward();
-	void ScrollBack();
-	void Tick(float);
-	static OrdersMenu *recoHack;
-	/* @socom-skeleton end 10OrdersMenu */
-};
+/* @socom-skeleton decl 10OrdersMenu */
+/* SOCOM 2: removed; SOCOM 1's menu of orders. The class of this name is another one now (ordersmenu.h), and CHUD holds none */
+/* @socom-skeleton end 10OrdersMenu */
 
 class CTeamMateNames : public C2D
 {
@@ -1283,7 +1192,6 @@ public:
 
 	/* interim: what SOCOM 2's HUD does not hold any more; it goes with the part named */
 	C2DBitmap m_firemode_icon; /* interim (part 2): SOCOM 1's m_firemode, until m_ammodisplay shows the mode */
-	OrdersMenu m_ordermenu; /* interim (part 3): theOrdersMenu in SOCOM 2 */
 	CZStaticRadioBitmap m_static_radio_bitmap; /* interim (part 4): in m_infobox in SOCOM 2 */
 	CZDynamicRadioBitmap m_dynamic_radio_bitmap; /* interim (part 4): in m_infobox in SOCOM 2 */
 	CLensFlareSaturate m_LensFlareFade; /* interim (part 4): m_lensflares in SOCOM 2 */

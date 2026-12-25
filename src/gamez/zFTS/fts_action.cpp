@@ -52,7 +52,6 @@
 #include "gamez/zNetwork/znet.h" /* theNetwork */
 #include "gamez/zReader/zrdr.h"
 #include "gamez/zSystem/zsys.h" /* _strdup, _free */
-#include <ctype.h> /* tolower (GetVUIString) */
 #include <math.h> /* fabs (GetClosestAction) */
 #include <string.h> /* strlen, strcasecmp */
 #include <strings.h>
@@ -427,43 +426,7 @@ CNodeAction::CNodeAction(zdb::CNode *node, CZAnim *anim, CValve *valve, zdb::CTe
 /* s2_proto: removed; inlined in Close, its only caller; _zfree, line tag 495; the definition is in fts_action.h */
 
 /* @socom-skeleton stub GetUIString__11CNodeActionFRQ23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>> */
-/* s2_proto: removed; the orders menu names its orders itself (OrdersMenu 0x4f1160 (s2)); interim (Apps/FTS): orders.cpp calls it yet */
-void CNodeAction::GetUIString(std::basic_string<char, std::char_traits<char>, std::allocator<char> > &out)
-{
-	/* 0x1feb00 (OrdersMenu): as GetUIString(), into the string; nothing for other types.
-	 * ELF quirk kept: the valve is read before the type is tested */
-	u32 value = m_valve->m_value;
-	const char* text;
-
-	switch (m_type)
-	{
-	case ACT_DOOR:
-		text = value != 0 ? UISTR_ACT_DOOR[0] : UISTR_ACT_DOOR[1];
-		break;
-	case ACT_WINDOW:
-		text = value != 0 ? UISTR_ACT_WINDOW[0] : UISTR_ACT_WINDOW[1];
-		break;
-	case ACT_SWITCH:
-		text = UISTR_ACT_SWITCH;
-		break;
-	case ACT_DEFUSE:
-		text = UISTR_ACT_DEFUSE;
-		break;
-	case ACT_MPBOMB:
-		text = UISTR_ACT_MPBOMB;
-		break;
-	case ACT_BREACH:
-		text = UISTR_ACT_BREACH;
-		break;
-	case ACT_SATCHEL_CHARGE:
-		text = UISTR_ACT_SATCHEL_CHARGE;
-		break;
-	default:
-		return;
-	}
-
-	out.assign(text, strlen(text));
-}
+/* s2_proto: removed; the orders menu names its orders itself (OrdersMenu 0x4f1160 (s2)) */
 
 /* @socom-skeleton body GetUIString__11CNodeActionFv */
 /* s2_proto 0x22cec0: deviating; compiler only; the type at +0x24, was +0x20 */
@@ -493,15 +456,7 @@ const char* CNodeAction::GetUIString()
 }
 
 /* @socom-skeleton stub GetVUIString__11CNodeActionFRQ23std59basic_string<c,Q23std14char_traits<c>,Q23std12allocator<c>> */
-/* s2_proto: removed; no voice commands; interim (Apps/FTS): orders.cpp calls it yet */
-void CNodeAction::GetVUIString(std::basic_string<char, std::char_traits<char>, std::allocator<char> > &out)
-{
-	/* 0x1fe9d0 (OrdersMenu, the voice command words): the UI string in lower case */
-	GetUIString(out);
-
-	for (std::basic_string<char, std::char_traits<char>, std::allocator<char> >::iterator it = out.begin(); it != out.end(); ++it)
-		*it = tolower(*it);
-}
+/* s2_proto: removed; no voice commands; the words listened for are the menu's labels */
 
 /* release 0x4895e0: deviating; __vt__11CNodeAction (emitted here): 3 slots (was 7), CNodeEx's OnDelete, OnCopy, OnDoubleClick and OnSelect are gone (zNode's CNodeEx) */
 

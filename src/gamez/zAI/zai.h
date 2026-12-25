@@ -284,15 +284,7 @@ enum FT_COMMAND : unsigned char /* DWARF byte_size 1; lets other headers declare
 	CMD_MP_BOMB_PLANTED,
 	CMD_MP_TARGET_DESTROYED,
 	CMD_MP_BOMB_DEFUSED,
-	CMD_MAX, /* 71 */
-	/* interim (Apps/FTS): SOCOM 1's orders that SOCOM 2 has no more, until orders.cpp is
-	 * worked; the numbers are ours */
-	CMD_BREACHBANGCLEAR = CMD_MAX,
-	CMD_BREACHFRAGCLEAR,
-	CMD_BREACHNONECLEAR,
-	CMD_BOMB,
-	CMD_MP_SOP6,
-	CMD_MP_SOP7
+	CMD_MAX /* 71 */
 };
 
 /* new in SOCOM 2: what an order is for: the low byte of the orders' void * argument, by CSealCtrl::GetTargetName 0x2ca640,

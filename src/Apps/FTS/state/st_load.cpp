@@ -63,7 +63,6 @@
 #include <reent.h>
 #endif
 
-int recoInit(); /* reco.cpp (0x336d90) */
 char* GetDatabase(); /* zanim_menu.cpp (0x1d6770) */
 char* GetCustomCharTypeName(int); /* fts_mission.cpp (0x1fa790) */
 bool DMEJoinGameServer(); /* fts_network_dme.cpp (0x201830) */
@@ -211,10 +210,6 @@ bool CLoadState::Init()
 
 	if (theNetwork.m_bNetwork && !theNetwork.m_bSessionMaster && theMission.m_pNetGame->m_late_joiner)
 		theMission.m_pNetGame->MPMajorGameState(CZNetGame::MP_MAJOR_LOADING);
-
-	/* interim (Apps/FTS/game: recoInit2, 0x4f8700 (s2)): SOCOM 2 has no recoInit; our recoInit2 still asks for its request */
-	if (!theNetwork.m_bNetwork)
-		recoInit();
 
 	zVid_Sync0();
 

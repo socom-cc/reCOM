@@ -40,6 +40,7 @@
 
 #include "gamez/zArchive/zar.h"
 #include "gamez/zAssetLib/zassetlib.h"
+#include "gamez/zBone/zbone.h" /* zBoneOpenMission, zBoneCloseMission */
 #include "gamez/zCamera/zcam.h"
 #include "gamez/zNode/znode.h"
 #include "gamez/zNode/node_world.h"
@@ -50,9 +51,8 @@
 #include "gamez/zSave/zsave.h"
 #include "gamez/zVisual/zvis.h"
 #include "gamez/zFTS/zfts.h" /* theMission, ftsGetPlayer (testLoad) */
-#include "gamez/zGame/zgame.h" /* gopt */
 #include "gamez/zReader/zrdr.h" /* CRdrArchive */
-#include "gamez/zSeal/zseal.h" /* CZSealBody */
+#include "gamez/zSeal/zseal.h" /* CAppCamera::AttachTo's seal */
 #include "gamez/zSound/zsnd.h" /* CSnd::m_listener */
 #include "gamez/zWeapon/zweapon.h" /* CZWeapon lists */
 #include <eekernel.h> /* FlushCache (LoadWorld) */
@@ -75,24 +75,28 @@ std::__wInit std::__msl_ios_base_winit;
 #endif
 
 /* @socom-skeleton stub theWorld */
+/* s2_proto 0x559da4: deviating; theWorld, a word */
 static zdb::CWorld *theWorld;
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
+/* s2_proto 0x5fccb0: deviating; MultiplayerMsgStrings; the constructor takes 0x400 bytes */
 static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton stub archive */
 /* release 0x496660: deviating; 180 bytes (was 164): CZAR's release layout (zArchive) */
+/* s2_proto 0x5fcce0: deviating; archive, CZAR of SOCOM 2 */
 static zar::CZAR archive;
 
 /* @socom-skeleton body testLoad__Fv */
 /* release 0x172e60: deviating; no AI load flags from the options (CMission::Open gets none) and of the player's cheat flags only infinite ammunition */
+/* s2_proto 0x4b0b70: deviating; the characters' textures are added here; neither the switch for the objectives nor infinite ammunition follows the options; nothing in SOCOM 1 set either option */
 extern bool testLoad()
 {
 	/* 0x173610: the mission load (the loader thread): the world, the weapon lists, the
 	 * mission (AI load flags from the options), the camera on the player and the
 	 * player's cheat flags. No player means failure. 0x172e60 (release): Open has no AI-flag
-	 * parameter any more (zFTS: m_load_ai is no longer set by Open); only m_infiniteammo
-	 * follows gopt (m_invincible and m_invisible stay) */
+	 * parameter any more (zFTS: m_load_ai is no longer set by Open). SOCOM 2 takes no cheat
+	 * flag from gopt any more */
 	char* db = GetDatabase();
 	CRdrArchive::RemoveArchive("readerc.zar", "run/ui");
 
@@ -107,14 +111,10 @@ extern bool testLoad()
 	CZWeapon::CreateMarkList();
 	CZWeapon::CreateWeaponList();
 	theMission.Open(db); /* 0x172e60 (release): the release's Open has no AI argument (zFTS) */
-	zdb::CWorld::m_world->AddAssetLibCharacters(); /* SOCOM 2 (0x4b0bd8 (s2)) */
-	theMission.m_ignore_objectives = gopt.noObjectives;
+	theWorld->AddAssetLibCharacters(); /* 0x4b0bd8 (s2) */
 	appCamera->AttachTo(ftsGetPlayer());
 	CSnd::m_listener = appCamera->m_camera;
 	CZSealBody* player = ftsGetPlayer();
-
-	if (player != NULL)
-		player->m_infiniteammo = gopt.infiniteAmmo ? 1 : 0;
 
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("LOAD: testLoad player %p", player);
@@ -137,9 +137,9 @@ extern bool testUnload()
 
 /* @socom-skeleton body LoadWorld__FPCc */
 /* release 0x172370: deviating; the two alpha-phase buffers reserve room for 2048 chain qwords after their hookups (CGSTexBuffer::ReserveChain); the archive object 16 bytes larger (zArchive) */
+/* s2_proto 0x4afe40: deviating; the universe is locked as soon as the world is read; the mission's own motions are opened; a set of texture buffers more (CHARSETCUSTOMNS); an archive that did not open is closed too; the specular map joins the character sets with the light map */
 extern bool LoadWorld(const char* name)
 {
-	char strbuf[1024];
 	zdb::CNodeUniverse* universe = zdb::NodeUniverse;
 
 	if (!universe)
@@ -148,7 +148,7 @@ extern bool LoadWorld(const char* name)
 		universe->m_locked = true; /* the inline ctor's value (0x172bb4) */
 	}
 
-	/* 0x172bc0: the universe is emptied (size_ 0) and unlocked for the load */
+	/* 0x172bc0: the universe is emptied (size_ 0) and unlocked for the load; SOCOM 2 locks it again right behind it (0x4aff0c (s2)) */
 	zdb::NodeUniverse = universe;
 	zdb::NodeUniverse->clear();
 	zdb::NodeUniverse->m_locked = false;
@@ -162,8 +162,37 @@ extern bool LoadWorld(const char* name)
 		zdb::NodeUniverse->m_locked = true;
 		return false;
 	}
-	
+
+	if (zdb::NodeUniverse)
+		zdb::NodeUniverse->m_locked = true;
+
 	appCamera = new CAppCamera(theWorld, theWorld->m_camera);
+
+	/* 0x4aff30 (s2): the directory of the mission's own motions (motion_s.zar), by the first letters of its name: "mp" for a network
+	 * game, "m", "t" and "a" for one player. The front end's world has none */
+	char bonepath[512] = "run/";
+
+	if (name != NULL)
+	{
+		if (strncmp(name, "mp", 2) == 0)
+			strcat(bonepath, "mp/");
+		else if (strncmp(name, "m", 1) == 0)
+			strcat(bonepath, "sp/");
+		else if (strncmp(name, "t", 1) == 0)
+			strcat(bonepath, "sp/");
+		else if (strncmp(name, "a", 1) == 0)
+			strcat(bonepath, "sp/");
+		else
+			name = NULL;
+	}
+
+	if (name != NULL)
+	{
+		strcat(bonepath, name);
+		strcat(bonepath, "/");
+		zBoneOpenMission(bonepath, theMission.m_motionRdr);
+	}
+
 	FlushCache(0);
 
 	/* 0x172c48-0x17324c: every library's textures go to the GS texture buffers of its render
@@ -239,6 +268,17 @@ extern bool LoadWorld(const char* name)
 				buffer(zdb::CHARSETCUSTOM, slot)->Hookup(library);
 			break;
 
+		case zdb::CHARSETCUSTOMNS: /* SOCOM 2 (0x4b0688 (s2)) */
+			for (s32 slot = 0; slot < 3; slot++)
+			{
+				buffer(zdb::CHARSETCUSTOMNS, slot)->Add(library, true);
+				buffer(zdb::CHARSETCUSTOMNS, slot)->m_checkForOverflow = false;
+			}
+
+			for (s32 slot = 0; slot < 3; slot++)
+				buffer(zdb::CHARSETCUSTOMNS, slot)->Hookup(library);
+			break;
+
 		default:
 			break;
 		}
@@ -286,8 +326,9 @@ extern bool LoadWorld(const char* name)
 
 				/* 0x173338: released also when the library has no models */
 				library->m_model_buffer = archive.ReleaseDataBuffer();
-				archive.Close(true);
 			}
+
+			archive.Close(true); /* SOCOM 2: also when it did not open (0x4b096c (s2)) */
 		}
 	}
 
@@ -303,19 +344,28 @@ extern bool LoadWorld(const char* name)
 	zdb::CLight::m_tick_list.reserve(5);
 
 	/* 0x1733d0: the light-map texture joins both common character-set buffers and every
-	   character set */
+	   character set; in SOCOM 2 the specular map after it, with no test of its own (0x4b0a50 (s2)) */
 	if (zdb::CVisual::m_lightMapTexture != NULL)
 	{
 		zdb::CTexManager& texmanager = zdb::CTexManager::m_texmanager;
+		zdb::CTexHandle* maps[2] = { zdb::CVisual::m_lightMapTexture, zdb::CVisual::m_specMapTexture };
 
-		for (s32 slot = 0; slot < 2; slot++)
+		for (s32 map = 0; map < 2; map++)
 		{
-			zdb::CGSTexBuffer* common = reinterpret_cast<zdb::CGSTexBuffer*>(texmanager[zdb::CTexManager::TexPhase[zdb::CHARSETCOMMON][slot]]);
-			common->m_dyntex_list.Add(zdb::CVisual::m_lightMapTexture, true);
-			common->m_chainp = NULL;
-		}
+#ifdef SOCOM_PORT
+			/* port: the target adds a missing map as NULL */
+			if (maps[map] == NULL)
+				continue;
+#endif
+			for (s32 slot = 0; slot < 2; slot++)
+			{
+				zdb::CGSTexBuffer* common = reinterpret_cast<zdb::CGSTexBuffer*>(texmanager[zdb::CTexManager::TexPhase[zdb::CHARSETCOMMON][slot]]);
+				common->m_dyntex_list.Add(maps[map], true);
+				common->m_chainp = NULL;
+			}
 
-		zdb::CWorld::m_world->AddTextureAssetCharacterAll(zdb::CVisual::m_lightMapTexture);
+			zdb::CWorld::m_world->AddTextureAssetCharacterAll(maps[map]);
+		}
 	}
 
 	if (theWorld->m_numNoFarClipNodes == 0)
@@ -325,15 +375,21 @@ extern bool LoadWorld(const char* name)
 			theWorld->m_camera->SetFarClip(theWorld->m_camera->m_mid_plane);
 	}
 
-	if (zdb::NodeUniverse)
-		zdb::NodeUniverse->m_locked = true;
-
 	thePipe.Flush();
 
 	return result;
 }
 
+/* s2_proto 0x4afda0: new; written out in UnloadTheWorld before: the list is empty and its storage gone */
+void FreeTickLights(zdb::CTickLightList* list)
+{
+	zdb::CTickLightList empty;
+	list->clear();
+	list->swap(empty);
+}
+
 /* @socom-skeleton body UnloadTheWorld__Fv */
+/* s2_proto 0x4afc90: deviating; the mission's own motions are closed */
 extern void UnloadTheWorld()
 {
 	/* 0x1728e0 (DWARF: void): the application camera, the world's landmark and light
@@ -354,6 +410,7 @@ extern void UnloadTheWorld()
 
 	theWorld->ReleaseLandmarkList();
 	theWorld->ReleaseLightList();
+	zBoneCloseMission();
 
 	if (theWorld != NULL)
 		delete theWorld;
@@ -365,12 +422,7 @@ extern void UnloadTheWorld()
 	zdb::CVisual::m_specMapTexture = NULL;
 	zdb::CVisual::m_envFrontMapTexture = NULL;
 	zdb::CVisual::m_envBackMapTexture = NULL;
-
-	{
-		zdb::CTickLightList empty;
-		zdb::CLight::m_tick_list.clear();
-		zdb::CLight::m_tick_list.swap(empty);
-	}
+	FreeTickLights(&zdb::CLight::m_tick_list);
 
 	if (zdb::NodeUniverse != NULL)
 	{
@@ -383,3 +435,42 @@ extern void UnloadTheWorld()
 	SOCOM_PORT_TRACE("UNLOAD: UnloadTheWorld done");
 #endif
 }
+
+/* What SOCOM 2 does not have any more of this unit */
+/* s2_proto: removed; (0x460058, 0x4600c0, 0x4600e0) texts of library code whose instances are gone */
+/* s2_proto: removed; (0x496620, 0x496650) the register records of MultiplayerMsgStrings and archive; 0x5fcca0 and 0x5fccd0 (s2) now */
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* SOCOM 2 (0x1dab30 (s2)): compiler only; CNodeVector's destructor, inline in its class */
+/* SOCOM 2 (0x25cdd0 (s2)): compiler only; library instance; destructor of the vector of tick lights */
+/* SOCOM 2 (0x25ce40 (s2)): compiler only; library instance; clear of the vector of tick lights */
+/* SOCOM 2 (0x4b0c20 (s2)): compiler only; library instance; reserve of the vector of tick lights; a light has 224 bytes (was 192) */
+/* SOCOM 2 (0x5505d0 (s2)): compiler only; __sinit_database.cpp: MultiplayerMsgStrings with 0x400 bytes, archive */
+/* s2_proto 0x512ee0: new; the string "run/" */
+/* s2_proto 0x51d2f0: new; the string "Memory allocation failure" */
+/* s2_proto 0x545100: new; the string "mp" */
+/* s2_proto 0x545108: new; the string "mp/" */
+/* s2_proto 0x545110: new; the string "m" */
+/* s2_proto 0x545118: new; the string "sp/" */
+/* s2_proto 0x545120: new; the string "t" */
+/* s2_proto 0x545128: new; the string "a" */
+/* s2_proto 0x545130: new; the string "/" */
+/* s2_proto 0x545210: new; the string "vector::reserve length error\n" */
+/* s2_proto 0x559a5c: new; m_lightMapTexture (gamez/zVisual); LoadWorld sets it, UnloadTheWorld clears it */
+/* s2_proto 0x559a6c: new; m_envFrontMapTexture (gamez/zVisual); UnloadTheWorld clears it */
+/* s2_proto 0x559a70: new; m_envBackMapTexture (gamez/zVisual); UnloadTheWorld clears it */
+/* s2_proto 0x5c774c: new; inside CTexManager::TexPhase (gamez/zTexture): row 1, column 0 */
+/* s2_proto 0x5c7758: new; inside CTexManager::TexPhase (gamez/zTexture): row 2, column 0 */
+/* s2_proto 0x5c775c: new; inside CTexManager::TexPhase (gamez/zTexture): row 2, column 1 */
+/* s2_proto 0x5c77c8: new; inside CTexManager::TexPhase (gamez/zTexture): row 11, column 1 */
+/* s2_proto 0x5c77d4: new; inside CTexManager::TexPhase (gamez/zTexture): row 12, column 1 */
+/* s2_proto 0x5c77e8: new; inside CTexManager::TexPhase (gamez/zTexture): row 14, column 0 */
+/* s2_proto 0x5c7800: new; inside CTexManager::TexPhase (gamez/zTexture): row 16, column 0 */
+/* s2_proto 0x5c7804: new; inside CTexManager::TexPhase (gamez/zTexture): row 16, column 1 */
+/* s2_proto 0x5c7808: new; inside CTexManager::TexPhase (gamez/zTexture): row 16, column 2 */
+/* s2_proto 0x5c780c: new; inside CTexManager::TexPhase (gamez/zTexture): row 17, column 0 */
+/* s2_proto 0x5c7810: new; inside CTexManager::TexPhase (gamez/zTexture): row 17, column 1 */
+/* s2_proto 0x5c7814: new; inside CTexManager::TexPhase (gamez/zTexture): row 17, column 2 */
+/* s2_proto 0x5fcc90: deviating; the register record of the destructor of the library's wide-character streams (__msl_ios_base_winit) */
+/* s2_proto 0x5fcca0: new; the register record of the destructor of MultiplayerMsgStrings */
+/* s2_proto 0x5fccd0: new; the register record of the destructor of archive */

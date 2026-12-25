@@ -80,8 +80,10 @@
 #include <stdio.h>
 #include <string.h>
 
-int recoIsRecognizing(); /* reco.cpp 0x336da0 (no header declares it) */
-float recoGetNumHeads(); /* reco.cpp 0x3360a0 */
+/* interim (HUD part 2): SOCOM 2 has neither function (reco_ver2.cpp), and the voice meter stands in the orders menu
+ * (OrdersMenu::Tick); as before, nothing is ever heard here */
+static int recoIsRecognizing() { return 0; }
+static float recoGetNumHeads() { return 1.0f; }
 
 /* @socom-skeleton decl include */
 #include "gamez/zGame/zgame.h"

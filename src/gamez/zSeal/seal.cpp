@@ -217,6 +217,7 @@
 #include "gamez/zGrid/zgrid.h" /* CGrid, CClutterAnimManager (~CZSealBody) */
 #include "gamez/zWeapon/zweapon.h" /* CZWeapon::ClearTimer (~CZSealBody) */
 #include "gamez/zVehicle/zvehicle.h" /* CTurret (MountTurret) */
+#include "Apps/FTS/game/thezoom.h" /* SeeFarther, SetLensEffect */
 #include "Apps/FTS/hud/hud.h" /* CCompassAnchor (PostTick) */
 #include "gamez/zFTS/zfts.h" /* ftsGetPlayer, theMission (fire path) */
 #include "gamez/zNetwork/znet.h" /* theNetwork (CSealStats::Shot) */
@@ -280,18 +281,15 @@ static void SetAnchorName(CCompassAnchor *anchor, const char *name)
 		anchor->m_name = _zstrdup(name, "seal.cpp", 7558);
 }
 
-/* port: Apps/FTS/game/thezoom.cpp (no header declares it) */
-void SeeFarther(bool on, float dist);
-
 /* port: what ends a player's view, inline in the destructor (0x296b84 (s2)) and in OnDeath (0x28d0ac (s2)): no lens effect,
- * night vision or binoculars, no heartbeat, rumble, weapon timer or zoom. Apps' SetLensEffect(1) (0x4b4a10 (s2), after SeeFarther) is
- * not written yet */
+ * night vision or binoculars, no heartbeat, rumble, weapon timer or zoom. */
 void CZSealBody::ResetPlayerView(CSealCtrl *control)
 {
 	m_kit.Apply_LensEffects(false, NULL);
 	m_kit.NVG_Enabled(false);
 	m_kit.Binocs_Enabled(false);
 	SeeFarther(false, 0.0f);
+	SetLensEffect(LENS_NONE);
 
 	if (m_heartbeat_sndisnt != NULL)
 	{

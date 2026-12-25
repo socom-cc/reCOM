@@ -7,10 +7,6 @@
 #ifndef ORDERS_H
 #define ORDERS_H
 
-#include "gamez/zAI/zai.h" /* FT_COMMAND, FIRETEAM (by value in RecoTuple, TEAM_TABLE) */
-
-class CSealUnit;
-
 /* @socom-skeleton decl 18_GSAPI_NOTIFY_TYPE */
 enum _GSAPI_NOTIFY_TYPE
 {
@@ -26,75 +22,19 @@ enum _GSAPI_NOTIFY_TYPE
 };
 /* @socom-skeleton end 18_GSAPI_NOTIFY_TYPE */
 /* @socom-skeleton decl 10CBeachBall */
-class CBeachBall
-{
-public:
-	static void Uninit();
-	static bool m_init; /* m_init__10CBeachBall (.sbss 0x4765b0, 1 byte; nothing in the ELF sets it) */
-};
+/* SOCOM 2: removed; zWorld's destructor does not ask it any more, and nothing else did */
 /* @socom-skeleton end 10CBeachBall */
-/* DWARF CSubMenu (12 bytes, orders.cpp): one context (third column) entry of an order; the
- * strings are _strdup'd (RefreshContext), m_data is the order's argument (a packed map loc,
- * a deploy item, a seal) */
-class CSubMenu
-{
-public:
-	char* m_display;
-	char* m_explanation;
-	void* m_data;
-	CSubMenu() : m_display(NULL), m_explanation(NULL), m_data(NULL) {} /* 0x17bbd0 */
-	/* release 0x176bc0: deviating; the line tags 288 (were 181) */
-	~CSubMenu() /* 0x177990 (port: inline here; orders.cpp has no fence for it): the strings freed */
-	{
-		if (m_display != NULL)
-			_free(m_display, "orders.cpp", 288); /* was 181 */
-
-		m_display = NULL;
-
-		if (m_explanation != NULL)
-			_free(m_explanation, "orders.cpp", 288); /* was 181 */
-
-		m_explanation = NULL;
-	}
-};
+/* CSubMenu, an entry of the third column, is gone in SOCOM 2 (an OrdersMenuItem) */
+/* release 0x176bc0: deviating; the line tags 288 (were 181) */
+/* SOCOM 2: removed; CSubMenu's destructor, with the class */
 /* @socom-skeleton decl 9CMD_TABLE */
-class CMD_TABLE
-{
-public:
-	/* DWARF CMD_TABLE (220 bytes, orders.cpp): one orders.rdr cmdtable row */
-	char display[32];
-	char vuiword[32];
-	char explanation[128];
-	int vuiID;
-	FT_COMMAND command;
-	unsigned int mask; /* the teams it is offered to (ParseTeamBlock) */
-	unsigned char isMultiOnly;
-	int submenu_items;
-	CSubMenu* submenu;
-	int index; /* its row in the command column, -1 when not offered */
-	CMD_TABLE() : submenu_items(0), submenu(NULL) {} /* 0x178d50 */
-	~CMD_TABLE();
-};
+/* SOCOM 2: removed; a row of orders.rdr; CommandRecord (ordersmenu.h) is what an order is now */
 /* @socom-skeleton end 9CMD_TABLE */
 /* @socom-skeleton decl 17InternalAGCParams */
-class InternalAGCParams
-{
-public:
-	int maxEnergyLevel;
-	unsigned char checkEnergyLevel;
-	int numRecognitions;
-	unsigned char adjustedUp;
-	unsigned char adjustedDown;
-};
+/* SOCOM 2: removed; see reco_ver2.cpp */
 /* @socom-skeleton end 17InternalAGCParams */
 /* @socom-skeleton decl 18InternalRecoParams */
-class InternalRecoParams
-{
-public:
-	int threshold;
-	int speechThreshold;
-	unsigned int gender;
-};
+/* SOCOM 2: removed; see reco_ver2.cpp */
 /* @socom-skeleton end 18InternalRecoParams */
 /* DWARF enumeration_type RecoGender and class_type RecoParams (reco.cpp, byte_size 1 and 8).
    No function, variable or other member of the unit uses RecoParams (recoParams is an
@@ -116,70 +56,11 @@ public:
 	RecoGender gender; /* +0x4 */
 };
 /* @socom-skeleton decl 9RecoTuple */
-class RecoTuple
-{
-public:
-	char subject[40];
-	int subjectID;
-	int snum;
-	char verb[40];
-	int verbID;
-	int vnum;
-	char object[40];
-	int objectID;
-	int onum;
-	unsigned char send_command;
-	FT_COMMAND command;
-	void *data;
-	void *unit;
-};
+/* SOCOM 2: removed; the words listened for are the names of the menu's items */
 /* @socom-skeleton end 9RecoTuple */
-/* The release's voice reply record (176 bytes; new in the release, the prototype has no such
- * type or table): one entry of the table at 0x446f00 (release, orders.cpp). In single player
- * SetupTuples registers the entries of the current column as voice tuples; HandleRecoCmd answers
- * a recognised one with its sound, or with a unit's response, instead of an order. Offsets from
- * SetupTuples 0x179fe0..0x17a084 and HandleRecoCmd 0x175f28..0x1760d8 (release); nothing else
- * reads the range. guess: the type's and the members' names */
-class RecoReplyTuple
-{
-public:
-	char subject[32]; /* release: new member; +0x0; the team word ("TEAM", "ABLE", "BRAVO") or ""; SetupTuples passes it as the subject (0x17a074 (release)), HandleRecoCmd picks the unit by its first letter (0x175fe4 (release)) */
-	int subjectID; /* release: new member; +0x20; recoGetWordID(subject), set at 0x179ff8 (release) */
-	char verb[32]; /* release: new member; +0x24; the order word or ""; the verb (0x179ff4 (release)) */
-	int verbID; /* release: new member; +0x44; recoGetWordID(verb), set at 0x17a008 (release) */
-	int snum; /* release: new member; +0x48; the subject number its tuple was given, set at 0x17a084 (release); HandleRecoCmd matches columns 0 and 1 by it (0x175f50 (release)) */
-	char sound[60]; /* release: new member; +0x4c; the reply's sound name or "" (then the unit answers); HandleRecoCmd 0x175fa0, 0x1760d8 (release) */
-	char object[32]; /* release: new member; +0x88; the object word or ""; the object (0x17a00c (release)) */
-	int objectID; /* release: new member; +0xa8; recoGetWordID(object), set at 0x17a020 (release); HandleRecoCmd matches column 2 by it (0x175f68 (release)) */
-	int unused; /* release: new member; +0xac; no reader, zero in all 55 entries; the 4 bytes that make the record 176 bytes. guess: an int */
-};
+/* RecoReplyTuple, the release's voice reply record, is gone in SOCOM 2: its replies are items of the menu */
 /* @socom-skeleton decl 10TEAM_TABLE */
-class TEAM_TABLE
-{
-public:
-	char display[32];
-	char vuiword[32];
-	int vuiID;
-	FIRETEAM team;
-	int index;
-	unsigned char has_command;
-	CSealUnit *unit;
-	char explanation[128];
-};
+/* SOCOM 2: removed; see OrdersMenu::Setup */
 /* @socom-skeleton end 10TEAM_TABLE */
 
-/* reco.cpp: the voice recogniser (gsapi provider, offline in the port) */
-int recoInit2();
-int recoUnInit();
-int recoIsRecognizing();
-int recoStartRecognizing();
-int recoStopRecognizing();
-int recoSetContextByCol(int);
-int recoGetWordID(const char *);
-void recoDisableAllWords(int);
-void recoEnableWord(int, int);
-int recoThresholdUp();
-int recoThresholdDown();
-int recoSpeechThresholdUp();
-int recoSpeechThresholdDown();
 #endif

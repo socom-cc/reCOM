@@ -1,6 +1,6 @@
 /* Port compatibility header: the gsapi speech-recognition library (provider code in both ELFs,
  * C symbols gsapi_Init 0x3390b8 .. ; release 0x355818 .. ). Prototypes from the calls of
- * src/Apps/FTS/game/reco.cpp (argument registers at each call); the header name is a port guess.
+ * src/Apps/FTS/game/reco_ver2.cpp (reco.cpp in SOCOM 1) (argument registers at each call); the header name is a port guess.
  * Offline stand-ins: port/compat/gsapi_offline.c. Errors are negative (the library's own codes
  * are 0x80ccXXXX, e.g. 0x80cc0083 from gsapi_Init without a callback). */
 #ifndef SOCOM_COMPAT_GSAPI_H
@@ -33,6 +33,7 @@ int gsapi_EngineStop(void *engine);
 int gsapi_EngineEnableWords(void *engine, struct GSAPI_WORD_LIST words);
 int gsapi_EngineDisableAllWords(void *engine);
 int gsapi_ContextUnLoad(void *context);                          /* recoUnInit 0x336e3c */
+int gsapi_ContextDeActivate(void *engine);                       /* recoUnInit 0x4f8674 (SOCOM 2 prototype) */
 int gsapi_NotifySetCallback(void *callback);
 int gsapi_GetResultString(void *engine, unsigned int id, char **text);
 

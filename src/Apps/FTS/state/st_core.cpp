@@ -62,6 +62,7 @@
 #include "gamez/zVisual/zvis.h" /* CVisual::AlphaEnable */
 #include <algorithm> /* std::sort */
 #include <stdio.h> /* sprintf */
+#include "Apps/FTS/game/reco_ver2.h" /* theReco, recoTick */
 #include "gamez/zBone/zbone.h" /* zBoneGetpBuffer_MotionRdr (CCinematicState) */
 #include <989snd.h> /* snd_StreamSafeCheckCDIdle (CCinematicState::Init, release) */
 
@@ -69,8 +70,6 @@ bool testLoad(); /* database.cpp (0x173610) */
 bool testUnload(); /* database.cpp (0x1735e0) */
 void DMEDisconnectFromGameServer(); /* fts_network_dme.cpp (0x201800) */
 char* GetDatabase(); /* zanim_menu.cpp (0x1d6770) */
-void recoTick(); /* reco.cpp (0x336440) */
-int recoIsRecognizing(); /* reco.cpp (0x336da0) */
 void _OnMissionComplete(); /* fts_mission.cpp (0x1f92a0 (release)): the end-fade stand-in in CCoreState::Tick */
 
 /* @socom-skeleton decl include */
@@ -826,10 +825,10 @@ bool CCoreState::Tick(f32 dT)
 
 	if (tick)
 	{
-		recoTick();
+		recoTick(&theReco);
 		m_hud->PreDITick(dT);
 
-		if (!recoIsRecognizing() && !m_hud->PauseGame())
+		if (!theReco.m_running && !m_hud->PauseGame())
 			zTaskScheduler.Tick(dT);
 	}
 
@@ -924,7 +923,7 @@ bool CCoreState::Tick(f32 dT)
 
 		hud->m_mapcompass.Draw(camera);
 
-		if (!recoIsRecognizing() && !hud->PauseGame()) /* the recogniser test is new (0x17c580 (release)) */
+		if (!theReco.m_running && !hud->PauseGame()) /* the recogniser test is new (0x17c580 (release)) */
 			hud->m_FlashFXVector.Tick(dT);
 
 		hud->m_FlashFXVector.Draw(camera);

@@ -541,6 +541,21 @@ def test_rows_without_a_fence_at_the_base_are_notes(tmp_path, capsys):
             in result["notes"])
     assert any(n.startswith("__dt__Q23std7list<i>Fv (removed): without source") for n in result["notes"])
 
+def test_a_renamed_file_keeps_its_fences_and_annotations(tmp_path, capsys, monkeypatch):
+    def run(tmp, source):
+        root, base = make_tree(tmp, source=source)
+        (root / "src/gamez/zValve/a.cpp").rename(root / "src/gamez/zValve/b.cpp")
+        srcmarks.main(["--check", "gamez/zValve", "--json", "--root", str(root), "--base-dir", str(base)])
+        return json.loads(capsys.readouterr().out)["modules"]["gamez/zValve"]["findings"]
+
+    gone = "fence or annotation line gone or out of order"
+    assert any(gone in f for f in run(tmp_path / "a", CLEAN))
+    monkeypatch.setitem(srcmarks.RENAMED, "src/gamez/zValve/a.cpp", "src/gamez/zValve/b.cpp")
+    assert not any(gone in f for f in run(tmp_path / "b", CLEAN))
+    lost = run(tmp_path / "c", CLEAN.replace(" * @socom-artifact defines main socom:function:0x2f8730\n", ""))
+    assert any(f.startswith("src/gamez/zValve/b.cpp: " + gone) for f in lost)
+
+
 def test_a_removed_row_without_a_fence_that_a_later_lane_has_again(tmp_path, capsys):
     def run(tmp, mark):
         source = CLEAN + f"\n{mark}int CKeyRing::Count()\n{{\n\treturn 1;\n}}\n\nvoid Use(CKeyRing& ring)\n{{\n\tring.Count();\n}}\n"

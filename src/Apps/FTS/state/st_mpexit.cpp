@@ -63,12 +63,8 @@
 #include "gamez/zValve/zvalve.h" /* CValve */
 #include "gamez/zVehicle/zvehicle.h" /* CTurret::RefillAmmo */
 #include "gamez/zVideo/zvid.h" /* zVid_Swap, zVid_Sync0 */
-#if __has_include("Apps/FTS/game/rating.h")
-#include "Apps/FTS/game/rating.h" /* CRating: comes with Apps/FTS/game; guess: the header's name */
-#endif
-#if __has_include("Apps/FTS/game/thezoom.h")
-#include "Apps/FTS/game/thezoom.h" /* SetLensEffectInstance: comes with Apps/FTS/game */
-#endif
+#include "Apps/FTS/game/rating.h" /* CRating */
+#include "Apps/FTS/game/thezoom.h" /* SetLensEffectInstance */
 #include <libgraph.h> /* sceGsSyncPath */
 #include <algorithm> /* std::sort */
 #include <vector>
@@ -570,7 +566,6 @@ void ReportGameStats(int wins, int losses)
 
 /* s2_proto 0x4e53c0: new; the player's rating after the game: both sides with their rounds and their players' ratings and points
  * (CRating). 0: none, for a spectator or when a side is empty; one who joined later gets half of the change */
-#if __has_include("Apps/FTS/game/rating.h")
 int GetNewRating()
 {
 	int rating = 0;
@@ -643,7 +638,6 @@ int GetNewRating()
 	delete calculator;
 	return rating;
 }
-#endif
 }
 
 /* @socom-skeleton stub TickMpStats__23@unnamed@st_mpexit_cpp@Fv */
@@ -913,11 +907,7 @@ void CMPExitState::UnInit()
 	zSysFifoEnd();
 	sceGsSyncPath(0, 0);
 	zVid.clearOnSwap = false;
-#if __has_include("Apps/FTS/game/rating.h")
 	m_new_rating = GetNewRating();
-#else
-	m_new_rating = 0; /* interim (Apps/FTS/game: rating.cpp, CRating 0x4f7350 .. 0x4f7ea0 (s2)): no rating is reckoned */
-#endif
 
 	if (m_new_rating > 0)
 	{
@@ -986,9 +976,7 @@ void CMPExitState::UnInit()
 	CNodeAction::Reset(); /* 0x3fb900 (release) */
 	appCamera->ResetDeathCam();
 	theMission.m_DelayEndMission = false;
-#if __has_include("Apps/FTS/game/thezoom.h") /* interim (Apps/FTS/game: thezoom.cpp's lens effects, 0x4b4940 .. 0x4b4b40 (s2)) */
 	SetLensEffectInstance(NULL); /* 0x4e36f0 (s2) */
-#endif
 	zdb::EmptyAssetRecycleBin();
 	theUIVarManager.Reset();
 	CRdrArchive::RemoveArchive("readerx.zar", "run/ui");

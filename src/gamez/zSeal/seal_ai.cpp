@@ -405,11 +405,8 @@ static float decelRate[3] = {0.0f, 0.0f, 10.0f};
 /* s2_proto 0x50aed0: new; what the rates are multiplied by in each AI_MODE. guess: the name */
 static float modeRate[9] = {5.0f, 1.0f, 1.0f, 2.0f, 1.0f, 1.0f, 5.0f, 5.0f, 1.0f};
 
-/* interim: SOCOM 2 has no such table (a search for its bytes finds nothing); only the orders menu (orders.cpp, Apps/FTS) reads it yet */
-const EQUIP_ITEM CSealCtrlAi::aiDeployList[11] = {(EQUIP_ITEM)121, (EQUIP_ITEM)122, (EQUIP_ITEM)123, (EQUIP_ITEM)126, (EQUIP_ITEM)171, (EQUIP_ITEM)173, (EQUIP_ITEM)175, (EQUIP_ITEM)152, (EQUIP_ITEM)255};
-
 /* @socom-skeleton stub aiDeployList__11CSealCtrlAi */
-/* s2_proto: removed; the items by the kit; the table above stands until its last readers are gone */
+/* s2_proto: removed; only SOCOM 1's orders menu read it; what an AI deploys is asked of his kit */
 /* release 0x468fd0: deviating; the items an AI may deploy, by the bytes there: 121, 122, 123, 126, 171, 173, 175, 152, then 0xff (was 121 .. 125, 171 .. 174, 152); 11 bytes as before (two zero bytes after the end mark) */
 
 /* @socom-skeleton stub rateRotateMax__2ai */

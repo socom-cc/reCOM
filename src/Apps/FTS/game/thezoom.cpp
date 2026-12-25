@@ -25,6 +25,8 @@
  * @socom-artifact defines main socom:data:0x511e20
  * socom-owner-annotations end socom:work:source-segment-076 */
 
+#include "Apps/FTS/game/thezoom.h"
+#include "gamez/zAnim/zanim.h" /* the lens effects are anims */
 #include "gamez/zFTS/zfts.h" /* theMission (HandleNewZoom) */
 #include "gamez/zGame/zgame.h" /* gopt */
 #include "gamez/zNode/node_world.h" /* CWorld::m_world (SeeFarther, HandleNewZoom) */
@@ -41,10 +43,13 @@
 float CameraZoom::m_current = 1.0f;
 
 /* @socom-skeleton stub m_goal__10CameraZoom */
+/* s2_proto 0x558bcc: deviating; m_goal, a word; m_oldview is the word behind it (0x558bd0), then the lens effects' own */
 float CameraZoom::m_goal = 1.0f;
 
+CAMVIEW CameraZoom::m_oldview = (CAMVIEW)2; /* 0x558bd0 (s2) */
+
 /* @socom-skeleton stub m_oldview__10CameraZoom */
-CAMVIEW CameraZoom::m_oldview = (CAMVIEW)2;
+/* s2_proto: removed; (0x48cfc0) the same word at 0x558bd0 (s2), behind m_goal, without a row in the map: defined above */
 
 /* @socom-skeleton stub m_increment__10CameraZoom */
 float CameraZoom::m_increment;
@@ -68,10 +73,233 @@ static float BaseFarClip;
 static float BaseMidClip;
 
 /* @socom-skeleton stub BaseFogFar */
+/* s2_proto 0x559ddc: deviating; BaseFogFar, a word; behind it the lens effects' own */
 static float BaseFogFar;
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
+/* s2_proto 0x5fce70: deviating; MultiplayerMsgStrings; the constructor takes 0x400 bytes */
 static CSTable MultiplayerMsgStrings;
+
+/* s2_proto 0x5fce90: new; the anims of the lens effects, by their number (LENS_EFFECT); guess: the name */
+/* s2_proto 0x5fce94: new; its second word, the effect that the others fall back to */
+/* s2_proto 0x5fce98: new; its third word */
+/* s2_proto 0x5fce9c: new; its fourth word */
+/* s2_proto 0x5fcea0: new; its fifth word */
+/* s2_proto 0x5fcea4: new; its sixth word */
+/* s2_proto 0x5fcea8: new; its seventh word */
+/* s2_proto 0x5fceac: new; its eighth word */
+/* s2_proto 0x5fceb0: new; its last word */
+static CZAnim* g_LensAnims[NUM_LENS_EFFECTS];
+
+/* s2_proto 0x558bd4: new; the effect before the present one, what ResumeLensEffects gives back; guess: the name */
+static s8 g_nOldLensEffect = LENS_THIRD_PERSON;
+
+/* s2_proto 0x558bd8: new; the present effect; guess: the name */
+static s8 g_nLensEffect = LENS_THIRD_PERSON;
+
+/* s2_proto 0x558bdc: new; the lens effects are anims; off, they are SOCOM 1's tints. Nothing in the executable writes it; guess: the name */
+static bool g_bLensAnims = true;
+
+/* s2_proto 0x558be0: new; how much farther night vision sees (the release's function-local static); guess: the name */
+/* release 0x48e5a8: new; this function-local static (200, sw 0x33addc, lwc1 0x33ade4 (release)); guess: the name */
+/* release 0x48e5ac: new; its guard */
+static f32 g_fNVGFarther = 200.0f;
+
+/* SOCOM 2 (0x559de0 (s2), inside the map's BaseFogFar row), new: the anim of the present effect; guess: the name */
+static CZAnim* g_pLensAnim;
+
+/* s2_proto 0x559de4: new; its running copy; without one HandleNewZoom sets the effect again; guess: the name */
+static CZAnim* g_pLensInstance;
+
+/* s2_proto 0x559de8: new; SeeFarther's last switch, for RestoreSeeFarther; guess: the name */
+static bool g_bSeeFarther;
+
+/* s2_proto 0x559dec: new; SeeFarther's last distance; guess: the name */
+static f32 g_fSeeFarther;
+
+/* s2_proto 0x559df0: new; how often an effect had no anim; nothing reads it; guess: the name */
+static int g_nLensMissing;
+
+/* s2_proto 0x559df4: new; who has suspended the lens effects, one bit each; guess: the name */
+static u32 g_nLensSuspended;
+
+#ifdef SOCOM_PORT
+/* port: SOCOM 1's archives have no lens anims, and the tints are then set by a zoom step only: this asks for them once more */
+static bool g_bLensTintAgain;
+#endif
+
+/* s2_proto 0x4b4940: new; CMPExitState::UnInit forgets the running copy with it */
+void SetLensEffectInstance(CZAnim* anim)
+{
+	g_pLensInstance = anim;
+}
+
+/* SOCOM 2 (0x4b4950 (s2)), new: whether the lens effects are anims; whoever sets a tint himself asks it first (the full map, the pause
+ * menu, the mission cameras). The map pairs it with CSealCtrl::GetMenuState, see seal_control.cpp; guess: the name */
+bool HasLensAnims()
+{
+	return g_bLensAnims;
+}
+
+/* s2_proto 0x4b4960: new; the pause menu, the full map and the mission cameras switch the effect off as long as they stay */
+void SuspendLensEffects(u8 who)
+{
+	g_nLensSuspended |= who;
+
+	if (g_nLensSuspended != 0)
+	{
+		CameraZoom::m_seal->m_kit.Apply_LensEffects(false, NULL);
+		g_pLensInstance = NULL;
+
+		if (g_pLensAnim != NULL)
+		{
+			g_pLensAnim->Stop();
+			g_pLensAnim = NULL;
+			g_nOldLensEffect = g_nLensEffect;
+			g_nLensEffect = LENS_SUSPENDED;
+		}
+	}
+}
+
+/* s2_proto 0x4b49d0: new; the last one gives the effect back. The bit is turned over, not taken out: who resumes without
+ * having suspended switches the effects off */
+void ResumeLensEffects(u8 who)
+{
+	g_nLensSuspended ^= who;
+
+	if (g_nLensSuspended == 0)
+	{
+		SetLensEffect(g_nOldLensEffect);
+		g_nLensSuspended = 0;
+#ifdef SOCOM_PORT
+		g_bLensTintAgain = true;
+#endif
+	}
+}
+
+/* s2_proto 0x4b4a10: new; an effect without an anim takes the one for no effect; nothing while they are suspended */
+void SetLensEffect(u8 effect)
+{
+	if (g_nLensSuspended != 0)
+		return;
+
+	g_nOldLensEffect = g_nLensEffect;
+	g_nLensEffect = effect;
+
+	if (g_pLensAnim != NULL)
+	{
+		g_pLensAnim->Stop();
+		g_pLensInstance = NULL;
+	}
+
+	g_pLensAnim = g_LensAnims[LENS_NONE];
+
+	if (g_LensAnims[effect] != NULL)
+		g_pLensAnim = g_LensAnims[effect];
+
+	if (g_pLensAnim != NULL)
+		g_pLensInstance = g_pLensAnim->Activate(NULL);
+	else
+		g_nLensMissing++;
+
+	if ((u8)g_nOldLensEffect == LENS_SUSPENDED)
+		g_nOldLensEffect = g_nLensEffect;
+}
+
+/* no symbol: in line in UnloadLensEffects and twice in LoadLensEffects; guess: the name */
+static inline void ForgetLensAnims()
+{
+	for (int i = 0; i < NUM_LENS_EFFECTS; i++)
+		g_LensAnims[i] = NULL;
+}
+
+/* s2_proto 0x4b4ac0: new; CMission::UnloadAnimSets, before the anims go */
+void UnloadLensEffects()
+{
+	ForgetLensAnims();
+
+	if (g_pLensAnim != NULL)
+		g_pLensAnim->Stop();
+
+	g_pLensAnim = NULL;
+	g_pLensInstance = NULL;
+}
+
+/* s2_proto 0x4b4b40: new; CMission::OnMissionStart */
+void LoadLensEffects()
+{
+	ForgetLensAnims();
+	g_nOldLensEffect = LENS_THIRD_PERSON;
+	g_nLensEffect = LENS_THIRD_PERSON;
+
+	if (g_pLensAnim != NULL)
+		g_pLensAnim->Stop();
+
+	g_pLensAnim = NULL;
+	g_pLensInstance = NULL;
+
+#ifdef SOCOM_PORT
+	/* port: SOCOM 1's data has none of the anims: night vision and scopes then keep SOCOM 1's tints, which the target still has */
+	g_bLensAnims = ZAnim.GetAnim("to_nvg_lens_fx", NULL) != NULL;
+	g_bLensTintAgain = false;
+#endif
+
+	if (g_bLensAnims)
+	{
+		g_LensAnims[LENS_INIT] = ZAnim.GetAnim("init_lens_fx", NULL);
+		g_LensAnims[LENS_NONE] = ZAnim.GetAnim("to_no_lens_fx", NULL);
+		g_LensAnims[LENS_THERMAL] = ZAnim.GetAnim("to_thermal_lens_fx", NULL);
+		g_LensAnims[LENS_NVG] = ZAnim.GetAnim("to_nvg_lens_fx", NULL);
+		g_LensAnims[LENS_STARLIGHT_SCOPE] = ZAnim.GetAnim("to_starlight_scope_lens_fx", NULL);
+		g_LensAnims[LENS_SCOPE] = ZAnim.GetAnim("to_scope_lens_fx", NULL);
+		g_LensAnims[LENS_BINOCS] = ZAnim.GetAnim("to_binocs_lens_fx", NULL);
+		g_LensAnims[LENS_FIRST_PERSON] = ZAnim.GetAnim("to_first_person_lens_fx", NULL);
+		g_LensAnims[LENS_THIRD_PERSON] = ZAnim.GetAnim("to_third_person_lens_fx", NULL);
+	}
+	else
+	{
+		ForgetLensAnims();
+	}
+
+	SetLensEffect(LENS_THIRD_PERSON);
+}
+
+/* s2_proto 0x4b56e0: new; the pause menu, the map and the mission cameras, when they give the picture back */
+void RestoreSeeFarther()
+{
+	SeeFarther(g_bSeeFarther, g_fSeeFarther);
+}
+
+/* s2_proto 0x4b58e0: new; CHUD::ReInit_Init and ~CHUD: no zoom, the third-person view, nobody suspends the effects any more */
+void ResetZoom()
+{
+	CameraZoom::m_current = 1.0f;
+	CameraZoom::m_goal = 1.0f;
+	CameraZoom::m_increment = 0.0f;
+	CameraZoom::m_oldview = CAMVIEW::cam_view_first;
+	CameraZoom::m_iszoom = false;
+	CameraZoom::m_isGoalHit = false;
+	BaseFarClip = 0.0f;
+	BaseMidClip = 0.0f;
+	BaseFogFar = 0.0f;
+
+	if (appCamera != NULL)
+	{
+		appCamera->m_ctrl_view = CAMVIEW::cam_view_third;
+		appCamera->SetZoom(1.0f);
+		appCamera->SetViewMode(PLAYER_CAM_STATE::cam_mode_tether);
+		appCamera->m_camera_last_mode = PLAYER_CAM_STATE::cam_mode_tether;
+	}
+
+	g_nOldLensEffect = LENS_THIRD_PERSON;
+	g_nLensEffect = LENS_THIRD_PERSON;
+	SetLensEffect(LENS_THIRD_PERSON);
+	g_pLensInstance = NULL;
+	g_bSeeFarther = false;
+	g_fSeeFarther = 0.0f;
+	g_nLensMissing = 0;
+	g_nLensSuspended = 0; /* ELF quirk: after SetLensEffect, which does nothing if they were suspended */
+}
 
 /* @socom-skeleton body AttachSeal__10CameraZoomFP10CZSealBody */
 void CameraZoom::AttachSeal(CZSealBody* seal)
@@ -101,17 +329,35 @@ void CameraZoom::SetGoal(float goal)
 
 /* @socom-skeleton stub HandleZoomIn__10CameraZoomFff */
 /* release 0x33b050: deviating; source unchanged; the seal's kit at +0x530 (was +0x520: CZSealBody's layout) */
+/* s2_proto 0x4b56f0: deviating; the first person's range is 1.01 (was 1.5); from 1 to 1 (a first person without zoom) only the view is kept and set to the third person */
 void CameraZoom::HandleZoomIn(float range, float)
 {
 	/* 0x320430: a zoom in toward range at 3 x range per second (the rate argument is
-	   unused; a range of 0 does nothing). The first-person step (1.5) tells the HUD only
-	   with night vision on, any other range always. Starting from no zoom, the app camera
+	   unused; a range of 0 does nothing). The first-person step (1.01 in SOCOM 2) tells the HUD
+	   only with night vision on, any other range always. Starting from no zoom, the app camera
 	   switches to the first-person view (Tick -> FTSTick) and the old view is kept in
 	   m_oldview. */
-	if (range == 0.0f)
-		return;
+	if (m_goal == 1.0f && range == 1.0f)
+	{
+		if (!m_iszoom && m_current == 1.0f)
+		{
+			m_oldview = appCamera->m_ctrl_view;
+			appCamera->m_ctrl_view = CAMVIEW::cam_view_third;
+		}
 
-	if (range == 1.5f)
+		return;
+	}
+
+	if (range != 0.0f && range != 1.01f /* 0x3f8147ae */)
+	{
+		m_isGoalHit = true;
+		m_goal = range;
+		m_increment = 3.0f * range;
+
+		if (gopt.doHud)
+			m_hud->ZoomIn();
+	}
+	else if (range == 1.01f /* 0x3f8147ae */)
 	{
 		m_isGoalHit = true;
 		m_goal = range;
@@ -122,12 +368,7 @@ void CameraZoom::HandleZoomIn(float range, float)
 	}
 	else
 	{
-		m_isGoalHit = true;
-		m_goal = range;
-		m_increment = 3.0f * range;
-
-		if (gopt.doHud)
-			m_hud->ZoomIn();
+		return;
 	}
 
 	if (!m_iszoom && m_current == 1.0f)
@@ -139,12 +380,15 @@ void CameraZoom::HandleZoomIn(float range, float)
 }
 
 /* @socom-skeleton stub SeeFarther__Fbf */
+/* s2_proto 0x4b5580: deviating; both arguments are kept, for RestoreSeeFarther */
 void SeeFarther(bool on, float dist)
 {
 	/* 0x3202c0: binoculars and scopes see dist farther: the mid and far clip planes and
 	   the fog range move out by dist (the old planes and fog far are kept). Off restores
 	   them (taking the camera's own the first time) and the level's fog near and colour. */
 	zdb::CCamera* camera = zdb::CWorld::m_world->m_camera;
+	g_bSeeFarther = on;
+	g_fSeeFarther = dist;
 
 	if (!on)
 	{
@@ -181,6 +425,7 @@ void SeeFarther(bool on, float dist)
 
 /* @socom-skeleton stub HandleNewZoom__10CameraZoomFv */
 /* release 0x33aad0: deviating; night vision sees 200 farther (a function-local static); a view without zoom optics forgets the saved clip and fog planes */
+/* s2_proto 0x4b4f90: deviating; the lens effects are anims (SetLensEffect), set again at every tick on which none runs; behind a turret the scope appears again on leaving it; thermal scopes, and the mission's own word whether a weapon has a starlight scope */
 void CameraZoom::HandleNewZoom()
 {
 	/* 0x31fee0: a zoom step of the seal (its zoom-state echo: in or out by the state order)
@@ -191,7 +436,8 @@ void CameraZoom::HandleNewZoom()
 	   step the night vision, binoculars, see-farther and lens tint are reset and set again
 	   for the state the seal was in on entry: NVG tint; binoculars (starlight tint at
 	   night, the mission's binocular see-farther); a weapon zoom (starlight tint at night,
-	   the weapon see-farther); otherwise no tint. ELF quirk kept: the controller request
+	   the weapon see-farther); otherwise no tint. SOCOM 2: an anim for each of them, the tints only
+	   without anims. ELF quirk kept: the controller request
 	   is read without a NULL test of the controller. */
 	CZSealBody* seal = m_seal;
 	zdb::CWorld* world = zdb::CWorld::m_world;
@@ -242,6 +488,11 @@ void CameraZoom::HandleNewZoom()
 		return;
 	}
 
+	/* 0x4b50f0 (s2): the thermal scope of the turret, that was away while the seal looked through it */
+	if (zoom != ZOOMSTATE::ZOOMSTATE_1STPERSON_2 && appCamera->m_camera_mode != PLAYER_CAM_STATE::cam_mode_FP
+		&& m_seal->HasMountedThermalScope())
+		m_seal->UpdateTurretScope(1.0f);
+
 	if (zoomIn)
 	{
 		HandleZoomIn(range, rate);
@@ -268,39 +519,111 @@ void CameraZoom::HandleNewZoom()
 		}
 	}
 
-	if (!zoomIn && !zoomOut)
+	/* 0x4b51e8 (s2): without a step only when no effect's anim runs (the first tick, after a pause, the end of its anim) */
+	if (!zoomIn && !zoomOut && g_nLensEffect != LENS_INIT && g_pLensInstance != NULL)
 		return;
 
 #ifdef SOCOM_PORT
-	SOCOM_PORT_TRACE("ZOOM: zoom state %d (%s), camera zoom %.2f -> %.2f at %.2f/s, view %d",
-		(int)zoom, zoomIn ? "in" : "out", m_current, m_goal, m_increment, (int)appCamera->m_ctrl_view);
+	/* port: with SOCOM 1's data there is never an anim; the tints are set by a step, and once after a pause */
+	if (!zoomIn && !zoomOut && !g_bLensAnims && !g_bLensTintAgain)
+		return;
+
+	g_bLensTintAgain = false;
+
+	if (zoomIn || zoomOut)
+		SOCOM_PORT_TRACE("ZOOM: zoom state %d (%s), camera zoom %.2f -> %.2f at %.2f/s, view %d",
+			(int)zoom, zoomIn ? "in" : "out", m_current, m_goal, m_increment, (int)appCamera->m_ctrl_view);
 #endif
-	if (m_seal->m_control != NULL && static_cast<CSealCtrl*>(m_seal->m_control)->IsPlayer())
+	bool player = m_seal->m_control != NULL && static_cast<CSealCtrl*>(m_seal->m_control)->IsPlayer();
+
+#ifdef SOCOM_PORT
+	/* port: without the anims a step is what SOCOM 1 went by here */
+	if (player && !g_bLensAnims && (zoomIn || zoomOut))
 		m_seal->m_iszooming = 1;
+#endif
+	if (player && g_nLensEffect != LENS_INIT && g_pLensInstance != NULL)
+	{
+		m_seal->m_iszooming = 1;
+		kit->SetCurReticule(true);
+	}
+
+	/* the mission says for the first and the second weapon whether it has a starlight scope (mission.rdr); one of the two set
+	 * switches the rule on, and a weapon without a word has none */
+	bool given = theMission.m_primary_nvg_given || theMission.m_secondary_nvg_given;
+	bool starlight = false;
+
+	if (given)
+	{
+		CZFTSWeapon* weapon = m_seal->m_kit.GetCurItem();
+
+		if (theMission.m_primary_nvg_given && CZWeapon::IsPrimary(weapon->m_ID))
+			starlight = theMission.m_primary_nvg != 0;
+		else if (theMission.m_secondary_nvg_given && CZWeapon::IsSecondary(weapon->m_ID))
+			starlight = theMission.m_secondary_nvg != 0;
+	}
 
 	kit->NVG_Enabled(false);
 	kit->Binocs_Enabled(false);
 	SeeFarther(false, 0.0f);
 
-	switch (zoom) /* jump table @2834 0x45a3c0 */
+	switch (zoom) /* jump table 0x545670 (s2) */
 	{
-	case ZOOMSTATE::ZOOMSTATE_NVG:
-	{
-		CPnt3D tint(world->m_lensfx_nvg.x, world->m_lensfx_nvg.y, world->m_lensfx_nvg.z);
-		kit->Apply_LensEffects(true, &tint);
-		kit->NVG_Enabled(true);
-		/* release 0x48e5a8: new; this function-local static (200, sw 0x33addc, lwc1 0x33ade4 (release)); guess: the name */
-		/* release 0x48e5ac: new; its guard */
-		static float nvgFarther = 200.0f;
-		SeeFarther(true, nvgFarther); /* 0x33ade8 (release) */
+	case ZOOMSTATE::ZOOMSTATE_3RDPERSON:
+		BaseFarClip = 0.0f; /* 0x33aea8 (release) */
+		BaseMidClip = 0.0f;
+		BaseFogFar = 0.0f;
+#ifdef SOCOM_PORT
+		/* port: here the target relies on its anim even without them */
+		if (!g_bLensAnims)
+			kit->Apply_LensEffects(false, NULL);
+#endif
+		SetLensEffect(LENS_THIRD_PERSON);
 		break;
-	}
-	case ZOOMSTATE::ZOOMSTATE_BINOCS:
-		if (world->m_night_mission)
+	case ZOOMSTATE::ZOOMSTATE_1STPERSON:
+		BaseFarClip = 0.0f;
+		BaseMidClip = 0.0f;
+		BaseFogFar = 0.0f;
+#ifdef SOCOM_PORT
+		if (!g_bLensAnims)
+			kit->Apply_LensEffects(false, NULL);
+#endif
+		SetLensEffect(LENS_FIRST_PERSON);
+		break;
+	case ZOOMSTATE::ZOOMSTATE_1STPERSON_2:
+		if (!g_bLensAnims)
+			kit->Apply_LensEffects(false, NULL);
+
+		SetLensEffect(LENS_THERMAL);
+		break;
+	case ZOOMSTATE::ZOOMSTATE_NVG:
+		if (!g_bLensAnims)
 		{
-			CPnt3D tint(world->m_lensfx_starlightscope.x, world->m_lensfx_starlightscope.y, world->m_lensfx_starlightscope.z);
+			CPnt3D tint(world->m_lensfx_nvg.x, world->m_lensfx_nvg.y, world->m_lensfx_nvg.z);
 			kit->Apply_LensEffects(true, &tint);
+			kit->NVG_Enabled(true); /* with the anims nothing in the executable switches night vision on in the kit */
 		}
+
+		SetLensEffect(LENS_NVG);
+		SeeFarther(true, g_fNVGFarther); /* 0x33ade8 (release) */
+		break;
+	case ZOOMSTATE::ZOOMSTATE_BINOCS:
+#ifdef SOCOM_PORT
+		/* port: SOCOM 1's tint of the binoculars at night; the target has none without the anims */
+		if (!g_bLensAnims)
+		{
+			if (world->m_night_mission)
+			{
+				CPnt3D tint(world->m_lensfx_starlightscope.x, world->m_lensfx_starlightscope.y, world->m_lensfx_starlightscope.z);
+				kit->Apply_LensEffects(true, &tint);
+			}
+			else
+			{
+				kit->Apply_LensEffects(false, NULL);
+			}
+		}
+#endif
+		if (g_bLensAnims)
+			SetLensEffect(LENS_BINOCS);
 
 		kit->Binocs_Enabled(true);
 		SeeFarther(true, theMission.m_seefarther_binocs);
@@ -313,17 +636,39 @@ void CameraZoom::HandleNewZoom()
 	case ZOOMSTATE::ZOOMSTATE_WEAPONDEF6:
 	case ZOOMSTATE::ZOOMSTATE_WEAPONDEF7:
 	case ZOOMSTATE::ZOOMSTATE_WEAPONDEF8:
-		if (world->m_night_mission)
+		if (m_seal->HasThermalScope(NULL))
 		{
-			CPnt3D tint(world->m_lensfx_starlightscope.x, world->m_lensfx_starlightscope.y, world->m_lensfx_starlightscope.z);
-			kit->Apply_LensEffects(true, &tint);
+			SetLensEffect(LENS_THERMAL);
+		}
+		else if (world->m_night_mission || (given && starlight))
+		{
+			if (!g_bLensAnims)
+			{
+				CPnt3D tint(world->m_lensfx_starlightscope.x, world->m_lensfx_starlightscope.y, world->m_lensfx_starlightscope.z);
+				kit->Apply_LensEffects(true, &tint);
+			}
+
+			SetLensEffect(LENS_STARLIGHT_SCOPE);
+		}
+		else
+		{
+#ifdef SOCOM_PORT
+			/* port: a tint that is still there, as in the third person */
+			if (!g_bLensAnims)
+				kit->Apply_LensEffects(false, NULL);
+#endif
+			SetLensEffect(LENS_SCOPE);
 		}
 
 		SeeFarther(true, theMission.m_seefarther_weapzoom);
 		break;
-	default: /* third and first person (and anything outside 0..11) */
-		kit->Apply_LensEffects(false, NULL);
-		BaseFarClip = 0.0f; /* 0x33aea8 (release) */
+	default: /* unknown (-1) */
+		if (!g_bLensAnims)
+			kit->Apply_LensEffects(false, NULL);
+		else
+			SetLensEffect(LENS_NONE);
+
+		BaseFarClip = 0.0f;
 		BaseMidClip = 0.0f;
 		BaseFogFar = 0.0f;
 		break;
@@ -332,17 +677,18 @@ void CameraZoom::HandleNewZoom()
 
 /* @socom-skeleton stub OnGoal__10CameraZoomFv */
 /* release 0x33a9b0: deviating; a goal of 2 is handled as the first-person 1.5 */
+/* s2_proto 0x4b4e80: deviating; the first person's range is 1.01, for the release's 1.5 and 2 both; the reticule only when it is another one */
 void CameraZoom::OnGoal()
 {
 	/* 0x31fde0: the camera zoom reached its goal. The reticule follows the item. Back at 1
 	   the HUD zooms out and the app camera returns to the third-person view; at the
-	   first-person 1.5 the HUD zooms out (and in again with night vision); at a binocular /
-	   scope range the HUD zooms in unless night vision is on. ELF quirks kept: at 1.5
+	   first-person 1.01 the HUD zooms out (and in again with night vision); at a binocular /
+	   scope range the HUD zooms in unless night vision is on. ELF quirks kept: at 1.01
 	   ZoomOut runs even with the HUD off; m_oldview is never restored (always third). */
 	if (!m_iszoom)
 		return;
 
-	m_seal->m_kit.SetCurReticule(true);
+	m_seal->m_kit.SetCurReticule(false); /* only when it is another one */
 #ifdef SOCOM_PORT
 	SOCOM_PORT_TRACE("ZOOM: camera zoom %.2f reached", m_goal);
 #endif
@@ -355,7 +701,7 @@ void CameraZoom::OnGoal()
 		appCamera->m_ctrl_view = CAMVIEW::cam_view_third;
 		m_iszoom = false;
 	}
-	else if (m_goal == 1.5f || m_goal == 2.0f) /* 2 is new (0x33aa30 (release)) */
+	else if (m_goal == 1.01f /* 0x3f8147ae */) /* compared twice, for the release's 1.5 and 2 (0x4b4ef8, 0x4b4f04 (s2)) */
 	{
 		if (gopt.doHud && m_seal->m_kit.NVG_Enabled())
 		{
@@ -375,6 +721,7 @@ void CameraZoom::OnGoal()
 
 /* @socom-skeleton stub Tick__10CameraZoomFf */
 /* release 0x33a870: deviating; while the seal's controller is in menu state 5 the zoom only follows the camera (no step) */
+/* s2_proto 0x4b4d50: deviating; the zoom is the aspect's x */
 unsigned char CameraZoom::Tick(float dT)
 {
 	/* 0x31fcf0: take a new zoom request, then step the camera zoom (its screen aspect)
@@ -428,3 +775,21 @@ unsigned char CameraZoom::Tick(float dT)
 	appCamera->SetZoom(m_current);
 	return false;
 }
+
+/* What SOCOM 2 does not have any more of this unit */
+/* s2_proto: removed; (0x471140) the jump table of HandleNewZoom; 0x545670 (s2) now */
+/* s2_proto: removed; (0x52a510, 0x48e5ac) the register record of MultiplayerMsgStrings, 0x5fce60 (s2) now, and the guard of the night vision's factor, which is initialised data now (0x558be0 (s2)) */
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* SOCOM 2 (0x5507a0 (s2)): compiler only; __sinit_thezoom.cpp: MultiplayerMsgStrings with 0x400 bytes */
+/* s2_proto 0x545580: new; the string "init_lens_fx" */
+/* s2_proto 0x545590: new; the string "to_no_lens_fx" */
+/* s2_proto 0x5455a0: new; the string "to_thermal_lens_fx" */
+/* s2_proto 0x5455b8: new; the string "to_nvg_lens_fx" */
+/* s2_proto 0x5455d0: new; the string "to_starlight_scope_lens_fx" */
+/* s2_proto 0x5455f0: new; the string "to_scope_lens_fx" */
+/* s2_proto 0x545610: new; the string "to_binocs_lens_fx" */
+/* s2_proto 0x545630: new; the string "to_first_person_lens_fx" */
+/* s2_proto 0x545650: new; the string "to_third_person_lens_fx" */
+/* s2_proto 0x545670: new; jump table of HandleNewZoom */
+/* s2_proto 0x5fce60: new; the register record of the destructor of MultiplayerMsgStrings */

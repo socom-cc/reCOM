@@ -71,6 +71,7 @@
 #include "gamez/zUtil/util_stable.h"
 #include "gamez/zAI/zai.h" /* AiMaps */
 #include "gamez/zFTS/zfts.h" /* ftsGetTacMapZoom* */
+#include "Apps/FTS/game/thezoom.h" /* the lens effects */
 #include "gamez/zFTS/fts_action.h" /* CNodeAction::PauseActions (release) */
 #include "gamez/zSound/zsnd.h" /* CSnd */
 #include "gamez/zVideo/zvid.h" /* zVid_Scissor, zVid */
@@ -803,9 +804,12 @@ void CZNewHudMap::SwitchMapToFullScreen()
 
 	if (owner->m_control != NULL && static_cast<CSealCtrl*>(owner->m_control)->IsPlayer())
 	{
-		/* interim (part 3): in SOCOM 2 only while the lens effects are no anims (0x4b4950 (s2)), and followed by
-		 * SuspendLensEffects(4) and SeeFarther(false, 0.0f), which SwitchToCompassMap takes back; thezoom.cpp */
-		owner->m_kit.Apply_LensEffects(false, NULL);
+		/* SwitchToCompassMap takes the last two back */
+		if (!HasLensAnims())
+			owner->m_kit.Apply_LensEffects(false, NULL);
+
+		SuspendLensEffects(4);
+		SeeFarther(false, 0.0f);
 		zdb::CVisual::m_applyLensTint = false; /* 0x4cb6ac (s2) */
 		owner->m_kit.m_heartbeat_enabled = false;
 	}
@@ -863,23 +867,26 @@ void CZNewHudMap::SwitchToCompassMap()
 	zdb::CWorld* world = zdb::CWorld::m_world;
 	s8 zoom = static_cast<s8>(owner->m_zoomstate);
 
-	/* interim (part 3): in SOCOM 2 this whole block only while the lens effects are no anims (0x4b4950 (s2)); after the tint of night vision
-	 * comes SetLensEffect(3), after the other SetLensEffect(4), and behind this block, whatever the mission,
-	 * ResumeLensEffects(4) and RestoreSeeFarther(); thezoom.cpp */
-	if (world->m_night_mission && owner->m_control != NULL && static_cast<CSealCtrl*>(owner->m_control)->IsPlayer())
+	/* the target asks HasLensAnims again before each Apply_LensEffects (0x4cb3d8, 0x4cb434 (s2)) */
+	if (!HasLensAnims() && world->m_night_mission && owner->m_control != NULL && static_cast<CSealCtrl*>(owner->m_control)->IsPlayer())
 	{
 		if (zoom == (s8)ZOOMSTATE::ZOOMSTATE_NVG)
 		{
 			CPnt4D colour = world->m_lensfx_nvg;
 			owner->m_kit.Apply_LensEffects(true, reinterpret_cast<CPnt3D*>(&colour));
+			SetLensEffect(LENS_NVG);
 		}
 		else if (zoom >= (s8)ZOOMSTATE::ZOOMSTATE_BINOCS)
 		{
 			CPnt4D colour = world->m_lensfx_starlightscope;
 			owner->m_kit.Apply_LensEffects(true, reinterpret_cast<CPnt3D*>(&colour));
+			SetLensEffect(LENS_STARLIGHT_SCOPE);
 		}
 	}
 
+	/* also without a SuspendLensEffects before it (ReInit, a viewer who is not the player): ResetZoom puts that right */
+	ResumeLensEffects(4);
+	RestoreSeeFarther();
 	owner->m_kit.m_heartbeat_enabled = true;
 
 	SetMapScreenPos(486.0f, 2.0f, 614.0f, 130.0f);

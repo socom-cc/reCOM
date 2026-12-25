@@ -95,8 +95,6 @@ public:
 	static CNodeAction *GetClosestAction(const CPnt3D *, float, f32 *dist); /* port: static. SOCOM 2: the action (was its id) and its distance (0x22d110 (s2)) */
 	CNodeAction(zdb::CNode *, CZAnim *, CValve *, zdb::CTexHandle *);
 	~CNodeAction();
-	void GetUIString(std::basic_string<char, std::char_traits<char>, std::allocator<char> > &);
-	void GetVUIString(std::basic_string<char, std::char_traits<char>, std::allocator<char> > &);
 	bool ExecuteAction(CZSealBody *, unsigned int); /* 0x1fe850: v0 = the running copy != NULL */
 	static void SyncActionsMP(int);
 	/* @socom-skeleton end 11CNodeAction */

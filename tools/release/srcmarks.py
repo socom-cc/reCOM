@@ -574,6 +574,8 @@ def line_of(text: str, offset: int) -> int:
 
 
 LIBRARY_NAMESPACES = ("std", "Metrowerks")
+# source files that have another name since the stage 4 base: the old path, the path today
+RENAMED = {"src/Apps/FTS/game/reco.cpp": "src/Apps/FTS/game/reco_ver2.cpp"}
 
 
 def check_uses(tree: Tree, row, live_names, module_scope, findings, notes):
@@ -1415,6 +1417,8 @@ def check_module(tree: Tree, module: str, rows, data_rows, live_names, base: Bas
             if old is None:
                 findings.append(f"{rel}: not readable at the base")
                 continue
+            if not (tree.root / rel).exists() and rel in RENAMED:
+                rel = RENAMED[rel]
             then = kept_sequence(old.splitlines())
             now = kept_sequence(tree.lines(rel)) if (tree.root / rel).exists() else []
             for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(a=then, b=now, autojunk=False).get_opcodes():

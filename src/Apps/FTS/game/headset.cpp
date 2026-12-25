@@ -32,19 +32,18 @@
 /* port: the headset IRX's extern-call id (989snd snd_DoExternCall a0) */
 #define HEADSET_EXTERN_ID 0x12c4e67a
 
-extern "C" int lgAudInit(void); /* the lgAud library (release 0x3d4f40); guess: the signature (no argument read, a result in v0) */
-extern "C" int lgAudPrepareForReboot(void); /* release 0x3d6350, named by its own message; guess: the signature */
+extern "C" int lgAudInit(void *(*allocate)(unsigned int), void (*release)(void *)); /* the lgAud library (release 0x3d4f40); guess: the signature; the two memory functions are SOCOM 2's */
 
 /* port: what FindDevice (0x30ab10 (release)) reads of lgAudEnumerate's device record (the
  * record lies at sp+80 of a 416-byte frame, so at most 336 bytes): the format count at +98,
  * then 6-byte formats from +100. guess: the names, the format layout from the tests (a first
- * byte of 1, 16 bits, a rate range around 11025 Hz) and the array's length */
+ * byte of 1, 16 bits, a rate range around 22050 Hz, 11025 in SOCOM 1) and the array's length */
 struct lgAudFormat
 {
 	u8 channels;  /* +0: 1 (mono) */
 	u8 bits;      /* +1: 16 */
-	u16 minRate;  /* +2: at most 11025 */
-	u16 maxRate;  /* +4: at least 11025 */
+	u16 minRate;  /* +2: at most 22050 */
+	u16 maxRate;  /* +4: at least 22050 */
 };
 
 struct lgAudDeviceDesc
@@ -66,9 +65,23 @@ static bool headset_audio_up;
 unsigned char Headset::theHeadsetState;
 
 /* @socom-skeleton stub theHeadset__7Headset */
+/* s2_proto 0x5598f0: deviating; theHeadset, a word; no row of its own: the state is at 0x5598ec */
 Headset* Headset::theHeadset;
 
+/* s2_proto 0x34c890: new; HeadsetMalloc: the memory the lgAud library asks for */
+static void *HeadsetMalloc(unsigned int size)
+{
+	return _malloc(size, "headset.cpp", 47);
+}
+
+/* s2_proto 0x34c880: new; HeadsetFree: its other half */
+static void HeadsetFree(void *memory)
+{
+	_zfree(memory, "headset.cpp", 53);
+}
+
 /* release 0x30ad30: new */
+/* s2_proto 0x34c860: deviating; lgAudInit gets the library's memory functions, HeadsetMalloc and HeadsetFree */
 void HeadsetAudioInit()
 {
 	/* 0x30ad30 (release): the flag set, then a tail call of lgAudInit (0x3d4f40 (release)), whose
@@ -77,19 +90,18 @@ void HeadsetAudioInit()
 	 * (new-function-names-2.md row 466). This file runs from high addresses to low: the pair
 	 * follows ftsGetHeadset (0x30ac30 (release)) in the release, before zsys_sched.cpp */
 	headset_audio_up = true;
-	lgAudInit();
+	lgAudInit(HeadsetMalloc, HeadsetFree); /* SOCOM 2: the two arguments */
 }
 
 /* release 0x30ad00: new */
+/* s2_proto 0x34c850: deviating; clears the flag only: no lgAudPrepareForReboot */
 void HeadsetAudioShutdown()
 {
 	/* 0x30ad00 (release): when the headset audio is up (the flag 0x48e3d0 (release)), the
 	 * lgAud library prepares for the IOP reboot (lgAudPrepareForReboot 0x3d6350 (release)); the
 	 * flag is cleared either way. Callers: CIOPManager::RebootIOP before the reboot,
-	 * zSysShutdown and TRC_PowerOffThread (zSystem). name: the user's decision (row 465) */
-	if (headset_audio_up)
-		lgAudPrepareForReboot();
-
+	 * zSysShutdown and TRC_PowerOffThread (zSystem). name: the user's decision (row 465).
+	 * SOCOM 2: only the flag */
 	headset_audio_up = false;
 }
 
@@ -127,6 +139,7 @@ static bool FindLine(const char *name, int &sector, u32 &offset)
 
 /* @socom-skeleton body ftsGetHeadset__7HeadsetFv */
 /* release 0x30ac30: deviating; a USB headset is looked for first (FindDevice): found, the headset is connected (state 1) with the device's words; else disconnected and idle as before */
+/* s2_proto 0x34c770: deviating; source unchanged; the headset is 64 bytes */
 void * Headset::ftsGetHeadset()
 {
 	/* 0x2f36b0: the headset; without one yet a new one, disconnected (state 2), idle.
@@ -163,10 +176,11 @@ void * Headset::ftsGetHeadset()
 }
 
 /* release 0x30ab10: new; Headset::FindDevice (name: the user's decision, new-function-names.md row 3, static: no this) */
+/* s2_proto 0x34c650: deviating; the format must take 22050 Hz (was 11025) */
 bool Headset::FindDevice(u32 *device, u32 *format, u8 *channels)
 {
 	/* 0x30ab10 (release): offline only (no network game), the lgAud devices in turn until
-	 * one has a mono 16-bit format whose rate range holds 11025 Hz: its index, the format's
+	 * one has a mono 16-bit format whose rate range holds 22050 Hz (11025 in SOCOM 1): its index, the format's
 	 * and its first byte are returned (true). Callers ftsGetHeadset (before it news the
 	 * headset) and DisconnectedTick. In the port lgAudEnumerate is an offline stub that finds
 	 * no device (port/compat/lgaud_offline.c). */
@@ -181,7 +195,7 @@ bool Headset::FindDevice(u32 *device, u32 *format, u8 *channels)
 		{
 			const lgAudFormat &fmt = desc.formats[f];
 
-			if (fmt.bits == 16 && fmt.minRate < 11026 && !(fmt.maxRate < 11025) && fmt.channels == 1)
+			if (fmt.bits == 16 && fmt.minRate < 22051 && fmt.maxRate > 22049 && fmt.channels == 1)
 			{
 				*device = (u32)i;
 				*format = (u32)f;
@@ -195,10 +209,11 @@ bool Headset::FindDevice(u32 *device, u32 *format, u8 *channels)
 }
 
 /* release 0x30aa90: new; Headset::OpenStream (name: the user's decision, row 2) */
+/* s2_proto 0x34c5d0: deviating; the stream runs at 22050 Hz (was 11025) */
 void Headset::OpenStream()
 {
 	/* 0x30aa90 (release, caller CSnd::Open): offline, the headset IRX opens the device's
-	 * stream (extern call 0: 0xf000, 1024, 11025 Hz, m_channels << 16 | 0x10, m_device); in a
+	 * stream (extern call 0: 0xf000, 1024, 22050 Hz (11025 in SOCOM 1), m_channels << 16 | 0x10, m_device); in a
 	 * network game the headset counts as disconnected (state 2). Idle either way. */
 	if (theNetwork.m_bNetwork)
 	{
@@ -207,16 +222,19 @@ void Headset::OpenStream()
 		return;
 	}
 
-	snd_DoExternCall(HEADSET_EXTERN_ID, 0, 0xf000, 1024, 11025, ((u32)m_channels << 16) | 0x10, (int)m_device);
+	snd_DoExternCall(HEADSET_EXTERN_ID, 0, 0xf000, 1024, 22050, ((u32)m_channels << 16) | 0x10, (int)m_device);
 	m_state = 3;
 }
 
 /* @socom-skeleton stub __ct__7HeadsetFv */
 /* release 0x30a9a0: deviating; the device words, the state (idle), the stop flag and the current line cleared here, the new m_allLines set; no m_irx */
+/* s2_proto 0x34c500: deviating; the new last line is cleared */
 Headset::Headset()
 {
 	/* 0x2f3600: 20 free slots; m_state is set by ftsGetHeadset. 0x30a9a0 (release): the
 	 * constructor clears everything itself (state 3, idle) and sets m_allLines */
+	m_last.m_sound = NULL; /* SOCOM 2 */
+	m_last.m_entity = -1;
 	m_entries = new Entry[20];
 
 	for (int i = 0; i < 20; i++)
@@ -236,6 +254,7 @@ Headset::Headset()
 
 /* @socom-skeleton stub __dt__7HeadsetFv */
 /* release 0x30a8a0: deviating; the line's stream instance is released also when connected (no else); no IRX to unload */
+/* s2_proto 0x34c3c0: deviating; the new last line is forgotten when an instance is released */
 Headset::~Headset()
 {
 	/* 0x2f34e0: a connected headset is told to stop (extern call 7), else the line's
@@ -246,6 +265,8 @@ Headset::~Headset()
 
 	if (m_instance != NULL)
 	{
+		m_last.m_sound = NULL;
+		m_last.m_entity = -1;
 		CSndInstance::ReleaseSoundInstance(m_instance);
 		m_instance = NULL;
 	}
@@ -257,8 +278,20 @@ Headset::~Headset()
 		delete[] m_entries;
 }
 
+/* s2_proto 0x34c360: new; Headset::ftsResetHeadset: the last line is forgotten (CMission::ReOpen_Unload1): its sound goes
+ * with the mission's */
+void Headset::ftsResetHeadset()
+{
+	if (theHeadset != NULL)
+	{
+		theHeadset->m_last.m_sound = NULL;
+		theHeadset->m_last.m_entity = -1;
+	}
+}
+
 /* @socom-skeleton body ftsDeleteHeadset__7HeadsetFv */
 /* release 0x30a7c0: deviating; m_allLines set again before the delete (Flush's body inline) */
+/* s2_proto 0x34c380: deviating; calls Flush, whose body stood here */
 void Headset::ftsDeleteHeadset()
 {
 	/* 0x2f3400 (mission close, CSnd::Uninit): a connected line is stopped, the queue
@@ -268,20 +301,7 @@ void Headset::ftsDeleteHeadset()
 
 	if (headset != NULL)
 	{
-		if (theHeadsetState == 1 && headset->m_state != 3)
-		{
-			snd_DoExternCall(HEADSET_EXTERN_ID, 6, 0, 0, 0, 0, 0);
-			headset->m_state = 3;
-			headset->m_stop = false;
-		}
-
-		while (headset->DeQueue(NULL, &headset->m_entity, &headset->m_sound, &headset->m_volume))
-			;
-
-		std::vector<u32> empty;
-		headset->m_queue.clear();
-		headset->m_queue.swap(empty);
-		headset->m_allLines = true;
+		headset->Flush(); /* SOCOM 2: the call (its body stood here) */
 		delete theHeadset;
 		theHeadset = NULL;
 	}
@@ -291,6 +311,7 @@ void Headset::ftsDeleteHeadset()
 
 /* @socom-skeleton stub Queue__7HeadsetFUiP4CSndi */
 /* release 0x30a620: deviating; after StopCurrent (m_allLines clear) a line that would not play is accepted without being queued */
+/* s2_proto 0x34c1a0: deviating; source unchanged; CSnd's members moved */
 bool Headset::Queue(unsigned int entity, CSnd *sound, int volume)
 {
 	/* 0x2f3290 (CSnd::PlaySound3D / PlaySoundVolPanPitch for a headset sound): the line
@@ -330,6 +351,7 @@ bool Headset::Queue(unsigned int entity, CSnd *sound, int volume)
 
 /* @socom-skeleton stub DeQueue__7HeadsetFPPiPUiPP4CSndPi */
 /* release 0x30a480: deviating; source unchanged; m_entries at +0x30 (was +0x34) */
+/* s2_proto 0x34bfd0: deviating; compiler only; the vector is the library's vector<int> (was vector_pod) */
 bool Headset::DeQueue(int **skip, unsigned int *entity, CSnd **sound, int *volume)
 {
 	/* 0x2f30f0: takes queued lines out (their slots back to the free list) into the
@@ -389,6 +411,7 @@ void Headset::StaticSoundSysCallback(unsigned int result, unsigned long user)
 
 /* @socom-skeleton stub SoundSysCallback__7HeadsetFUi */
 /* release 0x30a390: deviating; a failed start also tells the headset IRX to stop (extern call 7) */
+/* s2_proto 0x34bed0: deviating; compiler only; the order of the tests */
 void Headset::SoundSysCallback(unsigned int result)
 {
 	/* 0x2f3040 (connected headset): the answer to a start (state 0: playing, or 0 =
@@ -428,6 +451,7 @@ void Headset::SoundSysCallback(unsigned int result)
 }
 
 /* @socom-skeleton stub Tick__7HeadsetFf */
+/* s2_proto 0x34be80: deviating; compiler only; the state is loaded once */
 void Headset::Tick(float dT)
 {
 	/* 0x2f2ff0 (CSnd::PostTick) */
@@ -439,6 +463,7 @@ void Headset::Tick(float dT)
 
 /* @socom-skeleton stub DisconnectedTick__7HeadsetFf */
 /* release 0x30a050: deviating; with a line to play a USB headset is looked for again: found, the headset connects (OpenStream, state 1) and the line starts on it as in ConnectedTick (its own buffer 0x5270a0 and volume factor, guard 0x48e3e0 (release)); a line that may not play after StopCurrent is dropped */
+/* s2_proto 0x34baf0: deviating; the line that starts to stream becomes the last line, a reset forgets it; the volume factor is initialised data */
 void Headset::DisconnectedTick(float)
 {
 	/* 0x2f2ea0: no USB headset - the lines play on the TV, one at a time, as streams
@@ -458,6 +483,8 @@ void Headset::DisconnectedTick(float)
 	if (m_state == 4)
 	{
 		m_instance = NULL;
+		m_last.m_sound = NULL;
+		m_last.m_entity = -1;
 		m_state = 3;
 	}
 
@@ -535,6 +562,19 @@ void Headset::DisconnectedTick(float)
 	if (m_sound->StreamSoundVolPan(m_volume, 0, m_instance, false) != 0) /* the new fourth argument: false (0x30a22c (release)) */
 	{
 		m_state = 1;
+
+		/* SOCOM 2: what SAY AGAIN of the orders menu plays; a line that starts on a headset found just now is not
+		 * noted (0x34be18 (s2)) */
+		if (m_instance != NULL)
+		{
+			m_last.m_sound = m_sound;
+			m_last.m_entity = m_entity;
+		}
+		else
+		{
+			m_last.m_sound = NULL;
+			m_last.m_entity = -1;
+		}
 #ifdef SOCOM_PORT
 		SOCOM_PORT_TRACE("HEADSET: %s (entity 0x%x) streams, vol %d", m_sound->m_name != NULL ? m_sound->m_name : "?",
 			m_entity, m_volume);
@@ -554,6 +594,7 @@ void Headset::DisconnectedTick(float)
 
 /* @socom-skeleton stub ConnectedTick__7HeadsetFf */
 /* release 0x309e50: deviating; a line that may not play after StopCurrent is dropped (idle, no instance) */
+/* s2_proto 0x34b870: deviating; the line that starts becomes the last line; the volume factor is initialised data */
 void Headset::ConnectedTick(float)
 {
 	/* 0x2f2cf0 (USB headset, through the headset IRX's extern calls): a playing line is
@@ -563,8 +604,15 @@ void Headset::ConnectedTick(float)
 	 * PlaysAfterStop is false. The vag offset CSnd::m_vagoffset is 0x48cf1c (release), the
 	 * pair of 0x475398 (zSound's object) */
 	/* @socom-skeleton stub soundname$1360 */
+	/* s2_proto: removed; 0x5270e0 (release) in the data map only: the object is the next one */
+
+	/* s2_proto 0x5c6fd0: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x5270e0 (release)) */
 	static char soundname[60];
+
 	/* @socom-skeleton stub sound_mod$1363 */
+	/* s2_proto: removed; 0x48e3e4 (release) in the data map only: the object is the next one */
+
+	/* s2_proto 0x5589cc: new; not paired in the data map, but the same object: SOCOM 1's row is "removed" (0x48e3e4 (release)); initialised data (was set at the first use) */
 	static float sound_mod = 0.75f; /* ELF: set to 0.75 on the first use (guard init$1364) */
 	bool next = false;
 
@@ -608,12 +656,26 @@ void Headset::ConnectedTick(float)
 		return;
 
 	m_volume = (int)((f32)m_volume * sound_mod); /* compiler only: cvt.w.s inline (was fptosi) */
+
+	/* SOCOM 2: what SAY AGAIN plays */
+	if (m_sound != NULL)
+	{
+		m_last.m_sound = m_sound;
+		m_last.m_entity = m_entity;
+	}
+	else
+	{
+		m_last.m_sound = NULL;
+		m_last.m_entity = -1;
+	}
+
 	snd_DoExternCall_CB(HEADSET_EXTERN_ID, 1, sector, (int)offset, m_volume, 2, 0, StaticSoundSysCallback, (unsigned long)this);
 	m_state = 0;
 }
 
 /* @socom-skeleton stub Remove__7HeadsetFibb */
 /* release 0x309c90: deviating; source unchanged; m_entries at +0x30, CSnd::m_type at +0x24 (were +0x34, +0x20) */
+/* s2_proto 0x34b670: deviating; source unchanged; CSnd's members moved, the vector is the library's vector<int> */
 void Headset::Remove(int entity, bool conversational, bool sitrep)
 {
 	/* 0x2f2b30: the entity's queued conversational (and/or sitrep) lines are dropped; its
@@ -659,6 +721,7 @@ void Headset::Remove(int entity, bool conversational, bool sitrep)
 }
 
 /* release 0x309c50: new; Headset::StopCurrent (name: the user's decision, new-function-names.md row 1) */
+/* s2_proto 0x34b630: deviating; source unchanged; CSnd's members moved */
 void Headset::StopCurrent()
 {
 	/* 0x309c50 (release, caller CZSealBody::OnDeath): from now on only the lines that
@@ -672,6 +735,7 @@ void Headset::StopCurrent()
 
 /* @socom-skeleton stub StopSound__7HeadsetFiP4CSnd */
 /* release 0x309b20: deviating; source unchanged; m_entries at +0x30 (was +0x34) */
+/* s2_proto 0x34b4d0: deviating; compiler only; the vector is the library's vector<int> */
 void Headset::StopSound(int entity, CSnd *sound)
 {
 	/* 0x2f2a00 (zAnimSoundTick STOP): the entity's queued copies of the sound are dropped;
@@ -701,6 +765,7 @@ void Headset::StopSound(int entity, CSnd *sound)
 }
 
 /* release 0x309a60: new; Headset::Flush (name: the user's decision, new-function-names.md row 232); the map gives it no owner: it lies just before StopSound, the lowest of this file's functions, and is a Headset method (decision for the coordinator) */
+/* s2_proto 0x34b410: deviating; compiler only; the vector is the library's vector<int> */
 void Headset::Flush()
 {
 	/* 0x309a60 (release, caller CCinematicState::Init, which loads a1 = 1 that the body never
@@ -721,3 +786,20 @@ void Headset::Flush()
 	m_queue.swap(empty);
 	m_allLines = true;
 }
+
+/* s2_proto 0x34b3f0: new; Headset::GetLastSound: the line played last and who spoke it, NULL without a headset; the only
+ * caller is SAY AGAIN of the orders menu (ActReplayVoiceMsg) */
+const HeadsetLastSound* Headset::GetLastSound()
+{
+	return theHeadset != NULL ? &theHeadset->m_last : NULL;
+}
+
+/* What SOCOM 2 does not have any more of this unit */
+/* s2_proto: removed; (0x46f710) "%s.WAV"; a line has the name of its stream, "%s.VAG" */
+/* s2_proto: removed; (0x48e3e0, 0x48e3e8, 0x5270a0) the guards of the two volume factors, which are initialised data now, and DisconnectedTick's name buffer, 0x5c6f90 (s2) now */
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x5264f0: new; the string "%s.VAG" */
+/* s2_proto 0x5264f8: new; the string "headset.cpp" */
+/* s2_proto 0x5589c8: new; the volume factor of DisconnectedTick, 0.75 (was set at the first use) */
+/* s2_proto 0x5c6f90: new; the name buffer of DisconnectedTick */
