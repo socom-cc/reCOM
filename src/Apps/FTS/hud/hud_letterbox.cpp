@@ -24,6 +24,7 @@ static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton body __ct__10CLetterBoxFv */
 /* release 0x3dd500: deviating; source unchanged; SetTrans one slot further; the CLetterBox table 0x48bea0 (release) one slot larger */
+/* s2_proto 0x4c0e70: deviating; compiler only; C2D's constructor called; the table 0x556bf0 */
 CLetterBox::CLetterBox()
 {
 	/* 0x3bd410: two untextured black bars (alpha 127, off), appended as children.
@@ -39,11 +40,15 @@ CLetterBox::CLetterBox()
 		push_back(&m_bitmap[i]);
 	}
 
+#ifdef SOCOM_PORT
+	m_slidedir = SLIDE_NONE; /* port: the target reads it unset (Tick, HudTick of the mission cameras); our memory is not cleared */
+#endif
 	m_curpos = 0.0f;
 }
 
 /* @socom-skeleton body Draw__10CLetterBoxFPQ23zdb7CCamera */
 /* release 0x3dd480: deviating; each bar is drawn only while it is on (C2D::IsOn) */
+/* s2_proto 0x4c0df0: deviating; compiler only; the places of the bars */
 void CLetterBox::Draw(zdb::CCamera* camera)
 {
 	/* 0x3bd3c0: both bars through their virtual Draw */
@@ -55,6 +60,7 @@ void CLetterBox::Draw(zdb::CCamera* camera)
 }
 
 /* @socom-skeleton body Tick__10CLetterBoxFf */
+/* s2_proto 0x4c0c20: deviating; sliding out, the upper bar is as wide as the picture (zVid.renderWidth, was 640) */
 void CLetterBox::Tick(f32 dT)
 {
 	/* 0x3bd220: the bars slide 128 px/s between 0 and 64 px from the top and bottom
@@ -77,7 +83,7 @@ void CLetterBox::Tick(f32 dT)
 				m_bitmap[1].Off();
 			}
 
-			m_bitmap[0].Load(0.0f, 0.0f, 640.0f, m_curpos, NULL);
+			m_bitmap[0].Load(0.0f, 0.0f, (f32)zVid.renderWidth, m_curpos, NULL); /* SOCOM 2: only here (0x4c0d5c (s2)) */
 			m_bitmap[1].Load(0.0f, 448.0f, 640.0f, 448.0f - m_curpos, NULL);
 		}
 	}
@@ -117,3 +123,6 @@ void CLetterBox::RemoveLetterbox()
 {
     m_slidedir = SLIDE_OUT;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* 0x550a60 (s2), changed: compiler only; the unit's initialiser: MultiplayerMsgStrings */

@@ -29,6 +29,7 @@ static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton stub __ct__6CFaderFv */
 /* release 0x405090: deviating; source unchanged; SetTrans one slot further; the CFader table 0x48c3f0 (release) one slot larger */
+/* s2_proto 0x4e8c00: deviating; compiler only; C2DBitmap's constructor called; the table 0x557270 */
 CFader::CFader()
 {
 	/* 0x403710: an untextured black full-screen bitmap, opaque, off */
@@ -46,6 +47,7 @@ CFader::CFader()
 }
 
 /* @socom-skeleton stub Tick__6CFaderFf */
+/* s2_proto 0x4e89c0: deviating; compiler only; SetBrightness in line, three times */
 void CFader::Tick(float dT)
 {
 	/* 0x4035d0: while the fade runs the bitmap is on and the brightness moves by the rate
@@ -109,18 +111,7 @@ void CFader::SetMinBrightness(float brightness)
 
 /* @socom-skeleton stub SetBrightness__6CFaderFf */
 /* release 0x404e70: deviating; source unchanged; SetTrans one slot further */
-void CFader::SetBrightness(float brightness)
-{
-	/* 0x4034f0: clamped to [minimum, 1]; the black bitmap's alpha is the darkness */
-	m_brightness = brightness;
-
-	if (brightness > 1.0f)
-		m_brightness = 1.0f;
-	else if (brightness < m_min_brightness)
-		m_brightness = m_min_brightness;
-
-	SetTrans((1.0f - m_brightness) * 128.0f);
-}
+/* s2_proto: removed; inlined in Tick (0x4e8a48, 0x4e8acc, 0x4e8b80 (s2)); the definition is in hud.h */
 
 /* @socom-skeleton stub Flash__8CFlashFXFfff */
 void CFlashFX::Flash(float fadeout, float duration, float fadein)
@@ -158,49 +149,19 @@ void CFlashFX::Reset()
 }
 
 /* @socom-skeleton stub Tick__8CFlashFXFf */
+/* s2_proto 0x4e8710: deviating; calls CFader::Tick (the release had its body here) */
 void CFlashFX::Tick(float dT)
 {
-	/* 0x4031a0 (virtual; CFlashFXVector::Tick): CFader::Tick's brightness step (dT capped
-	 * at 0.1 s; inline here), then the flash phases on m_timer: fading out -> hold (if it
-	 * has a duration) -> fading in (if it has a fade-in time; the fader restarts from the
-	 * minimum brightness). A finished fade-in turns the bitmap off. */
+	/* 0x4031a0 (virtual; CFlashFXVector::Tick): CFader::Tick with dT capped at 0.1 s, then the
+	 * flash phases on m_timer: fading out -> hold (if it has a duration) -> fading in (if it has a
+	 * fade-in time; the fader restarts from the minimum brightness). A finished fade-in turns the
+	 * bitmap off. */
 	f32 step = 0.100000002f /* 0x3dcccccd */;
 
 	if (dT < 0.100000002f /* 0x3dcccccd */)
 		step = dT;
 
-	f32 fade = 0.100000002f /* 0x3dcccccd */;
-
-	if (step < 0.100000002f /* 0x3dcccccd */)
-		fade = step;
-
-	if (!(m_fadetime <= 0.0f))
-	{
-		On();
-
-		if (CFader::m_fadedir == IN)
-		{
-			m_brightness = m_brightness + m_faderate * fade;
-			SetBrightness(m_brightness);
-		}
-		else
-		{
-			m_brightness = m_brightness + -(m_faderate * fade);
-			SetBrightness(m_brightness);
-		}
-	}
-	else if (CFader::m_fadedir == IN)
-	{
-		Off();
-	}
-	else
-	{
-		On();
-		m_brightness = m_brightness + -(m_faderate * fade);
-		SetBrightness(m_brightness);
-	}
-
-	m_fadetime -= fade;
+	CFader::Tick(step); /* SOCOM 2: called (0x4e874c (s2)) */
 	m_timer -= step;
 
 	auto fadeIn = [this]()
@@ -243,6 +204,7 @@ void CFlashFX::Tick(float dT)
 
 /* @socom-skeleton stub Tick__14CFlashFXVectorFf */
 /* release 0x404aa0: deviating; source unchanged; the flashes' Tick one slot further (C2D's new slot) */
+/* s2_proto 0x4e8690: deviating; compiler only; C2D's new slots: Tick at +0x38 */
 void CFlashFXVector::Tick(float dT)
 {
 	/* 0x403120: every flash's virtual Tick */
@@ -253,6 +215,7 @@ void CFlashFXVector::Tick(float dT)
 }
 
 /* @socom-skeleton stub Draw__14CFlashFXVectorFPQ23zdb7CCamera */
+/* s2_proto 0x4e85f0: deviating; compiler only; the layout of the vector */
 void CFlashFXVector::Draw(zdb::CCamera *camera)
 {
 	/* 0x403080: every flash that is on, through its virtual Draw */
@@ -266,6 +229,7 @@ void CFlashFXVector::Draw(zdb::CCamera *camera)
 }
 
 /* @socom-skeleton stub Reset__14CFlashFXVectorFv */
+/* s2_proto 0x4e84e0: deviating; compiler only; the vector's functions called */
 void CFlashFXVector::Reset()
 {
 	/* 0x402fe0: deletes every flash (virtual deleting dtor), then empties the vector by
@@ -283,7 +247,18 @@ void CFlashFXVector::Reset()
 }
 
 /* port: stub __dt__8CFlashFXFv (no owner in the render) */
+/* s2_proto 0x4e8460: deviating; compiler only; the tables, C2D's destructor called */
 CFlashFX::~CFlashFX()
 {
 	/* 0x402f60: base destruction only */
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* s2_proto 0x4e8580: new; library instance; std::vector<CFlashFX*>::swap */
+/* s2_proto 0x4e85c0: new; library instance; std::vector<CFlashFX*>::clear */
+/* s2_proto 0x4e85d0: new; library instance; std::vector<CFlashFX*>::vector */
+/* 0x551d30 (s2), changed: compiler only; the unit's initialiser: MultiplayerMsgStrings */
+/* s2_proto 0x557200: deviating; compiler only; CFlashFX's table: C2D's new slots */
+/* s2_proto 0x557270: deviating; compiler only; CFader's table: C2D's new slots */
+/* s2_proto 0x6020d0: new; the destructor record of MultiplayerMsgStrings */
+/* s2_proto: removed; 0x582940: the destructor record of MultiplayerMsgStrings, not paired in the data map, but the same object: 0x6020d0 (s2) */

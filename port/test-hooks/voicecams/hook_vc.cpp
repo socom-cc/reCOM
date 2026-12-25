@@ -7,8 +7,8 @@
  *  - cinematic on top: CROSS after 40 reads (skip the movie);
  *  - mission 1: the mission cameras play out (m8bs, m8tut1); 60 reads after the last one ends the
  *    command menu: CIRCLE, CROSS (TEAM), CROSS (row 0, FIRE AT WILL); then the left stick forward
- *    for 8 s, again later; at SOCOM_HOOK_ABORT_AT reads after the start: START, pause row 1
- *    (ABORT), CROSS -> debrief: TRIANGLE -> menus: CROSS, DOWN x5, CROSS (PLAY GAME, START);
+ *    for 8 s, again later; at SOCOM_HOOK_ABORT_AT reads after the start: START, pause
+ *    ABORT, YES -> debrief: TRIANGLE -> menus: CROSS, DOWN x5, CROSS (PLAY GAME, START);
  *  - mission 2: SELECT 300 reads in (skip m8bs), again when m8tut1 has played 150 reads; then stay.
  * Traces every state change, every press, the camera's state and a heap/team line every 10 s. */
 #include <map>
@@ -25,6 +25,7 @@
 #include <string.h>
 #include <math.h>
 #include "hook_clock.h"
+#include "hook_pausemenu.h"
 
 #ifndef SOCOM_HOOK_ABORT_AT
 #define SOCOM_HOOK_ABORT_AT 3900
@@ -152,16 +153,13 @@ void watch()
 
     if (g_pause_target >= 0 && g_reads >= g_pause_from && g_reads >= g_pause_next && theHUD != NULL && theHUD->m_pausetest.m_on)
     {
-        if (theHUD->m_pausetest.m_curselection != g_pause_target)
-        {
-            queue(g_reads + 1, B_DOWN);
-        }
-        else
-        {
-            SOCOM_PORT_TRACE("HOOK: read %u pause menu row %d: CROSS", g_reads, g_pause_target);
-            queue(g_reads + 1, B_CROSS);
+        unsigned short bits = 0;
+        bool last = hook_pausemenu_next(theHUD->m_pausetest, g_pause_target, bits);
+        SOCOM_PORT_TRACE("HOOK: read %u pause menu line %d: %04x", g_reads, g_pause_target, bits);
+        queue(g_reads + 1, bits);
+
+        if (last)
             g_pause_target = -1;
-        }
 
         g_pause_next = g_reads + 10;
     }
@@ -180,7 +178,7 @@ void watch()
         {
             unsigned int at = g_reads + SOCOM_HOOK_ABORT_AT;
             queue(at, B_START);
-            g_pause_target = 1; /* ABORT */
+            g_pause_target = SEL_ABORT;
             g_pause_from = at + 30;
         }
         else if (g_mission == 2)

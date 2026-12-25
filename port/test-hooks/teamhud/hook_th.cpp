@@ -9,7 +9,7 @@
  *    CROSS), walk 8 s; +700 reads TEAM -> FOLLOW (same keys); +1300 / +1400 a team-mate (Able, not the
  *    player) takes body damage (DamageLocation + UpdateHealth, the real hit path); +1700 Bravo's second
  *    seal dies (HandleFallingDamage(300): the fatal fall damage); at SOCOM_HOOK_REPLAY_AT reads after the
- *    start: START, pause row 3 (REPLAY), CROSS -> mission 2 (cameras skipped), stays.
+ *    start: START, pause REPLAY, YES -> mission 2 (cameras skipped), stays.
  * Traces the team panel's rows (name, colour, order text) every 60 reads and on change. */
 #include <map>
 #include <string>
@@ -26,6 +26,7 @@
 #include <stdio.h>
 #include <math.h>
 #include "hook_clock.h"
+#include "hook_pausemenu.h"
 
 #ifndef SOCOM_HOOK_REPLAY_AT
 #define SOCOM_HOOK_REPLAY_AT 4400
@@ -157,16 +158,13 @@ void watch()
 
     if (g_pause_target >= 0 && g_reads >= g_pause_from && g_reads >= g_pause_next && theHUD != NULL && theHUD->m_pausetest.m_on)
     {
-        if (theHUD->m_pausetest.m_curselection != g_pause_target)
-        {
-            queue(g_reads + 1, B_DOWN);
-        }
-        else
-        {
-            SOCOM_PORT_TRACE("HOOK: read %u pause menu row %d: CROSS", g_reads, g_pause_target);
-            queue(g_reads + 1, B_CROSS);
+        unsigned short bits = 0;
+        bool last = hook_pausemenu_next(theHUD->m_pausetest, g_pause_target, bits);
+        SOCOM_PORT_TRACE("HOOK: read %u pause menu line %d: %04x", g_reads, g_pause_target, bits);
+        queue(g_reads + 1, bits);
+
+        if (last)
             g_pause_target = -1;
-        }
 
         g_pause_next = g_reads + 10;
     }
@@ -185,7 +183,7 @@ void watch()
         {
             unsigned int at = g_reads + SOCOM_HOOK_REPLAY_AT;
             queue(at, B_START);
-            g_pause_target = 3; /* REPLAY */
+            g_pause_target = SEL_REPLAY;
             g_pause_from = at + 30;
         }
     }
@@ -282,8 +280,8 @@ void watch()
             CZSealBody *b = tn.m_ally[i];
             const char *name = tn.m_teamname[i].m_string != NULL ? tn.m_teamname[i].m_string : "-";
             const char *order = tn.m_order[i].m_string != NULL ? tn.m_order[i].m_string : "-";
-            n += snprintf(line + n, sizeof(line) - n, " | %d %s col %.0f/%.0f/%.0f name %.0f/%.0f/%.0f %s%s h %.2f%s",
-                i, name, tn.m_allycolor[i].x, tn.m_allycolor[i].y, tn.m_allycolor[i].z,
+            n += snprintf(line + n, sizeof(line) - n, " | %d %s bar %.2f name %.0f/%.0f/%.0f %s%s h %.2f%s",
+                i, name, tn.m_healthbar[i].m_health,
                 tn.m_teamname[i].m_color.x, tn.m_teamname[i].m_color.y, tn.m_teamname[i].m_color.z,
                 order, tn.m_order[i].m_on ? "(on)" : "(off)", b != NULL ? b->m_health : -1.0f,
                 b != NULL && !b->m_isAlive ? " DEAD" : "");

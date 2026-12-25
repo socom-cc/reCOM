@@ -35,6 +35,7 @@
 #include <math.h>
 #include "hook_skipcams.h"
 #include "hook_clock.h"
+#include "hook_pausemenu.h"
 #ifndef SOCOM_HOOK_C4_GAP
 #define SOCOM_HOOK_C4_GAP 6.0f
 #endif
@@ -538,8 +539,8 @@ void script(CZSealBody *player)
      * menus */
     if (g_step == 0 && !skipcams_busy())
     {
-        int row = g_mission == 2 ? 3 : 1;
-        SOCOM_PORT_TRACE("HOOK: tick %u mission %d: pause, row %d", g_reads, g_mission, row);
+        int row = g_mission == 2 ? SEL_REPLAY : SEL_ABORT;
+        SOCOM_PORT_TRACE("HOOK: tick %u mission %d: pause, line %d", g_reads, g_mission, row);
         press(g_reads + 60, B_START);
         g_pause_row = row;
         g_pause_from = g_reads + 100;
@@ -558,8 +559,8 @@ void script(CZSealBody *player)
         list_regions();
 
         if (theHUD != NULL)
-            SOCOM_PORT_TRACE("HOOK: lens flare active %d, light node %p", (int)theHUD->m_LensFlareFade.m_Active,
-                (void *)theHUD->m_LensFlareFade.m_LightNode);
+            SOCOM_PORT_TRACE("HOOK: lens flares active %d, %u lights", (int)theHUD->m_lensflares.m_active,
+                (unsigned int)theHUD->m_lensflares.m_entries.size());
 
         g_ncrates = 0;
         find_crates(zdb::CWorld::m_world, 0);
@@ -1096,14 +1097,13 @@ extern "C" int __wrap_scePadRead(int port, int slot, unsigned char *rdata)
 
         if (g_pause_row >= 0 && g_reads >= g_pause_from && g_reads >= g_pause_next && theHUD != NULL && theHUD->m_pausetest.m_on)
         {
-            if ((int)theHUD->m_pausetest.m_curselection != g_pause_row)
-                press(g_reads + 1, B_DOWN);
-            else
-            {
-                SOCOM_PORT_TRACE("HOOK: tick %u pause menu row %d: CROSS", g_reads, g_pause_row);
-                press(g_reads + 1, B_CROSS);
+            unsigned short bits = 0;
+            bool last = hook_pausemenu_next(theHUD->m_pausetest, g_pause_row, bits);
+            SOCOM_PORT_TRACE("HOOK: tick %u pause menu line %d: %04x", g_reads, g_pause_row, bits);
+            press(g_reads + 1, bits);
+
+            if (last)
                 g_pause_row = -1;
-            }
 
             g_pause_next = g_reads + 10;
         }

@@ -32,18 +32,26 @@
 #include "gamez/zGame/zgame.h" /* MENU_STATE */
 #include "gamez/zSound/zsnd.h" /* CSndJukebox */
 #include "gamez/zWeapon/zweapon.h" /* CZWeapon::m_weaponTickDisabled */
+#include "gamez/zVisual/zvis.h" /* CVisual::m_applyLensTint */
+#include "Apps/FTS/game/thezoom.h" /* the lens effects */
 
 /* @socom-skeleton stub cur_zoomstate */
+/* s2_proto: removed; 0x48d110, not paired in the data map; the same object at 0x558d84 (s2) */
+
+/* s2_proto 0x558d84: new; cur_zoomstate */
 static ZOOMSTATE cur_zoomstate = ZOOMSTATE::ZOOMSTATE_UNKNOWN; /* ELF: the byte 0xff (-1, none saved) */
 
 /* @socom-skeleton stub cur_camzoom */
+/* s2_proto 0x558d88: deviating; compiler only; its place */
 static float cur_camzoom = 1.0f;
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
+/* s2_proto 0x602110: deviating; compiler only; CSTable's size */
 static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton stub __ct__16CZHudMissionCamsFv */
 /* release 0x405d00: deviating; source unchanged; the four 140-byte strings, the members after them 16 bytes further; the CZHudMissionCams table 0x48c450 (release) one slot larger */
+/* s2_proto 0x4e98e0: deviating; one string more, no picture */
 CZHudMissionCams::CZHudMissionCams()
 {
 	/* 0x404380 */
@@ -54,6 +62,7 @@ CZHudMissionCams::CZHudMissionCams()
 
 /* @socom-skeleton stub __dt__16CZHudMissionCamsFv */
 /* release 0x405c40: deviating; source unchanged; the 140-byte strings, the members moved */
+/* s2_proto 0x4e9840: deviating; one string more, no picture */
 CZHudMissionCams::~CZHudMissionCams()
 {
 	/* 0x4042c0: member and base destruction only */
@@ -61,10 +70,11 @@ CZHudMissionCams::~CZHudMissionCams()
 
 /* @socom-skeleton stub Init__16CZHudMissionCamsFv */
 /* release 0x405af0: deviating; source unchanged; the members after the strings 16 bytes further */
+/* s2_proto 0x4e9730: deviating; no cross picture; the sign before the description (m_letterboxheading) is no child, as in the target */
 void CZHudMissionCams::Init()
 {
-	/* 0x404170: the objective name, three description lines, the cross bitmap
-	 * (action_x.tif) and its text as children, all off */
+	/* 0x404170: the objective name, three description lines and the text to abort as
+	 * children, all off */
 	push_back(&m_letterboxobjectivename);
 	m_letterboxobjectivename.Off();
 
@@ -74,15 +84,13 @@ void CZHudMissionCams::Init()
 		m_letterboxobjectivedescription[i].Off();
 	}
 
-	m_crosstexture = zdb::CWorld::GetTexHandle("action_x.tif");
-	push_back(&m_crossbitmap);
-	m_crossbitmap.Off();
 	push_back(&m_crosstext);
 	m_crosstext.Off();
 }
 
 /* @socom-skeleton stub UnInit__16CZHudMissionCamsFv */
 /* release 0x405a70: deviating; source unchanged; the members after the strings 16 bytes further */
+/* s2_proto 0x4e96b0: deviating; the members' places */
 void CZHudMissionCams::UnInit()
 {
 	/* 0x4040f0 (CHUD::ReInit_Uninit): the texts are wiped */
@@ -95,6 +103,7 @@ void CZHudMissionCams::UnInit()
 
 /* @socom-skeleton stub HudTick__16CZHudMissionCamsFP4CPadf */
 /* release 0x405890: deviating; SELECT or CROSS skip on their release (KEY_RISING; was KEY_FALLING); after the texts come on, the camera's regions are refreshed (CAppCamera::UpdateRegions, zCamera, 0x405a40 (release)); the HUD's letterbox moved */
+/* s2_proto 0x4e94d0: deviating; a description of one character (the blank that stands for none) stays off; the sign before it goes on with the first real one; no cross picture */
 void CZHudMissionCams::HudTick(CPad *pad, float dT)
 {
 	/* 0x403f20: while a mission camera plays: SELECT or state 9 falling skips it (three
@@ -137,12 +146,16 @@ void CZHudMissionCams::HudTick(CPad *pad, float dT)
 
 		for (int i = 0; i < 3; i++)
 		{
-			if (m_letterboxobjectivedescription[i].m_string != NULL)
-				m_letterboxobjectivedescription[i].On();
+			C2DString* line = &m_letterboxobjectivedescription[i];
+
+			if (line->m_string != NULL && strlen(line->m_string + line->m_firstCharPos) > 1)
+			{
+				line->On();
+				m_letterboxheading.On();
+			}
 		}
 
 		m_crosstext.On();
-		m_crossbitmap.On();
 	}
 
 	appCamera->UpdateRegions(); /* release: new (0x405a40 (release)), each tick the camera plays */
@@ -150,6 +163,7 @@ void CZHudMissionCams::HudTick(CPad *pad, float dT)
 
 /* @socom-skeleton stub CleanupCamera__16CZHudMissionCamsFP4CPad */
 /* release 0x405680: deviating; the pad is no longer flushed here: the player's controller clears its pad buttons instead (CSealCtrl::ClearPadButtons, name: the user's decision, row 149; zSeal's new 0x28faa0 (release)); the heartbeat flag's bit moved (zSeal's CZKit); members moved */
+/* s2_proto 0x4e9210: deviating; the controllers are switched on again; the lens effects given back; the sign before the description off, no cross picture */
 void CZHudMissionCams::CleanupCamera(CPad *pad)
 {
 	/* 0x403d10 (HudTick, once the camera's animation has ended): texts off, the camera's
@@ -158,13 +172,13 @@ void CZHudMissionCams::CleanupCamera(CPad *pad)
 	 * zoom too; the heartbeat display on, the pad flushed, one frame without a swap, the
 	 * letterbox out and the HUD on */
 	m_letterboxobjectivename.Off();
+	m_letterboxheading.Off();
 
 	for (int i = 0; i < 3; i++)
 		m_letterboxobjectivedescription[i].Off();
 
 	m_animhandle = NULL;
 	m_crosstext.Off();
-	m_crossbitmap.Off();
 
 	if (m_currentcam->m_music != NULL)
 	{
@@ -174,23 +188,32 @@ void CZHudMissionCams::CleanupCamera(CPad *pad)
 
 	CZWeapon::m_weaponTickDisabled = false;
 	CSealCtrlAi::SetAiEnabled(true, true);
+	CSealCtrl::SetControlsEnabled(true);
 	CZSealBody* owner = CHUD::GetHUDOwner();
 	static_cast<CSealCtrl*>(owner->m_control)->SetMenuState(m_lastmenustate);
 	CZKit* kit = &owner->m_kit;
 
-	if (kit != NULL && cur_zoomstate != ZOOMSTATE::ZOOMSTATE_UNKNOWN)
+	/* the target asks HasLensAnims again before each Apply_LensEffects (0x4e930c, 0x4e9344, 0x4e93a4 (s2)) */
+	if (!HasLensAnims() && kit != NULL && cur_zoomstate != ZOOMSTATE::ZOOMSTATE_UNKNOWN)
 	{
 		zdb::CWorld* world = zdb::CWorld::m_world;
 
-		if (cur_zoomstate == ZOOMSTATE::ZOOMSTATE_NVG)
+		if (cur_zoomstate == ZOOMSTATE::ZOOMSTATE_1STPERSON_2)
 		{
-			CPnt3D lens(world->m_lensfx_nvg.x, world->m_lensfx_nvg.y, world->m_lensfx_nvg.z);
-			kit->Apply_LensEffects(true, &lens);
+			kit->Apply_LensEffects(false, NULL);
+			SetLensEffect(LENS_THERMAL);
+		}
+		else if (cur_zoomstate == ZOOMSTATE::ZOOMSTATE_NVG)
+		{
+			CPnt4D colour = world->m_lensfx_nvg;
+			kit->Apply_LensEffects(true, reinterpret_cast<CPnt3D*>(&colour));
+			SetLensEffect(LENS_NVG);
 		}
 		else if (cur_zoomstate > ZOOMSTATE::ZOOMSTATE_NVG)
 		{
-			CPnt3D lens(world->m_lensfx_starlightscope.x, world->m_lensfx_starlightscope.y, world->m_lensfx_starlightscope.z);
-			kit->Apply_LensEffects(true, &lens);
+			CPnt4D colour = world->m_lensfx_starlightscope;
+			kit->Apply_LensEffects(true, reinterpret_cast<CPnt3D*>(&colour));
+			SetLensEffect(LENS_STARLIGHT_SCOPE);
 		}
 
 		cur_zoomstate = ZOOMSTATE::ZOOMSTATE_UNKNOWN;
@@ -201,6 +224,9 @@ void CZHudMissionCams::CleanupCamera(CPad *pad)
 		appCamera->SetZoom(cur_camzoom);
 		cur_camzoom = 1.0f;
 	}
+
+	ResumeLensEffects(1); /* the tint comes back with the zoom's next tick */
+	RestoreSeeFarther();
 
 	if (kit != NULL)
 		kit->m_heartbeat_enabled = 1;
@@ -224,6 +250,7 @@ void CZHudMissionCams::CleanupCamera(CPad *pad)
 
 /* @socom-skeleton stub Draw__16CZHudMissionCamsFPQ23zdb7CCamera */
 /* release 0x4055c0: deviating; source unchanged; the members after the strings 16 bytes further */
+/* s2_proto 0x4e9160: deviating; the sign before the description, no cross picture */
 void CZHudMissionCams::Draw(zdb::CCamera *camera)
 {
 	/* 0x403c50: the texts and cross while a camera plays */
@@ -235,8 +262,8 @@ void CZHudMissionCams::Draw(zdb::CCamera *camera)
 	for (int i = 0; i < 3; i++)
 		m_letterboxobjectivedescription[i].Draw(camera);
 
+	m_letterboxheading.Draw(camera);
 	m_crosstext.Draw(camera);
-	m_crossbitmap.Draw(camera);
 }
 
 /* @socom-skeleton stub PlayCamera__16CZHudMissionCamsFPCc */
@@ -252,15 +279,15 @@ void CZHudMissionCams::PlayCamera(const char *identifier)
 
 /* @socom-skeleton stub PlayCamera__16CZHudMissionCamsFP11CMissionCamb */
 /* release 0x4051b0: deviating; no menu-state test (the orders menu no longer blocks a camera); the animation is refreshed (CZAnim::Refresh(false)) before it starts, and m_currentcam set only once it runs; the camera's title at y 35 (m_pos.y 560; was 20, 320); the heartbeat flag's bit moved (zSeal's CZKit); cvt.w.s inline */
+/* s2_proto 0x4e8ce0: deviating; a speech and the rumbling stop; the controllers are switched off, the stopped AI's bodies go inactive; the lens effects are suspended and the far view taken back; the title at the left (40, 54), scale 1.2; the description from (40, 403), 16 apart, scale 0.9; "TO ABORT" at (520, 54); white, 80 */
 void CZHudMissionCams::PlayCamera(CMissionCam *cam, bool lens)
 {
 	/* 0x403830 (also CZObjectiveList::SelectObjective): unless one plays or the command
 	 * menu is open, the camera's animation starts (no arguments); its music, if any,
-	 * replaces the jukebox's; the letterbox comes in, the HUD goes off, weapons and the AI
-	 * stop (STOPALL style: SetAiEnabled(false, true)); the name (top, centred) and the
-	 * three description lines (x 20, from y 400, 15 apart; "" for a missing one) and
-	 * "TO ABORT" beside the cross bitmap are loaded off (HudTick turns them on once the
-	 * letterbox is in), grey 80; the zoom is saved and reset to 1; with lens set the
+	 * replaces the jukebox's; the letterbox comes in, the HUD goes off, weapons, controllers
+	 * and the AI stop (as STOPALL does); the name, the three description lines (" " for a
+	 * missing one) with a sign before them and "TO ABORT" are loaded off (HudTick turns
+	 * them on once the letterbox is in); the zoom is saved and reset to 1; with lens set the
 	 * player's lens effect goes off (a night zoom state 2+ is saved for CleanupCamera); the
 	 * heartbeat display off; the player's menu state saved and set to 5 */
 	if (cam == NULL || m_currentcam != NULL)
@@ -292,42 +319,55 @@ void CZHudMissionCams::PlayCamera(CMissionCam *cam, bool lens)
 		CSndJukebox::Play(MODE_3, music);
 	}
 
+	CSndInstance::StopAllSounds(SND_MODE_DIALOG);
 	theHUD->m_letterbox.AddLetterbox();
 	theHUD->Off();
 	CZWeapon::m_weaponTickDisabled = true;
-	CSealCtrlAi::SetAiEnabled(false, true);
+	CSealCtrlAi::SetAiEnabled(false, false); /* SOCOM 2: their nodes inactive too (was false, true) */
+	CSealCtrl::SetControlsEnabled(false);
 
-	m_letterboxobjectivename.Load(0.800000012f /* 0x3f4ccccd */, cam->m_name, theHUD->m_myfont, 20, 20);
-	m_letterboxobjectivename.UpdatePos();
-	m_letterboxobjectivename.SetPos((s32)(320.0f - m_letterboxobjectivename.m_length / 2.0f), 35); /* release: 35 (was 20) */
-	m_letterboxobjectivename.UpdatePos();
 	m_letterboxobjectivename.Off();
-	m_letterboxobjectivename.m_color.x = 80.0f;
-	m_letterboxobjectivename.m_color.y = 80.0f;
-	m_letterboxobjectivename.m_color.z = 80.0f;
+	m_letterboxobjectivename.Load(1.20000005f /* 0x3f99999a */, cam->m_name, theHUD->m_myfont, 0.0f, 0.0f, true);
+	m_letterboxobjectivename.m_color.x = 128.0f;
+	m_letterboxobjectivename.m_color.y = 128.0f;
+	m_letterboxobjectivename.m_color.z = 128.0f;
+	m_letterboxobjectivename.m_color.w = 80.0f;
+	m_letterboxobjectivename.SetPos(40, 54);
+
+	m_letterboxheading.Off();
+	m_letterboxheading.Load(0.9f /* 0x3f666666 */, "\xa7", theHUD->m_myfont, 0.0f, 0.0f, true);
+	m_letterboxheading.SetPos(20, 405);
+	m_letterboxheading.m_color.x = 128.0f;
+	m_letterboxheading.m_color.y = 128.0f;
+	m_letterboxheading.m_color.z = 128.0f;
+	m_letterboxheading.m_color.w = 80.0f;
 
 	for (int i = 0; i < 3; i++)
 	{
 		C2DString* line = &m_letterboxobjectivedescription[i];
-
-		if (cam->m_description[i] != NULL)
-			line->Load(0.800000012f /* 0x3f4ccccd */, cam->m_description[i], theHUD->m_myfont, 20, 400 + 15 * i);
-		else
-			line->Load(0.800000012f /* 0x3f4ccccd */, "", theHUD->m_myfont, 20, 400 + 15 * i);
+		const char* text = cam->m_description[i];
 
 		line->Off();
-		line->m_color.x = 80.0f;
-		line->m_color.y = 80.0f;
-		line->m_color.z = 80.0f;
+
+		if (text == NULL)
+			text = " "; /* HudTick leaves it off */
+
+		line->Load(0.9f /* 0x3f666666 */, text, theHUD->m_myfont, 0.0f, 0.0f, true);
+		line->SetPos(40, (s32)(403.0f + 16.0f * (f32)i));
+		line->m_color.x = 128.0f;
+		line->m_color.y = 128.0f;
+		line->m_color.z = 128.0f;
+		line->m_color.w = 80.0f;
 	}
 
-	m_crosstext.Load(0.800000012f /* 0x3f4ccccd */, "TO ABORT", theHUD->m_myfont, 290, 56);
 	m_crosstext.Off();
-	m_crosstext.m_color.x = 80.0f;
-	m_crosstext.m_color.y = 80.0f;
-	m_crosstext.m_color.z = 80.0f;
-	m_crossbitmap.Load(270.0f, 40.0f, 286.0f, 56.0f, m_crosstexture);
-	m_crossbitmap.Off();
+	m_crosstext.Load(0.800000012f /* 0x3f4ccccd */, "\xa6 TO ABORT", theHUD->m_myfont, 520.0f, 54.0f, true);
+	m_crosstext.m_color.x = 128.0f;
+	m_crosstext.m_color.y = 128.0f;
+	m_crosstext.m_color.z = 128.0f;
+	m_crosstext.m_color.w = 80.0f;
+
+	CZSealBody* owner = CHUD::GetHUDOwner(); /* release: fetched here (0x40547c (release)) */
 
 	if (cur_camzoom == 1.0f)
 	{
@@ -335,31 +375,54 @@ void CZHudMissionCams::PlayCamera(CMissionCam *cam, bool lens)
 		appCamera->SetZoom(1.0f);
 	}
 
-	CZSealBody* owner = CHUD::GetHUDOwner(); /* release: fetched here (0x40547c (release)) */
 	CSealCtrl* ctrl = static_cast<CSealCtrl*>(owner->m_control);
 	CZKit* kit = &owner->m_kit;
 
-	if (kit != NULL && lens && cur_zoomstate == ZOOMSTATE::ZOOMSTATE_UNKNOWN && zdb::CWorld::m_world->m_night_mission)
+	if (!HasLensAnims())
 	{
-		ZOOMSTATE zoom = owner->m_zoomstate;
+		if (kit != NULL && lens && cur_zoomstate == ZOOMSTATE::ZOOMSTATE_UNKNOWN && zdb::CWorld::m_world->m_night_mission)
+		{
+			ZOOMSTATE zoom = owner->m_zoomstate;
 
-		if (zoom >= ZOOMSTATE::ZOOMSTATE_NVG)
-			cur_zoomstate = zoom;
+			if (zoom >= ZOOMSTATE::ZOOMSTATE_1STPERSON_2)
+				cur_zoomstate = zoom;
 
-		if (zoom != ZOOMSTATE::ZOOMSTATE_UNKNOWN)
-			kit->Apply_LensEffects(false, NULL);
+			if (zoom != ZOOMSTATE::ZOOMSTATE_UNKNOWN)
+			{
+				kit->Apply_LensEffects(false, NULL);
+				SetLensEffect(LENS_NONE);
+			}
+		}
+
+		kit->Apply_LensEffects(false, NULL);
 	}
+
+	/* CleanupCamera takes the last two back; it is the only way out of a camera that runs */
+	SuspendLensEffects(1);
+	SeeFarther(false, 0.0f);
+	zdb::CVisual::m_applyLensTint = false; /* 0x4e90b0 (s2) */
 
 	if (kit != NULL)
 		kit->m_heartbeat_enabled = 0;
 
+	ctrl->StopRumbler();
 	m_lastmenustate = ctrl->GetMenuState();
 	ctrl->SetMenuState(stateFullScreenMapAnim);
 }
 
 /* @socom-skeleton stub IsPlaying__16CZHudMissionCamsFv */
+/* s2_proto 0x4e8cd0: deviating; compiler only; the member's place */
 unsigned char CZHudMissionCams::IsPlaying()
 {
 	/* 0x403820 */
 	return m_animhandle != NULL;
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* 0x551d80 (s2), changed: compiler only; the unit's initialiser: MultiplayerMsgStrings */
+/* s2_proto 0x547ff0: deviating; compiler only; the class's type information, the name's place */
+/* s2_proto 0x548000: new; the string " " */
+/* s2_proto 0x548008: new; the string "\xa6 TO ABORT": the sign of the cross button before the words */
+/* s2_proto 0x5572e0: deviating; compiler only; the class's table: C2D's new slots */
+/* s2_proto: removed; 0x47e4d0: the string "TO ABORT" */
+/* s2_proto: removed; 0x47e4e0: the string "action_x.tif" */

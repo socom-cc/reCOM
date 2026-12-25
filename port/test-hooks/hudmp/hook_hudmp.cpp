@@ -100,7 +100,7 @@ void trace_names(CHUD *hud)
     int n = 0;
     int on = 0;
 
-    for (int i = 0; i < 15; i++)
+    for (int i = 0; i < 8; i++)
     {
         C2DString &s = hud->m_teamMateNames.m_teamMateNames[i];
 
@@ -174,8 +174,6 @@ extern "C" void __real__ZN4CHUD4InitEPN3zdb6CWorldE(CHUD *hud, zdb::CWorld *worl
 extern "C" void __wrap__ZN4CHUD4InitEPN3zdb6CWorldE(CHUD *hud, zdb::CWorld *world)
 {
     __real__ZN4CHUD4InitEPN3zdb6CWorldE(hud, world);
-    hud->m_teamMateNames.Init(hud->m_myfont);
-    hud->m_teamMateNames.On();
     g_mission_on = true;
     g_cam_seen = false;
     g_quiet = 0.0f;
@@ -183,8 +181,8 @@ extern "C" void __wrap__ZN4CHUD4InitEPN3zdb6CWorldE(CHUD *hud, zdb::CWorld *worl
     g_step = 0;
     g_menu_opened = false;
     g_menu_done = false;
-    SOCOM_PORT_TRACE("HOOK: hudmp CHUD::Init: team-mate names on (network-only element), lens flare active %d glare %d flare %d",
-        (int)hud->m_LensFlareFade.m_Active, (int)hud->m_LensFlareFade.m_GlareActive, (int)hud->m_LensFlareFade.m_LensFlareActive);
+    SOCOM_PORT_TRACE("HOOK: hudmp CHUD::Init: team-mate names (in every game since SOCOM 2) on %d, lens flares active %d, %u lights",
+        (int)hud->m_teamMateNames.m_on, (int)hud->m_lensflares.m_active, (unsigned int)hud->m_lensflares.m_entries.size());
 }
 
 extern "C" void __real__ZN4CHUD4TickEf(CHUD *hud, float dT);
@@ -195,10 +193,6 @@ extern "C" void __wrap__ZN4CHUD4TickEf(CHUD *hud, float dT)
 
     if (!g_mission_on || hud != theHUD)
         return;
-
-    /* the team-mate names, as CHUD::Tick does in a network game */
-    hud->m_teamMateNames.xMargin = hud->m_letterbox.m_curpos;
-    hud->m_teamMateNames.Tick(dT);
 
     bool playing = hud->m_missioncams.IsPlaying() != 0;
 
@@ -255,9 +249,9 @@ extern "C" void __wrap__ZN4CHUD4TickEf(CHUD *hud, float dT)
     if (!g_menu_opened || g_menu_done)
     {
 #ifdef SOCOM_HOOK_LENSCAM
-        if (g_menu_done && hud->m_LensFlareFade.m_Active && menu_t < 40.0f)
+        if (g_menu_done && !hud->m_lensflares.m_entries.empty() && menu_t < 40.0f)
         {
-            const CPnt3D &light = hud->m_LensFlareFade.m_LightPos;
+            const CPnt3D &light = hud->m_lensflares.m_entries.front()->m_LightPos;
             const CPnt3D *pos = player->GetPosW();
             CPnt3D eye(pos->x, pos->y + 2.0f, pos->z);
             freecam_look(eye, light);

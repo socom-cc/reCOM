@@ -53,7 +53,11 @@
 #include "Apps/FTS/state/state.h" /* CEntityItr */
 #include "gamez/zEntity/zentity.h"
 #include "gamez/zFTS/zfts.h" /* theMission */
+#include "gamez/zLobby/zlobby.h" /* ComeFromLan */
 #include "gamez/zNode/node_assetlib.h" /* zdb::CAssetMgr */
+#include "gamez/zUI/zui.h" /* theUIVarManager */
+#include "gamez/zUI/zui_skb.h" /* WrapText */
+#include <libvu0.h> /* sceVu0ScaleVector */
 #include <stdio.h>
 #include <string.h>
 /* @socom-skeleton decl forward */
@@ -97,15 +101,18 @@ namespace {
 class CTeamDisplay
 {
 public:
-	CScoreBmp _bmpTitleBg;
-	CScoreBmp _bmpDivider;
-	CHudBrightText _arrStrs[27];
-	void AddRow(CZSealBody *const *, const int *, int, float);
-	void SetupTeam(float, float, float, float, const char *, int (CZNetGame::*)() const, bool);
+	/* SOCOM 2: 6816 bytes; _bmpDivider is gone (the heading's bar is as high as the heading), 45 strings: the
+	   title, KILLS, DEATH, SCORE, (4 is not used), then eight each of names, kills, deaths, scores and clans */
+	C2DBitmap _bmpTitleBg; /* +0x0 (s2) */
+	C2DString _arrStrs[45]; /* +0x80 (s2) */
+	void AddRow(CZSealBody *const *, int, float); /* SOCOM 2: the kills are not handed over any more */
+	void SetupTeam(float, float, float, float, int, int (CZNetGame::*)() const, bool); /* SOCOM 2: the title is a text number */
 };
 }
 /* @socom-skeleton end Q228@unnamed@hud_scorepopup_cpp@12CTeamDisplay */
 
+/* 0x551dd0 (s2), changed: the unit's initialiser: the new boxes and texts, the bottom from g_fBoxBottomMargin, the teams' arrays (compiler-made) */
+/* 0x4ed350 (s2), changed: compiler only; ~CTeamDisplay: one bar and 45 strings */
 /* release 0x48c570: deviating; the CScoreBmp table one slot larger (C2D's new slot +0x20); its objects are made at alpha 76.8 (__sinit_hud_scorepopup.cpp's SetTrans after each construction, 0x4881ec (release)): the inline constructor below */
 /* release 0x48c4b0: deviating; the CScorePopup table one slot larger (C2D's new slot +0x20) */
 
@@ -117,55 +124,69 @@ public:
    force-open time has passed (hudTickScorePopup). No type information: the record layouts
    below are the release's (offsets in the comments), the records' and their members' names: the user's decision, row M10. */
 
-/* a popup window (36 bytes in the release): hudReadHelpPopup 0x421cb0.. (release) */
+/* a popup window (36 bytes in the release; 32 in SOCOM 2: the text is one string that is wrapped to the window's
+   width, and the window is as high as its text): hudReadHelpPopup 0x421cb0.. (release) */
 struct HelpPopupDef
 {
-	IPNT2D m_pos;                  /* +0x0: WindowPos (two integers) */
-	IPNT2D m_size;                 /* +0x8: WindowSize */
-	f32 m_textSize;                /* +0x10: TextSize (1 when missing) */
-	f32 m_lineInterval;            /* +0x14: LineInterval (20 when missing) */
-	std::vector<CSaferStr> m_lines; /* +0x18: TextLines */
+	IPNT2D m_pos;                  /* +0x0 (s2): WindowPos (two integers) */
+	s32 m_width;                   /* +0x8 (s2): WindowSize's first number (was m_size: the second is read by nothing). guess: the name */
+	f32 m_textSize;                /* +0xc (s2): TextSize (1 when missing) x 1.1429 */
+	f32 m_lineInterval;            /* +0x10 (s2): LineInterval (20 when missing) */
+	CSaferStr m_textId;            /* +0x14 (s2): TextId, a text's name or the text (was m_lines, TextLines). guess: the name */
 
-	HelpPopupDef() : m_textSize(0.0f), m_lineInterval(0.0f)
+	/* s2_proto 0x4eceb0: new; the constructor, out of line */
+	HelpPopupDef() : m_width(0), m_textSize(0.0f), m_lineInterval(0.0f)
 	{
 		m_pos.x = 0;
 		m_pos.y = 0;
-		m_size.x = 0;
-		m_size.y = 0;
 	}
 };
 
-/* "ActionIcon1stTime" (56 bytes): the first time an action icon of the list shows in this mission */
+/* "ActionIcon1stTime" (56 bytes; 60 in SOCOM 2): the first time an action icon of the list shows in this mission */
 struct HelpPopupActionIcon
 {
-	bool m_shown;                   /* +0x0 */
-	std::vector<CSaferStr> m_icons; /* +0x4: Icons (texture names) */
-	CSaferStr m_mission;            /* +0x10: Mission (the database name) */
-	HelpPopupDef m_def;             /* +0x14 */
+	bool m_shown;                   /* +0x0 (s2) */
+	std::vector<CSaferStr> m_icons; /* +0x4 (s2): Icons (texture names) */
+	CSaferStr m_mission;            /* +0x10 (s2): Mission (the database name) */
+	HelpPopupDef m_def;             /* +0x1c (s2) */
 
+	/* s2_proto 0x4ecee0: new; the constructor, out of line */
 	HelpPopupActionIcon() : m_shown(false) {}
 };
 
-/* "AnimCmd" (44 bytes): a HUD_TRIGGER_POPUP zAnim command of this name */
+/* "AnimCmd" (44 bytes; 48 in SOCOM 2): a HUD_TRIGGER_POPUP zAnim command of this name */
 struct HelpPopupAnimCmd
 {
-	CSaferStr m_name;   /* +0x0: Name */
-	bool m_shown;       /* +0x4 */
-	HelpPopupDef m_def; /* +0x8 */
+	CSaferStr m_name;   /* +0x0 (s2): Name */
+	bool m_shown;       /* +0xc (s2) */
+	HelpPopupDef m_def; /* +0x10 (s2) */
 
+	/* s2_proto 0x4ece10: new; the constructor, out of line */
 	HelpPopupAnimCmd() : m_shown(false) {}
 };
 
-/* "HudObjective" (by the objective's valve, Valve) and "ObjUnderRet1stTime" (by the name of
-   the node under the reticule, ObjName): 48 bytes each */
-struct HelpPopupNamed
+/* "HudObjective" (by the objective's valve): 60 bytes. SOCOM 2: this and the next were one struct, HelpPopupNamed */
+struct HelpPopupHudObjective
 {
-	bool m_shown;        /* +0x0 */
-	CSaferStr m_name;    /* +0x4: Valve / ObjName */
-	CSaferStr m_mission; /* +0x8: Mission */
-	HelpPopupDef m_def;  /* +0xc */
+	bool m_shown;        /* +0x0 (s2) */
+	CSaferStr m_name;    /* +0x4 (s2): Valve */
+	CSaferStr m_mission; /* +0x10 (s2): Mission */
+	HelpPopupDef m_def;  /* +0x1c (s2) */
 
-	HelpPopupNamed() : m_shown(false) {}
+	/* s2_proto 0x4ecdb0: new; the constructor, out of line */
+	HelpPopupHudObjective() : m_shown(false) {}
+};
+
+/* "ObjUnderRet1stTime" (by the name of the node under the reticule): 60 bytes */
+struct HelpPopupObjUnderRet
+{
+	bool m_shown;        /* +0x0 (s2) */
+	CSaferStr m_name;    /* +0x4 (s2): ObjName */
+	CSaferStr m_mission; /* +0x10 (s2): Mission */
+	HelpPopupDef m_def;  /* +0x1c (s2) */
+
+	/* s2_proto 0x4ecde0: new; the constructor, out of line */
+	HelpPopupObjUnderRet() : m_shown(false) {}
 };
 
 /* release 0x48c510: new; the table of the new class @unnamed@hud_scorepopup_cpp@::CHudPopups (RTTI name; a C2D with no members of its own): its destructor 0x4215c0 at +0x8 and Draw 0x4201f0 at +0xc (release) */
@@ -199,11 +220,15 @@ int g_iBoxRightX;
 
 /* @socom-skeleton stub g_iBoxTopY__28@unnamed@hud_scorepopup_cpp@ */
 /* release 0x48eb74: deviating; source unchanged; the row reaches the new popup string 0x48eb78 (release) after it */
+/* s2_proto 0x559fa0: deviating; compiler only; the row reaches the words after it */
 namespace {
 int g_iBoxTopY;
 }
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
+/* s2_proto: removed; 0x58b0f0, not paired in the data map; the same object at 0x602140 (s2) */
+
+/* s2_proto 0x602140: new; MultiplayerMsgStrings; compiler only; CSTable's size */
 static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton stub g_bmpUlCorner__28@unnamed@hud_scorepopup_cpp@ */
@@ -247,30 +272,89 @@ namespace {
 }
 
 /* @socom-skeleton stub g_bmpCenter__28@unnamed@hud_scorepopup_cpp@ */
+/* s2_proto 0x6025f0: deviating; compiler only; C2DBitmap's size */
 namespace {
 ::CScoreBmp g_bmpCenter;
 }
 
 /* @socom-skeleton stub g_bmpTeamDivider__28@unnamed@hud_scorepopup_cpp@ */
+/* s2_proto 0x603220: deviating; not g_bmpTeamDivider, which is 0x603030: g_strGameType, new */
 namespace {
 ::CScoreBmp g_bmpTeamDivider;
 }
 
 /* @socom-skeleton stub g_oSeals2Ds__28@unnamed@hud_scorepopup_cpp@ */
 /* release 0x58b770: deviating; source unchanged; g_oSeals2Ds (0x5ae6e0): 27 strings of 140 bytes (were 136): 4036 bytes (was 3936) */
+/* s2_proto 0x6032d0: deviating; 45 strings and one bar: 6816 bytes */
 namespace {
 ::CTeamDisplay g_oSeals2Ds;
 }
 
 /* @socom-skeleton stub g_oTerrs2Ds__28@unnamed@hud_scorepopup_cpp@ */
 /* release 0x58c750: deviating; source unchanged; g_oTerrs2Ds (0x5af650): 27 strings of 140 bytes (were 136) */
+/* s2_proto 0x604d70: deviating; 45 strings and one bar */
 namespace {
 ::CTeamDisplay g_oTerrs2Ds;
 }
 
+/* SOCOM 2: the score popup shows three more boxes left of the teams' one: the game, the spectators. guess: all
+   their names */
+namespace {
+/* s2_proto 0x558d9c: new; the margin below the teams' box (it was 10) */
+f32 g_fBoxBottomMargin = 4.0f;
+/* s2_proto 0x558da0: new; the size of the rows' and the game's texts */
+f32 g_fRowTextSize = 0.7f; /* 0x3f333333 */
+/* s2_proto 0x558da4: new; the size of the headings */
+f32 g_fHeadingTextSize = 1.0f;
+/* s2_proto 0x558da8: new; the names' distance from the box's left edge */
+s32 g_iNameColumn = 70;
+/* s2_proto 0x558dac: new; the width of the three columns of numbers together */
+s32 g_iNumberColumns = 175;
+/* s2_proto 0x558db4: new; the headings' alpha */
+f32 g_fHeadingTrans = 90.0f;
+/* s2_proto 0x558db8: new; the rows' and the game's texts' alpha */
+f32 g_fRowTrans = 110.0f;
+/* 0x559fa4 (s2): the boxes on the left, all three */
+s32 g_iInfoLeftX;
+/* s2_proto 0x559fa8: new */
+s32 g_iInfoRightX;
+/* s2_proto 0x559fac: new; the game's box */
+s32 g_iInfoTopY;
+/* 0x559fb0 (s2): written only */
+s32 g_iInfoBottomY;
+/* 0x559fc0 (s2): since the popup was set up last: it is set up again every second */
+f32 g_fScoreTime;
+/* s2_proto 0x602680: new; "GAME DETAILS" */
+C2DBitmap g_bmpDetailsTitleBg;
+/* s2_proto 0x602710: new */
+C2DString g_strDetailsTitle;
+/* s2_proto 0x6027c0: new; behind the lobby's, the game's and the game type's name */
+::CScoreBmp g_bmpDetailsBg;
+/* s2_proto 0x602850: new; "SPECTATORS" */
+::CScoreBmp g_bmpSpectatorsTitleBg;
+/* s2_proto 0x6028e0: new */
+C2DString g_strSpectatorsTitle;
+/* s2_proto 0x602990: new */
+::CScoreBmp g_bmpSpectatorsBg;
+/* s2_proto 0x602a20: new; their names */
+/* s2_proto 0x4ed3d0: new; the array's destructor (compiler-made) */
+C2DString g_arrSpectators[8];
+/* s2_proto 0x6030c0: new; the lobby's name */
+C2DString g_strLobbyName;
+/* s2_proto 0x603170: new */
+C2DString g_strGameName;
+/* 0x603220 (s2) */
+C2DString g_strGameType;
+/* s2_proto 0x606958: new; the two titles' colour, set by the unit's initialiser (0x552740 (s2)) */
+CPnt3D g_clrTitle(64.0f, 128.0f, 64.0f);
+
+void SetupScorePopup();
+void SetupSpectators();
+}
+
 /* release 0x47b5a8: new; pooled literals of __sinit_hud_scorepopup.cpp: 74 (0x47b5a8) and 173 (0x47b5d0 (release)), the box texture's height and width in the corner coordinates below */
 /* New in the release, 0x47ec10 (release; the map's unsure row of the prototype's @2490): the box's bottom, 364 - 10 = 354 (the pooled 364, 0x47b5b0 (release)), and the corner pieces' texture coordinates 1 - 20 / 173 (0x47ec18) and 20 / 74 (0x47ec20): computed by __sinit_hud_scorepopup.cpp (0x488ab4.. (release)) from the pooled 173 and 74 (0x47b5d0, 0x47b5a8 (release)) where the prototype used the literals 354, 0.8843931 and 0.27027. names: the user's decision, row M22 */
-static f32 c_fBoxBottomY = 364.0f - 10.0f;
+static f32 c_fBoxBottomY = 364.0f - g_fBoxBottomMargin; /* SOCOM 2: 360 */
 static f32 c_fCornerU = 1.0f - 20.0f / 173.0f; /* release: 0x47ec18 (release) */
 static f32 c_fCornerV = 20.0f / 74.0f; /* release: 0x47ec20 (release) */
 
@@ -282,6 +366,7 @@ static CSaferStr g_strPromptText;
 /* release 0x48d11c: new; the popup settings (hudReadHelpPopupSettings): LeftMargin 20 (0x48d11c), TopMargin 10 (0x48d120), BackgroundOpacity 1 (0x48d124) and BottomMargin 20 (0x48d118, counted in cur_camzoom's row) (release). names: the user's decision, row M24 */
 static f32 g_fPopupLeftMargin = 20.0f;
 static f32 g_fPopupTopMargin = 10.0f; /* release: 0x48d120 (release) */
+/* s2_proto 0x558d98: new; g_fPopupBackgroundOpacity: SOCOM 2 reads it from hud.rdr, but the boxes have fixed alphas */
 static f32 g_fPopupBackgroundOpacity = 1.0f; /* release: 0x48d124 (release) */
 static f32 g_fPopupBottomMargin = 20.0f; /* release: 0x48d118 (release) */
 
@@ -293,6 +378,10 @@ static bool g_bPopupOpen; /* release: 0x48eb58 (release) */
 
 /* release 0x58b630: new; the popup's dark box, a CPlainBmp (its flag byte 0x58b645 (release) cleared for no texture), constructed by __sinit_hud_scorepopup.cpp (0x4884bc (release)). name: the user's decision, row M26 */
 static CPlainBmp g_bmpPopupBackground;
+/* s2_proto 0x602f80: new; the lighter frame, 7 more on each side. guess: the name */
+static CPlainBmp g_bmpPopupFrame;
+/* s2_proto 0x558db0: new; the lines' letters against m_textSize, for the wrapping. guess: the name */
+static f32 g_fPopupWrapScale = 1.0f;
 
 /* release 0x58d760: new; the open popup's texts (record 0x58d750, size 0x58d764, data 0x58d768); destroyed by its vector destructor (0x4223d0, new; compiler-made). name: the user's decision, row M27 */
 /* release 0x4223d0: new; g_vecOpenPopupTexts' vector destructor (compiler-made, registered by __sinit_hud_scorepopup.cpp) */
@@ -305,14 +394,15 @@ static std::vector<HelpPopupActionIcon *> g_vecActionIconPopups;
 static std::vector<HelpPopupAnimCmd *> g_vecAnimCmdPopups;
 /* release 0x58d7c0: new; the "HudObjective" popups (record 0x58d7b0, 0x58d7c4, 0x58d7c8); its destructor 0x422220 (new; compiler-made). name: the user's decision, row M30 */
 /* release 0x422220: new; g_vecObjectivePopups' vector destructor (compiler-made) */
-static std::vector<HelpPopupNamed *> g_vecObjectivePopups;
+static std::vector<HelpPopupHudObjective *> g_vecObjectivePopups;
 /* release 0x58d7e0: new; the "ObjUnderRet1stTime" popups (record 0x58d7d0, 0x58d7e4, 0x58d7e8); its destructor 0x422190 (new; compiler-made). name: the user's decision, row M31 */
 /* release 0x422190: new; g_vecObjUnderRetPopups' vector destructor (compiler-made; the map's committed pair with zSave's 0x3f7a90 was wrong, hud.md) */
-static std::vector<HelpPopupNamed *> g_vecObjUnderRetPopups;
+static std::vector<HelpPopupObjUnderRet *> g_vecObjUnderRetPopups;
 /* release 0x421fc0: new; a vector end() instance (data + 4 x size) that hudReadHelpPopup uses for back() (compiler-made; no source of its own) */
 
 /* port: no skeleton fence for __dt__Q228@unnamed@hud_scorepopup_cpp@9CScoreBmpFv (no owner in the render) */
 namespace {
+/* s2_proto 0x4ed3f0: deviating; compiler only; the base destructor's place */
 CScoreBmp::~CScoreBmp()
 {
 	/* 0x422330: base destruction only */
@@ -321,18 +411,28 @@ CScoreBmp::~CScoreBmp()
 
 /* @socom-skeleton stub GetTeamMembers__28@unnamed@hud_scorepopup_cpp@FPP10CZSealBodyPib */
 /* release 0x422050: deviating; a seal that left the game (m_left_game, 0x4220e4 (release)) is left out; the stat blocks further on (zSeal) */
+/* s2_proto 0x4ecf80: deviating; seals only (the list runs over the vehicles too), no spectators, the sides by OnSealTeam and OnTerrTeam (one of neither side is in no team); the score is m_sMvpScore, signed */
 namespace {
 int GetTeamMembers(CZSealBody **seals, int *scores, bool team)
 {
-	/* 0x422140: up to 8 named seals of the team (team bit 0), with their score (the kills
-	 * of both stat blocks) */
+	/* 0x422140: up to 8 named seals of the team, with their score (SOCOM 2: m_sMvpScore of both stat blocks; it
+	 * was the kills) */
 	s32 count = 0;
 
 	for (CEntityItr it(CEntity::m_list.begin()); it._it != CEntity::m_list.end(); it.Advance())
 	{
+		if (!it.IsSeal())
+			continue;
+
 		CZSealBody *seal = it.GetSeal();
 
-		if (((seal->m_team & 1) != 0) != team)
+		if (theNetwork.m_bNetwork && CZPersonaState::IsSpectator(seal))
+			continue;
+
+		if (team && !CZNetGame::OnSealTeam(seal))
+			continue;
+
+		if (!team && !CZNetGame::OnTerrTeam(seal))
 			continue;
 
 		if (seal->m_display_name == NULL)
@@ -342,7 +442,7 @@ int GetTeamMembers(CZSealBody **seals, int *scores, bool team)
 			continue;
 
 		seals[count] = seal;
-		scores[count] = seal->m_mp_stats.m_kills + seal->m_stats.m_kills;
+		scores[count] = seal->m_mp_stats.m_sMvpScore + seal->m_stats.m_sMvpScore;
 		count++;
 
 		if (count >= 8)
@@ -354,7 +454,32 @@ int GetTeamMembers(CZSealBody **seals, int *scores, bool team)
 }
 
 namespace {
-void SetupBackgroundBox(); /* port: forward declaration (defined below, called by hudTickScorePopup) */
+void SetupBackgroundBox(); /* port: forward declaration (defined below, called by SetupScorePopup) */
+
+/* ours: the game's texts' colour, in line in the target */
+inline void SetGameTextColor(C2DString &string)
+{
+	string.m_color.x = 115.0f;
+	string.m_color.y = 115.0f;
+	string.m_color.z = 115.0f;
+	string.m_color.w = g_fRowTrans;
+}
+}
+
+void hudTurnOffScorePopup(); /* below; no header declares it */
+
+/* ours: a title of the score popup */
+static const char *ScoreText(s32 id)
+{
+	const char *text = C2DString::GetText(id);
+#ifdef SOCOM_PORT
+	/* port: without SOCOM 2's text list "HudC" the words that stand in it */
+	static const char *const words[] = {"SEALS", "TERRORISTS", "KILLS"};
+
+	if ((text == NULL || strcmp(text, "(UNLOCALIZED)") == 0) && id >= 0xec69 && id <= 0xec6b)
+		text = words[id - 0xec69];
+#endif
+	return text;
 }
 
 /* @socom-skeleton stub hudGetScorePopupPtr__Fv */
@@ -362,11 +487,27 @@ C2D * hudGetScorePopupPtr()
 {
 	/* 0x4220d0: the popup is a guarded local static (init$2639) */
 	/* @socom-skeleton stub popup$2637 */
+	/* s2_proto 0x606910: deviating; compiler only; C2D's size */
 	static CScorePopup popup;
 	return &popup;
 }
 
+/* s2_proto 0x4ead00: new; a tag's two whole numbers (0 for one that is missing or no number) */
+namespace {
+IPNT2D ReadPopupTag(_zrdr *entry, const char *tag)
+{
+	_zrdr *array = zrdr_findtag(entry, tag);
+	_zrdr *value = array != NULL ? array->Get(0) : NULL;
+	IPNT2D result;
+	result.x = value != NULL ? value->GetInt() : 0;
+	value = array != NULL ? array->Get(1) : NULL;
+	result.y = value != NULL ? value->GetInt() : 0;
+	return result;
+}
+}
+
 /* release 0x421620: new; name hudReadHelpPopup: the user's decision (name sheet 2 row 253); one PopupDefinitions entry (hudInit): its Trigger's Type picks the list (ActionIcon1stTime with Icons and Mission, AnimCmd with Name, ObjUnderRet1stTime with ObjName and Mission, HudObjective with Valve and Mission), then the window: WindowPos, WindowSize, TextSize (1), LineInterval (20), TextLines; the names 0x47edc8, 0x47edd0, 0x47ede0, 0x47edf8, 0x47ee00, 0x47ee08, 0x47ee10, 0x47ee20, 0x47ee38, 0x47ee40, 0x47ee50, 0x47ee58, 0x47ee68, 0x47ee78, 0x47ee88, 0x47ee98 (release) */
+/* s2_proto 0x4ec7d0: deviating; the text is one string, TextId (was TextLines); WindowSize's second number is not kept; TextSize x 1.1429 */
 void hudReadHelpPopup(_zrdr *entry)
 {
 	_zrdr *trigger = zrdr_findtag(entry, "Trigger");
@@ -402,7 +543,7 @@ void hudReadHelpPopup(_zrdr *entry)
 	}
 	else if (type != NULL && strcasecmp(type, "ObjUnderRet1stTime") == 0)
 	{
-		HelpPopupNamed *popup = new HelpPopupNamed;
+		HelpPopupObjUnderRet *popup = new HelpPopupObjUnderRet;
 		g_vecObjUnderRetPopups.push_back(popup);
 		def = &popup->m_def;
 		popup->m_name = zrdr_findstring(trigger, "ObjName");
@@ -410,7 +551,7 @@ void hudReadHelpPopup(_zrdr *entry)
 	}
 	else if (type != NULL && strcasecmp(type, "HudObjective") == 0)
 	{
-		HelpPopupNamed *popup = new HelpPopupNamed;
+		HelpPopupHudObjective *popup = new HelpPopupHudObjective;
 		g_vecObjectivePopups.push_back(popup);
 		def = &popup->m_def;
 		popup->m_name = zrdr_findstring(trigger, "Valve");
@@ -420,37 +561,46 @@ void hudReadHelpPopup(_zrdr *entry)
 	if (def == NULL)
 		return;
 
-	_zrdr *pos = zrdr_findtag(entry, "WindowPos");
-	_zrdr *value = pos != NULL ? pos->Get(0) : NULL;
-	def->m_pos.x = value != NULL ? value->GetInt() : 0;
-	value = pos != NULL ? pos->Get(1) : NULL;
-	def->m_pos.y = value != NULL ? value->GetInt() : 0;
-	_zrdr *size = zrdr_findtag(entry, "WindowSize");
-	value = size != NULL ? size->Get(0) : NULL;
-	def->m_size.x = value != NULL ? value->GetInt() : 0;
-	value = size != NULL ? size->Get(1) : NULL;
-	def->m_size.y = value != NULL ? value->GetInt() : 0;
+	def->m_pos = ReadPopupTag(entry, "WindowPos");
+	def->m_width = ReadPopupTag(entry, "WindowSize").x;
 	f32 textSize = 1.0f;
 	zrdr_findreal(entry, "TextSize", &textSize, 1);
-	def->m_textSize = textSize;
+	def->m_textSize = textSize * 1.1429f /* 0x3f924a8c */;
 	f32 lineInterval = 20.0f;
 	zrdr_findreal(entry, "LineInterval", &lineInterval, 1);
 	def->m_lineInterval = lineInterval;
-	_zrdr *lines = zrdr_findtag(entry, "TextLines");
+	const char *text = zrdr_findstring(entry, "TextId");
+	def->m_textId = text;
+#ifdef SOCOM_PORT
 
-	if (lines == NULL)
-		return;
-
-	for (u32 i = 0; i < lines->GetArraySize(); i++)
+	/* port: SOCOM 1's hud.rdr has the text itself, TextLines: its lines, to be wrapped as one text */
+	if (text == NULL)
 	{
-		_zrdr *line = lines->Get(i);
-		const char *text = line != NULL && line->type == ZRDR_STRING ? line->string : NULL;
-		def->m_lines.push_back(CSaferStr());
-		def->m_lines.back() = text;
+		_zrdr *lines = zrdr_findtag(entry, "TextLines");
+		char joined[1024];
+		u32 length = 0;
+
+		for (u32 i = 0; lines != NULL && i < lines->GetArraySize(); i++)
+		{
+			_zrdr *line = lines->Get(i);
+
+			for (const char *c = line != NULL ? line->GetString() : NULL; c != NULL && *c != '\0' && length + 2 < sizeof(joined); c++)
+				joined[length++] = *c;
+
+			joined[length++] = '\n';
+
+			if (length + 2 >= sizeof(joined))
+				break;
+		}
+
+		joined[length] = '\0';
+		def->m_textId = joined;
 	}
+#endif
 }
 
 /* release 0x4215c0: new; CHudPopups' destructor (slot +0x8 of 0x48c510 (release); the C2D part only) */
+/* 0x4ec770 (s2), changed: compiler only; the table's place */
 namespace {
 CHudPopups::~CHudPopups()
 {
@@ -465,6 +615,7 @@ C2D *hudGetHudPopups()
 }
 
 /* release 0x4213c0: new; name hudReadHelpPopupSettings: the user's decision (name sheet 2 row 251); hud.rdr's EventPopups / Common (hudInit): TopMargin, LeftMargin, BottomMargin, PromptText, BackgroundOpacity, ForceOpenTime, OpeningSound, ClosingSound (0x47ed40, 0x47ed50, 0x47ed60, 0x47ed70, 0x47ed80, 0x47ed98, 0x47eda8, 0x47edb8 (release)) */
+/* s2_proto 0x4ec580: deviating; compiler only; the strings are std::string (12 bytes) */
 void hudReadHelpPopupSettings(_zrdr *settings)
 {
 	zrdr_findreal(settings, "TopMargin", &g_fPopupTopMargin, 1);
@@ -478,9 +629,10 @@ void hudReadHelpPopupSettings(_zrdr *settings)
 }
 
 /* release 0x421290: new; name hudHelpPopupActionIcon: the user's decision (name sheet 2 row 250); offline only: the first "ActionIcon1stTime" popup of this mission (GetDatabase) whose Icons name the icon opens, once (CActionTxtrMachine::Open) */
+/* s2_proto 0x4ec400: deviating; nothing without an icon; a name of the list that is NULL is passed over; the list is gone through to its end */
 void hudHelpPopupActionIcon(zdb::CTexHandle *icon)
 {
-	if (theNetwork.m_bNetwork)
+	if (theNetwork.m_bNetwork || icon == NULL)
 		return;
 
 	for (u32 i = 0; i < g_vecActionIconPopups.size(); i++)
@@ -497,7 +649,6 @@ void hudHelpPopupActionIcon(zdb::CTexHandle *icon)
 			if (strcasecmp(popup->m_icons[k].c_str(), icon->m_name) == 0)
 			{
 				found = true;
-				break;
 			}
 		}
 
@@ -512,6 +663,7 @@ void hudHelpPopupActionIcon(zdb::CTexHandle *icon)
 }
 
 /* release 0x4211b0: new; name hudResetHelpPopups: the user's decision (name sheet 2 row 249); the AnimCmd, HudObjective and ObjUnderRet1stTime popups may show again (CHUD::Init, ReInit_Init); the ActionIcon1stTime ones keep their flags */
+/* s2_proto 0x4ec320: deviating; compiler only; the flags' places */
 void hudResetHelpPopups()
 {
 	for (u32 i = 0; i < g_vecAnimCmdPopups.size(); i++)
@@ -526,41 +678,68 @@ void hudResetHelpPopups()
 
 /* @socom-skeleton stub hudTickScorePopup__FRC4CPad */
 /* release 0x420ce0: deviating; takes dT; the box's bottom c_fBoxBottomY (the same 354); then the help popup: while open its time counts up and the action button rising after ForceOpenTime closes it (the button released, the old menu state back, its texts deleted, the closing sound); while none is open the first "ObjUnderRet1stTime" popup of this mission naming the node under the reticule opens (once) */
-void hudTickScorePopup(const CPad &pad, float dT)
+/* s2_proto 0x4eb680: deviating; takes the menu state too: held button function TacMap (was a fixed button) shows it in a network game, not in a menu; closed when it is let go or a menu opens; set up again every second (SetupScorePopup); the names of the lobby, the game and its type */
+void hudTickScorePopup(const CPad &pad, MENU_STATE menustate, float dT)
 {
-	/* 0x421df0: in a network game SELECT (state 1) falling opens the team score box,
-	 * rising closes it and clears the 2 x 27 score strings. Single player does nothing.
-	 * The release then ticks the help popups (0x420f80.. (release)). */
-	if (!g_bOn)
+	if (g_bOn)
 	{
-		if (theNetwork.m_bNetwork && pad.m_state[1] == KEY_FALLING)
+		g_fScoreTime = g_fScoreTime + dT;
+
+		if (menustate != stateNone || CCtrlrConfigs::GetButtonState(PadBtnFunc::TacMap, pad) == KEY_RISING)
 		{
-			/* 0x421ee0 (multiplayer, untested): the box spans the mission messenger (its
-			 * left edge less the margin to its right end plus the margin), from just under
-			 * it to y 354; the SEALs above the divider (blue title), the terrorists under it
-			 * (red title) */
-			g_bOn = true;
-			g_iBoxLeftX = theMission.m_messenger.m_left - theMission.m_messenger.m_XMargin;
-			g_iBoxRightX = (s32)((f32)theMission.m_messenger.m_XMargin + ((f32)theMission.m_messenger.m_left + theMission.m_messenger.m_maxlength));
-			g_iBoxTopY = theMission.m_messenger.m_top + theMission.m_messenger.m_YMargin + 5;
-			SetupBackgroundBox();
-			g_oSeals2Ds.SetupTeam((f32)g_iBoxTopY, 32.0f, 32.0f, 64.0f, "SEALs", &CZNetGame::GetE3ScoreTeam00, true);
-			f32 middle = 0.5f * (((f32)g_iBoxTopY + c_fBoxBottomY) - 3.0f); /* release: c_fBoxBottomY */
-			g_bmpTeamDivider.Load(3.0f + (f32)g_iBoxLeftX, middle, (f32)g_iBoxRightX - 3.0f, 3.0f + middle,
-				zdb::CAssetMgr::m_assets.GetTexHandle(c_szCornerBoxesTx));
-			g_bmpTeamDivider.SetUV(0.5f, 0.0f, 0.5f, 0.0f);
-			g_oTerrs2Ds.SetupTeam(0.5f * (((f32)g_iBoxTopY + c_fBoxBottomY) - 3.0f), 64.0f, 32.0f, 32.0f, "TERRORISTS", &CZNetGame::GetE3ScoreTeam08, false);
+			hudTurnOffScorePopup(); /* s2: in line */
+		}
+		else if (!(g_fScoreTime <= 1.0f))
+		{
+			SetupScorePopup();
+			g_fScoreTime = 0.0f;
 		}
 	}
-	else if (pad.m_state[1] == KEY_RISING)
+	else if (theNetwork.m_bNetwork && menustate == stateNone && CCtrlrConfigs::GetButtonState(PadBtnFunc::TacMap, pad) == KEY_FALLING)
 	{
-		g_bOn = false;
+		/* multiplayer, untested */
+		C2DFont *font = theHUD->m_myfont;
+		char name[512];
+		SetupScorePopup();
+		f32 top = 15.0f + (25.0f + (f32)g_iInfoTopY);
+		bool lan = ComeFromLan();
+		const char *text = "LAN game";
+		CUIVariable *variable;
 
-		for (u32 i = 0; i < 27; i++)
-			g_oSeals2Ds._arrStrs[i].ClearAndWipe();
+		if (!lan)
+		{
+			variable = theUIVarManager.Find("MEDIUS_LOBBY_NAME");
+			text = variable != NULL ? variable->GetString() : "UNKNOWN";
+			strcpy(name, text != NULL ? text : ""); /* port: a variable without a string; the target reads through NULL */
+			text = name;
+		}
 
-		for (u32 i = 0; i < 27; i++)
-			g_oTerrs2Ds._arrStrs[i].ClearAndWipe();
+		g_strLobbyName.Load(g_fRowTextSize, text, font, 24.0f, top, true);
+		SetGameTextColor(g_strLobbyName);
+
+		variable = theUIVarManager.Find("GAMENAMEVAR");
+		text = variable != NULL ? variable->GetString() : "UNKNOWN";
+
+		if (text == NULL)
+			text = lan ? "GAME TYPE ERROR" : ""; /* port: "": as above */
+
+		strcpy(name, text);
+		g_strGameName.Load(g_fRowTextSize, "???", font, 24.0f, 18.0f + top, true);
+		g_strGameName.Format(name); /* ELF quirk kept: the name is the format */
+		SetGameTextColor(g_strGameName);
+
+		switch (theMission.m_pNetGame != NULL ? (u32)theMission.m_pNetGame->m_game_type : 0)
+		{
+		case 1: text = "BREACH"; break;
+		case 2: text = "DEMOLITION"; break;
+		case 3: text = "ESCORT"; break;
+		case 4: text = "EXTRACT"; break;
+		case 5: text = "SUPPRESSION"; break;
+		default: text = "GAMETYPE ERROR02"; break;
+		}
+
+		g_strGameType.Load(g_fRowTextSize, text, font, 24.0f, 36.0f + top, true);
+		SetGameTextColor(g_strGameType);
 	}
 
 	/* the release's help popups */
@@ -592,7 +771,7 @@ void hudTickScorePopup(const CPad &pad, float dT)
 
 	for (u32 i = 0; i < g_vecObjUnderRetPopups.size(); i++)
 	{
-		HelpPopupNamed *popup = g_vecObjUnderRetPopups[i];
+		HelpPopupObjUnderRet *popup = g_vecObjUnderRetPopups[i];
 
 		if (strcasecmp(popup->m_mission.c_str(), GetDatabase()) != 0)
 			continue;
@@ -610,6 +789,7 @@ void hudTickScorePopup(const CPad &pad, float dT)
 }
 
 /* release 0x420c20: new; name hudHelpPopupAnimCmd: the user's decision (name sheet 2 row 248); the first "AnimCmd" popup of the name opens, once (zFTS's HUDTriggerPopupTick) */
+/* s2_proto 0x4eb5b0: deviating; compiler only; the members' places */
 void hudHelpPopupAnimCmd(const char *name)
 {
 	for (u32 i = 0; i < g_vecAnimCmdPopups.size(); i++)
@@ -627,11 +807,12 @@ void hudHelpPopupAnimCmd(const char *name)
 }
 
 /* release 0x420b30: new; name hudHelpPopupObjective: the user's decision (name sheet 2 row 247); the first "HudObjective" popup of this mission for the objective's valve opens, once (CZNewHudMap::SwitchToCompassMap with the retained objective) */
+/* s2_proto 0x4eb4a0: deviating; compiler only; the members' places */
 void hudHelpPopupObjective(CMissionObjectiveCam *objective)
 {
 	for (u32 i = 0; i < g_vecObjectivePopups.size(); i++)
 	{
-		HelpPopupNamed *popup = g_vecObjectivePopups[i];
+		HelpPopupHudObjective *popup = g_vecObjectivePopups[i];
 
 		if (strcasecmp(popup->m_mission.c_str(), GetDatabase()) != 0)
 			continue;
@@ -648,19 +829,32 @@ void hudHelpPopupObjective(CMissionObjectiveCam *objective)
 
 /* @socom-skeleton stub hudTurnOffScorePopup__Fv */
 /* release 0x420a80: deviating; source unchanged; the strings 140 bytes, ClearAndWipe one slot further */
+/* s2_proto 0x4eb3b0: deviating; 45 strings a team; the new boxes' texts too */
 void hudTurnOffScorePopup()
 {
-	/* 0x421d40 (CHUD::ReInit_Uninit): the box off, the 2 x 27 score strings freed */
+	/* 0x421d40 (CHUD::ReInit_Uninit): the box off, the 2 x 45 score strings and the boxes' texts freed */
 	g_bOn = false;
 
-	for (u32 i = 0; i < 27; i++)
+	for (u32 i = 0; i < 45; i++)
 		g_oSeals2Ds._arrStrs[i].ClearAndWipe();
 
-	for (u32 i = 0; i < 27; i++)
+	for (u32 i = 0; i < 45; i++)
 		g_oTerrs2Ds._arrStrs[i].ClearAndWipe();
+
+	g_strLobbyName.ClearAndWipe();
+	g_strGameName.ClearAndWipe();
+	g_strGameType.ClearAndWipe();
+	g_strDetailsTitle.ClearAndWipe();
+	g_strSpectatorsTitle.ClearAndWipe();
+
+	for (u32 i = 0; i < 8; i++)
+		g_arrSpectators[i].ClearAndWipe();
 }
 
+/* s2_proto 0x558024: new; true, read here and never written: no popup without it. It is s_suspended_ticks of zSeal's CSealCtrlAi::PreTick, which reads it too; not asked for in ours */
+
 /* release 0x4206b0: new; name hudOpenHelpPopup: the user's decision (name sheet row 8); with no menu open, the HUD owner alive, no popup open and help windows enabled (hudHelpWindowsEnabled): the pause menu state (the old one kept), the rumble stopped, the dark box (alpha 128 x BackgroundOpacity) at the window, each text line a CHudBrightText at the margins LineInterval apart and the prompt BottomMargin above the bottom, the opening sound; true when opened */
+/* s2_proto 0x4eae40: deviating; the text is wrapped to the window (WrapText), the window as high as the text, the prompt 14 below it; a lighter frame around the box, both with fixed colours and alphas */
 bool hudOpenHelpPopup(HelpPopupDef *def)
 {
 	CZSealBody *owner = CHUD::GetHUDOwner();
@@ -672,31 +866,43 @@ bool hudOpenHelpPopup(HelpPopupDef *def)
 
 	g_bPopupOpen = true;
 	g_ePopupOldMenuState = state;
-	control->SetMenuState(statePauseTestMenu);
 	g_fPopupTime = 0.0f;
+	control->SetMenuState(statePauseTestMenu);
 	control->StopRumbler();
-	g_bmpPopupBackground.SetHasTexture(false);
+
 	s32 x = def->m_pos.x;
 	s32 y = def->m_pos.y;
-	s32 bottom = y + def->m_size.y;
-	g_bmpPopupBackground.Load((f32)x, (f32)y, (f32)(x + def->m_size.x), (f32)bottom, NULL);
-	g_bmpPopupBackground.SetColor(0.0f, 0.0f, 0.0f);
-	g_bmpPopupBackground.C2DBitmap::SetTrans(128.0f * g_fPopupBackgroundOpacity);
-	C2DFont *font = theHUD->m_myfont;
+	f32 textSize = def->m_textSize;
 	f32 left = (f32)x + g_fPopupLeftMargin;
 	f32 top = (f32)y + g_fPopupTopMargin;
+	std::vector<CSaferStr> lines;
+	WrapText(lines, C2DString::Localize(def->m_textId.c_str()), theHUD->m_myfont, false, g_fPopupWrapScale * def->m_textSize,
+		(f32)(s32)((f32)def->m_width - 2.0f * g_fPopupLeftMargin));
+	f32 lineInterval = def->m_lineInterval;
 
-	for (s32 i = 0; i < (s32)def->m_lines.size(); i++)
+	for (u32 i = 0; i < lines.size(); i++)
 	{
-		const char *text = def->m_lines[i].c_str();
+		const char *text = lines[i].c_str();
 		CHudBrightText *line = new CHudBrightText;
 		g_vecOpenPopupTexts.push_back(line);
-		line->Load(def->m_textSize, text, font, (s32)left, (s32)(top + (f32)(i + 1) * def->m_lineInterval));
+		line->Load(textSize, text, theHUD->m_myfont, left, top + lineInterval * (f32)(s32)(i + 1), false);
 	}
 
 	CHudBrightText *prompt = new CHudBrightText;
 	g_vecOpenPopupTexts.push_back(prompt);
-	prompt->Load(def->m_textSize, g_strPromptText.c_str(), font, (s32)left, (s32)((f32)bottom - g_fPopupBottomMargin));
+	f32 prompt_y = 14.0f + (top + lineInterval * (f32)(u32)(lines.size() + 1));
+	prompt->Load(textSize, g_strPromptText.c_str(), theHUD->m_myfont, left, prompt_y, true);
+
+	g_bmpPopupBackground.SetHasTexture(false);
+	g_bmpPopupFrame.SetHasTexture(false);
+	s32 right = def->m_pos.x + def->m_width;
+	s32 bottom = (s32)(prompt_y + g_fPopupBottomMargin);
+	g_bmpPopupBackground.Load((f32)x, (f32)y, (f32)right, (f32)bottom, NULL);
+	g_bmpPopupBackground.SetColor(11.0f, 21.0f, 24.0f);
+	g_bmpPopupFrame.Load((f32)(x - 7), (f32)(y - 7), (f32)(right + 7), (f32)(bottom + 7), NULL);
+	g_bmpPopupFrame.SetColor(35.0f, 51.0f, 56.0f);
+	g_bmpPopupBackground.SetTrans(100.0f);
+	g_bmpPopupFrame.SetTrans(80.0f);
 	CSnd *sound = CSnd::GetSoundByName(g_strOpeningSound.c_str());
 
 	if (sound != NULL)
@@ -707,11 +913,12 @@ bool hudOpenHelpPopup(HelpPopupDef *def)
 
 /* @socom-skeleton stub SetupBackgroundBox__28@unnamed@hud_scorepopup_cpp@Fv */
 /* release 0x420280: deviating; the bottom and the corner coordinates from the computed statics c_fBoxBottomY, c_fCornerU, c_fCornerV and a guarded local c_fBoxBottomY - 20 (0x47ec28, guard 0x48eb8c (release)): the same values as the prototype's literals */
+/* s2_proto 0x4ea8e0: deviating; the bottom is 360 (g_fBoxBottomMargin) */
 namespace {
 void SetupBackgroundBox()
 {
 	/* 0x421920: the box as nine pieces of newweapnbkrnd.tif: 20 px corners (y 334..354 at
-	 * the bottom), stretched edges and centre */
+	 * the bottom; SOCOM 2 340..360), stretched edges and centre */
 	static f32 c_fInnerBottomY = c_fBoxBottomY - 20.0f; /* release: guarded (0x47ec28 (release)) */
 	f32 left = (f32)g_iBoxLeftX;
 	f32 top = (f32)g_iBoxTopY;
@@ -743,13 +950,93 @@ void SetupBackgroundBox()
 }
 }
 
+/* s2_proto 0x4ebf40: new; the score popup's four boxes (the teams' one right of the middle, up to y 360, from just
+   under the mission messenger; the game's and the spectators' left of it), the SEALs above (blue title), the
+   terrorists in the lower half (red title), the spectators' names, eight at most. The set-up part of SOCOM 1's
+   hudTickScorePopup */
+namespace {
+void SetupScorePopup()
+{
+	g_bOn = true;
+	g_iBoxLeftX = 153;
+	g_iBoxRightX = (s32)578.0f;
+	g_iInfoLeftX = 10;
+	g_iInfoRightX = 152;
+	g_iBoxTopY = theMission.m_messenger.m_top + theMission.m_messenger.m_YMargin + 5;
+	g_iInfoTopY = g_iBoxTopY;
+	g_iInfoBottomY = (s32)(60.0f + (25.0f + (f32)g_iInfoTopY));
+	SetupBackgroundBox();
+
+	zdb::CTexHandle *texture = zdb::CAssetMgr::m_assets.GetTexHandle(c_szCornerBoxesTx);
+	C2DFont *font = theHUD->m_myfont;
+	g_bmpDetailsTitleBg.Load((f32)g_iInfoLeftX, (f32)g_iInfoTopY, (f32)g_iInfoRightX, 25.0f + (f32)g_iInfoTopY, texture);
+	g_bmpDetailsTitleBg.SetColor(g_clrTitle);
+	g_bmpDetailsTitleBg.SetTrans(80.0f);
+	f32 top = 25.0f + (f32)g_iInfoTopY;
+	g_bmpDetailsBg.Load((f32)g_iInfoLeftX, top, (f32)g_iInfoRightX, 60.0f + top, texture);
+	g_strDetailsTitle.Load(1.0f, "GAME DETAILS", font, 0.0f, 0.0f, false);
+	g_strDetailsTitle.SetPos((s32)(10.0f + (f32)g_iInfoLeftX), (s32)(20.0f + (f32)g_iInfoTopY));
+	g_strDetailsTitle.m_color.w = g_fHeadingTrans;
+	SetupSpectators();
+	g_oSeals2Ds.SetupTeam((f32)g_iBoxTopY, 32.0f, 32.0f, 64.0f, 0xec69, &CZNetGame::GetE3ScoreTeam00, true);
+	g_oTerrs2Ds.SetupTeam(0.5f * ((f32)g_iBoxTopY + c_fBoxBottomY), 64.0f, 32.0f, 32.0f, 0xec6a, &CZNetGame::GetE3ScoreTeam08, false);
+
+	if (!theNetwork.m_bNetwork)
+		return;
+
+	u32 count = 0;
+
+	for (std::list<CEntity *>::iterator it = CEntity::m_list.begin(); it != CEntity::m_list.end() && count < 8; ++it)
+	{
+		CZSealBody *seal = *it != NULL && (*it)->m_type == CEntity::ENT_TYPE_SEAL ? static_cast<CZSealBody *>(*it) : NULL;
+
+		if (CZPersonaState::IsSpectator(seal))
+		{
+			g_arrSpectators[count].SetString(seal->m_display_name, true);
+			count++;
+		}
+	}
+
+	for (; count < 8; count++)
+		g_arrSpectators[count].SetString(NULL, true);
+}
+}
+
+/* s2_proto 0x4ea6b0: new; the spectators' box below the game's: the title and eight empty lines */
+namespace {
+void SetupSpectators()
+{
+	zdb::CTexHandle *texture = zdb::CAssetMgr::m_assets.GetTexHandle(c_szCornerBoxesTx);
+	C2DFont *font = theHUD->m_myfont;
+	f32 top = 60.0f + (25.0f + (f32)g_iInfoTopY);
+	f32 list_top = 25.0f + top;
+	g_bmpSpectatorsTitleBg.Load((f32)g_iInfoLeftX, top, (f32)g_iInfoRightX, list_top, texture);
+	g_bmpSpectatorsTitleBg.SetColor(g_clrTitle);
+	g_bmpSpectatorsTitleBg.SetTrans(80.0f);
+	g_strSpectatorsTitle.Load(1.0f, "SPECTATORS", font, 0.0f, 0.0f, false);
+	g_strSpectatorsTitle.SetPos((s32)(10.0f + (f32)g_iInfoLeftX), (s32)(20.0f + top));
+	g_strSpectatorsTitle.m_color.w = g_fHeadingTrans;
+	g_bmpSpectatorsBg.Load((f32)g_iInfoLeftX, list_top, (f32)g_iInfoRightX, c_fBoxBottomY, texture);
+
+	for (u32 i = 0; i < 8; i++)
+	{
+		g_arrSpectators[i].m_scale = 0.7f; /* 0x3f333333 */
+		g_arrSpectators[i].Load(0.7f /* 0x3f333333 */, NULL, font, 0.0f, 0.0f, false);
+		g_arrSpectators[i].SetPos(24, (s32)((15.0f + list_top) + 12.4f /* 0x41466666 */ * (f32)i));
+		g_arrSpectators[i].m_color.w = g_fRowTrans;
+	}
+}
+}
+
 /* release 0x4201f0: new; CHudPopups' Draw (slot +0xc of 0x48c510 (release)): while a popup is open, the dark box and its texts */
+/* 0x4ea600 (s2), changed: the frame first */
 namespace {
 void CHudPopups::Draw(zdb::CCamera *camera)
 {
 	if (!g_bPopupOpen)
 		return;
 
+	g_bmpPopupFrame.C2DBitmap::Draw(camera);
 	g_bmpPopupBackground.C2DBitmap::Draw(camera);
 
 	for (u32 i = 0; i < g_vecOpenPopupTexts.size(); i++)
@@ -759,113 +1046,172 @@ void CHudPopups::Draw(zdb::CCamera *camera)
 
 /* @socom-skeleton stub Draw__Q228@unnamed@hud_scorepopup_cpp@11CScorePopupFPQ23zdb7CCamera */
 /* release 0x420030: deviating; source unchanged; the strings 140 bytes, the team displays moved */
+/* s2_proto 0x4ea370: deviating; the boxes of the game and the spectators with their texts; 45 strings a team, no dividers of the teams */
 namespace {
 void CScorePopup::Draw(zdb::CCamera *camera)
 {
-	/* 0x421760 (the HUD's phase 0): while on, the team titles, the box pieces, each team's
-	 * divider and its 27 strings */
+	/* 0x421760 (the HUD's phase 0): while on, the team titles, the box pieces, the game's box, each team's 45
+	 * strings, the game's texts, the spectators */
 	if (!g_bOn)
 		return;
 
 	g_oSeals2Ds._bmpTitleBg.Draw(camera);
 	g_oTerrs2Ds._bmpTitleBg.Draw(camera);
-	g_bmpUlCorner.C2DBitmap::Draw(camera);
-	g_bmpUrCorner.C2DBitmap::Draw(camera);
-	g_bmpLlCorner.C2DBitmap::Draw(camera);
-	g_bmpLrCorner.C2DBitmap::Draw(camera);
-	g_bmpTopEdge.C2DBitmap::Draw(camera);
-	g_bmpLeftEdge.C2DBitmap::Draw(camera);
-	g_bmpRightEdge.C2DBitmap::Draw(camera);
-	g_bmpBottomEdge.C2DBitmap::Draw(camera);
-	g_bmpCenter.C2DBitmap::Draw(camera);
-	g_bmpTeamDivider.C2DBitmap::Draw(camera);
-	g_oSeals2Ds._bmpDivider.Draw(camera);
+	g_bmpUlCorner.Draw(camera);
+	g_bmpUrCorner.Draw(camera);
+	g_bmpLlCorner.Draw(camera);
+	g_bmpLrCorner.Draw(camera);
+	g_bmpTopEdge.Draw(camera);
+	g_bmpLeftEdge.Draw(camera);
+	g_bmpRightEdge.Draw(camera);
+	g_bmpBottomEdge.Draw(camera);
+	g_bmpCenter.Draw(camera);
+	g_bmpTeamDivider.Draw(camera); /* SOCOM 2: never loaded any more: nothing */
+	g_bmpDetailsBg.Draw(camera);
+	g_bmpDetailsTitleBg.Draw(camera);
+	g_strDetailsTitle.Draw(camera);
 
-	for (u32 i = 0; i < 27; i++)
+	for (u32 i = 0; i < 45; i++)
 		g_oSeals2Ds._arrStrs[i].Draw(camera);
 
-	g_oTerrs2Ds._bmpDivider.Draw(camera);
-
-	for (u32 i = 0; i < 27; i++)
+	for (u32 i = 0; i < 45; i++)
 		g_oTerrs2Ds._arrStrs[i].Draw(camera);
+
+	g_strLobbyName.Draw(camera);
+	g_strGameName.Draw(camera);
+	g_strGameType.Draw(camera);
+	g_bmpSpectatorsBg.Draw(camera);
+	g_bmpSpectatorsTitleBg.Draw(camera);
+	g_strSpectatorsTitle.Draw(camera);
+
+	for (u32 i = 0; i < 8; i++)
+		g_arrSpectators[i].Draw(camera);
 }
 }
 
 /* @socom-skeleton stub AddRow__Q228@unnamed@hud_scorepopup_cpp@12CTeamDisplayFPCP10CZSealBodyPCiif */
 /* release 0x41fdc0: deviating; the kills and deaths columns 120 and 60 from the right (were 110, 55); the rows' spacing from c_fBoxBottomY (the same 354); cvt.w.s inline (compiler) */
+/* s2_proto 0x4e9e20: deviating; five texts: the name, the clan in brackets left of it, kills, deaths and score centred in their columns; rows 12.4 apart; grey, the player (who controls the body himself) in yellow, the clan orange, 0.6 of it for the dead */
 namespace {
-void CTeamDisplay::AddRow(CZSealBody *const *seals, const int *scores, int row, float top)
+void CTeamDisplay::AddRow(CZSealBody *const *seals, int row, float top)
 {
-	/* 0x421510: row `row` of a team (7 rows share the team half of the box): the name,
-	 * the score under FRAGS, the deaths (both stat blocks) under DEATHS; white for a living
-	 * seal, grey for a dead one */
+	/* 0x421510: row `row` of a team */
 	CZSealBody *seal = seals[row];
 	C2DFont *font = theHUD->m_myfont;
-	f32 boxTop = (f32)g_iBoxTopY;
-	f32 spacing = ((0.5f * ((boxTop + c_fBoxBottomY) - 3.0f) - 2.0f) - (40.0f + boxTop)) / 7.0f; /* release: c_fBoxBottomY */
-	f32 y = (40.0f + top) + spacing * (f32)row;
-	f32 color = seal->m_isAlive ? 255.0f : 128.0f;
-	s32 iy = (s32)y;
+	f32 y = (36.0f + top) + 12.4f /* 0x41466666 */ * (f32)row;
+	CPnt4D color(115.0f, 115.0f, 115.0f, 128.0f);
+	CPnt4D clan_color(128.0f, 64.0f, 32.0f, 128.0f);
+	CIntStr strScoreVal;
 	CIntStr strFragsVal;
 	CIntStr strDeathsVal;
 
-	C2DString *name = &_arrStrs[row + 3];
-	name->Load(0.71999997f /* 0x3f3851eb */, seal->m_display_name, font, g_iBoxLeftX + 20, iy);
-	name->m_color.x = color;
-	name->m_color.y = color;
-	name->m_color.z = color;
+	if (seal->m_control != NULL && static_cast<CSealCtrl *>(seal->m_control)->IsPlayer())
+		color.z = 12.0f;
 
-	sprintf(strFragsVal._ach, "%d", scores[row]);
-	C2DString *frags = &_arrStrs[row + 11];
-	frags->Load(0.71999997f /* 0x3f3851eb */, strFragsVal._ach, font, g_iBoxRightX - 120, iy); /* release: 120 (was 110) */
-	frags->m_color.x = color;
-	frags->m_color.y = color;
-	frags->m_color.z = color;
+	if (!seal->m_isAlive)
+	{
+		sceVu0ScaleVector(&color.x, &color.x, 0.60000003f /* 0x3f19999a */);
+		sceVu0ScaleVector(&clan_color.x, &clan_color.x, 0.60000003f /* 0x3f19999a */);
+	}
 
+	C2DString *name = &_arrStrs[5 + row];
+	name->Load(g_fRowTextSize, seal->m_display_name, font, (f32)(g_iBoxLeftX + g_iNameColumn), y, false);
+	name->m_color.x = color.x;
+	name->m_color.y = color.y;
+	name->m_color.z = color.z;
+	name->m_color.w = color.w;
+	name->SetTrans(g_fRowTrans);
+
+	C2DString *clan = &_arrStrs[37 + row];
+	const char *description = CZPersonaState::GetClanDescription(seal->m_ClientIndex);
+	char strClan[24] = " "; /* port: the ELF's has 16 bytes, enough for the four letters that the clans have */
+
+	if (description != NULL && strlen(description) != 0)
+		snprintf(strClan, sizeof(strClan), "[%s]", description); /* s2: strcpy and two strcat */
+
+	clan->Load(g_fRowTextSize, strClan, font, (f32)(g_iBoxLeftX + 10), y, false);
+	clan->m_color.x = clan_color.x;
+	clan->m_color.y = clan_color.y;
+	clan->m_color.z = clan_color.z;
+	clan->m_color.w = clan_color.w;
+	clan->SetTrans(g_fRowTrans);
+
+	C2DString *score = &_arrStrs[29 + row];
+	sprintf(strScoreVal._ach, "%d", seal->m_mp_stats.m_sMvpScore + seal->m_stats.m_sMvpScore);
+	score->Load(g_fRowTextSize, strScoreVal._ach, font, (f32)(s32)((f32)(g_iBoxRightX - g_iNumberColumns / 3) + 16.0f), y, false);
+	score->m_color.x = color.x;
+	score->m_color.y = color.y;
+	score->m_color.z = color.z;
+	score->m_color.w = color.w;
+	score->m_isCentered = true;
+	score->SetTrans(g_fRowTrans);
+
+	C2DString *frags = &_arrStrs[13 + row];
+	sprintf(strFragsVal._ach, "%d", seal->m_mp_stats.m_kills + seal->m_stats.m_kills);
+	frags->Load(g_fRowTextSize, strFragsVal._ach, font, (f32)(g_iBoxRightX - g_iNumberColumns), y, false);
+	frags->m_color.x = color.x;
+	frags->m_color.y = color.y;
+	frags->m_color.z = color.z;
+	frags->m_color.w = color.w;
+	frags->m_isCentered = true;
+	frags->SetTrans(g_fRowTrans);
+
+	C2DString *died = &_arrStrs[21 + row];
 	sprintf(strDeathsVal._ach, "%d", seal->m_mp_stats.m_deaths + seal->m_stats.m_deaths);
-	C2DString *died = &_arrStrs[row + 19];
-	died->Load(0.71999997f /* 0x3f3851eb */, strDeathsVal._ach, font, g_iBoxRightX - 60, iy); /* release: 60 (was 55) */
-	died->m_color.x = color;
-	died->m_color.y = color;
-	died->m_color.z = color;
+	died->Load(g_fRowTextSize, strDeathsVal._ach, font, (f32)(s32)((f32)(g_iBoxRightX - g_iNumberColumns / 3 * 2) + 8.0f), y, false);
+	died->m_color.x = color.x;
+	died->m_color.y = color.y;
+	died->m_color.z = color.z;
+	died->m_color.w = color.w;
+	died->m_isCentered = true;
+	died->SetTrans(g_fRowTrans);
 }
 }
 
 /* @socom-skeleton stub SetupTeam__Q228@unnamed@hud_scorepopup_cpp@12CTeamDisplayFffffPCcM9CZNetGameFPCvPCv_ib */
 /* release 0x41fa20: deviating; the heading "KILLS" (@2835 0x47ed18, was "FRAGS") and the columns 120 and 60 from the right (were 110, 55); the members sorted by name (strcasecmp, 0x41fcd8 (release); was by life and score); cvt.w.s inline (compiler) */
+/* s2_proto 0x4e99c0: deviating; the title and "KILLS" from the text lists, "DEATH" and "SCORE"; the bar 25 high over the box's whole width, no divider; the members by score, the highest first (was by name) */
 namespace {
-void CTeamDisplay::SetupTeam(float top, float red, float green, float blue, const char *title, int (CZNetGame::*score)() const, bool team)
+void CTeamDisplay::SetupTeam(float top, float red, float green, float blue, int title, int (CZNetGame::*score)() const, bool team)
 {
 	/* 0x421140: the team title bar (an untextured bar in the team colour) with
-	 * "<title>: <team score>", the KILLS (FRAGS in the prototype) / DEATHS headings and a
-	 * divider, then its members sorted (each pick: the first by name of the rest) and a row
-	 * each */
-	f32 left = 3.0f + (f32)g_iBoxLeftX;
-	f32 right = (f32)g_iBoxRightX - 3.0f;
+	 * "<title> :   <team score>", the KILLS / DEATH / SCORE headings, then its members sorted (each pick: the
+	 * first with the highest score of the rest) and a row each */
+	C2DFont *font = theHUD->m_myfont;
 	_bmpTitleBg.SetHasTexture(false);
 	_bmpTitleBg.SetColor(red, green, blue);
-	f32 bottom = 25.0f + top;
-	_bmpTitleBg.Load(left, 3.0f + top, right, bottom, NULL);
+	_bmpTitleBg.SetTrans(80.0f);
+	_bmpTitleBg.Load((f32)g_iBoxLeftX, top, (f32)g_iBoxRightX, 25.0f + top, NULL);
 
-	C2DFont *font = theHUD->m_myfont;
 	char text[64];
 	CIntStr strWins;
-	strcpy(text, title);
-	strcat(text, ": ");
 	sprintf(strWins._ach, "%d", (theMission.m_pNetGame->*score)());
-	strcat(text, strWins._ach);
+	s32 x = (s32)((10.0f + (f32)g_iBoxLeftX) + 8.0f);
 	s32 y = (s32)(20.0f + top);
-	_arrStrs[0].Load(0.800000012f /* 0x3f4ccccd */, text, font, g_iBoxLeftX + 20, y);
-	_arrStrs[1].Load(0.71999997f /* 0x3f3851eb */, "KILLS", font, g_iBoxRightX - 120, y); /* release: "KILLS", 120 */
-	_arrStrs[2].Load(0.71999997f /* 0x3f3851eb */, "DEATHS", font, g_iBoxRightX - 60, y); /* release: 60 */
-	_bmpDivider.Load(3.0f + (f32)g_iBoxLeftX, bottom, (f32)g_iBoxRightX - 3.0f, 3.0f + bottom,
-		zdb::CAssetMgr::m_assets.GetTexHandle(c_szCornerBoxesTx));
-	_bmpDivider.SetUV(0.5f, 0.0f, 0.5f, 0.0f);
+	C2DString::FormatText(text, 32, title, NULL, 0);
+#ifdef SOCOM_PORT
+
+	/* port: see ScoreText */
+	if (text[0] == '\0' || strcmp(text, "(UNLOCALIZED)") == 0)
+		strcpy(text, ScoreText(title));
+#endif
+	strcat(text, " :   ");
+	strcat(text, strWins._ach);
+	_arrStrs[0].Load(g_fHeadingTextSize, text, font, (f32)x, (f32)y, false);
+	_arrStrs[0].SetTrans(g_fHeadingTrans);
+	_arrStrs[1].Load(g_fHeadingTextSize, ScoreText(0xec6b), font, (f32)(g_iBoxRightX - g_iNumberColumns), (f32)y, false);
+	_arrStrs[1].m_isCentered = true;
+	_arrStrs[1].SetTrans(g_fHeadingTrans);
+	_arrStrs[2].Load(g_fHeadingTextSize, "DEATH", font, (f32)(s32)((f32)(g_iBoxRightX - g_iNumberColumns / 3 * 2) + 8.0f), (f32)y, false);
+	_arrStrs[2].m_isCentered = true;
+	_arrStrs[2].SetTrans(g_fHeadingTrans);
+	_arrStrs[3].Load(g_fHeadingTextSize, "SCORE", font, (f32)(s32)((f32)(g_iBoxRightX - g_iNumberColumns / 3) + 16.0f), (f32)y, false);
+	_arrStrs[3].m_isCentered = true;
+	_arrStrs[3].SetTrans(g_fHeadingTrans);
 
 	CZSealBody *members[8];
 	int scores[8];
 	CZSealBody *sorted[8];
-	int sortedScores[8];
 	s32 count = GetTeamMembers(members, scores, team);
 
 	for (s32 i = 0; i < count; i++)
@@ -874,35 +1220,240 @@ void CTeamDisplay::SetupTeam(float top, float red, float green, float blue, cons
 
 		for (s32 j = 1; j < count; j++)
 		{
-			/* the release: an empty pick loses to anything, else the name decides (strcasecmp,
-			 * 0x41fcb0.. (release)); the prototype sorted by life and score */
+			/* an empty pick loses to anything, else the higher score */
 			bool better = false;
-			CZSealBody *a = members[best];
-			CZSealBody *b = members[j];
 
-			if (a == NULL)
+			if (members[best] == NULL)
 				better = true;
-			else if (b != NULL)
-				better = strcasecmp(b->m_display_name, a->m_display_name) < 0;
+			else if (members[j] != NULL)
+				better = scores[best] < scores[j];
 
 			if (better)
 				best = j;
 		}
 
 		sorted[i] = members[best];
-		sortedScores[i] = scores[best];
 		members[best] = NULL;
 	}
 
 	for (s32 i = 0; i < count; i++)
-		AddRow(sorted, sortedScores, i, top);
+		AddRow(sorted, i, top);
 }
 }
 
 /* port: no skeleton fence for __dt__Q228@unnamed@hud_scorepopup_cpp@11CScorePopupFv (no owner in the render) */
 namespace {
+/* s2_proto 0x4e9960: deviating; compiler only; the base destructor's place */
 CScorePopup::~CScorePopup()
 {
 	/* 0x4210e0: base destruction only */
 }
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* 0x4ec300 (s2), changed: compiler only; m_mpe3_score08's place */
+/* 0x4ec310 (s2), changed: compiler only; m_mpe3_score00's place */
+/* s2_proto 0x4ece30: new; library instance; std::reverse_iterator<CSaferStr*>::operator* */
+/* s2_proto 0x4ece40: new; library instance; std::vector<CSaferStr>::end */
+/* 0x4ece80 (s2), changed: compiler only; the insert before the end that push_back is, for CSaferStr */
+/* 0x4ed120 (s2), changed: compiler only; the destructor of g_vecObjUnderRetPopups: the library's own */
+/* 0x4ed190 (s2), changed: compiler only; the destructor of g_vecObjectivePopups: the library's own */
+/* 0x4ed200 (s2), changed: compiler only; the destructor of g_vecAnimCmdPopups: the library's own */
+/* 0x4ed270 (s2), changed: compiler only; the destructor of g_vecActionIconPopups: the library's own */
+/* 0x4ed2e0 (s2), changed: compiler only; the destructor of g_vecOpenPopupTexts: the library's own */
+/* s2_proto 0x5132a0: deviating; compiler only; the pointer to member GetE3ScoreTeam08, the function's place */
+/* s2_proto 0x5132b0: new; the 16 bytes that AddRow's clan text starts with: a blank */
+/* s2_proto 0x545c58: new; pooled: 74, the height of the box's picture */
+/* s2_proto 0x548080: deviating; compiler only; CScorePopup's type information, the name's place */
+/* s2_proto 0x548090: new; the string "DEATH" */
+/* s2_proto 0x548098: new; the string "SCORE" */
+/* s2_proto 0x5480a0: new; the string "[" */
+/* s2_proto 0x5480a8: new; the string "]" */
+/* s2_proto 0x5480b0: new; the string "SPECTATORS" */
+/* s2_proto 0x5480c0: new; the string "GAME DETAILS" */
+/* s2_proto 0x5480d0: new; the string "MEDIUS_LOBBY_NAME" */
+/* s2_proto 0x5480e8: new; the string "UNKNOWN" */
+/* s2_proto 0x5480f0: new; the string "GAMENAMEVAR" */
+/* s2_proto 0x548100: new; the string "???" */
+/* s2_proto 0x548110: new; the string "GAMETYPE ERROR02" */
+/* s2_proto 0x548128: new; the string "BREACH" */
+/* s2_proto 0x548130: new; the string "DEMOLITION" */
+/* s2_proto 0x548140: new; the string "ESCORT" */
+/* s2_proto 0x548148: new; the string "EXTRACT" */
+/* s2_proto 0x548150: new; the string "SUPPRESSION" */
+/* s2_proto 0x548160: new; the string "LAN game" */
+/* s2_proto 0x548170: new; the string "GAME TYPE ERROR" */
+/* s2_proto 0x548180: new; the string "TopMargin" */
+/* s2_proto 0x548190: new; the string "LeftMargin" */
+/* s2_proto 0x5481a0: new; the string "BottomMargin" */
+/* s2_proto 0x5481b0: new; the string "PromptText" */
+/* s2_proto 0x5481c0: new; the string "BackgroundOpacity" */
+/* s2_proto 0x5481d8: new; the string "ForceOpenTime" */
+/* s2_proto 0x5481e8: new; the string "OpeningSound" */
+/* s2_proto 0x5481f8: new; the string "ClosingSound" */
+/* s2_proto 0x548208: new; the string "Trigger" */
+/* s2_proto 0x548210: new; the string "Type" */
+/* s2_proto 0x548220: new; the string "ActionIcon1stTime" */
+/* s2_proto 0x548238: new; the string "Icons" */
+/* s2_proto 0x548240: new; the string "Mission" */
+/* s2_proto 0x548248: new; the string "AnimCmd" */
+/* s2_proto 0x548250: new; the string "Name" */
+/* s2_proto 0x548260: new; the string "ObjUnderRet1stTime" */
+/* s2_proto 0x548278: new; the string "ObjName" */
+/* s2_proto 0x548280: new; the string "HudObjective" */
+/* s2_proto 0x548290: new; the string "Valve" */
+/* s2_proto 0x548298: new; the string "WindowPos" */
+/* s2_proto 0x5482a8: new; the string "WindowSize" */
+/* s2_proto 0x5482b8: new; the string "TextSize" */
+/* s2_proto 0x5482c8: new; the string "LineInterval" */
+/* s2_proto 0x5482d8: new; the string "TextId" */
+/* s2_proto 0x557350: deviating; compiler only; CScorePopup's table: C2D's new slots */
+/* s2_proto 0x557430: deviating; compiler only; CScoreBmp's table: C2D's new slots */
+/* s2_proto 0x558d90: new; g_fPopupLeftMargin, 20 */
+/* s2_proto 0x558d94: new; g_fPopupTopMargin, 10 */
+/* s2_proto 0x559f84: new; g_bPopupOpen */
+/* s2_proto 0x559fb0: new; g_iInfoBottomY */
+/* s2_proto 0x559fb4: new; c_fBoxBottomY */
+/* s2_proto 0x559fc0: new; g_fScoreTime */
+/* s2_proto 0x602130: new; the destructor record of MultiplayerMsgStrings */
+/* s2_proto 0x602160: new; the destructor record of g_bmpUlCorner */
+/* s2_proto 0x60244c: new; the table of g_bmpLeftEdge (0x602440, new and unsure in the map) */
+/* s2_proto 0x602700: new; the destructor record of g_strDetailsTitle */
+/* s2_proto 0x602764: new; g_strDetailsTitle's m_color.w */
+/* s2_proto 0x6027a8: new; the destructor record of g_bmpDetailsBg */
+/* s2_proto 0x6027cc: new; g_bmpDetailsBg's table */
+/* s2_proto 0x602840: new; the destructor record of g_bmpSpectatorsTitleBg */
+/* s2_proto 0x60285c: new; g_bmpSpectatorsTitleBg's table */
+/* s2_proto 0x6028d0: new; the destructor record of g_strSpectatorsTitle */
+/* s2_proto 0x602934: new; g_strSpectatorsTitle's m_color.w */
+/* s2_proto 0x602978: new; the destructor record of g_bmpSpectatorsBg */
+/* s2_proto 0x60299c: new; g_bmpSpectatorsBg's table */
+/* s2_proto 0x602a10: new; the destructor record of g_arrSpectators */
+/* s2_proto 0x602ec0: new; the destructor record of g_bmpPopupBackground */
+/* s2_proto 0x602ed0: new; g_bmpPopupBackground */
+/* s2_proto 0x602edc: new; g_bmpPopupBackground's table */
+/* s2_proto 0x602f50: new; g_bmpPopupBackground's table of UIVarMixin */
+/* s2_proto 0x602f54: new; g_bmpPopupBackground's m_uivar */
+/* s2_proto 0x602f70: new; the destructor record of g_bmpPopupFrame */
+/* s2_proto 0x602f8c: new; g_bmpPopupFrame's table */
+/* s2_proto 0x603000: new; g_bmpPopupFrame's table of UIVarMixin */
+/* s2_proto 0x603004: new; g_bmpPopupFrame's m_uivar */
+/* s2_proto 0x603020: new; the destructor record of g_bmpTeamDivider */
+/* s2_proto 0x603030: new; g_bmpTeamDivider: a CScoreBmp drawn after the box's nine pieces and never loaded; the map pairs 0x603220, a string, with it */
+/* s2_proto 0x60303c: new; g_bmpTeamDivider's table */
+/* s2_proto 0x6030b0: new; the destructor record of g_strLobbyName */
+/* s2_proto 0x603108: new; g_strLobbyName's m_color.x */
+/* s2_proto 0x60310c: new; g_strLobbyName's m_color.y */
+/* s2_proto 0x603110: new; g_strLobbyName's m_color.z */
+/* s2_proto 0x603114: new; g_strLobbyName's m_color.w */
+/* s2_proto 0x603158: new; the destructor record of g_strGameName */
+/* s2_proto 0x6031b8: new; g_strGameName's m_color.x */
+/* s2_proto 0x6031bc: new; g_strGameName's m_color.y */
+/* s2_proto 0x6031c0: new; g_strGameName's m_color.z */
+/* s2_proto 0x6031c4: new; g_strGameName's m_color.w */
+/* s2_proto 0x603208: new; the destructor record of g_strGameType */
+/* s2_proto 0x6032b8: new; the destructor record of g_oSeals2Ds */
+/* s2_proto 0x604d60: new; the destructor record of g_oTerrs2Ds */
+/* s2_proto 0x606800: new; the destructor record of g_strOpeningSound */
+/* s2_proto 0x606810: new; g_strOpeningSound */
+/* s2_proto 0x606811: new; g_strOpeningSound's letters in place */
+/* s2_proto 0x606818: new; g_strOpeningSound's data */
+/* s2_proto 0x606820: new; the destructor record of g_strClosingSound */
+/* s2_proto 0x606830: new; g_strClosingSound */
+/* s2_proto 0x606831: new; g_strClosingSound's letters in place */
+/* s2_proto 0x606838: new; g_strClosingSound's data */
+/* s2_proto 0x606840: new; the destructor record of g_strPromptText */
+/* s2_proto 0x606850: new; g_strPromptText */
+/* s2_proto 0x606851: new; g_strPromptText's letters in place */
+/* s2_proto 0x606858: new; g_strPromptText's data */
+/* s2_proto 0x606860: new; the destructor record of g_vecOpenPopupTexts */
+/* s2_proto 0x606870: new; g_vecOpenPopupTexts */
+/* s2_proto 0x606874: new; g_vecOpenPopupTexts's size */
+/* s2_proto 0x606878: new; g_vecOpenPopupTexts's data */
+/* s2_proto 0x606880: new; the destructor record of g_vecActionIconPopups */
+/* s2_proto 0x606890: new; g_vecActionIconPopups */
+/* s2_proto 0x606894: new; g_vecActionIconPopups's size */
+/* s2_proto 0x606898: new; g_vecActionIconPopups's data */
+/* s2_proto 0x6068a0: new; the destructor record of g_vecAnimCmdPopups */
+/* s2_proto 0x6068b0: new; g_vecAnimCmdPopups */
+/* s2_proto 0x6068b4: new; g_vecAnimCmdPopups's size */
+/* s2_proto 0x6068b8: new; g_vecAnimCmdPopups's data */
+/* s2_proto 0x6068c0: new; the destructor record of g_vecObjectivePopups */
+/* s2_proto 0x6068d0: new; g_vecObjectivePopups */
+/* s2_proto 0x6068d4: new; g_vecObjectivePopups's size */
+/* s2_proto 0x6068d8: new; g_vecObjectivePopups's data */
+/* s2_proto 0x6068e0: new; the destructor record of g_vecObjUnderRetPopups */
+/* s2_proto 0x6068f0: new; g_vecObjUnderRetPopups */
+/* s2_proto 0x6068f4: new; g_vecObjUnderRetPopups's size */
+/* s2_proto 0x6068f8: new; g_vecObjUnderRetPopups's data */
+/* s2_proto 0x60695c: new; g_clrTitle's y */
+/* s2_proto 0x606960: new; g_clrTitle's z */
+/* 0x47b5a8 (release): pooled: 74, not paired in the data map, but the same: 0x545c58 (s2) */
+/* 0x47ec10 (release): c_fBoxBottomY, not paired in the data map, but the same object: 0x559fb4 (s2) */
+/* s2_proto: removed; 0x47ed10: the string "%d" */
+/* 0x47ed18 (release), gone in SOCOM 2: the string "KILLS" */
+/* s2_proto: removed; 0x47ed20: the string "DEATHS" */
+/* s2_proto: removed; 0x47ed28: the string "SEALs" */
+/* s2_proto: removed; 0x47ed30: the string "TERRORISTS" */
+/* 0x47ed40 (release), gone in SOCOM 2: the string "TopMargin" */
+/* 0x47ed50 (release), gone in SOCOM 2: the string "LeftMargin" */
+/* 0x47ed60 (release), gone in SOCOM 2: the string "BottomMargin" */
+/* 0x47ed70 (release), gone in SOCOM 2: the string "PromptText" */
+/* 0x47ed80 (release), gone in SOCOM 2: the string "BackgroundOpacity" */
+/* 0x47ed98 (release), gone in SOCOM 2: the string "ForceOpenTime" */
+/* 0x47eda8 (release), gone in SOCOM 2: the string "OpeningSound" */
+/* 0x47edb8 (release), gone in SOCOM 2: the string "ClosingSound" */
+/* 0x47edc8 (release), gone in SOCOM 2: the string "Trigger" */
+/* 0x47edd0 (release), gone in SOCOM 2: the string "Type" */
+/* 0x47ede0 (release), gone in SOCOM 2: the string "ActionIcon1stTime" */
+/* 0x47edf8 (release), gone in SOCOM 2: the string "Icons" */
+/* 0x47ee00 (release), gone in SOCOM 2: the string "Mission" */
+/* 0x47ee08 (release), gone in SOCOM 2: the string "AnimCmd" */
+/* 0x47ee10 (release), gone in SOCOM 2: the string "Name" */
+/* 0x47ee20 (release), gone in SOCOM 2: the string "ObjUnderRet1stTime" */
+/* 0x47ee38 (release), gone in SOCOM 2: the string "ObjName" */
+/* 0x47ee40 (release), gone in SOCOM 2: the string "HudObjective" */
+/* 0x47ee50 (release), gone in SOCOM 2: the string "Valve" */
+/* 0x47ee58 (release), gone in SOCOM 2: the string "WindowPos" */
+/* 0x47ee68 (release), gone in SOCOM 2: the string "WindowSize" */
+/* 0x47ee78 (release), gone in SOCOM 2: the string "TextSize" */
+/* 0x47ee88 (release), gone in SOCOM 2: the string "LineInterval" */
+/* 0x47ee98 (release), gone in SOCOM 2: the string "TextLines" */
+/* 0x47ef10 (release), gone in SOCOM 2: the string "Memory allocation failure" */
+/* 0x48d11c (release): g_fPopupLeftMargin, not paired in the data map, but the same object: 0x558d90 (s2) */
+/* 0x48d120 (release): g_fPopupTopMargin, not paired in the data map, but the same object: 0x558d94 (s2) */
+/* 0x48d124 (release): g_fPopupBackgroundOpacity, not paired in the data map, but the same object: 0x558d98 (s2) */
+/* 0x48d128 (release), gone in SOCOM 2: the empty text of a string without letters: the library is another one */
+/* 0x48eb7c (release): g_strClosingSound, not paired in the data map, but the same object: 0x606830 (s2) */
+/* 0x48eb80 (release): g_strPromptText, not paired in the data map, but the same object: 0x606850 (s2) */
+/* s2_proto: removed; 0x58b0d8: the destructor record of MultiplayerMsgStrings, not paired in the data map, but the same object: 0x602130 (s2) */
+/* s2_proto: removed; 0x58b110: the destructor record of g_bmpUlCorner, not paired in the data map, but the same object: 0x602160 (s2) */
+/* 0x58b630 (release): g_bmpPopupBackground, not paired in the data map, but the same object: 0x602ed0 (s2) */
+/* 0x58b645 (release): g_bmpPopupBackground's flags, not paired in the data map: 0x602ee4 (s2) */
+/* s2_proto: removed; 0x58b6d0: the destructor record of g_bmpTeamDivider, not paired in the data map, but the same object: 0x603020 (s2) */
+/* s2_proto: removed; 0x58b760: the destructor record of g_oSeals2Ds, not paired in the data map, but the same object: 0x6032b8 (s2) */
+/* s2_proto: removed; 0x58c740: the destructor record of g_oTerrs2Ds, not paired in the data map, but the same object: 0x604d60 (s2) */
+/* 0x58d720 (release): the destructor record of g_strOpeningSound, not paired in the data map, but the same object: 0x606800 (s2) */
+/* 0x58d730 (release): the destructor record of g_strClosingSound, not paired in the data map, but the same object: 0x606820 (s2) */
+/* 0x58d740 (release): the destructor record of g_strPromptText, not paired in the data map, but the same object: 0x606840 (s2) */
+/* 0x58d750 (release): the destructor record of g_vecOpenPopupTexts, not paired in the data map, but the same object: 0x606860 (s2) */
+/* 0x58d760 (release): g_vecOpenPopupTexts, not paired in the data map, but the same object: 0x606870 (s2) */
+/* 0x58d764 (release): g_vecOpenPopupTexts's size, not paired in the data map, but the same object: 0x606874 (s2) */
+/* 0x58d768 (release): g_vecOpenPopupTexts's data, not paired in the data map, but the same object: 0x606878 (s2) */
+/* 0x58d770 (release): the destructor record of g_vecActionIconPopups, not paired in the data map, but the same object: 0x606880 (s2) */
+/* 0x58d780 (release): g_vecActionIconPopups, not paired in the data map, but the same object: 0x606890 (s2) */
+/* 0x58d784 (release): g_vecActionIconPopups's size, not paired in the data map, but the same object: 0x606894 (s2) */
+/* 0x58d788 (release): g_vecActionIconPopups's data, not paired in the data map, but the same object: 0x606898 (s2) */
+/* 0x58d790 (release): the destructor record of g_vecAnimCmdPopups, not paired in the data map, but the same object: 0x6068a0 (s2) */
+/* 0x58d7a0 (release): g_vecAnimCmdPopups, not paired in the data map, but the same object: 0x6068b0 (s2) */
+/* 0x58d7a4 (release): g_vecAnimCmdPopups's size, not paired in the data map, but the same object: 0x6068b4 (s2) */
+/* 0x58d7a8 (release): g_vecAnimCmdPopups's data, not paired in the data map, but the same object: 0x6068b8 (s2) */
+/* 0x58d7b0 (release): the destructor record of g_vecObjectivePopups, not paired in the data map, but the same object: 0x6068c0 (s2) */
+/* 0x58d7c0 (release): g_vecObjectivePopups, not paired in the data map, but the same object: 0x6068d0 (s2) */
+/* 0x58d7c4 (release): g_vecObjectivePopups's size, not paired in the data map, but the same object: 0x6068d4 (s2) */
+/* 0x58d7c8 (release): g_vecObjectivePopups's data, not paired in the data map, but the same object: 0x6068d8 (s2) */
+/* 0x58d7d0 (release): the destructor record of g_vecObjUnderRetPopups, not paired in the data map, but the same object: 0x6068e0 (s2) */
+/* 0x58d7e0 (release): g_vecObjUnderRetPopups, not paired in the data map, but the same object: 0x6068f0 (s2) */
+/* 0x58d7e4 (release): g_vecObjUnderRetPopups's size, not paired in the data map, but the same object: 0x6068f4 (s2) */
+/* 0x58d7e8 (release): g_vecObjUnderRetPopups's data, not paired in the data map, but the same object: 0x6068f8 (s2) */
+/* s2_proto: removed; 0x47ed10, and the rows of this file that have no symbol or whose fence has another mark (each said in its own line): 0x47b5a8, 0x47ec10, 0x47ed18, 0x47ed40, 0x47ed50, 0x47ed60, 0x47ed70, 0x47ed80, 0x47ed98, 0x47eda8, 0x47edb8, 0x47edc8, 0x47edd0, 0x47ede0, 0x47edf8, 0x47ee00, 0x47ee08, 0x47ee10, 0x47ee20, 0x47ee38, 0x47ee40, 0x47ee50, 0x47ee58, 0x47ee68, 0x47ee78, 0x47ee88, 0x47ee98, 0x47ef10, 0x48d11c, 0x48d120, 0x48d124, 0x48d128, 0x48eb7c, 0x48eb80, 0x58b630, 0x58b645, 0x58d720, 0x58d730, 0x58d740, 0x58d750, 0x58d760, 0x58d764, 0x58d768, 0x58d770, 0x58d780, 0x58d784, 0x58d788, 0x58d790, 0x58d7a0, 0x58d7a4, 0x58d7a8, 0x58d7b0, 0x58d7c0, 0x58d7c4, 0x58d7c8, 0x58d7d0, 0x58d7e0, 0x58d7e4, 0x58d7e8 */

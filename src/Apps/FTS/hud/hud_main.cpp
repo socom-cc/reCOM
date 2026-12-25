@@ -150,7 +150,7 @@ static bool g_bLoadRangeText = true;
  * port: SOCOM 1's data has no library for that buffer: its textures are HUDSET1's and HUDSETSMALL's, and HUDSET1's
  * are overwritten while phase 1 is drawn. Without such a library the element goes where the release has it: phase
  * 0, or -1 (by its textures) */
-static int hud_middle_phase(int release_phase)
+int hud_middle_phase(int release_phase)
 {
 #ifdef SOCOM_PORT
 	return zdb::CAssetMgr::m_assets.FindLib(zdb::HUDSET2) != NULL ? 1 : release_phase;
@@ -255,7 +255,7 @@ void CHUD::HudText_to_upper(char *text)
 
 /* @socom-skeleton stub ReleaseHUD__4CHUDFPP4CHUD */
 /* release 0x3dbf20: deviating; source unchanged; m_newmap and the message queues moved */
-/* s2_proto 0x4bf810: deviating; the lens flares released (interim); the map only when there is one */
+/* s2_proto 0x4bf810: deviating; the lens flares released; the map only when there is one */
 unsigned char CHUD::ReleaseHUD(CHUD **hudp)
 {
 	/* 0x3bc010 (CCoreState::auxUnload): the mission's three message queues are emptied, the
@@ -273,7 +273,7 @@ unsigned char CHUD::ReleaseHUD(CHUD **hudp)
 	theMission.m_messenger.Clear_Messages();
 	theMission.m_ammoMessenger.Clear_Messages();
 	theMission.m_Subtitles.Clear_Messages();
-	/* interim (part 4): SOCOM 2 releases m_lensflares here (CLensFlareManager::Release) */
+	hud->m_lensflares.Release(); /* SOCOM 2: 0x4bf87c (s2) */
 	hud->reticuletexture = NULL;
 	hud->m_curweapon = 0;
 	hud->m_curseal = 0;
@@ -386,14 +386,15 @@ void CHUD::ReInit_Uninit()
 	m_pausetest.ClosePauseMenu();
 	m_pausetest.Clear();
 	m_poseBitmap.Clear();
-	theOrdersMenu.Disable(false); /* SOCOM 2: 0x4be8d8 (s2) */
-	theOrdersMenu.m_shutdown = true; /* 0x4be8f8 (s2) */
 	m_FlashFXVector.Reset();
 	m_teamMateNames.UnInit();
-	/* interim (part 4): m_infobox.ReInit_Uninit(), m_spectatorinfo.ReInit_Uninit() */
+	m_infobox.ReInit_Uninit();
+	m_spectatorinfo.ReInit_Uninit();
 	CZPlayerMapItem::MissionEndCleanup();
 	hudTurnOffScorePopup();
-	/* interim (part 4): m_lensflares.ReInit_Uninit() */
+	theOrdersMenu.Disable(false); /* SOCOM 2: 0x4be8d8 (s2) */
+	theOrdersMenu.m_shutdown = true; /* 0x4be8f8 (s2) */
+	m_lensflares.ReInit_Uninit(); /* 0x4be8f4 (s2) */
 	theOrdersMenu.ReInit_Uninit(); /* 0x4be900 (s2) */
 }
 
@@ -425,17 +426,17 @@ void CHUD::ReInit_Init()
 	else
 		m_teamnames.Off();
 
-	m_pausetest.Init(); /* interim (part 4): ReInit() in SOCOM 2, whose Init loads the pictures too */
+	m_pausetest.ReInit();
 	m_poseBitmap.Init(zdb::CWorld::m_world); /* interim (part 2): ReInit() */
-	/* interim (part 4): m_infobox.ReInit_Init(), m_spectatorinfo.ReInit_Init() */
+	m_infobox.ReInit_Init();
+	m_spectatorinfo.ReInit_Init();
 
 	if (theNetwork.m_bNetwork)
 	{
-		m_teamMateNames.Init(m_myfont); /* interim (part 4): ReInit() */
+		m_teamMateNames.ReInit();
 	}
 	else
 	{
-		m_teamMateNames.Off(); /* interim (part 4): SOCOM 2 leaves them on */
 		m_infobox.Off();
 		m_spectatorinfo.Off();
 		m_newmap->InitMap(zdb::CWorld::m_world);
@@ -474,7 +475,8 @@ void CHUD::ReInit_Init()
 	/* interim: m_bitmapReticule.ReInit_Init(), m_ammodisplay.ReInit() (part 2) */
 	ResetZoom(); /* SOCOM 2: 0x4be630 (s2); after the map's ReInit, whose ResumeLensEffects has no suspend before it */
 	theOrdersMenu.ReInit_Init(); /* SOCOM 2: 0x4be63c (s2) */
-	/* interim: m_weaponsel.ResetSelectedIcon() (part 2), m_lensflares.ReInit_Init() (part 4) */
+	/* interim: m_weaponsel.ResetSelectedIcon() (part 2) */
+	m_lensflares.ReInit_Init(); /* 0x4be654 (s2) */
 }
 
 /* port: file-local helper, not an ELF function - Init (0x3bae94) and Tick (0x3b9c7c) both print
@@ -501,7 +503,7 @@ void CHUD::Init(zdb::CWorld* world)
 	/* 0x3ba0b0: the HUD font and elements, each added to a draw phase (-1: by its
 	 * textures' render phase, strings to HUDSETSMALL), then the zoomed-out layout */
 	/* SOCOM 2: a fixed text colour (the release took the world's text specs) */
-	/* interim (part 4): m_lensflares.Init() first in SOCOM 2; m_LensFlareFade.Init() below stands for it */
+	m_lensflares.Init(); /* SOCOM 2: 0x4bd404 (s2), first */
 	m_hud_textcolor.x = 128.0f;
 	m_hud_textcolor.y = 128.0f;
 	m_hud_textcolor.z = 128.0f;
@@ -528,7 +530,7 @@ void CHUD::Init(zdb::CWorld* world)
 	m_weaponbotx = m_weapontopx + 173.0f;
 	m_weaponboty = 438.0f;
 
-	/* interim (part 4): SOCOM 2 makes the team-mate names here, always; they add themselves to phase 1. Below: only in a network game */
+	m_teamMateNames.Init(m_myfont); /* SOCOM 2: here, in every game; it adds itself */
 
 	m_bitmapReticule.m_parent = this;
 	m_bitmapReticule.Init(world, m_myfont);
@@ -676,10 +678,6 @@ void CHUD::Init(zdb::CWorld* world)
 
 	m_actionbitmap.Init(this, m_myfont);
 	Add2D(&m_actionbitmap, -1, true);
-	m_static_radio_bitmap.Init(this); /* interim (part 4): in m_infobox; and the next three */
-	m_dynamic_radio_bitmap.Init(this);
-	Add2D(&m_static_radio_bitmap, -1, true);
-	Add2D(&m_dynamic_radio_bitmap, -1, true);
 
 	theMission.m_messenger.Init(m_myfont, theMission.m_messagesRdr);
 	theMission.m_ammoMessenger.Init(m_myfont, theMission.m_smallmessagesRdr);
@@ -733,7 +731,8 @@ void CHUD::Init(zdb::CWorld* world)
 
 	m_bmpFade.FadeIn(0.5f);
 	Add2D(&m_bmpFade, -1, true);
-	/* interim (part 4): m_infobox.Init(m_myfont), m_spectatorinfo.Init(m_myfont) */
+	m_infobox.Init(m_myfont);
+	m_spectatorinfo.Init(m_myfont);
 
 	if (!theNetwork.m_bNetwork)
 	{
@@ -741,17 +740,9 @@ void CHUD::Init(zdb::CWorld* world)
 		m_spectatorinfo.Off();
 	}
 
-	/* interim (part 4): the release's place of the team-mate names */
-	if (!theNetwork.m_bNetwork)
-		m_teamMateNames.Off();
-	else
-		m_teamMateNames.Init(m_myfont);
-
-	Add2D(&m_teamMateNames, -1, true);
 	hudTurnOffScorePopup(); /* release: new (0x3dae64 (release)) */
 	Add2D(hudGetScorePopupPtr(), hud_middle_phase(0), true);
 	hudResetHelpPopups(); /* release: new (0x4211b0 (release), hud_scorepopup.cpp) */
-	m_LensFlareFade.Init(); /* interim (part 4) */
 	ZoomOut();
 	g_fElemsFadeInTime = 0.0f;
 	/* interim (part 2): m_ammodisplay.Init(m_myfont) */
@@ -1093,7 +1084,7 @@ void CHUD::Tick(float dT)
 	{
 		if (theNetwork.m_bNetwork)
 		{
-			if (CZPersonaState::IsSpectator())
+			if (CZPersonaState::IsSpectator(seal)) /* 0x4bb6a0 (s2): the camera's seal, not this player */
 				UpdateSpectatorText(menustate);
 			else if (seal != player)
 				UpdateGhostTeammatesText(menustate);
@@ -1214,8 +1205,6 @@ void CHUD::Tick(float dT)
 	m_mapcompass.Tick(dT);
 	m_poseBitmap.Tick(dT);
 	m_actionbitmap.HudTick(menustate);
-	m_static_radio_bitmap.HudTick(menustate); /* interim (part 4): m_infobox.Tick */
-	m_dynamic_radio_bitmap.HudTick(menustate); /* interim (part 4): m_infobox.Tick */
 
 	if (pad != NULL)
 		m_pausetest.HudTick(pad, dT);
@@ -1272,9 +1261,7 @@ void CHUD::Tick(float dT)
 	wasalive = seal->m_isAlive;
 	m_teamMateNames.xMargin = m_letterbox.m_curpos;
 
-	/* interim (part 4): SOCOM 2 ticks the names without a network too */
-	if (theNetwork.m_bNetwork)
-		m_teamMateNames.Tick(dT);
+	m_teamMateNames.Tick(dT);
 
 	if (theNetwork.m_bNetwork)
 	{
@@ -1333,8 +1320,8 @@ void CHUD::Tick(float dT)
 	}
 
 	/* ELF: the pad pointer as the reference, NULL included (read only in a network game); the
-	   release passes dT too (0x3d9db4 (release)); interim (part 4): SOCOM 2 the pad, the menu state and dT (0x4bc200 (s2)) */
-	hudTickScorePopup(*pad, dT);
+	   release passes dT too (0x3d9db4 (release)); SOCOM 2 the menu state too */
+	hudTickScorePopup(*pad, menustate, dT);
 
 	/* SOCOM 2: new; what is typed on a USB keyboard goes into the message line. Not in a LAN game */
 	if (theNetwork.m_bNetwork && !ComeFromLan())
@@ -1374,26 +1361,26 @@ void CHUD::Flash(float brightness, const CPnt3D &color, float fadeout, float dur
 
 /* @socom-skeleton stub PreDITick__4CHUDFf */
 /* release 0x3d8a40: deviating; source unchanged; m_LensFlareFade moved */
-/* s2_proto 0x4bb260: deviating; the lens flares' (interim: still the release's one) */
+/* s2_proto 0x4bb260: deviating; the lens flares' (m_lensflares) */
 void CHUD::PreDITick(float dT)
 {
-	/* 0x3b9370: tail call. interim (part 4): m_lensflares.PreDITick(dT) in SOCOM 2 */
-	m_LensFlareFade.PreDITick(dT);
+	/* 0x3b9370: tail call */
+	m_lensflares.PreDITick(dT);
 }
 
 /* @socom-skeleton stub PostDITick__4CHUDFf */
 /* release 0x3d8a20: deviating; source unchanged; m_LensFlareFade moved, its Tick one slot further */
-/* s2_proto 0x4bb240: deviating; does nothing any more (interim: still the release's lens flare) */
+/* s2_proto 0x4bb240: deviating; the lens flares' (m_lensflares), through their table */
 void CHUD::PostDITick(float dT)
 {
-	/* 0x3b9350: virtual tail call (vptr +12, slot 7 = CLensFlareSaturate::Tick).
-	 * interim (part 4): empty in SOCOM 2 (0x4bb240 (s2) returns at once) */
-	m_LensFlareFade.Tick(dT);
+	/* 0x3b9350: virtual tail call (vptr +12, slot 7 = CLensFlareSaturate::Tick; SOCOM 2: the first slot,
+	 * CLensFlareManager::Tick) */
+	m_lensflares.Tick(dT);
 }
 
 /* @socom-skeleton body On__4CHUDFv */
 /* release 0x3d87b0: deviating; the clock's new background (m_timerbackground) on with the clock; members moved, slots one further */
-/* s2_proto 0x4baf10: deviating; without a network the clock only while time runs; a spectator gets no action icons, reticule, stance, weapon menu, zoom, range or ammunition; the message line, the info boxes and the compass on too; the ammo display and the team-mate names are interim */
+/* s2_proto 0x4baf10: deviating; without a network the clock only while time runs; a spectator gets no action icons, reticule, stance, weapon menu, zoom, range or ammunition; the message line, the info boxes and the compass on too; the ammo display is interim */
 void CHUD::On()
 {
 	/* 0x3b90f0: every element on, then the zoom layout and the full-screen map again */
@@ -1412,8 +1399,6 @@ void CHUD::On()
 	if (!theNetwork.m_bNetwork || !CZPersonaState::IsSpectator())
 	{
 		m_actionbitmap.On();
-		m_static_radio_bitmap.On(); /* interim (part 4) */
-		m_dynamic_radio_bitmap.On(); /* interim (part 4) */
 		m_bitmapReticule.On();
 		m_poseBitmap.On();
 		m_ingameweaponsel.On();
@@ -1447,8 +1432,7 @@ void CHUD::On()
 	if (m_newmap != NULL && m_newmap->m_isFullScreen)
 		SwitchToFullScreenMap();
 
-	if (theNetwork.m_bNetwork) /* interim (part 4): SOCOM 2 always */
-		m_teamMateNames.On();
+	m_teamMateNames.On();
 
 	if (theNetwork.m_bNetwork)
 	{
@@ -1473,8 +1457,6 @@ void CHUD::Off()
 	}
 
 	m_actionbitmap.Off();
-	m_static_radio_bitmap.Off(); /* interim (part 4) */
-	m_dynamic_radio_bitmap.Off(); /* interim (part 4) */
 	m_teamnames.Off();
 	m_bitmapReticule.Off();
 	m_poseBitmap.Off();
@@ -1597,8 +1579,6 @@ void CHUD::ZoomOut()
 	m_poseBitmap.On();
 	UpdateZoomText(); /* release: the new function (0x3d84b0 (release)) */
 	m_actionbitmap.On();
-	m_static_radio_bitmap.On(); /* interim (part 4) */
-	m_dynamic_radio_bitmap.On(); /* interim (part 4) */
 
 	if (theNetwork.m_bNetwork)
 	{
@@ -1671,8 +1651,6 @@ void CHUD::ZoomIn()
 
 	UpdateZoomText();
 	m_actionbitmap.Off();
-	m_static_radio_bitmap.Off(); /* interim (part 4) */
-	m_dynamic_radio_bitmap.Off(); /* interim (part 4) */
 
 	/* SOCOM 2: the team-mate names stay on */
 	if (theNetwork.m_bNetwork)
@@ -1709,8 +1687,6 @@ void CHUD::SwitchToFullScreenMap()
 	theMission.m_Subtitles.Off();
 	theMission.m_msg_editor.Off();
 	m_actionbitmap.Off();
-	m_static_radio_bitmap.Off(); /* interim (part 4) */
-	m_dynamic_radio_bitmap.Off(); /* interim (part 4) */
 
 	if (theNetwork.m_bNetwork)
 	{
@@ -2110,7 +2086,7 @@ void C2DString::FormatTextInt(char* buffer, int size, int id, int value)
 /* s2_proto 0x4c0010: new; CMPInfoBox::~CMPInfoBox, as the one before */
 /* 0x4c04c0 (s2): compiler only; written out by the compiler from the class in hud.h, whose members moved and whose C2D tables are new (~PoseBitmap) */
 /* 0x5509c0 (s2): the C++ stream objects are gone; the text colour starts as 120, 60, 95, 80 */
-/* 0x3dc5a0 (release, gone): ~CLensFlareSaturate: the class is gone, m_lensflares (CLensFlareManager) does its work. interim (part 4): still a member of ours */
+/* 0x3dc5a0 (release, gone): ~CLensFlareSaturate: the class is gone, m_lensflares (CLensFlareManager) does its work */
 /* s2_proto 0x50cba4: deviating; compiler only; threadsafeSema, the C++ library's semaphore for the texts */
 /* s2_proto 0x513100: new; the string "uninit" */
 /* s2_proto 0x545ce0: new; an empty string */
@@ -2155,7 +2131,7 @@ void C2DString::FormatTextInt(char* buffer, int size, int id, int value)
 /* s2_proto 0x556fd0: deviating; the table of CWeaponSel; the class's own functions stand at other addresses and C2D's table has new slots */
 /* s2_proto 0x557040: deviating; the table of CTeamNames; the class's own functions stand at other addresses and C2D's table has new slots */
 /* s2_proto 0x5570b0: deviating; the table of PoseBitmap; the class's own functions stand at other addresses and C2D's table has new slots */
-/* s2_proto 0x557190: new; the table of CMPTeammateNames (interim (part 4): ours is CTeamMateNames) */
+/* s2_proto 0x557190: new; the table of CMPTeammateNames, CTeamMateNames' in the release */
 /* s2_proto 0x557500: new; the table of CMPInfoBox */
 /* s2_proto 0x557570: new; the table of CWhosTalking */
 /* s2_proto 0x5575e0: deviating; the table of CZDynamicRadioBitmap; the class's own functions stand at other addresses and C2D's table has new slots */
@@ -2188,8 +2164,8 @@ void C2DString::FormatTextInt(char* buffer, int size, int id, int value)
 /* s2_proto: removed; 0x47b810: the string "Use the directional buttons to cycle through teammates" */
 /* s2_proto: removed; 0x47b850: the string "Press the R2 button to select weapons for the next round" */
 /* s2_proto: removed; 0x47b890: the string "00" */
-/* s2_proto: removed; 0x48bf00: the table of CLensFlareSaturate; interim (part 4): the class still stands in ours */
-/* s2_proto: removed; 0x48c310: the table of CTeamMateNames, CMPTeammateNames in SOCOM 2; interim (part 4) */
+/* s2_proto: removed; 0x48bf00: the table of CLensFlareSaturate; the class is gone */
+/* s2_proto: removed; 0x48c310: the table of CTeamMateNames, CMPTeammateNames in SOCOM 2 (0x557190 (s2)) */
 /* s2_proto: removed; 0x48e8fc: guard of wasalive */
 /* 0x48e90c (release, gone): guard of UpdateClockText's last second */
 /* s2_proto: removed; 0x577f40: the end-of-program record of MultiplayerMsgStrings; not paired in the data map, but the same object: 0x5fcfe0 (s2) */

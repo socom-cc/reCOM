@@ -894,36 +894,55 @@ void CZActionBitmap::HudTick(MENU_STATE state)
 		owner->m_action_selection_mask = 0;
 }
 
+/* SOCOM 2: the places are constants of hud_mpinfobox.cpp, where the four functions of the radio icons stand too */
+extern f32 g_fStaticRadioX;
+extern f32 g_fStaticRadioY;
+extern f32 g_fRadioWidth;
+extern f32 g_fRadioHeight;
+extern f32 g_fDynamicRadioX;
+extern f32 g_fDynamicRadioY;
+
 /* @socom-skeleton stub Init__19CZStaticRadioBitmapFP4CHUD */
 /* release 0x3f62a0: deviating; source unchanged; SetTrans one slot further */
-void CZStaticRadioBitmap::Init(CHUD *parent)
+/* s2_proto 0x4f71d0: deviating; now in hud_mpinfobox.cpp; grey 128; an icon for the spectators' channel, else the team's; becomes a child of the parent */
+void CZStaticRadioBitmap::Init(C2D *parent)
 {
-	/* 0x3d5770: off and clear, fading in up to 64 by 2 a tick, in the HUD colour; the
-	 * radio channel icons */
-	Off();
-	SetTrans(0.0f);
-	m_fade_limit = 64.0f;
-	m_fade_dx = 2.0f;
-	m_fade_enable = true;
-	SetColor(color_base.x, color_base.y, color_base.z);
+	/* 0x3d5770: off and clear, fading in up to 64 by 2 a tick; the radio channel icons */
+	ReInit();
 	m_pRadioOffTexture = zdb::CAssetMgr::m_assets.GetTexHandle("action_no_talk2.tif");
 	m_pRadioChannelTeamTexture = zdb::CAssetMgr::m_assets.GetTexHandle("action_tune_team.tif");
 	m_pRadioChannelOffenseTexture = zdb::CAssetMgr::m_assets.GetTexHandle("action_tune_offense.tif");
 	m_pRadioChannelDefenseTexture = zdb::CAssetMgr::m_assets.GetTexHandle("action_tune_defense.tif");
 	m_pRadioChannelDeadTexture = zdb::CAssetMgr::m_assets.GetTexHandle("action_dead_zone.tif");
-	m_pParent = parent;
+	m_pRadioChannelSpectatorTexture = zdb::CAssetMgr::m_assets.GetTexHandle("action_tune_spectators.tif");
+
+	if (m_pRadioChannelSpectatorTexture == NULL)
+		m_pRadioChannelSpectatorTexture = m_pRadioChannelTeamTexture;
+
+	if (parent != NULL)
+		parent->push_back(this);
+}
+
+void CZStaticRadioBitmap::ReInit()
+{
+	Off();
+	SetColor(128.0f, 128.0f, 128.0f);
+	SetTrans(0.0f);
+	m_fade_limit = 64.0f;
+	m_fade_dx = 2.0f;
+	m_fade_enable = true;
 }
 
 /* @socom-skeleton stub HudTick__19CZStaticRadioBitmapF10MENU_STATE */
 /* release 0x3f6110: deviating; the channel masked with 7: channel 5 shows the radio-off icon, 3 the dead-zone icon (was the unreachable 4); theVoice's members further on (zNetwork) */
-void CZStaticRadioBitmap::HudTick(MENU_STATE)
+/* s2_proto 0x4f7060: deviating; now in hud_mpinfobox.cpp and C2D's Tick(float) (0x557688 (s2)); whatever the HUD and the map show (CMPInfoBox is switched instead); channel 10, the spectators'; the place by constants (was the net game's) */
+void CZStaticRadioBitmap::Tick(float)
 {
-	/* 0x3d55f0: network games only (with the HUD on and the compass map) */
-	if (!theNetwork.m_bNetwork || !theHUD->IsOn() || (theHUD->m_newmap != NULL && theHUD->m_newmap->m_isFullScreen))
+	if (!theNetwork.m_bNetwork)
 		return;
 
 	/* 0x3d5644 (multiplayer, untested): the voice channel's icon (radio off, team, defense,
-	 * offense, dead zone) 32 x 32 at the net game's static radio location, fading in; off
+	 * offense, dead zone, spectators) 32 x 32, fading in; off
 	 * without a net game or an icon. The prototype masked the channel with 3 and compared it
 	 * with 4, so its dead-zone icon was never chosen; the release masks with 7 (0x3f6180
 	 * (release)). */
@@ -949,11 +968,11 @@ void CZStaticRadioBitmap::HudTick(MENU_STATE)
 			texture = m_pRadioChannelOffenseTexture;
 		else if (channel == 3) /* release: 3 (was 4) */
 			texture = m_pRadioChannelDeadTexture;
+		else if (channel == 10) /* SOCOM 2 */
+			texture = m_pRadioChannelSpectatorTexture;
 	}
 
-	CZNetGame *game = theMission.m_pNetGame;
-
-	if (game == NULL || texture == NULL)
+	if (theMission.m_pNetGame == NULL || texture == NULL)
 	{
 		Off();
 		return;
@@ -963,9 +982,7 @@ void CZStaticRadioBitmap::HudTick(MENU_STATE)
 
 	if (texture != m_pTexHandle)
 	{
-		f32 x = game->m_static_radio_loc.x;
-		f32 y = game->m_static_radio_loc.y;
-		Load(x, y, 32.0f + x, 32.0f + y, texture);
+		Load(g_fStaticRadioX, g_fStaticRadioY, g_fStaticRadioX + g_fRadioWidth, g_fStaticRadioY + g_fRadioHeight, texture);
 		On();
 	}
 	else if (!IsOn())
@@ -976,34 +993,43 @@ void CZStaticRadioBitmap::HudTick(MENU_STATE)
 
 /* @socom-skeleton stub Init__20CZDynamicRadioBitmapFP4CHUD */
 /* release 0x3f6050: deviating; source unchanged; SetTrans one slot further */
-void CZDynamicRadioBitmap::Init(CHUD *parent)
+/* s2_proto 0x4f6bf0: deviating; now in hud_mpinfobox.cpp, in line in CWhosTalking::Init, which is what stands at the address; grey 128; becomes a child of the parent */
+void CZDynamicRadioBitmap::Init(C2D *parent)
 {
 	/* 0x3d5530 */
+	ReInit();
+	m_pRadioChannelInUseTexture = zdb::CAssetMgr::m_assets.GetTexHandle("action_channel_busy.tif");
+	m_pRadioChannelCanTalkTexture = zdb::CAssetMgr::m_assets.GetTexHandle("action_ok_talk2.tif");
+
+	if (parent != NULL)
+		parent->push_back(this);
+}
+
+void CZDynamicRadioBitmap::ReInit()
+{
 	Off();
+	SetColor(128.0f, 128.0f, 128.0f);
 	SetTrans(0.0f);
 	m_fade_limit = 64.0f;
 	m_fade_dx = 2.0f;
 	m_fade_enable = true;
-	SetColor(color_base.x, color_base.y, color_base.z);
-	m_pRadioChannelInUseTexture = zdb::CAssetMgr::m_assets.GetTexHandle("action_channel_busy.tif");
-	m_pRadioChannelCanTalkTexture = zdb::CAssetMgr::m_assets.GetTexHandle("action_ok_talk2.tif");
-	m_pParent = parent;
 }
 
 /* @socom-skeleton stub HudTick__20CZDynamicRadioBitmapF10MENU_STATE */
 /* release 0x3f5e60: deviating; source unchanged; theVoice's members further on (zNetwork) */
-void CZDynamicRadioBitmap::HudTick(MENU_STATE)
+/* s2_proto 0x4f6ed0: deviating; now in hud_mpinfobox.cpp and C2D's Tick(float) (0x557618 (s2)); whatever the HUD and the map show; the place by constants (was the net game's) */
+void CZDynamicRadioBitmap::Tick(float)
 {
-	/* 0x3d5340: network games only (with the HUD on and the compass map) */
+	/* 0x3d5340: network games only */
 	/* @socom-skeleton stub off_time$2914 */
 	static float off_time = 0.0f; /* init$2915 */
 
-	if (!theNetwork.m_bNetwork || !theHUD->IsOn() || (theHUD->m_newmap != NULL && theHUD->m_newmap->m_isFullScreen))
+	if (!theNetwork.m_bNetwork)
 		return;
 
 	/* 0x3d5394 (multiplayer, untested): talking shows the "ok to talk" icon, a voice being
-	 * received the "channel busy" icon (kept 1 s past the last frame received), 32 x 32 at
-	 * the net game's dynamic radio location; otherwise off. ELF: a std::string names the
+	 * received the "channel busy" icon (kept 1 s past the last frame received), 32 x 32;
+	 * otherwise off. ELF: a std::string names the
 	 * choice ("none" / "talk texture" / "listen texture") and is never read. */
 	if (theVoice != NULL && theVoice->IsChannelBusy()) /* port: no voice without a network */
 		off_time = 1.0f + zVid.runTime;
@@ -1015,9 +1041,7 @@ void CZDynamicRadioBitmap::HudTick(MENU_STATE)
 	else if (!(off_time < zVid.runTime))
 		texture = m_pRadioChannelInUseTexture;
 
-	CZNetGame *game = theMission.m_pNetGame;
-
-	if (game == NULL || texture == NULL)
+	if (theMission.m_pNetGame == NULL || texture == NULL)
 	{
 		Off();
 		return;
@@ -1027,9 +1051,7 @@ void CZDynamicRadioBitmap::HudTick(MENU_STATE)
 
 	if (texture != m_pTexHandle)
 	{
-		f32 x = game->m_dynamic_radio_loc.x;
-		f32 y = game->m_dynamic_radio_loc.y;
-		Load(x, y, 32.0f + x, 32.0f + y, texture);
+		Load(g_fDynamicRadioX, g_fDynamicRadioY, g_fDynamicRadioX + g_fRadioWidth, g_fDynamicRadioY + g_fRadioHeight, texture);
 		On();
 	}
 	else if (!IsOn())

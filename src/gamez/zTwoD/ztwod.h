@@ -237,9 +237,15 @@ public:
 	void SetUV(f32 u0, f32 v0, f32 u1, f32 v1);
 	void SetColor(f32 red, f32 green, f32 blue);
 	void SetColor(const CPnt3D& color); /* SOCOM 2 */
+	/* SOCOM 2: 0x364a20 (s2), between SetTrans and SetColor; the map pairs its eight bytes with CMatrix::GetTranslate. guess: the name */
+	const CPnt3D& GetColor() const { return *(const CPnt3D*)m_RGB[0]; }
 	friend class C2DButton; /* port: C2DButton::DrawBackground (0x393940) reads _bmp.m_iWidth */
 	friend class CActionTxtrMachine; /* port: Render_ver_2 (0x3d7134) sets the pool icons' m_fade_dx / m_fade_limit */
 	friend class CZActionBitmap; /* port: Init (0x3d60e4) sets the pool icons' m_fade_enable */
+	friend class BitmapReticule; /* port: SOCOM 2: HudTick and UpdateAccuracy (0x4d6f08, 0x4d5858 (s2)) set the miss X's m_fade_dx */
+	friend class CHealthBar; /* port: SOCOM 2: Update (0x4fd438 (s2)) and Tick (0x4fd888 (s2)) read its bitmaps' place and width */
+	friend class CMPTeammateNames; /* port: SOCOM 2: Init (0x4e7150 (s2)) sets the talker's icon and arrow */
+	friend class CMPInfoBox; /* port: SOCOM 2: Init (0x4f6654 (s2)) sets the box's picture */
 	friend class CUIMapCtrl; /* port: IsCovered (0x386400) reads the map images' place and size */
 protected: /* port: protected (was private) - CPlainBmp::SetMapOffset reads the size */
 	s32 m_x;

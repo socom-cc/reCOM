@@ -8,7 +8,7 @@
  *  - cinematic on top: CROSS after 40 reads (skip the movie);
  *  - mission n (a new player pointer = a new mission or a replay): 60 ticks (1/30 s, hook_clock.h)
  *    after its briefing cameras end (2 s without one; SOCOM_HOOK_PAUSE_AT is no longer used for it)
- *    START (pause menu), then DOWN x1 (ABORT) or x3 (REPLAY), then CROSS;
+ *    START (pause menu), then DOWN to ABORT or REPLAY, CROSS, LEFT (YES), CROSS;
  *      n=1 ABORT, debrief X (replay: OnPop(1) -> ReOpen_Load);
  *      n=2 pause REPLAY (abort valve 2: the exit state pops 1 without a debrief);
  *      n=3 ABORT, debrief TRIANGLE -> menus -> PLAY GAME, briefing START -> mission 4;
@@ -33,6 +33,7 @@
 #define HOOK_FREECAM_WRAP
 #include "hook_freecam.h"
 #include "hook_clock.h"
+#include "hook_pausemenu.h"
 
 #ifndef SOCOM_HOOK_PAUSE_AT
 #define SOCOM_HOOK_PAUSE_AT 450
@@ -80,7 +81,7 @@ bool g_new_pause_wait;
 int g_menus;
 int g_exit_pressed;
 bool g_new_mission;
-int g_pause_target = -1;  /* pause menu row to reach (DOWN until there, then CROSS) */
+int g_pause_target = -1;  /* pause menu line to carry out (hook_pausemenu.h) */
 unsigned int g_pause_from;
 unsigned int g_pause_next;
 
@@ -162,19 +163,16 @@ void watch()
         g_exit_pressed++;
     }
 
-    /* the pause menu: DOWN until the wanted row, then CROSS */
+    /* the pause menu: see hook_pausemenu.h */
     if (g_pause_target >= 0 && g_reads >= g_pause_from && g_reads >= g_pause_next && theHUD != NULL && theHUD->m_pausetest.m_on)
     {
-        if (theHUD->m_pausetest.m_curselection != g_pause_target)
-        {
-            queue(g_reads + 1, B_DOWN);
-        }
-        else
-        {
-            SOCOM_PORT_TRACE("HOOK: read %u pause menu row %d: CROSS", g_reads, g_pause_target);
-            queue(g_reads + 1, B_CROSS);
+        unsigned short bits = 0;
+        bool last = hook_pausemenu_next(theHUD->m_pausetest, g_pause_target, bits);
+        SOCOM_PORT_TRACE("HOOK: read %u pause menu line %d: %04x", g_reads, g_pause_target, bits);
+        queue(g_reads + 1, bits);
+
+        if (last)
             g_pause_target = -1;
-        }
 
         g_pause_next = g_reads + 10;
     }
@@ -210,9 +208,8 @@ void watch()
     {
         g_pause_pending = false;
         unsigned int at = g_reads + 60 + (g_mission == 4 ? SOCOM_HOOK_LAST_AT - SOCOM_HOOK_PAUSE_AT : 0);
-        int downs = g_mission == 2 ? 3 : 1;
         queue(at, B_START);
-        g_pause_target = downs == 3 ? 3 : 1; /* REPLAY : ABORT */
+        g_pause_target = g_mission == 2 ? SEL_REPLAY : SEL_ABORT;
         g_pause_from = at + 30;
         SOCOM_PORT_TRACE("HOOK: read %u mission %d cameras over: pause queued at %u", g_reads, g_mission, at);
     }

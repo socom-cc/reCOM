@@ -18,7 +18,7 @@ cameras, or trace state, so one emulator run shows a feature working. Many use
 which turns the feature's arguments into `-D` flags and calls `port/tools/dev/hook.sh`.
 `common/pad_start.txt` is the standard START path into mission m8 with the intro-movie skip. The
 shared test camera (`hook_freecam.h`), mission-camera skip (`hook_skipcams.h`) and time base
-(`hook_clock.h`) headers are in `port/tools/dev/` and on every hook's include path.
+(`hook_clock.h`) headers, and the pause menu's buttons (`hook_pausemenu.h`), are in `port/tools/dev/` and on every hook's include path.
 
 | feature | sources | `build.sh` arguments | what it does |
 | --- | --- | --- | --- |

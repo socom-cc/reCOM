@@ -5,7 +5,7 @@
 | 1 | the layouts in `hud.h`; `hud_main`, `hud_linemap`, `hud_newhudmap`, `hud_mapcompass`, `hud_playermapitem`, `hud_claymoremapitem`, `hud_bombmapitem` | written and checked 2026-12-24 |
 | 2 | `hud_actionbitmap`, `hud_bitmapreticule`, `hud_weaponsel`, `hud_weaponslot`, `hud_ingame_weaponsel`, `hud_ammo`, `hud_healthbar`, `hud_posebitmap` | see "Part 2" |
 | 3 | `ordersmenu*`; `src/Apps/FTS/game/` has a note of its own, `stage4-game.md` | written and checked 2026-12-24 |
-| 4 | `hud_objectives`, `hud_pausemenu`, `hud_scorepopup`, `hud_teamnames`, `hud_teammatenames`, `hud_spectatorinfo`, `hud_mpinfobox`, `hud_missioncams`, `hud_letterbox`, `hud_fader`, `hud_lensflare` | see "Part 4" |
+| 4 | `hud_objectives`, `hud_pausemenu`, `hud_scorepopup`, `hud_teamnames`, `hud_teammatenames`, `hud_spectatorinfo`, `hud_mpinfobox`, `hud_missioncams`, `hud_letterbox`, `hud_fader`, `hud_lensflare` | written 2026-12-24, second agent pending: "Part 4" |
 
 # What the later parts owe
 
@@ -24,13 +24,7 @@ Every step stands in the source as `interim (part N)` at the place where the tar
 **Part 3** is in, with the lens effects around the map: `SwitchMapToFullScreen` and `SwitchToCompassMap` have the target's calls (`SuspendLensEffects(4)`, `ResumeLensEffects(4)`), `ResetZoom` stands in `ReInit_Init` (0x4be630) and `~CHUD`
 (0x4bea78). `ResumeLensEffects` flips its bit (0x4b49e0): the map's `ReInit` resumes without a suspend before it, and only the `ResetZoom` after it gives the effects back.
 
-**Part 4**
-- `m_infobox` (`CMPInfoBox`), `m_spectatorinfo` (`CSpectatorInfo`): `Init`, `ReInit_Init`, `ReInit_Uninit`, `On`, `Off`, `Tick`. The two radio pictures are members of `m_infobox` in SOCOM 2. `CHealthBar`'s constructor sets +0x18 to -1 and clears +0x1c
-  to +0x28 and +0x1b8 to +0x1c8, and its bitmaps start without a texture.
-- `m_lensflares` (`CLensFlareManager`): `Init` first in `CHUD::Init`, `Release` in `ReleaseHUD`, `ReInit_Uninit`, `ReInit_Init`, `PreDITick`; `CHUD::PostDITick` is empty then. `m_LensFlareFade` goes.
-- The team-mate names: made in every game, early in `CHUD::Init`; `ReInit` in `ReInit_Init`; ticked and shown without a network too. The class is `CMPTeammateNames`, eight names.
-- **The names' positions divided by 16** (below): `CTeamMateNames::Tick` (0x4e6890) must go on passing pixels, as it does in the target.
-- `CZPauseTest::ReInit` in `ReInit_Init`; the mark of `~CZPauseTest` (0x4c6720) in `hud.h`. `hudTickScorePopup(pad, menustate, dT)` (0x4bc200; 0x4eb680 uses all three).
+**Part 4** is in: nothing of it is owed any more.
 
 **Apps/FTS/state** (`st_core.cpp`)
 - Done: the state draws the three phases (0x4b1814, 0x4b1870, 0x4b18bc). The elements of the middle one go into it when the data has a library for its texture buffer, SOCOM 1's data has none: `hud_middle_phase` in `hud_main.cpp`.
@@ -278,3 +272,110 @@ So with SOCOM 1's data the menu gives all orders, by the buttons, without sounds
 
 - `hud/hook_hud.cpp`, the test hook, wants another way to press the menu's buttons.
 - The lines in `hud_main.cpp`, `hud_pausemenu.cpp` and `hud_actionbitmap.cpp` stand in functions of parts 1, 2 and 4.
+
+# Part 4: menu, objectives, pop-ups, names, boxes, cameras, fades, flares
+
+Map rows: 197 functions (110 deviating, 62 new, 13 removed, 12 exact), 654 data rows. New units: `hud_spectatorinfo.cpp`, `hud_mpinfobox.cpp`. Written 2026-12-24.
+
+Second agent (part 4): pending.
+
+Method: as for zSystem (`stage4-zSystem.md`): every function read in the instructions, then compared by an emulated R5900 (see Checks). Addresses are SOCOM 2's unless tagged.
+
+## What SOCOM 2 changed
+
+**Pause menu** (`CZPauseTest`). Nine lines of its own class, `CPauseSelection`, each with bits that say in which game it stands. Voice modulation and "run and talk" stand in a network game only (not for a spectator), HELP, AIM ASSIST and REPLAY MISSION in single player only.
+**ABORT and REPLAY ask "Are you sure": YES (left) carries them out, NO goes back.** The pictures are made once by `Init`, `ReInit` sets up the lines. A network game no longer closes the menu after 3 seconds. The lens effects are off while a player has it open (bit 2).
+
+**Objectives.** The full-screen map's frame, title, film box and legend are built by `RefreshStatics`. The list has no headings and no background of its own any more: those members are only wiped.
+
+**Score pop-up.** Three boxes more: the game's name and type, the spectators, a bar behind each team's title. A line shows the clan ("[ABCD]"), and the columns are KILLS, DEATH, SCORE. It is set up again every second while the button is held.
+The button comes from the configuration ("TACMAP"). `GetTeamMembers` asks `IsSeal` before it takes a man.
+
+**Help pop-ups.** The text is one text number or name (`TextId`, was the lines of `TextLines`), wrapped by `WrapText`; a frame round the box; "AnimCmd", "ObjUnderRet1stTime" and "HudObjective" as before.
+
+**Team panel** (`CTeamNames`): a health bar and a satchel's picture for each man in place of the coloured dot. **Names over the heads** (`CMPTeammateNames`): eight, a sign and an arrow over the one who talks, in every game, switched by "DISPLAY_MP_TEAM_NAMES".
+
+**New:** `CSpectatorInfo`, the box about the watched player; `CMPInfoBox`, the own name, health and radio in a network game, with `CWhosTalking` and the two radio icons (their functions stand in `hud_actionbitmap.cpp`).
+
+**Mission cameras** switch the player's controls off and on and the lens effects off (bit 1). The cross button's picture is a sign of the font ("\xa6 TO ABORT").
+
+**Lens flares** (`CLensFlareManager`): `lensflare.rdr` lists light sources, each bound to a node of the world, or to a group of numbered nodes ("sun*"), with any number of elements. SOCOM 1's class was one saturating light. `CHUD::PreDITick` asks the occlusion test for each light, `CHUD::PostDITick` (0x4bb240) ticks them; it is not empty in SOCOM 2.
+
+**Gone:** the option "NoAutoAim" and its valve (nothing in the target asks for it); the menu's fade-out time, a flag now; `m_num_selections`. Each removed function has a mark that says where its work is.
+
+## Guesses
+
+- All names of the new members and of the file-level words (marked in place), but for `CPauseSelection`, `CSpectatorInfo`, `CMPInfoBox`, `CWhosTalking` and `CLensFlare*`, which are approved.
+- `HelpPopupHudObjective` and `HelpPopupObjUnderRet`: SOCOM 1 had one struct for both, `HelpPopupNamed`.
+- `FirstNumberedName`, `NextNumberedName` (0x4c2fb0, 0x4c2e90) and their words: the names; that writing the digits was a function of its own.
+
+## Quirks kept
+
+- The game's name is passed to `Format` as the format: a name with a "%" shows rubbish.
+- `BackgroundOpacity` of the help pop-ups is read and used by nothing; `WindowSize`'s second number is not kept; `g_iInfoBottomY` (0x559fb0) is written only.
+- `g_bmpTeamDivider` (0x603030) is drawn and never loaded. `m_strXLabel` gets a transparency and no text.
+- The flare's size takes one shrinking step only. A light source without a "mobile" word takes what stood on the stack (port: false).
+- `CleanupCamera` (0x4e9428) resumes the lens effects always, and `ResumeLensEffects` flips its bit. `UnInit` does not clear the camera's handle: when the mission starts again on the same HUD while a camera runs, the next `HudTick`, after
+  `ReInit_Init`'s `ResetZoom`, cleans up once more and the lens effects stay off until the next camera has ended. As in the target. A new mission has a new HUD, whose constructor clears the handle. The pause menu cannot do it: `ClosePauseMenu` returns unless the menu is open.
+- 0x558024 (a row of `hud_scorepopup.cpp`) is the word of `CSealCtrlAi::PreTick`; `hudOpenHelpPopup` reads it too, nothing writes it, it is 1. Ours does not ask it.
+- The team-mate names pass pixels to `WordIntersectionTest`, which divides them by 16 (part 1's quirk).
+
+## Members that neither side sets before the first use
+
+`m_wason` (set by `ReInit`), `m_teamnames`' font and `m_increment` (nothing reads it), `xMargin`, `m_show_names`, the spectators' radio picture (all by `Init`), `CFader::m_brightness` (by `FadeIn`), `CZHudMissionCams::m_lastmenustate` (by `PlayCamera`), `CLensFlareManager::m_active`
+(by `ReInit_Init`; before it the list is empty), seven distances of `CLensFlareEntry` and its bits for them (read only when `LoadRdr` found them). `CLetterBox::m_slidedir` is read unset in the target; the port sets it.
+
+## Where the source stands apart from the map
+
+- 0x603220 is paired with `g_bmpTeamDivider`, a picture; it is a string, the game type's name. SOCOM 1's divider is 0x603030.
+- 0x4f6bf0 is paired with `CZDynamicRadioBitmap::Init`; it is `CWhosTalking::Init`. 0x4c2b80 and 0x4c2cd0 are methods of the lens element, not of `CLensFlareEntry`. 0x4c0fc0 is the only virtual of `CLensFlareManager`.
+- 0x558c14 and 0x558c18 (`hud_pausemenu.cpp`) are not in the data map. 0x5bcb40 belongs to zRender (`stage4-zRender.md`).
+- Rows that the map calls removed though the object is the same: named in each file's last block with the new address.
+- Port only: without the text list "HudC" the menu and the score pop-up write the words themselves; without `TextId` the lines of SOCOM 1's `TextLines` are joined; tests for a missing voice, seal or pad where the target reads through NULL; the clan's buffer has 24 bytes (16).
+
+## SOCOM 2's data
+
+With SOCOM 1's data the player can pause, look at the objectives, restart, quit and go on, and cameras end by themselves; missing pictures stay empty. What waits for SOCOM 2's data:
+- The signs 0xa6, 0xa7, 0xac, 0xb7, 0xba, 0xbe of the font (buttons in texts); the texts 0xec60 to 0xec6b.
+- `lensflare.rdr` with "LightSourceDefinition": SOCOM 1's file gives no flare at all. `HasLensAnims`' animations.
+- `TextId` in `hud.rdr`; "TACMAP" in `controller.rdr`, without it no button opens the score pop-up; the option "DISPLAY_MP_TEAM_NAMES".
+- Pictures: `action_ok_talk2.tif`, `hud_arrow_off2.tif`, `hud_satchel.tif`, `action_tune_spectators.tif`, `action_channel_busy.tif`. Sounds: ".TCM_SELECT", ".TCM_SLIDE".
+
+## Settled from other notes
+
+- `stage4-zFTS.md`, `stage4-state.md`: `GetClanDescription` in the score pop-up; `GetTeamMembers`. `stage4-zUI.md`: `WrapText`. `stage4-zLobby.md`: `ComeFromLan` in the score pop-up.
+- `stage4-zSeal.md`: `SetControlsEnabled` in the mission cameras. `stage4-zTwoD.md`: the menu's background. `stage4-zAnim.md`: `bFireModeSwapped`. `stage4-zNetwork.md`: 0x4f6810, 0x4c5860, 0x4e6890, the spectators' radio icon.
+
+## Touched outside
+
+- `hud_main.cpp`: only the calls that waited for this part (the boxes, the flares, the names, `CZPauseTest::ReInit`, `hudTickScorePopup`). `ReInit_Uninit`: the orders menu is disabled after `hudTurnOffScorePopup`, as in the target (0x4be8d8).
+- `hud_actionbitmap.cpp`: the four functions of the radio icons. `hud_healthbar.cpp`, class `CHealthBar` and `C2DBitmap::GetColor`: part 2's, taken unchanged, because the panel and the info box need them; part 2's side counts.
+- `zTwoD/ztwod.h`: friends of `C2DBitmap` (`CMPInfoBox`, `CWhosTalking` and part 2's two).
+- Test hooks (mended at the join): those that set the pause menu's line by its old number go by `hook_pausemenu.h` now (ABORT and REPLAY want a YES); `hudmp` and `win` read the new flares, and `hudmp` no longer starts the names itself.
+
+## Checks
+
+Emulated R5900, target against ours on the same scenes; answers, calls with arguments, every member and every word of the unit compared as raw words. **0 differ in all of these** (cases in brackets).
+
+- Letterbox (Tick 300, Add 10, Remove 10, Draw 20), fader (Tick 400, 40, 40), flash (400, 400, 40, 20), the flash's vector (20, 40, 30).
+- Mission cameras: PlayCamera 200 (11 end on NULL on both sides), CleanupCamera 200, HudTick 400, Draw 20, the small ones 3 to 10.
+- Names over the heads: Tick 400, the rest 3 to 20. Team panel: Tick 150, entry 80, opacity 60, Init 12, Clear 5. Spectator's box: Tick 150, the rest 4 to 10. Info box: Tick 60; the talkers, the two icons: Tick 150 each.
+- Lens flares: Entry Tick 400, Element Update 60, the two LoadRdr 80 and 200, constructor 12, ReadDefinitions 60, AddEntry 60, the names 40 and 80, the manager's others 20 to 60. Left out: "active", "node" and "group_node" that are no list, empty lists: the target reads through NULL.
+- Pause menu: TickOffState 300, HudTick 500, HandleSelectionInput 400, Open 100, Close 200, Draw 30, Clear 30, ReInit 80, Init 30, the two constructors 4 each. Without seal or pad: left out, the target reads through NULL.
+- Objectives: Tick 300, Next and Previous 150 each, RefreshList 150, SelectObjective and SetCurColor 100, GetCurrentObjective and AddObjective 80, the others 4 to 60.
+- Pop-ups: hudTickScorePopup 1500, hudReadHelpPopup 250, GetTeamMembers 200, AddRow, hudOpenHelpPopup and ActionIcon 150, SetupTeam 120, Objective and AnimCmd 100, SetupScorePopup 60 (more than 8 spectators too), settings 60, the others 10 to 20. With a NULL net game both sides read through NULL (24 of the 1500).
+- **Frames in real order** on one scene, the class's functions running for real, everything compared after each step: fader, flash (12 × 200), letterbox (12 × 180), mission cameras (12 × 220: cameras one after the other, with the letterbox), pause menu (12 × 220: open, move, confirm, close,
+  `ReInit`; its members every eighth frame), pop-ups (16 × 130), names and team panel (24 × 60), spectator's box and info box (16 × 60), lens flares (30 × 120), objectives (12 × 60).
+- Constructors on memory of 0xa5 and of 0x5a: `CHUD` 4495 members, 7 differ: five of part 2, one address of the heap, `m_slidedir` (the port sets it). `CZNewHudMap` 27 and `CZObjectiveList` 195: one address.
+- Part 1's tests of `CHUD` again with my calls compared: 0 differ, but `UpdateZoomText` 22 of 300 (part 1: the text of a NaN) and `CHUD::Tick` with two answers of `IsSpectator` (Open points).
+- **Controls**: single instructions of the target altered, more than 5000; the unnoticed ones explained from the instruction: addresses of stack slots, low halves of addresses that only a stand-in gets, other bits of a flag byte, constants of the division by 3, the library's own copies, an empty string put into an empty one.
+  An alteration that ended only in a crash does not count as noticed: the calls of a missing object, mostly. One (0x4ecac4, the address of a list) never ended.
+- Stand-ins: drawing, strings' and bitmaps' own functions, textures, texts and `WrapText`, the rdr readers, the UI's variables, valves, sounds, the pad's button names, the camera's projection, the occlusion test, nodes, the menu calls of zFTS, the heap.
+- Compile sweeps, fail 0: `Apps/FTS` 52 units, `gamez` 240 (its header `ztwod.h`). `literals.py`: 1172, 0 off. Texts by content (`strcmp.py`): all there.
+- `srcmarks.py --lane apache-proto --check Apps/FTS/hud` with a row for the module: no finding for the files of part 4. `--all`: both lanes without a finding. `guard provider`, `audit docblocks`, `audit source-trace`, `audit docs --strict`: pass.
+
+## Open points
+
+- `CHUD::Tick` (part 1) asked whether this player is a spectator where the target asks for **the camera's seal** (0x4bb6a0, `IsSpectator(seal)`, 0x239e00): a dead player who watches a living mate got the wrong text. Corrected at the join; no test of part 1 had seen it.
+- `m_static_radio_loc` and `m_dynamic_radio_loc` of `CNetGame` (`znet.h`, `fts_mission.cpp`) are read by nobody any more.
+- Not seen in the running game.

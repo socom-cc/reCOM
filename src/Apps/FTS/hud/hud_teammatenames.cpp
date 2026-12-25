@@ -18,39 +18,90 @@
 #include "gamez/zCamera/zcam.h"
 #include "gamez/zEntity/zentity.h"
 #include "gamez/zFTS/zfts.h" /* ftsGetPlayer */
+#include "gamez/zNetwork/znet.h"
 #include "gamez/zNode/node_world.h"
 #include "gamez/zSeal/zseal.h"
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
+/* s2_proto 0x602080: deviating; compiler only; CSTable's size */
 static CSTable MultiplayerMsgStrings;
+
+/* the two pictures over the mate who talks, in pixels; new in SOCOM 2. guess: the names */
+/* s2_proto 0x558d74: new; the sign's size */
+static f32 g_fTalkIconSize = 32.0f;
+/* s2_proto 0x558d78: new; the arrow's size */
+static f32 g_fTalkArrowSize = 32.0f;
+/* s2_proto 0x558d7c: new; from the name up to the arrow */
+static f32 g_fTalkArrowGap = 10.0f;
+/* s2_proto 0x558d80: new; from the arrow up to the sign: they overlap */
+static f32 g_fTalkIconGap = -7.0f;
+/* s2_proto 0x559f7c: new; half the sign's size, set by the unit's initialiser (0x551c70 (s2)) */
+static f32 g_fTalkIconHalf = g_fTalkIconSize * 0.5f;
+/* s2_proto 0x559f80: new; half the arrow's size, set there too */
+static f32 g_fTalkArrowHalf = g_fTalkArrowSize * 0.5f;
 
 /* @socom-skeleton stub Init__14CTeamMateNamesFP7C2DFont */
 /* release 0x3fdb60: deviating; source unchanged; the strings 140 bytes (xMargin +0x850), SetFont one slot further */
-void CTeamMateNames::Init(C2DFont *font)
+/* s2_proto 0x4e7150: deviating; eight names at scale 0.9; the two pictures for the mate who talks, into every phase of the HUD; the option DISPLAY_MP_TEAM_NAMES; adds itself to the middle phase */
+void CMPTeammateNames::Init(C2DFont *font)
 {
-	/* 0x3dee20 (CHUD::Init / ReInit_Init, network games only): the 15 name texts (the
-	 * floating team-mate names) get the HUD font at scale 0.8 and become children */
+	/* 0x3dee20 (CHUD::Init, every game): the 8 name texts (the floating team-mate names) get
+	 * the HUD font at scale 0.9 and become children */
 	xMargin = 0.0f;
 
-	for (int i = 0; i < 15; i++)
+	for (u32 i = 0; i < 8; i++)
 	{
 		C2DString *name = &m_teamMateNames[i];
 		name->SetFont(font);
-		name->m_scale = 0.800000012f /* 0x3f4ccccd */;
+		name->m_scale = 0.9f /* 0x3f666666 */;
 		push_back(name);
 	}
+
+	m_talk_icon.Off();
+	m_talk_icon.SetColor(128.0f, 128.0f, 128.0f);
+	m_talk_icon.SetTrans(64.0f);
+	m_talk_icon.m_pTexHandle = zdb::CAssetMgr::m_assets.GetTexHandle("action_ok_talk2.tif");
+	m_talk_icon.SetPos(0, 0, (s32)g_fTalkIconSize, (s32)g_fTalkIconSize);
+	theHUD->Add2D(&m_talk_icon, -1, true);
+
+	m_talk_arrow.Off();
+	m_talk_arrow.SetColor(40.0f, 96.0f, 110.0f);
+	m_talk_arrow.SetTrans(64.0f);
+	m_talk_arrow.m_pTexHandle = zdb::CAssetMgr::m_assets.GetTexHandle("hud_arrow_off2.tif");
+	m_talk_arrow.SetPos(0, 0, (s32)g_fTalkArrowSize, (s32)g_fTalkArrowSize);
+	theHUD->Add2D(&m_talk_arrow, -1, true);
+
+	m_show_names = CValve::Create("DISPLAY_MP_TEAM_NAMES", (VALVE_TYPE)1)->m_value != 0;
+	theHUD->Add2D(this, hud_middle_phase(0), true);
+}
+
+/* s2_proto 0x4e7060: new; a new round of a network game: no margin, the two pictures off and as Init sets them */
+void CMPTeammateNames::ReInit()
+{
+	xMargin = 0.0f;
+
+	m_talk_icon.Off();
+	m_talk_icon.SetColor(128.0f, 128.0f, 128.0f);
+	m_talk_icon.SetTrans(64.0f);
+	m_talk_icon.SetPos(0, 0, (s32)g_fTalkIconSize, (s32)g_fTalkIconSize);
+
+	m_talk_arrow.Off();
+	m_talk_arrow.SetColor(40.0f, 96.0f, 110.0f);
+	m_talk_arrow.SetTrans(64.0f);
+	m_talk_arrow.SetPos(0, 0, (s32)g_fTalkArrowSize, (s32)g_fTalkArrowSize);
 }
 
 /* @socom-skeleton stub UnInit__14CTeamMateNamesFv */
 /* release 0x3fdae0: deviating; source unchanged; the strings 140 bytes, SetString one slot further */
-void CTeamMateNames::UnInit()
+/* s2_proto 0x4e6ff0: deviating; eight names; SetString with its new argument */
+void CMPTeammateNames::UnInit()
 {
-	/* 0x3deda0 (CHUD::ReInit_Uninit, every game): each name text off and emptied. ELF: the
-	 * children stay listed, so a network ReInit_Init's Init lists them again */
-	for (int i = 0; i < 15; i++)
+	/* 0x3deda0 (CHUD::ReInit_Uninit, every game): each name text off and emptied. The
+	 * children stay listed; Init runs once now, so they are no longer listed twice */
+	for (u32 i = 0; i < 8; i++)
 	{
 		m_teamMateNames[i].Off();
-		m_teamMateNames[i].SetString(NULL);
+		m_teamMateNames[i].SetString(NULL, true);
 	}
 }
 
@@ -73,102 +124,141 @@ unsigned char WordIntersectionTest(int x1, int y1, int x2, int y2, C2DString *st
 
 /* @socom-skeleton stub Tick__14CTeamMateNamesFf */
 /* release 0x3fd410: deviating; a mate with team bit 0x20000 gets no name (was: keeps its old text); the time dead read through zSeal's new CZSealBody::GetTimeDead 0x2544c0 (release) (the user's decision, row 83); the empty string @2876 (0x466c88) is gone, the release's "" is a shared one (0x47db78 (release)); cvt.w.s inline (compiler) */
-void CTeamMateNames::Tick(float)
+/* s2_proto 0x4e6890: deviating; eight names; without a network the mates of the player's own fire team alone; any common team bit; only an active node; the sign and the arrow over the mate who talks on the player's channel */
+void CMPTeammateNames::Tick(float)
 {
-	/* 0x3de6a0 (CHUD::Tick, network games only; untested offline): a floating name over
-	 * every rendered team mate (same team bit 0 as the player, not the player, dead for
-	 * less than 5 s), up to 15: the head point (3 units up) through the world-to-screen
-	 * matrix, the name centred on it and kept inside the screen (x < 600, between the
-	 * letterbox margins); a name overlapping an earlier one moves down 5 px until it is
-	 * clear; a dead mate's name fades (100 - 20 x seconds dead). Names left over hide.
-	 * ELF: team bit 0x20000 kept the text that was there (the release skips the mate); a
-	 * mate off screen gets an empty text and no slot. */
-	s32 count = 0;
+	/* 0x3de6a0: a floating name over every rendered team mate (a team bit in common with the
+	 * player, not the player, dead for less than 5 s), up to 8: the head point (3 units up)
+	 * through the world-to-screen matrix, the name centred on it and kept inside the screen
+	 * (x < 600, between the letterbox margins); a name overlapping an earlier one moves down
+	 * 5 px until it is clear; a dead mate's name fades (100 - 20 x seconds dead). Names left
+	 * over hide. SOCOM 2: over the one who talks an arrow and a sign above the name. */
+	std::list<CEntity*>::iterator it = CEntity::m_list.begin();
+	s32 talker = -1; /* the target keeps the client's number in a float's place; compared as a word */
 
-	for (std::list<CEntity*>::iterator it = CEntity::m_list.begin(); it != CEntity::m_list.end() && count < 15; ++it)
+	if (theNetwork.m_bNetwork && theVoice != NULL && theVoice->IsChannelBusy()) /* port: theVoice may be missing */
+		talker = theVoice->ChannelClient();
+
+	m_talk_icon.Off();
+	m_talk_arrow.Off();
+
+	u32 count = 0;
+	CZSealBody* player = ftsGetPlayer();
+	bool shown = true;
+
+	for (; it != CEntity::m_list.end() && count < 8; ++it)
 	{
-		CEntity *entity = *it;
-		CZSealBody *seal = entity != NULL && entity->m_type == CEntity::ENT_TYPE_SEAL ? static_cast<CZSealBody*>(entity) : NULL;
+		CEntity* entity = *it;
+		CZSealBody* seal = entity != NULL && entity->m_type == CEntity::ENT_TYPE_SEAL ? static_cast<CZSealBody*>(entity) : NULL;
+		zdb::CNode* node = seal != NULL ? seal->GetNode() : NULL;
 
-		if (seal == NULL || seal->GetNode() == NULL)
+		if (!theNetwork.m_bNetwork)
+			shown = seal != NULL && (seal->m_team & 2) != 0;
+
+		if (seal == NULL || node == NULL)
 			continue;
 
-		/* CZSealBody::GetTimeDead() (0x3fd4d8 (release), zSeal's new 0x2544c0: 0 while alive,
-		 * else theMission's time less the time of death at seal +3800 (release)) */
+		if (!node->Rendered())
+			continue;
+
 		if (!(seal->GetTimeDead() < 5.0f))
 			continue;
 
-		if (!seal->GetNode()->Rendered())
-			continue;
-
-		if (ftsGetPlayer() == seal)
-			continue;
-
-		if (((ftsGetPlayer()->m_team & 1) != 0) != ((seal->m_team & 1) != 0))
-			continue;
-
-		if (seal->m_team & 0x20000) /* release: skipped (0x3fd554 (release)); the prototype only kept the old text */
+		if (player == seal || (seal->m_team & player->m_team) == 0 || (seal->m_team & 0x20000) || !node->m_active || !shown)
 			continue;
 
 		CPnt3D head;
 		CPnt3D dir;
 		seal->GetHeadParams(&head, &dir);
 
-		const f32 (&screen)[4][4] = zdb::CWorld::m_world->m_camera->m_mtxSet.m_vu->mtxWorldToScreen;
-		f32 point[4] = { head.x, head.y + 3.0f, head.z, 1.0f };
-		f32 s[4];
+		CMatrix screen;
+		sceVu0CopyMatrix(screen.ToVu0(), zdb::CWorld::m_world->m_camera->m_mtxSet.m_vu->mtxWorldToScreen);
 
-		for (s32 k = 0; k < 4; k++)
-			s[k] = screen[0][k] * point[0] + screen[1][k] * point[1] + screen[2][k] * point[2] + screen[3][k] * point[3];
+		CPnt4D point;
+		CPnt4D s;
+		point.x = head.x;
+		point.y = head.y + 3.0f;
+		point.z = head.z;
+		point.w = 1.0f;
+		screen.Transform(&point, &s, 1);
 
-		if (s[3] <= 0.0001f)
+		if (s.w <= 0.0001f)
 			continue;
 
-		f32 inv = 1.0f / s[3];
-		C2DString *name = &m_teamMateNames[count];
+		f32 inv = 1.0f / s.w;
+		C2DString* name = &m_teamMateNames[count];
 
-		name->SetString(seal->m_display_name); /* release: always (0x3fd64c (release)) */
-
+		name->SetString(seal->m_display_name, true);
 		name->UpdatePos();
-		f32 half = name->m_length / 2.0f;
-		f32 x = ((320.0f + s[0] * inv) - 2048.0f) - half;
-		f32 y = (224.0f + s[1] * inv) - 2048.0f;
 
-		if (!(x < 600.0f && y < 448.0f - xMargin && !(x <= 0.0f) && !(y <= xMargin)))
-		{
-			name->SetString("");
-			continue;
-		}
+		f32 half = name->m_length * 0.5f;
+		f32 x = ((320.0f + s.x * inv) - 2048.0f) - half;
+		f32 y = (224.0f + s.y * inv) - 2048.0f;
+
+		if (!(x < 600.0f && y < 448.0f - xMargin) || x <= 0.0f || y <= xMargin)
+			continue; /* the name slot is used by the next mate, or hidden below */
 
 		/* ELF: the right test adds the half length to the left edge */
 		if (!(x + half <= 600.0f))
 			x = 600.0f - half;
+		else if (x - half < 0.0f)
+			x = half;
 
-		if (x - name->m_length / 2.0f < 0.0f)
-			x = name->m_length / 2.0f;
-
-		for (s32 j = 0; j < count; j++)
+		for (u32 j = 0; j < count; j++)
 		{
-			f32 length = name->m_length;
 			s32 height = name->m_font->m_displaybottom - name->m_font->m_displaytop;
 
-			if (WordIntersectionTest((s32)(x - 10.0f), (s32)(y - 10.0f), (s32)(10.0f + (x + length)), (s32)(10.0f + (y + (f32)height)), &m_teamMateNames[j]))
+			if (WordIntersectionTest((s32)(x - 10.0f), (s32)(y - 10.0f), (s32)(10.0f + (x + name->m_length)), (s32)(10.0f + (y + (f32)height)), &m_teamMateNames[j]))
 			{
-				j = -1;
+				j = (u32)-1;
 				y += 5.0f;
 			}
 		}
 
 		if (!seal->m_isAlive)
-			name->SetTrans(100.0f - 20.0f * seal->GetTimeDead()); /* 0x3fd888 (release) */
+			name->SetTrans(100.0f - 20.0f * seal->GetTimeDead());
 		else
 			name->SetTrans(100.0f);
+
+		if (theNetwork.m_bNetwork && talker == seal->m_ClientIndex)
+		{
+			f32 center = (320.0f + s.x * inv) - 2048.0f;
+			f32 bottom = y - g_fTalkArrowGap;
+
+			m_talk_arrow.SetPos((s32)(center - g_fTalkArrowHalf), (s32)bottom, (s32)(center + g_fTalkArrowHalf), (s32)(bottom - g_fTalkArrowSize));
+			bottom = ((y - g_fTalkArrowGap) - g_fTalkArrowSize) - g_fTalkIconGap;
+			m_talk_icon.SetPos((s32)(center - g_fTalkIconHalf), (s32)(bottom - g_fTalkIconSize), (s32)(center + g_fTalkIconHalf), (s32)bottom);
+			m_talk_arrow.On();
+			m_talk_icon.On();
+		}
 
 		name->SetPos((s32)x, (s32)y);
 		name->On();
 		count++;
 	}
 
-	for (; count < 15; count++)
+	for (; count < 8; count++)
 		m_teamMateNames[count].Off();
 }
+
+/* s2_proto 0x4e6820: new; the names only with the option DISPLAY_MP_TEAM_NAMES; in a network game the two pictures on, whatever the option (Tick switches them off again) */
+void CMPTeammateNames::On()
+{
+	if (m_show_names)
+		C2D::On();
+	else
+		C2D::Off();
+
+	if (theNetwork.m_bNetwork)
+	{
+		m_talk_icon.On();
+		m_talk_arrow.On();
+	}
+}
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* 0x551c70 (s2), changed: the unit's initialiser: MultiplayerMsgStrings, and new half the sign's and half the arrow's size */
+/* s2_proto 0x547e00: new; the string "action_ok_talk2.tif" */
+/* s2_proto 0x547e20: new; the string "hud_arrow_off2.tif" */
+/* s2_proto 0x547e40: new; the string "DISPLAY_MP_TEAM_NAMES" */
+/* s2_proto: removed; 0x47db70: the type information of the class; its functions and table are CMPTeammateNames's now (C2D's list) */

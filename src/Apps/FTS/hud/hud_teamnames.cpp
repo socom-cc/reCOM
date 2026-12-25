@@ -33,6 +33,7 @@
 #include "gamez/zUtil/util_stable.h"
 #include "hud.h"
 /* @socom-skeleton end include */
+#include "gamez/zVideo/zvid.h" /* zVid.renderWidth */
 
 /* @socom-skeleton stub c_szCornerBoxesTx */
 static char *const c_szCornerBoxesTx = "newweapnbkrnd.tif";
@@ -42,17 +43,22 @@ static CSTable MultiplayerMsgStrings;
 
 /* @socom-skeleton stub g_strAlphaBracket__27@unnamed@hud_teamnames_cpp@ */
 /* release 0x57e2f0: deviating; source unchanged; a C2DString of 140 bytes (was 136) */
+/* s2_proto 0x601bf0: deviating; compiler only; C2DString's size */
 namespace {
 C2DString g_strAlphaBracket;
 }
 
 /* @socom-skeleton stub g_strBravoBracket__27@unnamed@hud_teamnames_cpp@ */
 /* release 0x57e390: deviating; source unchanged; a C2DString of 140 bytes (was 136) */
+/* s2_proto 0x601ca0: deviating; compiler only; C2DString's size */
 namespace {
 C2DString g_strBravoBracket;
 }
 
 /* @socom-skeleton stub g_lnDivider__27@unnamed@hud_teamnames_cpp@ */
+/* s2_proto: removed; 0x57e430, not paired in the data map; the same object at 0x601d50 (s2) */
+
+/* s2_proto 0x601d50: new; g_lnDivider */
 namespace {
 C2DBitmap g_lnDivider;
 }
@@ -71,15 +77,16 @@ namespace {
 f32 g_fDividerY = 3.0f + (15.0f + (17.0f + 364.0f));
 }
 
-/* the names' rows (release): 364 + 16, 15 apart, Bravo (members 2 and 3) 9 lower (was 382 and 5) */
+/* the names' rows: 364 + 15, 15 apart, Bravo (members 2 and 3) 9 lower (the release 364 + 16) */
 static inline f32 TeamNameRowY(int index)
 {
 	s32 bravo = index < 2 ? 0 : 9;
-	return (f32)index * 15.0f + (16.0f + 364.0f) + (f32)bravo;
+	return (f32)index * 15.0f + (15.0f + 364.0f) + (f32)bravo;
 }
 
 /* @socom-skeleton stub __ct__10CTeamNamesFv */
 /* release 0x3f9f00: deviating; m_arrOrderFadeTimes no longer set to -1 (nothing writes it but the prototype's Tick); the new m_background2 constructed (0x3fa034 (release)) */
+/* s2_proto 0x4e1cd0: deviating; compiler only; four health bars and four satchel pictures are made (the members), no dots */
 CTeamNames::CTeamNames()
 {
 	/* 0x3d91a0 */
@@ -88,12 +95,13 @@ CTeamNames::CTeamNames()
 
 /* @socom-skeleton stub SetOpacity__10CTeamNamesFf */
 /* release 0x3f9d70: deviating; the second box half and the second divider faded too (76.8, pooled 0x47b5b8 (release)); the names and the order texts at opacity x the HUD text colour's alpha (the order texts had the raw opacity); each dot once */
+/* s2_proto 0x4e1b30: deviating; the health bars with the box, the satchels fully (was: the dots); the brackets at 0.3 x 48 (was 0.3 x 76.8) */
 void CTeamNames::SetOpacity(float opacity)
 {
-	/* 0x3d9020: the box and dividers at 0.6 of opacity, the dots fully, names and order
-	 * texts by the HUD text alpha, the brackets 0.3 */
+	/* 0x3d9020: the box and dividers at 0.6 of opacity, the health bars as the box, the
+	 * satchels fully, names and order texts by the HUD text alpha, the brackets 0.3 */
 	/* @socom-skeleton stub c_fBracketTrans$2557 */
-	static const float c_fBracketTrans = 76.8000031f /* 0x4299999a */;
+	static const float c_fBracketTrans = 48.0f;
 
 	m_background.SetTrans(opacity * 76.8000031f /* 0x4299999a */);
 	m_background2.SetTrans(opacity * 76.8000031f /* 0x4299999a */); /* release: new (0x3f9de8 (release)) */
@@ -104,7 +112,8 @@ void CTeamNames::SetOpacity(float opacity)
 	{
 		m_teamname[i].SetTrans(opacity * CHUD::m_hud_textcolor.w); /* release: the text alpha (was 128) */
 		m_order[i].SetTrans(opacity * CHUD::m_hud_textcolor.w); /* release: the text alpha (was the raw opacity) */
-		m_healthdot[i].SetTrans(128.0f * opacity);
+		m_healthbar[i].SetTrans(opacity * 76.8000031f /* 0x4299999a */);
+		m_satchel[i].SetTrans(128.0f * opacity);
 	}
 
 	g_strAlphaBracket.m_color.w = opacity * 0.300000012f /* 0x3e99999a */ * c_fBracketTrans;
@@ -113,11 +122,12 @@ void CTeamNames::SetOpacity(float opacity)
 
 /* @socom-skeleton stub SetupTeamNameEntry__10CTeamNamesFiP10CZSealBody */
 /* release 0x3f9b00: deviating; the rows from 380, Bravo 9 lower (were 382 and 5); the zeroed name buffer's initializer now 0x57e540 (release) (@2570 0x561da0 gone); cvt.w.s inline (compiler) */
-void CTeamNames::SetupTeamNameEntry(int index, CZSealBody *seal)
+/* s2_proto 0x4e18e0: deviating; a new argument: whether the texts become children; the name one pixel above its row at scale 0.855; no colours of a dot; the satchel off */
+void CTeamNames::SetupTeamNameEntry(int index, CZSealBody *seal, bool add)
 {
 	/* 0x3d8dc0: the teammate's display name in capitals, right-aligned at x 510 on its
-	 * row (rows 15 apart from 380, Bravo 9 lower in the release; 382 and 5 in the
-	 * prototype), its health dot green, both texts children */
+	 * row (rows 15 apart from 379, Bravo 9 lower; one pixel higher than the order text),
+	 * both texts children; the satchel off until Tick sees one */
 	if (seal == NULL)
 		return;
 
@@ -131,54 +141,57 @@ void CTeamNames::SetupTeamNameEntry(int index, CZSealBody *seal)
 		CHUD::HudText_to_upper(text);
 	}
 
-	name->Load(0.76f, text, m_myfont, 0, 0);
+	name->Load(0.855f /* 0x3f5ae147 */, text, m_myfont, 0.0f, 0.0f, true);
 	name->UpdatePos();
-	name->SetPos((s32)(510.0f - name->m_length), (s32)TeamNameRowY(index)); /* release: 380 + 15 i (+9) */
-	m_allycolorgoal[index].x = 0.0f;
-	m_allycolorgoal[index].y = 255.0f;
-	m_allycolorgoal[index].z = 0.0f;
-	m_healthdot[index].SetColor(0.0f, 127.5f, 0.0f);
-	m_allycolor[index].x = 0.0f;
-	m_allycolor[index].y = 255.0f;
-	m_allycolor[index].z = 0.0f;
+	name->SetPos((s32)(510.0f - name->m_length), (s32)(TeamNameRowY(index) - 1.0f));
 	name->m_color = CHUD::m_hud_textcolor;
-	push_back(name);
-	push_back(&m_order[index]);
+
+	if (add)
+	{
+		push_back(name);
+		push_back(&m_order[index]);
+	}
+
 	m_order[index].m_color = CHUD::m_hud_textcolor;
 	m_order[index].Off();
+	m_satchel[index].Off();
 }
 
 /* @socom-skeleton stub Init__10CTeamNamesFv */
 /* release 0x3f95e0: deviating; the box in two halves (m_background 435,364-640,397 with V 0..0.5, the new m_background2 435,405-640,438 with V 0.5..1) around two dividers (435,397-640,399 and the new g_lnDivider2 435,403-640,405, both U 0.8..0, V 0..0.01) at the computed row g_fDividerY (399, 0x47d450 (release)); the rows from 380, Bravo 9 lower; the brackets at 390 and 429; the pooled 364 and 438 (0x47b5b0, 0x47b5a0 (release)); c_szCornerBoxesTx now 0x47b608 (release) */
+/* s2_proto 0x4e1280: deviating; the box as wide as the screen; health bars and satchel pictures (was: four dots); the brackets at 389 and 428, their colour as the texts */
 void CTeamNames::Init()
 {
 	/* 0x3d8a00: the box (newweapnbkrnd.tif mirrored) at the bottom right with its
-	 * divider, the four health dots, then Able (team 2) and Bravo (team 3) members 0-1,
+	 * divider, the four health bars and satchels, then Able (team 2) and Bravo (team 3) members 0-1,
 	 * and the "[" brackets. The release splits the box into two halves around two
 	 * dividers (0x3f9658..0x3f9854 (release)) */
 	m_increment = 500.0f;
 	zdb::CTexHandle* boxes = zdb::CAssetMgr::m_assets.GetTexHandle(c_szCornerBoxesTx);
 
-	m_background.Load(435.0f, 364.0f, 640.0f, g_fDividerY - 2.0f, boxes);
-	m_background2.Load(435.0f, 6.0f + g_fDividerY, 640.0f, 438.0f, boxes);
+	m_background.Load(435.0f, 364.0f, (f32)zVid.renderWidth, g_fDividerY - 2.0f, boxes);
+	m_background2.Load(435.0f, 6.0f + g_fDividerY, (f32)zVid.renderWidth, 438.0f, boxes);
 	m_background.SetUV(1.0f, 0.0f, 0.0f, 0.5f);
 	m_background2.SetUV(1.0f, 0.5f, 0.0f, 1.0f);
 	push_back(&m_background);
 	push_back(&m_background2);
-	g_lnDivider.Load(435.0f, g_fDividerY - 2.0f, 640.0f, g_fDividerY, boxes);
+	g_lnDivider.Load(435.0f, g_fDividerY - 2.0f, (f32)zVid.renderWidth, g_fDividerY, boxes);
 	g_lnDivider.SetUV(0.800000012f /* 0x3f4ccccd */, 0.0f, 0.0f, 0.00999999978f /* 0x3c23d70a */);
-	g_lnDivider2.Load(435.0f, 4.0f + g_fDividerY, 640.0f, 6.0f + g_fDividerY, boxes);
+	g_lnDivider2.Load(435.0f, 4.0f + g_fDividerY, (f32)zVid.renderWidth, 6.0f + g_fDividerY, boxes);
 	g_lnDivider2.SetUV(0.800000012f /* 0x3f4ccccd */, 0.0f, 0.0f, 0.00999999978f /* 0x3c23d70a */);
 	push_back(&g_lnDivider);
 	push_back(&g_lnDivider2);
 
-	zdb::CTexHandle* dot = zdb::CAssetMgr::m_assets.GetTexHandle("teammate_health.tif");
-
 	for (int i = 0; i < 4; i++)
 	{
-		f32 y = TeamNameRowY(i) - 9.0f;
-		m_healthdot[i].Load(519.0f, y, 528.0f, y + 8.0f, dot);
-		push_back(&m_healthdot[i]);
+		f32 y = TeamNameRowY(i) - 13.0f;
+		f32 bottom = 14.0f + y;
+
+		m_healthbar[i].SetSize(65.0f, bottom - y);
+		m_healthbar[i].SetPos(450.0f, y);
+		push_back(&m_healthbar[i]);
+		m_satchel[i].Load(522.0f, 2.0f + y, 536.0f, bottom, zdb::CAssetMgr::m_assets.GetTexHandle("hud_satchel.tif"));
+		push_back(&m_satchel[i]);
 	}
 
 	/* the units exist by now (CMission::Open / ReOpen_Load create them before CHUD::Init /
@@ -187,27 +200,28 @@ void CTeamNames::Init()
 
 	if (unit != NULL)
 	{
-		SetupTeamNameEntry(0, unit->GetSealByIndex(0));
-		SetupTeamNameEntry(1, unit->GetSealByIndex(1));
+		SetupTeamNameEntry(0, unit->GetSealByIndex(0), true);
+		SetupTeamNameEntry(1, unit->GetSealByIndex(1), true);
 	}
 
 	unit = CSealUnit::GetUnitByTeam(3);
 
 	if (unit != NULL)
 	{
-		SetupTeamNameEntry(2, unit->GetSealByIndex(0));
-		SetupTeamNameEntry(3, unit->GetSealByIndex(1));
+		SetupTeamNameEntry(2, unit->GetSealByIndex(0), true);
+		SetupTeamNameEntry(3, unit->GetSealByIndex(1), true);
 	}
 
-	/* the release: 10 below rows 0 and 2 (390, 429; were 392, 427) */
-	g_strAlphaBracket.Load(1.20000005f /* 0x3f99999a */, "[", m_myfont, 435, (s32)(10.0f + TeamNameRowY(0)));
-	g_strBravoBracket.Load(1.20000005f /* 0x3f99999a */, "[", m_myfont, 435, (s32)(10.0f + TeamNameRowY(2)));
+	/* 10 below rows 0 and 2 (389, 428; the release 390, 429) */
+	g_strAlphaBracket.Load(1.20000005f /* 0x3f99999a */, "[", m_myfont, 435.0f, 10.0f + TeamNameRowY(0), true);
+	g_strBravoBracket.Load(1.20000005f /* 0x3f99999a */, "[", m_myfont, 435.0f, 10.0f + TeamNameRowY(2), true);
 	g_strAlphaBracket.m_color = CHUD::m_hud_textcolor;
 	g_strBravoBracket.m_color = CHUD::m_hud_textcolor;
 }
 
 /* @socom-skeleton stub Clear__10CTeamNamesFv */
 /* release 0x3f9520: deviating; source unchanged; the strings 140 bytes (m_order +0x2bc), their calls one slot further */
+/* s2_proto 0x4e11c0: deviating; SetString with its new argument */
 void CTeamNames::Clear()
 {
 	/* 0x3d8940 (CHUD::ReInit_Uninit, single player): the names' and order texts' strings
@@ -219,23 +233,22 @@ void CTeamNames::Clear()
 		m_order[i].ClearAndWipe();
 	}
 
-	g_strAlphaBracket.SetString(NULL);
-	g_strBravoBracket.SetString(NULL);
+	g_strAlphaBracket.SetString(NULL, true);
+	g_strBravoBracket.SetString(NULL, true);
 	erase(begin(), end());
 }
 
 /* @socom-skeleton stub Tick__10CTeamNamesFf */
 /* release 0x3f8fd0: deviating; the order text on the name's new row (380, Bravo 9 lower); m_arrOrderFadeTimes no longer written; cvt.w.s inline (compiler) */
+/* s2_proto 0x4e0f30: deviating; a health bar (CHealthBar) in place of the dot that changed its colour; the satchel's picture; the order text further right at scale 0.855, alpha 80 */
 void CTeamNames::Tick(float dT)
 {
-	/* 0x3d83d0: per teammate the health dot eases (500/s) towards its goal colour; a hit
-	 * flashes it (yellow, then a colour from yellow-green to red by health); a dead one
-	 * goes grey with a dark red name and its order text off. A changed order or AI state
-	 * (CZSealBody::m_order_flag) shows the AI controller's status text right of the name.
-	 * ELF: the text stays until the next one (the prototype wrote m_arrOrderFadeTimes and
-	 * never read it; the release does not write it) */
+	/* 0x3d83d0: per teammate the health bar follows his health; the satchel's picture stands
+	 * beside it while he has one. Hit and dead: the order text and the satchel off. A changed
+	 * order or AI state (CZSealBody::m_order_flag) shows the AI controller's status text right
+	 * of the bar; it stays until the next one */
 	/* @socom-skeleton stub deadColor$2617 */
-	static CPnt3D deadColor(30.0f, 30.0f, 30.0f);
+	/* s2_proto: removed; the grey of a dead mate's dot: CHealthBar has its own colours */
 
 	for (int i = 0; i < 4; i++)
 	{
@@ -244,98 +257,60 @@ void CTeamNames::Tick(float dT)
 		if (seal == NULL)
 			continue;
 
-		if (seal->GetHudHitFlag())
-		{
-			if (!seal->m_isAlive)
-			{
-				/* dead: a grey dot that stays grey, a dark red name, no order text */
-				m_healthdot[i].SetColor(deadColor.x * 0.5f, deadColor.y * 0.5f, deadColor.z * 0.5f);
-				m_allycolor[i].x = deadColor.x;
-				m_allycolor[i].y = deadColor.y;
-				m_allycolor[i].z = deadColor.z;
-				m_teamname[i].m_color.x = 50.0f;
-				m_teamname[i].m_color.y = 20.0f;
-				m_teamname[i].m_color.z = 5.0f;
-				m_allycolorgoal[i].x = deadColor.x;
-				m_allycolorgoal[i].y = deadColor.y;
-				m_allycolorgoal[i].z = deadColor.z;
-				m_order[i].Off();
-			}
-			else
-			{
-				/* hit: the dot flashes yellow and then eases to (150, g, 10): g falls from
-				 * 160 at full health to 10 at 75% health or less (yellow-green to red) */
-				f32 health = seal->m_health;
-				f32 part = health <= 0.75f ? 0.0f : (health - 0.75f) * 4.0f;
-				f32 green = part * 150.0f + 10.0f;
-
-				if (green < 10.0f)
-					green = 10.0f;
-
-				m_allycolorgoal[i].x = 150.0f;
-				m_allycolorgoal[i].y = green;
-				m_allycolorgoal[i].z = 10.0f;
-				m_healthdot[i].SetColor(127.5f, 127.5f, 5.0f);
-				m_allycolor[i].x = 255.0f;
-				m_allycolor[i].y = 255.0f;
-				m_allycolor[i].z = 10.0f;
-			}
-		}
-		else
-		{
-			/* the dot eases (m_increment per second) towards its goal colour */
-			f32* colour[3] = { &m_allycolor[i].x, &m_allycolor[i].y, &m_allycolor[i].z };
-			f32 goal[3] = { m_allycolorgoal[i].x, m_allycolorgoal[i].y, m_allycolorgoal[i].z };
-
-			for (int c = 0; c < 3; c++)
-			{
-				f32 value = *colour[c];
-				f32 step = dT * m_increment;
-
-				if (value < goal[c])
-				{
-					value += step;
-
-					if (value > goal[c])
-						value = goal[c];
-				}
-				else if (goal[c] < value)
-				{
-					value -= step;
-
-					if (value < goal[c])
-						value = goal[c];
-				}
-
-				*colour[c] = value;
-			}
-
-			m_healthdot[i].SetColor(*colour[0] * 0.5f, *colour[1] * 0.5f, *colour[2] * 0.5f);
-		}
-
-		if (seal->m_isAlive)
-		{
-			bool order = seal->m_order_flag;
-			seal->m_order_flag = 0; /* test and clear */
-
-			if (order && seal->m_control != NULL && static_cast<CSealCtrl*>(seal->m_control)->IsAi())
-			{
-				CSealCtrlAi* ai = static_cast<CSealCtrl*>(seal->m_control)->GetSealCtrlAi();
-				char* status = ai->GetStatusString();
-
-				if (status != NULL)
-				{
-					C2DString* text = &m_order[i];
-					text->Load(0.76f, status, m_myfont, 535, (s32)TeamNameRowY(i));
-					text->On();
-					text->SetTrans(128.0f);
-				}
-			}
-		}
-		else
+		if (seal->GetHudHitFlag() && !seal->m_isAlive)
 		{
 			m_order[i].Off();
+			m_satchel[i].Off();
+		}
+
+		m_healthbar[i].Update(seal);
+		m_healthbar[i].Tick(dT);
+
+		if (seal->m_kit.HasItemWithAmmo((EQUIP_ITEM)152)) /* the satchel charge */
+			m_satchel[i].On();
+		else
+			m_satchel[i].Off();
+
+		if (!seal->m_isAlive)
+		{
+			m_order[i].Off();
+			continue;
+		}
+
+		bool order = seal->m_order_flag;
+		seal->m_order_flag = 0; /* test and clear */
+
+		if (order && seal->m_control != NULL && static_cast<CSealCtrl*>(seal->m_control)->IsAi())
+		{
+			CSealCtrlAi* ai = static_cast<CSealCtrl*>(seal->m_control)->GetSealCtrlAi();
+			char* status = ai->GetStatusString();
+
+			if (status != NULL)
+			{
+				C2DString* text = &m_order[i];
+				text->Load(0.855f /* 0x3f5ae147 */, status, m_myfont, 545.0f, TeamNameRowY(i), true);
+				text->On();
+				text->SetTrans(80.0f);
+			}
 		}
 	}
-
 }
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* 0x551960 (s2), changed: the unit's initialiser: the brackets, the two dividers and their row; compiler only; the objects' sizes */
+/* s2_proto 0x545c50: new; pooled: 438, the lower end of the names' box */
+/* s2_proto 0x5478c0: deviating; the string "hud_satchel.tif" */
+/* s2_proto 0x559f58: new; the guard of c_fBracketTrans */
+/* s2_proto 0x601c88: new; the destructor record of g_strBravoBracket */
+/* s2_proto 0x601d38: new; the destructor record of g_lnDivider */
+/* s2_proto 0x601dd0: new; the destructor record of g_lnDivider2 */
+/* s2_proto 0x601de0: new; g_lnDivider2 */
+/* 0x47b5a0 (release): pooled: 438, not paired in the data map, but the same: 0x545c50 (s2) */
+/* 0x47d538 (release): the string "[", not paired in the data map, but the same: 0x5478d0 (s2) */
+/* s2_proto: removed; 0x48eb0c: init$2558, the guard of c_fBracketTrans, not paired in the data map, but the same object: 0x559f58 (s2) */
+/* s2_proto: removed; 0x48eb10: init$2618, the guard of deadColor */
+/* s2_proto: removed; 0x57e380: the destructor record of g_strBravoBracket, not paired in the data map, but the same object: 0x601c88 (s2) */
+/* s2_proto: removed; 0x57e420: the destructor record of g_lnDivider, not paired in the data map, but the same object: 0x601d38 (s2) */
+/* 0x57e4c0 (release): g_lnDivider2, not paired in the data map, but the same object: 0x601de0 (s2) */
+/* 0x57e540 (release), gone in SOCOM 2: the 32 zero bytes the name buffer starts with: the buffer is cleared in place */
+/* s2_proto: removed; 0x48eb0c, and the rows of this file that have no symbol or whose fence has another mark (each said in its own line): 0x47b5a0, 0x47d538, 0x57e4c0, 0x57e540, 0x57e560 */

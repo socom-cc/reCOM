@@ -16,37 +16,117 @@
 #include "hud.h"
 /* @socom-skeleton end include */
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
-#include <libvu0.h> /* sceVu0MulMatrix, sceVu0CopyMatrix */
 #include "gamez/zCamera/zcam.h"
+#include "gamez/zNode/node_assetlib.h"
 #include "gamez/zNode/node_world.h"
 #include "gamez/zReader/zrdr.h"
+#include "gamez/zRender/zrender.h" /* theOcclusionTest */
 
 /* @socom-skeleton stub MultiplayerMsgStrings */
+/* s2_proto 0x5fd210: deviating; MultiplayerMsgStrings, built by the unit's initialiser */
 static CSTable MultiplayerMsgStrings;
 
-/* @socom-skeleton stub __ct__18CLensFlareSaturateFv */
-/* release 0x3de590: deviating; source unchanged; SetTrans one slot further; the CLensFlareSaturate table 0x48bf00 (release) one slot larger */
-CLensFlareSaturate::CLensFlareSaturate()
+/* the numbered names: "sun*" stands for sun0 to sun9, five stars at most. guess: the names of the four */
+enum { NUMBERED_NAME_STARS = 5 };
+
+/* s2_proto 0x5fd250: new; where the stars stand, the last one first */
+/* s2_proto 0x5fd254: new; its second word, and so on */
+/* s2_proto 0x5fd258: new */
+/* s2_proto 0x5fd25c: new */
+/* s2_proto 0x5fd260: new */
+static char* s_szStars[NUMBERED_NAME_STARS];
+
+/* s2_proto 0x5fd270: new; their digits */
+/* s2_proto 0x5fd274: new; its second word, and so on */
+/* s2_proto 0x5fd278: new */
+/* s2_proto 0x5fd27c: new */
+/* s2_proto 0x5fd280: new */
+static s32 s_nStarDigits[NUMBERED_NAME_STARS];
+
+/* s2_proto 0x559e44: new; the caller's text, written over */
+static char* s_szNumberedName;
+
+/* s2_proto 0x559e48: new; how many stars it had */
+static s32 s_nStars;
+
+/* no symbol: in line in FirstNumberedName and NextNumberedName. guess: that it was a function, and its name */
+static inline char* WriteNumberedName()
 {
-	/* 0x3be4a0: the camera light DI with 8 hits (member ctor), everything off, then a
-	 * full-screen (640 x 448) untextured transparent bitmap at trans 128 */
-	m_Active = false;
-	m_On = false;
-	m_GlareActive = false;
-	m_LensFlareActive = false;
-	m_LensFlareNode = NULL;
-	m_LightNode = NULL;
-	SetHasTexture(false);
-	Load(0.0f, 0.0f, 640.0f, 448.0f, NULL);
-	SetTrans(128.0f);
-	SetIsTrans(true);
+	char digit[4];
+
+	for (s32 i = s_nStars - 1; i >= 0; i--)
+	{
+		sprintf(digit, "%d", s_nStarDigits[i]);
+		*s_szStars[i] = digit[0];
+	}
+
+	return s_szNumberedName;
 }
 
-/* port: file-local helper, not an ELF function - LoadRdr's inline "a tag's first value as
- * a string" (Get(0) of an ARRAY, then the STRING test). ELF quirk avoided: the ELF reads
- * the type of a NULL first value (a tag with no value); the port returns NULL */
-static const char *lf_tagstring(_zrdr *tag)
+/* s2_proto 0x4c2fb0: new */
+static char* FirstNumberedName(char* name)
+{
+	/* name with a 0 for each star; without a star it stays the only one */
+	s_nStars = 0;
+
+	if (name == NULL)
+		return NULL;
+
+	s_szNumberedName = name;
+
+	for (s32 i = 0; i < NUMBERED_NAME_STARS; i++)
+	{
+		s_szStars[i] = NULL;
+		s_nStarDigits[i] = 0;
+	}
+
+	for (s32 i = (s32)strlen(name) - 1; i >= 0; i--)
+	{
+		if (name[i] == '*')
+		{
+			s_szStars[s_nStars] = &name[i];
+			s_nStars++;
+
+			if (s_nStars == NUMBERED_NAME_STARS)
+				break;
+		}
+	}
+
+	if (s_nStars == 0)
+		return name;
+
+	return WriteNumberedName();
+}
+
+/* s2_proto 0x4c2e90: new */
+static char* NextNumberedName()
+{
+	/* one more, the last star counting fastest; NULL after all nines */
+	bool done = true;
+
+	for (s32 i = 0; i < s_nStars; i++)
+	{
+		if (s_nStarDigits[i] < 9)
+		{
+			s_nStarDigits[i]++;
+			done = false;
+			break;
+		}
+
+		s_nStarDigits[i] = 0;
+	}
+
+	if (done)
+		return NULL;
+
+	return WriteNumberedName();
+}
+
+/* port: file-local helper, not an ELF function - the readers' inline "a tag's first value as a string" (Get(0) of
+ * an array, then the string test). ELF quirk avoided: the ELF reads the type of a missing first value */
+static const char *lf_tagstring(const _zrdr *tag)
 {
 	_zrdr *value = tag->Get(0);
 
@@ -56,338 +136,693 @@ static const char *lf_tagstring(_zrdr *tag)
 	return value->string;
 }
 
-/* @socom-skeleton stub LoadRdr__18CLensFlareSaturateFPCc */
-void CLensFlareSaturate::LoadRdr(const char *name)
+/* no symbol: the constructor of the elements, in line in CLensFlareEntry::LoadRdr */
+CLensFlareElement::CLensFlareElement()
 {
-	/* 0x3bdcc0 (Init: "lensflare.rdr", read from the open archives): "active" on/off, the
-	 * cone ("max_angle" in degrees -> m_MinDot, m_DotScalar), the light source (a landmark
-	 * or world child "node", its world position, the node's "opacity" min/max), the glare
-	 * (this bitmap: "active", "color", "max_brightness") and the lens flare (a model or
-	 * world child "node" made dynamic and put in the world, "distance_from_camera",
-	 * "opacity" and "scale" min/max) */
-	CRdrFile *rdr = zrdr_read(name, NULL, 0);
-	const char *str;
+	m_MinOpacity = 0.0f;
+	m_OpacityRange = 1.0f;
+	m_MinScale = 0.0010000001f; /* 0x3a83126f */
+	m_ScaleRange = 0.01f - 0.0010000001f; /* 0x3c23d70a, 0x3a83126f */
+}
 
-	/* the ELF goes on to its lens_flare search with the NULL reader, which zrdr_findtag
-	 * (0x23dca0) answers with NULL, and frees nothing: the same as returning here */
-	if (rdr == NULL)
+/* s2_proto 0x4c2cd0: new; the map: CLensFlareEntry::LoadRdr */
+bool CLensFlareElement::LoadRdr(const _zrdr* rdr)
+{
+	const char* texture = zrdr_findstring(rdr, "texture");
+
+	if (texture != NULL)
 	{
-#ifdef SOCOM_PORT
-		SOCOM_PORT_TRACE("LENSFLARE: no %s", name);
-#endif
+		zdb::CTexHandle* handle = zdb::CAssetMgr::m_assets.GetTexHandle(texture);
+
+		if (handle != NULL)
+		{
+			Load(0.0f, 0.0f, handle);
+			SetHasTexture(true);
+			theHUD->Add2D(this, -1, false);
+			Off();
+		}
+	}
+
+	f32 colour[3];
+
+	if (zrdr_findreal(rdr, "color", colour, 3))
+		SetColor(colour[0], colour[1], colour[2]);
+
+	m_PositionScale = 1.0f;
+	zrdr_findreal(rdr, "position_scale", &m_PositionScale, 1);
+
+	f32 size[2];
+
+	if (!zrdr_findreal(rdr, "size", size, 2))
+	{
+		size[1] = 100.0f;
+		size[0] = 100.0f;
+	}
+
+	m_HalfWidth = 0.5f * size[0];
+	m_HalfHeight = 0.5f * size[1];
+
+	/* here the second value is the one at the cone's edge */
+	f32 range[2];
+
+	if (zrdr_findreal(rdr, "opacity", range, 2))
+	{
+		m_MinOpacity = range[1];
+		m_OpacityRange = range[0] - range[1];
+	}
+
+	if (zrdr_findreal(rdr, "scale", range, 2))
+	{
+		m_MinScale = range[1];
+		m_ScaleRange = range[0] - range[1];
+	}
+
+	return true;
+}
+
+/* s2_proto 0x4c2b80: new; the map: CLensFlareEntry::Update */
+void CLensFlareElement::Update(float value, bool visible, const CPnt3D* light)
+{
+	/* value: 0 at the edge of the cone to 1 straight at the light */
+	if (!visible)
+	{
+		Off();
 		return;
 	}
 
-	_zrdr *tag = zrdr_flat_findtag_startidx(rdr, "active", 0);
+	CPnt3D screen;
 
-	if (tag != NULL && (str = lf_tagstring(tag)) != NULL)
-		m_Active = strcmp(str, "on") == 0;
-
-	if (m_Active && zrdr_findreal(rdr, "max_angle", &m_MinDot, 1))
+	if (!appCamera->m_camera->WorldToScreenPoint(light, &screen))
 	{
-		m_MinDot = 1.0f - m_MinDot / 90.0f;
-		m_DotScalar = 1.0f / (1.0f - m_MinDot);
+		Off();
+		return;
 	}
 
-	_zrdr *light = zrdr_findtag(rdr, "light_source");
+	On();
 
-	if (light != NULL)
-	{
-		_zrdr *node = zrdr_findtag(light, "node");
+	f32 scale = m_MinScale + value * m_ScaleRange;
+	f32 x = 320.0f - screen.x * m_PositionScale;
+	f32 y = 224.0f - screen.y * m_PositionScale;
+	f32 width = scale * m_HalfWidth;
+	f32 height = scale * m_HalfHeight;
 
-		if (node != NULL && (str = lf_tagstring(node)) != NULL)
-		{
-			m_LightNode = zdb::CWorld::m_world->FindLandmark(str);
-
-			if (m_LightNode == NULL)
-			{
-				m_LightNode = zdb::CWorld::m_world->FindChild(str, true);
-
-				if (m_LightNode == NULL)
-					m_Active = false;
-			}
-
-			if (m_LightNode != NULL)
-			{
-				m_LightPos = CPnt3D::zero;
-				m_LightNode->TransformToWorld(m_LightPos);
-			}
-		}
-
-		f32 opacity[2];
-
-		if (zrdr_findreal(light, "opacity", opacity, 2))
-		{
-			m_MinLightNodeOpacity = opacity[0];
-			m_LightNodeOpacityRange = opacity[1] - opacity[0];
-		}
-	}
-
-	_zrdr *glare = zrdr_findtag(rdr, "light_glare");
-
-	if (glare != NULL)
-	{
-		tag = zrdr_findtag(glare, "active");
-
-		if (tag != NULL && (str = lf_tagstring(tag)) != NULL)
-			m_GlareActive = strcmp(str, "on") == 0;
-
-		f32 color[3];
-
-		if (zrdr_findreal(glare, "color", color, 3))
-			SetColor(color[0], color[1], color[2]);
-
-		zrdr_findreal(glare, "max_brightness", &m_MaxGlareBrightness, 1);
-	}
-
-	_zrdr *flare = zrdr_findtag(rdr, "lens_flare");
-
-	if (flare != NULL)
-	{
-		tag = zrdr_findtag(flare, "active");
-
-		if (tag != NULL && (str = lf_tagstring(tag)) != NULL)
-			m_LensFlareActive = strcmp(str, "on") == 0;
-
-		if (m_LensFlareActive)
-		{
-			_zrdr *node = zrdr_findtag(flare, "node");
-
-			if (node != NULL && (str = lf_tagstring(node)) != NULL)
-			{
-				m_LensFlareNode = zdb::CWorld::GetModel(str);
-
-				if (m_LensFlareNode == NULL)
-				{
-					m_LensFlareNode = zdb::CWorld::m_world->FindChild(str, true);
-
-					if (m_LensFlareNode == NULL)
-						m_LensFlareActive = false;
-				}
-
-				if (m_LensFlareNode != NULL)
-				{
-					/* the node and its children drawn as plain geometry (facade 0); the
-					 * ELF walks a copy of the child vector */
-					m_LensFlareNode->m_facade = 0;
-					zdb::CNodeVector children(m_LensFlareNode->m_child);
-
-					for (zdb::CNodeVector::iterator it = children.begin(); it != children.end(); ++it)
-						(*it)->m_facade = 0;
-
-					if (m_LensFlareNode->m_parent == NULL)
-						zdb::CWorld::m_world->AddChild(m_LensFlareNode);
-
-					m_LensFlareNode->SetDynamic(true, true);
-				}
-			}
-
-			zrdr_findreal(flare, "distance_from_camera", &m_LensFlareDistance, 1);
-
-			f32 range[2];
-
-			if (zrdr_findreal(flare, "opacity", range, 2))
-			{
-				m_MinLensFlareOpacity = range[0];
-				m_LensFlareOpacityRange = range[1] - range[0];
-			}
-
-			if (zrdr_findreal(flare, "scale", range, 2))
-			{
-				m_MinLensFlareScale = range[0];
-				m_LensFlareScaleRange = range[1] - range[0];
-			}
-		}
-	}
-
-	zrdr_free(rdr);
-#ifdef SOCOM_PORT
-	SOCOM_PORT_TRACE("LENSFLARE: %s: active %d glare %d flare %d light node %p at %d %d %d flare node %p min dot %f",
-		name, (int)m_Active, (int)m_GlareActive, (int)m_LensFlareActive, m_LightNode,
-		(int)m_LightPos.x, (int)m_LightPos.y, (int)m_LightPos.z, m_LensFlareNode, (double)m_MinDot);
-#endif
+	SetPos((s32)(x - width), (s32)(y - height), (s32)(x + width), (s32)(y + height));
+	SetTrans(128.0f * (m_MinOpacity + value * m_OpacityRange));
 }
 
-/* @socom-skeleton stub Init__18CLensFlareSaturateFv */
-void CLensFlareSaturate::Init()
+/* s2_proto 0x4c2a30: new */
+CLensFlareEntry::CLensFlareEntry(const _zrdr* rdr, zdb::CNode* node)
 {
-	/* 0x3bdba0 (CHUD::Init): defaults (min dot 0.75 = a 41.4 degree cone, the flare 15
-	 * units ahead, scale 0.001..0.01), the glare colour, off, then the mission's
-	 * lensflare.rdr; the glare bitmap joins the HUD only when both the effect and the
-	 * glare are on */
+	SetDefaults();
 	m_Active = false;
 	m_On = false;
-	m_CameraLightDIValid = false;
-	m_CameraLightDI.m_Type = 2;
-	m_CameraLightDI.m_Node = NULL;
+	m_GlareActive = false;
+	m_ElementsActive = false;
+	m_LensFlareNode = NULL;
+	m_AlwaysOn = false;
+	SetHasTexture(false);
+	Load(0.0f, 0.0f, 640.0f, 448.0f, NULL);
+	SetTrans(128.0f);
+	SetIsTrans(true);
+	LoadRdr(rdr, node);
+}
+
+/* s2_proto 0x4c28e0: new */
+CLensFlareEntry::~CLensFlareEntry()
+{
+	for (std::vector<CLensFlareElement*>::iterator it = m_Elements.begin(); it != m_Elements.end(); ++it)
+	{
+		if (*it != NULL)
+		{
+			(*it)->Off();
+			delete *it;
+		}
+	}
+}
+
+/* s2_proto 0x4c27d0: new */
+void CLensFlareEntry::SetDefaults()
+{
+	m_Active = false;
+	m_On = false;
+	m_OcclusionIndex = -1;
+	m_Visible = false;
 	m_GlareActive = false;
 	m_GlareBrightness = 0.0f;
 	m_GoalGlareBrightness = 0.0f;
 	m_MaxGlareBrightness = 0.5f;
 	m_MinDot = 0.75f;
 	m_DotScalar = 1.0f / (1.0f - m_MinDot);
-	m_LensFlareDistance = 15.0f;
-	m_LensFlareActive = false;
+	m_ElementsActive = false;
 	m_LensFlareNode = NULL;
+	m_LensFlareScale = 1.0f;
+	m_LensFlareFade = 1.0f;
 	m_MinLensFlareOpacity = 0.0f;
 	m_LensFlareOpacityRange = 1.0f;
-	m_MinLensFlareScale = 0.00100000005f /* 0x3a83126f */;
-	m_LensFlareScaleRange = 0.01f - m_MinLensFlareScale;
-	m_LightNode = NULL;
-	m_MinLightNodeOpacity = 0.0f;
-	m_LightNodeOpacityRange = 1.0f;
 	SetColor(225.0f, 224.0f, 133.0f);
 	Off();
-	LoadRdr("lensflare.rdr");
-
-	if (m_Active && m_GlareActive)
-		theHUD->Add2D(this, -1, false);
 }
 
-/* @socom-skeleton stub PreDITick__18CLensFlareSaturateFf */
-void CLensFlareSaturate::PreDITick(float)
+/* s2_proto 0x4c1eb0: new; SOCOM 1's CLensFlareSaturate::LoadRdr has become this: for one light of several, the light itself through
+ * the occlusion test, no model in front of the camera, but elements on the lens */
+void CLensFlareEntry::LoadRdr(const _zrdr* rdr, zdb::CNode* node)
 {
-	/* 0x3bdb50 (CHUD::PreDITick): while the light is in the view cone, the camera -> light
-	 * ray is queued with the world's delayed DI (its hit count is read in Tick) */
-	if (m_On)
-	{
-		m_CameraLightDIValid = true;
-		zdb::CWorld::m_world->RegIntersectDelayed(&m_CameraLightDI, &m_CameraPos, &m_LightPos);
-	}
-	else
-	{
-		m_CameraLightDIValid = false;
-	}
-}
+	if (rdr == NULL || rdr->type != ZRDR_ARRAY)
+		return;
 
-/* @socom-skeleton stub Tick__18CLensFlareSaturateFf */
-/* release 0x3dd730: deviating; source unchanged; SetTrans one slot further */
-void CLensFlareSaturate::Tick(float dT)
-{
-	/* 0x3bd640 (CHUD::PostDITick, virtual): how straight the camera looks at the light
-	 * (0 at the cone's edge .. 1 dead on) sets the light node's opacity, the glare's
-	 * brightness (eased at 3/s towards value x max brightness, 0 when the DI ray is
-	 * blocked) and the lens flare model, placed m_LensFlareDistance from the camera
-	 * towards the light, facing back along the view, scaled and faded by the same value */
+	const char* text;
+	const _zrdr* tag = zrdr_flat_findtag_startidx(rdr, "active", 0);
+
+	if (tag != NULL && (text = lf_tagstring(tag)) != NULL)
+		m_Active = strcmp(text, "on") == 0;
+
 	if (!m_Active)
 		return;
 
-	zdb::CCamera *camera = appCamera->m_camera;
-	m_CameraPos.x = camera->m_matrix.m_matrix[3][0];
-	m_CameraPos.y = camera->m_matrix.m_matrix[3][1];
-	m_CameraPos.z = camera->m_matrix.m_matrix[3][2];
+	if (zrdr_findreal(rdr, "max_angle", &m_MinDot, 1))
+	{
+		m_MinDot = m_MinDot * 0.017453293f; /* 0x3c8efa35 */
+		m_MinDot = cosf(m_MinDot);
+		m_DotScalar = 1.0f / (1.0f - m_MinDot);
+	}
 
-	CPnt3D view(-camera->m_matrix.m_matrix[2][0], -camera->m_matrix.m_matrix[2][1], -camera->m_matrix.m_matrix[2][2]);
-	CPnt3D dir(m_CameraPos.x - m_LightPos.x, m_CameraPos.y - m_LightPos.y, m_CameraPos.z - m_LightPos.z);
-	dir.Normalize();
+	f32 range[2];
+	const _zrdr* flare = zrdr_findtag(rdr, "lens_flare");
 
-	f32 dot = view.x * dir.x + view.y * dir.y + view.z * dir.z;
-	f32 value = m_DotScalar * (-dot - m_MinDot);
-	m_On = !(value <= 0.00100000005f /* 0x3a83126f */);
+	if (flare != NULL)
+	{
+		/* the node: the one named below the group's, or the group's own if it has the name or none is given */
+		m_LensFlareNode = NULL;
+		tag = zrdr_findtag(flare, "node");
 
-	/* blocked: no DI result yet, or the ray hit something */
-	bool blocked = true;
+		if (tag != NULL && (text = lf_tagstring(tag)) != NULL)
+		{
+			m_LensFlareNode = node->FindChild(text, true);
 
-	if (m_CameraLightDIValid && m_CameraLightDI.m_Cnt == 0)
-		blocked = false;
+			if (m_LensFlareNode == NULL && strcmp(text, node->m_name) == 0)
+				m_LensFlareNode = node;
+		}
+		else
+		{
+			m_LensFlareNode = node;
+		}
 
-	/* not NULL-tested, as the ELF ("active" with no light_source node leaves m_LightNode NULL:
-	 * the opacity then goes to low memory; quirk kept) */
-	m_LightNode->m_Opacity = m_MinLightNodeOpacity + value * m_LightNodeOpacityRange;
+		/* ELF quirk: one variable for the three, so a missing "angle_opacity" is what was read before it; a missing
+		 * "mobile" is whatever stood on the stack (port: false) */
+		bool on = false;
+
+		zrdr_findbool(flare, "mobile", &on);
+		m_Mobile = on;
+
+		if (m_LensFlareNode != NULL)
+		{
+			m_LightPos = CPnt3D::zero;
+			m_LensFlareNode->TransformToWorld(m_LightPos);
+			m_VisibilityTolerance = 0.0f;
+
+			if (zrdr_findreal(flare, "visibility_tolerance", range, 1))
+				m_VisibilityTolerance = range[0];
+
+			m_OcclusionIndex = theOcclusionTest.Add(&m_LightPos, m_VisibilityTolerance);
+		}
+
+		if (zrdr_findreal(flare, "opacity", range, 2))
+		{
+			m_MinLensFlareOpacity = range[0];
+			m_LensFlareOpacityRange = range[1] - range[0];
+		}
+
+		if (zrdr_findbool(flare, "always_on", &on))
+			m_AlwaysOn = on;
+
+		zrdr_findbool(flare, "angle_opacity", &on);
+		m_AngleOpacity = on;
+		m_DistanceOpacity = zrdr_findtag(flare, "opacity_range_off") == NULL;
+
+		if (zrdr_findreal(flare, "opacity_range", range, 2))
+		{
+			m_OpacityStartDistance = range[0];
+			m_OpacityDistanceScalar = 1.0f / (range[1] - range[0]);
+		}
+	}
+
+	const _zrdr* glare = zrdr_findtag(rdr, "light_glare");
+
+	if (glare != NULL)
+	{
+		tag = zrdr_findtag(glare, "active");
+
+		if (tag != NULL && (text = lf_tagstring(tag)) != NULL)
+			m_GlareActive = strcmp(text, "on") == 0;
+
+		if (m_GlareActive)
+		{
+			f32 colour[3];
+
+			if (zrdr_findreal(glare, "color", colour, 3))
+				SetColor(colour[0], colour[1], colour[2]);
+
+			zrdr_findreal(glare, "max_brightness", &m_MaxGlareBrightness, 1);
+
+			if (zrdr_findreal(glare, "fade_range", range, 2))
+			{
+				m_GlareEndDistance = range[1];
+				m_GlareDistanceScalar = 1.0f / (range[1] - range[0]);
+			}
+
+			SetHasTexture(false);
+			const char* texture = zrdr_findstring(glare, "texture");
+
+			if (texture != NULL)
+			{
+				zdb::CTexHandle* handle = zdb::CAssetMgr::m_assets.GetTexHandle(texture);
+
+				if (handle != NULL)
+				{
+					Load(0.0f, 0.0f, 640.0f, 448.0f, handle);
+					SetHasTexture(true);
+				}
+			}
+
+			if (m_GlareActive)
+				theHUD->Add2D(this, -1, false);
+		}
+	}
+
+	const _zrdr* elements = zrdr_findtag(rdr, "lens_element");
+
+	if (elements != NULL)
+	{
+		tag = zrdr_findtag(elements, "active");
+
+		if (tag != NULL && (text = lf_tagstring(tag)) != NULL)
+			m_ElementsActive = strcmp(text, "on") == 0;
+
+		if (m_ElementsActive)
+		{
+			/* "element1", "element2" and so on, up to the first that is missing */
+			s32 index = 0;
+			char name[24];
+
+			do
+			{
+				index++;
+				sprintf(name, "element%d", index);
+				tag = zrdr_findtag(elements, name);
+
+				if (tag != NULL)
+				{
+					CLensFlareElement* element = new CLensFlareElement;
+
+					if (element->LoadRdr(tag))
+					{
+						m_Elements.push_back(element);
+					}
+					else if (element != NULL)
+					{
+						element->Off();
+						delete element;
+					}
+				}
+			} while (tag != NULL);
+		}
+	}
+}
+
+/* s2_proto 0x4c1810: new; SOCOM 1's CLensFlareSaturate::Tick has become this: the glare fades with the distance too, the flare is the
+ * light's own node, which grows and goes */
+void CLensFlareEntry::Tick(float dT)
+{
+	if (!m_Active)
+		return;
+
+	if (m_Visible)
+		m_On = true;
+
+	/* how straight the camera looks at the light: 0 at the cone's edge to 1 dead on */
+	f32 value = 0.0f;
+
+	if (m_On && (m_AngleOpacity || m_GlareActive || m_ElementsActive))
+	{
+		zdb::CCamera* camera = appCamera->m_camera;
+		CPnt3D back(camera->m_matrix.m_matrix[2][0], camera->m_matrix.m_matrix[2][1], camera->m_matrix.m_matrix[2][2]);
+		CPnt3D dir(camera->m_matrix.m_matrix[3][0] - m_LightPos.x, camera->m_matrix.m_matrix[3][1] - m_LightPos.y,
+			camera->m_matrix.m_matrix[3][2] - m_LightPos.z);
+		back.Normalize();
+		dir.Normalize();
+		f32 dot = back.x * dir.x + back.y * dir.y + back.z * dir.z;
+
+		if (dot <= m_MinDot)
+			value = 0.0f;
+		else
+			value = m_DotScalar * (dot - m_MinDot);
+	}
+
+	if (m_Visible)
+	{
+		if (!m_AlwaysOn)
+		{
+			m_LensFlareNode->SetActive(true);
+
+			if (m_LensFlareFade < 0.9999f /* 0x3f7ff972 */)
+			{
+				m_LensFlareFade = m_LensFlareFade + 25.0f * dT;
+
+				if (!(m_LensFlareFade <= 1.0f))
+					m_LensFlareFade = 1.0f;
+			}
+
+			if (m_LensFlareScale < 0.9999f /* 0x3f7ff972 */)
+			{
+				m_LensFlareScale = m_LensFlareScale + 1.0f * dT;
+
+				if (!(m_LensFlareScale <= 1.0f))
+					m_LensFlareScale = 1.0f;
+
+				m_LensFlareNode->SetScale(m_LensFlareScale);
+			}
+		}
+	}
+	else if (m_On)
+	{
+		/* ELF quirk: m_On goes with the first frame behind something, so the flare takes one step only and stays */
+		m_On = false;
+
+		if (!m_AlwaysOn)
+		{
+			m_LensFlareScale = m_LensFlareScale - 1.0f * dT;
+
+			if (m_LensFlareScale < 0.01f /* 0x3c23d70a */)
+				m_LensFlareScale = 0.01f;
+
+			m_LensFlareNode->SetScale(m_LensFlareScale);
+			m_LensFlareFade = m_LensFlareFade - 25.0f * dT;
+
+			if (m_LensFlareFade < 0.0f)
+				m_LensFlareFade = 0.0f;
+
+			if (m_LensFlareScale < 0.011f /* 0x3c343958 */ && m_LensFlareFade < 0.0010000001f /* 0x3a83126f */)
+				m_LensFlareNode->SetActive(false);
+		}
+	}
+
+	if (m_On)
+	{
+		f32 angle = 1.0f;
+		f32 distance = 1.0f;
+
+		if (m_AngleOpacity)
+			angle = m_MinLensFlareOpacity + value * m_LensFlareOpacityRange;
+
+		if (m_DistanceOpacity)
+		{
+			distance = m_MinLensFlareOpacity;
+
+			if (!(m_Distance <= m_OpacityStartDistance))
+			{
+				distance = distance + m_OpacityDistanceScalar * (m_Distance - m_OpacityStartDistance);
+
+				if (!(distance <= 1.0f))
+					distance = 1.0f;
+			}
+		}
+
+		if (!m_AlwaysOn || m_AngleOpacity || m_DistanceOpacity)
+			m_LensFlareNode->m_Opacity = distance * (m_LensFlareFade * angle);
+	}
 
 	if (m_GlareActive)
 	{
-		if (blocked)
-			m_GoalGlareBrightness = 0.0f;
-		else
-			m_GoalGlareBrightness = value * m_MaxGlareBrightness;
-
-		f32 diff = m_GoalGlareBrightness - m_GlareBrightness;
-		f32 step = fabsf(diff);
-		f32 limit = 3.0f * dT;
-
-		if (!(step <= limit))
-			step = limit;
-
-		if (diff < 0.0f)
-			step = -1.0f * step;
-
-		/* ELF quirk: the brightness is stored before the clamp (only the drawn value is
-		 * clamped to 0..1) */
-		f32 brightness = m_GlareBrightness + step;
-		m_GlareBrightness = brightness;
-
-		if (!(brightness <= 1.0f))
-			brightness = 1.0f;
-		else if (brightness < 0.0f)
-			brightness = 0.0f;
-
-		SetTrans(128.0f * brightness);
-
-		if (brightness < 0.0250000004f /* 0x3ccccccd */)
-			Off();
-		else
-			On();
-	}
-
-	if (!m_LensFlareActive)
-		return;
-
-	if (m_On && !blocked)
-	{
-		CMatrix matrix;
-
-		/* the flare faces back along the view: a yaw from the view's horizontal part, then
-		 * a pitch from the view turned into that yaw */
-		CPnt3D back(-view.x, -view.y, -view.z);
-		back.Normalize();
-		CPnt3D flat = back;
-		flat.y = 0.0f;
-		flat.Normalize();
-
-		matrix.m_matrix[0][0] = flat.x;
-		matrix.m_matrix[2][2] = flat.x;
-		matrix.m_matrix[0][2] = -flat.z;
-		matrix.m_matrix[2][0] = flat.z;
-		CPnt3D turned;
-		matrix.Rotate(&back, &turned, 1);
-
-		matrix.m_matrix[0][0] = flat.z;
-		matrix.m_matrix[2][2] = flat.z;
-		matrix.m_matrix[0][2] = -flat.x;
-		matrix.m_matrix[2][0] = flat.x;
-
-		CMatrix pitch;
-		pitch.m_matrix[1][1] = turned.x;
-		pitch.m_matrix[2][2] = turned.x;
-		pitch.m_matrix[1][2] = -turned.y;
-		pitch.m_matrix[2][1] = turned.y;
-
-		/* the product, then two copies as the ELF (0x3bda04: through CMatrix's
-		 * operator const float (&)[4][4] into a temporary, then into the matrix) */
-		CMatrix product;
-		sceVu0MulMatrix(product.m_matrix, matrix.m_matrix, pitch.m_matrix);
-		sceVu0FMATRIX copy;
-		sceVu0CopyMatrix(copy, const_cast<float(*)[4]>(static_cast<const CMatrix::rows_t&>(product)));
-		sceVu0CopyMatrix(matrix.m_matrix, copy);
-
-		f32 scale = m_MinLensFlareScale + value * m_LensFlareScaleRange;
-
-		for (s32 i = 0; i < 3; i++)
+		if (m_On)
 		{
-			for (s32 j = 0; j < 3; j++)
-				matrix.m_matrix[i][j] *= scale;
-		}
+			if (m_Visible)
+				m_GoalGlareBrightness = value * m_MaxGlareBrightness;
+			else
+				m_GoalGlareBrightness = 0.0f;
 
-		matrix.m_matrix[3][0] = m_CameraPos.x - dir.x * m_LensFlareDistance;
-		matrix.m_matrix[3][1] = m_CameraPos.y - dir.y * m_LensFlareDistance;
-		matrix.m_matrix[3][2] = m_CameraPos.z - dir.z * m_LensFlareDistance;
-		m_LensFlareNode->SetMatrix(&matrix);
-		m_LensFlareNode->m_Opacity = m_MinLensFlareOpacity + value * m_LensFlareOpacityRange;
-		m_LensFlareNode->SetActive(true);
+			f32 diff = m_GoalGlareBrightness - m_GlareBrightness;
+			f32 step = fabsf(diff);
+			f32 limit = 3.0f * dT;
+
+			if (!(step <= limit))
+				step = limit;
+
+			if (diff < 0.0f)
+				step = step * -1.0f;
+
+			m_GlareBrightness = m_GlareBrightness + step;
+
+			f32 near_light;
+
+			if (m_Distance < m_GlareEndDistance)
+			{
+				near_light = m_GlareDistanceScalar * (m_GlareEndDistance - m_Distance);
+
+				if (!(near_light <= 1.0f))
+					near_light = 1.0f;
+			}
+			else
+			{
+				near_light = 0.0f;
+			}
+
+			f32 brightness = m_GlareBrightness * near_light;
+
+			if (!(brightness <= 1.0f))
+				brightness = 1.0f;
+			else if (brightness < 0.0f)
+				brightness = 0.0f;
+
+			SetTrans(128.0f * brightness);
+
+			if (brightness < 0.025000001f /* 0x3ccccccd */)
+				Off();
+			else
+				On();
+		}
+		else
+		{
+			SetTrans(0.0f);
+			Off();
+		}
 	}
-	else
+
+	if (m_ElementsActive && m_Elements.size() != 0)
 	{
-		m_LensFlareNode->SetActive(false);
+		for (std::vector<CLensFlareElement*>::iterator it = m_Elements.begin(); it != m_Elements.end(); ++it)
+			(*it)->Update(value, m_On && m_Visible, &m_LightPos);
 	}
 }
+
+/* s2_proto 0x4c1590: new */
+void CLensFlareManager::AddEntry(const _zrdr* rdr)
+{
+	/* an entry for each node of the world that has the name of "group_node", with numbers for its stars */
+	if (rdr == NULL || rdr->type != ZRDR_ARRAY)
+		return;
+
+	const char* text;
+	const _zrdr* tag = zrdr_flat_findtag_startidx(rdr, "active", 0);
+
+	if (tag == NULL || (text = lf_tagstring(tag)) == NULL || strcmp(text, "on") != 0)
+		return;
+
+	tag = zrdr_findtag(rdr, "group_node");
+
+	if (tag == NULL || (text = lf_tagstring(tag)) == NULL)
+		return;
+
+	char* pattern = _zstrdup(text, "hud_lensflare.cpp", 853);
+	char* name = FirstNumberedName(pattern);
+
+	do
+	{
+		zdb::CNode* node = zdb::CWorld::m_world->FindLandmark(name);
+
+		if (node == NULL)
+			node = zdb::CWorld::m_world->FindChild(name, true);
+
+		if (node != NULL)
+		{
+			CLensFlareEntry* entry = new CLensFlareEntry(rdr, node);
+
+			if (entry != NULL)
+				m_entries.push_back(entry);
+		}
+
+		name = NextNumberedName();
+	} while (name != NULL);
+
+	_zfree(pattern, "hud_lensflare.cpp", 876);
+}
+
+/* s2_proto 0x4c1450: new */
+void CLensFlareManager::ReadDefinitions(const char* name)
+{
+	/* a "LightSourceDefinition" and what follows it, as often as there are; SOCOM 1's file has none */
+	CRdrFile* rdr = zrdr_read(name, NULL, 0);
+
+	if (rdr == NULL)
+		return;
+
+	if (rdr->type == ZRDR_ARRAY)
+	{
+		for (u32 i = 0; i < rdr->GetArraySize(); i++)
+		{
+			const _zrdr* value = rdr->Get(i);
+
+			if (value->type == ZRDR_STRING && strcasecmp(value->string, "LightSourceDefinition") == 0)
+				AddEntry(rdr->Get(i + 1));
+		}
+	}
+
+	zrdr_free(rdr);
+}
+
+/* s2_proto 0x4c13c0: new */
+void CLensFlareManager::ReInit_Uninit()
+{
+	for (std::list<CLensFlareEntry*>::iterator it = m_entries.begin(); it != m_entries.end(); ++it)
+	{
+		CLensFlareEntry* entry = *it;
+
+		if (entry->m_OcclusionIndex >= 0)
+			theOcclusionTest.Remove(entry->m_OcclusionIndex);
+
+		entry->m_OcclusionIndex = -1;
+	}
+}
+
+/* s2_proto 0x4c12d0: new */
+void CLensFlareManager::ReInit_Init()
+{
+	for (std::list<CLensFlareEntry*>::iterator it = m_entries.begin(); it != m_entries.end(); ++it)
+	{
+		CLensFlareEntry* entry = *it;
+
+		if (entry->m_LensFlareNode != NULL)
+		{
+			entry->m_LightPos = CPnt3D::zero;
+			entry->m_LensFlareNode->TransformToWorld(entry->m_LightPos);
+
+			if (entry->m_OcclusionIndex < 0)
+				entry->m_OcclusionIndex = theOcclusionTest.Add(&entry->m_LightPos, entry->m_VisibilityTolerance);
+			else
+				theOcclusionTest.SetPosition(entry->m_OcclusionIndex, &entry->m_LightPos, entry->m_VisibilityTolerance);
+		}
+	}
+}
+
+/* s2_proto 0x4c1290: new */
+void CLensFlareManager::Init()
+{
+	m_active = false;
+	ReadDefinitions("lensflare.rdr");
+
+	if (m_entries.size() != 0)
+		m_active = true;
+}
+
+/* s2_proto 0x4c11c0: new */
+void CLensFlareManager::Release()
+{
+	if (m_entries.size() != 0)
+	{
+		for (std::list<CLensFlareEntry*>::iterator it = m_entries.begin(); it != m_entries.end(); ++it)
+		{
+			if (*it != NULL)
+				delete *it;
+		}
+
+		m_entries.clear();
+	}
+
+	m_active = false;
+}
+
+/* s2_proto 0x4c1060: new */
+void CLensFlareManager::PreDITick(float)
+{
+	/* what the occlusion test says of each light, and where a mobile one is now */
+	if (!m_active || m_entries.size() == 0)
+		return;
+
+	for (std::list<CLensFlareEntry*>::iterator it = m_entries.begin(); it != m_entries.end(); ++it)
+	{
+		CLensFlareEntry* entry = *it;
+
+		if (entry->m_Active && entry->m_OcclusionIndex >= 0)
+		{
+			entry->m_Visible = theOcclusionTest.IsVisible(entry->m_OcclusionIndex, &entry->m_Distance);
+
+			if (entry->m_Mobile && entry->m_LensFlareNode != NULL)
+			{
+				entry->m_LightPos = CPnt3D::zero;
+				entry->m_LensFlareNode->TransformToWorld(entry->m_LightPos);
+				theOcclusionTest.SetPosition(entry->m_OcclusionIndex, &entry->m_LightPos);
+			}
+		}
+	}
+}
+
+/* s2_proto 0x4c0fc0: new; the table's only function, called by CHUD::PostDITick (0x4bb240) through the table */
+void CLensFlareManager::Tick(float dT)
+{
+	if (!m_active || m_entries.size() == 0)
+		return;
+
+	for (std::list<CLensFlareEntry*>::iterator it = m_entries.begin(); it != m_entries.end(); ++it)
+		(*it)->Tick(dT);
+}
+
+/* SOCOM 1: the class is gone; its functions for where their work went */
+/* @socom-skeleton stub __ct__18CLensFlareSaturateFv */
+/* release 0x3de590: deviating; source unchanged; SetTrans one slot further; the CLensFlareSaturate table 0x48bf00 (release) one slot larger */
+/* s2_proto: removed; the class is gone; CLensFlareEntry's constructor (0x4c2a30 (s2)) does its work */
+
+/* @socom-skeleton stub LoadRdr__18CLensFlareSaturateFPCc */
+/* s2_proto: removed; the class is gone; CLensFlareEntry::LoadRdr (0x4c1eb0 (s2)) reads one light, CLensFlareManager::ReadDefinitions (0x4c1450 (s2)) the file */
+
+/* @socom-skeleton stub Init__18CLensFlareSaturateFv */
+/* s2_proto: removed; the class is gone; CLensFlareManager::Init (0x4c1290 (s2)) and CLensFlareEntry::SetDefaults (0x4c27d0 (s2)) do its work */
+
+/* @socom-skeleton stub PreDITick__18CLensFlareSaturateFf */
+/* s2_proto: removed; the class is gone; CLensFlareManager::PreDITick (0x4c1060 (s2)) does its work with the occlusion test */
+
+/* @socom-skeleton stub Tick__18CLensFlareSaturateFf */
+/* release 0x3dd730: deviating; source unchanged; SetTrans one slot further */
+/* s2_proto: removed; the class is gone; CLensFlareEntry::Tick (0x4c1810 (s2)) does its work */
+
+/* The rest of this unit in SOCOM 2: library code the compiler made for it, literals and tables */
+/* 0x550ab0 (s2), changed: the unit's initialiser; the C++ library's stream objects (std::nInit, std::wInit) behind the string table */
+/* s2_proto 0x5463b0: new; the string "LightSourceDefinition" */
+/* s2_proto 0x5463d0: new; "on" */
+/* s2_proto 0x5463d8: new; the string "group_node" */
+/* s2_proto 0x5463f0: new; the string "hud_lensflare.cpp" */
+/* s2_proto 0x546428: new; the string "node" */
+/* s2_proto 0x546430: new; the string "mobile" */
+/* s2_proto 0x546440: new; the string "visibility_tolerance" */
+/* s2_proto 0x546458: new; the string "opacity" */
+/* s2_proto 0x546460: new; the string "always_on" */
+/* s2_proto 0x546470: new; the string "angle_opacity" */
+/* s2_proto 0x546480: new; the string "opacity_range_off" */
+/* s2_proto 0x546498: new; the string "opacity_range" */
+/* s2_proto 0x5464d0: new; the string "fade_range" */
+/* s2_proto 0x5464e0: new; the string "texture" */
+/* s2_proto 0x5464e8: new; the string "lens_element" */
+/* s2_proto 0x5464f8: new; the string "element%d" */
+/* s2_proto 0x546508: new; the string "position_scale" */
+/* s2_proto 0x546518: new; the string "size" */
+/* s2_proto 0x546520: new; the string "scale" */
+/* s2_proto 0x546528: new; the string "%d" */
+/* s2_proto 0x556c70: new; the table of CLensFlareEntry */
+/* s2_proto 0x559e40: new; the stream objects std::nInit and, behind it, std::wInit */
+/* s2_proto 0x5bcb40: new; theOcclusionTest, built by zRender's initialiser (zrndr_pipe.cpp) */
+/* s2_proto 0x5fd230: new; the destructor record of std::nInit */
+/* s2_proto 0x5fd240: new; the destructor record of std::wInit */
+/* s2_proto: removed; 0x47be50: "on" */
+/* s2_proto: removed; 0x47be68: the string "light_source" */
+/* s2_proto: removed; 0x47be78: the string "node" */
+/* s2_proto: removed; 0x47be80: the string "opacity" */
+/* s2_proto: removed; 0x47bec0: the string "distance_from_camera" */
+/* s2_proto: removed; 0x47bed8: the string "scale" */

@@ -11,7 +11,7 @@
  *  - cinematic on top: CROSS after 40 ticks (the intro movie);
  *  - mission n: the briefing cameras are skipped with X (CROSS every 60 ticks while one plays;
  *    -DSOCOM_HOOK_CAMS_PLAY: they play in full);
- *    SOCOM_HOOK_PLAY_AT ticks after the last camera: odd n pause START, row 1 (ABORT), CROSS;
+ *    SOCOM_HOOK_PLAY_AT ticks after the last camera: odd n pause START, ABORT, YES;
  *    even n the player's real fatal fall (HandleFallingDamage 300, as port/test-hooks/death);
  *  - debrief (exit state on top): TRIANGLE (back to the briefing) after 300 ticks, again every 150.
  * Times are hook_clock.h ticks (1/30 s of real time, the pad-read rate at 60 fps the numbers were
@@ -38,6 +38,7 @@
 #include <unistd.h>
 #include <stdint.h>
 #include "hook_clock.h"
+#include "hook_pausemenu.h"
 
 #ifndef SOCOM_HOOK_PLAY_AT
 #define SOCOM_HOOK_PLAY_AT 300
@@ -286,7 +287,7 @@ void watch()
             {
                 SOCOM_PORT_TRACE("HOOK: tick %u mission %d: pause, ABORT", g_reads, g_mission);
                 queue(g_reads + 1, B_START);
-                g_pause_target = 1;
+                g_pause_target = SEL_ABORT;
                 g_pause_from = g_reads + 40;
             }
             else
@@ -300,19 +301,16 @@ void watch()
         }
     }
 
-    /* the pause menu: DOWN until the wanted row, then CROSS */
+    /* the pause menu: see hook_pausemenu.h */
     if (g_pause_target >= 0 && g_reads >= g_pause_from && g_reads >= g_pause_next && theHUD != NULL && theHUD->m_pausetest.m_on)
     {
-        if (theHUD->m_pausetest.m_curselection != g_pause_target)
-        {
-            queue(g_reads + 1, B_DOWN);
-        }
-        else
-        {
-            SOCOM_PORT_TRACE("HOOK: tick %u pause menu row %d: CROSS", g_reads, g_pause_target);
-            queue(g_reads + 1, B_CROSS);
+        unsigned short bits = 0;
+        bool last = hook_pausemenu_next(theHUD->m_pausetest, g_pause_target, bits);
+        SOCOM_PORT_TRACE("HOOK: tick %u pause menu line %d: %04x", g_reads, g_pause_target, bits);
+        queue(g_reads + 1, bits);
+
+        if (last)
             g_pause_target = -1;
-        }
 
         g_pause_next = g_reads + 10;
     }
