@@ -3,7 +3,7 @@
 | part | files | state |
 | --- | --- | --- |
 | 1 | the layouts in `hud.h`; `hud_main`, `hud_linemap`, `hud_newhudmap`, `hud_mapcompass`, `hud_playermapitem`, `hud_claymoremapitem`, `hud_bombmapitem` | written and checked 2026-12-24 |
-| 2 | `hud_actionbitmap`, `hud_bitmapreticule`, `hud_weaponsel`, `hud_weaponslot`, `hud_ingame_weaponsel`, `hud_ammo`, `hud_healthbar`, `hud_posebitmap` | written 2026-12-24; second agent pending |
+| 2 | `hud_actionbitmap`, `hud_bitmapreticule`, `hud_weaponsel`, `hud_weaponslot`, `hud_ingame_weaponsel`, `hud_ammo`, `hud_healthbar`, `hud_posebitmap` | written and checked 2026-12-25 |
 | 3 | `ordersmenu*`; `src/Apps/FTS/game/` has a note of its own, `stage4-game.md` | written and checked 2026-12-24 |
 | 4 | `hud_objectives`, `hud_pausemenu`, `hud_scorepopup`, `hud_teamnames`, `hud_teammatenames`, `hud_spectatorinfo`, `hud_mpinfobox`, `hud_missioncams`, `hud_letterbox`, `hud_fader`, `hud_lensflare` | written and checked 2026-12-24 |
 
@@ -135,7 +135,7 @@ Both sides run in an emulator of the instructions, the target's bytes and our co
 
 Map rows: 162 functions (66 deviating, 69 new, 24 removed, 3 exact), 580 data rows. Written 2026-12-24.
 
-Second agent (part 2): pending.
+Second agent (part 2, 2026-12-25): no difference in behaviour from the target; 126 runs with fresh seeds, 7513 cases, the only differences the missing owner in `UpdateSelectedIcon` and the endless `GetNextCategory` (below). Not compared: the whole order of `CHUD::Init`, the rest of `CHUD::Tick`, the members' destruction in `~CHUD`. Nothing was played.
 
 Every function was read in the instructions of `s2_proto.elf`, then run against our compiled source (see "Checks"). Ghidra read-only. Addresses are SOCOM 2's unless tagged.
 
@@ -192,7 +192,11 @@ Under `SOCOM_PORT`, where the target reads or writes through NULL or does not en
 - For the texts 0xec40 and 0xec41 and the pictures of the turret, the scope and the rocket launcher, marked `interim (SOCOM 2's data)`: what SOCOM 1 has stands in until its data is there.
 - The elements of the middle phase go into it by `hud_middle_phase`, as part 1 has it; `CAmmoDisplay` asks after `firemode.tif`'s library.
 
-Kept, not guarded: `GetNextWeapon` does not end when it starts outside the list and nothing can be taken; `StepSlot` does not end when no line can be exchanged. The first line always can.
+Kept, not guarded: `GetNextWeapon` does not end when it starts outside the list and nothing can be taken; `StepSlot` does not end when no line can be exchanged. By the second agent's reading our tree reaches neither.
+
+Guarded in the port (`SOCOM_PORT`): `GetNextCategory` (0x4f9d30) goes from the pistols to the pistols (0x4f9e60) and calls itself without end (0x4fa038) when the player's side may take none; a network game's exchange can reach that with SOCOM 1's valves. The port answers `EQUIP_NONE`, all types.
+
+As in the target: a selector opened while the hot-swap picture fades can miss the chosen picture until the next scroll (`UpdateTransparency` switches `m_weaponicon[1]` off).
 
 ## What needs SOCOM 2's data
 

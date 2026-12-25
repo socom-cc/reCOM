@@ -462,6 +462,12 @@ EQUIP_ITEM SlotList::GetNextCategory(bool forward, EQUIP_ITEM category, u8 kind)
 		}
 	}
 
+#ifdef SOCOM_PORT
+	/* the pistols are followed by themselves: with none allowed the target never ends */
+	if (!found && next == category)
+		return EQUIP_ITEM::EQUIP_NONE;
+#endif
+
 	if (!found)
 		next = GetNextCategory(forward, next, kind);
 
